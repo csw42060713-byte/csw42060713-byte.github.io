@@ -1097,16 +1097,16 @@ function updateCamera(dt) {
     const target = new THREE.Vector3(P.x, eyeY + bob + Math.sin(G.menuT * 3.4) * breathe, P.z - 0.55);
     camera.position.copy(target);
     // 시선 — 셔틀을 따라가는 자연스러운 헤드 트래킹
-    const lookZ = 3.6;
-    const lookY = 1.24;
+    const lookZ = 4.4;
+    const lookY = 0.92;
     const bx = lerp(0, sh.x - P.x, 0.16);
-    const by = lerp(lookY, Math.min(3.2, sh.y), 0.3) + bob * 0.8;
+    const by = lerp(lookY, Math.min(3.2, sh.y), 0.26) + bob * 0.8;
     const lookAt = new THREE.Vector3(P.x + bx, by, lookZ);
     if (!sh.landed && sh.z < 1.6) {
       // 가까이 오는 셔틀콕을 눈으로 따라갑니다(고개 들기)
       lookAt.set(
         lerp(P.x, sh.x, 0.5),
-        lerp(1.24, sh.y + 0.12, 0.62),
+        lerp(1.05, sh.y + 0.12, 0.6),
         lerp(3.0, sh.z, 0.42)
       );
     }

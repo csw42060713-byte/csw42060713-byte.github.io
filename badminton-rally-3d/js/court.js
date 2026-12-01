@@ -502,7 +502,7 @@ export function buildGym(scene, renderer) {
   // 파 엔드 대형 배너 + 대회 보드
   const wallBanner = new THREE.Mesh(
     new THREE.PlaneGeometry(5.2, 1.5),
-    new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.7 })
+    new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.42 })
   );
   wallBanner.position.set(0, 8.4, 13.55);
   wallBanner.rotation.y = Math.PI;
@@ -518,7 +518,7 @@ export function buildGym(scene, renderer) {
     g.font = '600 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
     g.fillText('1 : 1  SINGLES  ·  GYM  COURT  A', w / 2, h * 0.74);
   });
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0.92 }));
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0.62 }));
   led.position.set(0, 5.9, 13.4);
   led.rotation.y = Math.PI;
   group.add(led);
