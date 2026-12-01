@@ -1,0 +1,203 @@
+/* ============================================================
+ * audio.js — Web Audio 합성 (타구음 · 네트 · 관중 · UI)
+ *  외부 파일 없이 그 자리에서 합성합니다.
+ * ============================================================ */
+export class Sfx {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.muted = false;
+    this.noiseBuf = null;
+  }
+
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+    } catch (e) { return; }
+    const c = this.ctx;
+    this.master = c.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.85;
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.knee.value = 22;
+    comp.ratio.value = 3.5;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.22;
+    this.master.connect(comp);
+    comp.connect(c.destination);
+    // white noise buffer
+    const len = Math.floor(c.sampleRate * 1.2);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
+  }
+
+  setMuted(m) {
+    this.muted = !!m;
+    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.02);
+  }
+
+  get t() { return this.ctx ? this.ctx.currentTime : 0; }
+
+  noise(dur, filterType, freq, q, gain, when, sweepTo) {
+    const c = this.ctx;
+    if (!c || !this.noiseBuf) return null;
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    src.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = filterType || 'bandpass';
+    f.frequency.value = freq || 1800;
+    f.Q.value = q || 1;
+    if (sweepTo) {
+      f.frequency.setValueAtTime(freq, when);
+      f.frequency.exponentialRampToValueAtTime(sweepTo, when + dur);
+    }
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), when + Math.min(0.012, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(when);
+    src.stop(when + dur + 0.02);
+    return { src, f, g };
+  }
+
+  tone(type, f0, f1, dur, gain, when, curve) {
+    const c = this.ctx;
+    if (!c) return;
+    const o = c.createOscillator();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, when);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), when + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), when + (curve || 0.008));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(when);
+    o.stop(when + dur + 0.03);
+  }
+
+  hit(kind, power) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    const p = Math.max(0.25, Math.min(1.4, power || 1));
+    if (kind === 'smash') {
+      this.noise(0.075, 'bandpass', 2600, 0.9, 0.85 * p, t, 900);
+      this.tone('sine', 150, 46, 0.17, 0.95 * p, t, 0.004);
+      this.tone('triangle', 1350, 520, 0.045, 0.5 * p, t, 0.002);
+      this.noise(0.03, 'highpass', 5200, 0.7, 0.35 * p, t);
+    } else if (kind === 'clear') {
+      this.tone('triangle', 360, 170, 0.13, 0.6 * p, t, 0.004);
+      this.noise(0.05, 'bandpass', 1500, 1.1, 0.42 * p, t, 700);
+    } else if (kind === 'drop' || kind === 'net') {
+      this.noise(0.035, 'bandpass', 2400, 1.6, 0.34 * p, t, 1400);
+      this.tone('sine', 720, 480, 0.05, 0.22 * p, t, 0.003);
+    } else if (kind === 'drive') {
+      this.noise(0.04, 'bandpass', 2000, 1.2, 0.5 * p, t, 1100);
+      this.tone('triangle', 520, 300, 0.06, 0.3 * p, t, 0.003);
+    } else if (kind === 'serve') {
+      this.noise(0.03, 'bandpass', 2100, 1.4, 0.3 * p, t, 1300);
+      this.tone('sine', 640, 420, 0.05, 0.18 * p, t, 0.003);
+    } else {
+      this.noise(0.04, 'bandpass', 1800, 1.2, 0.3 * p, t, 900);
+    }
+  }
+
+  whiff() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.19, 'bandpass', 500, 0.7, 0.22, t, 1800);
+  }
+
+  net() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.22, 'lowpass', 1100, 0.8, 0.5, t, 300);
+    this.tone('sine', 120, 70, 0.18, 0.25, t, 0.004);
+  }
+
+  tape() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.09, 'bandpass', 3000, 2.2, 0.5, t, 1200);
+    this.tone('sine', 240, 150, 0.12, 0.22, t, 0.004);
+  }
+
+  land() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.07, 'lowpass', 900, 1, 0.16, t, 400);
+  }
+
+  footstep(v) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.055, 'lowpass', 520, 1.1, 0.055 * (v || 1), t, 220);
+  }
+
+  crowd(strength) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    const dur = 0.9 + (strength || 0) * 0.6;
+    const s = this.noise(dur, 'bandpass', 780, 0.55, 0.16 + 0.12 * (strength || 0), t);
+    if (s) {
+      // 관중 웅성거림 — 게인을 흔들어 사람 느낌
+      const g = s.g.gain;
+      for (let i = 1; i <= 6; i++) {
+        const tt = t + (dur * i) / 7;
+        g.exponentialRampToValueAtTime(0.05 + Math.random() * 0.14, tt);
+      }
+      g.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+  }
+
+  point(win, strength) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    if (win) {
+      this.tone('sine', 660, 660, 0.1, 0.16, t, 0.004);
+      this.tone('sine', 990, 990, 0.16, 0.13, t + 0.08, 0.004);
+      this.crowd(strength != null ? strength : 0.5);
+    } else {
+      this.tone('sine', 300, 200, 0.22, 0.12, t, 0.01);
+    }
+  }
+
+  combo(n) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    const f = 700 + Math.min(6, n) * 90;
+    this.tone('sine', f, f * 1.5, 0.09, 0.09, t, 0.003);
+  }
+
+  ui() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.tone('sine', 880, 1200, 0.05, 0.06, t, 0.002);
+  }
+
+  buy() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.tone('sine', 780, 780, 0.07, 0.12, t, 0.003);
+    this.tone('sine', 1180, 1180, 0.12, 0.1, t + 0.06, 0.003);
+  }
+
+  lose() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.tone('sine', 500, 300, 0.18, 0.14, t, 0.006);
+    this.tone('sine', 380, 250, 0.3, 0.12, t + 0.12, 0.006);
+  }
+}
+
+export const sfx = new Sfx();

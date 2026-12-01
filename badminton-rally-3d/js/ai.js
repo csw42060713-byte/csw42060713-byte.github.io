@@ -1,0 +1,274 @@
+/* ============================================================
+ * ai.js — 상대 선수(3D) + 두뇌 (수비형/공격형/네트형/올라운더)
+ *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
+ * ============================================================ */
+import * as THREE from 'three';
+import { Athlete } from './athlete.js';
+import { COURT, DIFF } from './config.js';
+
+export const AI_STYLES = {
+  defender: {
+    key: 'defender', name: '철벽 수비형', tag: '수비', emoji: '🛡',
+    desc: '하이클리어·드롭으로 코트를 넓게 쓰며 체력을 뺍니다',
+    speed: 1.02, reach: 1.03, smash: 0.06, drop: 0.34, drive: 0.14, net: 0.12, clear: 0.62,
+    err: 0.82, recovery: 1.05, kit: { shirt: 0x2b6f8f, shorts: 0x101820, accent: 0x7fd8ff, hair: 0x1a1512 },
+  },
+  attacker: {
+    key: 'attacker', name: '화력 공격형', tag: '공격', emoji: '⚡',
+    desc: '조금이라도 높게 뜨면 스매시·드라이브로 내리칩니다',
+    speed: 1.0, reach: 1.0, smash: 0.55, drop: 0.16, drive: 0.28, net: 0.16, clear: 0.3,
+    err: 1.12, recovery: 0.94, kit: { shirt: 0xb03a2e, shorts: 0x14161c, accent: 0xffc24b, hair: 0x120e0c },
+  },
+  netter: {
+    key: 'netter', name: '네트 속공형', tag: '속공', emoji: '🎯',
+    desc: '짧은 헤어핀·푸시로 앞쪽을 흔들고 달려듭니다',
+    speed: 1.06, reach: 1.04, smash: 0.2, drop: 0.46, drive: 0.16, net: 0.5, clear: 0.2,
+    err: 0.95, recovery: 1.0, kit: { shirt: 0x1f8a5c, shorts: 0x0f1a16, accent: 0xd6ff4f, hair: 0x1b1510 },
+  },
+  allround: {
+    key: 'allround', name: '올라운더', tag: '체전급', emoji: '🏆',
+    desc: '빈 곳을 정확히 찌르는 완성형 — 실력이 받쳐줘야 합니다',
+    speed: 1.05, reach: 1.05, smash: 0.36, drop: 0.3, drive: 0.2, net: 0.3, clear: 0.38,
+    err: 0.66, recovery: 1.1, kit: { shirt: 0x3b3f8f, shorts: 0x0d1017, accent: 0xe6c14e, hair: 0x100d0b },
+  },
+};
+
+const BASE_Z = 3.05;
+
+export class Opponent {
+  constructor(scene, opts) {
+    opts = opts || {};
+    this.style = AI_STYLES[opts.style || 'attacker'];
+    this.athlete = new Athlete({
+      kit: this.style.kit,
+      racket: opts.racket || { body: 'power77', frame: 'matte', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none' },
+    });
+    this.athlete.root.rotation.y = Math.PI;
+    this.athlete.root.position.set(0, 0, BASE_Z);
+    scene.add(this.athlete.root);
+    this.athlete.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+
+    this.x = 0; this.z = BASE_Z;
+    this.tx = 0; this.tz = BASE_Z;
+    this.vx = 0; this.vz = 0;
+    this.stamina = 100;
+    this.maxStamina = 100;
+    this.phase = 'idle';
+    this.reactionT = 0;
+    this.predicted = null;
+    this.swingT = 0;
+    this.swinging = false;
+    this.hitDone = false;
+    this.jump = 0;
+    this.crouch = 0;
+    this.lunge = 0;
+    this.faceYaw = Math.PI;
+    this.onHit = null;
+    this.onSwingStart = null;
+    this.onFootstep = null;
+    this.offBalance = 0;
+    this.lastTarget = { x: 0, z: BASE_Z };
+    this.recoverTimer = 0;
+    this.idleSeed = Math.random() * 10;
+    this.serveAnim = 0;
+  }
+
+  setStyle(styleKey) {
+    this.style = AI_STYLES[styleKey] || AI_STYLES.attacker;
+  }
+
+  setRacket(cfg) { this.athlete.setRacket(cfg); }
+
+  reset() {
+    this.x = 0; this.z = BASE_Z; this.vx = 0; this.vz = 0;
+    this.phase = 'idle'; this.predicted = null; this.swinging = false;
+    this.stamina = this.maxStamina;
+    this.jump = 0; this.offBalance = 0; this.lunge = 0;
+    this.athlete.root.position.set(this.x, 0, this.z);
+    this.athlete.root.rotation.y = Math.PI;
+  }
+
+  /** 내가 친 순간 — 예측 지점과 도달 가능 시간을 받아 반응을 시작 */
+  onIncoming(landing, flightTime, diff) {
+    this.predicted = { x: landing.x, z: landing.z, t: flightTime, at: 0 };
+    this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35);
+    this.hitDone = false;
+    this.swinging = false;
+    this.phase = 'react';
+    // 판단 오차 — 난이도·피로에 따라 예측이 어긋남
+    const errBase = diff.aimErr * this.style.err * (1 + (1 - this.stamina / this.maxStamina) * 1.1);
+    this.predicted.x += (Math.random() * 2 - 1) * errBase * 0.55;
+    this.predicted.z += (Math.random() * 2 - 1) * errBase * 0.35;
+    this.recoverTimer = 0;
+  }
+
+  basePosition(playerX) {
+    // 상대 위치를 보고 살짝 반대쪽으로 서는 프로 포지셔닝
+    const bias = -playerX * 0.18;
+    return { x: bias + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, z: BASE_Z + (this.style.key === 'netter' ? -0.25 : 0) };
+  }
+
+  /** 부드러운 스윙 시작 */
+  swing(kind) {
+    if (this.swinging) return;
+    this.swinging = true;
+    this.swingT = 0;
+    this.hitDone = false;
+    this.swingKind = kind || 'clear';
+    this.athlete.swing(this.swingKind);
+    if (this.onSwingStart) this.onSwingStart(this.swingKind);
+  }
+
+  update(dt, ctx) {
+    const diff = DIFF[ctx.diff] || DIFF.mid;
+    const st = this.style;
+    const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina));
+    const shuttle = ctx.shuttle;
+
+    this.stamina = Math.min(this.maxStamina, this.stamina + dt * 5.0);
+    this.offBalance = Math.max(0, this.offBalance - dt);
+
+    // ---- 목표 위치 결정 ----
+    let target = this.basePosition(ctx.playerX);
+    if (this.phase === 'react' && this.predicted) {
+      this.reactionT -= dt;
+      if (this.reactionT <= 0) {
+        const px = THREE.MathUtils.clamp(this.predicted.x, -COURT.DX + 0.2, COURT.DX - 0.2);
+        const pz = THREE.MathUtils.clamp(this.predicted.z, 0.8, COURT.HALF_L + 0.4);
+        // 라켓 닿는 거리만큼 앞에서 기다림
+        target = { x: px - Math.sign(px || 1) * 0.12, z: pz };
+        this.phase = 'chase';
+      }
+    }
+    if (this.phase === 'chase') {
+      target = this.chaseTarget(diff, st);
+    }
+    if (this.swinging) {
+      this.swingT += dt;
+      if (!this.hitDone && this.swingT >= 0.17) {
+        this.hitDone = true;
+        if (this.onHit) this.onHit(this.pendingHit || null);
+      }
+      if (this.swingT > 0.55) this.swinging = false;
+    }
+
+    // ---- 이동 ----
+    const dx = target.x - this.x, dz = target.z - this.z;
+    const dist = Math.hypot(dx, dz);
+    const urgency = this.phase === 'chase' ? 1 : 0.6;
+    const wantX = dist > 0.04 ? (dx / dist) * maxSpeed : 0;
+    const wantZ = dist > 0.04 ? (dz / dist) * maxSpeed : 0;
+    const accel = diff.aiAccel * (this.offBalance > 0 ? 0.55 : 1);
+    this.vx += THREE.MathUtils.clamp(wantX - this.vx, -accel * dt, accel * dt);
+    this.vz += THREE.MathUtils.clamp(wantZ - this.vz, -accel * dt, accel * dt);
+    if (dist < 0.06) { this.vx *= 0.7; this.vz *= 0.7; }
+    this.x += this.vx * dt; this.z += this.vz * dt;
+    this.x = THREE.MathUtils.clamp(this.x, -COURT.DX - 0.5, COURT.DX + 0.5);
+    this.z = THREE.MathUtils.clamp(this.z, 0.45, COURT.HALF_L + 0.9);
+
+    // 체력 소모 (이동량)
+    const speedNow = Math.hypot(this.vx, this.vz);
+    this.stamina = Math.max(0, this.stamina - (speedNow * speedNow * 0.22 + 0.6) * diff.staminaDrain * dt);
+
+    // ---- 셔틀과의 거리로 스윙 판단 ----
+    if (this.phase === 'chase' && shuttle && !shuttle.landed && !this.swinging) {
+      const reach = diff.reach * st.reach;
+      const dxs = shuttle.x - this.x, dzs = shuttle.z - this.z;
+      const hd = Math.hypot(dxs, dzs);
+      const descending = shuttle.vy < 0.5;
+      const hOk = shuttle.y > 0.25 && shuttle.y < 3.4;
+      if (hd < reach * 0.72 && hOk && descending && shuttle.z > -0.2) {
+        const kind = this.pickSwingKind(shuttle, ctx);
+        this.pendingHit = {
+          quality: hd < reach * 0.32 ? 'perfect' : (hd < reach * 0.55 ? 'good' : 'late'),
+          height: shuttle.y,
+          pos: { x: shuttle.x, y: shuttle.y, z: shuttle.z },
+          kind,
+        };
+        this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
+        if (this.swingKind === 'smash' && shuttle.y > 2.1) this.jump = 0.42;
+      } else if (hd < reach && shuttle.y < 1.0 && shuttle.z > 0 && shuttle.vy < 0) {
+        // 급하게 뛰어들어 언더로 걷어올리는 자세
+        this.lunge = 1;
+      }
+    }
+
+    // 점프/런지 감쇠
+    this.jump *= 0.9;
+    this.lunge = Math.max(0, this.lunge - dt * 2.2);
+    this.crouch = this.phase === 'chase' ? 0.35 : 0.12;
+
+    // 서브 모션
+    if (ctx.phase === 'serve' && ctx.serverIsAI) {
+      this.serveAnim = Math.min(1, this.serveAnim + dt * 2);
+      if (this.serveAnim > 0.6 && !this.served) {
+        this.served = true;
+        this.athlete.swing('serve');
+      }
+    } else {
+      this.serveAnim = 0;
+      this.served = false;
+    }
+
+    // 몸 방향 — 셔틀 쪽으로 살짝
+    let yaw = Math.PI;
+    if (shuttle && !shuttle.landed) {
+      yaw = Math.PI - THREE.MathUtils.clamp((shuttle.x - this.x) * 0.06, -0.22, 0.22);
+    }
+    this.faceYaw += (yaw - this.faceYaw) * Math.min(1, dt * 6);
+
+    // 동작
+    this.athlete.root.position.set(this.x, 0, this.z);
+    this.athlete.update(dt, {
+      speed: Math.hypot(this.vx, this.vz),
+      jump: this.jump,
+      crouch: this.crouch + this.lunge * 0.8,
+      faceYaw: this.faceYaw,
+      legSpread: this.lunge * 0.5,
+      lean: this.lunge * 0.4,
+    });
+
+    // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용
+    if (this.predicted && !this.swinging && shuttle && !shuttle.landed) {
+      const d = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
+      this.late = d > diff.reach * 0.9;
+    } else this.late = false;
+  }
+
+  chaseTarget(diff, st) {
+    const p = this.predicted;
+    if (!p) return this.basePosition(0);
+    const reach = diff.reach * st.reach;
+    let tx = p.x, tz = p.z;
+    // 도달 불가능하면 최대한 붙는다
+    if (p.z < 1.2) { tz = 1.0; }
+    return { x: tx, z: tz };
+  }
+
+  pickSwingKind(shuttle, ctx) {
+    const st = this.style;
+    const r = Math.random();
+    const high = shuttle.y > 2.3;
+    const nearNet = shuttle.z < 2.4;
+    if (!high) {
+      if (shuttle.y < 1.1) {
+        // 낮은 공 — 네트 앞이면 헤어핀/푸시, 뒤면 언더 클리어
+        if (nearNet) return r < st.net ? 'net' : 'lift';
+        return r < 0.55 ? 'lift' : (r < 0.55 + st.drive ? 'drive' : 'clear');
+      }
+      return r < 0.45 ? 'drive' : 'clear';
+    }
+    // 높은 공 — 공격 기회
+    if (nearNet) {
+      if (r < st.smash) return 'smash';
+      if (r < st.smash + st.drop) return 'drop';
+      return 'clear';
+    }
+    // 뒤쪽 높은 공 — 강타 가능? (체전급은 뒤에서도 점프 스매시)
+    const canJump = shuttle.z < 4.6 && shuttle.y > 2.6;
+    if (canJump && r < st.smash * 0.7) return 'smash';
+    if (r < 0.5) return 'clear';
+    if (r < 0.5 + st.drop) return 'drop';
+    return 'clear';
+  }
+}

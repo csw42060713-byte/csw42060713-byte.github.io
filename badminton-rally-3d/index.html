@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#08120f" />
+<meta name="description" content="1인칭 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
+<title>스매시 랠리 3D · 1인칭 배드민턴 시합</title>
+<link rel="stylesheet" href="./css/style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- ================= BOOT ================= -->
+  <div id="boot" class="screen">
+    <div class="boot-inner">
+      <div class="boot-mark">🏸</div>
+      <div class="boot-text">코트 준비 중…</div>
+      <div class="boot-bar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- ================= MENU ================= -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-scroll">
+      <header class="brand">
+        <div class="brand-line"></div>
+        <h1>SMASH<span>RALLY</span><em>3D</em></h1>
+        <p class="brand-sub">1인칭 3D 배드민턴 랠리 시합</p>
+      </header>
+
+      <section class="panel">
+        <h2 class="panel-title">상대 난이도</h2>
+        <div class="seg" id="diff-group">
+          <button data-diff="rookie" class="seg-btn"><b>초보</b><span>동호인 D</span></button>
+          <button data-diff="mid" class="seg-btn active"><b>중급</b><span>B조</span></button>
+          <button data-diff="pro" class="seg-btn"><b>고수</b><span>체전급</span></button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">상대 스타일</h2>
+        <div class="style-group" id="style-group"></div>
+        <div class="style-desc" id="style-desc"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">시합 방식</h2>
+        <div class="row-2">
+          <div class="seg" id="mode-group">
+            <button data-mode="21" class="seg-btn active"><b>21점</b><span>3판 2선승</span></button>
+            <button data-mode="11" class="seg-btn"><b>11점</b><span>간단 시합</span></button>
+          </div>
+          <button id="hand-toggle" class="toggle-btn" aria-pressed="false">
+            <span class="tgl-ico">🤚</span>
+            <b>오른손</b>
+            <span class="tgl-sub">탭하여 왼손 전환</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel stat-panel" data-stat-panel>
+        <!-- rendered by js -->
+      </section>
+
+      <div class="menu-actions">
+        <button id="shop-open" class="menu-shop-btn">
+          <span class="ms-left"><span style="font-size:18px">🏸</span>
+            <span>라켓 랩 · 스킨 상점<small id="menu-racket-name">기본 라켓</small></span></span>
+          <span class="ms-coin">0 코인</span>
+        </button>
+        <button id="start-btn" class="primary-btn">
+          <span class="pb-main">시합 시작</span>
+          <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
+        </button>
+        <p class="menu-tip">왼쪽 드래그로 이동 · 오른쪽 스와이프로 스윙<br/>아래로 강하게 = 스매시 / 위로 길게 = 클리어 / 짧게 = 드롭</p>
+      </div>
+
+      <footer class="menu-foot">
+        <span id="record-line">전적 0승 0패</span>
+        <span class="dot">·</span>
+        <span>v1.0</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="scoreboard">
+      <div class="sb-side me">
+        <div class="sb-name">나 <i class="serve-dot" id="serve-me"></i></div>
+        <div class="sb-score" id="me-score">0</div>
+        <div class="sb-sets" id="me-sets"></div>
+      </div>
+      <div class="sb-mid">
+        <div class="sb-set-label" id="set-label">1세트</div>
+        <div class="sb-rally">랠리 <b id="rally-count">0</b></div>
+        <div class="sb-diff" id="diff-label">중급</div>
+      </div>
+      <div class="sb-side ai">
+        <div class="sb-name"><i class="serve-dot" id="serve-ai"></i> AI</div>
+        <div class="sb-score" id="ai-score">0</div>
+        <div class="sb-sets" id="ai-sets"></div>
+      </div>
+    </div>
+
+    <div class="vitals">
+      <div class="vital-row">
+        <span class="vital-label">체력</span>
+        <div class="stamina"><i id="stamina-fill"></i></div>
+        <span class="vital-num" id="stamina-num">100</span>
+      </div>
+      <div class="chips">
+        <span class="chip">체력 <b id="chip-sta">5</b></span>
+        <span class="chip">스피드 <b id="chip-spd">5</b></span>
+        <span class="chip">파워 <b id="chip-pow">5</b></span>
+      </div>
+    </div>
+
+    <div class="open-space" id="open-space"><span>찬스존</span></div>
+
+    <div class="callout" id="callout"></div>
+    <div class="hit-tag" id="hit-tag"></div>
+
+    <div class="serve-ui hidden" id="serve-ui">
+      <div class="serve-head">서브</div>
+      <div class="serve-btns">
+        <button id="serve-short" class="serve-btn"><b>숏 서브</b><span>네트 앞</span></button>
+        <button id="serve-long" class="serve-btn"><b>롱 서브</b><span>뒤 깊게</span></button>
+      </div>
+      <div class="serve-hint">버튼을 누르거나 위로 스와이프</div>
+    </div>
+
+    <div class="stick" id="stick"><i id="stick-knob"></i></div>
+
+    <div class="top-actions">
+      <button id="view-btn" class="icon-btn wide" aria-label="시점 전환">1인칭</button>
+      <button id="btn-mute" class="icon-btn" aria-label="소리">🔊</button>
+      <button id="btn-pause" class="icon-btn" aria-label="일시정지">❚❚</button>
+    </div>
+
+    <div class="hint" id="hint"></div>
+    <div class="zone-labels">
+      <span class="zl left">이동</span>
+      <span class="zl right">스윙</span>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="pause" class="overlay hidden">
+    <div class="overlay-card">
+      <h2>일시정지</h2>
+      <div class="ov-btns">
+        <button id="resume-btn" class="primary-btn small">계속하기</button>
+        <button id="quit-btn" class="ghost-btn">시합 포기하고 메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SET BREAK ================= -->
+  <div id="setbreak" class="overlay hidden">
+    <div class="overlay-card narrow">
+      <div class="sb-kicker" id="sb-kicker">세트 종료</div>
+      <h2 id="sb-title">1세트</h2>
+      <div class="sb-scores" id="sb-scores">21 : 18</div>
+      <p class="sb-note" id="sb-note">체력이 회복됩니다</p>
+      <div class="set-dots" id="sb-dots"></div>
+    </div>
+  </div>
+
+  <!-- ================= RESULT ================= -->
+  <div id="result" class="overlay hidden">
+    <div class="overlay-card wide">
+      <div class="res-kicker" id="res-kicker">시합 종료</div>
+      <h2 id="res-title">승리</h2>
+      <div class="res-sets" id="res-sets"></div>
+      <div class="res-rank" id="res-rank"></div>
+      <div class="res-report" id="res-report"></div>
+      <div class="res-reward">
+        <span>획득 코인</span>
+        <b id="res-xp">+0</b>
+      </div>
+      <div class="res-card-wrap">
+        <img id="res-card" alt="경기 결과 카드" />
+        <div class="res-card-btns">
+          <button id="card-save" class="ghost-btn">이미지 저장</button>
+          <button id="card-share" class="ghost-btn">공유</button>
+        </div>
+      </div>
+      <div class="res-stat" data-stat-panel></div>
+      <div class="ov-btns">
+        <button id="rematch-btn" class="primary-btn small">다시 시합</button>
+        <button id="to-menu-btn" class="ghost-btn">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fatal" class="hidden"></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+/* ============================================================
+ * store.js — 저장(localStorage) · 코인 · 스탯 · 라켓 상점 · 셔틀릭스 스킨
+ *  셔틀릭스 js/racketcustom.js 의 커스텀 라켓 JSON 과 같은 모양을 씁니다:
+ *  { body, frame, string, grip, stencil, charm, effect, initial, unlocked, found }
+ * ============================================================ */
+import {
+  PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName,
+} from './config.js';
+
+const KEY = 'smashrally3d.save.v1';
+
+function defaultSave() {
+  const owned = {};
+  SLOTS.forEach((s) => {
+    owned[s] = PARTS[s].filter((r) => r[4] === 0).map((r) => r[0]);
+  });
+  return {
+    v: 1,
+    coins: REWARD.start,
+    earned: 0,
+    stats: { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE },
+    racket: {
+      body: 'power77', frame: 'matte', string: 'lime', grip: 'black',
+      stencil: 'none', charm: 'none', effect: 'none', initial: '',
+    },
+    owned,
+    bodies: ['power77'],
+    imported: null,       // { at, name, missing[] }
+    rating: 1000,
+    flags: {},            // 첫 시합 · 온보딩 등
+    record: { wins: 0, losses: 0, matches: 0, bestRally: 0 },
+    settings: { muted: false, leftHand: false, diff: 'mid', mode: 21, style: 'attacker', view3p: false },
+  };
+}
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+export const save = (() => {
+  let s = defaultSave();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        s = Object.assign(defaultSave(), o);
+        s.stats = Object.assign({ stamina: 5, speed: 5, power: 5 }, o.stats || {});
+        s.racket = Object.assign(clone(defaultSave().racket), o.racket || {});
+        s.settings = Object.assign(clone(defaultSave().settings), o.settings || {});
+        s.flags = Object.assign({}, o.flags || {});
+        if (s.rating == null) s.rating = 1000;
+        s.record = Object.assign(clone(defaultSave().record), o.record || {});
+        s.owned = Object.assign(clone(defaultSave().owned), o.owned || {});
+        s.bodies = Array.isArray(o.bodies) ? o.bodies.filter((b) => BODIES[b]) : ['power77'];
+        if (s.coins == null || isNaN(s.coins)) s.coins = REWARD.start;
+      }
+    }
+  } catch (e) { /* 저장이 깨져도 게임은 뜨도록 */ }
+  // 무료 파츠는 항상 보유
+  SLOTS.forEach((slot) => {
+    s.owned[slot] = s.owned[slot] || [];
+    PARTS[slot].forEach((r) => { if (r[4] === 0 && s.owned[slot].indexOf(r[0]) < 0) s.owned[slot].push(r[0]); });
+  });
+  if (s.bodies.indexOf('power77') < 0) s.bodies.push('power77');
+  return s;
+})();
+
+export function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 용량 초과 등 */ }
+}
+
+export function resetAll() {
+  const fresh = defaultSave();
+  Object.keys(save).forEach((k) => delete save[k]);
+  Object.assign(save, fresh);
+  persist();
+  return save;
+}
+
+/* ---------------- 코인 ---------------- */
+export function addCoins(n) {
+  n = Math.max(0, Math.round(n));
+  if (!n) return 0;
+  save.coins += n;
+  save.earned += n;
+  persist();
+  return n;
+}
+export function canAfford(n) { return save.coins >= n; }
+export function spend(n) {
+  if (save.coins < n) return false;
+  save.coins -= n;
+  persist();
+  return true;
+}
+
+/* ---------------- 스탯 ---------------- */
+export function statUpCost(stat) { return statCost(save.stats[stat] || STAT.BASE); }
+export function upgradeStat(stat) {
+  const lv = save.stats[stat] || STAT.BASE;
+  if (lv >= STAT.MAX) return { ok: false, reason: 'max' };
+  const cost = statCost(lv);
+  if (save.coins < cost) return { ok: false, reason: 'coin', cost };
+  save.coins -= cost;
+  save.stats[stat] = lv + 1;
+  persist();
+  return { ok: true, cost, level: lv + 1 };
+}
+export function refundStats() {
+  let back = 0;
+  Object.keys(save.stats).forEach((k) => {
+    back += refundFor(save.stats[k] || STAT.BASE);
+    save.stats[k] = STAT.BASE;
+  });
+  save.coins += back;
+  persist();
+  return back;
+}
+function refundFor(level) {
+  let sum = 0;
+  for (let l = STAT.BASE; l < level; l++) sum += statCost(l);
+  return Math.round(sum * 0.8); // 재분배 수수료 20%
+}
+
+/* ---------------- 라켓 ---------------- */
+export function owns(slot, id) {
+  if (slot === 'body') return save.bodies.indexOf(id) >= 0;
+  const r = partRow(slot, id);
+  if (!r) return false;
+  if (r[4] === 0) return true;
+  return (save.owned[slot] || []).indexOf(id) >= 0;
+}
+
+export function buy(slot, id) {
+  if (owns(slot, id)) return { ok: false, reason: 'owned' };
+  const r = slot === 'body' ? BODIES[id] : partRow(slot, id);
+  if (!r) return { ok: false, reason: 'unknown' };
+  const price = slot === 'body' ? (BODIES[id].price || 0) : r[4];
+  if (save.coins < price) return { ok: false, reason: 'coin', price };
+  save.coins -= price;
+  if (slot === 'body') save.bodies.push(id);
+  else {
+    save.owned[slot] = save.owned[slot] || [];
+    save.owned[slot].push(id);
+  }
+  equip(slot === 'body' ? 'body' : slot, id);
+  persist();
+  return { ok: true, price };
+}
+
+export function equip(slot, id) {
+  if (slot === 'body') {
+    if (!owns('body', id)) return false;
+    save.racket.body = id;
+  } else {
+    if (!owns(slot, id)) return false;
+    save.racket[slot] = id;
+  }
+  persist();
+  return true;
+}
+
+export function setInitial(txt) {
+  save.racket.initial = String(txt || '').slice(0, 6).toUpperCase();
+  persist();
+}
+
+export function racket() {
+  const r = clone(save.racket);
+  if (!BODIES[r.body]) r.body = 'power77';
+  SLOTS.forEach((slot) => {
+    const row = partRow(slot, r[slot]);
+    if (!row) r[slot] = freePart(slot);
+  });
+  return r;
+}
+
+/* ---------------- 셔틀릭스 스킨 가져오기 ---------------- */
+function textToJson(txt) {
+  if (!txt) return null;
+  let s = String(txt).trim();
+  // 1) 그냥 JSON
+  try { return JSON.parse(s); } catch (e) { /* next */ }
+  // 2) base64 / base64url
+  try {
+    const b = s.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b + '='.repeat((4 - (b.length % 4)) % 4);
+    const dec = decodeURIComponent(escape(atob(pad)));
+    return JSON.parse(dec);
+  } catch (e) { /* next */ }
+  // 3) URL 인코딩된 JSON
+  try { return JSON.parse(decodeURIComponent(s)); } catch (e) { /* next */ }
+  // 4) "racket=..." 같은 파라미터 문자열
+  try {
+    const m = s.match(/(?:racket|c|skin|code)=([^&\s]+)/);
+    if (m) return textToJson(m[1]);
+  } catch (e) { /* next */ }
+  return null;
+}
+
+/**
+ * 셔틀릭스 커스텀 라켓 JSON(또는 그 문자열)을 게임 라켓으로 변환.
+ * 모르는 파츠 id 는 기본 파츠로 바꾸고 missing 에 남깁니다.
+ */
+export function parseRacketInput(input) {
+  let o = typeof input === 'string' ? textToJson(input) : input;
+  if (typeof o === 'string') o = textToJson(o);
+  if (!o || typeof o !== 'object') return { ok: false, error: 'JSON 을 읽을 수 없어요' };
+  // 셔틀릭스 사용자 행 전체(theme.gear.custom)로 들어오는 경우도 허용
+  if (!o.frame && o.theme && o.theme.gear && o.theme.gear.custom) o = o.theme.gear.custom;
+  if (o.custom && typeof o.custom === 'object' && !o.frame) o = o.custom;
+  if (!o.frame && !o.body) return { ok: false, error: '라켓 정보(frame/body)가 없어요' };
+
+  const missing = [];
+  const out = { body: 'power77', initial: String(o.initial || '').slice(0, 6) };
+  if (BODIES[o.body]) out.body = o.body;
+  else if (o.body) missing.push('body:' + o.body);
+  SLOTS.forEach((slot) => {
+    const id = String(o[slot] == null ? '' : o[slot]).trim();
+    if (id && partRow(slot, id)) out[slot] = id;
+    else {
+      if (id) missing.push(slot + ':' + id);
+      out[slot] = freePart(slot);
+    }
+  });
+  return { ok: true, config: out, missing, name: o.name || '' };
+}
+
+/** 가져온 라켓을 내 라켓으로 (가져온 파츠는 이 게임에서 입을 수 있게 보유 처리) */
+export function applyImported(config, meta) {
+  if (BODIES[config.body] && save.bodies.indexOf(config.body) < 0) save.bodies.push(config.body);
+  SLOTS.forEach((slot) => {
+    const id = config[slot];
+    if (!partRow(slot, id)) return;
+    save.owned[slot] = save.owned[slot] || [];
+    if (save.owned[slot].indexOf(id) < 0) save.owned[slot].push(id);
+  });
+  save.racket = {
+    body: config.body, frame: config.frame, string: config.string, grip: config.grip,
+    stencil: config.stencil, charm: config.charm, effect: config.effect, initial: config.initial || '',
+  };
+  save.imported = { at: Date.now(), name: (meta && meta.name) || '', missing: (meta && meta.missing) || [] };
+  persist();
+  return save.racket;
+}
+
+export function clearImported() { save.imported = null; persist(); }
+
+export function exportCode() {
+  const c = racket();
+  const o = {
+    body: c.body, frame: c.frame, string: c.string, grip: c.grip,
+    stencil: c.stencil, charm: c.charm, effect: c.effect, initial: c.initial || '',
+  };
+  return JSON.stringify(o);
+}
+export function exportURL(base) {
+  const b = btoa(unescape(encodeURIComponent(exportCode()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return (base || location.origin + location.pathname) + '?c=' + b;
+}
+
+/** URL 파라미터로 들어온 스킨 자동 적용 */
+export function readUrlSkin() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const raw = q.get('c') || q.get('racket') || q.get('skin') || q.get('code');
+    if (!raw) return null;
+    const parsed = parseRacketInput(raw);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    applyImported(parsed.config, { name: parsed.name, missing: parsed.missing });
+    return parsed;
+  } catch (e) {
+    return { ok: false, error: 'URL 스킨을 읽지 못했어요' };
+  }
+}
+
+export function partLabel(slot, id) {
+  if (slot === 'body') return (BODIES[id] && BODIES[id].name) || id;
+  return partName(slot, id);
+}
+export { partPrice, partRow };

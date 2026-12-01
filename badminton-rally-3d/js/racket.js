@@ -1,0 +1,541 @@
+/* ============================================================
+ * racket.js — 셔틀릭스 커스텀 라켓을 3D 로 (프레임·거트·그립·스텐실·참·효과)
+ *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
+ * ============================================================ */
+import * as THREE from 'three';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js';
+import { canvasTex } from './court.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/* ---------- 텍스처 ---------- */
+function stringTexture(cfg) {
+  const col = partColor('string', cfg.string);
+  const st = partRow('stencil', cfg.stencil);
+  const sCol = st ? st[2] : '#ffffff';
+  return canvasTex(256, 320, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = col;
+    g.globalAlpha = 0.92;
+    g.lineWidth = 1.15;
+    const step = 6.4;
+    for (let x = 0; x <= w; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    g.globalAlpha = 0.75;
+    for (let y = 0; y <= h; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.globalAlpha = 1;
+    if (cfg.stencil && cfg.stencil !== 'none') {
+      g.strokeStyle = sCol;
+      g.fillStyle = sCol;
+      g.lineWidth = 7;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      const cx = w / 2, cy = h / 2;
+      const P = (pts) => {
+        g.beginPath();
+        pts.forEach((p, i) => {
+          const x = cx + p[0] * w * 0.5, y = cy + p[1] * h * 0.5;
+          if (i) g.lineTo(x, y); else g.moveTo(x, y);
+        });
+        g.stroke();
+      };
+      if (cfg.stencil === 'x') P([[-0.34, -0.26], [0.34, 0.26]]).x = 0, P([[0.34, -0.26], [-0.34, 0.26]]);
+      else if (cfg.stencil === 'bolt') P([[0.1, -0.5], [-0.24, 0.02], [0.02, 0.02], [-0.1, 0.5], [0.3, -0.04], [0.04, -0.04], [0.1, -0.5]]);
+      else if (cfg.stencil === 'crown') P([[-0.4, 0.22], [-0.4, -0.2], [-0.17, 0.03], [0, -0.34], [0.17, 0.03], [0.4, -0.2], [0.4, 0.22], [-0.4, 0.22]]);
+      else if (cfg.stencil === 'shuttle') { P([[-0.28, -0.34], [0.28, -0.34], [0.13, 0.12], [-0.13, 0.12], [-0.28, -0.34]]); P([[0, 0.42], [0, 0.16]]); }
+      else if (cfg.stencil === 'star' || cfg.stencil === 'starcrown') {
+        const starPts = [];
+        for (let i = 0; i < 10; i++) {
+          const r = (i % 2 === 0) ? 0.46 : 0.2;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          starPts.push([Math.cos(a) * r, Math.sin(a) * r + 0.02]);
+        }
+        starPts.push(starPts[0]);
+        P(starPts);
+        if (cfg.stencil === 'starcrown') {
+          g.lineWidth = 4;
+          for (let i = 0; i < 4; i++) {
+            const a = -Math.PI / 2 + (i - 1.5) * 0.5;
+            P([[Math.cos(a) * 0.62, Math.sin(a) * 0.62], [Math.cos(a) * 0.78, Math.sin(a) * 0.78]]);
+          }
+        }
+      }
+    }
+  });
+}
+
+function gripTexture(cfg) {
+  const c1 = partColor('grip', cfg.grip);
+  const c2 = partColor2('grip', cfg.grip);
+  return canvasTex(128, 512, (g, w, h) => {
+    g.fillStyle = c1;
+    g.fillRect(0, 0, w, h);
+    if (cfg.grip === 'twotone' && c2) {
+      g.fillStyle = c2;
+      const band = 26;
+      for (let y = 0; y < h; y += band * 2) g.fillRect(0, y, w, band);
+    } else if (cfg.grip === 'neon2tone' && c2) {
+      g.save();
+      g.strokeStyle = c2; g.lineWidth = 14;
+      for (let i = -h; i < w + h; i += 26) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+      }
+      g.restore();
+    } else if (cfg.grip === 'towel' || cfg.grip === 'white') {
+      g.globalAlpha = 0.1;
+      g.fillStyle = '#000';
+      for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+      g.globalAlpha = 1;
+    } else {
+      // 오버그립 감김
+      g.globalAlpha = 0.22;
+      g.strokeStyle = '#000';
+      g.lineWidth = 2;
+      for (let i = -h; i < w + h; i += 12) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h * 0.45, h); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    if (cfg.initial) {
+      g.save();
+      g.translate(w * 0.5, h * 0.12);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.font = '900 26px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(String(cfg.initial).slice(0, 6), 0, 0);
+      g.restore();
+    }
+  });
+}
+
+/* ---------- 라켓 모델 ---------- */
+export function buildRacketModel(cfg) {
+  const body = BODIES[cfg.body] || BODIES.power77;
+  const frameCol = partColor('frame', cfg.frame);
+  const isMetal = /onyx|gold|ice|emerald|violet|rose|teal|copper|silver|celestia|navy/.test(cfg.frame);
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: frameCol,
+    metalness: isMetal ? 0.88 : 0.25,
+    roughness: isMetal ? 0.24 : 0.52,
+    envMapIntensity: isMetal ? 1.5 : 0.7,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(frameCol).lerp(new THREE.Color('#ffffff'), 0.42),
+    metalness: 0.7, roughness: 0.3,
+  });
+  const gripMat = new THREE.MeshStandardMaterial({ map: gripTexture(cfg), roughness: 0.82, metalness: 0.02 });
+  const buttMat = new THREE.MeshStandardMaterial({ color: 0x101314, roughness: 0.6 });
+
+  const g = new THREE.Group();
+  const gripLen = body.gripLen;
+  const coneLen = 0.028;
+  const headLen = body.ry * 2;
+  const shaftLen = Math.max(0.16, 0.676 - gripLen - coneLen - headLen);
+
+  // 그립
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(body.gripR, body.gripR * 0.99, gripLen, 14, 1, false), gripMat);
+  grip.position.y = gripLen / 2;
+  g.add(grip);
+  const butt = new THREE.Mesh(new THREE.CylinderGeometry(body.gripR * 1.12, body.gripR * 1.12, 0.014, 14), buttMat);
+  butt.position.y = 0.006;
+  g.add(butt);
+
+  // 콘 + 샤프트
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(body.shaftR, body.gripR * 1.01, coneLen, 14), frameMat);
+  cone.position.y = gripLen + coneLen / 2;
+  g.add(cone);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(body.shaftR * 0.94, body.shaftR, shaftLen, 12), frameMat);
+  shaft.position.y = gripLen + coneLen + shaftLen / 2;
+  g.add(shaft);
+
+  const headBottom = gripLen + coneLen + shaftLen;
+  const headCY = headBottom + body.ry;
+
+  // T-조인트
+  const tj = new THREE.Mesh(new THREE.BoxGeometry(body.tJoint, 0.05, body.shaftR * 2.1), frameMat);
+  tj.position.y = headBottom + 0.018;
+  g.add(tj);
+
+  // 헤드 프레임 (타원 튜브)
+  const pts = [];
+  const N = 64;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(a) * body.rx, headCY + Math.sin(a) * body.ry, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.4);
+  const hoop = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, body.hoop, 8, true), frameMat);
+  g.add(hoop);
+  // 프레임 안쪽 어깨(두께감)
+  const hoop2 = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, body.hoop * 0.55, 6, true), accentMat);
+  hoop2.scale.set(0.985, 0.985, 1);
+  hoop2.position.z = 0;
+  g.add(hoop2);
+
+  // 거트(스트링) — 텍스처 평면
+  const stringMat = new THREE.MeshStandardMaterial({
+    map: stringTexture(cfg), transparent: true, alphaTest: 0.06, side: THREE.DoubleSide,
+    roughness: 0.8, metalness: 0, color: 0xffffff, depthWrite: false,
+    emissive: 0xffffff, emissiveIntensity: 0.18, emissiveMap: stringTexture(cfg),
+  });
+  const stringBed = new THREE.Mesh(new THREE.PlaneGeometry(body.rx * 1.86, body.ry * 1.86), stringMat);
+  stringBed.position.y = headCY;
+  g.add(stringBed);
+
+  // 참
+  if (cfg.charm && cfg.charm !== 'none') {
+    const chCol = partColor('charm', cfg.charm);
+    const chMat = new THREE.MeshStandardMaterial({ color: chCol, metalness: 0.6, roughness: 0.3, emissive: new THREE.Color(chCol).multiplyScalar(0.14) });
+    const charm = new THREE.Group();
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.055, 4), new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.9 }));
+    string.position.y = -0.028;
+    charm.add(string);
+    let shape;
+    if (cfg.charm === 'medal') shape = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.004, 16), chMat);
+    else if (cfg.charm === 'ace' || cfg.charm === 'comet') shape = new THREE.Mesh(new THREE.OctahedronGeometry(0.016, 0), chMat);
+    else if (cfg.charm === 'pearl' || cfg.charm === 'streak') shape = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), chMat);
+    else if (cfg.charm === 'goldshuttle') shape = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.026, 8, 1, true), chMat);
+    else shape = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.004), chMat);
+    shape.position.y = -0.062;
+    shape.rotation.x = Math.PI / 2;
+    charm.add(shape);
+    charm.position.y = 0.002;
+    g.add(charm);
+  }
+
+  // 효과(오라) — 헤드 주변
+  let aura = null;
+  const fx = FX_STYLE[cfg.effect];
+  if (fx) {
+    const col = new THREE.Color(fx.c);
+    const auraMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    aura = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 48), auraMat);
+    aura.scale.set(body.rx * 1.12, body.ry * 1.08, 0.4);
+    aura.position.y = headCY;
+    g.add(aura);
+  }
+
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; } });
+  return { group: g, headCY, aura, body, headLen };
+}
+
+/* ---------- 스윙 리그 (1인칭 카메라 자식) ---------- */
+const POSE = {
+  rest: [[0.30, 0.02, -0.62]],
+  smash: [
+    [0.0, 0.26, 0.30, -0.34],
+    [0.075, 0.16, 0.48, -0.18],
+    [0.16, 0.06, 0.10, -0.92],
+    [0.30, -0.02, -0.44, -0.52],
+    [0.42, 0.16, -0.30, -0.40],
+  ],
+  clear: [
+    [0.0, 0.34, -0.28, -0.40],
+    [0.08, 0.24, 0.10, -0.62],
+    [0.18, 0.14, 0.46, -0.60],
+    [0.32, 0.08, 0.60, -0.30],
+    [0.44, 0.16, 0.42, -0.34],
+  ],
+  drop: [
+    [0.0, 0.30, 0.10, -0.42],
+    [0.08, 0.22, 0.34, -0.50],
+    [0.17, 0.16, 0.40, -0.66],
+    [0.30, 0.16, 0.10, -0.70],
+    [0.42, 0.22, 0.06, -0.56],
+  ],
+  drive: [
+    [0.0, 0.40, -0.18, -0.30],
+    [0.07, 0.30, -0.10, -0.52],
+    [0.15, 0.10, -0.04, -0.90],
+    [0.28, -0.04, 0.02, -0.72],
+    [0.40, 0.06, 0.04, -0.52],
+  ],
+  under: [
+    [0.0, 0.34, -0.52, -0.40],
+    [0.07, 0.30, -0.60, -0.46],
+    [0.16, 0.18, -0.14, -0.86],
+    [0.30, 0.12, 0.28, -0.74],
+    [0.42, 0.18, 0.16, -0.56],
+  ],
+  serve: [
+    [0.0, 0.30, -0.55, -0.42],
+    [0.08, 0.26, -0.58, -0.46],
+    [0.18, 0.16, -0.22, -0.86],
+    [0.32, 0.14, 0.10, -0.72],
+  ],
+};
+
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+export class RacketRig {
+  constructor(camera, cfg, leftHand) {
+    this.camera = camera;
+    this.leftHand = !!leftHand;
+    this.root = new THREE.Group();
+    camera.add(this.root);
+    this.model = null;
+    this.anim = null;
+    this.t = 0;
+    this.contactAt = 0.16;
+    this.contacted = false;
+    this.onContact = null;
+    this.setConfig(cfg);
+    this._tmp = new THREE.Vector3();
+    this._q = new THREE.Quaternion();
+    this._dir = new THREE.Vector3();
+    this.shoulder = new THREE.Vector3(0.16, -0.34, -0.40);
+    this.aim = { x: 0.0, y: 0.12, z: -1.2 };
+    this.aimCur = { x: 0.0, y: 0.12, z: -1.2 };
+    this.rollCur = 0;
+    this.buildArm();
+    this.rest(true);
+  }
+
+  buildArm() {
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd9a87f, roughness: 0.62 });
+    const sleeve = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.66 });
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skin);
+    hand.scale.set(1, 1.15, 0.85);
+    this.camera.add(hand);
+    this.handMesh = hand;
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.048, 1, 10), skin);
+    this.camera.add(fore);
+    this.foreMesh = fore;
+    const slv = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 1, 10), sleeve);
+    this.camera.add(slv);
+    this.sleeveMesh = slv;
+  }
+
+  updateArm() {
+    if (!this.handMesh) return;
+    const sx = this.leftHand ? -1 : 1;
+    const handPos = this.root.position;
+    const elbow = new THREE.Vector3(0.40 * sx, -0.74, -0.02);
+    this.handMesh.position.copy(handPos);
+    this.handMesh.position.x += 0.02 * sx;
+    const mid = elbow.clone().lerp(handPos, 0.52);
+    const len = elbow.distanceTo(handPos);
+    const dir = handPos.clone().sub(elbow).normalize();
+    this.foreMesh.position.copy(mid);
+    this.foreMesh.scale.set(1, len * 0.92, 1);
+    this.foreMesh.quaternion.setFromUnitVectors(UP, dir);
+    const slvPos = elbow.clone().lerp(handPos, 0.16);
+    this.sleeveMesh.position.copy(slvPos);
+    this.sleeveMesh.scale.set(1, len * 0.34, 1);
+    this.sleeveMesh.quaternion.setFromUnitVectors(UP, dir);
+  }
+
+  setLeftHand(v) {
+    this.leftHand = !!v;
+    if (this.model) this.root.scale.x = (this.leftHand ? -1 : 1) * 0.62;
+  }
+
+  setConfig(cfg) {
+    if (this.model) {
+      this.root.remove(this.model.group);
+      this.model.group.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+    this.model = buildRacketModel(cfg);
+    this.cfg = cfg;
+    this.root.add(this.model.group);
+    this.root.scale.set((this.leftHand ? -1 : 1) * 0.62, 0.62, 0.62);
+    this.headAnchor = new THREE.Object3D();
+    this.headAnchor.position.y = this.model.headCY;
+    this.model.group.add(this.headAnchor);
+    this.rest();
+  }
+
+  rest(instant) {
+    this.anim = null;
+    this.aim = { x: 0.0, y: 0.12, z: -1.2 };
+    if (instant) {
+      this.aimCur = Object.assign({}, this.aim);
+      this.applyAim();
+    }
+  }
+
+  applyAim() {
+    this._dir.set(this.aimCur.x, this.aimCur.y, this.aimCur.z).sub(this.shoulder).normalize();
+    this._q.setFromUnitVectors(UP, this._dir);
+    const roll = new THREE.Quaternion().setFromAxisAngle(this._dir, this.rollCur || 0);
+    this.root.position.copy(this.shoulder);
+    this.root.quaternion.copy(this._q).multiply(roll);
+    this.updateArm();
+  }
+
+  /** type: smash|clear|drop|drive|under|serve|serveLong */
+  swing(type, opt) {
+    if (this.anim && this.anim.t < this.anim.dur * 0.75) return false;
+    const key = POSE[type] ? type : 'clear';
+    const frames = POSE[key].map((f) => ({ t: f[0], x: f[1], y: f[2], z: f[3] }));
+    this.contactAt = key === 'smash' ? 0.16 : (key === 'serve' ? 0.18 : (key === 'under' ? 0.16 : 0.18));
+    this.anim = { type: key, t: 0, dur: frames[frames.length - 1].t, frames, reach: null };
+    this.contacted = false;
+    this.onContact = (opt && opt.onContact) || null;
+    this.justSwung = true;
+    return true;
+  }
+
+  /** 스윙 중 실제 셔틀콕 방향으로 뻗기 (world 좌표) */
+  setReach(worldPos) {
+    if (!this.anim) return;
+    this.anim.reach = worldPos ? worldPos.clone() : null;
+  }
+
+  headWorld(out) {
+    if (!this.headAnchor) return out.set(0, 0, 0);
+    return this.headAnchor.getWorldPosition(out);
+  }
+
+  update(dt) {
+    this.t += dt;
+    // 대기 자세 — 호흡/무게중심
+    if (!this.anim) {
+      const b = Math.sin(this.t * 1.6) * 0.012;
+      const s = Math.sin(this.t * 0.9) * 0.022;
+      const tx = 0.0 + s, ty = 0.12 + b, tz = -1.2;
+      const k = Math.min(1, dt * 14);
+      this.aimCur.x += (tx - this.aimCur.x) * k;
+      this.aimCur.y += (ty - this.aimCur.y) * k;
+      this.aimCur.z += (tz - this.aimCur.z) * k;
+      this.rollCur += (0 - this.rollCur) * k;
+      this.applyAim();
+      if (this.model.aura) {
+        this.model.aura.material.opacity = 0.16 + Math.sin(this.t * 2.2) * 0.06;
+        this.model.aura.rotation.z = this.t * 0.6;
+      }
+      return;
+    }
+    const a = this.anim;
+    a.t += dt;
+    const p = Math.min(1, a.t / a.dur);
+    // 프레임 보간
+    let i = 0;
+    while (i < a.frames.length - 2 && p > a.frames[i + 1].t / a.dur) i++;
+    const f0 = a.frames[i], f1 = a.frames[i + 1];
+    const span = Math.max(0.0001, (f1.t - f0.t) / a.dur);
+    let k = Math.min(1, Math.max(0, (p - f0.t / a.dur) / span));
+    k = a.type === 'smash' && i >= 1 ? easeOut(k) : easeInOut(k);
+    let x = f0.x + (f1.x - f0.x) * k;
+    let y = f0.y + (f1.y - f0.y) * k;
+    let z = f0.z + (f1.z - f0.z) * k;
+
+    // 임팩트 구간에서 셔틀 방향으로 뻗기
+    const near = Math.abs(p - this.contactAt / a.dur);
+    if (a.reach && near < 0.10) {
+      this._tmp.copy(a.reach);
+      this.camera.worldToLocal(this._tmp);
+      const w = 1 - near / 0.10;
+      // 카메라 공간에서 너무 멀리 가지 않게 제한
+      const lim = new THREE.Vector3(
+        THREE.MathUtils.clamp(this._tmp.x, -1.0, 1.0),
+        THREE.MathUtils.clamp(this._tmp.y, -0.75, 0.95),
+        THREE.MathUtils.clamp(this._tmp.z, -1.75, -0.25)
+      );
+      x += (lim.x - x) * 0.62 * w;
+      y += (lim.y - y) * 0.62 * w;
+      z += (lim.z - z) * 0.62 * w;
+    }
+
+    // 어깨에서 헤드 목표로 향하는 방향
+    this.aimCur.x = x; this.aimCur.y = y; this.aimCur.z = z;
+    this.rollCur = (a.type === 'smash' ? -1 : 1) * Math.sin(p * Math.PI) * 0.9;
+    this.applyAim();
+
+    if (this.model.aura) {
+      const boost = a.type === 'smash' ? 1 + Math.sin(p * Math.PI) * 0.9 : 1;
+      this.model.aura.material.opacity = 0.18 * boost;
+      this.model.aura.scale.set(this.model.body.rx * 1.12 * boost, this.model.body.ry * 1.08 * boost, 0.4);
+    }
+
+    if (!this.contacted && a.t >= this.contactAt + 0.005) {
+      this.contacted = true;
+      if (this.onContact) this.onContact();
+    }
+    if (p >= 1) {
+      this.anim = null;
+      this.rest();
+    }
+  }
+}
+
+/* ---------- 라켓 헤드 궤적 트레일 ---------- */
+export class RacketTrail {
+  constructor(scene, color) {
+    this.N = 26;
+    this.widthScale = 1;
+    this.pts = [];
+    this.maxAge = 0.24;
+    const geo = new THREE.BufferGeometry();
+    this.posArr = new Float32Array(this.N * 2 * 3);
+    this.colArr = new Float32Array(this.N * 2 * 4);
+    geo.setAttribute('position', new THREE.BufferAttribute(this.posArr, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.colArr, 4));
+    const idx = [];
+    for (let i = 0; i < this.N - 1; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setIndex(idx);
+    this.geo = geo;
+    this.mat = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.color = new THREE.Color(color || '#ffffff');
+    scene.add(this.mesh);
+    this.last = new THREE.Vector3(1e9, 0, 0);
+  }
+
+  setColor(c) { if (c) this.color.set(c); }
+
+  reset() { this.pts.length = 0; this.geo.setDrawRange(0, 0); }
+
+  push(p, now, strength) {
+    if (p.distanceTo(this.last) < 0.035) return;
+    if (this.last.lengthSq() < 1e8 && p.distanceTo(this.last) > 0.55) { this.pts.length = 0; }
+    this.last.copy(p);
+    this.pts.push({ p: p.clone(), t: now, s: strength == null ? 1 : strength });
+    if (this.pts.length > this.N) this.pts.shift();
+  }
+
+  update(now) {
+    const pts = this.pts;
+    while (pts.length && now - pts[0].t > this.maxAge) pts.shift();
+    const n = pts.length;
+    if (n < 2) { this.geo.setDrawRange(0, 0); return; }
+    const camPos = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const cur = pts[i].p;
+      const prev = pts[Math.max(0, i - 1)].p;
+      const next = pts[Math.min(n - 1, i + 1)].p;
+      dir.copy(next).sub(prev);
+      if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
+      const w = (0.012 + 0.03 * (i / n) * pts[i].s) * this.widthScale;
+      // 화면 기준 폭 — 카메라 시선과 수직
+      const toCam = camPos.copy(cur).negate().normalize();
+      const side = new THREE.Vector3().crossVectors(dir.normalize(), toCam).normalize().multiplyScalar(w);
+      const age = 1 - (now - pts[i].t) / this.maxAge;
+      const a = Math.max(0, age) * 0.9;
+      const b = i * 6, c = i * 8;
+      this.posArr[b] = cur.x + side.x; this.posArr[b + 1] = cur.y + side.y; this.posArr[b + 2] = cur.z + side.z;
+      this.posArr[b + 3] = cur.x - side.x; this.posArr[b + 4] = cur.y - side.y; this.posArr[b + 5] = cur.z - side.z;
+      this.colArr[c] = this.color.r; this.colArr[c + 1] = this.color.g; this.colArr[c + 2] = this.color.b; this.colArr[c + 3] = a;
+      this.colArr[c + 4] = this.color.r; this.colArr[c + 5] = this.color.g; this.colArr[c + 6] = this.color.b; this.colArr[c + 7] = a * 0.35;
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.attributes.color.needsUpdate = true;
+    this.geo.setDrawRange(0, (n - 1) * 6);
+  }
+}
