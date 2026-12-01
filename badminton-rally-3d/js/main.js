@@ -1190,6 +1190,8 @@ if (TESTMODE) {
   // 헤드리스 검증용 — rAF 프레임이 오지 않는 환경에서도 고정 스텝으로 검증
   renderer.render(scene, camera);
 } else {
+  // 첫 프레임을 즉시 그려 두고 rAF 루프 시작 (검은 화면 깜빡임 방지)
+  renderer.render(scene, camera);
   const raf = () => { requestAnimationFrame(raf); frame(); };
   requestAnimationFrame(raf);
 }
