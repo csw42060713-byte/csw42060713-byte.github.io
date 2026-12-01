@@ -193,8 +193,8 @@ export function buildGym(scene, renderer) {
   // 네트 그물 — 캔버스 텍스처(실제 15mm 망)
   const netTex = canvasTex(1024, 160, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(236,246,242,0.95)';
-    g.lineWidth = 1.1;
+    g.strokeStyle = 'rgba(236,246,242,0.62)';
+    g.lineWidth = 0.9;
     const cell = 10;
     for (let x = 0; x <= w; x += cell) {
       g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
@@ -204,7 +204,7 @@ export function buildGym(scene, renderer) {
     }
   });
   netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
-  netTex.repeat.set(6, 1);
+  netTex.repeat.set(5, 1);
   const netH = COURT.NET_POST - 0.76;
   const netMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 1, 1),

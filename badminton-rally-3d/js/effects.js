@@ -162,15 +162,7 @@ export class Effects {
       this.groundMat.color.set(pal.mid);
       this.groundMat.opacity = 0.5;
     }
-    if (dir) {
-      this.streak.visible = true;
-      this.streak.position.copy(pos);
-      this.streak.scale.set(1, 1.6 * p, 1);
-      this.streak.lookAt(pos.clone().add(dir));
-      this.streakMat.color.set(pal.hot);
-      this.streakMat.opacity = 0.7;
-      this.stinfo = { t: 0, dur: 0.18 };
-    }
+    // (스매시 방향 빔은 화면에서 빛기둥처럼 보여 사용하지 않습니다)
   }
 
   dust(pos, color) {
