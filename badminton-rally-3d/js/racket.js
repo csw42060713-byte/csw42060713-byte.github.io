@@ -473,7 +473,7 @@ export class RacketTrail {
     this.N = 26;
     this.widthScale = 1;
     this.pts = [];
-    this.maxAge = 0.24;
+    this.maxAge = 0.19;
     const geo = new THREE.BufferGeometry();
     this.posArr = new Float32Array(this.N * 2 * 3);
     this.colArr = new Float32Array(this.N * 2 * 4);
@@ -487,7 +487,7 @@ export class RacketTrail {
     geo.setIndex(idx);
     this.geo = geo;
     this.mat = new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending,
+      vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
