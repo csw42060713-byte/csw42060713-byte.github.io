@@ -324,10 +324,13 @@ html, body {
 .res-report b { font-size: 16px; font-weight: 900; color: #eef7f2; font-variant-numeric: tabular-nums; }
 .res-report span { font-size: 9px; color: var(--ink-dim); letter-spacing: .04em; }
 .res-card-wrap { margin-bottom: 12px; }
-.res-card-wrap img { width: 100%; max-height: 38vh; object-fit: contain; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); display: block; background: #08120f; }
+.res-card-wrap img { width: 100%; max-height: 27vh; object-fit: contain; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); display: block; background: #08120f; }
 .res-card-btns { display: flex; gap: 6px; margin-top: 6px; }
 .res-card-btns button { flex: 1; min-height: 36px; font-size: 11px; }
 .res-stat .sp-head { margin-bottom: 8px; }
+.res-stat .stat-row { margin-bottom: 4px; }
+.res-stat .stat-plus { width: 38px; height: 38px; }
+.res-stat .sp-foot { display: none; }
 
 .hint {
   position: absolute; left: 50%; bottom: calc(150px + var(--sab)); transform: translateX(-50%);
