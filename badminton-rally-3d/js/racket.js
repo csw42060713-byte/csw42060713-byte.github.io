@@ -285,9 +285,9 @@ export class RacketRig {
     this._tmp = new THREE.Vector3();
     this._q = new THREE.Quaternion();
     this._dir = new THREE.Vector3();
-    this.shoulder = new THREE.Vector3(0.16, -0.34, -0.40);
-    this.aim = { x: 0.0, y: 0.12, z: -1.2 };
-    this.aimCur = { x: 0.0, y: 0.12, z: -1.2 };
+    this.shoulder = new THREE.Vector3(0.22, -0.36, -0.40);
+    this.aim = { x: 0.07, y: 0.12, z: -1.2 };
+    this.aimCur = { x: 0.07, y: 0.12, z: -1.2 };
     this.rollCur = 0;
     this.buildArm();
     this.rest(true);
@@ -312,7 +312,7 @@ export class RacketRig {
     if (!this.handMesh) return;
     const sx = this.leftHand ? -1 : 1;
     const handPos = this.root.position;
-    const elbow = new THREE.Vector3(0.40 * sx, -0.74, -0.02);
+    const elbow = new THREE.Vector3(0.46 * sx, -0.76, -0.02);
     this.handMesh.position.copy(handPos);
     this.handMesh.position.x += 0.02 * sx;
     const mid = elbow.clone().lerp(handPos, 0.52);
@@ -355,7 +355,7 @@ export class RacketRig {
 
   rest(instant) {
     this.anim = null;
-    this.aim = { x: 0.0, y: 0.12, z: -1.2 };
+    this.aim = { x: 0.07, y: 0.12, z: -1.2 };
     if (instant) {
       this.aimCur = Object.assign({}, this.aim);
       this.applyAim();
@@ -401,7 +401,7 @@ export class RacketRig {
     if (!this.anim) {
       const b = Math.sin(this.t * 1.6) * 0.012;
       const s = Math.sin(this.t * 0.9) * 0.022;
-      const tx = 0.0 + s, ty = 0.12 + b, tz = -1.2;
+      const tx = 0.07 + s, ty = 0.12 + b, tz = -1.2;
       const k = Math.min(1, dt * 14);
       this.aimCur.x += (tx - this.aimCur.x) * k;
       this.aimCur.y += (ty - this.aimCur.y) * k;
