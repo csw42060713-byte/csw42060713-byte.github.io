@@ -236,8 +236,8 @@ export class Athlete {
     // --- 몸통 ---
     const bob = Math.abs(sw) * 0.035 * runK + sp * 0.02;
     this.jumpY = s.jump != null ? s.jump : this.jumpY * 0.86;
-    this.body.position.y = this.jumpY + bob - sp * 0.045 - lg * 0.10;
-    this.body.position.z = lg * 0.26;
+    this.body.position.y = this.jumpY + bob - sp * 0.045 - lg * 0.16;
+    this.body.position.z = lg * 0.34;
     const leanTarget = (s.lean != null ? s.lean : 0) * 0.22 + runK * 0.09 + lg * 0.46 + Math.max(0, fwd) * 0.02;
     this.lean += (leanTarget - this.lean) * Math.min(1, dt * 9);
     this.body.rotation.x = this.lean;
@@ -274,8 +274,8 @@ export class Athlete {
       kneeR = kneeR * (1 - lg) + 0.16 * lg;
       hipL = hipL * (1 - lg) + (-0.72) * lg;
       kneeL = kneeL * (1 - lg) + 0.85 * lg;
-      spreadL = spreadL * (1 - lg) + 0.10 * lg;
-      spreadR = spreadR * (1 - lg) + (-0.10) * lg;
+      spreadL = spreadL * (1 - lg) + 0.16 * lg;
+      spreadR = spreadR * (1 - lg) + (-0.16) * lg;
     }
 
     // 준비 자세 — 무릎을 굽혀 앉고 발을 살짝 벌립니다

@@ -89,7 +89,7 @@ export class ShuttleView {
 
     // 착지 예측 링
     this.ringMat = new THREE.MeshBasicMaterial({ color: 0xd6ff4f, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.53, 44), this.ringMat);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 44), this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.012;
     this.ring.visible = false;
