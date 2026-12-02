@@ -13,7 +13,7 @@ export class Input {
     this.move = { x: 0, y: 0 };
     this.active = false;
     this.stick = { id: null, sx: 0, sy: 0, cx: 0, cy: 0 };
-    this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0 };
+    this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0, vmax: 0 };
     this.onSwing = null;
     this.onServe = null;
     this.onFirstTouch = null;
@@ -80,6 +80,7 @@ export class Input {
       this.swipe.st = performance.now();
       this.swipe.moved = 0;
       this.swipe.fired = false;
+      this.swipe.vmax = 0;
       this.swipe.lastX = x; this.swipe.lastY = y;
     }
   }
@@ -113,13 +114,14 @@ export class Input {
       this.swipe.moved = Math.max(this.swipe.moved, dist);
       const dt = Math.max(1, performance.now() - this.swipe.st);
       const speed = dist / dt;
+      this.swipe.vmax = Math.max(this.swipe.vmax, speed);
       this.swipe.lastX = x; this.swipe.lastY = y;
       if (this.onSwipeViz) this.onSwipeViz(this.swipe.sx, this.swipe.sy, x, y);
       if (this.swipe.fired) return;
       // 위로 향하는 짧은 터치는 '드롭' — 살짝만 움직여도 드롭이 나가지 않게 최소 이동을 요구
       if (dist > 26 && speed > 0.28) {
         this.swipe.fired = true;
-        const cls = this._classify(dx, dy, speed, dist);
+        const cls = this._classify(dx, dy, Math.max(speed, this.swipe.vmax), dist);
         this._fire(cls.type, cls.aim, cls.power, cls);
       }
     }
@@ -141,7 +143,7 @@ export class Input {
         this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
       } else if (!this.swipe.fired && this.swipe.moved >= 14) {
         this.swipe.fired = true;
-        const cls = this._classify(dx, dy, this.swipe.moved / Math.max(1, dur), this.swipe.moved);
+        const cls = this._classify(dx, dy, Math.max(this.swipe.vmax, this.swipe.moved / Math.max(1, dur)), this.swipe.moved);
         this._fire(cls.type, cls.aim, cls.power, cls);
       }
       this.swipe.id = null;
@@ -166,6 +168,7 @@ export class Input {
 
   _fire(type, aim, power, gesture) {
     if (!this.enabled) return;
+    this.lastGesture = gesture || { type, aim, power };
     if (this.onSwing) this.onSwing({ type, aim, power, gesture: gesture || null, at: performance.now() });
   }
 
