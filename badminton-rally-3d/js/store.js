@@ -29,11 +29,33 @@ function defaultSave() {
     rating: 1000,
     flags: {},            // 첫 시합 · 온보딩 등
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0 },
-    settings: { muted: false, leftHand: false, diff: 'mid', mode: 21, style: 'attacker', view3p: false },
+    settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false },
+    // ---- 성장 ----
+    profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0 },
+    daily: { date: '', c: { smash: 0, rally: 0, win: 0, perfect: 0 }, claimed: [] },
+    ach: { unlocked: [], claimed: [] },
+    rivals: { cleared: [], current: 0 },
+    tech: { unlocked: ['netkill'], equipped: 'netkill' },
+    dna: { last: null, count: 0 },
   };
 }
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+/** 기본값 병합 — 예전 저장본에 새 필드가 없어도 안전하게 채웁니다. */
+function mergeDeep(base, extra) {
+  if (!extra || typeof extra !== 'object') return base;
+  const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
+  Object.keys(extra).forEach((k) => {
+    const b = base ? base[k] : undefined;
+    const e = extra[k];
+    if (e === null || e === undefined) return;              // 기본값 유지
+    if (Array.isArray(e)) out[k] = e.slice();
+    else if (typeof e === 'object' && b && typeof b === 'object' && !Array.isArray(b)) out[k] = mergeDeep(b, e);
+    else out[k] = e;
+  });
+  return out;
+}
 
 export const save = (() => {
   let s = defaultSave();
@@ -42,7 +64,7 @@ export const save = (() => {
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object') {
-        s = Object.assign(defaultSave(), o);
+        s = mergeDeep(defaultSave(), o);
         s.stats = Object.assign({ stamina: 5, speed: 5, power: 5 }, o.stats || {});
         s.racket = Object.assign(clone(defaultSave().racket), o.racket || {});
         s.settings = Object.assign(clone(defaultSave().settings), o.settings || {});
@@ -52,9 +74,25 @@ export const save = (() => {
         s.owned = Object.assign(clone(defaultSave().owned), o.owned || {});
         s.bodies = Array.isArray(o.bodies) ? o.bodies.filter((b) => BODIES[b]) : ['power77'];
         if (s.coins == null || isNaN(s.coins)) s.coins = REWARD.start;
+        if (!Array.isArray(s.rivals.cleared)) s.rivals.cleared = [];
+        if (!Array.isArray(s.tech.unlocked) || !s.tech.unlocked.length) s.tech.unlocked = ['netkill'];
+        if (!s.tech.equipped || s.tech.unlocked.indexOf(s.tech.equipped) < 0) s.tech.equipped = s.tech.unlocked[0];
       }
     }
   } catch (e) { /* 저장이 깨져도 게임은 뜨도록 */ }
+  // 숫자 필드 보정 — 예전·손상된 저장본도 안전하게
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
+  s.earned = Math.max(0, Math.round(num(s.earned, 0)));
+  s.rating = Math.max(0, num(s.rating, 1000));
+  s.profile.level = Math.max(1, Math.min(30, Math.round(num(s.profile.level, 1))));
+  s.profile.exp = Math.max(0, Math.round(num(s.profile.exp, 0)));
+  s.profile.tokens = Math.max(0, Math.round(num(s.profile.tokens, 0)));
+  s.profile.streak = Math.max(0, Math.round(num(s.profile.streak, 0)));
+  s.profile.smashes = Math.max(0, Math.round(num(s.profile.smashes, 0)));
+  ['stamina', 'speed', 'power'].forEach((k) => {
+    s.stats[k] = Math.max(STAT.MIN, Math.min(STAT.MAX, Math.round(num(s.stats[k], STAT.BASE))));
+  });
   // 무료 파츠는 항상 보유
   SLOTS.forEach((slot) => {
     s.owned[slot] = s.owned[slot] || [];
@@ -98,6 +136,13 @@ export function statUpCost(stat) { return statCost(save.stats[stat] || STAT.BASE
 export function upgradeStat(stat) {
   const lv = save.stats[stat] || STAT.BASE;
   if (lv >= STAT.MAX) return { ok: false, reason: 'max' };
+  // 레벨업으로 받은 무료 스탯 포인트를 먼저 씁니다
+  if ((save.profile.tokens || 0) > 0) {
+    save.profile.tokens -= 1;
+    save.stats[stat] = lv + 1;
+    persist();
+    return { ok: true, cost: 0, token: true, level: lv + 1 };
+  }
   const cost = statCost(lv);
   if (save.coins < cost) return { ok: false, reason: 'coin', cost };
   save.coins -= cost;

@@ -3,13 +3,17 @@
  * ============================================================ */
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
-  partRow, partColor, statCost, PRESETS, partName,
+  partRow, partColor, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
 } from './config.js';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
 } from './store.js';
-import { drawRacket, renderResultCard, racketSpecText } from './card.js';
+import {
+  expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
+  techRows, unlockTech, equipTech, equippedTech,
+} from './progress.js';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js';
 import { AI_STYLES } from './ai.js';
 
 export const GRADES = [
@@ -66,6 +70,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.shopTab = 'frame';
+    this.menuTab = 'play';
     this._bindStatic();
     this._buildShop();
     this.refreshMenu();
@@ -104,10 +109,26 @@ export class UI {
     $('#btn-mute').addEventListener('click', () => this.toggleMute());
     $('#resume-btn').addEventListener('click', () => g.pause(false));
     $('#quit-btn').addEventListener('click', () => g.quitToMenu());
-    $('#rematch-btn').addEventListener('click', () => { this.hideResult(); g.startMatch(); });
+    $('#rematch-btn').addEventListener('click', () => { this.hideResult(); g.rematch ? g.rematch() : g.startMatch(); });
     $('#to-menu-btn').addEventListener('click', () => { this.hideResult(); g.toMenu(); });
     $('#serve-short').addEventListener('click', () => g.serve('short'));
     $('#serve-long').addEventListener('click', () => g.serve('long'));
+    const fv = $('#fever-btn');
+    if (fv) fv.addEventListener('click', () => g.fever());
+    const tb = $('#tech-btn');
+    if (tb) tb.addEventListener('click', () => g.tech());
+
+    // 메뉴 탭
+    $$('#menu-tabs .mtab').forEach((b) => {
+      b.addEventListener('click', () => {
+        this.menuTab = b.dataset.tab;
+        $$('#menu-tabs .mtab').forEach((x) => x.classList.toggle('active', x === b));
+        $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
+        document.querySelector('.menu-scroll').scrollTop = 0;
+        this.refreshMenu();
+        g.sfx.ui();
+      });
+    });
   }
 
   refreshMenu() {
@@ -125,20 +146,10 @@ export class UI {
       (s.record.wins + s.record.matches ? (s.settings.mode === 21 ? '3판 2선승' : '단판') : (s.settings.mode === 21 ? '3판 2선승' : '단판'));
     $('#start-sub').textContent += '  ·  ' + AI_STYLES[s.settings.style || 'attacker'].name;
 
-    // 급수 + 추천
-    let rank = $('#rank-line');
-    if (!rank) {
-      rank = el('div', 'rank-line');
-      rank.id = 'rank-line';
-      rank.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap';
-      $('.brand').appendChild(rank);
-    }
+    // 급수 — 프로필 스트립에서 표시
     const gr = gradeOf(s.rating || 1000);
     const nx = nextGrade(s.rating || 1000);
-    rank.innerHTML = '<span style="background:' + gr.color + '22;border:1px solid ' + gr.color + '66;color:' + gr.color +
-      ';font-weight:900;font-size:12px;padding:4px 9px;border-radius:8px">' + gr.name + '</span>' +
-      '<span style="font-size:11px;color:#9fb3ab">레이팅 <b style="color:#eef7f2">' + Math.round(s.rating || 1000) + '</b></span>' +
-      (nx ? '<span style="font-size:10.5px;color:#6d827a">' + nx.name + '까지 ' + Math.max(0, Math.round(nx.min - (s.rating || 1000))) + '</span>' : '<span style="font-size:10.5px;color:#f2c14e">최고 급수</span>');
+    this._grade = { gr, nx };
 
     const recEl = $('#diff-rec');
     if (recEl) recEl.remove();
@@ -169,6 +180,155 @@ export class UI {
     if (shopBtn) shopBtn.querySelector('.ms-coin').textContent = save.coins.toLocaleString() + ' 코인';
     const rk = $('#menu-racket-name');
     if (rk) rk.textContent = racketSpecText(racket());
+
+    this.renderProfile();
+    this.renderRivals();
+    this.renderGrowth();
+  }
+
+  /* ---------------- 성장 패널 ---------------- */
+  renderProfile() {
+    const el0 = $('#profile-strip');
+    if (!el0) return;
+    const x = expInfo();
+    const g = this._grade || { gr: gradeOf(save.rating || 1000), nx: nextGrade(save.rating || 1000) };
+    el0.innerHTML =
+      '<span class="ps-lv">LV ' + x.level + '</span>' +
+      '<span class="ps-exp"><i style="width:' + Math.round(x.frac * 100) + '%"></i></span>' +
+      '<span class="ps-grade" style="color:' + g.gr.color + ';border-color:' + g.gr.color + '66;background:' + g.gr.color + '22">' + g.gr.name + ' ' + Math.round(save.rating || 1000) + '</span>' +
+      '<span class="ps-coin">🪙 ' + save.coins.toLocaleString() + '</span>' +
+      '<span class="ps-streak">' + ((save.profile.streak || 0) > 0 ? '🔥 ' + save.profile.streak + '연승' : '연승 0') + '</span>';
+  }
+
+  renderRivals() {
+    const box = $('#rival-list');
+    if (!box) return;
+    const rows = rivalRows();
+    const cleared = rows.filter((r) => r.cleared).length;
+    const cnt = $('#rival-count');
+    if (cnt) cnt.textContent = cleared + ' / ' + rows.length + '  격파';
+    box.innerHTML = '';
+    rows.forEach((r) => {
+      const item = el('div', 'rival-item' + (r.cleared ? ' cleared' : '') + (r.current ? ' current' : '') + (r.unlocked ? '' : ' locked'));
+      const left = el('div', 'ri-emoji', r.cleared ? '👑' : r.emoji);
+      const mid = el('div', '');
+      mid.innerHTML = '<div class="ri-name">' + r.name + (r.cleared ? '<small>격파</small>' : '') + '</div>' +
+        '<div class="ri-line">' + r.tag + ' · ' + r.line + '</div>';
+      const btn = el('button', 'ri-btn' + (r.cleared ? ' again' : ''), r.cleared ? '재도전' : (r.unlocked ? '도전' : '잠김'));
+      btn.disabled = !r.unlocked;
+      btn.addEventListener('click', () => {
+        if (!r.unlocked) return;
+        this.game.sfx.unlock();
+        this.game.startRival(r);
+      });
+      item.appendChild(left); item.appendChild(mid); item.appendChild(btn);
+      box.appendChild(item);
+    });
+  }
+
+  renderGrowth() {
+    const x = expInfo();
+    const badge = $('#lv-badge');
+    if (badge) {
+      badge.textContent = 'LV ' + x.level;
+      const fill = $('#lv-fill');
+      if (fill) fill.style.width = Math.round(x.frac * 100) + '%';
+      const meta = $('#lv-meta');
+      if (meta) meta.textContent = x.max ? 'MAX 레벨 · EXP ' + x.exp : 'EXP ' + x.exp + ' / ' + x.need + '  ·  다음 레벨 +코인·스탯P';
+      const tk = $('#lv-token');
+      if (tk) tk.textContent = 'P ' + (save.profile.tokens || 0);
+      const st = $('#lv-streak');
+      if (st) st.textContent = '연승 ' + (save.profile.streak || 0) + ' · 최고 ' + (save.profile.bestStreak || 0) +
+        ((save.profile.streak || 0) >= 2 ? '  ·  승리 보너스 +' + Math.round((save.profile.streak - 1) * 40 + (save.profile.streak >= 3 ? 60 : 0)) + '코인' : '');
+    }
+
+    // 미션
+    const ml = $('#mission-list');
+    if (ml) {
+      ml.innerHTML = '';
+      missionRows().forEach((m) => {
+        const row = el('div', 'mission-row');
+        row.innerHTML = '<span style="font-size:14px">' + m.icon + '</span>' +
+          '<div><div class="mr-name">' + m.name + '</div>' +
+          '<div class="mr-bar"><i style="width:' + Math.round((m.val / m.target) * 100) + '%"></i></div>' +
+          '<div class="mr-meta">' + m.val + ' / ' + m.target + ' · +' + m.coin + ' 코인</div></div>';
+        const b = el('button', 'mr-btn' + (m.claimed ? ' done' : ''), m.claimed ? '완료' : (m.done ? '받기' : m.coin + '코인'));
+        b.disabled = m.claimed || !m.done;
+        b.addEventListener('click', () => {
+          const r = claimMission(m.id);
+          if (r.ok) { toast('미션 완료! +' + r.coin + ' 코인'); this.game.sfx.buy(); this.refreshMenu(); }
+        });
+        row.appendChild(b);
+        ml.appendChild(row);
+      });
+    }
+
+    // 업적
+    const al = $('#ach-list');
+    if (al) {
+      al.innerHTML = '';
+      achRows().forEach((a) => {
+        const c = el('div', 'ach-card' + (a.done ? ' done' : ''));
+        c.innerHTML = '<div class="ac-name">' + a.icon + ' ' + a.name + '</div><div class="ac-desc">' + a.desc + '</div>';
+        const b = el('button', 'ac-btn', a.claimed ? '완료' : (a.done ? '+' + a.coin + ' 받기' : '미달성'));
+        b.disabled = a.claimed || !a.done;
+        b.addEventListener('click', () => {
+          const r = claimAch(a.id);
+          if (r.ok) { toast('업적 달성! +' + r.coin + ' 코인'); this.game.sfx.buy(); this.refreshMenu(); }
+        });
+        c.appendChild(b);
+        al.appendChild(c);
+      });
+    }
+
+    // 도감
+    const cx = codexInfo();
+    const pct = $('#codex-pct');
+    if (pct) pct.textContent = cx.pct + '%';
+    const cf = $('#codex-fill');
+    if (cf) cf.style.width = cx.pct + '%';
+    const cs = $('#codex-slots');
+    if (cs) {
+      cs.innerHTML = '';
+      [['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과']].forEach(([k, label]) => {
+        const s2 = cx.slots[k];
+        const c = el('span', 'codex-chip', label + ' <b>' + s2.owned + '/' + s2.total + '</b>');
+        cs.appendChild(c);
+      });
+    }
+
+    // 시그니처 기술
+    const tl = $('#tech-list');
+    if (tl) {
+      tl.innerHTML = '';
+      techRows().forEach((t) => {
+        const row = el('div', 'tech-item' + (t.equipped ? ' on' : '') + (t.unlocked ? '' : ' locked'));
+        row.innerHTML = '<span class="ti-icon">' + (t.unlocked ? t.icon : '🔒') + '</span>' +
+          '<div><div class="ti-name">' + t.name + '  <small style="font-size:8.5px;color:#7f948c">Lv.' + t.level + '</small></div>' +
+          '<div class="ti-desc">' + t.desc + '</div></div>';
+        const b = el('button', 'ti-btn');
+        if (t.equipped) { b.textContent = '장착중'; if (!t.unlocked) b.textContent = '해금하기'; }
+        else if (t.unlocked) b.textContent = '장착';
+        else b.textContent = '해금 ' + (t.cost ? t.cost + '코인' : '무료');
+        if (!t.unlocked && !t.levelOk) { b.textContent = 'Lv.' + t.level + ' 필요'; b.disabled = true; }
+        else if (!t.unlocked && !t.affordable) { b.disabled = true; }
+        b.addEventListener('click', () => {
+          if (t.unlocked) {
+            equipTech(t.id);
+            toast(t.name + ' 장착');
+            this.game.sfx.ui();
+          } else {
+            const r = unlockTech(t.id);
+            if (r.ok) { toast(t.name + ' 해금!'); this.game.sfx.buy(); }
+            else if (r.reason === 'level') toast('레벨 ' + r.level + ' 부터 해금할 수 있어요');
+            else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ')');
+          }
+          this.refreshMenu();
+        });
+        row.appendChild(b);
+        tl.appendChild(row);
+      });
+    }
   }
 
   _renderStatPanel(root) {
@@ -182,12 +342,13 @@ export class UI {
       const info = STAT_INFO[k];
       const lv = s.stats[k] || STAT.BASE;
       const cost = statCost(lv);
+      const tokens = s.profile.tokens || 0;
       const row = el('div', 'stat-row');
       row.dataset.stat = k;
       row.innerHTML = '<div class="stat-name">' + info.name + '<small>' + info.sub + '</small></div>' +
         '<div class="stat-bar"><i style="width:' + Math.round((lv / STAT.MAX) * 100) + '%"></i></div>' +
-        '<button class="stat-plus"' + (lv >= STAT.MAX || s.coins < cost ? ' disabled' : '') + '>+' +
-        (lv >= STAT.MAX ? '<span class="cost">MAX</span>' : '<span class="cost">' + cost + '</span>') + '</button>';
+        '<button class="stat-plus"' + (lv >= STAT.MAX || (tokens <= 0 && s.coins < cost) ? ' disabled' : '') + '>+' +
+        (lv >= STAT.MAX ? '<span class="cost">MAX</span>' : '<span class="cost">' + (tokens > 0 ? 'P' : cost) + '</span>') + '</button>';
       row.querySelector('.stat-plus').addEventListener('click', () => {
         const r = upgradeStat(k);
         if (r.ok) { this.game.sfx.buy(); toast(info.name + ' ' + r.level + '  (-' + r.cost + ' 코인)'); }
@@ -243,7 +404,8 @@ export class UI {
     $('#ai-sets').innerHTML = dots(m.sets.ai);
     $('#serve-me').classList.toggle('on', m.server === 'me');
     $('#serve-ai').classList.toggle('on', m.server === 'ai');
-    $('#diff-label').textContent = DIFF[save.settings.diff].short + ' · ' + AI_STYLES[save.settings.style || 'attacker'].tag;
+    const dk = this.game.diffKey ? this.game.diffKey() : save.settings.diff;
+    $('#diff-label').textContent = DIFF[dk].short + ' · ' + AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'].tag;
   }
   setRally(n) { const e = $('#rally-count'); if (e) e.textContent = n; }
 
@@ -259,6 +421,54 @@ export class UI {
     $('#chip-sta').textContent = save.stats.stamina;
     $('#chip-spd').textContent = save.stats.speed;
     $('#chip-pow').textContent = save.stats.power;
+  }
+
+  /* ---------------- 피버 · 콤보 · 기술 ---------------- */
+  setFever(frac, ready, armed) {
+    const b = $('#fever-btn');
+    if (!b) return;
+    const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+    if (this._fvPct !== pct) {
+      this._fvPct = pct;
+      const f = $('#fever-fill');
+      if (f) f.style.height = pct + '%';
+      const t = $('#fever-txt');
+      if (t) t.textContent = armed ? 'ON' : (ready ? 'GO!' : (pct >= 100 ? 'GO!' : pct + '%'));
+    }
+    if (this._fvReady !== !!ready || this._fvArmed !== !!armed) {
+      this._fvReady = !!ready; this._fvArmed = !!armed;
+      b.classList.toggle('ready', !!ready && !armed);
+      b.classList.toggle('armed', !!armed);
+      const t = $('#fever-txt');
+      if (t) t.textContent = armed ? 'ON' : (ready ? 'GO!' : (pct >= 100 ? 'GO!' : pct + '%'));
+    }
+  }
+
+  setCombo(n) {
+    const p = $('#combo-pill');
+    if (!p) return;
+    if (!n) { p.classList.remove('show', 'hot'); this._combo = 0; return; }
+    if (this._combo === n) return;
+    this._combo = n;
+    $('#combo-num').textContent = n;
+    p.classList.add('show');
+    p.classList.toggle('hot', n >= 10);
+  }
+
+  setTech(t, unlocked, armed, cd) {
+    const b = $('#tech-btn');
+    if (!b || !t) return;
+    const has = (unlocked || []).indexOf(t.id) >= 0;
+    const cool = cd > 0 && !armed;
+    const key = t.id + '|' + (armed ? 'a' : '') + '|' + (cool ? Math.ceil(cd) : 0) + '|' + (has ? 1 : 0);
+    if (this._techKey === key) return;
+    this._techKey = key;
+    $('#tech-icon').textContent = has ? t.icon : '🔒';
+    b.classList.toggle('armed', !!armed);
+    b.classList.toggle('cool', !!cool || !has);
+    const c = $('#tech-cd');
+    if (c) c.textContent = cool ? Math.ceil(cd) : '';
+    b.setAttribute('aria-label', t.name + (armed ? ' 장전됨' : ''));
   }
 
   callout(text, cls, dur) {
@@ -316,6 +526,47 @@ export class UI {
     if (rk) {
       rk.innerHTML = '급수 <b style="color:' + data.grade.color + '">' + data.grade.name + '</b> ' +
         '<span style="color:' + (data.ratingDelta >= 0 ? '#8fe36a' : '#ff8b8b') + '">(' + (data.ratingDelta >= 0 ? '+' : '') + data.ratingDelta + ')</span>';
+    }
+
+    // 내 배드민턴 DNA
+    const dna = data.dna || {};
+    const dt = $('#dna-title');
+    if (dt) {
+      dt.textContent = dna.title || '올라운드 지휘관';
+      dt.style.color = dna.titleColor || '#d6ff4f';
+    }
+    const dc = $('#dna-map');
+    if (dc) drawDnaMap(dc, dna, { w: 108, h: 108 });
+    const db = $('#dna-bars');
+    if (db) {
+      const r = dna.ratio || {};
+      const rows = [
+        ['스매시', r.smash || 0, '#ff8a2f'],
+        ['드롭', (r.drop || 0) + (r.net || 0), '#7fd8ff'],
+        ['클리어', (r.clear || 0) + (r.lift || 0), '#8fe36a'],
+        ['드라이브', r.drive || 0, '#c6f24e'],
+      ];
+      db.innerHTML = rows.map((x) =>
+        '<div class="dna-bar-row"><span>' + x[0] + '</span><span class="db-bar"><i style="width:' + Math.round(Math.min(1, x[1]) * 100) + '%;background:' + x[2] + '"></i></span><b>' + Math.round(x[1] * 100) + '%</b></div>'
+      ).join('');
+    }
+    const dn = $('#dna-note');
+    if (dn) {
+      dn.textContent = (dna.titleDesc || '') + '  ·  최고 시속 ' + (dna.smashMax || 0) + 'km/h  ·  타구 ' + (dna.total || 0) + '개';
+    }
+
+    // 성장 요약
+    const pr = $('#res-progress');
+    if (pr) {
+      const bits = [];
+      bits.push('EXP <b>+' + (data.expGain || 0) + '</b>');
+      bits.push('LV <b>' + (data.level || 1) + '</b>');
+      if (data.streak > 1) bits.push('<b>' + data.streak + '연승</b> 중');
+      if (data.bonus) bits.push('보너스 <b>+' + data.bonus + ' 코인</b>');
+      if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스탯P +' + data.levelUps.length);
+      if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
+      if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);
+      pr.innerHTML = bits.map((b) => '<span>' + b + '</span>').join('');
     }
 
     // 리포트

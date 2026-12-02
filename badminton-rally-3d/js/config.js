@@ -24,21 +24,25 @@ export const PHYS = {
   FLOOR_Y: 0,
 };
 
-/* 난이도 — AI 이동/판단/샷 성향 */
+/* 난이도 — AI 이동/판단/샷 성향
+ * perfectR/goodR: 내 스윙 판정 반경(m) — 초보일수록 넓게 잡아 랠리가 이어지게
+ * reachBonus: 내 라켓 리치 보정(m) · shuttle: AI 타구 속도 배율 */
 export const DIFF = {
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    aiSpeed: 3.45, aiAccel: 8.0, reaction: 0.38, reach: 1.55,
-    aimErr: 0.95, smashChance: 0.06, dropChance: 0.32, netAttack: 0.05,
-    stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.35,
-    aggr: 0.35, lineMargin: 1.05,
+    aiSpeed: 3.05, aiAccel: 7.2, reaction: 0.5, reach: 1.5,
+    aimErr: 1.15, smashChance: 0.04, dropChance: 0.34, netAttack: 0.04,
+    stamina: 0.8, staminaDrain: 1.3, guide: 0.95, assist: 0.4,
+    aggr: 0.3, lineMargin: 1.1,
+    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.9, aiErrMul: 1.35,
   },
   mid: {
     key: 'mid', name: '중급', tag: 'B조', short: '중급',
-    aiSpeed: 4.35, aiAccel: 12.0, reaction: 0.25, reach: 1.68,
-    aimErr: 0.62, smashChance: 0.2, dropChance: 0.3, netAttack: 0.2,
-    stamina: 1.0, staminaDrain: 1.0, guide: 0.6, assist: 0.1,
-    aggr: 0.6, lineMargin: 0.72,
+    aiSpeed: 4.1, aiAccel: 11.0, reaction: 0.3, reach: 1.64,
+    aimErr: 0.7, smashChance: 0.16, dropChance: 0.3, netAttack: 0.16,
+    stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
+    aggr: 0.55, lineMargin: 0.8,
+    perfectR: 0.74, goodR: 1.38, reachBonus: 0.14, shuttle: 0.96, aiErrMul: 1.0,
   },
   pro: {
     key: 'pro', name: '고수', tag: '체전급', short: '고수',
@@ -46,8 +50,75 @@ export const DIFF = {
     aimErr: 0.4, smashChance: 0.34, dropChance: 0.28, netAttack: 0.42,
     stamina: 1.15, staminaDrain: 0.85, guide: 0.28, assist: 0.0,
     aggr: 0.85, lineMargin: 0.5,
+    perfectR: 0.52, goodR: 1.08, reachBonus: 0, shuttle: 1.04, aiErrMul: 0.9,
   },
 };
+
+/* ---------------- 성장 · 진행 ---------------- */
+export const LEVEL = {
+  MAX: 30,
+  expFor(level) { return 120 + (level - 1) * 60; },
+  coinsFor(level) { return 160 + level * 40; },
+  tokenEvery: 1,           // 레벨업마다 무료 스탯 포인트
+};
+
+/* 일일 미션 — 날마다 리셋 */
+export const MISSIONS = [
+  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 80, icon: '💥' },
+  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 70, icon: '🔁' },
+  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 100, icon: '🏆' },
+  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 90, icon: '🎯' },
+];
+
+/* 업적 — 한 번 달성하면 영구 */
+export const ACHIEVEMENTS = [
+  { id: 'firstWin', name: '첫 승리', desc: '시합에서 처음 이겼다', coin: 100, icon: '🥇', check: (s) => s.record.wins >= 1 },
+  { id: 'streak3', name: '3연승', desc: '3시합 연속 승리', coin: 200, icon: '🔥', check: (s) => (s.profile.bestStreak || 0) >= 3 },
+  { id: 'rally15', name: '15타 랠리', desc: '한 랠리에서 15번 주고받기', coin: 150, icon: '🔁', check: (s) => (s.record.bestRally || 0) >= 15 },
+  { id: 'smash50', name: '스매시 50회', desc: '스매시 누적 50회', coin: 150, icon: '💥', check: (s) => (s.profile.smashes || 0) >= 50 },
+  { id: 'rival3', name: '도장 3개', desc: '라이벌 3명 격파', coin: 300, icon: '🎖', check: (s) => (s.rivals.cleared || []).length >= 3 },
+  { id: 'codex50', name: '수집가', desc: '파츠 도감 50% 달성', coin: 250, icon: '🧩', check: (s, pct) => pct >= 50 },
+  { id: 'level5', name: '레벨 5', desc: '선수 레벨 5 달성', coin: 200, icon: '⭐', check: (s) => (s.profile.level || 1) >= 5 },
+];
+
+/* 도장깨기 라이벌 사다리 — 순서대로 격파하면 다음 상대 해금 */
+export const RIVALS = [
+  { id: 'r1', name: '망포 체육관 신입', tag: 'D조 · 입문', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 90, line: '클리어만 올려 주는 순한 상대' },
+  { id: 'r2', name: '철벽 수비수', tag: 'C조 · 수비', emoji: '🛡', style: 'defender', diff: 'mid', reward: 150, line: '코트를 넓게 쓰는 랠리형' },
+  { id: 'r3', name: '네트 앞 장인', tag: 'C조 · 속공', emoji: '🎯', style: 'netter', diff: 'mid', reward: 200, line: '헤어핀과 푸시로 앞쪽을 흔든다' },
+  { id: 'r4', name: '파워 스매셔', tag: 'B조 · 공격', emoji: '⚡', style: 'attacker', diff: 'mid', reward: 260, line: '높게 뜨면 반드시 내려친다' },
+  { id: 'r5', name: '올라운드 에이스', tag: 'A조 · 종합', emoji: '🏅', style: 'allround', diff: 'mid', reward: 320, line: '빈 곳만 정확히 찌른다' },
+  { id: 'r6', name: '체전급 챔피언', tag: '체전급 · 최종', emoji: '👑', style: 'allround', diff: 'pro', reward: 500, line: '이 게임의 마지막 관문' },
+];
+
+/* 시그니처 기술 — 레벨/코인으로 해금, 경기 중 버튼·피버로 발동 */
+export const TECHNIQUES = [
+  {
+    id: 'netkill', name: '네트 킬', icon: '🎯', level: 1, cost: 0, cd: 7,
+    desc: '네트 앞에서 셔틀을 아래로 찍어 내리는 킬 샷', tip: '네트 앞 낮은 공에서 발동',
+  },
+  {
+    id: 'cutsmash', name: '대각 컷 스매시', icon: '⚡', level: 2, cost: 280, cd: 9,
+    desc: '몸을 비틀어 반대 코트 대각으로 꽂는 컷 스매시', tip: '높은 공에서 발동',
+  },
+  {
+    id: 'backhand', name: '기습 백핸드 드라이브', icon: '🌀', level: 3, cost: 420, cd: 9,
+    desc: '손목 스냅으로 빈 코트에 꽂는 빠른 플랫 드라이브', tip: '어느 높이에서나 발동',
+  },
+  {
+    id: 'fake', name: '페이크 드롭', icon: '🎭', level: 4, cost: 560, cd: 10,
+    desc: '스매시 자세로 속인 뒤 살짝 떨어뜨리는 페이크', tip: '상대 타이밍을 뺏는다',
+  },
+];
+
+/* 내 배드민턴 DNA — 플레이 성향 칭호 */
+export const DNA_TITLES = [
+  { id: 'bomber', name: '폭격기 스매셔', desc: '스매시 비율이 압도적인 공격 성향', color: '#ff8a2f' },
+  { id: 'netking', name: '네트 앞 지배자', desc: '드롭·헤어핀으로 앞쪽을 장악', color: '#7fd8ff' },
+  { id: 'wall', name: '철벽 수비수', desc: '클리어·리프트로 랠리를 버티는 수비형', color: '#8fe36a' },
+  { id: 'engine', name: '드라이브 엔진', desc: '플랫 드라이브로 템포를 올리는 스타일', color: '#c6f24e' },
+  { id: 'allround', name: '올라운드 지휘관', desc: '코스를 고루 쓰는 균형형', color: '#ffc24b' },
+];
 
 /* 스탯 */
 export const STAT = { MIN: 5, MAX: 20, BASE: 5 };

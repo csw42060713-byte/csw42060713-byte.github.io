@@ -100,6 +100,7 @@ export class Opponent {
     this.predicted.x += (Math.random() * 2 - 1) * errBase * 0.55;
     this.predicted.z += (Math.random() * 2 - 1) * errBase * 0.35;
     this.recoverTimer = 0;
+    if (this.athlete) this.athlete.splitStep(1);
   }
 
   basePosition(playerX) {
@@ -221,11 +222,13 @@ export class Opponent {
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.update(dt, {
       speed: Math.hypot(this.vx, this.vz),
+      vx: this.vx, vz: this.vz,
       jump: this.jump,
       crouch: this.crouch + this.lunge * 0.8,
       faceYaw: this.faceYaw,
       legSpread: this.lunge * 0.5,
       lean: this.lunge * 0.4,
+      lunge: this.lunge * 0.75,
     });
 
     // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용

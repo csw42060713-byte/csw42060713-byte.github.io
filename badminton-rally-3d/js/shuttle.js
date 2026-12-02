@@ -99,6 +99,27 @@ export class ShuttleView {
     this.dot.visible = false;
     scene.add(this.dot);
 
+    // 타이밍 수축 링 — 떨어지는 시간에 맞춰 줄어듭니다
+    this.timeMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    });
+    this.timing = new THREE.Mesh(new THREE.RingGeometry(0.9, 0.965, 48), this.timeMat);
+    this.timing.rotation.x = -Math.PI / 2;
+    this.timing.position.y = 0.013;
+    this.timing.visible = false;
+    scene.add(this.timing);
+
+    // 세로 기둥 — 1인칭에서도 착지 지점이 보이게
+    this.beamMat = new THREE.MeshBasicMaterial({
+      color: 0xd6ff4f, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.2, 1.9, 16, 1, true), this.beamMat);
+    this.beam.position.y = 0.95;
+    this.beam.visible = false;
+    scene.add(this.beam);
+
     this._q = new THREE.Quaternion();
     this._up = new THREE.Vector3(0, 1, 0);
     this._dir = new THREE.Vector3();
@@ -117,6 +138,8 @@ export class ShuttleView {
     this.group.visible = false;
     this.ring.visible = false;
     this.dot.visible = false;
+    this.timing.visible = false;
+    this.beam.visible = false;
     this.trail.reset();
     this.shadow.visible = false;
   }
@@ -142,8 +165,8 @@ export class ShuttleView {
       this._q.setFromUnitVectors(this._up, this._dir);
       this.group.quaternion.slerp(this._q, Math.min(1, dt * 9));
     }
-    this.glow.material.opacity = 0.62 + Math.min(0.35, sp / 90);
-    this.glow.scale.setScalar(0.2 + Math.min(0.16, s.y * 0.02));
+    this.glow.material.opacity = 0.72 + Math.min(0.28, sp / 90);
+    this.glow.scale.setScalar(0.24 + Math.min(0.2, s.y * 0.022));
 
     this._p.set(s.x, s.y, s.z);
     if (!s.landed && sp > 6) this.trail.push(this._p, performance.now() / 1000, Math.min(1.4, sp / 50));
@@ -157,10 +180,12 @@ export class ShuttleView {
     this.shadow.material.opacity = 0.1 + k * 0.22;
   }
 
-  setLanding(x, z, inCourt, alpha) {
+  setLanding(x, z, inCourt, alpha, timeLeft) {
     if (alpha <= 0.02) {
       this.ring.visible = false;
       this.dot.visible = false;
+      this.timing.visible = false;
+      this.beam.visible = false;
       return;
     }
     this.ring.visible = true;
@@ -172,7 +197,23 @@ export class ShuttleView {
     this.dot.material.color.setHex(c);
     const pulse = 1 + Math.sin(this.t * 6) * 0.06;
     this.ring.scale.setScalar(pulse);
-    this.ringMat.opacity = 0.62 * alpha;
-    this.dot.material.opacity = 0.75 * alpha;
+    this.ringMat.opacity = 0.78 * alpha;
+    this.dot.material.opacity = 0.9 * alpha;
+
+    // 타이밍 링 — 남은 시간이 줄수록 바깥에서 안으로 조여듭니다
+    const t = Math.max(0, Math.min(2.6, timeLeft == null ? 1.2 : timeLeft));
+    const k = Math.max(0.16, Math.min(1, t / 1.5));
+    this.timing.visible = true;
+    this.timing.position.set(x, 0.013, z);
+    this.timing.scale.setScalar(0.5 + k * 1.5);
+    this.timeMat.color.setHex(c);
+    this.timeMat.opacity = (0.18 + (1 - k) * 0.4) * alpha;
+
+    // 세로 빛기둥 — 1인칭에서 콕이 어디로 떨어지는지 한눈에
+    this.beam.visible = true;
+    this.beam.position.set(x, 0.95, z);
+    this.beamMat.color.setHex(c);
+    this.beamMat.opacity = (0.16 + (1 - k) * 0.14) * alpha;
+    this.beam.scale.setScalar(1 + (1 - k) * 0.25);
   }
 }

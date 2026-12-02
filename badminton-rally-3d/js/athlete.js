@@ -38,10 +38,17 @@ export class Athlete {
     this.hips.position.y = 0.94;
     this.body.add(this.hips);
 
-    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.18, 0.20), this.shortsMat);
+    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.16, 0.18), this.shortsMat);
     pelvis.position.y = 0.02;
     pelvis.castShadow = true;
     this.hips.add(pelvis);
+    // 반바지 다리 — 허벅지를 살짝 덮어 자연스럽게
+    [-1, 1].forEach((side) => {
+      const legShort = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.16, 10), this.shortsMat);
+      legShort.position.set(side * 0.095, -0.09, 0);
+      legShort.castShadow = true;
+      this.hips.add(legShort);
+    });
 
     // 몸통
     this.torso = new THREE.Group();
@@ -88,13 +95,36 @@ export class Athlete {
     this.armR.hand.add(this.racketPivot);
     this.setRacket(opts.racket);
 
-    // 그림자
+    // 그림자 · 풋워크 상태
     this.phase = 0;
     this.jumpY = 0;
     this.swingState = null;
     this.lean = 0;
     this.footstep = 0;
     this.onFootstep = opts.onFootstep || null;
+    this.gait = 0;         // 이동 거리로 돌아가는 보폭 위상(미끄러짐 방지)
+    this.stepCount = 0;
+    this.idleT = Math.random() * 3;
+    this.split = 0;        // 스플릿 스텝 타이머
+    this.splitCool = 0;
+    this.splitPow = 1;
+    this.lunge = 0;        // 앞발 런지(0..1)
+    this.baseStance = 0.16;
+    this._legBase = { l: this.legL.ankle.position.y, r: this.legR.ankle.position.y };
+  }
+
+  /** 스플릿 스텝 — 상대가 칠 때 톡 튀어 준비하는 동작 */
+  splitStep(power) {
+    if (this.splitCool > 0) return;
+    this.split = 0.34;
+    this.splitCool = 0.55;
+    this.splitPow = power == null ? 1 : power;
+    if (this.onFootstep) this.onFootstep(0.45);
+  }
+
+  /** 앞발 런지 — 타구 순간 몸을 앞으로 던지는 동작 */
+  lungeTo(power) {
+    this.lunge = Math.max(this.lunge, Math.min(1, power == null ? 0.8 : power));
   }
 
   _makeArm(side) {
@@ -174,41 +204,99 @@ export class Athlete {
 
   update(dt, s) {
     s = s || {};
-    const speed = s.speed || 0;
-    const runK = Math.min(1, speed / 3.4);
+    const vx = s.vx || 0, vz = s.vz || 0;
+    const speed = s.speed != null ? s.speed : Math.hypot(vx, vz);
+    const runK = Math.min(1, speed / 4.0);
     this.phase += dt * (2.2 + runK * 6.4);
+    this.idleT += dt;
 
-    // 달리기/준비 자세
-    const sw = Math.sin(this.phase), cw = Math.cos(this.phase);
-    const bob = Math.abs(sw) * 0.045 * runK;
+    // ---- 이동 방향을 몸 기준 앞/옆 성분으로 분해 ----
+    const yaw = this.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const rxv = -fz, rzv = fx;                     // 몸 기준 오른쪽
+    const fwd = vx * fx + vz * fz;
+    const side = vx * rxv + vz * rzv;
+    const mag = Math.hypot(vx, vz) || 0.0001;
+    const fbK = Math.abs(fwd) / mag, lrK = Math.abs(side) / mag;
+
+    // --- 보폭 위상: 실제 이동 거리로 전진(발이 미끄러지지 않게) ---
+    const stepLen = 0.52 + 0.26 * runK;
+    if (runK > 0.06) this.gait += (speed * dt / stepLen) * Math.PI;
+    else this.gait += dt * 1.1;   // 제자리 리듬(발 톡톡)
+    const sw = Math.sin(this.gait);
+
+    // --- 스플릿 스텝 / 런지 타이머 ---
+    this.split = Math.max(0, this.split - dt);
+    this.splitCool = Math.max(0, this.splitCool - dt);
+    const sp = this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0;
+    const lungeTarget = Math.max(0, Math.min(1, s.lunge != null ? s.lunge : 0));
+    this.lunge += (lungeTarget - this.lunge) * Math.min(1, dt * (lungeTarget > this.lunge ? 16 : 5));
+    const lg = this.lunge;
+
+    // --- 몸통 ---
+    const bob = Math.abs(sw) * 0.035 * runK + sp * 0.02;
     this.jumpY = s.jump != null ? s.jump : this.jumpY * 0.86;
-    this.body.position.y = this.jumpY + bob;
-    // 몸 기울기 (이동 방향으로 살짝)
-    const leanTarget = (s.lean != null ? s.lean : 0) * 0.22 + runK * 0.08;
-    this.lean += (leanTarget - this.lean) * Math.min(1, dt * 8);
+    this.body.position.y = this.jumpY + bob - sp * 0.045 - lg * 0.10;
+    this.body.position.z = lg * 0.26;
+    const leanTarget = (s.lean != null ? s.lean : 0) * 0.22 + runK * 0.09 + lg * 0.46 + Math.max(0, fwd) * 0.02;
+    this.lean += (leanTarget - this.lean) * Math.min(1, dt * 9);
     this.body.rotation.x = this.lean;
-    this.body.rotation.z = -Math.cos(this.phase * 0.5) * 0.03 * runK;
+    this.body.rotation.z = -side * 0.022 - Math.cos(this.gait * 0.5) * 0.025 * runK;
 
     if (s.faceYaw != null) this.root.rotation.y = s.faceYaw;
 
-    // 다리
-    const stride = (0.34 + runK * 0.5) * runK;
-    this.legL.hip.rotation.x = sw * stride - (s.crouch || 0) * 0.5;
-    this.legR.hip.rotation.x = -sw * stride - (s.crouch || 0) * 0.5;
-    this.legL.knee.rotation.x = Math.max(0, -sw) * (0.5 + runK * 0.8) + (s.crouch || 0) * 1.0;
-    this.legR.knee.rotation.x = Math.max(0, sw) * (0.5 + runK * 0.8) + (s.crouch || 0) * 1.0;
-    if (s.legSpread) {
-      this.legL.hip.rotation.z = s.legSpread;
-      this.legR.hip.rotation.z = -s.legSpread;
-    } else {
-      this.legL.hip.rotation.z *= 0.9;
-      this.legR.hip.rotation.z *= 0.9;
+    // --- 다리 (앞뒤 스텝 + 옆 스텝 + 런지) ---
+    const baseCrouch = (s.crouch || 0) * 0.5 + 0.10 + sp * 0.35 + lg * 0.25;
+    const stride = (0.26 + 0.46 * runK) * (0.55 + 0.45 * fbK);
+    const lateral = (0.10 + 0.30 * runK) * lrK;
+    // 스윙 단계의 발은 들려서 이동
+    const liftL = Math.max(0, sw) * (0.05 + 0.10 * runK) + sp * 0.05;
+    const liftR = Math.max(0, -sw) * (0.05 + 0.10 * runK) + sp * 0.05;
+
+    let hipL = sw * stride, hipR = -sw * stride;
+    let kneeL = Math.max(0, -sw) * (0.45 + 0.75 * runK);
+    let kneeR = Math.max(0, sw) * (0.45 + 0.75 * runK);
+    let spreadL = 0.02, spreadR = -0.02;
+
+    if (lrK > 0.25) {
+      // 옆으로 딛는 스텝 — 스윙하는 발이 옆으로 열립니다
+      hipL = sw * stride * 0.35;
+      hipR = -sw * stride * 0.35;
+      spreadL = 0.02 + lateral * Math.max(0, sw) * 1.4;
+      spreadR = -0.02 - lateral * Math.max(0, -sw) * 1.4;
+      kneeL += lateral * Math.max(0, sw) * 0.6;
+      kneeR += lateral * Math.max(0, -sw) * 0.6;
     }
 
-    // 팔 기본
-    this.armL.shoulder.rotation.x = -sw * stride * 0.8;
-    this.armL.shoulder.rotation.z = 0.28;
-    this.armL.elbow.rotation.x = -0.5 - runK * 0.3;
+    // 런지 — 라켓 손 쪽 발을 앞으로 길게, 반대 발은 뒤로
+    if (lg > 0.01) {
+      hipR = hipR * (1 - lg) + 1.05 * lg;
+      kneeR = kneeR * (1 - lg) + 0.16 * lg;
+      hipL = hipL * (1 - lg) + (-0.72) * lg;
+      kneeL = kneeL * (1 - lg) + 0.85 * lg;
+      spreadL = spreadL * (1 - lg) + 0.10 * lg;
+      spreadR = spreadR * (1 - lg) + (-0.10) * lg;
+    }
+
+    // 준비 자세 — 무릎을 굽혀 앉고 발을 살짝 벌립니다
+    this.legL.hip.rotation.x = hipL - baseCrouch * 0.32;
+    this.legR.hip.rotation.x = hipR - baseCrouch * 0.32;
+    this.legL.knee.rotation.x = kneeL + baseCrouch * 1.05;
+    this.legR.knee.rotation.x = kneeR + baseCrouch * 1.05;
+    this.legL.hip.rotation.z = spreadL + baseCrouch * 0.10 + (s.legSpread || 0);
+    this.legR.hip.rotation.z = spreadR - baseCrouch * 0.10 - (s.legSpread || 0);
+    this.hips.position.y = 0.94 - baseCrouch * 0.16;
+
+    // 발(신발) 들기 — 양발이 번갈아 떨어져 실제로 딛는 느낌
+    this.legL.ankle.position.y = this._legBase.l + liftL * 0.9;
+    this.legR.ankle.position.y = this._legBase.r + liftR * 0.9;
+    this.legL.ankle.rotation.x = -this.legL.knee.rotation.x * 0.45;
+    this.legR.ankle.rotation.x = -this.legR.knee.rotation.x * 0.45;
+
+    // 팔 기본 — 반대팔로 균형
+    this.armL.shoulder.rotation.x = -sw * stride * 0.9 + lg * 0.25;
+    this.armL.shoulder.rotation.z = 0.30 + sp * 0.55 + lg * 0.65;
+    this.armL.elbow.rotation.x = -0.5 - runK * 0.3 - lg * 0.35;
 
     // 오른팔 — 라켓 든 채
     let sx = -0.45, sz = -0.55, ex = -1.0;
@@ -248,9 +336,9 @@ export class Athlete {
     this.armR.shoulder.rotation.z += (sz - this.armR.shoulder.rotation.z) * Math.min(1, dt * 26);
     this.armR.elbow.rotation.x += (ex - this.armR.elbow.rotation.x) * Math.min(1, dt * 22);
 
-    // 발소리
-    if (runK > 0.25 && this.onFootstep) {
-      const step = Math.floor(this.phase / Math.PI);
+    // 발소리 — 실제 딛는 박자에 맞춰
+    if (runK > 0.22 && this.onFootstep) {
+      const step = Math.floor(this.gait / Math.PI);
       if (step !== this.footstep) { this.footstep = step; this.onFootstep(runK); }
     }
   }

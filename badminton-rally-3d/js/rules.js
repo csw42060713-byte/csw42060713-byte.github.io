@@ -3,8 +3,9 @@
  *  듀스 · 30점(11점 모드는 15점) 캡 · 홀/짝 서비스 코트 교대
  * ============================================================ */
 export class Match {
-  constructor(mode) {
+  constructor(mode, single) {
     this.mode = mode === 11 ? 11 : 21;
+    this.single = !!single;   // 도장깨기: 단판
     this.cap = this.mode === 11 ? 15 : 30;
     this.points = { me: 0, ai: 0 };
     this.sets = { me: 0, ai: 0 };
@@ -60,7 +61,7 @@ export class Match {
     const summary = { setIndex: this.setIndex, me: this.points.me, ai: this.points.ai, winner: setWinner };
     this.setHistory.push(summary);
     this.lastSetSummary = summary;
-    const matchEnded = this.sets[setWinner] >= 2;
+    const matchEnded = this.sets[setWinner] >= (this.single ? 1 : 2);
     this.setIndex += 1;
     this.points = { me: 0, ai: 0 };
     this.server = setWinner;

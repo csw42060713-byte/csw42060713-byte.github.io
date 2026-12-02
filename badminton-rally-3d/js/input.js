@@ -170,8 +170,12 @@ export class Input {
     if (!s) return;
     if (!on) { s.classList.remove('on'); return; }
     s.classList.add('on');
-    s.style.left = (x - 46) + 'px';
-    s.style.top = (y - 46) + 'px';
+    // 화면 밖으로 삐져나가지 않게 고정
+    const w = s.offsetWidth || 92, h = s.offsetHeight || 92;
+    const lx = Math.max(4, Math.min(window.innerWidth - w - 4, x - w / 2));
+    const ly = Math.max(4, Math.min(window.innerHeight - h - 4, y - h / 2));
+    s.style.left = lx + 'px';
+    s.style.top = ly + 'px';
     s.style.bottom = 'auto';
     if (k) k.style.transform = 'translate(' + (dx || 0) + 'px,' + (dy || 0) + 'px)';
   }

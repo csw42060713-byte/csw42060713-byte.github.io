@@ -29,48 +29,107 @@
         <div class="brand-line"></div>
         <h1>SMASH<span>RALLY</span><em>3D</em></h1>
         <p class="brand-sub">1인칭 3D 배드민턴 랠리 시합</p>
+        <div class="profile-strip" id="profile-strip"></div>
       </header>
 
-      <section class="panel">
-        <h2 class="panel-title">상대 난이도</h2>
-        <div class="seg" id="diff-group">
-          <button data-diff="rookie" class="seg-btn"><b>초보</b><span>동호인 D</span></button>
-          <button data-diff="mid" class="seg-btn active"><b>중급</b><span>B조</span></button>
-          <button data-diff="pro" class="seg-btn"><b>고수</b><span>체전급</span></button>
-        </div>
-      </section>
+      <nav class="menu-tabs" id="menu-tabs">
+        <button class="mtab active" data-tab="play">시합</button>
+        <button class="mtab" data-tab="rival">도장깨기</button>
+        <button class="mtab" data-tab="grow">성장</button>
+      </nav>
 
-      <section class="panel">
-        <h2 class="panel-title">상대 스타일</h2>
-        <div class="style-group" id="style-group"></div>
-        <div class="style-desc" id="style-desc"></div>
-      </section>
-
-      <section class="panel">
-        <h2 class="panel-title">시합 방식</h2>
-        <div class="row-2">
-          <div class="seg" id="mode-group">
-            <button data-mode="21" class="seg-btn active"><b>21점</b><span>3판 2선승</span></button>
-            <button data-mode="11" class="seg-btn"><b>11점</b><span>간단 시합</span></button>
+      <div class="menu-pane" data-pane="play">
+        <section class="panel">
+          <h2 class="panel-title">상대 난이도</h2>
+          <div class="seg" id="diff-group">
+            <button data-diff="rookie" class="seg-btn"><b>초보</b><span>동호인 D</span></button>
+            <button data-diff="mid" class="seg-btn active"><b>중급</b><span>B조</span></button>
+            <button data-diff="pro" class="seg-btn"><b>고수</b><span>체전급</span></button>
           </div>
-          <button id="hand-toggle" class="toggle-btn" aria-pressed="false">
-            <span class="tgl-ico">🤚</span>
-            <b>오른손</b>
-            <span class="tgl-sub">탭하여 왼손 전환</span>
-          </button>
-        </div>
-      </section>
+        </section>
 
-      <section class="panel stat-panel" data-stat-panel>
-        <!-- rendered by js -->
-      </section>
+        <section class="panel">
+          <h2 class="panel-title">상대 스타일</h2>
+          <div class="style-group" id="style-group"></div>
+          <div class="style-desc" id="style-desc"></div>
+        </section>
 
-      <div class="menu-actions">
+        <section class="panel">
+          <h2 class="panel-title">시합 방식</h2>
+          <div class="row-2">
+            <div class="seg" id="mode-group">
+              <button data-mode="21" class="seg-btn active"><b>21점</b><span>3판 2선승</span></button>
+              <button data-mode="11" class="seg-btn"><b>11점</b><span>간단 시합</span></button>
+            </div>
+            <button id="hand-toggle" class="toggle-btn" aria-pressed="false">
+              <span class="tgl-ico">🤚</span>
+              <b>오른손</b>
+              <span class="tgl-sub">탭하여 왼손 전환</span>
+            </button>
+          </div>
+        </section>
+
         <button id="shop-open" class="menu-shop-btn">
           <span class="ms-left"><span style="font-size:18px">🏸</span>
             <span>라켓 랩 · 스킨 상점<small id="menu-racket-name">기본 라켓</small></span></span>
           <span class="ms-coin">0 코인</span>
         </button>
+      </div>
+
+      <div class="menu-pane hidden" data-pane="rival">
+        <section class="panel">
+          <div class="rival-head">
+            <h2 class="panel-title">도장깨기 · 라이벌 사다리</h2>
+            <span class="rival-count" id="rival-count">0 / 6</span>
+          </div>
+          <p class="rival-note">한 명씩 꺾으면 다음 라이벌이 열립니다. 보상 코인은 첫 격파 때만.</p>
+          <div class="rival-list" id="rival-list"></div>
+        </section>
+      </div>
+
+      <div class="menu-pane hidden" data-pane="grow">
+        <section class="panel lv-panel">
+          <div class="lv-row">
+            <span class="lv-badge" id="lv-badge">LV 1</span>
+            <div class="lv-main">
+              <div class="lv-exp"><i id="lv-fill"></i></div>
+              <div class="lv-meta" id="lv-meta">EXP 0 / 120</div>
+            </div>
+            <span class="lv-token" id="lv-token">P 0</span>
+          </div>
+          <div class="lv-streak" id="lv-streak">연승 0 · 최고 0</div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">일일 미션</h2>
+          <div class="mission-list" id="mission-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">업적</h2>
+          <div class="ach-list" id="ach-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="codex-head">
+            <h2 class="panel-title">수집 도감</h2>
+            <span class="codex-pct" id="codex-pct">0%</span>
+          </div>
+          <div class="codex-bar"><i id="codex-fill"></i></div>
+          <div class="codex-slots" id="codex-slots"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">시그니처 기술</h2>
+          <div class="tech-list" id="tech-list"></div>
+        </section>
+
+        <section class="panel stat-panel" data-stat-panel>
+          <!-- rendered by js -->
+        </section>
+      </div>
+
+      <div class="menu-actions">
         <button id="start-btn" class="primary-btn">
           <span class="pb-main">시합 시작</span>
           <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
@@ -121,6 +180,8 @@
 
     <div class="open-space" id="open-space"><span>찬스존</span></div>
 
+    <div class="combo-pill" id="combo-pill"><b id="combo-num">5</b><span>COMBO</span></div>
+
     <div class="callout" id="callout"></div>
     <div class="hit-tag" id="hit-tag"></div>
 
@@ -141,11 +202,18 @@
       <button id="btn-pause" class="icon-btn" aria-label="일시정지">❚❚</button>
     </div>
 
-    <div class="hint" id="hint"></div>
-    <div class="zone-labels">
-      <span class="zl left">이동</span>
-      <span class="zl right">스윙</span>
+    <div class="special-stack">
+      <button id="tech-btn" class="tech-btn" aria-label="시그니처 기술">
+        <span class="tb-icon" id="tech-icon">🎯</span>
+        <span class="tb-cd" id="tech-cd"></span>
+      </button>
+      <button id="fever-btn" class="fever-btn" aria-label="피버">
+        <span class="fv-ring"><i id="fever-fill"></i></span>
+        <span class="fv-txt" id="fever-txt">FEVER</span>
+      </button>
     </div>
+
+    <div class="hint" id="hint"></div>
   </div>
 
   <!-- ================= PAUSE ================= -->
@@ -177,6 +245,18 @@
       <h2 id="res-title">승리</h2>
       <div class="res-sets" id="res-sets"></div>
       <div class="res-rank" id="res-rank"></div>
+      <div class="res-dna" id="res-dna">
+        <div class="dna-head">
+          <span class="dna-kicker">MY BADMINTON DNA</span>
+          <b id="dna-title">올라운드 지휘관</b>
+        </div>
+        <div class="dna-body">
+          <canvas id="dna-map" width="132" height="132" aria-label="코스 히트맵"></canvas>
+          <div class="dna-bars" id="dna-bars"></div>
+        </div>
+        <div class="dna-note" id="dna-note"></div>
+      </div>
+      <div class="res-progress" id="res-progress"></div>
       <div class="res-report" id="res-report"></div>
       <div class="res-reward">
         <span>획득 코인</span>

@@ -3,10 +3,13 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT } from './config.js';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
 } from './store.js';
+import {
+  settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
+} from './progress.js';
 import { buildGym } from './court.js';
 import { RacketRig, RacketTrail, buildRacketModel } from './racket.js';
 import { Athlete } from './athlete.js';
@@ -21,6 +24,9 @@ import { UI, gradeOf, recommendDiff, toast } from './ui.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const activeDiff = () => DIFF[(G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
+// 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
+const fov1p = () => (window.innerWidth > window.innerHeight ? 62 : 74);
 
 /* ---------------- 렌더러 · 씬 ---------------- */
 const canvas = document.getElementById('scene');
@@ -66,7 +72,7 @@ const P = {
   x: 0, z: -2.6, vx: 0, vz: 0,
   stamina: 100, maxStamina: 100,
   speedNow: 0, swingT: 0, pending: null, swingCool: 0,
-  bobPhase: 0, fatigue: 0, breathe: 0,
+  bobPhase: 0, fatigue: 0, breathe: 0, lunge: 0, bodyJump: 0, recoverT: 0,
 };
 const G = {
   phase: 'menu',
@@ -98,6 +104,14 @@ const G = {
   lastCallout: '',
   hist: [],
   busy: false,
+  rival: null,
+  fever: 0,
+  feverArmed: false,
+  feverDecay: 0,
+  techArmed: null,
+  techCd: 0,
+  bodyYaw: 0,
+  comboTier: 0,
 };
 
 /* 게임 시간 · 예약 작업 (브라우저 타이머 대신 프레임 기반 — 일시정지/재시작에 안전) */
@@ -117,6 +131,12 @@ function clearTimers() { G.timers.length = 0; }
 const ui = new UI({
   sfx,
   startMatch,
+  startRival,
+  rematch,
+  fever: feverTap,
+  tech: techTap,
+  diffKey: () => (G.rival && G.rival.diff) || save.settings.diff,
+  styleKey: () => (G.rival && G.rival.style) || save.settings.style,
   pause: (on) => setPause(on),
   quitToMenu,
   serve,
@@ -160,7 +180,7 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = G.view === '3p' ? 56 : (w > h ? 60 : 74);
+  camera.fov = G.view === '3p' ? 58 : fov1p();
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -326,28 +346,48 @@ function onSwing(sw) {
   const type = sw.type;
   const info = SWING_INFO[type] || SWING_INFO.clear;
   const pred = predictAt(info.delay);
+  const dcfg = activeDiff();
   const reach = G.stats.reach * (P.fatigue > 0.6 ? 0.92 : 1);
   const hd = Math.hypot(pred.x - P.x, pred.z - P.z);
   const behind = pred.z < P.z - 0.45;
   const high = pred.y;
-  let allowed = reach + (high > 2.6 ? 0.35 : 0.15);
+  let allowed = reach + (high > 2.6 ? 0.35 : 0.15) + (dcfg.reachBonus || 0);
   if (high > 3.15) allowed = 0.35;
 
   // 헛스윙 (공이 아직 상대 코트 / 손이 닿지 않음)
-  if (pred.z > 0.55 || pred.landed || hd > allowed) {
+  //  초보·중급은 살짝 놓쳐도 자동 보정으로 걷어올립니다.
+  const soft = pred.z <= 0.55 && !pred.landed && hd <= allowed + (dcfg.assist || 0) * 1.4;
+  if ((pred.z > 0.55 || pred.landed || hd > allowed) && !soft) {
     whiff(sw, pred, hd);
     return;
   }
   let quality = 'late';
-  if (hd <= 0.5 && !behind) quality = 'perfect';
-  else if (hd <= 1.05) quality = 'good';
+  if (hd <= dcfg.perfectR && !behind) quality = 'perfect';
+  else if (hd <= dcfg.goodR) quality = 'good';
   else quality = 'late';
   if (behind && quality === 'perfect') quality = 'good';
+  if (soft && quality === 'perfect') quality = 'good';
+
+  // 시그니처 기술 — 버튼으로 장전해 둔 기술을 이번 스윙에 실어 보냅니다
+  let tech = null;
+  if (G.techArmed) {
+    const t = TECHNIQUES.find((x) => x.id === G.techArmed);
+    if (t && G.techCd <= 0) {
+      tech = t.id;
+      G.techArmed = null;
+      G.techCd = t.cd || 9;
+      ui.callout(t.name, 'tech small', 620);
+      sfx.ui && sfx.ui();
+    } else {
+      G.techArmed = null;
+    }
+  }
 
   P.pending = {
     type, quality, aim: sw.aim || 0, power: sw.power || 0.6,
     at: G.now + info.delay,
     contactY: high,
+    tech,
   };
   P.swingCool = 0.3;
   P.stamina = Math.max(0, P.stamina - (type === 'smash' ? 2.6 : 1.4) * G.stats.staminaDrain);
@@ -402,7 +442,8 @@ function resolvePlayerHit(now) {
   const pow = (pend.power || 0.6);
   const aim = clamp(pend.aim, -1, 1);
   const sideMax = 2.15;
-  let targetX = aim * sideMax + (aim > 0 ? 1 : -1) * 0.0;
+  // 화면 오른쪽으로 스와이프하면 화면 오른쪽 코트로 (월드 -x)
+  let targetX = -aim * sideMax;
   let targetZ;
 
   const statPow = (cfg.smashSpeed - 44) / (2.45 * 15); // 0..1
@@ -412,13 +453,41 @@ function resolvePlayerHit(now) {
     targetZ = cfg.clearDepth - (1 - qp) * 1.4 + pow * 0.25;
   } else if (type === 'drop' || type === 'net') {
     targetZ = 1.28 + (1 - pow) * 0.5 + (q === 'late' ? 0.5 : 0);
-    targetX = aim * 1.9;
+    targetX = -aim * 1.9;
   } else {
     targetZ = 3.4 + pow * 2.0;
   }
 
+  // ---- 시그니처 기술 보정 ----
+  let techUsed = null;
+  let techNote = '';
+  if (pend.tech) {
+    const T = TECHNIQUES.find((x) => x.id === pend.tech);
+    if (T) {
+      techUsed = T;
+      const crossSide = -Math.sign(P.x || 1) || -1;
+      if (T.id === 'netkill') {
+        if (contact.y < 2.1 && contact.z < 2.6) {
+          type = 'smash'; targetZ = 1.05 + pow * 0.35; targetX = -aim * 1.25;
+        } else techNote = '타점이 높아 킬 샷이 안 됐어요';
+      } else if (T.id === 'cutsmash') {
+        if (contact.y > 1.55) {
+          type = 'smash'; targetX = crossSide * 2.45; targetZ = 3.9; techNote = '대각으로 꽂혔어요';
+        } else techNote = '타점이 낮아 컷이 안 됐어요';
+      } else if (T.id === 'backhand') {
+        type = 'drive'; targetX = crossSide * 2.25; targetZ = 4.9; techNote = '빈 코트로 꽂혔어요';
+      } else if (T.id === 'fake') {
+        type = 'drop'; targetZ = 1.35 + (1 - pow) * 0.45; targetX = -aim * 1.7;
+        if (opponent) { opponent.offBalance = Math.max(opponent.offBalance, 1.15); }
+        techNote = '상대 타이밍을 뺏었어요';
+      }
+    }
+  }
+  if (techNote) ui.callout(techNote, 'late small', 900);
+
   // 실수(에러) — 타이밍·피로·과한 스와이프
-  const errBase = q === 'perfect' ? 0.22 : q === 'good' ? 0.55 : 1.15;
+  let errBase = q === 'perfect' ? 0.22 : q === 'good' ? 0.55 : 1.15;
+  if (techUsed) errBase *= 0.55;
   const fatigueErr = P.fatigue * 1.1;
   const overSwipe = pow > 0.82 ? (pow - 0.82) * (2.2 + (q === 'perfect' ? 0 : 1.5)) : 0;
   const err = (errBase + fatigueErr) * (0.7 + Math.random() * 0.7) + overSwipe;
@@ -432,7 +501,11 @@ function resolvePlayerHit(now) {
 
   const kind = type === 'net' ? 'drop' : type;
   let angle;
-  if (type === 'smash') angle = -cfg.smashAngle * (0.85 + statPow * 0.3);
+  if (techUsed && techUsed.id === 'netkill') angle = -26;
+  else if (techUsed && techUsed.id === 'cutsmash') angle = -14;
+  else if (techUsed && techUsed.id === 'backhand') angle = 1.5;
+  else if (techUsed && techUsed.id === 'fake') angle = 6;
+  else if (type === 'smash') angle = -cfg.smashAngle * (0.85 + statPow * 0.3);
   else if (type === 'drive') angle = 4;
   else if (type === 'clear') angle = 47;
   else angle = 0;
@@ -450,16 +523,53 @@ function resolvePlayerHit(now) {
   // 스매시에 파워 스탯 반영
   if (type === 'smash') {
     const sp = Math.hypot(vel.vx, vel.vy, vel.vz) || 1;
-    const boost = (cfg.smashSpeed / 62) * qp;
+    let boost = (cfg.smashSpeed / 62) * qp;
+    if (techUsed) boost *= 1.12;
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
 
-  launch(contact, vel, 'me', SWING_INFO[pend.type].label, type === 'smash' ? 'smash' : (type === 'drop' || type === 'net' ? 'drop' : (type === 'drive' ? 'drive' : 'clear')));
+  // ---- 피버 스매시 (게이지 100% → 점프 스매시) ----
+  const isFever = G.feverArmed && (type === 'smash' || type === 'drive');
+  if (isFever) {
+    G.feverArmed = false;
+    G.fever = 0;
+    ui.setFever(0, false, false);
+    vel.vx *= 1.32; vel.vy *= 1.32; vel.vz *= 1.32;
+    P.bodyJump = 0.32;
+    playerBody.lungeTo(0.5);
+    addCoinsLater(14);
+  }
+
+  const launchLabel = techUsed ? techUsed.name : SWING_INFO[pend.type].label;
+  launch(contact, vel, 'me', launchLabel, type === 'smash' ? 'smash' : (type === 'drop' || type === 'net' ? 'drop' : (type === 'drive' ? 'drive' : 'clear')));
   G.sh.hitQuality = q;
   G.lastHit = 'me';
+  G.lastShotType = type;
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
   G.matchStats.hits += 1;
+  // 랠리 콤보 — 5타·10타·15타마다 보너스 코인
+  const tier = G.rallyShots >= 15 ? 15 : (G.rallyShots >= 10 ? 10 : (G.rallyShots >= 5 ? 5 : 0));
+  if (tier > (G.comboTier || 0)) {
+    G.comboTier = tier;
+    ui.setCombo(tier);
+    addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
+  }
+  recordDna(type, targetX, targetZ, vel, q, techUsed ? techUsed.id : null, isFever);
+  // 풋워크 연출 — 앞발 런지 + (스매시면) 점프
+  P.lunge = type === 'smash' ? 1 : 0.85;
+  P.recoverT = 0.75;
+  if (type === 'smash' && !isFever) P.bodyJump = 0.22;
+  // 피버 게이지 — 정확한 타구를 이어가면 차오릅니다
+  G.feverDecay = 0;
+  if (q === 'perfect') G.fever = Math.min(100, G.fever + 24);
+  else if (q === 'good') G.fever = Math.min(100, G.fever + 9);
+  else G.fever = Math.max(0, G.fever - 5);
+  if (isFever) {
+    ui.callout('FEVER SMASH', 'perfect', 1100);
+    G.matchStats.fever = (G.matchStats.fever || 0) + 1;
+    sfx.combo(4);
+  }
   if (q === 'perfect') {
     G.matchStats.perfect += 1;
     G.combo += 1;
@@ -485,7 +595,15 @@ function resolvePlayerHit(now) {
   // 임팩트 연출
   const hitPos = new THREE.Vector3(contact.x, contact.y, contact.z);
   const pal = fxPalette(face.effect);
-  if (type === 'smash') {
+  if (isFever) {
+    const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
+    fx.smash(hitPos, face.effect, 2.0, dir);
+    G.shake = 0.34;
+    G.kick = 0.2;
+    G.timeScale = 0.22;
+    G.hitstop = 0.11;
+    screenFlash(fxPalette(face.effect).hot, 0.95);
+  } else if (type === 'smash') {
     const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
     fx.smash(hitPos, face.effect, 1.1 + qp * 0.5, dir);
     G.shake = 0.12 * qp;
@@ -495,6 +613,13 @@ function resolvePlayerHit(now) {
     screenFlash(fxPalette(face.effect).ring, 0.35);
   }
   sfx.hit(type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drop' || type === 'net' ? 'drop' : 'drive')), qp);
+  // 진동 피드백 (지원하는 기기에서만)
+  try {
+    if (navigator.vibrate) {
+      if (isFever || type === 'smash') navigator.vibrate(isFever ? [26, 30, 42] : 22);
+      else if (q === 'perfect') navigator.vibrate(14);
+    }
+  } catch (e) { /* 무시 */ }
 
   // 상대 반응
   onMyHitPrediction();
@@ -504,8 +629,9 @@ function resolvePlayerHit(now) {
 function onMyHitPrediction() {
   const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
-  const diff = DIFF[save.settings.diff];
+  const diff = activeDiff();
   opponent.onIncoming({ x: r.landX, z: r.landZ }, r.t, diff);
+  if (opponent.athlete) opponent.athlete.splitStep(0.9);
   // 찬스존: 상대가 늦게 도착할 것 같으면 열린 코트 표시
   const dist = Math.hypot(r.landX - opponent.x, r.landZ - opponent.z);
   const can = diff.aiSpeed * AI_STYLES[save.settings.style || 'attacker'].speed * Math.max(0.1, r.t - diff.reaction);
@@ -518,6 +644,8 @@ function onMyHitPrediction() {
 function onAiHitPrediction(target) {
   const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
+  // 상대가 칠 때마다 스플릿 스텝으로 리듬을 탑니다
+  playerBody.splitStep(0.85);
   const inCourt = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
   G.guide.in = inCourt;
   G.guide.x = r.landX;
@@ -534,7 +662,7 @@ opponent.onHit = (hit) => {
 };
 
 function aiReturn(hit) {
-  const diff = DIFF[save.settings.diff];
+  const diff = activeDiff();
   const style = AI_STYLES[save.settings.style || 'attacker'];
   const q = hit.quality;
   const qp = q === 'perfect' ? 1 : q === 'good' ? 0.84 : 0.6;
@@ -588,8 +716,13 @@ function aiReturn(hit) {
   }
   if (type === 'smash') {
     const sp = Math.hypot(vel.vx, vel.vy, vel.vz) || 1;
-    const boost = (0.72 + diff.aiSpeed * 0.06) * qp;
+    const boost = (0.72 + diff.aiSpeed * 0.06) * qp * (diff.shuttle || 1);
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
+  }
+  // 초보 난이도는 상대 타구가 살짝 느리고 코트 가운데로 옵니다
+  if (diff.shuttle && diff.shuttle < 1) {
+    vel.vx *= diff.shuttle; vel.vy *= diff.shuttle; vel.vz *= diff.shuttle;
+    vel.vx += -contact.x * 0.06;
   }
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
   G.lastHit = 'ai';
@@ -670,6 +803,7 @@ function onBallLanded() {
 
   if (pointTo === 'me' && !G.netFault && reason === 'IN') {
     G.matchStats.winners += 1;
+    if (G.lastShotType === 'smash') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
     addCoinsLater(REWARD.winner);
   }
   awardPoint(pointTo, reason);
@@ -702,6 +836,9 @@ function awardPoint(who, reason) {
   G.incoming = null;
   G.guide.on = false;
   P.pending = null;
+  G.comboTier = 0;
+  G.lastShotType = null;
+  ui.setCombo(0);
 
   if (res.ended) {
     after(0.9, () => endMatch());
@@ -768,19 +905,25 @@ function setDots() {
 }
 
 /* ---------------- 시합 시작/종료 ---------------- */
-function startMatch() {
+function startMatch(rival) {
+  G.rival = rival || null;
   syncStats();
   P.stamina = P.maxStamina;
   P.x = 0; P.z = -2.6; P.vx = P.vz = 0;
-  opponent.setStyle(save.settings.style || 'attacker');
+  opponent.setStyle(rival ? rival.style : (save.settings.style || 'attacker'));
   opponent.reset();
-  G.match = new Match(save.settings.mode);
-  G.matchStats = { hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0 };
+  G.match = new Match(rival ? 11 : save.settings.mode, !!rival);
+  G.matchStats = {
+    hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0,
+    smashWinners: 0, smashCount: 0, fever: 0, dna: emptyDna(),
+  };
   G.coinsEarned = 0;
   G.log = [];
   G.phase = 'serve';
   G.serveTaken = false;
   G.combo = 0; G.comboBest = 0;
+  G.comboTier = 0;
+  G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0;
   G.openSpace = 0;
   G.pause = false;
   G.timeScale = 1;
@@ -809,6 +952,12 @@ function startMatch() {
   resize();
   applyView();
   beginServe();
+  if (rival) {
+    after(0.5, () => toast('도장겊기 · ' + rival.name));
+    after(1.4, () => ui.hint(rival.line, 3400));
+  }
+  ui.setFever(0, false, false);
+  ui.setCombo(0);
   // 온보딩 힌트
   if (!save.flags || !save.flags.onboarded) {
     save.flags = save.flags || {};
@@ -825,13 +974,13 @@ function endMatch() {
   G.phase = 'over';
   const m = G.match;
   const win = m.winner === 'me';
-  const diff = DIFF[save.settings.diff];
-  const style = AI_STYLES[save.settings.style || 'attacker'];
+  const diff = activeDiff();
+  const style = AI_STYLES[(G.rival && G.rival.style) || save.settings.style || 'attacker'];
   const swings = Math.max(1, G.matchStats.hits + G.matchStats.miss);
   const perfectRate = Math.round((G.matchStats.perfect / swings) * 100);
 
   // 레이팅
-  const base = { rookie: 16, mid: 30, pro: 48 }[save.settings.diff] || 30;
+  const base = { rookie: 16, mid: 30, pro: 48 }[diff.key] || 30;
   const styleMul = { defender: 1.0, attacker: 1.05, netter: 1.05, allround: 1.15 }[style.key] || 1;
   let delta = win ? base * styleMul : -base * 0.55 * styleMul;
   delta += ((perfectRate / 100) - 0.35) * 26;
@@ -852,17 +1001,40 @@ function endMatch() {
   addCoins(coins);
   G.coinsEarned = 0;
 
+  // 성장 정산 — EXP·연승·미션·업적
+  const prog = settleMatch({
+    win, perfect: G.matchStats.perfect, bestRally: G.matchStats.rallyBest,
+    winners: G.matchStats.winners, smashWinners: G.matchStats.smashWinners,
+    smashes: G.matchStats.smashCount, rival: !!G.rival,
+  });
+  let rivalClear = null;
+  if (win && G.rival) {
+    rivalClear = clearRival(G.rival.id);
+  }
+
+  // 내 배드민턴 DNA
+  const dna = dnaSummary(G.matchStats.dna);
+  const dnaT = dnaTitle(dna);
+  dna.title = dnaT.name;
+  dna.titleDesc = dnaT.desc;
+  dna.titleColor = dnaT.color;
+  save.dna.last = dna;
+  save.dna.count = (save.dna.count || 0) + 1;
+  persist();
+
   const grade = gradeOf(save.rating);
+  const exp = expInfo();
   const data = {
     win,
     sets: m.setHistory.length ? m.setHistory : [{ me: m.points.me, ai: m.points.ai }],
-    opponent: style.name,
+    opponent: G.rival ? G.rival.name : style.name,
     diff: diff.name,
     perfect: perfectRate,
     bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners,
     miss: G.matchStats.miss,
     coins,
+    bonus: prog.streakBonus + (rivalClear && rivalClear.ok ? rivalClear.coin : 0),
     grade,
     gradeName: grade.name,
     rating: save.rating,
@@ -871,11 +1043,60 @@ function endMatch() {
     racketName: (BODIES[racket().body] || {}).name || '',
     date: new Date().toLocaleDateString('ko-KR'),
     url: 'csw42060713-byte.github.io/badminton-rally-3d',
-    shareText: '스매시 랠리 3D · ' + grade.name + ' ' + (win ? '승리' : '패배'),
+    shareText: '스매시 랠리 3D · ' + grade.name + ' · ' + dnaT.name,
+    dna,
+    level: exp.level,
+    levelFrac: exp.frac,
+    expGain: prog.expGain,
+    levelUps: prog.levelUps,
+    streak: prog.streak,
+    missionsDone: prog.missionsDone.length,
+    rivalClear: rivalClear && rivalClear.ok ? rivalClear : null,
+    rivalNext: rivalClear && rivalClear.ok ? rivalClear.next : null,
   };
   ui.showResult(data);
   ui.showHud(false);
   sfx.crowd(win ? 1 : 0.2);
+}
+
+/* ---------------- DNA 집계 ---------------- */
+function emptyDna() {
+  return { byType: {}, zone: [0, 0, 0, 0, 0, 0, 0, 0, 0], total: 0, smashMax: 0, front: 0, back: 0, left: 0, right: 0, tech: 0 };
+}
+
+function recordDna(type, tx, tz, vel, q, techId, fever) {
+  const m = G.matchStats;
+  if (!m) return;
+  const d = m.dna || (m.dna = emptyDna());
+  const kind = type === 'net' ? 'net' : type;
+  d.byType[kind] = (d.byType[kind] || 0) + 1;
+  d.total += 1;
+  if (techId) d.tech += 1;
+  // 상대 코트를 3×3 으로 — 화면 기준 왼쪽 = 월드 +x
+  const col = tx > 0.77 ? 0 : (tx < -0.77 ? 2 : 1);
+  const row = tz < 2.9 ? 0 : (tz < 4.9 ? 1 : 2);
+  d.zone[row * 3 + col] += 1;
+  if (tz < 3.0) d.front += 1; else d.back += 1;
+  if (tx > 0.4) d.left += 1; else if (tx < -0.4) d.right += 1;
+  const kmh = Math.hypot(vel.vx, vel.vy, vel.vz) * 3.6 * (fever ? 1 : 1);
+  if (kmh > d.smashMax) d.smashMax = kmh;
+  if (type === 'smash') m.smashCount = (m.smashCount || 0) + 1;
+}
+
+function dnaSummary(d) {
+  d = d || emptyDna();
+  const total = d.total || 1;
+  const ratio = {};
+  Object.keys(d.byType).forEach((k) => { ratio[k] = d.byType[k] / total; });
+  return {
+    total: d.total,
+    byType: Object.assign({}, d.byType),
+    ratio,
+    zone: d.zone.slice(),
+    smashMax: Math.round(d.smashMax || 0),
+    front: d.front, back: d.back, left: d.left, right: d.right,
+    tech: d.tech,
+  };
 }
 
 function quitToMenu() {
@@ -892,6 +1113,10 @@ function quitToMenu() {
 
 function goMenu() {
   G.phase = 'menu';
+  G.rival = null;
+  G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0;
+  ui.setFever(0, false, false);
+  ui.setCombo(0);
   ui.hideResult();
   G.pause = false;
   ui.showHud(false);
@@ -924,7 +1149,7 @@ function applyView() {
   const is3p = G.view === '3p';
   rig.root.visible = !is3p;
   playerBody.root.visible = is3p;
-  camera.fov = is3p ? 56 : (window.innerWidth > window.innerHeight ? 60 : 74);
+  camera.fov = is3p ? 58 : fov1p();
   camera.updateProjectionMatrix();
 }
 function toggleView() {
@@ -988,12 +1213,37 @@ function updateMenuCam(dt) {
 
 function updatePlayerBody(dt, speed) {
   playerBody.root.position.set(P.x, 0, P.z);
-  playerBody.update(dt, { speed, faceYaw: 0, crouch: 0.1 });
+  const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
+  const vx = live ? (P.footVx || 0) : 0;
+  const vz = live ? (P.footVz || 0) : 0;
+  const spd = live ? Math.max(speed || 0, Math.hypot(vx, vz)) : 0;
+  const moving = Math.hypot(vx, vz);
+  const wantYaw = moving > 0.35 ? clamp(Math.atan2(vx, vz), -0.85, 0.85) : 0;
+  G.bodyYaw = lerpAngle(G.bodyYaw || 0, wantYaw, Math.min(1, dt * 7));
+  P.bodyJump = (P.bodyJump || 0) * Math.pow(0.02, dt);
+  playerBody.update(dt, {
+    speed: spd,
+    vx, vz,
+    faceYaw: G.bodyYaw,
+    crouch: G.phase === 'rally' ? 0.26 : 0.12,
+    lunge: P.lunge || 0,
+    jump: P.bodyJump,
+  });
+  P.lunge = Math.max(0, (P.lunge || 0) - dt * 1.9);
+}
+
+function lerpAngle(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
 }
 
 function updateGame(dt) {
   const now = G.now;
   runTimers(dt);
+
+  const px0 = P.x, pz0 = P.z;
 
   // --- 시간/체력 ---
   if (G.timeScale < 1) G.timeScale = Math.min(1, G.timeScale + dt * 2.4);
@@ -1006,8 +1256,9 @@ function updateGame(dt) {
   if (mm > 1) { mx /= mm; my /= mm; }
   const fatigueFactor = 1 - 0.3 * P.fatigue;
   const maxSpeed = G.stats.moveSpeed * fatigueFactor;
-  // 화면 기준: 왼쪽 드래그 = 코트 왼쪽
-  const wantVx = mx * maxSpeed;
+  // 화면 기준: 오른쪽 드래그 = 화면 오른쪽 · 위쪽 드래그 = 네트 쪽 전진
+  // (카메라가 +z 를 바라보므로 화면 오른쪽은 월드 -x 입니다)
+  const wantVx = -mx * maxSpeed;
   const wantVz = -my * maxSpeed;
   const accel = 18 + G.stats.moveSpeed;
   P.vx += clamp(wantVx - P.vx, -accel * dt, accel * dt);
@@ -1017,6 +1268,44 @@ function updateGame(dt) {
   P.x = clamp(P.x, -COURT.DX - 0.35, COURT.DX + 0.35);
   P.z = clamp(P.z, -COURT.HALF_L - 0.25, -0.42);
   P.speedNow = Math.hypot(P.vx, P.vz);
+
+  // --- 초보 보조: 손을 놓았을 때 착지 지점 쪽으로 살짝 발을 옮겨 줌 ---
+  const dcfg = activeDiff();
+  if (dcfg.assist > 0 && G.phase === 'rally' && G.guide.on && G.sh.z < 2.2 && mm < 0.1) {
+    const ax = G.guide.x - P.x, az = G.guide.z - P.z;
+    const ad = Math.hypot(ax, az);
+    if (ad > 0.12 && ad < 2.0) {
+      const stp = dcfg.assist * 1.15 * dt;
+      P.x += (ax / ad) * Math.min(stp, ad);
+      P.z += (az / ad) * Math.min(stp, ad) * 0.7;
+      P.z = clamp(P.z, -COURT.HALF_L - 0.25, -0.42);
+    }
+  }
+  // --- 홈 포지션 복귀 스텝 (타격 뒤 손을 놓으면 중앙으로 살짝) ---
+  if (P.recoverT > 0) {
+    P.recoverT -= dt;
+    if (mm < 0.1) {
+      const bx = 0 - P.x, bz = -2.6 - P.z;
+      const bd = Math.hypot(bx, bz);
+      if (bd > 0.25) {
+        const stp = 0.75 * dt;
+        P.x += (bx / bd) * stp;
+        P.z += (bz / bd) * stp * 0.8;
+        P.speedNow = Math.max(P.speedNow, 0.5);
+      }
+    }
+  } else if (mm > 0.1) {
+    P.recoverT = 0;
+  }
+
+  // --- 피버 게이지 ---
+  if (G.fever > 0 && !G.feverArmed) {
+    G.feverDecay += dt;
+    if (G.feverDecay > 2.5) G.fever = Math.max(0, G.fever - dt * 2.0);
+  }
+  ui.setFever(G.fever / 100, G.fever >= 100, G.feverArmed);
+  if (G.techCd > 0) G.techCd = Math.max(0, G.techCd - dt);
+  ui.setTech(equippedTech(), save.tech.unlocked, G.techArmed, G.techCd);
 
   // 체력
   const moving = P.speedNow / Math.max(1, maxSpeed);
@@ -1043,7 +1332,7 @@ function updateGame(dt) {
 
   // --- 상대 ---
   opponent.update(dt, {
-    diff: save.settings.diff,
+    diff: (G.rival && G.rival.diff) || save.settings.diff,
     shuttle: G.sh,
     playerX: P.x,
     phase: G.phase,
@@ -1058,20 +1347,22 @@ function updateGame(dt) {
   }
 
   // --- 착지 가이드 ---
-  const guideStrength = DIFF[save.settings.diff].guide * (1 - P.fatigue * 0.25);
+  const guideStrength = activeDiff().guide * (1 - P.fatigue * 0.25);
   if (G.guide.on && G.phase === 'rally' && G.sh.z < 0.2 && !G.sh.landed && !G.sh.serveHold) {
     if (!G.guideLive || now - G.guideLive > 0.08) {
       G.guideLive = now;
       const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
-      G.guide.x = r.landX; G.guide.z = r.landZ;
+      G.guide.x = r.landX; G.guide.z = r.landZ; G.guide.t = r.t;
       G.guide.in = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
     }
-    shuttleView.setLanding(G.guide.x, G.guide.z, G.guide.in, guideStrength);
+    shuttleView.setLanding(G.guide.x, G.guide.z, G.guide.in, guideStrength, G.guide.t);
   } else {
     shuttleView.setLanding(0, 0, true, 0);
   }
 
   // --- 몸/카메라 ---
+  P.footVx = (P.x - px0) / Math.max(1e-4, dt);
+  P.footVz = (P.z - pz0) / Math.max(1e-4, dt);
   const speedF = Math.min(1, P.speedNow / 3);
   P.bobPhase += dt * (4 + speedF * 8);
   updatePlayerBody(dt, P.speedNow);
@@ -1096,23 +1387,24 @@ function updateCamera(dt) {
     const breathe = P.breathe * 0.02;
     const target = new THREE.Vector3(P.x, eyeY + bob + Math.sin(G.menuT * 3.4) * breathe, P.z - 0.55);
     camera.position.copy(target);
-    // 시선 — 셔틀을 따라가는 자연스러운 헤드 트래킹
-    const lookZ = 4.4;
-    const lookY = 0.92;
-    const bx = lerp(0, sh.x - P.x, 0.16);
-    const by = lerp(lookY, Math.min(3.2, sh.y), 0.26) + bob * 0.8;
-    const lookAt = new THREE.Vector3(P.x + bx, by, lookZ);
-    if (!sh.landed && sh.z < 1.6) {
-      // 가까이 오는 셔틀콕을 눈으로 따라갑니다(고개 들기)
-      lookAt.set(
-        lerp(P.x, sh.x, 0.5),
-        lerp(1.05, sh.y + 0.12, 0.6),
-        lerp(3.0, sh.z, 0.42)
-      );
+    // 시선 — 셔틀을 따라가다가, 가까이 오면 착지 지점까지 함께 내려다봅니다
+    const bx = lerp(P.x, sh.x - P.x, 0.16);
+    let lx = P.x + bx;
+    let ly = lerp(0.92, Math.min(3.2, sh.y), 0.26) + bob * 0.8;
+    let lz = 4.4;
+    if (G.guide.on && !sh.landed && sh.z < 3.2) {
+      const gd = Math.hypot(G.guide.x - P.x, G.guide.z - P.z);
+      const w = clamp(1.5 - gd / 1.8, 0, 0.85);
+      if (w > 0.02) {
+        lx = lerp(lx, G.guide.x, w * 0.7);
+        ly = lerp(ly, 0.2, w);
+        lz = lerp(lz, G.guide.z + 0.35, w * 0.85);
+      }
     }
+    const lookAt = new THREE.Vector3(lx, ly, lz);
     const roll = -P.vx * 0.006 + (G.shake ? (Math.random() - 0.5) * G.shake : 0);
     const pitchShake = (Math.random() - 0.5) * G.shake * 0.5;
-    G.camLook.lerp(lookAt, Math.min(1, dt * 10));
+    G.camLook.lerp(lookAt, Math.min(1, dt * 14));
     // 시선 상하 각도 제한 — 목이 꺾이지 않게
     const ey = camera.position.y;
     const rel = new THREE.Vector3(G.camLook.x - camera.position.x, G.camLook.y + pitchShake - ey, G.camLook.z - camera.position.z);
@@ -1122,16 +1414,17 @@ function updateCamera(dt) {
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
     camera.lookAt(G.camLook);
     camera.rotateZ(roll);
-    camera.fov = 74 + P.breathe * 2.2 + G.kick * 8;
+    camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8;
     camera.updateProjectionMatrix();
   } else {
-    const zBack = P.z - 5.0;
-    const camY = 2.75 + Math.min(0.6, P.fatigue * 0.5);
-    camera.position.set(P.x * 0.45, camY, clamp(zBack, -9.6, -3.0));
-    const lookAt = new THREE.Vector3(lerp(P.x * 0.5, sh.x, 0.28), lerp(1.1, Math.min(3.2, sh.y), 0.3), lerp(2.2, 0, 0.2));
-    G.camLook.lerp(lookAt, Math.min(1, dt * 6));
+    const zBack = P.z - 5.6;
+    const camY = 2.95 + Math.min(0.5, P.fatigue * 0.4);
+    // 살짝 어깨 너머(우측 8°) — 다리 스텝·런지가 옆에서 보이도록
+    camera.position.set(P.x * 0.9 + 0.75, camY, clamp(zBack, -11.2, -2.6));
+    const lookAt = new THREE.Vector3(lerp(P.x * 0.95 + 0.42, sh.x, 0.16), lerp(1.0, Math.min(3.2, sh.y), 0.26), 2.9);
+    G.camLook.lerp(lookAt, Math.min(1, dt * 6.5));
     camera.lookAt(G.camLook);
-    camera.fov = 56 + P.breathe * 2 + G.kick * 6;
+    camera.fov = 58 + P.breathe * 2 + G.kick * 6;
     camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
@@ -1178,6 +1471,46 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'v') toggleView();
 });
 
+/* ---------------- 피버 · 시그니처 기술 ---------------- */
+function feverTap() {
+  if (G.phase !== 'rally' && G.phase !== 'serve') return;
+  if (G.fever < 100 || G.feverArmed) return;
+  G.feverArmed = true;
+  ui.setFever(1, true, true);
+  ui.callout('FEVER READY', 'good small', 950);
+  ui.hint('이제 스매시를 내리치면 피버 점프 스매시!', 2600);
+  sfx.combo(2);
+}
+
+function techTap() {
+  if (G.phase !== 'rally') return;
+  const t = equippedTech();
+  if ((save.tech.unlocked || []).indexOf(t.id) < 0) return;
+  if (G.techCd > 0 && !G.techArmed) {
+    ui.callout('재사용 대기 ' + Math.ceil(G.techCd) + 's', 'late small', 700);
+    return;
+  }
+  G.techArmed = G.techArmed === t.id ? null : t.id;
+  ui.setTech(t, save.tech.unlocked, G.techArmed, G.techCd);
+  if (G.techArmed) { ui.callout(t.name + ' 장전!', 'tech small', 900); sfx.ui(); }
+}
+
+function startRival(r) {
+  startMatch(r);
+}
+
+function rematch() {
+  const r = G.rival;
+  ui.hideResult();
+  startMatch(r);
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') feverTap();
+  if (k === 'g') techTap();
+});
+
 /* input 연결 */
 input.onSwing = onSwing;
 input.onFirstTouch = () => { sfx.unlock(); };
@@ -1198,7 +1531,10 @@ if (TESTMODE) {
 
 /* 디버그용 (검증 스크립트) */
 window.__SR = {
-  G, P, save, opponent, rig: null,
+  G, P, save, opponent, rig: null, input,
+  fever: feverTap, tech: techTap, rival: startRival, rematch,
+  dna: () => dnaSummary(G.matchStats && G.matchStats.dna),
+  progress: { expInfo, missionRows, codexInfo, rivalRows, techRows },
   head: () => { const v = new THREE.Vector3(); rig.headWorld(v); const p = v.clone().project(camera); return { x: p.x, y: p.y, z: p.z, world: v.toArray(), pos: rig.root.position.toArray(), quat: rig.root.quaternion.toArray(), scale: rig.root.scale.toArray() }; },
   start: (opts) => {
     if (opts) {
@@ -1219,10 +1555,12 @@ window.__SR = {
     me: G.match && G.match.points.me, ai: G.match && G.match.points.ai,
     setsMe: G.match && G.match.sets.me, setsAi: G.match && G.match.sets.ai,
     sh: { x: G.sh.x, y: G.sh.y, z: G.sh.z, vy: G.sh.vy, landed: G.sh.landed, hold: !!G.sh.serveHold },
-    p: { x: P.x, z: P.z, stamina: P.stamina },
+    p: { x: P.x, z: P.z, stamina: P.stamina, lunge: P.lunge, yaw: G.bodyYaw },
     aiPos: { x: opponent.x, z: opponent.z },
     hits: G.matchStats && G.matchStats.hits, perfect: G.matchStats && G.matchStats.perfect,
     coins: G.coinsEarned, pause: G.pause, frames: G.frames, delay: G.serveDelay, ts: G.timeScale,
+    fever: G.fever, feverArmed: G.feverArmed, techArmed: G.techArmed, techCd: G.techCd,
+    rival: G.rival && G.rival.id, level: save.profile.level, exp: save.profile.exp,
   }),
   setStamina: (v) => { P.stamina = clamp(v, 0, P.maxStamina); },
   award: (who, reason) => { G.phase = 'rally'; if (!G.matchStats) G.matchStats = {hits:0,perfect:0,good:0,late:0,miss:0,winners:0,rallyBest:0}; awardPoint(who, reason || 'IN'); },
@@ -1264,6 +1602,20 @@ window.__SR = {
   sets: (me, ai) => { G.match.sets.me = me; G.match.sets.ai = ai; ui.updateHud(G.match); },
   testServe: () => { G.match.server = 'me'; G.phase = 'serve'; G.serveTaken = false; beginServe(); return window.__SR.state(); },
   render: () => renderer.render(scene, camera),
+  cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
+  ff: (sec) => {
+    const n = Math.max(1, Math.round((sec || 0.1) * 60));
+    for (let i = 0; i < n; i++) stepGame(1 / 60);
+    return window.__SR.state();
+  },
+  legs: () => ({
+    gait: +playerBody.gait.toFixed(2), split: +playerBody.split.toFixed(2), lunge: +playerBody.lunge.toFixed(2),
+    hipL: +playerBody.legL.hip.rotation.x.toFixed(2), hipR: +playerBody.legR.hip.rotation.x.toFixed(2),
+    kneeL: +playerBody.legL.knee.rotation.x.toFixed(2), kneeR: +playerBody.legR.knee.rotation.x.toFixed(2),
+    footL: +playerBody.legL.ankle.position.y.toFixed(3), footR: +playerBody.legR.ankle.position.y.toFixed(3),
+    aiSplit: +opponent.athlete.split.toFixed(2), aiHipR: +opponent.athlete.legR.hip.rotation.x.toFixed(2),
+  }),
+  proj: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3) }; },
   now: () => G.now,
   toMenu: goMenu,
   coin: (n) => addCoins(n),

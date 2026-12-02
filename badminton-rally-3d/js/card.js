@@ -212,62 +212,130 @@ export function renderResultCard(data) {
   g.font = '900 92px ' + FONT;
   g.fillStyle = '#ffffff';
   const scoreTxt = data.sets.map((s) => s.me + ':' + s.ai).join('   ');
-  g.fillText(scoreTxt, 72, 520);
+  g.fillText(scoreTxt, 72, 470);
   g.font = '600 28px ' + FONT;
   g.fillStyle = '#8fa8a0';
-  g.fillText('vs ' + data.opponent + '  ·  ' + data.diff, 74, 566);
+  g.fillText('vs ' + data.opponent + '  ·  ' + data.diff, 74, 516);
 
   // 구분선
   g.strokeStyle = 'rgba(255,255,255,0.12)';
   g.lineWidth = 2;
-  g.beginPath(); g.moveTo(72, 610); g.lineTo(W - 72, 610); g.stroke();
+  g.beginPath(); g.moveTo(72, 560); g.lineTo(W - 72, 560); g.stroke();
 
   // 스탯 3종
   const cells = [
     ['정타율', data.perfect + '%', 'PERFECT'],
     ['최장 랠리', data.bestRally + '타', 'LONGEST'],
-    ['위닝샷', data.winners + '개', 'WINNER'],
+    ['최고 시속', (data.dna ? data.dna.smashMax : 0) + 'km', 'TOP SPEED'],
   ];
   cells.forEach((cell, i) => {
     const x = 72 + i * 320;
-    g.font = '700 24px ' + FONT;
+    g.font = '700 22px ' + FONT;
     g.fillStyle = '#7f948c';
-    g.fillText(cell[2], x, 690);
-    g.font = '900 76px ' + FONT;
+    g.fillText(cell[2], x, 618);
+    g.font = '900 68px ' + FONT;
     g.fillStyle = i === 0 ? '#d6ff4f' : '#ffffff';
-    g.fillText(cell[1], x, 768);
-    g.font = '700 28px ' + FONT;
+    g.fillText(cell[1], x, 692);
+    g.font = '700 26px ' + FONT;
     g.fillStyle = '#c6d8d0';
-    g.fillText(cell[0], x, 810);
+    g.fillText(cell[0], x, 730);
   });
 
-  // 라켓 (은은한 후광 + 그림자)
+  // ---------- 내 배드민턴 DNA ----------
+  const dna = data.dna || {};
+  g.strokeStyle = 'rgba(214,255,79,0.22)';
+  g.lineWidth = 2;
+  roundRect(g, 60, 764, W - 120, 372, 22);
+  g.fillStyle = 'rgba(214,255,79,0.05)';
+  g.fill(); g.stroke();
+
+  g.font = '800 20px ' + FONT;
+  g.fillStyle = '#7f948c';
+  g.fillText('MY BADMINTON DNA', 84, 806);
+  g.font = '900 44px ' + FONT;
+  g.fillStyle = dna.titleColor || '#d6ff4f';
+  g.fillText(dna.title || '올라운드 지휘관', 84, 858);
+
+  // 히트맵
+  const mapC = document.createElement('canvas');
+  drawDnaMap(mapC, dna, { w: 176, h: 176 });
+  g.drawImage(mapC, 84, 882, 176, 176);
+  g.font = '700 18px ' + FONT;
+  g.fillStyle = '#6d827a';
+  g.textAlign = 'center';
+  g.fillText('상대 코트 코스', 172, 1084);
+  g.textAlign = 'left';
+
+  // 비율 바
+  const ratio = dna.ratio || {};
+  const rows = [
+    ['스매시', ratio.smash || 0, '#ff8a2f'],
+    ['드롭·헤어핀', (ratio.drop || 0) + (ratio.net || 0), '#7fd8ff'],
+    ['클리어·리프트', (ratio.clear || 0) + (ratio.lift || 0), '#8fe36a'],
+    ['드라이브', ratio.drive || 0, '#c6f24e'],
+  ];
+  rows.forEach((r, i) => {
+    const y = 900 + i * 42;
+    g.font = '700 20px ' + FONT;
+    g.fillStyle = '#a9bdb5';
+    g.fillText(r[0], 292, y + 7);
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    roundRect(g, 292, y + 14, 260, 12, 6); g.fill();
+    g.fillStyle = r[2];
+    roundRect(g, 292, y + 14, Math.max(2, 260 * Math.min(1, r[1])), 12, 6); g.fill();
+    g.font = '800 20px ' + FONT;
+    g.fillStyle = '#e8f4ee';
+    g.textAlign = 'right';
+    g.fillText(Math.round(r[1] * 100) + '%', 630, y + 25);
+    g.textAlign = 'left';
+  });
+
+  // 라켓 (DNA 박스 오른쪽)
   g.save();
-  g.translate(W - 250, 880);
-  const halo = g.createRadialGradient(0, -20, 10, 0, -20, 190);
-  halo.addColorStop(0, 'rgba(214,255,79,0.34)');
+  g.translate(W - 200, 950);
+  const halo = g.createRadialGradient(0, 0, 8, 0, 0, 145);
+  halo.addColorStop(0, 'rgba(214,255,79,0.36)');
   halo.addColorStop(1, 'rgba(214,255,79,0)');
   g.fillStyle = halo;
-  g.beginPath(); g.arc(0, -20, 190, 0, Math.PI * 2); g.fill();
-  g.rotate(-0.12);
+  g.beginPath(); g.arc(0, 0, 145, 0, Math.PI * 2); g.fill();
+  g.rotate(-0.14);
   const rc = document.createElement('canvas');
-  rc.width = 400; rc.height = 360;
-  drawRacket(rc, data.racket, { tilt: 0, w: 400, h: 360 });
-  g.drawImage(rc, -190, -180, 380, 342);
+  rc.width = 320; rc.height = 300;
+  drawRacket(rc, data.racket, { tilt: 0, w: 320, h: 300 });
+  g.drawImage(rc, -154, -146, 308, 288);
   g.restore();
-  g.font = '700 26px ' + FONT;
-  g.fillStyle = '#c6d8d0';
+  g.font = '700 22px ' + FONT;
+  g.fillStyle = '#dcebe3';
   g.textAlign = 'right';
-  g.fillText(data.racketName, W - 72, 1030);
-  g.font = '600 20px ' + FONT;
-  g.fillStyle = '#6d827a';
-  g.fillText('내 커스텀 라켓', W - 72, 1064);
+  g.fillText(data.racketName, W - 72, 1104);
+  g.font = '600 18px ' + FONT;
+  g.fillStyle = '#7f948c';
+  g.fillText('내 커스텀 라켓' + (data.level ? ' · LV ' + data.level : ''), W - 72, 1130);
   g.textAlign = 'left';
+
+  // 진행 정보 (레벨 · EXP · 연승)
+  g.strokeStyle = 'rgba(255,255,255,0.1)';
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(72, 1176); g.lineTo(W - 72, 1176); g.stroke();
+  g.font = '800 24px ' + FONT;
+  g.fillStyle = '#d6ff4f';
+  g.fillText('LV ' + (data.level || 1), 72, 1216);
+  g.font = '700 22px ' + FONT;
+  g.fillStyle = '#a9bdb5';
+  g.fillText('EXP +' + (data.expGain || 0), 190, 1216);
+  if (data.streak > 1) {
+    g.fillStyle = '#ffb066';
+    g.fillText('🔥 ' + data.streak + '연승', 350, 1216);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  roundRect(g, 72, 1234, W - 144, 10, 5); g.fill();
+  g.fillStyle = '#d6ff4f';
+  roundRect(g, 72, 1234, Math.max(6, (W - 144) * Math.min(1, data.levelFrac || 0)), 10, 5); g.fill();
 
   // 푸터
   g.font = '600 22px ' + FONT;
   g.fillStyle = '#5f736c';
-  g.fillText(data.date + '  ·  ' + data.url, 72, H - 64);
+  g.fillText(data.date + '  ·  ' + data.url, 72, H - 56);
 
   // 비네트
   const vg = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.85);
@@ -277,6 +345,58 @@ export function renderResultCard(data) {
   g.fillRect(0, 0, W, H);
 
   return c;
+}
+
+/* ---------- 코스 히트맵 (상대 코트 3×3) ---------- */
+export function drawDnaMap(canvas, dna, opt) {
+  opt = opt || {};
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = opt.w || canvas.clientWidth || 132;
+  const h = opt.h || canvas.clientHeight || 132;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  const pad = 6;
+  const cw = (w - pad * 2) / 3, ch = (h - pad * 2) / 3;
+  const zone = (dna && dna.zone) || [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const max = Math.max(1, ...zone);
+
+  // 상대 코트 베이스
+  g.fillStyle = 'rgba(20,54,42,0.85)';
+  g.fillRect(pad, pad, cw * 3, ch * 3);
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const v = zone[r * 3 + c] || 0;
+      const k = v / max;
+      g.fillStyle = 'rgba(10,32,24,0.55)';
+      g.fillRect(pad + cw * c, pad + ch * r, cw, ch);
+      if (k > 0) {
+        g.fillStyle = 'rgba(214,255,79,' + (0.05 + k * 0.7) + ')';
+        g.fillRect(pad + cw * c + 1, pad + ch * r + 1, cw - 2, ch - 2);
+      }
+      g.strokeStyle = 'rgba(255,255,255,0.16)';
+      g.lineWidth = 1;
+      g.strokeRect(pad + cw * c, pad + ch * r, cw, ch);
+      if (v > 0) {
+        g.fillStyle = 'rgba(6,20,14,0.85)';
+        g.font = '800 9px ' + FONT;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(String(v), pad + cw * (c + 0.5), pad + ch * (r + 0.5));
+      }
+    }
+  }
+  // 네트 · 라벨
+  g.strokeStyle = 'rgba(214,255,79,0.7)';
+  g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(pad, pad + 1); g.lineTo(pad + cw * 3, pad + 1); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.45)';
+  g.font = '700 8px ' + FONT;
+  g.textAlign = 'center';
+  g.fillText('상대 코트', w / 2, h - 1);
 }
 
 function roundRect(g, x, y, w, h, r) {
