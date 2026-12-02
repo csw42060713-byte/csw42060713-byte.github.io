@@ -187,15 +187,15 @@ export class Athlete {
     this.head.position.y = 0.545;
     this.torso.add(this.head);
 
-    const neck = lathe([[0.050, -0.035], [0.053, 0.02], [0.051, 0.062]], this.skinMat, 14);
+    const neck = lathe([[0.046, -0.035], [0.049, 0.015], [0.047, 0.048], [0.038, 0.062], [0.018, 0.070], [0.002, 0.072]], this.skinMat, 18);
     this.head.add(neck);
 
     /* 머리통 — 턱→광대→이마→정수리를 한 곡면으로 (이음새 없이) */
     const headProfile = [
-      [0.002, 0.020],
-      [0.020, 0.024],
-      [0.032, 0.033],
-      [0.045, 0.046],
+      [0.002, 0.030],
+      [0.018, 0.034],
+      [0.030, 0.041],
+      [0.042, 0.052],
       [0.058, 0.063],
       [0.070, 0.083],
       [0.080, 0.103],
@@ -255,9 +255,9 @@ export class Athlete {
       [0.0965, 0.218],
       [0.0900, 0.232],
       [0.0790, 0.245],
-      [0.0540, 0.252],
-      [0.0270, 0.258],
-      [0.0020, 0.262],
+      [0.0530, 0.248],
+      [0.0260, 0.254],
+      [0.0020, 0.258],
     ];
     const hairCap = lathe(hairProfile, this.hairMat, 24, 0.93);
     hairCap.castShadow = false;
@@ -267,10 +267,10 @@ export class Athlete {
     backHair.castShadow = false;
     this.head.add(backHair);
     // 앞머리 — 이마 위로 살짝 흘러내리는 볼륨
-    const fringe = sphere(0.05, this.hairMat, 1.6, 0.42, 0.72, 12);
-    fringe.position.set(0.006, 0.193, 0.054);
-    fringe.rotation.x = -0.3;
-    fringe.rotation.z = 0.09;
+    const fringe = sphere(0.046, this.hairMat, 1.7, 0.34, 0.85, 14);
+    fringe.position.set(0.006, 0.190, 0.062);
+    fringe.rotation.x = -0.42;
+    fringe.rotation.z = 0.08;
     fringe.castShadow = false;
     this.head.add(fringe);
     // 옆머리
@@ -281,7 +281,7 @@ export class Athlete {
       this.head.add(sideHair);
     });
     // 헤어밴드 — 앞머리 경계를 정리하고 스포츠 느낌을 줍니다
-    const bandRing = lathe([[0.0970, 0.159], [0.1000, 0.167], [0.1000, 0.180], [0.0980, 0.187]], this.bandMat, 26, 0.94);
+    const bandRing = lathe([[0.0975, 0.163], [0.1000, 0.170], [0.0998, 0.181], [0.0975, 0.188]], this.bandMat, 28, 0.94);
     bandRing.castShadow = false;
     this.head.add(bandRing);
 
@@ -345,7 +345,7 @@ export class Athlete {
 
     // 반소매 — 어깨 관절을 둥글게 덮는 캡 + 팔 중간까지
     const sleeve = lathe([[0.060, -0.128], [0.064, -0.112], [0.071, -0.072], [0.076, -0.030],
-      [0.075, 0.004], [0.068, 0.030], [0.052, 0.047], [0.028, 0.056], [0.002, 0.059]], this.shirtMat, 18, 0.97);
+      [0.075, 0.004], [0.062, 0.026], [0.042, 0.040], [0.002, 0.047]], this.shirtMat, 18, 0.97);
     sleeve.position.y = 0.005;
     shoulder.add(sleeve);
     const cuff = lathe([[0.0625, -0.140], [0.0655, -0.130], [0.0655, -0.114], [0.0615, -0.104]], this.accentMat, 16, 0.96);
