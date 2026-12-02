@@ -486,7 +486,7 @@ function resolvePlayerHit(now) {
   if (techNote) ui.callout(techNote, 'late small', 900);
 
   // 실수(에러) — 타이밍·피로·과한 스와이프
-  let errBase = q === 'perfect' ? 0.22 : q === 'good' ? 0.55 : 1.15;
+  let errBase = q === 'perfect' ? 0.2 : q === 'good' ? 0.5 : 1.05;
   if (techUsed) errBase *= 0.55;
   const fatigueErr = P.fatigue * 1.1;
   const overSwipe = pow > 0.82 ? (pow - 0.82) * (2.2 + (q === 'perfect' ? 0 : 1.5)) : 0;
@@ -496,8 +496,15 @@ function resolvePlayerHit(now) {
   if (q === 'late') {
     targetZ = Math.min(targetZ, 3.6);
   }
-  // 코트 안쪽으로 너무 벗어나지 않게 (아웃은 실제로 나야 하므로 제한만 크게)
-  targetX = clamp(targetX, -3.3, 3.3);
+  // 코트 안 보정 — 정확한 타구는 사이드라인 안으로 붙여 랠리가 이어지게
+  // (LATE·과한 파워는 그대로 두어 실수와 아웃이 실제로 납니다)
+  if (q !== 'late' && pow < 0.92) {
+    const inside = COURT.SX - 0.18;
+    targetX = clamp(targetX, -inside, inside);
+    targetZ = Math.min(targetZ, COURT.HALF_L - 0.25);
+  } else {
+    targetX = clamp(targetX, -3.3, 3.3);
+  }
 
   const kind = type === 'net' ? 'drop' : type;
   let angle;

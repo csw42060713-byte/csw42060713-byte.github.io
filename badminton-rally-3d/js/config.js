@@ -30,11 +30,11 @@ export const PHYS = {
 export const DIFF = {
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    aiSpeed: 3.05, aiAccel: 7.2, reaction: 0.5, reach: 1.5,
-    aimErr: 1.15, smashChance: 0.04, dropChance: 0.34, netAttack: 0.04,
-    stamina: 0.8, staminaDrain: 1.3, guide: 0.95, assist: 0.4,
-    aggr: 0.3, lineMargin: 1.1,
-    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.9, aiErrMul: 1.35,
+    aiSpeed: 3.62, aiAccel: 9.6, reaction: 0.42, reach: 1.62,
+    aimErr: 0.95, smashChance: 0.05, dropChance: 0.3, netAttack: 0.04,
+    stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.4,
+    aggr: 0.35, lineMargin: 1.0,
+    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.94, aiErrMul: 1.0,
   },
   mid: {
     key: 'mid', name: '중급', tag: 'B조', short: '중급',
