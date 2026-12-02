@@ -154,6 +154,14 @@ function syncStats() {
 }
 
 /* 첫 진입 스킨 (?c= / ?racket=) */
+(function initMigration() {
+  if (save.flags && save.flags.diffMigrated) {
+    save.flags.diffMigrated = false;
+    persist();
+    setTimeout(() => toast('조작 방향을 고치고 난이도를 초보로 맞춰 뒀어요'), 1100);
+  }
+})();
+
 (function initSkin() {
   const r = readUrlSkin();
   if (r && r.ok) setTimeout(() => toast('셔틀릭스 라켓 스킨을 불러왔어요'), 900);

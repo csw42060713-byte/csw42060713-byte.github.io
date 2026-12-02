@@ -15,7 +15,7 @@ function defaultSave() {
     owned[s] = PARTS[s].filter((r) => r[4] === 0).map((r) => r[0]);
   });
   return {
-    v: 1,
+    v: 2,
     coins: REWARD.start,
     earned: 0,
     stats: { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE },
@@ -77,6 +77,14 @@ export const save = (() => {
         if (!Array.isArray(s.rivals.cleared)) s.rivals.cleared = [];
         if (!Array.isArray(s.tech.unlocked) || !s.tech.unlocked.length) s.tech.unlocked = ['netkill'];
         if (!s.tech.equipped || s.tech.unlocked.indexOf(s.tech.equipped) < 0) s.tech.equipped = s.tech.unlocked[0];
+        // v1 → v2: 조작 방향 수정과 함께 첫 사용자 난이도를 초보로 (한 번만 · 메뉴에서 변경 가능)
+        if (o.v !== 2) {
+          if ((o.record && o.record.matches || 0) < 6 && s.settings.diff === 'mid') {
+            s.settings.diff = 'rookie';
+            s.flags.diffMigrated = true;
+          }
+          s.v = 2;
+        }
       }
     }
   } catch (e) { /* 저장이 깨져도 게임은 뜨도록 */ }
