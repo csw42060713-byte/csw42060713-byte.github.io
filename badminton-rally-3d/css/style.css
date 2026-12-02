@@ -183,6 +183,35 @@ html, body {
 .pb-main { font-size: 18px; }
 .pb-sub { font-size: 11px; font-weight: 600; opacity: .72; }
 .menu-tip { margin: 0; font-size: 10.5px; line-height: 1.55; color: var(--ink-dim); text-align: center; }
+.menu-tip b { color: #cfe9a0; }
+
+/* 스와이프 구질 표 */
+.shot-guide { padding: 10px 11px 11px; }
+.sg-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 7px; }
+.sg-head .panel-title { margin: 0; }
+.sg-legend { font-size: 9px; color: #7f948c; letter-spacing: .04em; }
+.sg-grid { display: flex; flex-direction: column; gap: 5px; }
+.sg-row { display: grid; grid-template-columns: 46px repeat(3, 1fr); gap: 4px; align-items: stretch; }
+.sg-zone {
+  display: flex; flex-direction: column; justify-content: center; line-height: 1.05;
+  font-size: 10.5px; font-weight: 800; color: #e6f4ec; letter-spacing: .02em;
+}
+.sg-zone small { font-size: 7.5px; font-weight: 600; color: #6d827a; letter-spacing: 0; }
+.sg-chip {
+  display: flex; align-items: center; gap: 3px; justify-content: center;
+  font-size: 8.5px; color: #9fb4ab; background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 7px; padding: 4px 3px;
+  white-space: nowrap; overflow: hidden;
+}
+.sg-chip b { color: #e6f4ec; font-size: 9.5px; font-weight: 800; }
+.sg-chip i { font-style: normal; font-size: 10px; color: #7f948c; }
+.sg-chip i.up { color: var(--lime); }
+.sg-chip i.down { color: #ffc24b; }
+.sg-chip i.flat { color: #7fd8ff; }
+@media (max-width: 380px) {
+  .sg-chip { font-size: 8px; }
+  .sg-chip b { font-size: 9px; }
+}
 .menu-foot { display: flex; gap: 8px; justify-content: center; font-size: 10px; color: #6d827a; padding-top: 2px; }
 .menu-foot .dot { opacity: .5; }
 
@@ -339,6 +368,23 @@ html, body {
   backdrop-filter: blur(6px); max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
 }
 .hint.show { opacity: 1; }
+
+/* 높은 셔틀콕 상단 인디케이터 */
+.shuttle-ind {
+  position: absolute; top: calc(126px + var(--sat)); left: 50%;
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 9px 3px 7px; border-radius: 999px;
+  background: rgba(6,14,11,.88); border: 1px solid rgba(214,255,79,.55);
+  color: #eaffc9; font-size: 10.5px; font-weight: 800; letter-spacing: .08em;
+  box-shadow: 0 0 14px rgba(214,255,79,.18), 0 6px 18px rgba(0,0,0,.45);
+  backdrop-filter: blur(6px);
+  opacity: 0; transform: translate(-50%, -6px); transition: opacity .18s, transform .18s;
+  white-space: nowrap; z-index: 2;
+}
+.shuttle-ind.show { opacity: .95; transform: translate(-50%, 0); }
+.shuttle-ind .si-a { color: var(--lime); font-size: 11px; line-height: 1; animation: siBob 0.9s ease-in-out infinite; }
+.shuttle-ind .si-alt { font-variant-numeric: tabular-nums; }
+@keyframes siBob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(1.5px); } }
 
 /* 콤보 · 피버 · 기술 */
 .combo-pill {

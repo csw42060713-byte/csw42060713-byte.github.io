@@ -269,10 +269,10 @@ export function renderResultCard(data) {
   // 비율 바
   const ratio = dna.ratio || {};
   const rows = [
-    ['스매시', ratio.smash || 0, '#ff8a2f'],
+    ['스매시·공죽이기', ratio.smash || 0, '#ff8a2f'],
     ['드롭·헤어핀', (ratio.drop || 0) + (ratio.net || 0), '#7fd8ff'],
-    ['클리어·리프트', (ratio.clear || 0) + (ratio.lift || 0), '#8fe36a'],
-    ['드라이브', ratio.drive || 0, '#c6f24e'],
+    ['클리어·언더', (ratio.clear || 0) + (ratio.lift || 0), '#8fe36a'],
+    ['드라이브·푸시', ratio.drive || 0, '#c6f24e'],
   ];
   rows.forEach((r, i) => {
     const y = 900 + i * 42;

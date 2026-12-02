@@ -1,7 +1,10 @@
 /* ============================================================
  * input.js — 왼쪽 엄지 이동(조이스틱) · 오른쪽 스와이프 스윙
  *  손가락이 섞이지 않도록 포인터별로 역할을 고정합니다.
+ *  스와이프는 '방향·세기'만 넘기고, 구질(헤어핀/언더/푸시…)은
+ *  main 의 코트 구역 판정(shotmap.js)이 정합니다.
  * ============================================================ */
+import { swipePower } from './shotmap.js';
 
 export class Input {
   constructor(canvas, el) {
@@ -117,7 +120,7 @@ export class Input {
       if (dist > 26 && speed > 0.28) {
         this.swipe.fired = true;
         const cls = this._classify(dx, dy, speed, dist);
-        this._fire(cls.type, cls.aim, cls.power);
+        this._fire(cls.type, cls.aim, cls.power, cls);
       }
     }
   }
@@ -133,13 +136,13 @@ export class Input {
       const dx = (e.clientX || this.swipe.lastX) - this.swipe.sx;
       const dy = (e.clientY || this.swipe.lastY) - this.swipe.sy;
       if (!this.swipe.fired && this.swipe.moved < 14 && dur < 240) {
-        // 짧은 톡 — 헤어핀/드롭
+        // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
         this.swipe.fired = true;
-        this._fire('drop', 0, 0.32);
+        this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
       } else if (!this.swipe.fired && this.swipe.moved >= 14) {
         this.swipe.fired = true;
         const cls = this._classify(dx, dy, this.swipe.moved / Math.max(1, dur), this.swipe.moved);
-        this._fire(cls.type, cls.aim, cls.power);
+        this._fire(cls.type, cls.aim, cls.power, cls);
       }
       this.swipe.id = null;
       if (this.onSwipeViz) this.onSwipeViz(0, 0, 0, 0, true);
@@ -149,19 +152,21 @@ export class Input {
   _classify(dx, dy, speed, dist) {
     const ady = Math.abs(dy), adx = Math.abs(dx);
     const up = dy < 0;
-    const power = Math.min(1, Math.max(0.25, speed / 1.5));
-    let aim = Math.max(-1, Math.min(1, dx / Math.max(64, ady)));
-    let type;
-    if (!up && ady > adx * 0.75) type = 'smash';
-    else if (up && ady > adx * 0.55) type = (ady < 74 && speed > 1.15) ? 'drop' : 'clear';
-    else if (adx > ady * 1.2) type = 'drive';
-    else type = up ? 'clear' : 'smash';
-    return { type, aim, power };
+    const power = swipePower(speed, dist);
+    const aim = Math.max(-1, Math.min(1, dx / Math.max(64, ady)));
+    const flat = ady < adx * 0.85;
+    const dir = flat ? 'flat' : (up ? 'up' : 'down');
+    // 예전 구질 키 — 서브·PC 단축키·구버전 호환용 기본값
+    let type = 'clear';
+    if (dir === 'down') type = 'smash';
+    else if (dir === 'flat') type = 'drive';
+    else type = power >= 0.55 ? 'clear' : 'drop';
+    return { dir, power, aim, speed, dist, type };
   }
 
-  _fire(type, aim, power) {
+  _fire(type, aim, power, gesture) {
     if (!this.enabled) return;
-    if (this.onSwing) this.onSwing({ type, aim, power, at: performance.now() });
+    if (this.onSwing) this.onSwing({ type, aim, power, gesture: gesture || null, at: performance.now() });
   }
 
   _showStick(x, y, on, dx, dy) {

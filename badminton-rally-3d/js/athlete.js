@@ -1,20 +1,91 @@
 /* ============================================================
  * athlete.js — 선수 3D 모델(풋워크 · 준비자세 · 스윙 · 점프 스매시 · 런지)
  *  상대 AI 와 3인칭 내 캐릭터가 같은 리그를 씁니다.
+ *
+ *  ※ 리모델링(v1.2): 목각 인형처럼 끊겨 보이던 몸통/반바지/팔다리를
+ *     관절 구(球)로 겹쳐 잇고, 라테 곡면으로 근육 실루엣을 이어 붙였습니다.
+ *     - 상체: 어깨 → 허리로 좁아지는 역삼각형 유니폼(깃·소매 커프·등번호)
+ *     - 하체: 허리 밴드 → 반바지 통 → 허벅지 → 무릎 → 종아리 → 양말 → 배드민턴화
+ *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
 import { buildRacketModel } from './racket.js';
 
-const SKIN = 0xd9a87f;
+const SKIN = 0xe0b189;
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
 }
 
-function limb(r0, r1, len, material) {
-  const m = new THREE.Mesh(new THREE.CapsuleGeometry((r0 + r1) / 2, Math.max(0.01, len - (r0 + r1)), 4, 8), material);
-  m.position.y = -len / 2;
+/* 라테 곡면 — 점 목록을 y축으로 회전시켜 매끈한 실루엣을 만듭니다
+   (점은 y 오름차순으로 정리해야 법선이 바깥을 향합니다) */
+function lathe(profile, material, segs, zScale, yRot) {
+  const sorted = profile.slice().sort((a, b) => a[1] - b[1]);
+  const pts = sorted.map((p) => new THREE.Vector2(Math.max(0.0002, p[0]), p[1]));
+  const g = new THREE.LatheGeometry(pts, segs || 20);
+  if (zScale) g.scale(1, 1, zScale);
+  // 이음새(phi=0)를 정면이 아닌 옆으로 돌려 얼굴 한가운데 선이 보이지 않게
+  g.rotateY(yRot == null ? Math.PI / 2 : yRot);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
   m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+/* 팔·다리 뼈대 — 위(0)에서 아래(-len)로 가늘어지는 곡면. 양 끝은 관절 구가 덮습니다 */
+function limb(rTop, rBot, len, material, bulge, bulgeAt) {
+  const N = 9;
+  const b = bulge || 0;
+  const at = bulgeAt == null ? 0.35 : bulgeAt;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const base = rTop + (rBot - rTop) * t;
+    const bell = Math.exp(-Math.pow((t - at) / 0.26, 2));
+    pts.push([base + b * bell, -len * t]);
+  }
+  const mesh = lathe(pts, material, 14);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+function sphere(r, material, sx, sy, sz, seg) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg || 14, seg ? seg - 2 : 12), material);
+  m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+function ring(r, tube, material, seg) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 6, seg || 18), material);
+  m.rotation.x = Math.PI / 2;
+  m.castShadow = true;
+  return m;
+}
+
+/* 등번호 텍스처 — 유니폼 뒷면에만 붙습니다 */
+let numberTex = null;
+function jerseyNumber(n) {
+  if (!numberTex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 160;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 128, 160);
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.font = 'bold 118px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(n == null ? 7 : n), 64, 84);
+    numberTex = new THREE.CanvasTexture(c);
+    numberTex.colorSpace = THREE.SRGBColorSpace;
+    numberTex.anisotropy = 4;
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.145), new THREE.MeshBasicMaterial({
+    map: numberTex, transparent: true, depthWrite: false, opacity: 0.92,
+  }));
+  m.castShadow = false;
   return m;
 }
 
@@ -22,75 +93,209 @@ export class Athlete {
   constructor(opts) {
     opts = opts || {};
     const kit = opts.kit || {};
-    this.skinMat = mat(kit.skin || SKIN, { roughness: 0.62 });
-    this.shirtMat = mat(kit.shirt || 0x1c6fd6, { roughness: 0.66 });
-    this.shortsMat = mat(kit.shorts || 0x14161c, { roughness: 0.7 });
-    this.shoeMat = mat(kit.shoe || 0xf2f5f2, { roughness: 0.5 });
-    this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.85 });
-    this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.55 });
+    this.skinMat = mat(kit.skin || SKIN, { roughness: 0.58, metalness: 0 });
+    this.shirtMat = mat(kit.shirt || 0x1c6fd6, { roughness: 0.78, metalness: 0.02 });
+    this.shirtDark = mat(new THREE.Color(kit.shirt || 0x1c6fd6).multiplyScalar(0.72).getHex(), { roughness: 0.8 });
+    this.shortsMat = mat(kit.shorts || 0x14161c, { roughness: 0.8, metalness: 0.02 });
+    this.shoeMat = mat(kit.shoe || 0xf6f7f4, { roughness: 0.46, metalness: 0.02 });
+    this.soleMat = mat(0xe2e6e0, { roughness: 0.7 });
+    this.rubberMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.55 });
+    this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.88, metalness: 0 });
+    this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.62 });
+    this.bandMat = mat(new THREE.Color(kit.accent || 0xd6ff4f).multiplyScalar(0.86).getHex(), { roughness: 0.8 });
+    this.eyeMat = mat(0x241a14, { roughness: 0.35 });
+    this.sockMat = mat(0xf4f6f2, { roughness: 0.82 });
 
     this.root = new THREE.Group();
     this.body = new THREE.Group();
     this.root.add(this.body);
 
-    // 골반
+    /* ---------------- 골반 · 반바지 ---------------- */
     this.hips = new THREE.Group();
-    this.hips.position.y = 0.94;
+    this.hips.position.y = 0.96;
     this.body.add(this.hips);
 
-    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.16, 0.18), this.shortsMat);
-    pelvis.position.y = 0.02;
-    pelvis.castShadow = true;
-    this.hips.add(pelvis);
-    // 반바지 다리 — 허벅지를 살짝 덮어 자연스럽게
-    [-1, 1].forEach((side) => {
-      const legShort = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.16, 10), this.shortsMat);
-      legShort.position.set(side * 0.095, -0.09, 0);
-      legShort.castShadow = true;
-      this.hips.add(legShort);
-    });
+    // 허리 밴드 — 유니폼 밑단을 덮어 '허리가 뜬' 느낌을 없앱니다
+    const waistBand = lathe([[0.148, 0.055], [0.156, 0.03], [0.154, 0.0], [0.148, -0.02]], this.shortsMat, 22, 0.74);
+    this.hips.add(waistBand);
+    const waistLine = lathe([[0.150, 0.004], [0.158, 0.020], [0.159, 0.045], [0.150, 0.058]], this.accentMat, 24, 0.76);
+    this.hips.add(waistLine);
 
-    // 몸통
+    // 엉덩이 — 반바지 윗통
+    const seat = lathe([[0.026, -0.152], [0.085, -0.150], [0.135, -0.146], [0.168, -0.134], [0.183, -0.104], [0.186, -0.058], [0.174, -0.008], [0.150, 0.02]], this.shortsMat, 24, 0.62);
+    this.hips.add(seat);
+
+    // 가랑이 — 두 통이 만나는 안쪽 이음새를 가려 줍니다
+    const crotch = sphere(0.090, this.shortsMat, 0.55, 0.92, 0.80, 14);
+    crotch.position.set(0, -0.100, 0);
+    this.hips.add(crotch);
+
+    // (반바지 통은 다리 관절을 따라가도록 _makeLeg 안에서 만듭니다)
+
+    /* ---------------- 몸통 · 유니폼 ---------------- */
     this.torso = new THREE.Group();
-    this.torso.position.y = 0.06;
+    this.torso.position.y = 0.04;
     this.hips.add(this.torso);
-    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.22, 5, 10), this.shirtMat);
-    chest.scale.set(1.28, 1, 0.78);
-    chest.position.y = 0.30;
-    chest.castShadow = true;
+
+    const chestProfile = [
+      [0.136, -0.120],  // 반바지 안으로 들어간 밑단
+      [0.140, 0.00],
+      [0.138, 0.07],
+      [0.136, 0.15],
+      [0.146, 0.23],
+      [0.164, 0.31],
+      [0.180, 0.380],
+      [0.186, 0.428],
+      [0.160, 0.474],
+      [0.105, 0.515],
+      [0.078, 0.545],
+      [0.040, 0.572],
+      [0.002, 0.568],
+    ];
+    const chest = lathe(chestProfile, this.shirtMat, 26, 0.64);
     this.torso.add(chest);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 0.05, 10), this.accentMat);
-    collar.position.y = 0.52;
+
+    // 어깨 요크(옷 어깨 라인) — 색 대비로 실루엣을 잡아 줍니다
+    const yoke = lathe([[0.170, 0.44], [0.178, 0.405], [0.166, 0.373]], this.shirtDark, 26, 0.64);
+    this.torso.add(yoke);
+
+    // 깃 — 어두운 카라 + 얇은 포인트 라인
+    const collar = lathe([[0.066, 0.532], [0.075, 0.540], [0.074, 0.556], [0.068, 0.564]], this.shirtDark, 22, 0.8);
     this.torso.add(collar);
+    const collarLine = lathe([[0.0755, 0.540], [0.0780, 0.545], [0.0765, 0.551]], this.accentMat, 22, 0.8);
+    this.torso.add(collarLine);
+    // 브이넥 포인트
+    const vNeck = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.052, 3), this.accentMat);
+    vNeck.rotation.x = Math.PI;
+    vNeck.position.set(0, 0.520, 0.094);
+    vNeck.scale.z = 0.35;
+    this.torso.add(vNeck);
 
-    // 머리
+    // 등번호
+    const num = jerseyNumber(kit.number);
+    num.position.set(0, 0.345, -0.121);
+    num.rotation.y = Math.PI;
+    this.torso.add(num);
+
+    // 승모근 — 목과 어깨 사이를 채워 목이 붕 뜨지 않게
+    const trap = sphere(0.085, this.shirtMat, 1.55, 0.52, 0.85, 14);
+    trap.position.set(0, 0.505, -0.01);
+    this.torso.add(trap);
+
+    /* ---------------- 머리 ---------------- */
     this.head = new THREE.Group();
-    this.head.position.y = 0.56;
+    this.head.position.y = 0.545;
     this.torso.add(this.head);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.09, 8), this.skinMat);
-    neck.position.y = 0.03;
-    this.head.add(neck);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.108, 16, 14), this.skinMat);
-    skull.position.y = 0.14;
-    skull.scale.set(0.95, 1.08, 1);
-    skull.castShadow = true;
-    this.head.add(skull);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.112, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), this.hairMat);
-    hair.position.y = 0.155;
-    hair.scale.set(0.98, 1.02, 1.02);
-    this.head.add(hair);
 
-    // 팔
+    const neck = lathe([[0.050, -0.035], [0.053, 0.02], [0.051, 0.062]], this.skinMat, 14);
+    this.head.add(neck);
+
+    /* 머리통 — 턱→광대→이마→정수리를 한 곡면으로 (이음새 없이) */
+    const headProfile = [
+      [0.002, 0.020],
+      [0.020, 0.024],
+      [0.032, 0.033],
+      [0.045, 0.046],
+      [0.058, 0.063],
+      [0.070, 0.083],
+      [0.080, 0.103],
+      [0.088, 0.124],
+      [0.093, 0.146],
+      [0.095, 0.167],
+      [0.093, 0.188],
+      [0.086, 0.208],
+      [0.073, 0.226],
+      [0.052, 0.242],
+      [0.026, 0.252],
+      [0.002, 0.256],
+    ];
+    const skull = lathe(headProfile, this.skinMat, 24, 0.9);
+    skull.castShadow = false;
+    this.head.add(skull);
+    // 뒤통수 살짝 — 납작해 보이지 않게
+    const occiput = sphere(0.084, this.skinMat, 1.0, 0.9, 0.95, 16);
+    occiput.position.set(0, 0.160, -0.020);
+    occiput.castShadow = false;
+    this.head.add(occiput);
+    // 귀
+    [-1, 1].forEach((side) => {
+      const ear = sphere(0.021, this.skinMat, 0.45, 1.0, 0.8, 10);
+      ear.position.set(side * 0.089, 0.138, 0.002);
+      ear.castShadow = false;
+      this.head.add(ear);
+    });
+    // 코
+    const nose = sphere(0.0105, this.skinMat, 0.95, 1.15, 1.4, 10);
+    nose.position.set(0, 0.108, 0.077);
+    nose.castShadow = false;
+    this.head.add(nose);
+    // 눈
+    [-1, 1].forEach((side) => {
+      const eye = sphere(0.0088, this.eyeMat, 1.4, 0.8, 0.4, 10);
+      eye.position.set(side * 0.031, 0.132, 0.080);
+      this.head.add(eye);
+    });
+    // 눈썹
+    [-1, 1].forEach((side) => {
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.005, 0.008), this.hairMat);
+      brow.position.set(side * 0.032, 0.147, 0.080);
+      brow.rotation.z = side * 0.1;
+      this.head.add(brow);
+    });
+    // 입
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.0045, 0.006), mat(0x9a6250, { roughness: 0.62 }));
+    lip.position.set(0, 0.078, 0.074);
+    this.head.add(lip);
+
+    /* 헤어 — 짧은 스포츠 컷: 정수리·뒤통수를 덮고 앞머리는 살짝 */
+    const hairProfile = [
+      [0.1015, 0.178],
+      [0.1040, 0.186],
+      [0.1015, 0.202],
+      [0.0965, 0.218],
+      [0.0900, 0.232],
+      [0.0790, 0.245],
+      [0.0540, 0.252],
+      [0.0270, 0.258],
+      [0.0020, 0.262],
+    ];
+    const hairCap = lathe(hairProfile, this.hairMat, 24, 0.93);
+    hairCap.castShadow = false;
+    this.head.add(hairCap);
+    const backHair = sphere(0.082, this.hairMat, 1.02, 0.94, 0.98, 14);
+    backHair.position.set(0, 0.150, -0.022);
+    backHair.castShadow = false;
+    this.head.add(backHair);
+    // 앞머리 — 이마 위로 살짝 흘러내리는 볼륨
+    const fringe = sphere(0.05, this.hairMat, 1.6, 0.42, 0.72, 12);
+    fringe.position.set(0.006, 0.193, 0.054);
+    fringe.rotation.x = -0.3;
+    fringe.rotation.z = 0.09;
+    fringe.castShadow = false;
+    this.head.add(fringe);
+    // 옆머리
+    [-1, 1].forEach((side) => {
+      const sideHair = sphere(0.024, this.hairMat, 0.45, 0.9, 0.62, 10);
+      sideHair.position.set(side * 0.076, 0.160, 0.008);
+      sideHair.castShadow = false;
+      this.head.add(sideHair);
+    });
+    // 헤어밴드 — 앞머리 경계를 정리하고 스포츠 느낌을 줍니다
+    const bandRing = lathe([[0.0970, 0.159], [0.1000, 0.167], [0.1000, 0.180], [0.0980, 0.187]], this.bandMat, 26, 0.94);
+    bandRing.castShadow = false;
+    this.head.add(bandRing);
+
+    /* ---------------- 팔 ---------------- */
     this.armL = this._makeArm(-1);
     this.armR = this._makeArm(1);
     this.torso.add(this.armL.shoulder, this.armR.shoulder);
 
-    // 다리
+    /* ---------------- 다리 ---------------- */
     this.legL = this._makeLeg(-1);
     this.legR = this._makeLeg(1);
     this.hips.add(this.legL.hip, this.legR.hip);
 
-    // 라켓 (오른손)
+    /* ---------------- 라켓 (오른손) ---------------- */
     this.racketPivot = new THREE.Group();
     this.armR.hand.add(this.racketPivot);
     this.setRacket(opts.racket);
@@ -111,6 +316,9 @@ export class Athlete {
     this.lunge = 0;        // 앞발 런지(0..1)
     this.baseStance = 0.16;
     this._legBase = { l: this.legL.ankle.position.y, r: this.legR.ankle.position.y };
+
+    // 그림자는 각 파츠가 스스로 켭니다(머리·머리카락은 얼굴에 그늘이 지지 않게 끔)
+    this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   }
 
   /** 스플릿 스텝 — 상대가 칠 때 톡 튀어 준비하는 동작 */
@@ -129,50 +337,132 @@ export class Athlete {
 
   _makeArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.175, 0.44, 0);
-    const upper = limb(0.055, 0.048, 0.28, this.skinMat);
+    shoulder.position.set(side * 0.166, 0.432, 0);
+
+    const upper = limb(0.055, 0.047, 0.27, this.skinMat, 0.007, 0.32);
     upper.name = 'upperArm';
     shoulder.add(upper);
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.28;
-    shoulder.add(elbow);
-    const fore = limb(0.048, 0.042, 0.26, this.skinMat);
-    elbow.add(fore);
-    const hand = new THREE.Group();
-    hand.position.y = -0.26;
-    elbow.add(hand);
-    const handMesh = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), this.skinMat);
-    handMesh.scale.set(1, 1.15, 0.8);
-    hand.add(handMesh);
-    // 소매
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.12, 10), this.shirtMat);
-    sleeve.position.y = -0.05;
+
+    // 반소매 — 어깨 관절을 둥글게 덮는 캡 + 팔 중간까지
+    const sleeve = lathe([[0.060, -0.128], [0.064, -0.112], [0.071, -0.072], [0.076, -0.030],
+      [0.075, 0.004], [0.068, 0.030], [0.052, 0.047], [0.028, 0.056], [0.002, 0.059]], this.shirtMat, 18, 0.97);
+    sleeve.position.y = 0.005;
     shoulder.add(sleeve);
+    const cuff = lathe([[0.0625, -0.140], [0.0655, -0.130], [0.0655, -0.114], [0.0615, -0.104]], this.accentMat, 16, 0.96);
+    cuff.position.y = 0.006;
+    shoulder.add(cuff);
+
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.272;
+    shoulder.add(elbow);
+    const elbowBall = sphere(0.046, this.skinMat, 1.0, 1.0, 1.0, 12);
+    elbow.add(elbowBall);
+
+    const fore = limb(0.049, 0.034, 0.245, this.skinMat, 0.006, 0.3);
+    elbow.add(fore);
+
+    // 손목 밴드
+    const wristBand = lathe([[0.034, -0.238], [0.037, -0.226], [0.037, -0.206], [0.0335, -0.196]], this.accentMat, 12);
+    elbow.add(wristBand);
+
+    const hand = new THREE.Group();
+    hand.position.y = -0.252;
+    elbow.add(hand);
+    // 손바닥 + 그립을 쥔 주먹 — 덩어리 하나로 읽히게
+    const palm = sphere(0.041, this.skinMat, 0.9, 1.08, 0.8, 12);
+    palm.position.y = -0.020;
+    hand.add(palm);
+    const fist = sphere(0.033, this.skinMat, 1.06, 1.3, 0.92, 12);
+    fist.position.set(0, -0.048, 0.006);
+    hand.add(fist);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0135, 0.03, 3, 8), this.skinMat);
+    thumb.position.set(-side * 0.028, -0.026, 0.018);
+    thumb.rotation.z = side * 0.85;
+    thumb.rotation.x = -0.55;
+    hand.add(thumb);
     return { shoulder, elbow, hand };
   }
 
   _makeLeg(side) {
     const hip = new THREE.Group();
-    hip.position.set(side * 0.095, 0, 0);
-    const thigh = limb(0.075, 0.062, 0.44, this.skinMat);
+    hip.position.set(side * 0.096, 0, 0);
+
+    const thigh = limb(0.079, 0.059, 0.44, this.skinMat, 0.008, 0.3);
     hip.add(thigh);
+
+    // 반바지 통 — 다리를 따라 조금만 움직이도록 별도 그룹에 답니다
+    const shortSleeve = new THREE.Group();
+    const legShort = lathe([
+      [0.070, -0.236], [0.085, -0.232], [0.089, -0.205], [0.094, -0.130], [0.092, -0.045],
+    ], this.shortsMat, 20, 0.87);
+    legShort.position.set(side * -0.003, -0.02, 0);
+    legShort.rotation.z = side * -0.055;
+    shortSleeve.add(legShort);
+    hip.add(shortSleeve);
+
     const knee = new THREE.Group();
     knee.position.y = -0.44;
     hip.add(knee);
-    const shin = limb(0.06, 0.048, 0.42, this.skinMat);
+    const kneeBall = sphere(0.056, this.skinMat, 1.0, 0.94, 1.05, 14);
+    knee.add(kneeBall);
+
+    // 종아리 — 안쪽은 살짝 불룩, 발목으로 가늘게
+    const shin = limb(0.056, 0.036, 0.42, this.skinMat, 0.012, 0.34);
     knee.add(shin);
-    // 스타킹
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.18, 10), this.accentMat);
-    sock.position.y = -0.30;
+
+    // 스포츠 양말 — 종아리 아래쪽을 감싸고 발목까지
+    const sock = lathe([[0.0400, -0.428], [0.0440, -0.38], [0.0535, -0.28], [0.0630, -0.16], [0.0645, -0.10]], this.sockMat, 24);
+    sock.position.y = 0.0;
     knee.add(sock);
+    const sockBand = lathe([[0.0685, -0.132], [0.0705, -0.120], [0.0705, -0.100], [0.0680, -0.090]], this.accentMat, 26);
+    knee.add(sockBand);
+    const sockLine = lathe([[0.0655, -0.168], [0.0665, -0.160], [0.0665, -0.148], [0.0650, -0.142]], this.accentMat, 26);
+    knee.add(sockLine);
+
     const ankle = new THREE.Group();
-    ankle.position.y = -0.44;
+    ankle.position.y = -0.42;
     knee.add(ankle);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.24), this.shoeMat);
-    shoe.position.set(0, -0.02, 0.045);
-    shoe.castShadow = true;
-    ankle.add(shoe);
-    return { hip, knee, ankle };
+    const ankleBall = sphere(0.038, this.sockMat, 1.0, 0.95, 1.0, 12);
+    ankle.add(ankleBall);
+
+    /* 배드민턴화 — 밑창 + 어퍼(한 덩어리 곡면) + 혀 + 레이스 */
+    const sole = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.150, 4, 18), this.soleMat);
+    sole.rotation.x = Math.PI / 2;
+    sole.scale.set(1.42, 1, 0.44);
+    sole.position.set(0, -0.064, 0.038);
+    ankle.add(sole);
+    // 접지면(고무) — 바닥에 닿는 얇은 판
+    const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.030, 0.148, 4, 16), this.rubberMat);
+    grip.rotation.x = Math.PI / 2;
+    grip.scale.set(1.44, 1, 0.16);
+    grip.position.set(0, -0.078, 0.038);
+    ankle.add(grip);
+
+    // 어퍼 — 발등에서 앞코까지 한 번에 흐르는 곡면
+    const upper = sphere(0.050, this.shoeMat, 1.26, 0.78, 2.26, 20);
+    upper.position.set(0, -0.014, 0.030);
+    ankle.add(upper);
+    const heelCap = sphere(0.036, this.shoeMat, 1.18, 0.85, 0.95, 12);
+    heelCap.position.set(0, -0.030, -0.062);
+    ankle.add(heelCap);
+    // 혀
+    const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.010, 0.052), this.shoeMat);
+    tongue.position.set(0, 0.008, -0.004);
+    tongue.rotation.x = -0.55;
+    ankle.add(tongue);
+    // 레이스
+    for (let i = 0; i < 2; i++) {
+      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.006, 0.007), this.rubberMat);
+      lace.position.set(0, 0.014 - i * 0.004, 0.024 + i * 0.026);
+      lace.rotation.x = -0.55;
+      ankle.add(lace);
+    }
+    // 발목 패딩
+    const pad = lathe([[0.041, 0.000], [0.046, 0.010], [0.045, 0.020]], this.shoeMat, 16);
+    pad.position.z = -0.012;
+    ankle.add(pad);
+
+    return { hip, knee, ankle, shortSleeve };
   }
 
   setRacket(cfg) {
@@ -285,7 +575,12 @@ export class Athlete {
     this.legR.knee.rotation.x = kneeR + baseCrouch * 1.05;
     this.legL.hip.rotation.z = spreadL + baseCrouch * 0.10 + (s.legSpread || 0);
     this.legR.hip.rotation.z = spreadR - baseCrouch * 0.10 - (s.legSpread || 0);
-    this.hips.position.y = 0.94 - baseCrouch * 0.16;
+    // 반바지 통은 다리 회전의 절반만 따라가 허벅지가 밖으로 새지 않게
+    this.legL.shortSleeve.rotation.x = -this.legL.hip.rotation.x * 0.55;
+    this.legR.shortSleeve.rotation.x = -this.legR.hip.rotation.x * 0.55;
+    this.legL.shortSleeve.rotation.z = -this.legL.hip.rotation.z * 0.35;
+    this.legR.shortSleeve.rotation.z = -this.legR.hip.rotation.z * 0.35;
+    this.hips.position.y = 0.96 - baseCrouch * 0.16;
 
     // 발(신발) 들기 — 양발이 번갈아 떨어져 실제로 딛는 느낌
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9;
@@ -295,15 +590,15 @@ export class Athlete {
 
     // 팔 기본 — 반대팔로 균형
     this.armL.shoulder.rotation.x = -sw * stride * 0.9 + lg * 0.25;
-    this.armL.shoulder.rotation.z = 0.30 + sp * 0.55 + lg * 0.65;
+    this.armL.shoulder.rotation.z = 0.22 + sp * 0.55 + lg * 0.65;
     this.armL.elbow.rotation.x = -0.5 - runK * 0.3 - lg * 0.35;
 
     // 오른팔 — 라켓 든 채
     let sx = -0.45, sz = -0.55, ex = -1.0;
     if (!this.swingState) {
-      sx = -0.35 + Math.sin(this.phase * 0.9) * 0.05;
-      sz = -0.6;
-      ex = -1.25;
+      sx = -0.26 + Math.sin(this.phase * 0.9) * 0.05;
+      sz = -0.34;
+      ex = -1.05;
     } else {
       const st = this.swingState;
       st.t += dt;
@@ -322,11 +617,11 @@ export class Athlete {
         if (p < 0.35) { const k = p / 0.35; sx = -0.55 - k * 1.3; sz = -0.85; ex = -1.15 - k * 0.5; }
         else if (p < 0.62) { const k = (p - 0.35) / 0.27; sx = -1.85 + k * 1.5; sz = -0.85 + k * 1.2; ex = -1.65 + k * 0.9; }
         else { const k = (p - 0.62) / 0.38; sx = -0.35 + k * 0.2; sz = 0.35 + k * 0.2; ex = -0.75 + k * 0.15; }
-      } else if (key === 'under' || key === 'serve') {
+      } else if (key === 'under' || key === 'lift' || key === 'serve') {
         if (p < 0.4) { const k = p / 0.4; sx = 0.55 + k * 0.7; sz = -0.4; ex = -0.5 - k * 0.4; }
         else if (p < 0.68) { const k = (p - 0.4) / 0.28; sx = 1.25 - k * 1.9; sz = -0.4 - k * 0.5; ex = -0.9 + k * 0.1; }
         else { const k = (p - 0.68) / 0.32; sx = -0.65 + k * 0.1; sz = -0.9 + k * 0.3; ex = -0.8 + k * 0.1; }
-      } else if (key === 'drive') {
+      } else if (key === 'drive' || key === 'push' || key === 'hairpin' || key === 'kill') {
         if (p < 0.35) { const k = p / 0.35; sx = -0.3 - k * 0.6; sz = -0.3 + k * 0.3; ex = -1.4 - k * 0.3; }
         else { const k = (p - 0.35) / 0.65; sx = -0.9 + k * 1.1; sz = 0 + k * 0.9; ex = -1.7 + k * 0.5; }
       }
@@ -335,6 +630,11 @@ export class Athlete {
     this.armR.shoulder.rotation.x += (sx - this.armR.shoulder.rotation.x) * Math.min(1, dt * 26);
     this.armR.shoulder.rotation.z += (sz - this.armR.shoulder.rotation.z) * Math.min(1, dt * 26);
     this.armR.elbow.rotation.x += (ex - this.armR.elbow.rotation.x) * Math.min(1, dt * 22);
+
+    // 몸통은 팔 스윙을 살짝 따라갑니다 (어깨만 도는 인형 느낌 방지)
+    const twistTarget = -this.armR.shoulder.rotation.x * 0.055;
+    this.torso.rotation.y += (twistTarget - this.torso.rotation.y) * Math.min(1, dt * 10);
+    this.head.rotation.y += (-this.torso.rotation.y * 0.55 - this.head.rotation.y) * Math.min(1, dt * 10);
 
     // 발소리 — 실제 딛는 박자에 맞춰
     if (runK > 0.22 && this.onFootstep) {

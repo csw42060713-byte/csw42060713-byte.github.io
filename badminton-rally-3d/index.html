@@ -69,6 +69,33 @@
           </div>
         </section>
 
+        <section class="panel shot-guide">
+          <div class="sg-head">
+            <h2 class="panel-title">스와이프 구질</h2>
+            <span class="sg-legend">내 위치로 갈립니다</span>
+          </div>
+          <div class="sg-grid">
+            <div class="sg-row">
+              <span class="sg-zone">앞<small>네트 앞</small></span>
+              <span class="sg-chip"><i class="up">↑</i>살짝<b>헤어핀</b></span>
+              <span class="sg-chip"><i class="up">↑</i>세게<b>언더</b></span>
+              <span class="sg-chip"><i class="down">↓</i><b>푸시</b></span>
+            </div>
+            <div class="sg-row">
+              <span class="sg-zone">가운데<small>미드코트</small></span>
+              <span class="sg-chip"><i class="flat">→</i>빠르게<b>드라이브</b></span>
+              <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+              <span class="sg-chip"><i class="down">↓</i>높은 타점<b>공죽이기</b></span>
+            </div>
+            <div class="sg-row">
+              <span class="sg-zone">뒤<small>후위</small></span>
+              <span class="sg-chip"><i class="up">↑</i>살짝<b>드롭</b></span>
+              <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+              <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
+            </div>
+          </div>
+        </section>
+
         <button id="shop-open" class="menu-shop-btn">
           <span class="ms-left"><span style="font-size:18px">🏸</span>
             <span>라켓 랩 · 스킨 상점<small id="menu-racket-name">기본 라켓</small></span></span>
@@ -134,13 +161,13 @@
           <span class="pb-main">시합 시작</span>
           <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
         </button>
-        <p class="menu-tip">왼쪽 드래그로 이동 · 오른쪽 스와이프로 스윙<br/>아래로 강하게 = 스매시 / 위로 길게 = 클리어 / 짧게 = 드롭</p>
+        <p class="menu-tip">왼쪽 드래그로 이동 · 오른쪽 스와이프로 스윙<br/>같은 스와이프도 <b>앞·가운데·뒤</b> 위치에 따라 다른 구질이 나갑니다</p>
       </div>
 
       <footer class="menu-foot">
         <span id="record-line">전적 0승 0패</span>
         <span class="dot">·</span>
-        <span>v1.0</span>
+        <span>v1.2</span>
       </footer>
     </div>
   </div>
@@ -179,6 +206,8 @@
     </div>
 
     <div class="open-space" id="open-space"><span>찬스존</span></div>
+
+    <div class="shuttle-ind" id="shuttle-ind"><span class="si-a">▲</span><span class="si-alt" id="si-alt">0.0m</span></div>
 
     <div class="combo-pill" id="combo-pill"><b id="combo-num">5</b><span>COMBO</span></div>
 

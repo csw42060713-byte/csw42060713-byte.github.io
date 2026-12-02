@@ -1,0 +1,79 @@
+/* ============================================================
+ * shotmap.js — 스와이프 구질 판정 (앞 / 가운데 / 뒤 3구간)
+ *
+ *  스와이프 '방향 + 세기'와 내 위치(코트 구역)로 샷을 정합니다.
+ *  (타점 높이는 물리 보정에만 씁니다 — 아래 resolvePlayerHit)
+ *
+ *  앞(전위, 네트 앞)     아래→위 살짝 = 헤어핀 · 세게 = 언더 · 위→아래 = 푸시
+ *  가운데(중위)          수평/완만한 아래(빠르게) = 드라이브 · 아래→위 세게 = 클리어
+ *                        · 위→아래 가파르게(높은 타점) = 공죽이기
+ *  뒤(후위)              아래→위 살짝 = 드롭 · 세게 = 클리어 · 위→아래 세게 = 스매시
+ * ============================================================ */
+
+/* 내 위치 z(네트=0, 뒤로 갈수록 음수)로 구역을 나눕니다 */
+export const ZONE_EDGE = { front: -1.9, rear: -4.1 };
+
+export function shotZone(z) {
+  if (z > ZONE_EDGE.front) return 'front';
+  if (z < ZONE_EDGE.rear) return 'rear';
+  return 'mid';
+}
+
+/* 샷 이름 · 계열(궤적/사운드/연출에 쓰는 물리 계열) */
+export const SHOT = {
+  smash:   { label: '스매시',   family: 'smash' },
+  kill:    { label: '공죽이기', family: 'smash' },
+  clear:   { label: '클리어',   family: 'clear' },
+  under:   { label: '언더',     family: 'clear' },
+  drop:    { label: '드롭',     family: 'drop' },
+  hairpin: { label: '헤어핀',   family: 'drop' },
+  push:    { label: '푸시',     family: 'push' },
+  drive:   { label: '드라이브', family: 'drive' },
+  lift:    { label: '리프트',   family: 'clear' },
+};
+
+/* 강한 스와이프 기준 — px/ms 기준 속도와 이동 거리를 함께 봅니다 */
+export const POWER_STRONG = 0.55;
+
+export function swipePower(speed, dist) {
+  const s = Math.min(1, Math.max(0, (speed || 0) / 1.5));
+  const d = Math.min(1, Math.max(0, (dist || 0) / 240));
+  return Math.min(1, Math.max(0.2, s * 0.72 + d * 0.28));
+}
+
+/**
+ * @param {object} o
+ *   zone     'front' | 'mid' | 'rear'
+ *   dir      'up' | 'down' | 'flat'
+ *   power    0..1
+ *   contactY 타점 높이(m) — 선택. 없으면 1.4로 봅니다.
+ * @returns {string} SHOT 키
+ */
+export function classifyShot(o) {
+  const zone = o.zone || 'mid';
+  const dir = o.dir || 'up';
+  const power = o.power == null ? 0.6 : o.power;
+  const contactY = o.contactY == null ? 1.4 : o.contactY;
+  const strong = power >= POWER_STRONG;
+
+  if (zone === 'front') {
+    /* 앞 — 드라이브 없음 */
+    if (dir === 'down') return 'push';
+    if (dir === 'flat') return strong ? 'push' : 'hairpin';
+    return strong ? 'under' : 'hairpin';
+  }
+
+  if (zone === 'mid') {
+    if (dir === 'down') {
+      if (strong) return contactY >= 1.7 ? 'kill' : 'drive';
+      return 'drop';
+    }
+    if (dir === 'flat') return 'drive';
+    return strong ? 'clear' : 'drop';
+  }
+
+  /* 뒤 */
+  if (dir === 'down') return strong ? 'smash' : 'drop';
+  if (dir === 'flat') return strong ? 'drive' : 'drop';
+  return strong ? 'clear' : 'drop';
+}

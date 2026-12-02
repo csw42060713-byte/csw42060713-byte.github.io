@@ -541,10 +541,10 @@ export class UI {
     if (db) {
       const r = dna.ratio || {};
       const rows = [
-        ['스매시', r.smash || 0, '#ff8a2f'],
-        ['드롭', (r.drop || 0) + (r.net || 0), '#7fd8ff'],
-        ['클리어', (r.clear || 0) + (r.lift || 0), '#8fe36a'],
-        ['드라이브', r.drive || 0, '#c6f24e'],
+        ['스매시·공죽이기', r.smash || 0, '#ff8a2f'],
+        ['드롭·헤어핀', (r.drop || 0) + (r.net || 0), '#7fd8ff'],
+        ['클리어·언더', (r.clear || 0) + (r.lift || 0), '#8fe36a'],
+        ['드라이브·푸시', r.drive || 0, '#c6f24e'],
       ];
       db.innerHTML = rows.map((x) =>
         '<div class="dna-bar-row"><span>' + x[0] + '</span><span class="db-bar"><i style="width:' + Math.round(Math.min(1, x[1]) * 100) + '%;background:' + x[2] + '"></i></span><b>' + Math.round(x[1] * 100) + '%</b></div>'

@@ -374,7 +374,7 @@ export class RacketRig {
   /** type: smash|clear|drop|drive|under|serve|serveLong */
   swing(type, opt) {
     if (this.anim && this.anim.t < this.anim.dur * 0.75) return false;
-    const key = POSE[type] ? type : 'clear';
+    const key = POSE[type] ? type : (type === 'kill' ? 'smash' : (type === 'push' ? 'drive' : (type === 'hairpin' ? 'drop' : 'clear')));
     const frames = POSE[key].map((f) => ({ t: f[0], x: f[1], y: f[2], z: f[3] }));
     this.contactAt = key === 'smash' ? 0.16 : (key === 'serve' ? 0.18 : (key === 'under' ? 0.16 : 0.18));
     this.anim = { type: key, t: 0, dur: frames[frames.length - 1].t, frames, reach: null };
