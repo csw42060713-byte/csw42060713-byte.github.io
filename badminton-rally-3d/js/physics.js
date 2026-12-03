@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.3b3';
+import { COURT, PHYS } from './config.js?v=1.3b4';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -205,11 +205,13 @@ export function solveServe(from, target, shortServe) {
       const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 60, maxT: 12 });
       if (r.hitNet) continue;
       if (r.net && r.net.y < r.net.top + (shortServe ? 0.14 : 0.16)) continue;
+      // 짧은 서브는 네트를 살짝 넘는 낮은 궤적만 후보로 (높게 띄우면 상대 스매시밖에 없다)
+      if (shortServe && r.apex > 2.15) continue;
       const lx = r.landX - target.x, lz = r.landZ - target.z;
       const err = Math.hypot(lx, lz);
       if (err > 0.5) continue;
-      // 짧은 서브는 낮고 빠르게, 롱서브는 높게 — 각도 취향
-      const score = err + (shortServe ? r.apex * 0.05 : -r.apex * 0.02);
+      // 짧은 서브는 네트를 살짝 넘는 낮은 궤적이 이상적 — 높은 해에 강한 감점
+      const score = err * (shortServe ? 1.8 : 1.0) + (shortServe ? r.apex * 0.2 : -r.apex * 0.02);
       if (!best || score < best.score) best = { score, v, apex: r.apex, err };
     }
   }

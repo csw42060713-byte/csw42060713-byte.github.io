@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b3';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b4';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3b3';
+} from './store.js?v=1.3b4';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3b3';
-import { buildGym } from './court.js?v=1.3b3';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b3';
-import { Athlete } from './athlete.js?v=1.3b3';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3b3';
-import { ShuttleView } from './shuttle.js?v=1.3b3';
-import { Effects, fxPalette } from './effects.js?v=1.3b3';
-import { Input } from './input.js?v=1.3b3';
-import { Match } from './rules.js?v=1.3b3';
-import { sfx } from './audio.js?v=1.3b3';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b3';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b3';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b3';
+} from './progress.js?v=1.3b4';
+import { buildGym } from './court.js?v=1.3b4';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b4';
+import { Athlete } from './athlete.js?v=1.3b4';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3b4';
+import { ShuttleView } from './shuttle.js?v=1.3b4';
+import { Effects, fxPalette } from './effects.js?v=1.3b4';
+import { Input } from './input.js?v=1.3b4';
+import { Match } from './rules.js?v=1.3b4';
+import { sfx } from './audio.js?v=1.3b4';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b4';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b4';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b4';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -34,7 +34,7 @@ const canvas = document.getElementById('scene');
 const QS = new URLSearchParams(location.search);
 const PERF = QS.has('perf');
 const TESTMODE = QS.has('test');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: TESTMODE });
 renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = !PERF;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -213,7 +213,8 @@ function placeForServe() {
     P.z = sp.z;
     playerBody.root.position.set(P.x, 0, P.z);
     P.vx = P.vz = 0;
-    G.sh.x = P.x + 0.22; G.sh.y = 1.02; G.sh.z = P.z + 0.12;
+    // 1인칭에서도 손에 든 셔틀이 화면 안에 보이도록 가슴 높이로 올립니다
+    G.sh.x = P.x + 0.2; G.sh.y = 1.34; G.sh.z = P.z + 0.14;
     G.sh.vx = G.sh.vy = G.sh.vz = 0;
     G.sh.landed = false; G.sh.net = false; G.sh.letCord = false;
     G.sh.serveHold = true;
@@ -702,7 +703,8 @@ function onMyHitPrediction() {
   const dist = Math.hypot(r.landX - opponent.x, r.landZ - opponent.z);
   const can = diff.aiSpeed * opponent.style.speed * Math.max(0.1, r.t - diff.reaction);
   if (dist > can * 1.05) {
-    G.openSide = -Math.sign(r.landX || 1);
+    // 내 타구가 떨어질 그 지점이 곧 비어 있는 코트 (화면 기준 좌/우 표시)
+    G.openSide = Math.sign(r.landX || 1);
     G.openSpace = 3.2;
   }
 }
@@ -1101,6 +1103,9 @@ function endMatch() {
 
   const grade = gradeOf(save.rating);
   const exp = expInfo();
+  // 결과 화면에는 이번 시합으로 실제 들어온 코인 총액(연승·도장·레벨업 포함)을 보여 줍니다
+  const levelCoins = prog.levelUps.reduce((a, x) => a + (x.coin || 0), 0);
+  const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins;
   const data = {
     win,
     sets: m.setHistory.length ? m.setHistory : [{ me: m.points.me, ai: m.points.ai }],
@@ -1110,7 +1115,8 @@ function endMatch() {
     bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners,
     miss: G.matchStats.miss,
-    coins,
+    coins: totalCoins,
+    matchCoins: coins,
     bonus: prog.streakBonus + (rivalClear && rivalClear.ok ? rivalClear.coin : 0),
     grade,
     gradeName: grade.name,
@@ -1293,7 +1299,7 @@ function updateMenuCam(dt) {
   playerBody.update(dt, { speed: 0, faceYaw: 0.2 });
   opponent.athlete.root.position.set(1.2, 0, 3.2);
   opponent.x = 1.2; opponent.z = 3.2;
-  rig.root.visible = false;
+  rig.setVisible(false);
   playerBody.root.visible = true;
 }
 
@@ -1495,6 +1501,8 @@ function updateCamera(dt) {
     }
 
     const L = 6.0;
+    // 서브 준비 중에는 살짝 아래를 보아 손의 셔틀과 서비스 코트가 함께 보이게
+    if (G.phase === 'serve' && G.match && G.match.server === 'me' && !G.pause) pitch = lerp(pitch, -0.26, 0.85);
     const lookAt = new THREE.Vector3(
       ex + Math.sin(yaw) * Math.cos(pitch) * L,
       ey + Math.sin(pitch) * L + bob * 0.6,
@@ -1604,7 +1612,6 @@ function screenFlash(color, strength) {
 
 /* ---------------- HUD 액션 ---------------- */
 document.getElementById('btn-pause').addEventListener('click', () => setPause(true));
-document.getElementById('btn-mute').addEventListener('click', () => ui.syncMute());
 const vb = document.getElementById('view-btn');
 if (vb) vb.addEventListener('click', toggleView);
 

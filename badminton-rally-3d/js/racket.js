@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3b3';
-import { canvasTex } from './court.js?v=1.3b3';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3b4';
+import { canvasTex } from './court.js?v=1.3b4';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -512,6 +512,9 @@ export class RacketTrail {
     this.color = new THREE.Color(color || '#ffffff');
     scene.add(this.mesh);
     this.last = new THREE.Vector3(1e9, 0, 0);
+    this._camPos = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._side = new THREE.Vector3();
   }
 
   setColor(c) { if (c) this.color.set(c); }
@@ -531,8 +534,9 @@ export class RacketTrail {
     while (pts.length && now - pts[0].t > this.maxAge) pts.shift();
     const n = pts.length;
     if (n < 2) { this.geo.setDrawRange(0, 0); return; }
-    const camPos = new THREE.Vector3();
-    const dir = new THREE.Vector3();
+    const camPos = this._camPos;
+    const dir = this._dir;
+    const side = this._side;
     for (let i = 0; i < n; i++) {
       const cur = pts[i].p;
       const prev = pts[Math.max(0, i - 1)].p;
@@ -540,9 +544,9 @@ export class RacketTrail {
       dir.copy(next).sub(prev);
       if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
       const w = (0.012 + 0.03 * (i / n) * pts[i].s) * this.widthScale;
-      // 화면 기준 폭 — 카메라 시선과 수직
+      // 화면 기준 폭 — 카메라 시선과 수직 (매 프레임 새 Vector3 를 만들지 않도록 재사용)
       const toCam = camPos.copy(cur).negate().normalize();
-      const side = new THREE.Vector3().crossVectors(dir.normalize(), toCam).normalize().multiplyScalar(w);
+      side.crossVectors(dir.normalize(), toCam).normalize().multiplyScalar(w);
       const age = 1 - (now - pts[i].t) / this.maxAge;
       const a = Math.max(0, age) * 0.9;
       const b = i * 6, c = i * 8;

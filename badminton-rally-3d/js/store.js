@@ -5,7 +5,7 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-} from './config.js?v=1.3b3';
+} from './config.js?v=1.3b4';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro'];
@@ -308,7 +308,8 @@ export function parseRacketInput(input) {
   if (!o.frame && !o.body) return { ok: false, error: '라켓 정보(frame/body)가 없어요' };
 
   const missing = [];
-  const out = { body: 'power77', initial: String(o.initial || '').slice(0, 6) };
+  // 적힌 슬롯만 바꾸고, 빠진 슬롯은 지금 쓰는 파츠를 유지합니다 (부분 코드 붙여넣기 안전)
+  const out = { body: BODIES[save.racket.body] ? save.racket.body : 'power77', initial: String(o.initial || '').slice(0, 6) };
   if (BODIES[o.body]) out.body = o.body;
   else if (o.body) missing.push('body:' + o.body);
   SLOTS.forEach((slot) => {
@@ -316,7 +317,7 @@ export function parseRacketInput(input) {
     if (id && partRow(slot, id)) out[slot] = id;
     else {
       if (id) missing.push(slot + ':' + id);
-      out[slot] = freePart(slot);
+      out[slot] = partRow(slot, save.racket[slot]) ? save.racket[slot] : freePart(slot);
     }
   });
   return { ok: true, config: out, missing, name: o.name || '' };

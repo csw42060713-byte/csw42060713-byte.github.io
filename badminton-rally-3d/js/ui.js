@@ -4,17 +4,17 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
-} from './config.js?v=1.3b3';
+} from './config.js?v=1.3b4';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.3b3';
+} from './store.js?v=1.3b4';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.3b3';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.3b3';
-import { AI_STYLES } from './ai.js?v=1.3b3';
+} from './progress.js?v=1.3b4';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.3b4';
+import { AI_STYLES } from './ai.js?v=1.3b4';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -55,7 +55,7 @@ export function toast(msg) {
   if (!t) {
     t = el('div', '', '');
     t.id = 'toast';
-    t.style.cssText = 'position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);' +
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);' +
       'background:rgba(8,18,14,.94);border:1px solid rgba(214,255,79,.35);color:#eaf6ef;padding:9px 14px;border-radius:999px;' +
       'font-size:12px;z-index:120;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis';
     document.body.appendChild(t);
@@ -105,7 +105,6 @@ export class UI {
     $('#start-btn').addEventListener('click', () => { g.sfx.unlock(); g.startMatch(); });
     const shopBtn = $('#shop-open');
     if (shopBtn) shopBtn.addEventListener('click', () => { g.sfx.unlock(); this.openShop(); });
-    $('#btn-pause').addEventListener('click', () => g.pause(true));
     $('#btn-mute').addEventListener('click', () => this.toggleMute());
     $('#resume-btn').addEventListener('click', () => g.pause(false));
     $('#quit-btn').addEventListener('click', () => g.quitToMenu());
@@ -415,14 +414,24 @@ export class UI {
     const dk = this.game.diffKey ? this.game.diffKey() : save.settings.diff;
     $('#diff-label').textContent = DIFF[dk].short + ' · ' + AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'].tag;
   }
-  setRally(n) { const e = $('#rally-count'); if (e) e.textContent = n; }
+  setRally(n) {
+    const e = $('#rally-count');
+    if (!e) return;
+    if (this._rally === n) return;
+    this._rally = n;
+    e.textContent = n;
+  }
 
   setStamina(frac, val) {
     const f = $('#stamina-fill');
     if (!f) return;
-    f.style.width = Math.max(0, Math.min(1, frac)) * 100 + '%';
-    $('#stamina-num').textContent = Math.round(val);
-    $('#stamina-fill').parentElement.classList.toggle('low', frac < 0.3);
+    const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+    const num = Math.round(val);
+    if (this._stPct === pct && this._stNum === num) return;
+    this._stPct = pct; this._stNum = num;
+    f.style.width = pct + '%';
+    $('#stamina-num').textContent = num;
+    f.parentElement.classList.toggle('low', frac < 0.3);
   }
 
   setChips(f) {
@@ -497,6 +506,12 @@ export class UI {
   setOpenSpace(x, on) {
     const o = $('#open-space');
     o.classList.toggle('show', !!on);
+    const label = o.querySelector('span');
+    if (label) {
+      // 열린 코트 방향으로 라벨을 옮깁니다 (월드 +x = 화면 왼쪽)
+      const pct = x > 0 ? 30 : (x < 0 ? 70 : 50);
+      label.style.left = pct + '%';
+    }
   }
   hint(text, dur) {
     const h = $('#hint');
