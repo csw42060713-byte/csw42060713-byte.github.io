@@ -20,6 +20,7 @@
   var errs = window.__SR_ERR = [];
   function note(msg) { if (errs.length < 20) errs.push(String(msg)); }
   window.addEventListener('error', function (e) {
+    if (!e.message && (!e.error || !e.error.message)) return;  // 이미지·리소스 로드 실패는 제외
     note(e.message || (e.error && e.error.message) || 'script error');
   });
   window.addEventListener('unhandledrejection', function (e) {
@@ -27,6 +28,9 @@
   });
   function showFatal() {
     if (window.__SR_BOOTED) return;
+    var menu = document.getElementById('menu');
+    if (menu && !menu.classList.contains('hidden')) return;  // 메뉴가 떴으면 정상 부팅
+    if (!errs.length && !window.__SR_SHOW_FATAL_FORCE) return;  // 오류 없는 느린 로딩은 기다림
     var f = document.getElementById('fatal');
     if (!f) return;
     f.textContent = '게임을 불러오지 못했어요.\n' + (errs[0] || '잠시 후 다시 시도해 주세요.');
@@ -38,6 +42,7 @@
     f.classList.remove('hidden');
   }
   setTimeout(showFatal, 8000);
+  setTimeout(showFatal, 16000);
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
@@ -345,8 +350,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.3b2" } }
 </script>
-<script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/main.js?v=1.3b2"></script>
 </body>
 </html>
