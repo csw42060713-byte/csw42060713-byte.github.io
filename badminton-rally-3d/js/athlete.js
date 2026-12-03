@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b2';
+import { buildRacketModel } from './racket.js?v=1.3b3';
 
 const SKIN = 0xe0b189;
 
@@ -121,8 +121,8 @@ export class Athlete {
     const waistLine = lathe([[0.150, 0.004], [0.158, 0.020], [0.159, 0.045], [0.150, 0.058]], this.accentMat, 24, 0.76);
     this.hips.add(waistLine);
 
-    // 엉덩이 — 반바지 윗통
-    const seat = lathe([[0.026, -0.152], [0.085, -0.150], [0.135, -0.146], [0.168, -0.134], [0.183, -0.104], [0.186, -0.058], [0.174, -0.008], [0.150, 0.02]], this.shortsMat, 24, 0.62);
+    // 엉덩이 — 반바지 윗통 (옆·뒤에서 허벅지가 비치지 않게 앞뒤 두께를 덜 눌렀습니다)
+    const seat = lathe([[0.030, -0.158], [0.090, -0.156], [0.140, -0.150], [0.172, -0.134], [0.188, -0.104], [0.193, -0.058], [0.188, -0.008], [0.160, 0.020]], this.shortsMat, 26, 0.78);
     this.hips.add(seat);
 
     // 가랑이 — 두 통이 만나는 안쪽 이음새를 가려 줍니다
@@ -321,6 +321,24 @@ export class Athlete {
     this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   }
 
+  /** 유니폼 색 교체 — 상대 스타일(수비·공격·네트·올라운드)에 맞춰 키트를 바꿉니다 */
+  setKit(kit) {
+    if (!kit) return;
+    const col = (hex, mul) => new THREE.Color(hex).multiplyScalar(mul || 1).getHex();
+    if (kit.shirt != null) {
+      this.shirtMat.color.setHex(kit.shirt);
+      this.shirtDark.color.setHex(col(kit.shirt, 0.72));
+    }
+    if (kit.shorts != null) this.shortsMat.color.setHex(kit.shorts);
+    if (kit.accent != null) {
+      this.accentMat.color.setHex(kit.accent);
+      this.rubberMat.color.setHex(kit.accent);
+      this.bandMat.color.setHex(col(kit.accent, 0.86));
+    }
+    if (kit.hair != null) this.hairMat.color.setHex(kit.hair);
+    if (kit.shoe != null) this.shoeMat.color.setHex(kit.shoe);
+  }
+
   /** 스플릿 스텝 — 상대가 칠 때 톡 튀어 준비하는 동작 */
   splitStep(power) {
     if (this.splitCool > 0) return;
@@ -394,8 +412,8 @@ export class Athlete {
     // (밑단을 허벅지보다 넓게 잡아 3인칭 뒷모습에서 안쪽 다리 살이 옆으로 비치지 않게)
     const shortSleeve = new THREE.Group();
     const legShort = lathe([
-      [0.080, -0.242], [0.092, -0.238], [0.095, -0.205], [0.098, -0.130], [0.096, -0.045],
-    ], this.shortsMat, 20, 1.0);
+      [0.086, -0.244], [0.094, -0.238], [0.098, -0.205], [0.100, -0.130], [0.100, -0.075], [0.097, -0.035], [0.090, 0.012],
+    ], this.shortsMat, 22, 1.0);
     legShort.position.set(0, -0.02, 0);
     shortSleeve.add(legShort);
     hip.add(shortSleeve);

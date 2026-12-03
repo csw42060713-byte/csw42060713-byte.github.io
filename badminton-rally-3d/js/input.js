@@ -4,7 +4,7 @@
  *  스와이프는 '방향·세기'만 넘기고, 구질(헤어핀/언더/푸시…)은
  *  main 의 코트 구역 판정(shotmap.js)이 정합니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.3b2';
+import { swipePower } from './shotmap.js?v=1.3b3';
 
 export class Input {
   constructor(canvas, el) {
@@ -37,6 +37,9 @@ export class Input {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => {
+      // 글자 입력창(스킨 코드 붙여넣기 등)에서는 단축키·스페이스·엔터를 가로채지 않습니다
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       this.keys[e.key.toLowerCase()] = true;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();

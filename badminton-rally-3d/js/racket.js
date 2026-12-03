@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3b2';
-import { canvasTex } from './court.js?v=1.3b2';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3b3';
+import { canvasTex } from './court.js?v=1.3b3';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -339,6 +339,10 @@ export class RacketRig {
 
   setLeftHand(v) {
     this.leftHand = !!v;
+    // 왼손 모드에서는 라켓·팔이 몸 왼쪽으로 — 거울 반전만 하고 위치는 그대로면 오른쪽에 남습니다
+    this.shoulder.x = (this.leftHand ? -1 : 1) * 0.22;
+    this.aim.x = (this.leftHand ? -1 : 1) * 0.07;
+    this.aimCur.x = (this.leftHand ? -1 : 1) * 0.07;
     if (this.model) this.root.scale.x = (this.leftHand ? -1 : 1) * 0.62;
   }
 
@@ -365,7 +369,7 @@ export class RacketRig {
 
   rest(instant) {
     this.anim = null;
-    this.aim = { x: 0.07, y: 0.12, z: -1.2 };
+    this.aim = { x: (this.leftHand ? -1 : 1) * 0.07, y: 0.12, z: -1.2 };
     if (instant) {
       this.aimCur = Object.assign({}, this.aim);
       this.applyAim();
@@ -409,9 +413,10 @@ export class RacketRig {
     this.t += dt;
     // 대기 자세 — 호흡/무게중심
     if (!this.anim) {
+      const sd = this.leftHand ? -1 : 1;
       const b = Math.sin(this.t * 1.6) * 0.012;
       const s = Math.sin(this.t * 0.9) * 0.022;
-      const tx = 0.07 + s, ty = 0.12 + b, tz = -1.2;
+      const tx = sd * (0.07 + s), ty = 0.12 + b, tz = -1.2;
       const k = Math.min(1, dt * 14);
       this.aimCur.x += (tx - this.aimCur.x) * k;
       this.aimCur.y += (ty - this.aimCur.y) * k;
@@ -437,6 +442,8 @@ export class RacketRig {
     let x = f0.x + (f1.x - f0.x) * k;
     let y = f0.y + (f1.y - f0.y) * k;
     let z = f0.z + (f1.z - f0.z) * k;
+    // 왼손 모드에서는 스윙 궤적도 반대편으로 (거울 반전)
+    if (this.leftHand) x = -x;
 
     // 임팩트 구간에서 셔틀 방향으로 뻗기
     const near = Math.abs(p - this.contactAt / a.dur);
@@ -457,7 +464,7 @@ export class RacketRig {
 
     // 어깨에서 헤드 목표로 향하는 방향
     this.aimCur.x = x; this.aimCur.y = y; this.aimCur.z = z;
-    this.rollCur = (a.type === 'smash' ? -1 : 1) * Math.sin(p * Math.PI) * 0.9;
+    this.rollCur = (a.type === 'smash' ? -1 : 1) * Math.sin(p * Math.PI) * 0.9 * (this.leftHand ? -1 : 1);
     this.applyAim();
 
     if (this.model.aura) {

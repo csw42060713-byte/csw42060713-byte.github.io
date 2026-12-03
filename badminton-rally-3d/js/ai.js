@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.3b2';
-import { COURT, DIFF } from './config.js?v=1.3b2';
+import { Athlete } from './athlete.js?v=1.3b3';
+import { COURT, DIFF } from './config.js?v=1.3b3';
 
 export const AI_STYLES = {
   defender: {
@@ -75,6 +75,7 @@ export class Opponent {
 
   setStyle(styleKey) {
     this.style = AI_STYLES[styleKey] || AI_STYLES.attacker;
+    if (this.athlete) this.athlete.setKit(this.style.kit);
   }
 
   setRacket(cfg) { this.athlete.setRacket(cfg); }
@@ -178,7 +179,7 @@ export class Opponent {
       const hd = Math.hypot(dxs, dzs);
       const descending = shuttle.vy < 0.5;
       const hOk = shuttle.y > 0.25 && shuttle.y < 3.4;
-      if (hd < reach * 0.72 && hOk && descending && shuttle.z > -0.2) {
+      if (hd < reach * 0.72 && hOk && descending && shuttle.z > 0.3) {
         const kind = this.pickSwingKind(shuttle, ctx);
         this.pendingHit = {
           quality: hd < reach * 0.32 ? 'perfect' : (hd < reach * 0.55 ? 'good' : 'late'),

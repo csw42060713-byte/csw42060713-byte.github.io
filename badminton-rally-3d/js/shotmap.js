@@ -26,6 +26,7 @@ export const SHOT = {
   clear:   { label: '클리어',   family: 'clear' },
   under:   { label: '언더',     family: 'clear' },
   drop:    { label: '드롭',     family: 'drop' },
+  net:     { label: '네트 드롭', family: 'drop' },
   hairpin: { label: '헤어핀',   family: 'drop' },
   push:    { label: '푸시',     family: 'push' },
   drive:   { label: '드라이브', family: 'drive' },

@@ -4,17 +4,17 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
-} from './config.js?v=1.3b2';
+} from './config.js?v=1.3b3';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.3b2';
+} from './store.js?v=1.3b3';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.3b2';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.3b2';
-import { AI_STYLES } from './ai.js?v=1.3b2';
+} from './progress.js?v=1.3b3';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.3b3';
+import { AI_STYLES } from './ai.js?v=1.3b3';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -407,6 +407,11 @@ export class UI {
     $('#ai-sets').innerHTML = dots(m.sets.ai);
     $('#serve-me').classList.toggle('on', m.server === 'me');
     $('#serve-ai').classList.toggle('on', m.server === 'ai');
+    const nameEl = $('#ai-name');
+    if (nameEl && this.game.opponentName) {
+      const nm = this.game.opponentName();
+      if (nameEl.textContent !== nm) { nameEl.textContent = nm; nameEl.title = nm; }
+    }
     const dk = this.game.diffKey ? this.game.diffKey() : save.settings.diff;
     $('#diff-label').textContent = DIFF[dk].short + ' · ' + AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'].tag;
   }
@@ -520,6 +525,8 @@ export class UI {
   showResult(data) {
     const ov = $('#result');
     ov.classList.remove('hidden');
+    const sc = ov.querySelector('.overlay-card');
+    if (sc) sc.scrollTop = 0;
     $('#res-kicker').textContent = data.win ? 'MATCH WON' : 'MATCH LOST';
     $('#res-title').textContent = data.win ? '승리!' : '패배';
     $('#res-title').style.color = data.win ? '#d6ff4f' : '#ff8b8b';
@@ -642,7 +649,7 @@ export class UI {
     order.forEach(([k, label]) => {
       const b = el('button', 'shop-tab' + (k === this.shopTab ? ' active' : ''), label);
       b.dataset.tab = k;
-      b.addEventListener('click', () => { this.shopTab = k; this._renderShop(); });
+      b.addEventListener('click', () => { this.shopTab = k; this._renderShop(); const sb = ov.querySelector('.shop-body'); if (sb) sb.scrollTop = 0; });
       tabs.appendChild(b);
     });
     ov.addEventListener('click', (e) => { if (e.target === ov) this.closeShop(); });

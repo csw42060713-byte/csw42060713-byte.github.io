@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.3b2';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.3b3';
 
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
@@ -363,7 +363,8 @@ export function drawDnaMap(canvas, dna, opt) {
   g.clearRect(0, 0, w, h);
 
   const pad = 6;
-  const cw = (w - pad * 2) / 3, ch = (h - pad * 2) / 3;
+  const labelH = 11;
+  const cw = (w - pad * 2) / 3, ch = (h - pad * 2 - labelH) / 3;
   const zone = (dna && dna.zone) || [0, 0, 0, 0, 0, 0, 0, 0, 0];
   const max = Math.max(1, ...zone);
 
@@ -399,6 +400,7 @@ export function drawDnaMap(canvas, dna, opt) {
   g.fillStyle = 'rgba(255,255,255,0.45)';
   g.font = '700 8px ' + FONT;
   g.textAlign = 'center';
+  g.textBaseline = 'bottom';
   g.fillText('상대 코트', w / 2, h - 1);
 }
 

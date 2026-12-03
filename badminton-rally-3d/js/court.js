@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3b2';
+import { COURT } from './config.js?v=1.3b3';
 
 const TAU = Math.PI * 2;
 
@@ -69,8 +69,8 @@ export function buildGym(scene, renderer) {
   pmrem.dispose();
 
   /* ---------- 조명 ---------- */
-  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x123028, 0.85));
-  const key = new THREE.DirectionalLight(0xffffff, 1.85);
+  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x16382e, 1.05));
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
   key.position.set(-5, 13, 5.5);
   key.target.position.set(0, 0, 0);
   key.castShadow = true;
@@ -93,6 +93,13 @@ export function buildGym(scene, renderer) {
   const courtGlow = new THREE.PointLight(0xd6ff90, 24, 16, 2);
   courtGlow.position.set(0, 7.5, 0);
   scene.add(courtGlow);
+  // 양쪽 벽·관중석 워시 — 어두운 벽이 검은 구멍처럼 보이지 않게
+  const washBack = new THREE.PointLight(0xbfe0ff, 26, 26, 2);
+  washBack.position.set(0, 7.2, 11.5);
+  scene.add(washBack);
+  const washFront = new THREE.PointLight(0xcfe8ff, 20, 24, 2);
+  washFront.position.set(0, 7.2, -11.5);
+  scene.add(washFront);
 
   /* ---------- 바닥 ---------- */
   const floorTex = canvasTex(512, 512, (g, w, h) => {
@@ -392,7 +399,7 @@ export function buildGym(scene, renderer) {
   }
 
   /* ---------- 천장 · 조명 ---------- */
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x060d0b, roughness: 1 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0b1714, roughness: 1 }));
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = 10.5;
   group.add(ceil);

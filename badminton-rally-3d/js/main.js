@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b2';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b3';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3b2';
+} from './store.js?v=1.3b3';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3b2';
-import { buildGym } from './court.js?v=1.3b2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b2';
-import { Athlete } from './athlete.js?v=1.3b2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3b2';
-import { ShuttleView } from './shuttle.js?v=1.3b2';
-import { Effects, fxPalette } from './effects.js?v=1.3b2';
-import { Input } from './input.js?v=1.3b2';
-import { Match } from './rules.js?v=1.3b2';
-import { sfx } from './audio.js?v=1.3b2';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b2';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b2';
+} from './progress.js?v=1.3b3';
+import { buildGym } from './court.js?v=1.3b3';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b3';
+import { Athlete } from './athlete.js?v=1.3b3';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3b3';
+import { ShuttleView } from './shuttle.js?v=1.3b3';
+import { Effects, fxPalette } from './effects.js?v=1.3b3';
+import { Input } from './input.js?v=1.3b3';
+import { Match } from './rules.js?v=1.3b3';
+import { sfx } from './audio.js?v=1.3b3';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b3';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b3';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b3';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -138,6 +138,7 @@ const ui = new UI({
   tech: techTap,
   diffKey: () => (G.rival && G.rival.diff) || save.settings.diff,
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
+  opponentName: () => (G.rival ? G.rival.name : 'AI'),
   pause: (on) => setPause(on),
   quitToMenu,
   serve,
@@ -1516,23 +1517,25 @@ function updateCamera(dt) {
     camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 3;
     camera.updateProjectionMatrix();
   } else {
-    const zBack = P.z - 5.6;
-    const camY = 2.95 + Math.min(0.5, P.fatigue * 0.4);
-    // 살짝 어깨 너머(우측 8°) — 다리 스텝·런지가 옆에서 보이도록
-    camera.position.set(P.x * 0.9 + 0.75, camY, clamp(zBack, -11.2, -2.6));
-    // 높은 클리어도 잘리지 않게 — 3인칭도 시선을 올립니다
+    const zBack = P.z - 4.8;
+    const camY = 2.4 + Math.min(0.45, P.fatigue * 0.35);
+    // 살짝 어깨 너머(우측) — 3인칭에서 내 코트와 상대 코트가 함께 보이는 높이
+    camera.position.set(P.x * 0.88 + 0.5, camY, clamp(zBack, -11.4, -2.6));
     const cx = camera.position.x, cz = camera.position.z;
-    const hd3 = Math.max(1.6, Math.hypot(sh.x - cx, sh.z - cz));
-    let track3 = clamp((sh.y - 2.0) / 2.2, 0, 1);
-    if (sh.z < -0.5) track3 *= 0.8;
-    const pitch3 = lerp(-0.17, clamp(Math.atan2(sh.y - camY, hd3), -0.17, 0.68), track3);
-    const lookX = clamp(lerp(P.x * 0.95 + 0.42, sh.x, 0.2 * track3), -3.2, 3.2);
-    const lookZ = 2.9;
+    const hd3 = Math.max(2, Math.hypot(sh.x - cx, sh.z - cz));
+    // 높은 셔틀일 때만 완만하게 고개를 들어 추적 (과한 상향으로 코트가 사라지지 않게)
+    let track3 = clamp((sh.y - 2.6) / 2.4, 0, 1);
+    if (sh.z > 1.2) track3 *= 0.55;
+    if (sh.landed || G.sh.serveHold) track3 *= 0.3;
+    const shPitch3 = clamp(Math.atan2(sh.y - camY, hd3), -0.12, 0.3);
+    const pitch3 = lerp(-0.18, shPitch3, track3);
+    const lookX = clamp(lerp(P.x * 0.9 + 0.18, sh.x, 0.16 * track3), -3.35, 3.35);
+    const lookZ = P.z + 6.2;
     const lookHd = Math.max(2, Math.hypot(lookX - cx, lookZ - cz));
     const lookAt = new THREE.Vector3(lookX, camY + Math.tan(pitch3) * lookHd, lookZ);
-    G.camLook.lerp(lookAt, Math.min(1, dt * 6.5));
+    G.camLook.lerp(lookAt, Math.min(1, dt * 7));
     camera.lookAt(G.camLook);
-    camera.fov = 58 + P.breathe * 2 + G.kick * 6 + track3 * 3;
+    camera.fov = 58 + P.breathe * 2 + G.kick * 6 + track3 * 2;
     camera.updateProjectionMatrix();
   }
   if (G.camOrbit) {
@@ -1606,6 +1609,8 @@ const vb = document.getElementById('view-btn');
 if (vb) vb.addEventListener('click', toggleView);
 
 window.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (e.key === 'p' || e.key === 'Escape') { if (G.phase !== 'menu') setPause(!G.pause); }
   if (e.key === 'v') toggleView();
 });
@@ -1645,6 +1650,8 @@ function rematch() {
 }
 
 window.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   const k = e.key.toLowerCase();
   if (k === 'f') feverTap();
   if (k === 'g') techTap();

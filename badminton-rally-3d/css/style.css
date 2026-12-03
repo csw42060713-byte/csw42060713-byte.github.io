@@ -63,7 +63,7 @@ html, body {
 @keyframes bootRun { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
 
 /* ---------------- menu ---------------- */
-#menu { background: linear-gradient(180deg, rgba(4,10,8,.86) 0%, rgba(4,10,8,.42) 38%, rgba(4,10,8,.9) 100%); }
+#menu { background: linear-gradient(180deg, rgba(4,10,8,.88) 0%, rgba(4,10,8,.66) 38%, rgba(4,10,8,.92) 100%); }
 .menu-scroll {
   width: 100%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: calc(14px + var(--sat)) max(14px, var(--sal)) calc(20px + var(--sab));
@@ -232,6 +232,7 @@ html, body {
 .sb-side.me { border-right: 1px solid rgba(255,255,255,.06); }
 .sb-side.ai { border-left: 1px solid rgba(255,255,255,.06); }
 .sb-name { font-size: 9.5px; letter-spacing: .1em; color: var(--ink-dim); display: flex; align-items: center; gap: 4px; font-weight: 700; }
+#ai-name { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-score { font-size: 27px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .sb-side.me .sb-score { color: var(--lime); }
 .sb-sets { display: flex; gap: 3px; margin-top: 3px; height: 5px; }
@@ -360,6 +361,12 @@ html, body {
 .res-stat .stat-row { margin-bottom: 4px; }
 .res-stat .stat-plus { width: 38px; height: 38px; }
 .res-stat .sp-foot { display: none; }
+/* 결과 화면의 다시 시합/메뉴 버튼은 스크롤해도 항상 닿게 */
+#result .ov-btns {
+  position: sticky; bottom: -20px; z-index: 2;
+  margin: 14px -20px -20px; padding: 10px 20px calc(12px + var(--sab));
+  background: linear-gradient(180deg, rgba(8,16,13,0) 0%, rgba(8,16,13,.94) 34%, rgba(8,16,13,1) 100%);
+}
 
 .hint {
   position: absolute; left: 50%; bottom: calc(252px + var(--sab)); transform: translateX(-50%);
@@ -694,7 +701,7 @@ html, body {
 .dna-body { display: grid; grid-template-columns: 108px 1fr; gap: 9px; align-items: center; margin-top: 8px; }
 .dna-body canvas { width: 108px; height: 108px; display: block; border-radius: 8px; background: rgba(0,0,0,.25); }
 .dna-bars { display: flex; flex-direction: column; gap: 5px; }
-.dna-bar-row { display: grid; grid-template-columns: 34px 1fr 26px; align-items: center; gap: 5px; font-size: 8.5px; color: var(--ink-dim); }
+.dna-bar-row { display: grid; grid-template-columns: 70px 1fr 30px; align-items: center; gap: 5px; font-size: 9px; color: var(--ink-dim); white-space: nowrap; }
 .dna-bar-row .db-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.09); overflow: hidden; }
 .dna-bar-row .db-bar i { display: block; height: 100%; background: var(--lime); }
 .dna-bar-row b { text-align: right; color: #e6f4ec; font-size: 9px; }
