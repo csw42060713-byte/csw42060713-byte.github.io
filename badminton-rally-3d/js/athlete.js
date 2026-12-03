@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b8';
+import { buildRacketModel } from './racket.js?v=1.3b9';
 
 const SKIN = 0xe0b189;
 
@@ -365,11 +365,11 @@ export class Athlete {
     shoulder.add(upper);
 
     // 반소매 — 어깨 관절을 둥글게 덮되, 어깨 패드처럼 부풀지 않게 살을 맞춥니다
-    const sleeve = lathe([[0.054, -0.132], [0.058, -0.115], [0.062, -0.080], [0.064, -0.040],
+    const sleeve = lathe([[0.060, -0.132], [0.062, -0.115], [0.064, -0.080], [0.066, -0.040],
       [0.062, 0.000], [0.052, 0.022], [0.032, 0.034], [0.002, 0.038]], this.shirtMat, 18, 0.97);
     sleeve.position.y = 0.005;
     shoulder.add(sleeve);
-    const cuff = lathe([[0.0550, -0.140], [0.0570, -0.130], [0.0570, -0.114], [0.0535, -0.104]], this.accentMat, 16, 0.96);
+    const cuff = lathe([[0.0615, -0.140], [0.0635, -0.130], [0.0635, -0.114], [0.0595, -0.104]], this.accentMat, 16, 0.96);
     cuff.position.y = 0.006;
     shoulder.add(cuff);
 
@@ -499,7 +499,8 @@ export class Athlete {
     const r = buildRacketModel(cfg);
     // 손이 그립 아래쪽을 쥠 → 그립 중앙으로 이동
     r.group.position.set(0, -0.10, 0);
-    r.group.rotation.set(-2.35, 0, -0.12);
+    // 라켓을 위-앞으로 세워 준비 자세 (아래로 늘어뜨리지 않게)
+    r.group.rotation.set(-0.55, 0, 0.12);
     r.group.scale.setScalar(1.0);
     this.racketPivot.add(r.group);
     this.racketHead = new THREE.Object3D();
@@ -613,6 +614,13 @@ export class Athlete {
     this.armR.shoulder.rotation.x = -sw * stride * 0.9 + lg * 0.25 - 0.18;
     this.armR.shoulder.rotation.z = 0.12 - sp * 0.35 - lg * 0.5;
     this.armR.elbow.rotation.x = -0.45 - runK * 0.25 - lg * 0.3;
+    // 서브 준비 — 셔틀을 든 반대손을 가슴 앞으로 들어 올립니다
+    if (s.serveHold) {
+      const k = Math.min(1, dt * 10);
+      this.armR.shoulder.rotation.x += (-1.15 - this.armR.shoulder.rotation.x) * k;
+      this.armR.shoulder.rotation.z += (0.05 - this.armR.shoulder.rotation.z) * k;
+      this.armR.elbow.rotation.x += (-0.75 - this.armR.elbow.rotation.x) * k;
+    }
 
     // 오른팔(월드 -x) — 라켓 든 채
     let sx = -0.45, sz = -0.18, ex = -0.8;

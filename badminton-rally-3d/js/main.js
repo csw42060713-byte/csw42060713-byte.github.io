@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b8';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b9';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3b8';
+} from './store.js?v=1.3b9';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3b8';
-import { buildGym } from './court.js?v=1.3b8';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b8';
-import { Athlete } from './athlete.js?v=1.3b8';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3b8';
-import { ShuttleView } from './shuttle.js?v=1.3b8';
-import { Effects, fxPalette } from './effects.js?v=1.3b8';
-import { Input } from './input.js?v=1.3b8';
-import { Match } from './rules.js?v=1.3b8';
-import { sfx } from './audio.js?v=1.3b8';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b8';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b8';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b8';
+} from './progress.js?v=1.3b9';
+import { buildGym } from './court.js?v=1.3b9';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b9';
+import { Athlete } from './athlete.js?v=1.3b9';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3b9';
+import { ShuttleView } from './shuttle.js?v=1.3b9';
+import { Effects, fxPalette } from './effects.js?v=1.3b9';
+import { Input } from './input.js?v=1.3b9';
+import { Match } from './rules.js?v=1.3b9';
+import { sfx } from './audio.js?v=1.3b9';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b9';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b9';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b9';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -217,7 +217,7 @@ function placeForServe() {
     // 1인칭에서도 손에 든 셔틀이 화면 안에 보이도록 가슴 높이로 올립니다
     // (라켓 든 손 반대쪽 — 왼손 모드에서는 화면 오른쪽에 셔틀을 듭니다)
     const serveHandSide = save.settings.leftHand ? -1 : 1;
-    G.sh.x = P.x + serveHandSide * 0.2; G.sh.y = 1.34; G.sh.z = P.z + 0.14;
+    G.sh.x = P.x + serveHandSide * 0.2; G.sh.y = 1.16; G.sh.z = P.z + 0.14;
     G.sh.vx = G.sh.vy = G.sh.vz = 0;
     G.sh.landed = false; G.sh.net = false; G.sh.letCord = false;
     G.sh.serveHold = true;
@@ -1323,6 +1323,7 @@ function updatePlayerBody(dt, speed) {
     crouch: G.phase === 'rally' ? 0.26 : 0.12,
     lunge: P.lunge || 0,
     jump: P.bodyJump,
+    serveHold: G.phase === 'serve' && G.match && G.match.server === 'me' && !!G.sh.serveHold,
   });
   P.lunge = Math.max(0, (P.lunge || 0) - dt * 1.9);
 }
@@ -1505,7 +1506,7 @@ function updateCamera(dt) {
 
     const L = 6.0;
     // 서브 준비 중에는 살짝 아래를 보아 손의 셔틀과 서비스 코트가 함께 보이게
-    if (G.phase === 'serve' && G.match && G.match.server === 'me' && !G.pause) pitch = lerp(pitch, -0.26, 0.85);
+    if (G.phase === 'serve' && G.match && G.match.server === 'me' && !G.pause) pitch = lerp(pitch, -0.3, 0.85);
     const lookAt = new THREE.Vector3(
       ex + Math.sin(yaw) * Math.cos(pitch) * L,
       ey + Math.sin(pitch) * L + bob * 0.6,
