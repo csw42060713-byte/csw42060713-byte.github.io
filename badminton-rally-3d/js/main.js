@@ -199,8 +199,9 @@ resize();
 /* ---------------- 서비스 위치 ---------------- */
 function servicePos(who) {
   const sign = G.match.serveCourtSign(who);
-  if (who === 'me') return { x: sign * 1.05, z: -1.55 };
-  return { x: sign * 1.05, z: 1.55 };
+  // 실제 규칙: 서버는 숏서비스라인(네트에서 1.98m) 뒤에서 친다 → 라인 20cm 뒤
+  if (who === 'me') return { x: sign * 1.05, z: -2.2 };
+  return { x: sign * 1.05, z: 2.2 };
 }
 
 function placeForServe() {
@@ -604,7 +605,8 @@ function resolvePlayerHit(now) {
   }
 
   const launchLabel = techUsed ? techUsed.name : shotLabel(type);
-  launch(contact, vel, 'me', launchLabel, (type === 'smash' || type === 'kill') ? 'smash' : ((type === 'drop' || type === 'net' || type === 'hairpin') ? 'drop' : ((type === 'drive' || type === 'push') ? 'drive' : 'clear')));
+  // 타구음은 아래에서 판정(power=qp)에 맞춰 한 번만 냅니다 (이중 재생 방지)
+  launch(contact, vel, 'me', launchLabel, 'none');
   G.sh.hitQuality = q;
   G.lastHit = 'me';
   G.lastShotType = type;
@@ -697,7 +699,7 @@ function onMyHitPrediction() {
   if (opponent.athlete) opponent.athlete.splitStep(0.9);
   // 찬스존: 상대가 늦게 도착할 것 같으면 열린 코트 표시
   const dist = Math.hypot(r.landX - opponent.x, r.landZ - opponent.z);
-  const can = diff.aiSpeed * AI_STYLES[save.settings.style || 'attacker'].speed * Math.max(0.1, r.t - diff.reaction);
+  const can = diff.aiSpeed * opponent.style.speed * Math.max(0.1, r.t - diff.reaction);
   if (dist > can * 1.05) {
     G.openSide = -Math.sign(r.landX || 1);
     G.openSpace = 3.2;
@@ -726,7 +728,8 @@ opponent.onHit = (hit) => {
 
 function aiReturn(hit) {
   const diff = activeDiff();
-  const style = AI_STYLES[save.settings.style || 'attacker'];
+  // 상대 스타일은 도장깨기 상대의 스타일까지 포함해 opponent 기준으로 씁니다
+  const style = opponent.style || AI_STYLES[save.settings.style || 'attacker'];
   const q = hit.quality;
   const qp = q === 'perfect' ? 1 : q === 'good' ? 0.84 : 0.6;
   const contact = { x: G.sh.x, y: Math.max(0.3, G.sh.y), z: G.sh.z };
@@ -832,6 +835,7 @@ function onBallLanded() {
   if (G.phase !== 'rally') return;
   const s = G.sh;
   const x = s.x, z = s.z;
+  sfx.land();
   const inCourt = Math.abs(x) <= COURT.SX && Math.abs(z) <= COURT.HALF_L;
   const mySide = z < 0;
   const last = G.lastHit;
@@ -845,7 +849,7 @@ function onBallLanded() {
     // 서브는 대각선 서비스 코트에 들어가야 함
     const targetSign = s.serveTargetSign;
     const receiverSide = last === 'me' ? 1 : -1;
-    const valid = Math.sign(z || 1) === receiverSide && Math.sign(x || 1) === targetSign && Math.abs(z) > COURT.SHORT_SERVICE - 0.05 && Math.abs(z) < COURT.LONG_SERVICE + 0.05;
+    const valid = Math.sign(z || 1) === receiverSide && Math.sign(x || 1) === targetSign && Math.abs(z) > COURT.SHORT_SERVICE - 0.05 && Math.abs(z) < COURT.HALF_L - 0.02;
     if (!valid) {
       pointTo = last === 'me' ? 'ai' : 'me';
       reason = inCourt ? '서브 폴트' : 'OUT';
@@ -857,9 +861,16 @@ function onBallLanded() {
     pointTo = last === 'me' ? 'ai' : 'me';
     reason = 'OUT';
   } else {
-    // 코트 안 → 마지막에 친 사람의 반대가 못 받은 것
-    pointTo = last === 'me' ? 'me' : 'ai';
-    reason = 'IN';
+    // 랠리 중 — 공이 떨어진 코트의 주인이 마지막 타자와 같으면 그 타자의 실점
+    // (네트 테이프를 맞고 자기 코트로 되돌아온 공도 여기서 바로잡힙니다)
+    const landedSide = z < 0 ? 'me' : 'ai';
+    if (last === landedSide) {
+      pointTo = landedSide === 'me' ? 'ai' : 'me';
+      reason = '자기 코트';
+    } else {
+      pointTo = last;
+      reason = 'IN';
+    }
   }
 
   // 서브가 상대 코트에 들어갔는데 리시버가 못 받음 → 서버 득점 (위 로직 유지)
@@ -889,7 +900,7 @@ function awardPoint(who, reason) {
   ui.updateHud(m);
   ui.setRally(G.rallyShots || 0);
   ui.callout(win ? 'POINT' : '실점', win ? 'point' : 'lose', 1000);
-  ui.hitTag(reason === 'OUT' ? '아웃' : (reason === 'NET' ? '네트' : (reason === '서브 폴트' ? '서브 폴트' : '')));
+  ui.hitTag(reason === 'OUT' ? '아웃' : (reason === 'NET' ? '네트' : (reason === '서브 폴트' ? '서브 폴트' : (reason === '자기 코트' ? '자기 코트' : ''))));
   sfx.point(win, res.setEnded ? 1 : 0.4);
   if (!win) sfx.lose();
 
@@ -961,9 +972,10 @@ function showInterval(next) {
 
 function setDots() {
   let s = '';
-  for (let i = 0; i < 2; i++) s += '<i class="' + (i < G.match.sets.me ? 'on' : '') + '"></i>';
+  const total = G.match && G.match.single ? 1 : 2;
+  for (let i = 0; i < total; i++) s += '<i class="' + (i < G.match.sets.me ? 'on' : '') + '"></i>';
   s += '<span style="width:10px"></span>';
-  for (let i = 0; i < 2; i++) s += '<i class="' + (i < G.match.sets.ai ? 'on' : '') + '"></i>';
+  for (let i = 0; i < total; i++) s += '<i class="' + (i < G.match.sets.ai ? 'on' : '') + '"></i>';
   return s;
 }
 
@@ -1016,7 +1028,7 @@ function startMatch(rival) {
   applyView();
   beginServe();
   if (rival) {
-    after(0.5, () => toast('도장겊기 · ' + rival.name));
+    after(0.5, () => toast('도장깨기 · ' + rival.name));
     after(1.4, () => ui.hint(rival.line, 3400));
   }
   ui.setFever(0, false, false);
@@ -1173,8 +1185,9 @@ function dnaSummary(d) {
 
 function quitToMenu() {
   if (G.phase === 'over' || G.phase === 'menu') { ui.showPause(false); goMenu(); return; }
-  // 진행 중 포기 — 지금까지 번 코인은 준다
-  if (G.coinsEarned > 0) { addCoins(G.coinsEarned + REWARD.quit); G.coinsEarned = 0; }
+  // 진행 중 포기 — 지금까지 번 코인 + 포기 위로금은 항상 준다
+  addCoins((G.coinsEarned || 0) + REWARD.quit);
+  G.coinsEarned = 0;
   save.record.matches += 1;
   save.record.losses += 1;
   persist();
@@ -1219,7 +1232,7 @@ function applyView() {
   const b = document.getElementById('view-btn');
   if (b) b.textContent = G.view === '3p' ? '3인칭' : '1인칭';
   const is3p = G.view === '3p';
-  rig.root.visible = !is3p;
+  rig.setVisible(!is3p);
   playerBody.root.visible = is3p;
   camera.fov = is3p ? 58 : fov1p();
   camera.updateProjectionMatrix();
@@ -1438,10 +1451,6 @@ function updateGame(dt) {
   const speedF = Math.min(1, P.speedNow / 3);
   P.bobPhase += dt * (4 + speedF * 8);
   updatePlayerBody(dt, P.speedNow);
-  if (G.view === '3p') {
-    const sp = Math.min(1, P.speedNow / 3);
-    playerBody.update(dt, { speed: P.speedNow, faceYaw: 0, crouch: 0.12 + sp * 0.1, lean: 0 });
-  }
   if (G.kick > 0) G.kick *= Math.pow(0.02, dt);
   if (G.shake > 0) G.shake *= Math.pow(0.01, dt);
 
@@ -1643,10 +1652,16 @@ window.addEventListener('keydown', (e) => {
 
 /* input 연결 */
 input.onSwing = onSwing;
+// 키보드 Space(짧은 서브)·L(롱 서브)도 버튼과 같은 서브로 연결
+input.onServe = (type) => {
+  if (!G.match || G.phase !== 'serve' || G.match.server !== 'me') return;
+  serve(type === 'long' ? 'long' : 'short');
+};
 input.onFirstTouch = () => { sfx.unlock(); };
 canvas.addEventListener('pointerdown', () => { sfx.unlock(); }, { once: true });
 
 /* 시작 */
+window.__SR_BOOTED = true;
 goMenu();
 ui.showBoot(false);
 if (TESTMODE) {
@@ -1786,5 +1801,6 @@ window.__SR = {
   now: () => G.now,
   toMenu: goMenu,
   coin: (n) => addCoins(n),
+  errors: () => (window.__SR_ERR || []).slice(),
   ui,
 };

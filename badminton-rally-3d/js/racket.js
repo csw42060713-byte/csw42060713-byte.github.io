@@ -38,7 +38,7 @@ function stringTexture(cfg) {
         });
         g.stroke();
       };
-      if (cfg.stencil === 'x') P([[-0.34, -0.26], [0.34, 0.26]]).x = 0, P([[0.34, -0.26], [-0.34, 0.26]]);
+      if (cfg.stencil === 'x') { P([[-0.34, -0.26], [0.34, 0.26]]); P([[0.34, -0.26], [-0.34, 0.26]]); }
       else if (cfg.stencil === 'bolt') P([[0.1, -0.5], [-0.24, 0.02], [0.02, 0.02], [-0.1, 0.5], [0.3, -0.04], [0.04, -0.04], [0.1, -0.5]]);
       else if (cfg.stencil === 'crown') P([[-0.4, 0.22], [-0.4, -0.2], [-0.17, 0.03], [0, -0.34], [0.17, 0.03], [0.4, -0.2], [0.4, 0.22], [-0.4, 0.22]]);
       else if (cfg.stencil === 'shuttle') { P([[-0.28, -0.34], [0.28, -0.34], [0.13, 0.12], [-0.13, 0.12], [-0.28, -0.34]]); P([[0, 0.42], [0, 0.16]]); }
@@ -174,10 +174,11 @@ export function buildRacketModel(cfg) {
   g.add(hoop2);
 
   // 거트(스트링) — 텍스처 평면
+  const stringTex = stringTexture(cfg);
   const stringMat = new THREE.MeshStandardMaterial({
-    map: stringTexture(cfg), transparent: true, alphaTest: 0.06, side: THREE.DoubleSide,
+    map: stringTex, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide,
     roughness: 0.8, metalness: 0, color: 0xffffff, depthWrite: false,
-    emissive: 0xffffff, emissiveIntensity: 0.18, emissiveMap: stringTexture(cfg),
+    emissive: 0xffffff, emissiveIntensity: 0.18, emissiveMap: stringTex,
   });
   const stringBed = new THREE.Mesh(new THREE.PlaneGeometry(body.rx * 1.86, body.ry * 1.86), stringMat);
   stringBed.position.y = headCY;
@@ -296,16 +297,25 @@ export class RacketRig {
   buildArm() {
     const skin = new THREE.MeshStandardMaterial({ color: 0xd9a87f, roughness: 0.62 });
     const sleeve = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.66 });
+    // 1인칭 팔은 전용 그룹에 담아 3인칭에서 라켓과 함께 통째로 숨깁니다
+    this.armGroup = new THREE.Group();
+    this.camera.add(this.armGroup);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skin);
     hand.scale.set(1, 1.15, 0.85);
-    this.camera.add(hand);
+    this.armGroup.add(hand);
     this.handMesh = hand;
     const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.048, 1, 10), skin);
-    this.camera.add(fore);
+    this.armGroup.add(fore);
     this.foreMesh = fore;
     const slv = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 1, 10), sleeve);
-    this.camera.add(slv);
+    this.armGroup.add(slv);
     this.sleeveMesh = slv;
+  }
+
+  /** 1인칭 라켓+팔 표시/숨김 (3인칭에서는 내 캐릭터가 보이므로 숨김) */
+  setVisible(v) {
+    this.root.visible = !!v;
+    if (this.armGroup) this.armGroup.visible = !!v;
   }
 
   updateArm() {

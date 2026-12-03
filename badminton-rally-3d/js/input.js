@@ -33,7 +33,7 @@ export class Input {
     c.addEventListener('pointerdown', (e) => this._down(e), { passive: false });
     c.addEventListener('pointermove', (e) => this._move(e), { passive: false });
     c.addEventListener('pointerup', (e) => this._up(e), { passive: false });
-    c.addEventListener('pointercancel', (e) => this._up(e), { passive: false });
+    c.addEventListener('pointercancel', (e) => this._up(e, true), { passive: false });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => {
@@ -63,6 +63,8 @@ export class Input {
     if (!this.enabled || this._isUI(e)) return;
     if (this.onFirstTouch) { this.onFirstTouch(); this.onFirstTouch = null; }
     e.preventDefault();
+    // 손가락이 화면 밖으로 나가도 up/cancel 을 받도록 포인터를 붙잡습니다
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 미지원 무시 */ }
     const w = window.innerWidth;
     const x = e.clientX, y = e.clientY;
     if (x < w * 0.46) {
@@ -127,7 +129,7 @@ export class Input {
     }
   }
 
-  _up(e) {
+  _up(e, cancelled) {
     if (e.pointerId === this.stick.id) {
       this.stick.id = null;
       this.active = false;
@@ -137,7 +139,10 @@ export class Input {
       const dur = performance.now() - this.swipe.st;
       const dx = (e.clientX || this.swipe.lastX) - this.swipe.sx;
       const dy = (e.clientY || this.swipe.lastY) - this.swipe.sy;
-      if (!this.swipe.fired && this.swipe.moved < 14 && dur < 240) {
+      if (cancelled) {
+        // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
+        this.swipe.fired = true;
+      } else if (!this.swipe.fired && this.swipe.moved < 14 && dur < 240) {
         // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
         this.swipe.fired = true;
         this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });

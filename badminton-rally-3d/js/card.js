@@ -19,11 +19,12 @@ export function drawRacket(canvas, cfg, opt) {
 
   const body = BODIES[cfg.body] || BODIES.power77;
   const icon = !!opt.icon;
-  const scale = icon ? (h * 0.78) / (2 * body.ry) : (h * 0.9) / 0.676;
+  // icon = 라켓 헤드 클로즈업(프레임·거트·스텐실 미리보기), 그 외 = 라켓 전체
+  const scale = icon ? (h * 0.86) / (2 * body.ry) : (h * 0.9) / 0.676;
   const cx = w / 2;
-  const bottom = icon ? h * 0.46 + body.ry * scale * 0.0 : h * 0.95;
+  const bottom = h * 0.95;
   const rx = body.rx * scale, ry = body.ry * scale;
-  const headCy = icon ? h * 0.46 : bottom - 0.676 * scale + ry;
+  const headCy = icon ? h * 0.5 : bottom - 0.676 * scale + ry;
   const frameCol = partColor('frame', cfg.frame) || '#23272b';
   const stringCol = partColor('string', cfg.string) || '#c6f24e';
   const gripCol = partColor('grip', cfg.grip) || '#1d2124';
@@ -101,50 +102,52 @@ export function drawRacket(canvas, cfg, opt) {
   g.stroke();
   g.shadowColor = 'transparent';
 
-  // 샤프트
-  const headBottom = headCy + ry;
-  const gripTop = bottom - body.gripLen * scale - 0.028 * scale;
-  g.beginPath();
-  g.moveTo(0, headBottom - scale * 0.01);
-  g.lineTo(0, gripTop + 0.028 * scale);
-  g.strokeStyle = frameCol;
-  g.lineWidth = Math.max(1.4, body.shaftR * 2 * scale);
-  g.stroke();
-
-  // 그립
-  const gh = body.gripLen * scale;
-  const grd = g.createLinearGradient(-body.gripR * scale, 0, body.gripR * scale, 0);
-  grd.addColorStop(0, gripCol);
-  grd.addColorStop(1, gripCol2 || gripCol);
-  g.fillStyle = grd;
-  const gw = body.gripR * 2 * scale;
-  g.beginPath();
-  g.roundRect ? g.roundRect(-gw / 2, gripTop, gw, gh, gw * 0.3) : g.rect(-gw / 2, gripTop, gw, gh);
-  g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.12)';
-  g.lineWidth = 0.7;
-  for (let i = 1; i < 8; i++) {
-    const y = gripTop + (gh / 8) * i;
-    g.beginPath(); g.moveTo(-gw / 2, y); g.lineTo(gw / 2, y); g.stroke();
-  }
-  if (cfg.initial) {
-    g.save();
-    g.translate(0, gripTop + gh * 0.28);
-    g.fillStyle = 'rgba(255,255,255,0.9)';
-    g.font = '700 ' + Math.max(5, gw * 0.72) + 'px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String(cfg.initial).slice(0, 4), 0, 0);
-    g.restore();
-  }
-
-  // 참
-  if (cfg.charm && cfg.charm !== 'none') {
-    const cc = partColor('charm', cfg.charm) || '#f2c14e';
-    g.fillStyle = cc;
+  // 샤프트 · 그립 · 참 (헤드 클로즈업에서는 생략)
+  if (!icon) {
+    const headBottom = headCy + ry;
+    const gripTop = bottom - body.gripLen * scale - 0.028 * scale;
     g.beginPath();
-    g.arc(0, bottom + 4 * scale * 0.4, Math.max(1.4, 0.016 * scale), 0, Math.PI * 2);
+    g.moveTo(0, headBottom - scale * 0.01);
+    g.lineTo(0, gripTop + 0.028 * scale);
+    g.strokeStyle = frameCol;
+    g.lineWidth = Math.max(1.4, body.shaftR * 2 * scale);
+    g.stroke();
+
+    // 그립
+    const gh = body.gripLen * scale;
+    const grd = g.createLinearGradient(-body.gripR * scale, 0, body.gripR * scale, 0);
+    grd.addColorStop(0, gripCol);
+    grd.addColorStop(1, gripCol2 || gripCol);
+    g.fillStyle = grd;
+    const gw = body.gripR * 2 * scale;
+    g.beginPath();
+    g.roundRect ? g.roundRect(-gw / 2, gripTop, gw, gh, gw * 0.3) : g.rect(-gw / 2, gripTop, gw, gh);
     g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.12)';
+    g.lineWidth = 0.7;
+    for (let i = 1; i < 8; i++) {
+      const y = gripTop + (gh / 8) * i;
+      g.beginPath(); g.moveTo(-gw / 2, y); g.lineTo(gw / 2, y); g.stroke();
+    }
+    if (cfg.initial) {
+      g.save();
+      g.translate(0, gripTop + gh * 0.28);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.font = '700 ' + Math.max(5, gw * 0.72) + 'px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(String(cfg.initial).slice(0, 4), 0, 0);
+      g.restore();
+    }
+
+    // 참
+    if (cfg.charm && cfg.charm !== 'none') {
+      const cc = partColor('charm', cfg.charm) || '#f2c14e';
+      g.fillStyle = cc;
+      g.beginPath();
+      g.arc(0, bottom + 4 * scale * 0.4, Math.max(1.4, 0.016 * scale), 0, Math.PI * 2);
+      g.fill();
+    }
   }
   g.restore();
 }

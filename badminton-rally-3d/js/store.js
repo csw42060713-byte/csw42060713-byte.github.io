@@ -4,10 +4,13 @@
  *  { body, frame, string, grip, stencil, charm, effect, initial, unlocked, found }
  * ============================================================ */
 import {
-  PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName,
+  PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
 } from './config.js';
 
 const KEY = 'smashrally3d.save.v1';
+const DIFF_KEYS = ['rookie', 'mid', 'pro'];
+const STYLE_KEYS = ['defender', 'attacker', 'netter', 'allround'];
+const TECH_IDS = TECHNIQUES.map((t) => t.id);
 
 function defaultSave() {
   const owned = {};
@@ -90,22 +93,63 @@ export const save = (() => {
   } catch (e) { /* 저장이 깨져도 게임은 뜨도록 */ }
   // 숫자 필드 보정 — 예전·손상된 저장본도 안전하게
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  // ---- 구조 보정: 손상된 JSON(문자열·null·배열)에서도 절대 멈추지 않게 ----
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const base0 = defaultSave();
+  if (!obj(s.profile)) s.profile = clone(base0.profile);
+  if (!obj(s.record)) s.record = clone(base0.record);
+  if (!obj(s.settings)) s.settings = clone(base0.settings);
+  if (!obj(s.stats)) s.stats = { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE };
+  if (!obj(s.daily)) s.daily = clone(base0.daily);
+  if (!obj(s.daily.c)) s.daily.c = { smash: 0, rally: 0, win: 0, perfect: 0 };
+  if (!Array.isArray(s.daily.claimed)) s.daily.claimed = [];
+  if (!obj(s.ach)) s.ach = clone(base0.ach);
+  if (!Array.isArray(s.ach.unlocked)) s.ach.unlocked = [];
+  if (!Array.isArray(s.ach.claimed)) s.ach.claimed = [];
+  if (!obj(s.rivals)) s.rivals = clone(base0.rivals);
+  if (!Array.isArray(s.rivals.cleared)) s.rivals.cleared = [];
+  if (!obj(s.tech)) s.tech = clone(base0.tech);
+  if (!Array.isArray(s.tech.unlocked) || !s.tech.unlocked.length) s.tech.unlocked = ['netkill'];
+  s.tech.unlocked = s.tech.unlocked.filter((id) => TECH_IDS.indexOf(id) >= 0);
+  if (!s.tech.unlocked.length) s.tech.unlocked = ['netkill'];
+  if (TECH_IDS.indexOf(s.tech.equipped) < 0) s.tech.equipped = s.tech.unlocked[0];
+  if (!obj(s.dna)) s.dna = clone(base0.dna);
+  if (!obj(s.owned)) s.owned = clone(base0.owned);
+  if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
   s.earned = Math.max(0, Math.round(num(s.earned, 0)));
   s.rating = Math.max(0, num(s.rating, 1000));
   s.profile.level = Math.max(1, Math.min(30, Math.round(num(s.profile.level, 1))));
   s.profile.exp = Math.max(0, Math.round(num(s.profile.exp, 0)));
+  s.profile.totalExp = Math.max(0, Math.round(num(s.profile.totalExp, 0)));
   s.profile.tokens = Math.max(0, Math.round(num(s.profile.tokens, 0)));
   s.profile.streak = Math.max(0, Math.round(num(s.profile.streak, 0)));
+  s.profile.bestStreak = Math.max(0, Math.round(num(s.profile.bestStreak, 0)));
   s.profile.smashes = Math.max(0, Math.round(num(s.profile.smashes, 0)));
+  s.profile.level = Math.max(s.profile.level, 1);
+  s.record.wins = Math.max(0, Math.round(num(s.record.wins, 0)));
+  s.record.losses = Math.max(0, Math.round(num(s.record.losses, 0)));
+  s.record.matches = Math.max(0, Math.round(num(s.record.matches, 0)));
+  s.record.bestRally = Math.max(0, Math.round(num(s.record.bestRally, 0)));
+  if (!DIFF_KEYS.includes(s.settings.diff)) s.settings.diff = 'rookie';
+  if (s.settings.mode !== 11 && s.settings.mode !== 21) s.settings.mode = 21;
+  if (!STYLE_KEYS.includes(s.settings.style)) s.settings.style = 'attacker';
+  s.settings.muted = !!s.settings.muted;
+  s.settings.leftHand = !!s.settings.leftHand;
+  s.settings.view3p = !!s.settings.view3p;
+  s.rivals.current = Math.max(0, Math.min(5, Math.round(num(s.rivals.current, 0))));
+  s.dna.count = Math.max(0, Math.round(num(s.dna.count, 0)));
+  ['smash', 'rally', 'win', 'perfect'].forEach((k) => { s.daily.c[k] = Math.max(0, Math.round(num(s.daily.c[k], 0))); });
   ['stamina', 'speed', 'power'].forEach((k) => {
     s.stats[k] = Math.max(STAT.MIN, Math.min(STAT.MAX, Math.round(num(s.stats[k], STAT.BASE))));
   });
   // 무료 파츠는 항상 보유
   SLOTS.forEach((slot) => {
-    s.owned[slot] = s.owned[slot] || [];
+    if (!Array.isArray(s.owned[slot])) s.owned[slot] = [];
+    s.owned[slot] = s.owned[slot].filter((id) => typeof id === 'string');
     PARTS[slot].forEach((r) => { if (r[4] === 0 && s.owned[slot].indexOf(r[0]) < 0) s.owned[slot].push(r[0]); });
   });
+  s.bodies = s.bodies.filter((b) => typeof b === 'string' && BODIES[b]);
   if (s.bodies.indexOf('power77') < 0) s.bodies.push('power77');
   return s;
 })();

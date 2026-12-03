@@ -3,7 +3,7 @@
  * ============================================================ */
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
-  partRow, partColor, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
+  partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
 } from './config.js';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
@@ -141,10 +141,9 @@ export class UI {
     ht.querySelector('.tgl-ico').textContent = s.settings.leftHand ? '🤚' : '✋';
 
     const d = DIFF[s.settings.diff];
-    const rec = recommendDiff(s.rating || 1000);
-    $('#start-sub').textContent = d.name + ' · ' + s.settings.mode + '점 · ' +
-      (s.record.wins + s.record.matches ? (s.settings.mode === 21 ? '3판 2선승' : '단판') : (s.settings.mode === 21 ? '3판 2선승' : '단판'));
-    $('#start-sub').textContent += '  ·  ' + AI_STYLES[s.settings.style || 'attacker'].name;
+    const modeTxt = s.settings.mode === 21 ? '3판 2선승' : '단판';
+    $('#start-sub').textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt +
+      '  ·  ' + AI_STYLES[s.settings.style || 'attacker'].name;
 
     // 급수 — 프로필 스트립에서 표시
     const gr = gradeOf(s.rating || 1000);
@@ -153,6 +152,7 @@ export class UI {
 
     const recEl = $('#diff-rec');
     if (recEl) recEl.remove();
+    const rec = recommendDiff(s.rating || 1000);
     const hint = el('div', '', '추천 상대 <b>' + DIFF[rec].name + '</b> · 자유롭게 아무 난이도나 고를 수 있어요');
     hint.id = 'diff-rec';
     hint.style.cssText = 'font-size:10px;color:#7f948c;margin-top:7px';
@@ -355,6 +355,8 @@ export class UI {
         else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
         this._renderStatPanel(root);
         this._syncCoins();
+        // 스탯이 즉시 반영되도록 (최대 체력·이동속도·HUD 칩)
+        if (this.game.onStatsChanged) this.game.onStatsChanged();
       });
       root.appendChild(row);
     });
@@ -395,9 +397,10 @@ export class UI {
     $('#me-score').textContent = m.points.me;
     $('#ai-score').textContent = m.points.ai;
     $('#set-label').textContent = m.setIndex + '세트';
-    const dots = (n, total) => {
+    const total = m.single ? 1 : 2;
+    const dots = (n) => {
       let s = '';
-      for (let i = 0; i < 2; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+      for (let i = 0; i < total; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>';
       return s;
     };
     $('#me-sets').innerHTML = dots(m.sets.me);
@@ -671,7 +674,7 @@ export class UI {
         cv.width = 120; cv.height = 60;
         b.appendChild(cv);
         b.appendChild(document.createTextNode(p.name));
-        requestAnimationFrame(() => { cv.style.width = '100%'; cv.style.height = '40px'; drawRacket(cv, p.c, { tilt: -0.12, icon: true }); });
+        requestAnimationFrame(() => { cv.style.width = '100%'; cv.style.height = '40px'; drawRacket(cv, p.c, { tilt: -0.12 }); });
         b.addEventListener('click', () => {
           save.racket = Object.assign({}, p.c);
           // 프리셋에 쓰인 파츠 보유 처리 (프리셋은 착용만, 상점 구매는 별도)
@@ -707,7 +710,7 @@ export class UI {
     const card = el('div', 'shop-item' + (owns('body', b.id) ? ' owned' : '') + (save.racket.body === b.id ? ' equipped' : ''));
     const cv = document.createElement('canvas');
     card.appendChild(cv);
-    requestAnimationFrame(() => drawRacket(cv, Object.assign({}, racket(), { body: b.id }), { tilt: -0.12, icon: true }));
+    requestAnimationFrame(() => drawRacket(cv, Object.assign({}, racket(), { body: b.id }), { tilt: -0.12 }));
     const equipment = save.racket.body === b.id;
     card.appendChild(el('div', 'si-name', b.name));
     card.appendChild(el('div', 'si-note', b.note));
@@ -818,7 +821,7 @@ function goodParts(c) {
 export function drawPartPreview(cv, slot, id, color) {
   const rk = Object.assign({}, racket());
   rk[slot] = id;
-  if (slot === 'frame' || slot === 'string' || slot === 'grip') {
+  if (slot === 'frame' || slot === 'string') {
     drawRacket(cv, rk, { tilt: -0.12, icon: true });
     return;
   }
@@ -828,6 +831,44 @@ export function drawPartPreview(cv, slot, id, color) {
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
+  if (slot === 'grip') {
+    // 그립 미리보기 — 감김 띠·투톤 색을 실제 그립처럼 세로 바로
+    const c1 = color || '#1d2124';
+    const c2 = partColor2('grip', id);
+    const bw = Math.min(30, w * 0.24);
+    const bh = h * 0.84;
+    const bx = w / 2 - bw / 2, by = (h - bh) / 2;
+    const grd = g.createLinearGradient(bx, 0, bx + bw, 0);
+    grd.addColorStop(0, c1);
+    grd.addColorStop(1, c2 || c1);
+    g.fillStyle = grd;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(bx, by, bw, bh, 5); else g.rect(bx, by, bw, bh);
+    g.fill();
+    if (c2 && id === 'twotone') {
+      g.fillStyle = c2;
+      for (let y = by; y < by + bh; y += 12) g.fillRect(bx, y, bw, 6);
+    } else if (c2 && id === 'neon2tone') {
+      g.save();
+      g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, 5); else g.rect(bx, by, bw, bh); g.clip();
+      g.strokeStyle = c2; g.lineWidth = 4;
+      for (let i = -bh; i < bw + bh; i += 9) { g.beginPath(); g.moveTo(bx + i, by); g.lineTo(bx + i + bh * 0.5, by + bh); g.stroke(); }
+      g.restore();
+    } else {
+      g.strokeStyle = 'rgba(0,0,0,0.28)';
+      g.lineWidth = 1.2;
+      for (let y = by + 4; y < by + bh; y += 5) { g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + bw, y + 2); g.stroke(); }
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.16)';
+    g.lineWidth = 1;
+    g.beginPath(); if (g.roundRect) g.roundRect(bx + 0.5, by + 0.5, bw - 1, bh - 1, 5); else g.rect(bx, by, bw, bh); g.stroke();
+    return;
+  }
+  if (slot === 'stencil') {
+    const rk2 = Object.assign({}, racket(), { stencil: id, frame: 'matte', string: 'black' });
+    drawRacket(cv, rk2, { tilt: -0.12, icon: true });
+    return;
+  }
   if (slot === 'effect') {
     const grd = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, h * 0.8);
     grd.addColorStop(0, '#ffffff');
@@ -844,11 +885,6 @@ export function drawPartPreview(cv, slot, id, color) {
       g.lineTo(w / 2 + Math.cos(a) * h * 0.45, h / 2 + Math.sin(a) * h * 0.45);
       g.stroke();
     }
-    return;
-  }
-  if (slot === 'stencil') {
-    const rk2 = Object.assign({}, racket(), { stencil: id, frame: 'matte', string: '#0e1a16' });
-    drawRacket(cv, rk2, { tilt: -0.12, icon: true });
     return;
   }
   if (slot === 'charm') {

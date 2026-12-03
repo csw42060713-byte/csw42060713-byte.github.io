@@ -4,8 +4,43 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#08120f" />
+<meta name="color-scheme" content="dark" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="description" content="1인칭 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
+<meta property="og:title" content="SMASH RALLY 3D — 1인칭 배드민턴 랠리 시합" />
+<meta property="og:description" content="체육관 코트에서 21점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://csw42060713-byte.github.io/badminton-rally-3d/" />
 <title>스매시 랠리 3D · 1인칭 배드민턴 시합</title>
+<script>
+/* 부팅 실패 감시 — 스크립트 오류로 검은 화면에 멈추지 않게 하고, 오류는 모아 둡니다 */
+(function () {
+  var errs = window.__SR_ERR = [];
+  function note(msg) { if (errs.length < 20) errs.push(String(msg)); }
+  window.addEventListener('error', function (e) {
+    note(e.message || (e.error && e.error.message) || 'script error');
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    note('promise: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+  function showFatal() {
+    if (window.__SR_BOOTED) return;
+    var f = document.getElementById('fatal');
+    if (!f) return;
+    f.textContent = '게임을 불러오지 못했어요.\n' + (errs[0] || '잠시 후 다시 시도해 주세요.');
+    var b = document.createElement('button');
+    b.textContent = '다시 시도';
+    b.style.cssText = 'margin-top:14px;padding:10px 16px;border-radius:10px;border:1px solid rgba(214,255,79,.5);background:rgba(214,255,79,.15);color:#d6ff4f;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;';
+    b.onclick = function () { location.reload(); };
+    f.appendChild(b);
+    f.classList.remove('hidden');
+  }
+  setTimeout(showFatal, 8000);
+  window.__SR_SHOW_FATAL = showFatal;
+})();
+</script>
 <link rel="stylesheet" href="./css/style.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>

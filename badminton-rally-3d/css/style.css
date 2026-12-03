@@ -470,7 +470,7 @@ html, body {
 .res-stat .stat-plus { width: 40px; height: 40px; }
 
 #fatal {
-  position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+  position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: #07100d; color: #ffb4b4; font-size: 13px; padding: 24px; text-align: center; line-height: 1.6;
   white-space: pre-wrap;
 }

@@ -391,12 +391,12 @@ export class Athlete {
     hip.add(thigh);
 
     // 반바지 통 — 다리를 따라 조금만 움직이도록 별도 그룹에 답니다
+    // (밑단을 허벅지보다 넓게 잡아 3인칭 뒷모습에서 안쪽 다리 살이 옆으로 비치지 않게)
     const shortSleeve = new THREE.Group();
     const legShort = lathe([
-      [0.070, -0.236], [0.085, -0.232], [0.089, -0.205], [0.094, -0.130], [0.092, -0.045],
-    ], this.shortsMat, 20, 0.87);
-    legShort.position.set(side * -0.003, -0.02, 0);
-    legShort.rotation.z = side * -0.055;
+      [0.080, -0.242], [0.092, -0.238], [0.095, -0.205], [0.098, -0.130], [0.096, -0.045],
+    ], this.shortsMat, 20, 1.0);
+    legShort.position.set(0, -0.02, 0);
     shortSleeve.add(legShort);
     hip.add(shortSleeve);
 
@@ -575,11 +575,11 @@ export class Athlete {
     this.legR.knee.rotation.x = kneeR + baseCrouch * 1.05;
     this.legL.hip.rotation.z = spreadL + baseCrouch * 0.10 + (s.legSpread || 0);
     this.legR.hip.rotation.z = spreadR - baseCrouch * 0.10 - (s.legSpread || 0);
-    // 반바지 통은 다리 회전의 절반만 따라가 허벅지가 밖으로 새지 않게
-    this.legL.shortSleeve.rotation.x = -this.legL.hip.rotation.x * 0.55;
-    this.legR.shortSleeve.rotation.x = -this.legR.hip.rotation.x * 0.55;
-    this.legL.shortSleeve.rotation.z = -this.legL.hip.rotation.z * 0.35;
-    this.legR.shortSleeve.rotation.z = -this.legR.hip.rotation.z * 0.35;
+    // 반바지 통은 다리 회전의 일부만 따라가 허벅지가 밖으로 새지 않게
+    this.legL.shortSleeve.rotation.x = -this.legL.hip.rotation.x * 0.68;
+    this.legR.shortSleeve.rotation.x = -this.legR.hip.rotation.x * 0.68;
+    this.legL.shortSleeve.rotation.z = -this.legL.hip.rotation.z * 0.45;
+    this.legR.shortSleeve.rotation.z = -this.legR.hip.rotation.z * 0.45;
     this.hips.position.y = 0.96 - baseCrouch * 0.16;
 
     // 발(신발) 들기 — 양발이 번갈아 떨어져 실제로 딛는 느낌
