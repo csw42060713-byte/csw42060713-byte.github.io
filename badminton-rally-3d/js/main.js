@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3';
+} from './store.js?v=1.3.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3';
-import { buildGym } from './court.js?v=1.3';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3';
-import { Athlete } from './athlete.js?v=1.3';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3';
-import { ShuttleView } from './shuttle.js?v=1.3';
-import { Effects, fxPalette } from './effects.js?v=1.3';
-import { Input } from './input.js?v=1.3';
-import { Match } from './rules.js?v=1.3';
-import { sfx } from './audio.js?v=1.3';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3';
+} from './progress.js?v=1.3.1';
+import { buildGym } from './court.js?v=1.3.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3.1';
+import { Athlete } from './athlete.js?v=1.3.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3.1';
+import { ShuttleView } from './shuttle.js?v=1.3.1';
+import { Effects, fxPalette } from './effects.js?v=1.3.1';
+import { Input } from './input.js?v=1.3.1';
+import { Match } from './rules.js?v=1.3.1';
+import { sfx } from './audio.js?v=1.3.1';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3.1';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1008,6 +1008,7 @@ function startMatch(rival) {
   G.comboTier = 0;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0;
   G.openSpace = 0;
+  ui.setOpenSpace(0, false);
   G.pause = false;
   G.timeScale = 1;
   G.sh = makeShuttle();
@@ -1218,6 +1219,7 @@ function goMenu() {
   ui.setCombo(0);
   ui.hideResult();
   G.pause = false;
+  ui.setOpenSpace(0, false);
   ui.showHud(false);
   ui.showMenu(true);
   ui.showPause(false);

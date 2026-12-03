@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3';
+import { COURT } from './config.js?v=1.3.1';
 
 const TAU = Math.PI * 2;
 
@@ -519,8 +519,8 @@ export function buildGym(scene, renderer) {
     g.font = '600 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
     g.fillText('1 : 1  SINGLES  ·  GYM  COURT  A', w / 2, h * 0.74);
   });
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0.62 }));
-  led.position.set(0, 5.9, 13.4);
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.0), new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0.62 }));
+  led.position.set(0, 4.3, 13.4);
   led.rotation.y = Math.PI;
   group.add(led);
 
