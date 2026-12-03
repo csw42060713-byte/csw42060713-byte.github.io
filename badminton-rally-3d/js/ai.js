@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.3b6';
-import { COURT, DIFF } from './config.js?v=1.3b6';
+import { Athlete } from './athlete.js?v=1.3b7';
+import { COURT, DIFF } from './config.js?v=1.3b7';
 
 export const AI_STYLES = {
   defender: {

@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b6';
+import { buildRacketModel } from './racket.js?v=1.3b7';
 
 const SKIN = 0xe0b189;
 
@@ -263,8 +263,9 @@ export class Athlete {
     const hairCap = lathe(hairProfile, this.hairMat, 24, 0.93);
     hairCap.castShadow = false;
     this.head.add(hairCap);
-    const backHair = sphere(0.082, this.hairMat, 1.02, 0.94, 0.98, 14);
-    backHair.position.set(0, 0.150, -0.022);
+    // 뒤통수 헤어 — 두피를 덮는 둥근 덩어리 (두개골보다 살짝 크게 잡아 톱니처럼 파고들지 않게)
+    const backHair = sphere(0.094, this.hairMat, 1.0, 0.92, 1.0, 18);
+    backHair.position.set(0, 0.150, -0.035);
     backHair.castShadow = false;
     this.head.add(backHair);
     // 앞머리 — 이마 위로 살짝 흘러내리는 볼륨
