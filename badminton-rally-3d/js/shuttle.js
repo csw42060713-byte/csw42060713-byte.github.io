@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.3.1';
+import { RacketTrail } from './racket.js?v=1.3.2';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -181,7 +181,7 @@ export class ShuttleView {
     this.shadow.material.opacity = 0.1 + k * 0.22;
   }
 
-  setLanding(x, z, inCourt, alpha, timeLeft) {
+  setLanding(x, z, inCourt, alpha, timeLeft, camDist) {
     if (alpha <= 0.02) {
       this.ring.visible = false;
       this.dot.visible = false;
@@ -210,11 +210,12 @@ export class ShuttleView {
     this.timeMat.color.setHex(c);
     this.timeMat.opacity = (0.18 + (1 - k) * 0.4) * alpha;
 
-    // 세로 빛기둥 — 1인칭에서 콕이 어디로 떨어지는지 한눈에
-    this.beam.visible = true;
+    // 세로 빛기둥 — 1인칭에서 콕 위치를 알려주되, 코앞에 떨어질 때 화면을 덮지 않게 거리로 감쇠
+    const nearK = camDist == null ? 1 : Math.max(0, Math.min(1, (camDist - 1.15) / 2.2));
+    this.beam.visible = nearK > 0.02;
     this.beam.position.set(x, 0.95, z);
     this.beamMat.color.setHex(c);
-    this.beamMat.opacity = (0.16 + (1 - k) * 0.14) * alpha;
-    this.beam.scale.setScalar(1 + (1 - k) * 0.25);
+    this.beamMat.opacity = (0.16 + (1 - k) * 0.14) * alpha * nearK;
+    this.beam.scale.setScalar((1 + (1 - k) * 0.25) * (0.7 + nearK * 0.3));
   }
 }
