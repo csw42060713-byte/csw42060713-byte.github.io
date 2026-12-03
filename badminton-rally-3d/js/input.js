@@ -4,7 +4,7 @@
  *  스와이프는 '방향·세기'만 넘기고, 구질(헤어핀/언더/푸시…)은
  *  main 의 코트 구역 판정(shotmap.js)이 정합니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.3.3';
+import { swipePower } from './shotmap.js?v=1.3.4';
 
 export class Input {
   constructor(canvas, el) {
