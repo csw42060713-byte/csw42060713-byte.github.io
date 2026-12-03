@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3b4';
+import { COURT } from './config.js?v=1.3b5';
 
 const TAU = Math.PI * 2;
 
@@ -163,9 +163,9 @@ export function buildGym(scene, renderer) {
   [-COURT.SHORT_SERVICE, COURT.SHORT_SERVICE].forEach((z) => addLine(-COURT.DX, z, COURT.DX, z));
   // 복식 롱서비스라인
   [-COURT.LONG_SERVICE, COURT.LONG_SERVICE].forEach((z) => addLine(-COURT.DX, z, COURT.DX, z));
-  // 센터라인
-  addLine(0, -COURT.LONG_SERVICE, 0, -COURT.SHORT_SERVICE);
-  addLine(0, COURT.SHORT_SERVICE, 0, COURT.LONG_SERVICE);
+  // 센터라인 — 숏서비스라인에서 백바운더리까지
+  addLine(0, -COURT.HALF_L, 0, -COURT.SHORT_SERVICE);
+  addLine(0, COURT.SHORT_SERVICE, 0, COURT.HALF_L);
   const lineGeo = new THREE.BoxGeometry(1, 0.006, 1);
   const linesMesh = new THREE.InstancedMesh(lineGeo, lineMat, LINES.length);
   const m4 = new THREE.Matrix4();
@@ -200,8 +200,8 @@ export function buildGym(scene, renderer) {
   // 네트 그물 — 캔버스 텍스처(실제 15mm 망)
   const netTex = canvasTex(1024, 160, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(236,246,242,0.62)';
-    g.lineWidth = 0.9;
+    g.strokeStyle = 'rgba(236,246,242,0.5)';
+    g.lineWidth = 0.75;
     const cell = 10;
     for (let x = 0; x <= w; x += cell) {
       g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
@@ -212,6 +212,7 @@ export function buildGym(scene, renderer) {
   });
   netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
   netTex.repeat.set(5, 1);
+  netTex.anisotropy = 8;
   const netH = COURT.NET_POST - 0.76;
   const netMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 1, 1),
