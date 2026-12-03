@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3b10';
+import { COURT } from './config.js?v=1.3';
 
 const TAU = Math.PI * 2;
 
@@ -508,15 +508,7 @@ export function buildGym(scene, renderer) {
   if (farHeads.instanceColor) farHeads.instanceColor.needsUpdate = true;
   group.add(farCrowd, farHeads);
 
-  // 파 엔드 대형 배너 + 대회 보드
-  const wallBanner = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.2, 1.5),
-    new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.42 })
-  );
-  wallBanner.position.set(0, 8.4, 13.55);
-  wallBanner.rotation.y = Math.PI;
-  group.add(wallBanner);
-
+  // 파 엔드 대형 배너는 3인칭 시점에서 점수판과 겹쳐 '3D'만 떠 보여서 제거 (LED 보드가 대회 느낌을 냅니다)
   const ledTex = canvasTex(1024, 256, (g, w, h) => {
     g.fillStyle = '#07110d'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d6ff4f';

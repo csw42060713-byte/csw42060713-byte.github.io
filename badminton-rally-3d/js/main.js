@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b10';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3b10';
+} from './store.js?v=1.3';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3b10';
-import { buildGym } from './court.js?v=1.3b10';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b10';
-import { Athlete } from './athlete.js?v=1.3b10';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3b10';
-import { ShuttleView } from './shuttle.js?v=1.3b10';
-import { Effects, fxPalette } from './effects.js?v=1.3b10';
-import { Input } from './input.js?v=1.3b10';
-import { Match } from './rules.js?v=1.3b10';
-import { sfx } from './audio.js?v=1.3b10';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b10';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b10';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b10';
+} from './progress.js?v=1.3';
+import { buildGym } from './court.js?v=1.3';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3';
+import { Athlete } from './athlete.js?v=1.3';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3';
+import { ShuttleView } from './shuttle.js?v=1.3';
+import { Effects, fxPalette } from './effects.js?v=1.3';
+import { Input } from './input.js?v=1.3';
+import { Match } from './rules.js?v=1.3';
+import { sfx } from './audio.js?v=1.3';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -987,6 +987,8 @@ function setDots() {
 
 /* ---------------- 시합 시작/종료 ---------------- */
 function startMatch(rival) {
+  // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
+  clearTimers();
   G.rival = rival || null;
   syncStats();
   P.stamina = P.maxStamina;
@@ -1053,6 +1055,7 @@ function startMatch(rival) {
 
 function endMatch() {
   if (G.phase === 'over') return;
+  clearTimers();
   G.phase = 'over';
   const m = G.match;
   const win = m.winner === 'me';
@@ -1207,6 +1210,7 @@ function quitToMenu() {
 }
 
 function goMenu() {
+  clearTimers();
   G.phase = 'menu';
   G.rival = null;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0;
