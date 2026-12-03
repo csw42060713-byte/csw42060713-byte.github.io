@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.3.2';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.3.3';
 
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 

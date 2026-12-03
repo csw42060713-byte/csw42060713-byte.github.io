@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3.2';
-import { canvasTex } from './court.js?v=1.3.2';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3.3';
+import { canvasTex } from './court.js?v=1.3.3';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -274,6 +274,7 @@ export class RacketRig {
   constructor(camera, cfg, leftHand) {
     this.camera = camera;
     this.leftHand = !!leftHand;
+    this.portrait = false;
     this.root = new THREE.Group();
     camera.add(this.root);
     this.model = null;
@@ -340,7 +341,7 @@ export class RacketRig {
   setLeftHand(v) {
     this.leftHand = !!v;
     // 왼손 모드에서는 라켓·팔이 몸 왼쪽으로 — 거울 반전만 하고 위치는 그대로면 오른쪽에 남습니다
-    this.shoulder.x = (this.leftHand ? -1 : 1) * 0.22;
+    this.shoulder.x = (this.leftHand ? -1 : 1) * (this.portrait ? 0.185 : 0.22);
     this.aim.x = (this.leftHand ? -1 : 1) * 0.07;
     this.aimCur.x = (this.leftHand ? -1 : 1) * 0.07;
     this.applyScale();
@@ -348,7 +349,9 @@ export class RacketRig {
 
   /** 화면이 세로로 좁은 폰에서는 라켓을 조금 작게 — 화면 밖으로 잘리지 않게 */
   setAspectScale(portrait) {
-    this.uiScale = portrait ? 0.8 : 1;
+    this.portrait = !!portrait;
+    this.uiScale = portrait ? 0.72 : 1;
+    if (this.shoulder) this.shoulder.x = (this.leftHand ? -1 : 1) * (portrait ? 0.185 : 0.22);
     this.applyScale();
   }
 
