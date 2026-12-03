@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3b9';
+import { COURT } from './config.js?v=1.3b10';
 
 const TAU = Math.PI * 2;
 

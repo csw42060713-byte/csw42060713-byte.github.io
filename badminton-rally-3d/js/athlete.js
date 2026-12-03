@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b9';
+import { buildRacketModel } from './racket.js?v=1.3b10';
 
 const SKIN = 0xe0b189;
 
@@ -369,7 +369,7 @@ export class Athlete {
       [0.062, 0.000], [0.052, 0.022], [0.032, 0.034], [0.002, 0.038]], this.shirtMat, 18, 0.97);
     sleeve.position.y = 0.005;
     shoulder.add(sleeve);
-    const cuff = lathe([[0.0615, -0.140], [0.0635, -0.130], [0.0635, -0.114], [0.0595, -0.104]], this.accentMat, 16, 0.96);
+    const cuff = lathe([[0.0660, -0.148], [0.0680, -0.138], [0.0680, -0.120], [0.0640, -0.112]], this.accentMat, 16, 0.96);
     cuff.position.y = 0.006;
     shoulder.add(cuff);
 
@@ -500,7 +500,7 @@ export class Athlete {
     // 손이 그립 아래쪽을 쥠 → 그립 중앙으로 이동
     r.group.position.set(0, -0.10, 0);
     // 라켓을 위-앞으로 세워 준비 자세 (아래로 늘어뜨리지 않게)
-    r.group.rotation.set(-0.55, 0, 0.12);
+    r.group.rotation.set(0.55, 0, 0.12);
     r.group.scale.setScalar(1.0);
     this.racketPivot.add(r.group);
     this.racketHead = new THREE.Object3D();
@@ -617,9 +617,9 @@ export class Athlete {
     // 서브 준비 — 셔틀을 든 반대손을 가슴 앞으로 들어 올립니다
     if (s.serveHold) {
       const k = Math.min(1, dt * 10);
-      this.armR.shoulder.rotation.x += (-1.15 - this.armR.shoulder.rotation.x) * k;
+      this.armR.shoulder.rotation.x += (-0.95 - this.armR.shoulder.rotation.x) * k;
       this.armR.shoulder.rotation.z += (0.05 - this.armR.shoulder.rotation.z) * k;
-      this.armR.elbow.rotation.x += (-0.75 - this.armR.elbow.rotation.x) * k;
+      this.armR.elbow.rotation.x += (-0.95 - this.armR.elbow.rotation.x) * k;
     }
 
     // 오른팔(월드 -x) — 라켓 든 채

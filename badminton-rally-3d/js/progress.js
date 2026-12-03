@@ -4,10 +4,10 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.3b9';
+} from './store.js?v=1.3b10';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
-} from './config.js?v=1.3b9';
+} from './config.js?v=1.3b10';
 
 export const todayKey = () => {
   const d = new Date();
