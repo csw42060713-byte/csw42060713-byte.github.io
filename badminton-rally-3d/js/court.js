@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3b5';
+import { COURT } from './config.js?v=1.3b6';
 
 const TAU = Math.PI * 2;
 
@@ -313,8 +313,9 @@ export function buildGym(scene, renderer) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('SHUTTLE  ·  RALLY  ·  SMASH', w / 2, h / 2);
   });
-  const adMat = new THREE.MeshStandardMaterial({ map: adTex, emissive: 0x2a4a2a, emissiveIntensity: 0.35, roughness: 0.7 });
-  const adGeo = new THREE.BoxGeometry(4.2, 0.85, 0.08);
+  const adMat = new THREE.MeshStandardMaterial({ map: adTex, emissive: 0x2a4a2a, emissiveIntensity: 0.35, roughness: 0.7, side: THREE.DoubleSide });
+  // 평면 보드 — 상자(Box)를 돌리면 뒷면 UV로 글자가 거울처럼 보입니다
+  const adGeo = new THREE.PlaneGeometry(4.2, 0.85);
   [[-4.6, 0.42, -8.3, 0], [0, 0.42, -8.3, 0], [4.6, 0.42, -8.3, 0],
    [-4.6, 0.42, 8.3, Math.PI], [0, 0.42, 8.3, Math.PI], [4.6, 0.42, 8.3, Math.PI],
    [-5.6, 0.42, -2.6, Math.PI / 2], [-5.6, 0.42, 2.6, Math.PI / 2],

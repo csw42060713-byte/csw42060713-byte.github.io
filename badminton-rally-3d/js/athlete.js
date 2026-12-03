@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b5';
+import { buildRacketModel } from './racket.js?v=1.3b6';
 
 const SKIN = 0xe0b189;
 
@@ -23,9 +23,10 @@ function lathe(profile, material, segs, zScale, yRot) {
   const sorted = profile.slice().sort((a, b) => a[1] - b[1]);
   const pts = sorted.map((p) => new THREE.Vector2(Math.max(0.0002, p[0]), p[1]));
   const g = new THREE.LatheGeometry(pts, segs || 20);
-  if (zScale) g.scale(1, 1, zScale);
   // 이음새(phi=0)를 정면이 아닌 옆으로 돌려 얼굴 한가운데 선이 보이지 않게
   g.rotateY(yRot == null ? Math.PI / 2 : yRot);
+  // 회전 뒤에 앞뒤(z)만 눌러야 가로로 넓고 앞뒤로 얇은 사람 실루엣이 됩니다
+  if (zScale) g.scale(1, 1, zScale);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, material);
   m.castShadow = true;
@@ -173,7 +174,7 @@ export class Athlete {
 
     // 등번호
     const num = jerseyNumber(kit.number);
-    num.position.set(0, 0.345, -0.121);
+    num.position.set(0, 0.345, -0.126);
     num.rotation.y = Math.PI;
     this.torso.add(num);
 
@@ -355,18 +356,18 @@ export class Athlete {
 
   _makeArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.166, 0.432, 0);
+    shoulder.position.set(side * 0.158, 0.432, 0);
 
     const upper = limb(0.055, 0.047, 0.27, this.skinMat, 0.007, 0.32);
     upper.name = 'upperArm';
     shoulder.add(upper);
 
-    // 반소매 — 어깨 관절을 둥글게 덮는 캡 + 팔 중간까지
-    const sleeve = lathe([[0.060, -0.128], [0.064, -0.112], [0.071, -0.072], [0.076, -0.030],
-      [0.075, 0.004], [0.062, 0.026], [0.042, 0.040], [0.002, 0.047]], this.shirtMat, 18, 0.97);
+    // 반소매 — 어깨 관절을 둥글게 덮되, 어깨 패드처럼 부풀지 않게 살을 맞춥니다
+    const sleeve = lathe([[0.054, -0.132], [0.058, -0.115], [0.062, -0.080], [0.064, -0.040],
+      [0.062, 0.000], [0.052, 0.022], [0.032, 0.034], [0.002, 0.038]], this.shirtMat, 18, 0.97);
     sleeve.position.y = 0.005;
     shoulder.add(sleeve);
-    const cuff = lathe([[0.0625, -0.140], [0.0655, -0.130], [0.0655, -0.114], [0.0615, -0.104]], this.accentMat, 16, 0.96);
+    const cuff = lathe([[0.0550, -0.140], [0.0570, -0.130], [0.0570, -0.114], [0.0535, -0.104]], this.accentMat, 16, 0.96);
     cuff.position.y = 0.006;
     shoulder.add(cuff);
 
