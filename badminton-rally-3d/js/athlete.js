@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3b7';
+import { buildRacketModel } from './racket.js?v=1.3b8';
 
 const SKIN = 0xe0b189;
 
@@ -299,7 +299,8 @@ export class Athlete {
 
     /* ---------------- 라켓 (오른손) ---------------- */
     this.racketPivot = new THREE.Group();
-    this.armR.hand.add(this.racketPivot);
+    // 라켓은 몸 오른쪽(월드 -x) 손에 — 1인칭 라켓과 같은 손
+    this.armL.hand.add(this.racketPivot);
     this.setRacket(opts.racket);
 
     // 그림자 · 풋워크 상태
@@ -498,7 +499,7 @@ export class Athlete {
     const r = buildRacketModel(cfg);
     // 손이 그립 아래쪽을 쥠 → 그립 중앙으로 이동
     r.group.position.set(0, -0.10, 0);
-    r.group.rotation.set(-2.35, 0, 0.12);
+    r.group.rotation.set(-2.35, 0, -0.12);
     r.group.scale.setScalar(1.0);
     this.racketPivot.add(r.group);
     this.racketHead = new THREE.Object3D();
@@ -608,17 +609,17 @@ export class Athlete {
     this.legL.ankle.rotation.x = -this.legL.knee.rotation.x * 0.45;
     this.legR.ankle.rotation.x = -this.legR.knee.rotation.x * 0.45;
 
-    // 팔 기본 — 반대팔로 균형
-    this.armL.shoulder.rotation.x = -sw * stride * 0.9 + lg * 0.25;
-    this.armL.shoulder.rotation.z = 0.22 + sp * 0.55 + lg * 0.65;
-    this.armL.elbow.rotation.x = -0.5 - runK * 0.3 - lg * 0.35;
+    // 왼팔(월드 +x) — 반대팔로 균형 (어깨 밖으로 자연스럽게)
+    this.armR.shoulder.rotation.x = -sw * stride * 0.9 + lg * 0.25 - 0.18;
+    this.armR.shoulder.rotation.z = 0.12 - sp * 0.35 - lg * 0.5;
+    this.armR.elbow.rotation.x = -0.45 - runK * 0.25 - lg * 0.3;
 
-    // 오른팔 — 라켓 든 채
-    let sx = -0.45, sz = -0.55, ex = -1.0;
+    // 오른팔(월드 -x) — 라켓 든 채
+    let sx = -0.45, sz = -0.18, ex = -0.8;
     if (!this.swingState) {
-      sx = -0.26 + Math.sin(this.phase * 0.9) * 0.05;
-      sz = -0.34;
-      ex = -1.05;
+      sx = -0.34 + Math.sin(this.phase * 0.9) * 0.05;
+      sz = -0.18;
+      ex = -0.8;
     } else {
       const st = this.swingState;
       st.t += dt;
@@ -647,12 +648,13 @@ export class Athlete {
       }
       if (p >= 1) this.swingState = null;
     }
-    this.armR.shoulder.rotation.x += (sx - this.armR.shoulder.rotation.x) * Math.min(1, dt * 26);
-    this.armR.shoulder.rotation.z += (sz - this.armR.shoulder.rotation.z) * Math.min(1, dt * 26);
-    this.armR.elbow.rotation.x += (ex - this.armR.elbow.rotation.x) * Math.min(1, dt * 22);
+    // 라켓 팔은 반대쪽(-x)이라 좌우 회전(z)만 부호를 뒤집어 미러링합니다
+    this.armL.shoulder.rotation.x += (sx - this.armL.shoulder.rotation.x) * Math.min(1, dt * 26);
+    this.armL.shoulder.rotation.z += (-sz - this.armL.shoulder.rotation.z) * Math.min(1, dt * 26);
+    this.armL.elbow.rotation.x += (ex - this.armL.elbow.rotation.x) * Math.min(1, dt * 22);
 
     // 몸통은 팔 스윙을 살짝 따라갑니다 (어깨만 도는 인형 느낌 방지)
-    const twistTarget = -this.armR.shoulder.rotation.x * 0.055;
+    const twistTarget = -this.armL.shoulder.rotation.x * 0.055;
     this.torso.rotation.y += (twistTarget - this.torso.rotation.y) * Math.min(1, dt * 10);
     this.head.rotation.y += (-this.torso.rotation.y * 0.55 - this.head.rotation.y) * Math.min(1, dt * 10);
 

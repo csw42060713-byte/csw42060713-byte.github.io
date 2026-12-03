@@ -3,25 +3,25 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b7';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.3b8';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.3b7';
+} from './store.js?v=1.3b8';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.3b7';
-import { buildGym } from './court.js?v=1.3b7';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b7';
-import { Athlete } from './athlete.js?v=1.3b7';
-import { Opponent, AI_STYLES } from './ai.js?v=1.3b7';
-import { ShuttleView } from './shuttle.js?v=1.3b7';
-import { Effects, fxPalette } from './effects.js?v=1.3b7';
-import { Input } from './input.js?v=1.3b7';
-import { Match } from './rules.js?v=1.3b7';
-import { sfx } from './audio.js?v=1.3b7';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b7';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b7';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b7';
+} from './progress.js?v=1.3b8';
+import { buildGym } from './court.js?v=1.3b8';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.3b8';
+import { Athlete } from './athlete.js?v=1.3b8';
+import { Opponent, AI_STYLES } from './ai.js?v=1.3b8';
+import { ShuttleView } from './shuttle.js?v=1.3b8';
+import { Effects, fxPalette } from './effects.js?v=1.3b8';
+import { Input } from './input.js?v=1.3b8';
+import { Match } from './rules.js?v=1.3b8';
+import { sfx } from './audio.js?v=1.3b8';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.3b8';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.3b8';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.3b8';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
