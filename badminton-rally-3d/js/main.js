@@ -151,7 +151,7 @@ const ui = new UI({
   onHandChange: () => { rig.setLeftHand(save.settings.leftHand); },
   onStatsChanged: () => { syncStats(); },
   isOnlineMatch: () => isOnline(),
-  toMenu: () => { ui.hideResult(); goMenu(); },
+  toMenu: () => { ui.hideResult(); quitToMenu(); },
 });
 
 /* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */

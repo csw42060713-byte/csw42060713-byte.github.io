@@ -217,6 +217,7 @@ export class OnlineNet {
     this.role = host ? 'host' : 'guest';
     this.state = 'connecting';
     this.peer = null;
+    this._lastNick = '';
     this.ready = { me: false, peer: false };
     this.willing = { me: false, peer: false };
     this._netLine('wait', host ? '방을 여는 중…' : '방에 들어가는 중…');
@@ -726,6 +727,7 @@ export class OnlineNet {
     this.state = 'idle';
     this.role = null;
     this.peer = null;
+    this._lastNick = '';
     this.ready = { me: false, peer: false };
     this._started = false;
     this._helloAt = 0;
