@@ -955,8 +955,8 @@ html, body {
 
 /* 끊김 안내 배너 */
 .netbanner {
-  position: absolute; z-index: 45; left: 50%; transform: translateX(-50%);
-  top: calc(96px + var(--sat)); width: min(360px, calc(100% - 20px));
+  position: absolute; z-index: 45; left: max(12px, var(--sal)); transform: none;
+  top: calc(112px + var(--sat)); width: min(320px, calc(100% - 108px));
   display: flex; align-items: center; gap: 8px;
   border: 1px solid rgba(255, 95, 95, .45); background: rgba(40, 12, 12, .94);
   border-radius: 13px; padding: 9px 10px 9px 12px; color: #ffd9d9;
