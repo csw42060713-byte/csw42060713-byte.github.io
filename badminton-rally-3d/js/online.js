@@ -1,0 +1,843 @@
+/* ============================================================
+ * online.js — 1:1 온라인 대전 (로비 · 대기실 · 카운트다운 · 연결 관리)
+ *   · net.js 의 Supabase Realtime 방 위에서 대전 흐름을 굴립니다.
+ *   · 물리·판정은 main.js 가 하고, 여기서는 "누가 언제 무엇을 보낼지"만 다룹니다.
+ *
+ *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
+ *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
+ * ============================================================ */
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.5.0';
+import { drawRacket } from './card.js?v=1.5.0';
+
+const $ = (s) => document.querySelector(s);
+const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
+const num = (v, def, min, max) => (typeof v === 'number' && isFinite(v) ? clampNum(v, min, max) : def);
+const str = (v, n) => String(v == null ? '' : v).slice(0, n || 12);
+
+const POS_HZ = 20;             // 위치 브로드캐스트 20Hz (50ms)
+const PEER_TIMEOUT = 6500;     // 이 시간 동안 상대 신호가 없으면 끊김 안내
+const COUNT_STEP = 0.85;       // 카운트다운 한 칸(초)
+
+export class OnlineNet {
+  constructor(game) {
+    this.game = game;
+    this.id = newClientId();
+    this.role = null;
+    this.state = 'idle';
+    this.room = null;
+    this.code = '';
+    this.peer = null;
+    this.ready = { me: false, peer: false };
+    this.willing = { me: false, peer: false };
+    this.rtt = null;
+    this.mode = 11;
+    this._posAcc = 0;
+    this._lastPeerAt = 0;
+    this._pingT = 0;
+    this._pingAt = 0;
+    this._countT = 0;
+    this._banner = null;
+    this._invite = null;      // { code, nick, racket } — 초대 링크로 들어온 정보
+    this._bound = false;
+    this._dom();
+    this._bind();
+  }
+
+  /* ---------------- DOM ---------------- */
+  _dom() {
+    this.el = {
+      lobby: $('#online'),
+      roomScreen: $('#room'),
+      nick: $('#oc-nick'),
+      racketCv: $('#oc-racket'),
+      racketName: $('#oc-racket-name'),
+      netState: $('#oc-netstate'),
+      create: $('#oc-create'),
+      code: $('#oc-code'),
+      join: $('#oc-join'),
+      err: $('#oc-err'),
+      close: $('#oc-close'),
+      roomCode: $('#room-code'),
+      copy: $('#room-copy'),
+      roomKicker: $('#room-kicker'),
+      roomMeta: $('#room-meta'),
+      roomTip: $('#room-tip'),
+      meCv: $('#rv-me'),
+      meName: $('#rv-me-name'),
+      meState: $('#rv-me-state'),
+      peerSide: $('#rv-peer-side'),
+      peerCv: $('#rv-peer'),
+      peerName: $('#rv-peer-name'),
+      peerState: $('#rv-peer-state'),
+      readyBtn: $('#room-ready'),
+      leaveBtn: $('#room-leave'),
+      count: $('#netcount'),
+      countNum: $('#netcount-num'),
+      countTxt: $('#netcount-txt'),
+      banner: $('#netbanner'),
+      bannerTxt: $('#netbanner-txt'),
+      bannerBtn: $('#netbanner-btn'),
+      resNote: $('#res-online'),
+      rematchBtn: $('#rematch-btn'),
+      toMenuBtn: $('#to-menu-btn'),
+    };
+  }
+
+  _bind() {
+    if (this._bound) return;
+    this._bound = true;
+    const B = this.el;
+    if (B.nick) {
+      B.nick.addEventListener('input', () => {
+        const n = str(B.nick.value.replace(/[^\w가-힣ㄱ-ㅎㅏ-ㅣ\-_. ]/g, ''), 10);
+        if (B.nick.value !== n) B.nick.value = n;
+        this.game.setNick(n);
+      });
+      B.nick.addEventListener('blur', () => {
+        if (!B.nick.value.trim()) { B.nick.value = this.game.nick(); this.game.setNick(B.nick.value); }
+      });
+    }
+    if (B.create) B.create.addEventListener('click', () => { this.game.sfx(); this._create(); });
+    if (B.join) B.join.addEventListener('click', () => { this.game.sfx(); this._join(this._normCode()); });
+    if (B.code) {
+      B.code.addEventListener('input', () => {
+        const v = normalizeCode(B.code.value);
+        if (B.code.value !== v) B.code.value = v;
+        this._err('');
+      });
+      B.code.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); this._join(normalizeCode(B.code.value)); }
+      });
+    }
+    if (B.close) B.close.addEventListener('click', () => { this.game.sfx(); this.closeLobby(); });
+    if (B.copy) B.copy.addEventListener('click', () => { this.game.sfx(); this._copyInvite(); });
+    if (B.readyBtn) B.readyBtn.addEventListener('click', () => { this.game.sfx(); this._toggleReady(); });
+    if (B.leaveBtn) B.leaveBtn.addEventListener('click', () => { this.game.sfx(); this.leave('나갔습니다'); });
+    document.querySelectorAll('#room-mode .seg2 button').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!this.isHost()) { this.game.toast && this.game.toast('경기 방식은 방장이 정해요'); return; }
+        this.mode = Number(b.dataset.m) === 21 ? 21 : 11;
+        this._paintMode();
+        this.game.sfx();
+        if (this.room) this.room.send('mode', { m: this.mode });
+      });
+    });
+    if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
+    const open = $('#online-duel-btn');
+    if (open) open.addEventListener('click', () => { this.game.sfx(); this.open(); });
+  }
+
+  /* ---------------- 상태 ---------------- */
+  isActive() { return this.state === 'playing' || this.state === 'over' || this.state === 'countdown'; }
+  isHost() { return this.role === 'host'; }
+  peerNick() { return (this.peer && this.peer.nick) || this._lastNick || '상대'; }
+  peerRacket() { return (this.peer && this.peer.racket) || null; }
+
+  /* ---------------- 부팅 (?room= / ?c= / ?n=) ---------------- */
+  boot(opts) {
+    opts = opts || {};
+    // ?n= · ?c= 는 '초대한 사람'의 정보입니다 — 내 닉네임·라켓은 건드리지 않습니다
+    if (opts.nick || opts.racket) this._invite = { nick: str(opts.nick, 10), racket: opts.racket || null };
+    if (opts.room) {
+      const code = normalizeCode(opts.room);
+      if (code.length === 5) {
+        this._pendingCode = code;
+        setTimeout(() => this.open({ code }), 260);
+      }
+    }
+  }
+
+  /* ---------------- 로비 ---------------- */
+  open(prefill) {
+    if (this.state === 'playing' || this.state === 'countdown') return;
+    this.state = 'lobby';
+    const B = this.el;
+    if (B.lobby) B.lobby.classList.remove('hidden');
+    if (B.roomScreen) B.roomScreen.classList.add('hidden');
+    if (B.nick) B.nick.value = this.game.nick();
+    if (B.racketName) B.racketName.textContent = this.game.racketLabel();
+    if (B.racketCv) drawRacket(B.racketCv, this.game.racketCfg(), { icon: true, w: 56, h: 68 });
+    this._err('');
+    this._netLine('idle', NET_STATUS_TEXT.idle);
+    if (B.code) B.code.value = prefill && prefill.code ? normalizeCode(prefill.code) : (B.code.value || '');
+    const want = prefill && prefill.code ? normalizeCode(prefill.code) : '';
+    if (want && want.length === 5) setTimeout(() => this._join(want), 40);
+  }
+
+  closeLobby() {
+    this.game.sfx();
+    this._closeRoom(true);
+    this.state = 'idle';
+    if (this.el.lobby) this.el.lobby.classList.add('hidden');
+    if (this.el.err) this.el.err.textContent = '';
+  }
+
+  _normCode() { return normalizeCode(this.el.code ? this.el.code.value : ''); }
+
+  /* 닉네임이 비어 있으면 '선수NN' 으로 자동 생성 (입력은 언제든 바꿀 수 있음) */
+  _ensureNick() {
+    let n = String(this.game.nick() || '').trim();
+    if (!n) {
+      n = '선수' + (10 + Math.floor(Math.random() * 90));
+      this.game.setNick(n);
+      if (this.el.nick) this.el.nick.value = n;
+    }
+    this._err('');
+    return !!n;
+  }
+
+  _err(msg) { if (this.el.err) this.el.err.textContent = msg || ''; }
+
+  _netLine(kind, text) {
+    const e = this.el.netState;
+    if (!e) return;
+    e.className = 'net-state' + (kind === 'on' ? ' on' : kind === 'wait' ? ' wait' : kind === 'bad' ? ' bad' : '');
+    const s = e.querySelector('span');
+    if (s) s.textContent = text;
+  }
+
+  /* ---------------- 방 만들기 / 입장 ---------------- */
+  _create() {
+    if (this.state === 'connecting') return;
+    if (!this._ensureNick()) return;
+    const code = newRoomCode(5);
+    this._connectRoom(code, true);
+  }
+
+  _join(code) {
+    if (this.state === 'connecting') return;
+    if (!code || code.length !== 5) { this._err('5자리 방 코드를 입력해 주세요'); return; }
+    if (!this._ensureNick()) return;
+    this._connectRoom(code, false);
+  }
+
+  _connectRoom(code, host) {
+    this._closeRoom(true);
+    this.code = code;
+    this.role = host ? 'host' : 'guest';
+    this.state = 'connecting';
+    this.peer = null;
+    this.ready = { me: false, peer: false };
+    this.willing = { me: false, peer: false };
+    this._netLine('wait', host ? '방을 여는 중…' : '방에 들어가는 중…');
+    this._err('');
+
+    const room = new NetRoom({
+      code, host, id: this.id,
+      me: { nick: this.game.nick(), racket: this.game.racketCfg() },
+      on: {
+        status: (s, detail) => this._onStatus(s, detail),
+        ready: () => this._onChannelReady(),
+        rejoined: () => this._onRejoined(),
+        peer: (p) => this._onPeer(p),
+        peerGone: () => this._onPeerGone(),
+        msg: (name, data) => this._onMsg(name, data),
+        syserr: (m) => { if (this.state !== 'playing') this._err('서버: ' + str(m, 60)); },
+      },
+    });
+    this.room = room;
+    room.connect();
+    // 연결이 오래 걸리면 안내
+    this._connectWatch = setTimeout(() => {
+      if (this.state === 'connecting') {
+        this._netLine('bad', '서버 응답이 없어요 · 다시 시도해 주세요');
+        this.state = 'lobby';
+      }
+    }, 12000);
+  }
+
+  _onStatus(s, detail) {
+    if (s === 'joined') {
+      this._netLine('on', '연결됨 · 대기실 준비');
+    } else if (s === 'connecting' || s === 'reconnecting') {
+      if (this.state === 'waiting' || this.state === 'playing') this._bannerOn('연결이 불안정해요 · 다시 붙는 중…', false);
+      this._netLine('wait', NET_STATUS_TEXT[s] || '연결 중…');
+    } else if (s === 'error') {
+      this._err('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      this._netLine('bad', NET_STATUS_TEXT.error);
+      if (this.state === 'connecting') this.state = 'lobby';
+      else if (this.state === 'waiting') this._bannerOn('서버 연결이 끊겼어요', true);
+    }
+  }
+
+  _onChannelReady() {
+    if (this.room) this.room.announce(this.game.nick(), this.game.racketCfg());
+    if (this.state === 'connecting') { this.state = 'waiting'; this._enterRoom(); }
+  }
+
+  _onRejoined() {
+    // 재접속 후 — 상대에게 내 정보를 다시 알리고, 방장은 경기 상태를 다시 보냅니다
+    if (this.room) this.room.announce(this.game.nick(), this.game.racketCfg(), { back: 1 });
+    if (this.state === 'playing' && this.isHost() && this.game.sendFullState) this.game.sendFullState('rejoin');
+    if (this.state === 'playing') this._bannerOff();
+  }
+
+  _closeRoom(silent) {
+    clearTimeout(this._connectWatch);
+    if (this.room) { try { this.room.close(silent); } catch (e) { /* 무시 */ } }
+    this.room = null;
+  }
+
+  /* ---------------- 대기실 ---------------- */
+  _enterRoom() {
+    const B = this.el;
+    if (B.lobby) B.lobby.classList.add('hidden');
+    if (B.roomScreen) B.roomScreen.classList.remove('hidden');
+    if (B.roomCode) B.roomCode.textContent = this.code;
+    if (B.roomKicker) B.roomKicker.textContent = this.isHost() ? '대기실 · 방장' : '대기실 · 초대받음';
+    if (B.meName) B.meName.textContent = this.game.nick() || '나';
+    if (B.meCv) drawRacket(B.meCv, this.game.racketCfg(), { icon: true, w: 56, h: 68 });
+    if (B.meState) { B.meState.textContent = '준비 전'; B.meState.className = 'rv-state'; }
+    if (B.readyBtn) { B.readyBtn.disabled = !this.peer; B.readyBtn.textContent = '준비 완료'; }
+    this._paintPeer();
+    this._paintMode();
+    this._roomMeta();
+    this._updateReadyUI();
+    if (this._invite && this._invite.racket && !this.peer) {
+      // 초대 링크에 실려 온 라켓을 미리 보여 줍니다
+      if (B.peerCv) drawRacket(B.peerCv, this._invite.racket, { icon: true, w: 56, h: 68 });
+      if (B.peerName) B.peerName.textContent = this._invite.nick || '초대한 친구';
+      if (B.peerState) { B.peerState.textContent = '접속 중…'; B.peerState.className = 'rv-state'; }
+    }
+  }
+
+  _paintPeer() {
+    const B = this.el;
+    const p = this.peer;
+    if (!B.peerCv) return;
+    if (!p) {
+      B.peerCv.getContext('2d').clearRect(0, 0, B.peerCv.width, B.peerCv.height);
+      B.peerCv.style.opacity = '.35';
+      if (B.peerName) B.peerName.textContent = '기다리는 중…';
+      if (B.peerState) { B.peerState.textContent = '상대 입장을 기다립니다'; B.peerState.className = 'rv-state'; }
+      if (B.peerSide) B.peerSide.classList.add('empty');
+      return;
+    }
+    B.peerCv.style.opacity = '1';
+    if (B.peerSide) B.peerSide.classList.remove('empty');
+    if (B.peerName) B.peerName.textContent = p.nick || '상대';
+    if (p.racket) drawRacket(B.peerCv, p.racket, { icon: true, w: 56, h: 68 });
+    if (B.peerState) {
+      B.peerState.textContent = p.ready ? '준비 완료' : '준비 전';
+      B.peerState.className = 'rv-state' + (p.ready ? ' ready' : '');
+    }
+  }
+
+  _paintMode() {
+    const box = document.querySelector('#room-mode');
+    if (!box) return;
+    box.classList.toggle('peer-mode', !this.isHost());
+    box.querySelectorAll('.seg2 button').forEach((b) => {
+      b.classList.toggle('on', Number(b.dataset.m) === this.mode);
+    });
+  }
+
+  _roomMeta() {
+    const B = this.el;
+    if (!B.roomMeta) return;
+    const bits = [];
+    bits.push(this.isHost() ? '방장' : '게스트');
+    if (this.rtt != null) bits.push('핑 ' + Math.round(this.rtt) + 'ms');
+    if (this.peer) bits.push(this.peer.nick || '상대');
+    const txt = bits.join(' · ');
+    if (B.roomMeta.textContent !== txt) B.roomMeta.textContent = txt;
+  }
+
+  _onPeer(p) {
+    const wasPeer = !!this.peer;
+    if (p && p.nick) this._lastNick = str(p.nick, 10);
+    this.peer = { id: p.id, nick: str(p.nick, 10), racket: p.racket || null, host: !!p.host, ready: this.ready.peer };
+    this._lastPeerAt = Date.now();
+    if (this.state === 'waiting') {
+      this._paintPeer();
+      this._roomMeta();
+      if (this.el.readyBtn) this.el.readyBtn.disabled = false;
+      if (this.el.roomTip) {
+        this.el.roomTip.className = 'room-tip';
+        this.el.roomTip.innerHTML = '두 사람 모두 <b>준비 완료</b>를 누르면 3·2·1 후 시작합니다.';
+      }
+      if (!wasPeer) this.game.sfxPeer && this.game.sfxPeer();
+      // 게스트는 접속 사실을 알립니다(방장이 응답)
+      if (!this.isHost() && !this._helloAt) this._hello();
+    } else if (this.state === 'playing' || this.state === 'over') {
+      this._bannerOff();
+    }
+  }
+
+  _onPeerGone() {
+    const goneNick = this.peerNick();
+    this.peer = null;
+    this.ready.peer = false;
+    this.willing.peer = false;
+    if (this.state === 'waiting') {
+      this._paintPeer();
+      this._roomMeta();
+      if (this.el.readyBtn) { this.el.readyBtn.disabled = true; this.el.readyBtn.textContent = '준비 완료'; }
+      this.ready.me = false;
+      if (this.el.meState) { this.el.meState.textContent = '준비 전'; this.el.meState.className = 'rv-state'; }
+      if (this.el.roomTip) {
+        this.el.roomTip.className = 'room-tip warn';
+        this.el.roomTip.innerHTML = '상대가 나갔어요. 코드를 다시 보내거나 새 방을 만들어 주세요.';
+      }
+      this._roomMeta();
+    } else if (this.state === 'playing' || this.state === 'countdown' || this.state === 'over') {
+      this._bannerOn(goneNick + ' 님이 나갔어요', true);
+      this.game.peerLeftMatch && this.game.peerLeftMatch();
+    }
+  }
+
+  _hello() {
+    this._helloAt = Date.now();
+    if (this.room) this.room.send('hello', { nick: this.game.nick(), racket: this.game.racketCfg(), host: this.isHost() ? 1 : 0 });
+  }
+
+  _toggleReady() {
+    if (!this.peer) return;
+    this.ready.me = !this.ready.me;
+    if (this.room) this.room.send('ready', { r: this.ready.me ? 1 : 0, nick: this.game.nick() });
+    this._updateReadyUI();
+    if (this.isHost()) this._maybeStart();
+  }
+
+  _updateReadyUI() {
+    const B = this.el;
+    if (B.meState) {
+      B.meState.textContent = this.ready.me ? '준비 완료' : '준비 전';
+      B.meState.className = 'rv-state' + (this.ready.me ? ' ready' : '');
+    }
+    if (B.readyBtn) {
+      B.readyBtn.textContent = this.ready.me ? '준비 취소' : '준비 완료';
+      B.readyBtn.classList.toggle('ghost-btn', this.ready.me);
+      B.readyBtn.classList.toggle('primary-btn', !this.ready.me);
+      B.readyBtn.classList.toggle('small', true);
+    }
+    this._roomMeta();
+  }
+
+  _maybeStart() {
+    if (!this.isHost()) return;
+    if (!this.peer || !this.ready.me || !this.ready.peer) return;
+    if (this._started) return;
+    this._started = true;
+    setTimeout(() => {
+      if (!this.room) return;
+      this._beginCountdown(1);
+      this._sendStart();
+    }, 320);
+  }
+
+  /* start 는 브로드캐스트가 드물게 유실될 수 있어, 게스트 확인(started)이 올 때까지 재전송합니다 */
+  _sendStart() {
+    if (!this.isHost() || !this.room) return;
+    clearInterval(this._startRetry);
+    let n = 0;
+    const fire = () => {
+      if (!this.room || this._peerStarted) return;
+      this.room.send('start', { mode: this.mode, firstServer: 1, nick: this.game.nick() });
+      n += 1;
+      if (n >= 4) clearInterval(this._startRetry);
+    };
+    this._peerStarted = false;
+    fire();
+    this._startRetry = setInterval(fire, 2600);
+  }
+
+  /* ---------------- 카운트다운 ---------------- */
+  _ackStart() {
+    if (this.room) this.room.send('started', {});
+  }
+
+  _beginCountdown(serverFirst) {
+    if (this.state === 'countdown' || this.state === 'playing') return;
+    this.state = 'countdown';
+    clearTimeout(this._connectWatch);
+    const B = this.el;
+    if (B.roomScreen) B.roomScreen.classList.add('hidden');
+    this._countStep = 3;
+    this._countT = 0;
+    this._serverFirst = serverFirst;
+    if (B.count) B.count.classList.remove('hidden', 'go');
+    this._paintCount();
+    this.game.sfxCount && this.game.sfxCount();
+  }
+
+  _paintCount() {
+    const B = this.el;
+    if (!B.count) return;
+    if (B.countNum) B.countNum.textContent = String(this._countStep);
+    if (B.countTxt) B.countTxt.textContent = this._countStep === 1 ? 'READY' : (this.isHost() ? 'HOST' : 'GUEST');
+    // 애니메이션 재시작
+    if (B.countNum) { B.countNum.style.animation = 'none'; void B.countNum.offsetWidth; B.countNum.style.animation = ''; }
+  }
+
+  _tickCountdown(dt) {
+    this._cdN = (this._cdN || 0) + 1;
+    this._countT += dt;
+    if (this._countT < COUNT_STEP) return;
+    this._countT = 0;
+    this._countStep -= 1;
+    if (this._countStep > 0) { this._paintCount(); this.game.sfxCount && this.game.sfxCount(); return; }
+    // GO
+    const B = this.el;
+    if (B.count) { B.count.classList.add('go'); if (B.countNum) B.countNum.textContent = 'GO!'; if (B.countTxt) B.countTxt.textContent = ''; }
+    this.game.sfxGo && this.game.sfxGo();
+    setTimeout(() => { if (B.count) B.count.classList.add('hidden'); }, 620);
+    this._launchMatch();
+  }
+
+  _launchMatch() {
+    if (this.state === 'playing') return;
+    this.state = 'playing';
+    this._posAcc = 0;
+    this._lastPeerAt = Date.now();
+    this._pingAt = Date.now();
+    this._seenRally = 0;
+    this._ackStart();
+    // firstServer 는 방장 기준(1 = 방장이 서브). 게스트는 반대로 읽습니다.
+    const hostServes = this._serverFirst === 1;
+    this.game.startOnline({
+      role: this.role,
+      mode: this.mode,
+      firstServer: (this.isHost() ? hostServes : !hostServes) ? 'me' : 'ai',
+      peer: { nick: this.peerNick(), racket: this.peerRacket() },
+    });
+    if (this.game.hudOnline) this.game.hudOnline(true);
+  }
+
+  /* ---------------- 수신 ---------------- */
+  _onMsg(name, data) {
+    if (!data) data = {};
+    this._lastPeerAt = Date.now();
+    switch (name) {
+      case 'hello': {
+        this.peer = {
+          id: data.id, nick: str(data.nick, 10), racket: data.racket || null, host: !!data.host,
+          ready: this.ready.peer || false,
+        };
+        if (this.state === 'waiting') { this._paintPeer(); this._roomMeta(); if (this.el.readyBtn) this.el.readyBtn.disabled = false; }
+        // 방장만 응답 (무한 핑퐁 방지)
+        if (this.isHost() && !data.back) {
+          const now = Date.now();
+          if (!this._replyAt || now - this._replyAt > 900) {
+            this._replyAt = now;
+            if (this.room) this.room.send('hello', { nick: this.game.nick(), racket: this.game.racketCfg(), host: 1, back: 1 });
+          }
+        }
+        break;
+      }
+      case 'mode': {
+        const m = data.m === 21 ? 21 : 11;
+        if (!this.isHost()) { this.mode = m; this._paintMode(); }
+        break;
+      }
+      case 'ready': {
+        this.ready.peer = !!data.r;
+        if (data.nick) this.peer = Object.assign({}, this.peer || {}, { id: data.id, nick: str(data.nick, 10) });
+        if (this.state === 'waiting') { this._paintPeer(); this._roomMeta(); }
+        if (this.isHost()) this._maybeStart();
+        break;
+      }
+      case 'start': {
+        this.mode = data.mode === 21 ? 21 : 11;
+        if (this.isHost()) break;
+        if (this.state === 'countdown' || this.state === 'playing') { this._ackStart(); break; }
+        if (this.state === 'waiting' || this.state === 'over') this._beginCountdown(data.firstServer === 1 ? 1 : 0);
+        this._ackStart();
+        break;
+      }
+      case 'started': {
+        this._peerStarted = true;
+        clearInterval(this._startRetry);
+        break;
+      }
+      case 'pos': {
+        if (this.state !== 'playing') return;
+        this._peerPosAt = Date.now();
+        this.game.peerPos && this.game.peerPos({
+          x: num(data.x, 0, -6, 6),
+          z: num(data.z, -2.6, -8, 1),
+          yaw: num(data.y, 0, -4, 4),
+          mv: num(data.m, 0, 0, 9),
+          st: num(data.s, 0, 0, 1),
+          jp: num(data.j, 0, 0, 1),
+          sh: num(data.h, 0, 0, 1),
+        });
+        break;
+      }
+      case 'swing': {
+        if (this.state !== 'playing') return;
+        this.game.peerSwing && this.game.peerSwing(str(data.k, 12));
+        break;
+      }
+      case 'hit': {
+        if (this.state !== 'playing') return;
+        const s = Array.isArray(data.sh) ? data.sh : null;
+        if (!s || s.length < 6) return;
+        const sh = {
+          x: num(s[0], 0, -9, 9), y: num(s[1], 0.2, 0, 12), z: num(s[2], 0, -8, 8),
+          vx: num(s[3], 0, -120, 120), vy: num(s[4], 0, -120, 120), vz: num(s[5], 0, -120, 120),
+        };
+        this.game.peerHit && this.game.peerHit({
+          sh,
+          kind: str(data.k, 12),
+          q: data.q === 'perfect' || data.q === 'good' || data.q === 'late' ? data.q : 'good',
+          rally: num(data.r, 1, 0, 999),
+          serve: !!data.sv,
+          targetSign: data.ts === -1 ? -1 : 1,
+        });
+        this._seenRally = num(data.r, this._seenRally, 0, 999);
+        break;
+      }
+      case 'land': {
+        // 게스트가 "공이 떨어졌다"고 알려 오면 방장이 판정합니다
+        if (this.isHost() && this.state === 'playing') this._onPeerLand(data);
+        break;
+      }
+      case 'point': {
+        if (this.isHost()) return;
+        this._lastPoint = data; this._ptCount = (this._ptCount || 0) + 1;
+        this.game.applyPeerPoint && this.game.applyPeerPoint(data);
+        break;
+      }
+      case 'state': {
+        if (this.isHost()) return;
+        this.game.applyPeerState && this.game.applyPeerState(data);
+        break;
+      }
+      case 'rematch': {
+        this.willing.peer = true;
+        if (this.isHost() && this.willing.me) this._restart();
+        else this._showRematchNote();
+        break;
+      }
+      case 'rematch-no': {
+        this.willing.peer = false;
+        this._noteInResult('상대가 재대결을 거절했어요. 메뉴로 돌아갑니다.');
+        break;
+      }
+      case 'bye': {
+        this._onPeerGone();
+        break;
+      }
+      case 'p': {
+        if (this.room) this.room.send('q', { t: data.t });
+        break;
+      }
+      case 'q': {
+        const t = num(data.t, 0, 0, 9e15);
+        if (t) this.rtt = Math.max(0, Date.now() - t);
+        break;
+      }
+      default: break;
+    }
+  }
+
+  _onPeerLand(data) {
+    // 방장은 자기 시뮬레이션으로 판정합니다. 이미 판정이 끝났으면 무시.
+    if (this.game.phase && this.game.phase() !== 'rally') return;
+    this._peerLandAt = Date.now();
+  }
+
+  /* ---------------- 송신 ---------------- */
+  sendPos(snap) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('pos', {
+      x: +snap.x.toFixed(3), z: +snap.z.toFixed(3), y: +snap.yaw.toFixed(2),
+      m: +snap.mv.toFixed(2), s: +snap.st.toFixed(2), j: +snap.jp.toFixed(2), h: snap.hold ? 1 : 0,
+    }, { noref: true });
+  }
+
+  sendSwing(kind) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('swing', { k: kind }, { noref: true });
+  }
+
+  sendHit(p) {
+    if (!this.room || this.state !== 'playing') return;
+    const s = p.sh;
+    this.room.send('hit', {
+      sh: [+s.x.toFixed(3), +s.y.toFixed(3), +s.z.toFixed(3), +s.vx.toFixed(2), +s.vy.toFixed(2), +s.vz.toFixed(2)],
+      k: p.kind, q: p.q, r: p.rally, sv: p.serve ? 1 : 0, ts: p.targetSign === -1 ? -1 : 1,
+    }, { noref: true });
+  }
+
+  sendLand(info) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('land', { x: +num(info.x, 0, -8, 8).toFixed(2), z: +num(info.z, 0, -8, 8).toFixed(2), n: info.net ? 1 : 0, r: info.rally }, { noref: true });
+  }
+
+  sendPoint(payload) {
+    if (!this.room || !this.isHost()) return;
+    this.room.send('point', payload);
+  }
+
+  sendState(payload) {
+    if (!this.room || !this.isHost()) return;
+    this.room.send('state', payload);
+  }
+
+  /* ---------------- 재대결 ---------------- */
+  requestRematch() {
+    this.willing.me = true;
+    if (this.room) this.room.send('rematch', {});
+    this._showRematchNote();
+    if (this.isHost() && this.willing.peer) this._restart();
+  }
+
+  _showRematchNote() {
+    if (this.willing.me && this.willing.peer) this._noteInResult('재대결 성사! 곧 시작합니다…');
+    else if (this.willing.me) this._noteInResult('상대 응답을 기다리는 중…');
+    else this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다');
+  }
+
+  _noteInResult(txt) {
+    const e = this.el.resNote;
+    if (!e) return;
+    e.textContent = txt || '';
+    e.classList.toggle('show', !!txt);
+  }
+
+  _restart() {
+    this.willing = { me: false, peer: false };
+    if (this.el.resNote) { this.el.resNote.textContent = ''; this.el.resNote.classList.remove('show'); }
+    this._started = false;
+    this.ready = { me: true, peer: true };
+    this._beginCountdown(1);
+    this._sendStart();
+  }
+
+  /* ---------------- 경기 종료 ---------------- */
+  matchEnded() {
+    if (this.state === 'playing') this.state = 'over';
+    this.game.hudOnline && this.game.hudOnline(false);
+    this._noteInResult('');
+    this.willing = { me: false, peer: false };
+    if (this.el.rematchBtn) this.el.rematchBtn.textContent = '다시 한 판';
+    if (this.el.toMenuBtn) this.el.toMenuBtn.textContent = '메뉴로';
+  }
+
+  /* ---------------- 나가기 ---------------- */
+  leave(reason) {
+    const wasHost = this.isHost();
+    if (this.state === 'playing' || this.state === 'over' || this.state === 'countdown') {
+      this.game.hudOnline && this.game.hudOnline(false);
+    }
+    this._closeRoom(false);
+    this.state = 'idle';
+    this.role = null;
+    this.peer = null;
+    this.ready = { me: false, peer: false };
+    this._started = false;
+    this._helloAt = 0;
+    if (this.el.lobby) this.el.lobby.classList.add('hidden');
+    if (this.el.roomScreen) this.el.roomScreen.classList.add('hidden');
+    if (this.el.count) this.el.count.classList.add('hidden');
+    if (this.el.resNote) { this.el.resNote.textContent = ''; this.el.resNote.classList.remove('show'); }
+    this._bannerOff();
+    if (wasHost) this.mode = 11;
+    if (reason) this.game.toast && this.game.toast(reason);
+  }
+
+  /* ---------------- 배너 ---------------- */
+  _bannerOn(txt, showBtn) {
+    this._banner = txt;
+    const B = this.el;
+    if (B.bannerTxt) B.bannerTxt.textContent = txt;
+    if (B.banner) B.banner.classList.remove('hidden');
+    if (B.bannerBtn) B.bannerBtn.style.display = showBtn ? '' : 'none';
+  }
+
+  _bannerOff() {
+    this._banner = null;
+    if (this.el.banner) this.el.banner.classList.add('hidden');
+  }
+
+  /* ---------------- 매 프레임 ---------------- */
+  tick(dt, snap) {
+    this._tickN = (this._tickN || 0) + 1;
+    if (this.state === 'countdown') this._tickCountdown(dt);
+    const nowT = Date.now();
+    if ((this.state === 'waiting' || this.state === 'over') && this.room) {
+      if (nowT - this._pingAt > 1500) { this._pingAt = nowT; this.room.send('p', { t: nowT }, { noref: true }); }
+      if (this.peer && nowT - this._lastPeerAt > PEER_TIMEOUT && !this._banner && this.state === 'waiting') {
+        this._bannerOn('상대 응답이 없어요 · 연결을 확인해 주세요', false);
+      }
+      this._roomMeta();
+      return;
+    }
+    if (this.state !== 'playing') return;
+    // 위치 20Hz
+    if (snap) {
+      this._posAcc += dt;
+      const step = 1 / POS_HZ;
+      if (this._posAcc >= step) { this._posAcc = this._posAcc % step; this.sendPos(snap); }
+    }
+    // 핑 (1.5초)
+    const now = Date.now();
+    if (now - this._pingAt > 1500 && this.room) {
+      this._pingAt = now;
+      this.room.send('p', { t: now }, { noref: true });
+    }
+    // 상대 끊김 감지
+    if (this._lastPeerAt && now - this._lastPeerAt > PEER_TIMEOUT && !this._banner) {
+      this._bannerOn(this.peerNick() + ' 님의 응답이 없어요 · 연결을 확인해 주세요', true);
+    } else if (this._banner && this._lastPeerAt && now - this._lastPeerAt < 2500) {
+      this._bannerOff();
+    }
+    if (this.el.roomMeta && this.state === 'playing') this._roomMetaQuiet();
+  }
+
+  _roomMetaQuiet() {
+    const B = this.el;
+    if (!B.roomMeta) return;
+    const txt = (this.rtt != null ? '핑 ' + Math.round(this.rtt) + 'ms' : '핑 측정 중');
+    if (B.roomMeta.textContent !== txt) B.roomMeta.textContent = txt;
+  }
+
+  /* ---------------- 초대 링크 ---------------- */
+  inviteLink() {
+    const c = this.game.racketCfg();
+    const skin = encodeURIComponent(JSON.stringify({
+      body: c.body, frame: c.frame, string: c.string, grip: c.grip,
+      stencil: c.stencil, charm: c.charm, effect: c.effect, initial: c.initial || '',
+    }));
+    const base = location.origin + location.pathname;
+    return base + '?room=' + this.code + '&n=' + encodeURIComponent(this.game.nick() || '') + '&c=' + skin;
+  }
+
+  _copyInvite() {
+    const link = this.inviteLink();
+    const done = (ok) => {
+      if (this.el.copy) {
+        this.el.copy.textContent = ok ? '링크 복사됨!' : '길게 눌러 복사';
+        setTimeout(() => { if (this.el.copy) this.el.copy.textContent = '초대 링크 복사'; }, 1800);
+      }
+      if (ok) this.game.toast && this.game.toast('초대 링크를 복사했어요');
+      else this._fallbackCopy(link);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => done(true)).catch(() => done(false));
+    } else done(false);
+  }
+
+  _fallbackCopy(link) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (this.el.copy) this.el.copy.textContent = ok ? '링크 복사됨!' : '코드를 보내 주세요';
+      setTimeout(() => { if (this.el.copy) this.el.copy.textContent = '초대 링크 복사'; }, 1800);
+      if (ok) this.game.toast && this.game.toast('초대 링크를 복사했어요');
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* 결과 화면 — 다시 한 판에서 호출 */
+  showResultNote() {
+    if (this.willing.peer && !this.willing.me) this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다');
+    else this._noteInResult('');
+  }
+}

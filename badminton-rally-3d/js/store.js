@@ -5,7 +5,7 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-} from './config.js?v=1.4.0';
+} from './config.js?v=1.5.0';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro'];
@@ -34,7 +34,7 @@ function defaultSave() {
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0 },
     settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false },
     // ---- 성장 ----
-    profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0 },
+    profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
     daily: { date: '', c: { smash: 0, rally: 0, win: 0, perfect: 0 }, claimed: [] },
     ach: { unlocked: [], claimed: [] },
     rivals: { cleared: [], current: 0 },
@@ -97,6 +97,8 @@ export const save = (() => {
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
   const base0 = defaultSave();
   if (!obj(s.profile)) s.profile = clone(base0.profile);
+  if (typeof s.profile.nick !== 'string') s.profile.nick = '';
+  s.profile.nick = s.profile.nick.replace(/[^\w가-힣ㄱ-ㅎㅏ-ㅣ\-_. ]/g, '').slice(0, 10);
   if (!obj(s.record)) s.record = clone(base0.record);
   if (!obj(s.settings)) s.settings = clone(base0.settings);
   if (!obj(s.stats)) s.stats = { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE };

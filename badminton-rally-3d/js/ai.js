@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.4.0';
-import { COURT, DIFF } from './config.js?v=1.4.0';
+import { Athlete } from './athlete.js?v=1.5.0';
+import { COURT, DIFF } from './config.js?v=1.5.0';
 
 export const AI_STYLES = {
   defender: {
@@ -260,6 +260,76 @@ export class Opponent {
       const d = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
       this.late = d > diff.reach * 0.9;
     } else this.late = false;
+  }
+
+  /* ---------- 온라인: 네트워크로 받은 위치·자세로 아바타를 움직입니다 ---------- */
+  remoteSwing(kind) {
+    const map = {
+      smash: 'smash', kill: 'smash', clear: 'clear', lift: 'under', under: 'under',
+      drop: 'drop', net: 'drop', hairpin: 'drop', crossDrop: 'drop', crossHairpin: 'drop',
+      drive: 'drive', push: 'drive', serve: 'serve',
+    };
+    const k = map[kind] || 'clear';
+    if (this.swinging && this.swingT < 0.3) return;   // 이미 스윙 중이면 중복 재생 금지
+    this.swinging = true;
+    this.swingT = 0;
+    this.hitDone = true;                              // onHit 은 부르지 않습니다
+    this.swingKind = k;
+    this.athlete.swing(k);
+    if (k === 'smash') this.jump = Math.max(this.jump, 0.4);
+    this.lunge = Math.max(this.lunge, k === 'smash' ? 0.65 : 0.35);
+  }
+
+  applyRemote(dt, snap, phase) {
+    // 스윙 타이머는 AI update() 대신 여기서 돌립니다
+    if (this.swinging) {
+      this.swingT += dt;
+      if (this.swingT > 0.5) this.swinging = false;
+    }
+    this.jump *= Math.pow(0.02, dt);
+    this.lunge = Math.max(0, this.lunge - dt * 2.2);
+    if (!snap) {
+      this.vx = 0; this.vz = 0;
+      this.athlete.root.position.set(this.x, 0, this.z);
+      this.athlete.update(dt, {
+        speed: 0, vx: 0, vz: 0, faceYaw: this.faceYaw,
+        crouch: 0.14, jump: this.jump, lunge: this.lunge * 0.75,
+      });
+      return;
+    }
+    const px = this.x, pz = this.z;
+    const dx = snap.x - this.x, dz = snap.z - this.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 1.8 || phase === 'serve') {
+      // 크게 벌어졌거나(재접속) 서브 준비 자리로 옮길 때는 바로 붙입니다
+      this.x = snap.x; this.z = snap.z;
+    } else {
+      const k = Math.min(1, dt * 15);
+      this.x += dx * k;
+      this.z += dz * k;
+    }
+    this.x = THREE.MathUtils.clamp(this.x, -COURT.DX - 0.6, COURT.DX + 0.6);
+    this.z = THREE.MathUtils.clamp(this.z, 0.15, COURT.HALF_L + 1.0);
+    const vx = (this.x - px) / Math.max(1e-3, dt);
+    const vz = (this.z - pz) / Math.max(1e-3, dt);
+    const spd = Math.min(7, Math.hypot(vx, vz));
+    // 몸 방향 — 각도 차이를 -π..π 로 접어 부드럽게
+    let dy = snap.yaw - this.faceYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    this.faceYaw += dy * Math.min(1, dt * 9);
+    this.athlete.root.position.set(this.x, 0, this.z);
+    this.athlete.update(dt, {
+      speed: spd,
+      vx, vz,
+      jump: this.jump,
+      crouch: (snap.st || 0.14) + this.lunge * 0.8,
+      faceYaw: this.faceYaw,
+      legSpread: this.lunge * 0.4,
+      lean: this.lunge * 0.35,
+      lunge: this.lunge * 0.75,
+      serveHold: !!snap.hold,
+    });
   }
 
   chaseTarget(diff, st) {

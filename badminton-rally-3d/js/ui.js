@@ -4,17 +4,17 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
-} from './config.js?v=1.4.0';
+} from './config.js?v=1.5.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.4.0';
+} from './store.js?v=1.5.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.4.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.4.0';
-import { AI_STYLES } from './ai.js?v=1.4.0';
+} from './progress.js?v=1.5.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.5.0';
+import { AI_STYLES } from './ai.js?v=1.5.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -108,7 +108,10 @@ export class UI {
     $('#btn-mute').addEventListener('click', () => this.toggleMute());
     $('#resume-btn').addEventListener('click', () => g.pause(false));
     $('#quit-btn').addEventListener('click', () => g.quitToMenu());
-    $('#rematch-btn').addEventListener('click', () => { this.hideResult(); g.rematch ? g.rematch() : g.startMatch(); });
+    $('#rematch-btn').addEventListener('click', () => {
+      if (g.isOnlineMatch && g.isOnlineMatch()) { g.rematch(); return; }
+      this.hideResult(); g.rematch ? g.rematch() : g.startMatch();
+    });
     $('#to-menu-btn').addEventListener('click', () => { this.hideResult(); g.toMenu(); });
     $('#serve-short').addEventListener('click', () => g.serve('short'));
     $('#serve-long').addEventListener('click', () => g.serve('long'));
@@ -412,7 +415,10 @@ export class UI {
       if (nameEl.textContent !== nm) { nameEl.textContent = nm; nameEl.title = nm; }
     }
     const dk = this.game.diffKey ? this.game.diffKey() : save.settings.diff;
-    $('#diff-label').textContent = DIFF[dk].short + ' · ' + AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'].tag;
+    const onl = !!(this.game.isOnlineMatch && this.game.isOnlineMatch());
+    $('#diff-label').textContent = onl
+      ? '1:1 온라인'
+      : DIFF[dk].short + ' · ' + AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'].tag;
   }
   setRally(n) {
     const e = $('#rally-count');
@@ -542,7 +548,7 @@ export class UI {
     ov.classList.remove('hidden');
     const sc = ov.querySelector('.overlay-card');
     if (sc) sc.scrollTop = 0;
-    $('#res-kicker').textContent = data.win ? 'MATCH WON' : 'MATCH LOST';
+    $('#res-kicker').textContent = data.online ? (data.win ? '1:1 ONLINE · WIN' : '1:1 ONLINE · LOSE') : (data.win ? 'MATCH WON' : 'MATCH LOST');
     $('#res-title').textContent = data.win ? '승리!' : '패배';
     $('#res-title').style.color = data.win ? '#d6ff4f' : '#ff8b8b';
     $('#res-sets').textContent = data.sets.map((s) => s.me + ' : ' + s.ai).join('   /   ') + '   ·   vs ' + data.opponent;

@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.4.0" />
+<link rel="stylesheet" href="./css/style.css?v=1.5.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -202,13 +202,18 @@
           <span class="pb-main">시합 시작</span>
           <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
         </button>
+        <button id="online-duel-btn" class="duel-btn">
+          <span class="db-ico">⚔️</span>
+          <span class="db-main">친구와 1:1 대전<small>방 코드 · 초대 링크로 실시간 붙기</small></span>
+          <span class="db-go">›</span>
+        </button>
         <p class="menu-tip">왼쪽 조이스틱으로 이동 · 오른쪽 스와이프로 스윙<br/><b>대각으로 살짝</b>이면 크로스 드롭 · 크로스 헤어핀</p>
       </div>
 
       <footer class="menu-foot">
         <span id="record-line">전적 0승 0패</span>
         <span class="dot">·</span>
-        <span>v1.4</span>
+        <span>v1.5</span>
       </footer>
     </div>
   </div>
@@ -345,6 +350,7 @@
         </div>
       </div>
       <div class="res-stat" data-stat-panel></div>
+      <div class="res-online" id="res-online"></div>
       <div class="ov-btns">
         <button id="rematch-btn" class="primary-btn small">다시 시합</button>
         <button id="to-menu-btn" class="ghost-btn">메뉴로</button>
@@ -352,12 +358,102 @@
     </div>
   </div>
 
+  <!-- ================= ONLINE · 1:1 대전 로비 ================= -->
+  <div id="online" class="overlay hidden">
+    <div class="overlay-card online-card">
+      <div class="oc-head">
+        <div class="oc-kicker">ONLINE DUEL · 1 : 1</div>
+        <h2>친구와 1:1 대전</h2>
+        <p class="oc-sub">방 코드 하나면 바로 붙습니다 · 실시간</p>
+      </div>
+
+      <div class="oc-me">
+        <canvas id="oc-racket" width="76" height="92" aria-label="내 라켓"></canvas>
+        <div class="oc-me-main">
+          <label class="oc-field">
+            <span>내 닉네임</span>
+            <input id="oc-nick" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="닉네임" />
+          </label>
+          <div class="oc-me-racket" id="oc-racket-name">기본 라켓</div>
+        </div>
+      </div>
+
+      <div class="net-state" id="oc-netstate"><i></i><span>연결 준비</span></div>
+
+      <div class="oc-block">
+        <button id="oc-create" class="primary-btn small">방 만들기</button>
+        <p class="oc-note">5자리 코드가 만들어집니다. 초대 링크를 복사해 보내면 끝.</p>
+      </div>
+
+      <div class="oc-divider"><span>또는 코드로 입장</span></div>
+
+      <div class="oc-join">
+        <input id="oc-code" class="code-input" type="text" maxlength="5" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C" aria-label="방 코드 5자리" />
+        <button id="oc-join" class="ghost-btn">입장</button>
+      </div>
+      <p class="oc-err" id="oc-err"></p>
+
+      <button id="oc-close" class="ghost-btn flat">닫기</button>
+    </div>
+  </div>
+
+  <!-- ================= ONLINE · 대기실 ================= -->
+  <div id="room" class="overlay hidden">
+    <div class="overlay-card online-card room-card">
+      <div class="oc-kicker" id="room-kicker">대기실</div>
+      <div class="room-code-row">
+        <span class="rc-label">방 코드</span>
+        <b id="room-code">·····</b>
+        <button id="room-copy" class="mini-btn">초대 링크 복사</button>
+      </div>
+
+      <div class="room-vs">
+        <div class="rv-side">
+          <canvas id="rv-me" width="72" height="88" aria-label="내 라켓"></canvas>
+          <div class="rv-name" id="rv-me-name">나</div>
+          <div class="rv-state" id="rv-me-state">준비 전</div>
+        </div>
+        <div class="rv-vs">VS</div>
+        <div class="rv-side peer" id="rv-peer-side">
+          <canvas id="rv-peer" width="72" height="88" aria-label="상대 라켓"></canvas>
+          <div class="rv-name" id="rv-peer-name">기다리는 중…</div>
+          <div class="rv-state" id="rv-peer-state">상대 입장을 기다립니다</div>
+        </div>
+      </div>
+
+      <div class="room-mode" id="room-mode">
+        <span class="rm-label">경기 방식</span>
+        <div class="seg2">
+          <button data-m="11">11점 단판</button>
+          <button data-m="21">21점 단판</button>
+        </div>
+      </div>
+
+      <div class="room-meta" id="room-meta">서버 연결 중…</div>
+      <p class="room-tip" id="room-tip">두 사람 모두 <b>준비 완료</b>를 누르면 3·2·1 후 시작합니다.</p>
+
+      <div class="ov-btns">
+        <button id="room-ready" class="primary-btn small" disabled>준비 완료</button>
+        <button id="room-leave" class="ghost-btn">나가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ONLINE · 카운트다운 ================= -->
+  <div id="netcount" class="netcount hidden" aria-live="polite"><b id="netcount-num">3</b><span id="netcount-txt">VS</span></div>
+
+  <!-- ================= ONLINE · 끊김 안내 ================= -->
+  <div id="netbanner" class="netbanner hidden">
+    <i>⚠️</i><span id="netbanner-txt">상대 연결이 끊겼어요</span>
+    <button id="netbanner-btn">메뉴로</button>
+  </div>
+
   <div id="fatal" class="hidden"></div>
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.4.0" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.5.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.4.0"></script>
+<script type="module" src="./js/main.js?v=1.5.0"></script>
 </body>
 </html>

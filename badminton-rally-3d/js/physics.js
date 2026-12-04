@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.4.0';
+import { COURT, PHYS } from './config.js?v=1.5.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -110,7 +110,8 @@ export function advance(s, dt) {
       ev.tape = true;
       ev.tapeY = yc;
       s.x = xc; s.y = yc + 0.01; s.z = 0.001;
-      const over = Math.random() < 0.55;
+      // 네트 테이프 — 온라인 두 클라이언트가 같은 궤적을 계산하도록 위치 기반 결정론적 난수
+      const over = (Math.abs(Math.sin(xc * 12.9898 + yc * 78.233 + 3.7) * 43758.5453) % 1) < 0.55;
       s.vz = over ? Math.abs(s.vz) * 0.22 + 0.6 : -Math.abs(s.vz) * 0.18 - 0.2;
       s.vx *= 0.35;
       s.vy = over ? Math.max(s.vy * 0.3, 0.9) : -0.1;

@@ -3,26 +3,28 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.4.0';
+import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.5.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.4.0';
+} from './store.js?v=1.5.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.4.0';
-import { buildGym } from './court.js?v=1.4.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.4.0';
-import { Athlete } from './athlete.js?v=1.4.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.4.0';
-import { ShuttleView } from './shuttle.js?v=1.4.0';
-import { RestView } from './restview.js?v=1.4.0';
-import { Effects, fxPalette } from './effects.js?v=1.4.0';
-import { Input } from './input.js?v=1.4.0';
-import { Match } from './rules.js?v=1.4.0';
-import { sfx } from './audio.js?v=1.4.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.4.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.4.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.4.0';
+} from './progress.js?v=1.5.0';
+import { buildGym } from './court.js?v=1.5.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.5.0';
+import { Athlete } from './athlete.js?v=1.5.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.5.0';
+import { ShuttleView } from './shuttle.js?v=1.5.0';
+import { RestView } from './restview.js?v=1.5.0';
+import { Effects, fxPalette } from './effects.js?v=1.5.0';
+import { Input } from './input.js?v=1.5.0';
+import { Match } from './rules.js?v=1.5.0';
+import { sfx } from './audio.js?v=1.5.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.5.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.5.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.5.0';
+import { OnlineNet } from './online.js?v=1.5.0';
+import { racketSpecText } from './card.js?v=1.5.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -115,6 +117,7 @@ const G = {
   techCd: 0,
   bodyYaw: 0,
   comboTier: 0,
+  online: null,
 };
 
 /* 게임 시간 · 예약 작업 (브라우저 타이머 대신 프레임 기반 — 일시정지/재시작에 안전) */
@@ -140,14 +143,41 @@ const ui = new UI({
   tech: techTap,
   diffKey: () => (G.rival && G.rival.diff) || save.settings.diff,
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
-  opponentName: () => (G.rival ? G.rival.name : 'AI'),
+  opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
   pause: (on) => setPause(on),
   quitToMenu,
   serve,
   applyRacket,
   onHandChange: () => { rig.setLeftHand(save.settings.leftHand); },
   onStatsChanged: () => { syncStats(); },
+  isOnlineMatch: () => isOnline(),
   toMenu: () => { ui.hideResult(); goMenu(); },
+});
+
+/* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */
+const isOnline = () => !!(G.online && G.online.active);
+
+const online = new OnlineNet({
+  nick: () => save.profile.nick || '',
+  setNick: (n) => { save.profile.nick = n; persist(); },
+  racketCfg: () => racket(),
+  racketLabel: () => racketSpecText(racket()),
+  sfx: () => sfx.ui(),
+  sfxPeer: () => sfx.ui(),
+  sfxCount: () => sfx.ui(),
+  sfxGo: () => { sfx.combo(2); ui.callout('START', 'perfect', 700); },
+  toast: (m) => toast(m),
+  toMenu: () => quitToMenu(),
+  startOnline: (cfg) => startOnline(cfg),
+  peerPos: (s) => applyPeerPos(s),
+  peerHit: (h) => applyPeerHit(h),
+  peerSwing: (k) => applyPeerSwing(k),
+  applyPeerPoint: (p) => applyPeerPoint(p),
+  applyPeerState: (p) => applyPeerState(p),
+  peerLeftMatch: () => onPeerLeftMatch(),
+  sendFullState: (why) => sendFullState(why),
+  phase: () => G.phase,
+  hudOnline: (on) => { const h = document.getElementById('hud'); if (h) h.classList.toggle('online', !!on); },
 });
 
 function syncStats() {
@@ -167,6 +197,8 @@ function syncStats() {
 })();
 
 (function initSkin() {
+  // 초대 링크(?room=)로 들어온 경우 ?c= 는 '초대한 사람의 라켓' 미리보기일 뿐 — 내 라켓을 덮어쓰지 않습니다
+  if (QS.has('room')) return;
   const r = readUrlSkin();
   if (r && r.ok) setTimeout(() => toast('셔틀릭스 라켓 스킨을 불러왔어요'), 900);
   else if (r && r.error) setTimeout(() => toast(r.error), 900);
@@ -284,6 +316,7 @@ function serve(type) {
   onMyHitPrediction();
   ui.hint('');
   ui.setRally(G.rallyShots);
+  if (isOnline()) sendMyHit({ kind: 'serve', q: 'good', serve: true });
   if (save.flags && !save.flags.served) { save.flags.served = true; persist(); }
 }
 
@@ -439,6 +472,7 @@ function onSwing(sw) {
 
   rig.swing(POSE_OF[type] || type, {});
   playerBody.swing(POSE_OF[type] || type);
+  if (isOnline()) online.sendSwing(type);
   if (type === 'smash' || type === 'kill') P.kick = 0.06;
   G.sh.target = null;
 }
@@ -667,6 +701,7 @@ function resolvePlayerHit(now) {
   // 타구음은 아래에서 판정(power=qp)에 맞춰 한 번만 냅니다 (이중 재생 방지)
   launch(contact, vel, 'me', launchLabel, 'none');
   G.sh.hitQuality = q;
+  if (isOnline()) sendMyHit({ kind: type, q, serve: false });
   G.lastHit = 'me';
   G.lastShotType = type;
   G.rally = G.rallyShots;
@@ -753,6 +788,11 @@ function resolvePlayerHit(now) {
 function onMyHitPrediction() {
   const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
+  if (isOnline()) {
+    // 온라인에서는 상대를 AI 가 움직이지 않습니다 — 네트워크 위치를 그대로 씁니다
+    if (opponent.athlete) opponent.athlete.splitStep(0.55);
+    return;
+  }
   const diff = activeDiff();
   opponent.onIncoming({ x: r.landX, z: r.landZ }, r.t, diff, {
     quality: G.sh.hitQuality || 'good',
@@ -875,11 +915,268 @@ function aiReturn(hit) {
   if (opponent.stamina < opponent.maxStamina * 0.25) opponent.offBalance += 0.5;
 }
 
+/* ---------------- 1:1 온라인 대전 (v1.5) ----------------
+ *  각자 자기 코트(z<0)에서 플레이하고, 상대의 좌표·속도는 코트 중심으로
+ *  180° 돌려(x→-x, z→-z, vx→-vx, vz→-vz) 그립니다.
+ *  타구는 친 쪽이 결과 상태를 보내고, 점수·서브권은 방장이 최종 결정합니다.
+ */
+
+/* 네트워크로 온 라켓 설정 검증 — 모르는 파츠는 지금 입은 파츠로 떨어뜨립니다 */
+function cleanRacket(cfg) {
+  if (!cfg || typeof cfg !== 'object') return null;
+  try {
+    const p = parseRacketInput(cfg);
+    return p && p.ok ? p.config : null;
+  } catch (e) { return null; }
+}
+
+function startOnline(cfg) {
+  startMatch(null, cfg || {});
+}
+
+/* 상대 위치 스냅샷 받기 */
+function applyPeerPos(s) {
+  if (!isOnline() || !G.online) return;
+  G.online.snap = s;
+  G.online.lastPeerAt = Date.now();
+  G.online.posCount = (G.online.posCount || 0) + 1;
+}
+
+/* 내 위치를 보낼 모양으로 */
+function onlineSnap() {
+  if (!isOnline()) return null;
+  const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
+  return {
+    x: P.x, z: P.z, yaw: G.bodyYaw || 0,
+    mv: live ? Math.min(9, P.speedNow || 0) : 0,
+    st: G.phase === 'rally' ? 0.3 : 0.12,
+    jp: Math.max(0, P.bodyJump || 0),
+    hold: !!(G.phase === 'serve' && G.match && G.match.server === 'me' && G.sh && G.sh.serveHold),
+  };
+}
+
+/* 상대 아바타 — 네트워크 위치로 부드럽게 따라갑니다 */
+function updateRemoteOpponent(dt) {
+  const s = G.online && G.online.snap;
+  opponent.applyRemote(dt, s ? {
+    x: -s.x, z: -s.z, yaw: Math.PI + (s.yaw || 0),
+    mv: s.mv, st: s.st, jp: s.jp, hold: !!s.hold,
+  } : null, G.phase);
+}
+
+function applyPeerSwing(kind) {
+  if (!isOnline()) return;
+  opponent.remoteSwing(kind || 'clear');
+}
+
+/* 상대 타구 → 내 화면에 반영 (좌우·전후 반전 + 속도 반전) */
+function applyPeerHit(hit) {
+  if (!isOnline() || !hit || !hit.sh) return;
+  const s = G.sh;
+  if (G.phase === 'serve') {
+    // 상대가 서브를 넣었습니다
+    G.phase = 'rally';
+    G.serveTaken = false;
+    G.rallyShots = 0;
+    ui.showServe(false);
+  } else if (G.phase === 'point' || G.phase === 'judging') {
+    // 득점 연출·판정 대기 중에 다음 랠리가 시작된 경우(양쪽 타이밍 차) — 타구를 버리지 않습니다
+    clearTimers();
+    G.phase = 'rally';
+    G.rallyShots = 0;
+    ui.showServe(false);
+    ui.showSetBreak(false);
+  }
+  if (G.phase !== 'rally') return;
+  s.x = -hit.sh.x; s.y = hit.sh.y; s.z = -hit.sh.z;
+  s.vx = -hit.sh.vx; s.vy = hit.sh.vy; s.vz = -hit.sh.vz;
+  s.t = 0; s.landed = false; s.net = false; s.letCord = false; s.caught = false; s.ceiling = false;
+  s.serveHold = false;
+  s.serve = !!hit.serve;
+  // 서비스 코트 부호도 좌우가 뒤집힙니다 (상대 화면 기준 → 내 화면 기준)
+  if (s.serve) s.serveTargetSign = hit.targetSign === -1 ? 1 : -1;
+  G.shAcc = 0;
+  shuttleView.show(s, 1.34);
+  G.lastHit = 'ai';
+  G.lastShotType = hit.kind || 'clear';
+  G.lastShotKind = hit.kind || '';
+  G.netFault = false;
+  G.rallyShots = Math.max(1, Math.min(999, hit.rally || (G.rallyShots || 0) + 1));
+  G.rally = G.rallyShots;
+  ui.setRally(G.rally);
+  sfx.hit(hit.kind === 'smash' || hit.kind === 'kill' ? 'smash' : (hit.kind === 'clear' || hit.kind === 'lift' || hit.kind === 'under' ? 'clear' : (hit.kind === 'drive' || hit.kind === 'push' ? 'drive' : 'drop')), hit.q === 'perfect' ? 1 : 0.8);
+  onAiHitPrediction(null);
+  opponent.remoteSwing(hit.kind || 'clear');
+}
+
+/* 내 타구 결과를 상대에게 — 보낸 값을 그대로 내 시뮬레이션에도 다시 앉혀
+   양쪽 궤적이 같은 숫자에서 출발하게 합니다. */
+function sendMyHit(opts) {
+  if (!isOnline() || !G.online) return;
+  const s = G.sh;
+  const r = {
+    x: +s.x.toFixed(3), y: +s.y.toFixed(3), z: +s.z.toFixed(3),
+    vx: +s.vx.toFixed(2), vy: +s.vy.toFixed(2), vz: +s.vz.toFixed(2),
+  };
+  s.x = r.x; s.y = r.y; s.z = r.z;
+  s.vx = r.vx; s.vy = r.vy; s.vz = r.vz;
+  s.t = 0;
+  online.sendHit({
+    sh: r,
+    kind: opts.kind || s.hitQuality || 'clear',
+    q: opts.q || 'good',
+    rally: G.rallyShots,
+    serve: !!opts.serve,
+    targetSign: s.serveTargetSign === -1 ? -1 : 1,
+  });
+}
+
+/* 방장 → 게스트: 득점 직후의 권위 있는 경기 상태 */
+function sendPointState(who, reason, res) {
+  if (!isOnline() || G.online.role !== 'host' || !G.match) return;
+  const m = G.match;
+  const toHost = (v) => (v === 'me' ? 'host' : 'guest');
+  online.sendPoint({
+    w: toHost(who),
+    r: String(reason || '').slice(0, 12),
+    p: [m.points.me, m.points.ai],
+    s: [m.sets.me, m.sets.ai],
+    si: m.setIndex,
+    srv: toHost(m.server),
+    end: m.ended ? 1 : 0,
+    win: m.winner ? toHost(m.winner) : '',
+    hist: m.setHistory.map((x) => [x.me, x.ai]),
+    fl: {
+      se: res && res.setEnded ? 1 : 0,
+      iv: res && res.interval ? 1 : 0,
+      sw: res && res.setWinner ? toHost(res.setWinner) : '',
+      sum: res && res.summary ? [res.summary.setIndex, res.summary.me, res.summary.ai] : null,
+    },
+  });
+}
+
+/* 방장의 판정을 그대로 받아 내 스코어보드를 맞춥니다 (연출은 이미 내 쪽에서 끝남) */
+function applyPeerPoint(p, silent) {
+  if (!isOnline() || G.online.role !== 'guest' || !G.match || !p) return;
+  const m = G.match;
+  if (G.phase === 'over') return;
+  if (!Array.isArray(p.p) || p.p.length < 2) return;
+  const presenting = !silent && G.phase === 'judging';
+  G.online.pointSeen = true;
+  if (!presenting && !silent && G.phase === 'rally') {
+    // 내 착지 판정 전에 방장 판정이 먼저 도착 — 버리지 않고 보관합니다
+    try { Object.defineProperty(p, '__at', { value: Date.now(), enumerable: false }); } catch (e) { /* 무시 */ }
+    G.online.earlyPoint = p;
+  }
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(999, v | 0)) : d);
+  const me = num(p.p[1], m.points.me), ai = num(p.p[0], m.points.ai);
+  const sMe = num(p.s ? p.s[1] : null, m.sets.me), sAi = num(p.s ? p.s[0] : null, m.sets.ai);
+  const changed = me !== m.points.me || ai !== m.points.ai || sMe !== m.sets.me || sAi !== m.sets.ai;
+  m.points.me = me; m.points.ai = ai;
+  m.sets.me = sMe; m.sets.ai = sAi;
+  if (p.si) m.setIndex = num(p.si, m.setIndex);
+  if (p.srv) m.server = p.srv === 'host' ? 'ai' : 'me';
+  // 승자·종료 판정도 방장이 최종입니다
+  if (p.end != null) m.ended = !!p.end;
+  if (p.win) m.winner = p.win === 'host' ? 'ai' : 'me';
+  else if (p.end === 0) m.winner = null;
+  if (Array.isArray(p.hist)) {
+    m.setHistory = p.hist.filter((x) => Array.isArray(x) && x.length >= 2).map((x, i) => ({
+      setIndex: i + 1, me: num(x[1], 0), ai: num(x[0], 0), winner: num(x[0], 0) > num(x[1], 0) ? 'ai' : 'me',
+    }));
+  }
+  ui.updateHud(m);
+  if (presenting) {
+    // 방장의 판정으로 이번 랠리를 마무리합니다 (연출·코인·서브 전환은 일반 득점과 같게)
+    const whoLocal = p.w === 'host' ? 'ai' : 'me';
+    const reason = String(p.r || 'IN').slice(0, 12);
+    const res = {
+      setEnded: !!(p.fl && p.fl.se),
+      interval: !!(p.fl && p.fl.iv),
+      ended: !!p.end,
+      winner: p.win ? (p.win === 'host' ? 'ai' : 'me') : null,
+      summary: p.fl && p.fl.sum ? {
+        setIndex: p.fl.sum[0], me: p.fl.sum[2], ai: p.fl.sum[1],
+        winner: p.fl.sw === 'host' ? 'ai' : 'me',
+      } : null,
+    };
+    G.judgeWho = whoLocal;
+    if (whoLocal === 'me' && (reason === 'IN' || reason === '서브 에이스')) {
+      G.matchStats.winners += 1;
+      G.winnerTypes = G.winnerTypes || {};
+      const wt = G.lastShotType || '?';
+      G.winnerTypes[wt] = (G.winnerTypes[wt] || 0) + 1;
+      if (G.lastShotType === 'smash' || G.lastShotType === 'kill') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
+      addCoinsLater(REWARD.winner);
+    }
+    awardPoint(whoLocal, reason, { remote: true, res });
+    return;
+  }
+  if (changed) {
+    // 판정이 엇갈렸다면 호스트 쪽으로 조용히 맞춥니다
+    ui.callout('판정 동기화', 'good small', 800);
+  }
+  if (m.ended && G.phase !== 'over') {
+    if (!G.endScheduled) {
+      G.endScheduled = true;
+      after(0.9, () => { G.endScheduled = false; endMatch(); });
+    }
+  }
+}
+
+/* 재접속 등으로 전체 상태를 다시 받을 때 */
+function applyPeerState(p) {
+  if (!isOnline() || G.online.role !== 'guest' || !G.match || !p) return;
+  applyPeerPoint(p, true);
+}
+
+function sendFullState(why) {
+  if (!isOnline() || G.online.role !== 'host' || !G.match) return;
+  const m = G.match;
+  const toHost = (v) => (v === 'me' ? 'host' : 'guest');
+  online.sendState({
+    p: [m.points.me, m.points.ai], s: [m.sets.me, m.sets.ai], si: m.setIndex,
+    srv: toHost(m.server), end: m.ended ? 1 : 0,
+    win: m.winner ? toHost(m.winner) : '',
+    hist: m.setHistory.map((x) => [x.me, x.ai]),
+    why: String(why || '').slice(0, 10),
+  });
+}
+
+/* 상대가 나갔을 때 — 상대 서브 차례라면 기권승으로 정리하고,
+   그 외에는 배너만 띄워 무한 대기를 막습니다. */
+function onPeerLeftMatch() {
+  if (!isOnline() || G.phase === 'over') return;
+  if (G.phase === 'serve' && G.match && G.match.server === 'ai') {
+    G.match.ended = true;
+    G.match.winner = 'me';
+    G.match.sets = { me: Math.max(1, G.match.sets.me), ai: G.match.sets.ai };
+    ui.callout('상대 기권', 'good', 1200);
+    after(0.8, () => endMatch());
+  }
+}
+
 /* ---------------- 셔틀 업데이트 ---------------- */
 function updateShuttle(dt) {
   const s = G.sh;
   if (s.serveHold || G.phase !== 'rally') return;
   if (s.landed) return;
+  if (isOnline()) {
+    // 온라인은 고정 1/120 스텝 — 양쪽 브라우저가 정확히 같은 궤적을 계산합니다
+    const STEP = 1 / 120;
+    G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt);
+    let guard = 0;
+    while (G.shAcc >= STEP && guard < 24) {
+      guard += 1;
+      const ev = advance(s, STEP);
+      G.shAcc -= STEP;
+      if (ev.tape) { sfx.tape(); ui.callout('NET TAPE', 'late small', 520); }
+      if (ev.hitNet) { sfx.net(); ui.callout('NET', 'bad small', 620); G.netFault = true; }
+      if (ev.land) { G.bounceT = 0.05; break; }
+    }
+    if (s.landed) onBallLanded();
+    return;
+  }
   const steps = 3;
   const sdt = Math.min(0.02, dt) / steps;
   for (let i = 0; i < steps; i++) {
@@ -903,6 +1200,29 @@ function updateShuttle(dt) {
 
 function onBallLanded() {
   if (G.phase !== 'rally') return;
+  if (isOnline() && G.online.role === 'guest') {
+    // 게스트는 스스로 점수를 확정하지 않습니다 — 방장에게 알리고 판정을 받습니다
+    //  (양쪽이 동시에 세면 같은 랠리가 두 번 더해지는 문제를 막습니다)
+    const ep = G.online.earlyPoint;
+    G.online.earlyPoint = null;
+    G.phase = 'judging';
+    G.judgeAt = G.now + 2.2;
+    G.online.pointSeen = false;
+    G.online.landSent = true;
+    sfx.land();
+    if (ep && Date.now() - (ep.__at || 0) < 1500) {
+      // 내 화면이 반 박자 늦게 착지한 경우 — 이미 받은 방장 판정으로 바로 마무리
+      applyPeerPoint(ep, false);
+      return;
+    }
+    online.sendLand({ x: G.sh.x, z: G.sh.z, net: !!G.netFault, rally: G.rallyShots || 0 });
+    return;
+  }
+  judgeLocal();
+}
+
+function judgeLocal() {
+  if (G.phase !== 'rally' && G.phase !== 'judging') return;
   const s = G.sh;
   const x = s.x, z = s.z;
   sfx.land();
@@ -957,8 +1277,9 @@ function onBallLanded() {
 }
 
 /* ---------------- 득점 처리 ---------------- */
-function awardPoint(who, reason) {
-  if (G.phase !== 'rally') return;
+function awardPoint(who, reason, opt) {
+  const remote = !!(opt && opt.remote);
+  if (G.phase !== 'rally' && G.phase !== 'judging') return;
   G.phase = 'point';
   G.log = G.log || [];
   G.log.push({ who, reason, rally: G.rallyShots || 0, q: G.sh.hitQuality || '', x: +G.sh.x.toFixed(2), z: +G.sh.z.toFixed(2), kind: G.sh.serve ? 'serve' : (G.lastShotKind || ''), shot: G.lastShotType || '', net: !!G.sh.caught });
@@ -969,7 +1290,10 @@ function awardPoint(who, reason) {
   addCoinsLater(REWARD.point * 1);
   if (win) { save.record.bestRally = Math.max(save.record.bestRally || 0, G.rallyShots || 0); }
 
-  const res = m.addPoint(who);
+  // 원격 판정은 이미 방장이 계산한 상태를 그대로 받아 씁니다 (중복 합산 금지)
+  const res = remote ? (opt.res || {}) : m.addPoint(who);
+  // 방장이 최종 판정 — 득점할 때마다 권위 있는 상태를 함께 보냅니다
+  if (!remote && isOnline() && G.online.role === 'host') sendPointState(who, reason, res);
   ui.updateHud(m);
   ui.setRally(G.rallyShots || 0);
   ui.callout(win ? 'POINT' : '실점', win ? 'point' : 'lose', 1000);
@@ -1090,16 +1414,37 @@ function setDots() {
 }
 
 /* ---------------- 시합 시작/종료 ---------------- */
-function startMatch(rival) {
+function startMatch(rival, onlineCfg) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
   G.rival = rival || null;
+  G.online = onlineCfg ? {
+    active: true,
+    role: onlineCfg.role === 'guest' ? 'guest' : 'host',
+    peerNick: (onlineCfg.peer && onlineCfg.peer.nick) || '상대',
+    peerRacket: cleanRacket(onlineCfg.peer && onlineCfg.peer.racket),
+    snap: null,
+    lastPeerAt: 0,
+    peerSwingT: 0,
+    serveSent: false,
+  } : null;
   syncStats();
   P.stamina = P.maxStamina;
   P.x = 0; P.z = -2.6; P.vx = P.vz = 0;
   opponent.setStyle(rival ? rival.style : (save.settings.style || 'attacker'));
   opponent.reset();
-  G.match = new Match(rival ? 11 : save.settings.mode, !!rival);
+  if (onlineCfg) {
+    // 상대 아바타는 온라인 상대 전용 색으로 — 내 파란 유니폼과 구분
+    opponent.athlete.setKit({ shirt: 0xb03a2e, shorts: 0x14161c, accent: 0xffc24b, hair: 0x120e0c });
+    if (G.online.peerRacket) opponent.setRacket(G.online.peerRacket);
+  }
+  const matchMode = onlineCfg ? (onlineCfg.mode === 21 ? 21 : 11) : (rival ? 11 : save.settings.mode);
+  // 온라인은 짧고 굵게 단판(1세트) — 재대결로 이어 갑니다
+  G.match = new Match(matchMode, onlineCfg ? true : !!rival);
+  if (onlineCfg) {
+    G.match.server = onlineCfg.firstServer === 'ai' ? 'ai' : 'me';
+    G.match.serverFirst = G.match.server;
+  }
   G.matchStats = {
     hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0,
     smashWinners: 0, smashCount: 0, fever: 0, dna: emptyDna(),
@@ -1127,8 +1472,8 @@ function startMatch(rival) {
   ui.showServe(false);
   ui.showPause(false);
 
-  // 첫 시합엔 상대 서브로 시작해 바로 랠리를 느끼게
-  if (!save.flags || !save.flags.played) {
+  // 첫 시합엔 상대 서브로 시작해 바로 랠리를 느끼게 (온라인은 방장이 서브권을 정합니다)
+  if (!onlineCfg && (!save.flags || !save.flags.played)) {
     save.flags = save.flags || {};
     save.flags.played = true;
     G.match.server = 'ai';
@@ -1146,6 +1491,12 @@ function startMatch(rival) {
   }
   ui.setFever(0, false, false);
   ui.setCombo(0);
+  if (onlineCfg) {
+    // 1:1 온라인 — 상대 정보를 먼저 보여 주고 바로 시작
+    after(0.4, () => toast('1:1 온라인 · ' + (G.online.peerNick || '상대')));
+    after(1.1, () => ui.hint(G.match.server === 'me' ? '내 서브로 시작 — 서브 버튼을 누르세요' : '상대 서브를 기다리는 중…', 3200));
+    return;
+  }
   // 온보딩 힌트
   const crossHint = () => ui.hint('대각으로 살짝(↖↗) = 크로스 드롭 · 크로스 헤어핀', 4600);
   if (!save.flags || !save.flags.onboarded) {
@@ -1168,6 +1519,7 @@ function startMatch(rival) {
 
 function endMatch() {
   if (G.phase === 'over') return;
+  if (G.online) { G.online.earlyPoint = null; G.online.landSent = false; }
   clearTimers();
   G.phase = 'over';
   const m = G.match;
@@ -1177,7 +1529,8 @@ function endMatch() {
   const swings = Math.max(1, G.matchStats.hits + G.matchStats.miss);
   const perfectRate = Math.round((G.matchStats.perfect / swings) * 100);
 
-  // 레이팅
+  // 레이팅 — 온라인 친선 경기는 급수(레이팅)를 건드리지 않습니다
+  const onl = isOnline();
   const base = { rookie: 16, mid: 30, pro: 48 }[diff.key] || 30;
   const styleMul = { defender: 1.0, attacker: 1.05, netter: 1.05, allround: 1.15 }[style.key] || 1;
   let delta = win ? base * styleMul : -base * 0.55 * styleMul;
@@ -1185,7 +1538,8 @@ function endMatch() {
   delta += G.matchStats.winners * 0.5;
   delta -= G.matchStats.miss * 1.1;
   delta = Math.round(clamp(delta, -50, 70));
-  save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
+  if (onl) delta = 0;
+  else save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
   save.record.matches += 1;
   if (win) save.record.wins += 1; else save.record.losses += 1;
   save.record.bestRally = Math.max(save.record.bestRally || 0, G.matchStats.rallyBest);
@@ -1227,9 +1581,10 @@ function endMatch() {
   const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins;
   const data = {
     win,
+    online: onl,
     sets: m.setHistory.length ? m.setHistory : [{ me: m.points.me, ai: m.points.ai }],
-    opponent: G.rival ? G.rival.name : style.name,
-    diff: diff.name,
+    opponent: onl ? G.online.peerNick : (G.rival ? G.rival.name : style.name),
+    diff: onl ? '1:1 온라인' : diff.name,
     perfect: perfectRate,
     bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners,
@@ -1259,6 +1614,7 @@ function endMatch() {
   ui.showResult(data);
   ui.showHud(false);
   sfx.crowd(win ? 1 : 0.2);
+  if (onl) online.matchEnded();
 }
 
 /* ---------------- DNA 집계 ---------------- */
@@ -1310,6 +1666,7 @@ function dnaSummary(d) {
 }
 
 function quitToMenu() {
+  if (isOnline()) online.leave('1:1 대전을 나갔습니다');
   if (G.phase === 'over' || G.phase === 'menu') { ui.showPause(false); goMenu(); return; }
   // 진행 중 포기 — 지금까지 번 코인 + 포기 위로금은 항상 준다
   addCoins((G.coinsEarned || 0) + REWARD.quit);
@@ -1326,6 +1683,7 @@ function goMenu() {
   clearTimers();
   G.phase = 'menu';
   G.rival = null;
+  G.online = null;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0;
   ui.setFever(0, false, false);
   ui.setCombo(0);
@@ -1349,6 +1707,20 @@ function goMenu() {
 
 function setPause(on) {
   if (G.phase === 'menu' || G.phase === 'over') return;
+  if (isOnline()) {
+    // 온라인은 잠시 멈출 수 없어요 — 확인 창만 띄우고 경기는 그대로 흐릅니다
+    const h2 = document.querySelector('#pause h2');
+    const qb = document.getElementById('quit-btn');
+    if (h2) h2.textContent = on ? '1:1 대전 중' : '일시정지';
+    if (qb) qb.textContent = on ? '기권하고 나가기' : '시합 포기하고 메뉴로';
+    G.pause = false;
+    ui.showPause(!!on);
+    return;
+  }
+  const h2 = document.querySelector('#pause h2');
+  const qb = document.getElementById('quit-btn');
+  if (h2) h2.textContent = '일시정지';
+  if (qb) qb.textContent = '시합 포기하고 메뉴로';
   G.pause = !!on;
   ui.showPause(G.pause);
   if (G.pause) ui.showServe(false);
@@ -1401,6 +1773,7 @@ function stepGame(rawDt) {
   if (G.phase === 'menu') shuttleView.hide();
   else if (G.phase === 'rally' || G.sh.serveHold) shuttleView.update(rawDt, G.sh);
   else shuttleView.update(rawDt, G.sh.landed ? G.sh : null);
+  if (online.state !== 'idle') online.tick(rawDt, onlineSnap());
   rig.update(rawDt);
   fx.update(rawDt);
   updateTrail(rawDt);
@@ -1472,6 +1845,22 @@ function lerpAngle(a, b, t) {
 function updateGame(dt) {
   const now = G.now;
   runTimers(dt);
+
+  // 게스트 판정 대기 — 방장 응답이 늦으면 로컬 판정으로 넘어가 멈추지 않습니다
+  if (G.phase === 'judging') {
+    if (now > G.judgeAt) {
+      if (G.online && G.online.pointSeen) {
+        // 방장 판정은 이미 반영됨 — 연출만 건너뛰고 다음 서브로 넘어갑니다
+        G.phase = 'point';
+        after(0.8, () => { if (G.phase === 'point') beginServe(); });
+      } else {
+        ui.callout('판정 지연', 'late small', 700);
+        G.phase = 'rally';
+        judgeLocal();
+      }
+    }
+    return;
+  }
 
   const px0 = P.x, pz0 = P.z;
 
@@ -1593,19 +1982,34 @@ function updateGame(dt) {
 
   // --- 셔틀 ---
   if (G.phase === 'rally') updateShuttle(dt);
-  if (G.phase === 'serve' && G.match.server === 'ai') {
+  if (G.phase === 'serve' && G.match.server === 'ai' && !isOnline()) {
     G.serveDelay -= dt;
     if (G.serveDelay <= 0) aiServe();
   }
 
   // --- 상대 ---
-  opponent.update(dt, {
-    diff: (G.rival && G.rival.diff) || save.settings.diff,
-    shuttle: G.sh,
-    playerX: P.x,
-    phase: G.phase,
-    serverIsAI: G.phase === 'serve' && G.match.server === 'ai',
-  });
+  if (isOnline()) {
+    updateRemoteOpponent(dt);
+    // 방장 시계 보호장치 — 게스트가 “공이 떨어졌다”고 보냄는데 내 공이 계속 날면 판정을 마무리합니다
+    if (G.online.role === 'host' && G.phase === 'rally' && G.online.landSent) {
+      G.online.landSent = false;
+      G.online.peerLandAt = now;
+    }
+    if (G.online.role === 'host' && G.phase === 'rally' && G.online.peerLandAt && now - G.online.peerLandAt > 1.6 && !G.sh.landed) {
+      G.online.peerLandAt = 0;
+      G.sh.landed = true;
+      G.sh.y = 0;
+      onBallLanded();
+    }
+  } else {
+    opponent.update(dt, {
+      diff: (G.rival && G.rival.diff) || save.settings.diff,
+      shuttle: G.sh,
+      playerX: P.x,
+      phase: G.phase,
+      serverIsAI: G.phase === 'serve' && G.match.server === 'ai',
+    });
+  }
 
   // --- 찬스존 ---
   if (G.openSpace > 0) {
@@ -1879,6 +2283,7 @@ function startRival(r) {
 }
 
 function rematch() {
+  if (isOnline()) { online.requestRematch(); return; }
   const r = G.rival;
   ui.hideResult();
   startMatch(r);
@@ -1904,6 +2309,22 @@ canvas.addEventListener('pointerdown', () => { sfx.unlock(); }, { once: true });
 
 /* 시작 */
 window.__SR_BOOTED = true;
+
+/* 초대 링크(?room=XXXXX&n=닉네임&c=라켓) — 열면 바로 대기실로 */
+(function initOnlineInvite() {
+  const room = QS.get('room');
+  if (!room) return;
+  let racketCfg = null;
+  const c = QS.get('c');
+  if (c) {
+    try {
+      const p = parseRacketInput(c);
+      if (p && p.ok) racketCfg = p.config;
+    } catch (e) { /* 무시 */ }
+  }
+  online.boot({ room, nick: QS.get('n') || '', racket: racketCfg });
+})();
+
 goMenu();
 ui.showBoot(false);
 if (TESTMODE) {
@@ -1916,7 +2337,8 @@ if (TESTMODE) {
   requestAnimationFrame(raf);
 }
 
-/* 디버그용 (검증 스크립트) */
+/* 디버그·검증용 */
+window.__ONLINE = online;
 window.__SR = {
   G, P, save, opponent, rig: null, input,
   body: () => playerBody,
