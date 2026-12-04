@@ -2,10 +2,11 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.3.7';
+import { COURT, PHYS } from './config.js?v=1.4.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
+const CEIL = PHYS.CEIL || 11.6;
 
 export function netTopAt(x) {
   const t = Math.min(1, Math.abs(x) / COURT.POST_X);
@@ -36,6 +37,7 @@ export function simulate(p, v, opt) {
   let x = p.x, y = p.y, z = p.z;
   let vx = v.vx, vy = v.vy, vz = v.vz;
   let t = 0, apex = y, netInfo = null;
+  let ceilingHit = false;
   let prevZ = z, prevY = y, prevX = x;
   while (t < maxT) {
     stepAccel(vx, vy, vz, _a);
@@ -44,6 +46,12 @@ export function simulate(p, v, opt) {
     prevX = x; prevY = y; prevZ = z;
     x += vx * dt; y += vy * dt; z += vz * dt;
     t += dt;
+    if (y > CEIL) {
+      // 체육관 천장 — 위로 뚫고 나가지 않고 맞고 떨어집니다
+      y = CEIL;
+      if (vy > 0) vy = -Math.abs(vy) * (PHYS.CEIL_BOUNCE || 0.22);
+      ceilingHit = true;
+    }
     if (y > apex) apex = y;
     if (!netInfo && (prevZ < 0) !== (z < 0)) {
       const u = prevZ === z ? 0 : (0 - prevZ) / (z - prevZ);
@@ -56,10 +64,10 @@ export function simulate(p, v, opt) {
       }
     }
     if (y <= 0) {
-      return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false };
+      return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, ceiling: ceilingHit };
     }
   }
-  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, timeout: true };
+  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, timeout: true, ceiling: ceilingHit };
 }
 
 /** 라이브 스텝 (게임 루프에서 직접 사용) — 반환: 이벤트 */
@@ -72,6 +80,16 @@ export function advance(s, dt) {
   const pz = s.z, py = s.y, px = s.x;
   s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
   s.t += dt;
+
+  // 체육관 천장 — 클리어·로브가 위에 벽을 뚫지 않게 맞고 떨어집니다
+  if (s.y > CEIL) {
+    s.y = CEIL;
+    if (s.vy > 0) s.vy = -Math.abs(s.vy) * (PHYS.CEIL_BOUNCE || 0.22);
+    s.vx *= 0.9; s.vz *= 0.9;
+    if (!s.ceiling) { s.ceiling = true; ev.ceiling = true; }
+  } else if (s.ceiling && s.y < CEIL - 0.05) {
+    s.ceiling = false;
+  }
 
   if (!s.net && (pz < 0) !== (s.z < 0)) {
     const u = pz === s.z ? 0 : (0 - pz) / (s.z - pz);
@@ -159,14 +177,20 @@ export function solveShot(from, target, kind, opt) {
   }
 
   let angles;
-  if (kind === 'smash') angles = [deg(opt.angle != null ? opt.angle : 12)];
-  else if (kind === 'drive') angles = [deg(3), deg(7)];
+  if (kind === 'smash') {
+    // 스매시는 '원하는 내리꽂는 각'부터 시작해 네트를 넘길 수 있는 가장 가파른 각을 찾습니다.
+    // (후위에서 각이 너무 급하면 네트에 걸리므로 자동으로 완만한 탄도로 보정)
+    const a0 = opt.angle != null ? opt.angle : -12;
+    angles = [];
+    for (let a = Math.min(a0, 8); a <= 10; a += 2) angles.push(deg(a));
+  }
+  else if (kind === 'drive') angles = [deg(3), deg(7), deg(10)];
   else if (kind === 'clear') angles = [deg(opt.angle != null ? opt.angle : 47), deg(54), deg(62), deg(70)];
   else if (kind === 'lift') angles = [deg(50), deg(58), deg(66), deg(73)];
   else if (kind === 'drop' || kind === 'net') angles = [deg(10), deg(14), deg(19), deg(25), deg(32), deg(40), deg(48), deg(56)];
   else angles = [deg(20)];
 
-  const preferFlat = kind === 'drop' || kind === 'net' || kind === 'smash' || kind === 'drive';
+  const preferFlat = kind === 'drop' || kind === 'net' || kind === 'drive';
   const tol = 0.85;
   let best = null;
   for (const a of angles) {
@@ -174,11 +198,12 @@ export function solveShot(from, target, kind, opt) {
     if (!r) continue;
     // 네트를 넘지 못하거나 테이프에 스칠 정도로 낮은 해는 버린다
     const rr = r.res.r;
-    const need = (kind === 'clear' || kind === 'lift') ? 0.25 : 0.06;
+    const need = (kind === 'clear' || kind === 'lift') ? 0.25 : (kind === 'smash' ? 0.22 : 0.06);
     if (rr.hitNet) continue;
     if (rr.net && rr.net.y < rr.net.top + need) continue;
-    const cand = { vx: r.res.v.vx, vy: r.res.v.vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along };
+    const cand = { vx: r.res.v.vx, vy: r.res.v.vx === 0 ? 0 : r.res.v.vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along, clearance: rr.net ? rr.net.y - rr.net.top : 99 };
     if (!best) best = cand;
+    else if (kind === 'smash') { if (cand.angle < best.angle) best = cand; }  // 가장 가파른(각이 작은) 유효해
     else if (preferFlat && cand.apex < best.apex) best = cand;
   }
   if (best) return { vel: { vx: best.vx, vy: best.vy, vz: best.vz }, apex: best.apex, ok: true };

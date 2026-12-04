@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.3.7';
-import { COURT, DIFF } from './config.js?v=1.3.7';
+import { Athlete } from './athlete.js?v=1.4.0';
+import { COURT, DIFF } from './config.js?v=1.4.0';
 
 export const AI_STYLES = {
   defender: {
@@ -90,8 +90,9 @@ export class Opponent {
   }
 
   /** 내가 친 순간 — 예측 지점과 도달 가능 시간을 받아 반응을 시작 */
-  onIncoming(landing, flightTime, diff) {
+  onIncoming(landing, flightTime, diff, info) {
     this.predicted = { x: landing.x, z: landing.z, t: flightTime, at: 0 };
+    this.dbg = this.dbg || { in: 0, swung: 0, missed: 0, lastGap: 0, lastSpd: 0 };
     this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35);
     this.hitDone = false;
     this.swinging = false;
@@ -100,7 +101,23 @@ export class Opponent {
     const errBase = diff.aimErr * this.style.err * (1 + (1 - this.stamina / this.maxStamina) * 1.1);
     this.predicted.x += (Math.random() * 2 - 1) * errBase * 0.55;
     this.predicted.z += (Math.random() * 2 - 1) * errBase * 0.35;
+    // 가끔은 못 받아냅니다 — 난이도별 실수 확률(코너·강타를 맞으면 더 힘들어짐)
+    const missBase = { rookie: 0.04, mid: 0.03, pro: 0.047 }[diff.key] || 0.04;
+    let miss = missBase * (0.75 + this.style.err * 0.4) * (1 + (1 - this.stamina / this.maxStamina) * 0.9);
+    if (info) {
+      if (info.quality === 'perfect') miss *= 1.3;
+      if (info.kind === 'smash') miss *= 1.15;
+      if (info.corner) miss *= 1.25;
+    }
+    this.willMiss = Math.random() < miss;
+    if (this.willMiss) {
+      // 한 발짝 늦게 도착하는 그림 — 예측을 흔들어 코트에 떨어뜨립니다
+      this.predicted.x += (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.9);
+      this.predicted.z += (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.8);
+    }
     this.recoverTimer = 0;
+    this.dbg.in++;
+    this.dbg.missed = 0;
     if (this.athlete) this.athlete.splitStep(1);
   }
 
@@ -147,7 +164,7 @@ export class Opponent {
     }
     if (this.swinging) {
       this.swingT += dt;
-      if (!this.hitDone && this.swingT >= 0.17) {
+      if (!this.hitDone && this.swingT >= (this.hitAt || 0.17)) {
         this.hitDone = true;
         if (this.onHit) this.onHit(this.pendingHit || null);
       }
@@ -179,14 +196,20 @@ export class Opponent {
       const hd = Math.hypot(dxs, dzs);
       const descending = shuttle.vy < 0.5;
       const hOk = shuttle.y > 0.25 && shuttle.y < 3.4;
-      if (hd < reach * 0.72 && hOk && descending && shuttle.z > 0.3) {
+      const spd = Math.hypot(shuttle.vx || 0, shuttle.vy || 0, shuttle.vz || 0);
+      // 빠른 공일수록 라켓이 닿는 범위가 넓고, 스윙 접촉도 빨리 일어납니다
+      const dig = 0.76 + Math.min(0.5, spd / 60);
+      if (hd < reach * dig && hOk && descending && shuttle.z > 0.3) {
         const kind = this.pickSwingKind(shuttle, ctx);
         this.pendingHit = {
           quality: hd < reach * 0.32 ? 'perfect' : (hd < reach * 0.55 ? 'good' : 'late'),
           height: shuttle.y,
           pos: { x: shuttle.x, y: shuttle.y, z: shuttle.z },
           kind,
+          err: !!this.willMiss,
         };
+        this.hitAt = spd > 24 ? 0.06 : (spd > 16 ? 0.1 : 0.17);
+        this.dbg.swung++; this.dbg.lastSpd = +spd.toFixed(1); this.dbg.lastGap = Math.hypot(shuttle.x - this.x, shuttle.z - this.z).toFixed(2);
         this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
         if (this.swingKind === 'smash' && shuttle.y > 2.1) this.jump = 0.42;
       } else if (hd < reach && shuttle.y < 1.0 && shuttle.z > 0 && shuttle.vy < 0) {

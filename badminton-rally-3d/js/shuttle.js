@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.3.7';
+import { RacketTrail } from './racket.js?v=1.4.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -88,13 +88,13 @@ export class ShuttleView {
     this.group.visible = false;
 
     // 착지 예측 링
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xd6ff4f, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 44), this.ringMat);
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xd6ff4f, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 48), this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.012;
     this.ring.visible = false;
     scene.add(this.ring);
-    this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), this.ringMat.clone());
+    this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), this.ringMat.clone());
     this.dot.rotation.x = -Math.PI / 2;
     this.dot.visible = false;
     scene.add(this.dot);
@@ -198,8 +198,8 @@ export class ShuttleView {
     this.dot.material.color.setHex(c);
     const pulse = 1 + Math.sin(this.t * 6) * 0.06;
     this.ring.scale.setScalar(pulse);
-    this.ringMat.opacity = 0.78 * alpha;
-    this.dot.material.opacity = 0.9 * alpha;
+    this.ringMat.opacity = 0.9 * alpha;
+    this.dot.material.opacity = 0.95 * alpha;
 
     // 타이밍 링 — 남은 시간이 줄수록 바깥에서 안으로 조여듭니다
     const t = Math.max(0, Math.min(2.6, timeLeft == null ? 1.2 : timeLeft));
@@ -211,7 +211,7 @@ export class ShuttleView {
     this.timeMat.opacity = (0.18 + (1 - k) * 0.4) * alpha;
 
     // 세로 빛기둥 — 1인칭에서 콕 위치를 알려주되, 코앞에 떨어질 때 화면을 덮지 않게 거리로 감쇠
-    const nearK = camDist == null ? 1 : Math.max(0, Math.min(1, (camDist - 1.15) / 2.2));
+    const nearK = camDist == null ? 1 : Math.max(0, Math.min(1, (camDist - 0.9) / 1.9));
     this.beam.visible = nearK > 0.02;
     this.beam.position.set(x, 0.95, z);
     this.beamMat.color.setHex(c);

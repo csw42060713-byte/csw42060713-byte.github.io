@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.3.7';
+import { buildRacketModel } from './racket.js?v=1.4.0';
 
 const SKIN = 0xe0b189;
 
@@ -292,6 +292,34 @@ export class Athlete {
     this.armR = this._makeArm(1);
     this.torso.add(this.armL.shoulder, this.armR.shoulder);
 
+    /* ---------------- 휴식 소품 (물병 · 수건) ---------------- */
+    const plastic = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.72 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.5 });
+    this.bottleProp = new THREE.Group();
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.15, 12), plastic);
+    bottle.position.y = -0.06;
+    this.bottleProp.add(bottle);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.075, 10), new THREE.MeshStandardMaterial({ color: 0x59c6ff, roughness: 0.2, transparent: true, opacity: 0.75 }));
+    water.position.y = -0.085;
+    this.bottleProp.add(water);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.028, 10), capMat);
+    cap.position.y = 0.017;
+    this.bottleProp.add(cap);
+    this.bottleProp.visible = false;
+    this.armR.hand.add(this.bottleProp);
+
+    this.towelProp = new THREE.Group();
+    const towelMat = new THREE.MeshStandardMaterial({ color: 0xf4f6ef, roughness: 0.95 });
+    const towel = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.11), towelMat);
+    towel.position.set(0.01, -0.045, 0.02);
+    this.towelProp.add(towel);
+    const towelTrim = new THREE.Mesh(new THREE.BoxGeometry(0.152, 0.022, 0.022), new THREE.MeshStandardMaterial({ color: 0x2f8f5a, roughness: 0.9 }));
+    towelTrim.position.set(0.01, -0.045, 0.075);
+    this.towelProp.add(towelTrim);
+    this.towelProp.visible = false;
+    this.armR.hand.add(this.towelProp);
+    this.restA = null;
+
     /* ---------------- 다리 ---------------- */
     this.legL = this._makeLeg(-1);
     this.legR = this._makeLeg(1);
@@ -350,6 +378,18 @@ export class Athlete {
     this.splitPow = power == null ? 1 : power;
     if (this.onFootstep) this.onFootstep(0.45);
   }
+
+  /** 휴식 모션 — 물 마시기 / 수건으로 땀 닦기 */
+  rest(kind) {
+    if (this.swingState) return false;
+    const k = kind === 'wipe' ? 'wipe' : 'drink';
+    this.restA = { kind: k, t: 0, dur: k === 'drink' ? 2.8 : 2.3, side: Math.random() < 0.5 ? 1 : -1 };
+    this.bottleProp.visible = k === 'drink';
+    this.towelProp.visible = k === 'wipe';
+    return true;
+  }
+
+  restActive() { return !!this.restA; }
 
   /** 앞발 런지 — 타구 순간 몸을 앞으로 던지는 동작 */
   lungeTo(power) {
@@ -548,9 +588,12 @@ export class Athlete {
     // --- 몸통 ---
     const bob = Math.abs(sw) * 0.035 * runK + sp * 0.02;
     this.jumpY = s.jump != null ? s.jump : this.jumpY * 0.86;
-    this.body.position.y = this.jumpY + bob - sp * 0.045 - lg * 0.16;
+    const foot = s.foot || null;
+    const footLift = foot && foot.kind !== 'idle' && foot.kind !== 'lunge' ? Math.sin(Math.min(1, foot.phase) * Math.PI) * 0.016 * (foot.mag || 0.6) : 0;
+    const plantDip = foot ? (foot.plant || 0) * 0.022 : 0;
+    this.body.position.y = this.jumpY + bob + sp * 0.03 - sp * 0.045 - lg * 0.16 + footLift - plantDip;
     this.body.position.z = lg * 0.34;
-    const leanTarget = (s.lean != null ? s.lean : 0) * 0.22 + runK * 0.09 + lg * 0.46 + Math.max(0, fwd) * 0.02;
+    const leanTarget = (s.lean != null ? s.lean : 0) * 0.22 + runK * 0.09 + lg * 0.46 + Math.max(0, fwd) * 0.02 + (s.restLean || 0) * 0.16;
     this.lean += (leanTarget - this.lean) * Math.min(1, dt * 9);
     this.body.rotation.x = this.lean;
     this.body.rotation.z = -side * 0.022 - Math.cos(this.gait * 0.5) * 0.025 * runK;
@@ -562,8 +605,8 @@ export class Athlete {
     const stride = (0.26 + 0.46 * runK) * (0.55 + 0.45 * fbK);
     const lateral = (0.10 + 0.30 * runK) * lrK;
     // 스윙 단계의 발은 들려서 이동
-    const liftL = Math.max(0, sw) * (0.05 + 0.10 * runK) + sp * 0.05;
-    const liftR = Math.max(0, -sw) * (0.05 + 0.10 * runK) + sp * 0.05;
+    let liftL = Math.max(0, sw) * (0.05 + 0.10 * runK) + sp * 0.05;
+    let liftR = Math.max(0, -sw) * (0.05 + 0.10 * runK) + sp * 0.05;
 
     let hipL = sw * stride, hipR = -sw * stride;
     let kneeL = Math.max(0, -sw) * (0.45 + 0.75 * runK);
@@ -590,6 +633,47 @@ export class Athlete {
       spreadR = spreadR * (1 - lg) + (-0.16) * lg;
     }
 
+    // ---- 실제 스텝: 사이드 스텝 · 크로스 스텝 · 리커버리 발걸음 ----
+    if (foot && foot.kind !== 'idle') {
+      const ph = Math.min(1, foot.phase || 0);
+      const swingFoot = Math.sin(ph * Math.PI);      // 발을 들었다 내려놓는 호
+      const lateralDir = Math.sign(foot.dx || 0);
+      if (foot.kind === 'side' && Math.abs(foot.dx) > 0.15) {
+        const d = lateralDir || 1;
+        // 사이드 스텝 — 리드 발이 열리고 트레일 발이 따라옵니다 (발이 옆으로 교차하지 않음)
+        hipL = hipL * 0.25 + 0.02;
+        hipR = hipR * 0.25 + 0.02;
+        const leadL = d > 0 ? 1 : 0.15;
+        spreadL = 0.02 + (0.12 + 0.2 * swingFoot) * (d > 0 ? leadL : 1 - leadL);
+        spreadR = -0.02 - (0.12 + 0.2 * swingFoot) * (d > 0 ? 1 - leadL : leadL);
+        kneeL += 0.18 * swingFoot * (d > 0 ? leadL : 1 - leadL);
+        kneeR += 0.18 * swingFoot * (d > 0 ? 1 - leadL : leadL);
+        liftL += swingFoot * 0.03 * (d > 0 ? leadL : 1 - leadL);
+        liftR += swingFoot * 0.03 * (d > 0 ? 1 - leadL : leadL);
+      } else if (foot.kind === 'back') {
+        // 뒤로 돌아서는 크로스 스텝 — 한 발이 뒤로 교차하며 회전
+        const cross = Math.sin(ph * Math.PI);
+        hipR = hipR * 0.4 - 0.34 * cross;
+        hipL = hipL * 0.4 + 0.22 * cross;
+        spreadR = -0.02 - 0.14 * cross;
+        spreadL = 0.02 + 0.1 * cross;
+        kneeR += 0.3 * cross;
+        liftR += 0.035 * cross;
+      } else if (foot.kind === 'chase' || foot.kind === 'recover') {
+        // 전후 스텝 — 걸어가듯 한 발씩
+        const c = Math.cos(ph * Math.PI * 2);
+        const s2 = Math.sin(ph * Math.PI * 2);
+        hipL = hipL * 0.55 + 0.12 * c;
+        hipR = hipR * 0.55 - 0.12 * c;
+        liftL += Math.max(0, s2) * 0.035;
+        liftR += Math.max(0, -s2) * 0.035;
+      } else if (foot.kind === 'lunge') {
+        hipR = 0.72; kneeR = 0.3; hipL = -0.42; kneeL = 0.62;
+        spreadL = 0.1; spreadR = -0.1;
+        liftR = Math.max(0, 0.25 - ph) * 0.1;
+      }
+    }
+
     // 준비 자세 — 무릎을 굽혀 앉고 발을 살짝 벌립니다
     this.legL.hip.rotation.x = hipL - baseCrouch * 0.32;
     this.legR.hip.rotation.x = hipR - baseCrouch * 0.32;
@@ -598,11 +682,13 @@ export class Athlete {
     this.legL.hip.rotation.z = spreadL + baseCrouch * 0.10 + (s.legSpread || 0);
     this.legR.hip.rotation.z = spreadR - baseCrouch * 0.10 - (s.legSpread || 0);
     // 반바지 통은 다리 회전의 일부만 따라가 허벅지가 밖으로 새지 않게
-    this.legL.shortSleeve.rotation.x = -this.legL.hip.rotation.x * 0.68;
-    this.legR.shortSleeve.rotation.x = -this.legR.hip.rotation.x * 0.68;
+    const sho = (v) => -v * 0.86;   // 다리 회전을 반바지가 더 따라가 허벅지가 새지 않게
+    this.legL.shortSleeve.rotation.x = sho(this.legL.hip.rotation.x);
+    this.legR.shortSleeve.rotation.x = sho(this.legR.hip.rotation.x);
     this.legL.shortSleeve.rotation.z = -this.legL.hip.rotation.z * 0.45;
     this.legR.shortSleeve.rotation.z = -this.legR.hip.rotation.z * 0.45;
-    this.hips.position.y = 0.96 - baseCrouch * 0.16;
+    // 무릎을 굽힌 만큼 골반을 낮춰 발이 땅에서 뜨지 않게
+    this.hips.position.y = 0.96 - baseCrouch * 0.16 - (kneeL + kneeR) * 0.035;
 
     // 발(신발) 들기 — 양발이 번갈아 떨어져 실제로 딛는 느낌
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9;
@@ -620,6 +706,40 @@ export class Athlete {
       this.armR.shoulder.rotation.x += (-0.95 - this.armR.shoulder.rotation.x) * k;
       this.armR.shoulder.rotation.z += (0.05 - this.armR.shoulder.rotation.z) * k;
       this.armR.elbow.rotation.x += (-0.95 - this.armR.elbow.rotation.x) * k;
+    }
+
+    // ---- 휴식: 물 마시기 / 수건으로 땀 닦기 ----
+    if (this.restA && !this.swingState) {
+      const r = this.restA;
+      r.t += dt;
+      const k = Math.min(1, r.t / r.dur);
+      const rise = Math.min(1, k / 0.28);
+      const fall = k > 0.74 ? Math.min(1, (k - 0.74) / 0.26) : 0;
+      const lift = Math.max(0, rise - fall);
+      if (r.kind === 'drink') {
+        this.armR.shoulder.rotation.x = -0.18 - lift * 1.72;
+        this.armR.shoulder.rotation.z = 0.12 - lift * 0.62;
+        this.armR.elbow.rotation.x = -0.45 - lift * 1.5;
+        this.bottleProp.rotation.x = -1.05 * lift;
+        this.head.rotation.x = -0.24 * lift;
+        this.restLean = 0.25 * lift;
+      } else {
+        // 이마를 팔뚝/수건으로 훑는 동작
+        const sweep = Math.sin(Math.max(0, Math.min(1, (k - 0.18) / 0.6)) * Math.PI);
+        this.armR.shoulder.rotation.x = -0.18 - lift * 1.6;
+        this.armR.shoulder.rotation.z = 0.12 + sweep * 0.62 * r.side;
+        this.armR.elbow.rotation.x = -0.45 - lift * 1.62;
+        this.towelProp.rotation.z = (sweep - 0.5) * 0.5 * r.side;
+        this.head.rotation.x = 0.06 + lift * 0.14;
+        this.restLean = 0.2 * lift;
+      }
+      if (k >= 1) {
+        this.restA = null;
+        this.bottleProp.visible = false;
+        this.towelProp.visible = false;
+        this.head.rotation.x = 0;
+        this.restLean = 0;
+      }
     }
 
     // 오른팔(월드 -x) — 라켓 든 채

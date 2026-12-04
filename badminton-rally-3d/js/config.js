@@ -22,6 +22,8 @@ export const PHYS = {
   G: 9.81,
   DRAG: 0.227,   // 1/m — 종단속도 ≈ 6.6m/s (실제 셔틀콕 감속)
   FLOOR_Y: 0,
+  CEIL: 11.6,    // 체육관 천장(실제 경기장 권장 12m) — 셔틀콕은 이 위로 올라가지 않습니다
+  CEIL_BOUNCE: 0.22,
 };
 
 /* 난이도 — AI 이동/판단/샷 성향
@@ -30,27 +32,27 @@ export const PHYS = {
 export const DIFF = {
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    aiSpeed: 3.62, aiAccel: 9.6, reaction: 0.42, reach: 1.62,
-    aimErr: 0.95, smashChance: 0.05, dropChance: 0.3, netAttack: 0.04,
+    aiSpeed: 4.15, aiAccel: 11.0, reaction: 0.3, reach: 1.66,
+    aimErr: 0.72, smashChance: 0.12, dropChance: 0.34, netAttack: 0.06,
     stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.4,
     aggr: 0.35, lineMargin: 1.0,
-    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.94, aiErrMul: 1.0,
+    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.94, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
     key: 'mid', name: '중급', tag: 'B조', short: '중급',
-    aiSpeed: 4.1, aiAccel: 11.0, reaction: 0.3, reach: 1.64,
-    aimErr: 0.7, smashChance: 0.16, dropChance: 0.3, netAttack: 0.16,
+    aiSpeed: 4.55, aiAccel: 12.4, reaction: 0.24, reach: 1.7,
+    aimErr: 0.58, smashChance: 0.22, dropChance: 0.32, netAttack: 0.18,
     stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
     aggr: 0.55, lineMargin: 0.8,
-    perfectR: 0.74, goodR: 1.38, reachBonus: 0.14, shuttle: 0.96, aiErrMul: 1.0,
+    perfectR: 0.74, goodR: 1.38, reachBonus: 0.14, shuttle: 0.96, aiErrMul: 1.0, netRescue: 0.92,
   },
   pro: {
     key: 'pro', name: '고수', tag: '체전급', short: '고수',
-    aiSpeed: 5.35, aiAccel: 16.5, reaction: 0.15, reach: 1.82,
-    aimErr: 0.4, smashChance: 0.34, dropChance: 0.28, netAttack: 0.42,
+    aiSpeed: 5.05, aiAccel: 15.8, reaction: 0.16, reach: 1.82,
+    aimErr: 0.45, smashChance: 0.29, dropChance: 0.28, netAttack: 0.42,
     stamina: 1.15, staminaDrain: 0.85, guide: 0.28, assist: 0.0,
     aggr: 0.85, lineMargin: 0.5,
-    perfectR: 0.52, goodR: 1.08, reachBonus: 0, shuttle: 1.04, aiErrMul: 0.9,
+    perfectR: 0.52, goodR: 1.08, reachBonus: 0, shuttle: 1.04, aiErrMul: 0.9, netRescue: 0.85,
   },
 };
 

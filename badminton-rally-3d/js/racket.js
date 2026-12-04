@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.3.7';
-import { canvasTex } from './court.js?v=1.3.7';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.4.0';
+import { canvasTex } from './court.js?v=1.4.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 

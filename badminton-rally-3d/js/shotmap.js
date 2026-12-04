@@ -1,13 +1,15 @@
 /* ============================================================
  * shotmap.js — 스와이프 구질 판정 (앞 / 가운데 / 뒤 3구간)
  *
- *  스와이프 '방향 + 세기'와 내 위치(코트 구역)로 샷을 정합니다.
+ *  스와이프 '방향 + 세기 + 좌우 각도'와 내 위치(코트 구역)로 샷을 정합니다.
  *  (타점 높이는 물리 보정에만 씁니다 — 아래 resolvePlayerHit)
  *
  *  앞(전위, 네트 앞)     아래→위 살짝 = 헤어핀 · 세게 = 언더 · 위→아래 = 푸시
+ *                        ↖↗ 대각 살짝 = 크로스 헤어핀 (반대 코트 앞쪽으로 예리하게)
  *  가운데(중위)          수평/완만한 아래(빠르게) = 드라이브 · 아래→위 세게 = 클리어
  *                        · 위→아래 가파르게(높은 타점) = 공죽이기
  *  뒤(후위)              아래→위 살짝 = 드롭 · 세게 = 클리어 · 위→아래 세게 = 스매시
+ *                        ↖↗ 대각 살짝 = 크로스 드롭 (반대 코트 앞쪽으로 예리하게)
  * ============================================================ */
 
 /* 내 위치 z(네트=0, 뒤로 갈수록 음수)로 구역을 나눕니다 */
@@ -28,6 +30,8 @@ export const SHOT = {
   drop:    { label: '드롭',     family: 'drop' },
   net:     { label: '네트 드롭', family: 'drop' },
   hairpin: { label: '헤어핀',   family: 'drop' },
+  crossDrop:    { label: '크로스 드롭',    family: 'drop' },
+  crossHairpin: { label: '크로스 헤어핀', family: 'drop' },
   push:    { label: '푸시',     family: 'push' },
   drive:   { label: '드라이브', family: 'drive' },
   lift:    { label: '리프트',   family: 'clear' },
@@ -35,6 +39,9 @@ export const SHOT = {
 
 /* 강한 스와이프 기준 — px/ms 기준 속도와 이동 거리를 함께 봅니다 */
 export const POWER_STRONG = 0.55;
+
+/* 대각 판정 기준 — 좌우 성분이 충분해야 '크로스'(|aim| 0..1) */
+export const CROSS_AIM = 0.52;
 
 export function swipePower(speed, dist) {
   const s = Math.min(1, Math.max(0, (speed || 0) / 1.5));
@@ -47,6 +54,7 @@ export function swipePower(speed, dist) {
  *   zone     'front' | 'mid' | 'rear'
  *   dir      'up' | 'down' | 'flat'
  *   power    0..1
+ *   aim      -1..1 (스와이프 좌우 성분, 화면 오른쪽 = +)
  *   contactY 타점 높이(m) — 선택. 없으면 1.4로 봅니다.
  * @returns {string} SHOT 키
  */
@@ -56,12 +64,17 @@ export function classifyShot(o) {
   const power = o.power == null ? 0.6 : o.power;
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   const strong = power >= POWER_STRONG;
+  const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
 
   if (zone === 'front') {
     /* 앞 — 드라이브 없음 */
     if (dir === 'down') return 'push';
-    if (dir === 'flat') return strong ? 'push' : 'hairpin';
-    return strong ? 'under' : 'hairpin';
+    if (dir === 'flat') {
+      if (strong) return 'push';
+      return cross ? 'crossHairpin' : 'hairpin';
+    }
+    if (strong) return 'under';
+    return cross ? 'crossHairpin' : 'hairpin';
   }
 
   if (zone === 'mid') {
@@ -70,11 +83,16 @@ export function classifyShot(o) {
       return 'drop';
     }
     if (dir === 'flat') return 'drive';
-    return strong ? 'clear' : 'drop';
+    if (strong) return 'clear';
+    return cross ? 'crossDrop' : 'drop';
   }
 
   /* 뒤 */
   if (dir === 'down') return strong ? 'smash' : 'drop';
-  if (dir === 'flat') return strong ? 'drive' : 'drop';
-  return strong ? 'clear' : 'drop';
+  if (dir === 'flat') {
+    if (strong) return 'drive';
+    return cross ? 'crossDrop' : 'drop';
+  }
+  if (strong) return 'clear';
+  return cross ? 'crossDrop' : 'drop';
 }

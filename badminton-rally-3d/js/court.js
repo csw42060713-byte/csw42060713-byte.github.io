@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.3.7';
+import { COURT } from './config.js?v=1.4.0';
 
 const TAU = Math.PI * 2;
 
@@ -272,15 +272,15 @@ export function buildGym(scene, renderer) {
 
   /* ---------- 벽 · 관중석 · 천장 ---------- */
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x12241f, roughness: 0.88, metalness: 0.05 });
-  const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), wallMat);
-  wallBack.position.set(0, 6, -13.6);
+  const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), wallMat);
+  wallBack.position.set(0, 8, -13.6);
   group.add(wallBack);
   const wallFront = wallBack.clone();
-  wallFront.position.set(0, 6, 13.6);
+  wallFront.position.set(0, 8, 13.6);
   wallFront.rotation.y = Math.PI;
   group.add(wallFront);
-  const wallL = new THREE.Mesh(new THREE.PlaneGeometry(28, 12), wallMat);
-  wallL.position.set(-13.5, 6, 0);
+  const wallL = new THREE.Mesh(new THREE.PlaneGeometry(28, 16), wallMat);
+  wallL.position.set(-13.5, 8, 0);
   wallL.rotation.y = Math.PI / 2;
   group.add(wallL);
   const wallR = wallL.clone();
@@ -401,14 +401,15 @@ export function buildGym(scene, renderer) {
   }
 
   /* ---------- 천장 · 조명 ---------- */
+  // 실제 경기장 권장 높이(12m) — 클리어·로브가 천장을 뚫지 않도록 넉넉히
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0b1714, roughness: 1 }));
   ceil.rotation.x = Math.PI / 2;
-  ceil.position.y = 10.5;
+  ceil.position.y = 12.0;
   group.add(ceil);
   const trussMat = new THREE.MeshStandardMaterial({ color: 0x18211e, metalness: 0.5, roughness: 0.5 });
   for (let i = -2; i <= 2; i++) {
     const truss = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 0.18), trussMat);
-    truss.position.set(0, 9.6, i * 4.4);
+    truss.position.set(0, 11.45, i * 4.4);
     group.add(truss);
   }
   const lightPanelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.2, toneMapped: false });
@@ -417,10 +418,10 @@ export function buildGym(scene, renderer) {
     for (let j = -1; j <= 1; j++) {
       const x = i * 5.6, z = j * 5.2;
       const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.09, 0.62), lightPanelMat);
-      panel.position.set(x, 9.48, z);
+      panel.position.set(x, 11.3, z);
       group.add(panel);
       const housing = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.24, 0.9), trussMat);
-      housing.position.set(x, 9.68, z);
+      housing.position.set(x, 11.5, z);
       group.add(housing);
       // 광원 콘은 화면에서 얼룩처럼 보여 생략 (조명 패널 + 포인트 라이트로 충분)
     }

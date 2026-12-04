@@ -1,18 +1,26 @@
 /* ============================================================
- * input.js — 왼쪽 엄지 이동(조이스틱) · 오른쪽 스와이프 스윙
+ * input.js — 왼쪽 엄지 이동(가상 조이스틱) · 오른쪽 스와이프 스윙
  *  손가락이 섞이지 않도록 포인터별로 역할을 고정합니다.
- *  스와이프는 '방향·세기'만 넘기고, 구질(헤어핀/언더/푸시…)은
- *  main 의 코트 구역 판정(shotmap.js)이 정합니다.
+ *  스와이프는 '방향·세기·좌우 각도'만 넘기고, 구질(헤어핀/언더/푸시…,
+ *  크로스 드롭/크로스 헤어핀)은 main 의 코트 구역 판정(shotmap.js)이 정합니다.
+ *
+ *  조이스틱은 화면 왼쪽 아래에 항상 반투명으로 보입니다(대기 시 은은한 가이드).
+ *  엄지가 링 근처를 누르면 그 자리에서, 멀리 누르면 누른 지점으로 베이스가
+ *  따라와(플로팅) 어디를 눌러도 바로 반응합니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.3.7';
+import { swipePower } from './shotmap.js?v=1.4.0';
 
 export class Input {
   constructor(canvas, el) {
     this.canvas = canvas;
-    this.el = el; // { stick, knob, zoneRight }
+    this.el = el; // { stick, knob }
     this.move = { x: 0, y: 0 };
     this.active = false;
-    this.stick = { id: null, sx: 0, sy: 0, cx: 0, cy: 0 };
+    this.stick = {
+      id: null, bx: 0, by: 0,            // 베이스 중심(화면 px)
+      sx: 0, sy: 0, cx: 0, cy: 0,        // 호환용: 시작점/노브 중심
+      size: 120, range: 40, home: { x: 0, y: 0 },
+    };
     this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0, vmax: 0 };
     this.onSwing = null;
     this.onServe = null;
@@ -24,9 +32,10 @@ export class Input {
     this.onSwipeViz = null;
 
     this._bind();
+    this._layout();
   }
 
-  setEnabled(v) { this.enabled = v; if (!v) { this.move.x = this.move.y = 0; } }
+  setEnabled(v) { this.enabled = v; if (!v) { this.move.x = this.move.y = 0; this._releaseStick(); } }
 
   _bind() {
     const c = this.canvas;
@@ -54,7 +63,25 @@ export class Input {
       else if (k === 'l') this.onServe && this.onServe('long');
     });
     window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
-    window.addEventListener('blur', () => { this.keys = {}; this.move.x = this.move.y = 0; });
+    window.addEventListener('blur', () => { this.keys = {}; this.move.x = this.move.y = 0; this._releaseStick(); });
+    window.addEventListener('resize', () => this._layout());
+    window.addEventListener('orientationchange', () => setTimeout(() => this._layout(), 140));
+  }
+
+  /** 조이스틱 크기·기본 위치(화면 왼쪽 아래)를 화면에 맞춰 잡습니다 */
+  _layout() {
+    const s = this.el.stick;
+    if (!s) return;
+    const rect = s.getBoundingClientRect();
+    const size = rect.width || s.offsetWidth || 120;
+    this.stick.size = size;
+    this.stick.range = Math.max(28, size * 0.33);
+    if (this.stick.id === null && size > 0) {
+      this.stick.home.x = rect.left + size / 2;
+      this.stick.home.y = rect.top + size / 2;
+      this.stick.bx = this.stick.home.x;
+      this.stick.by = this.stick.home.y;
+    }
   }
 
   _isUI(e) {
@@ -73,11 +100,26 @@ export class Input {
     if (x < w * 0.46) {
       if (this.stick.id !== null) return;
       this.stick.id = e.pointerId;
-      this.stick.sx = x; this.stick.sy = y;
-      this.stick.cx = x; this.stick.cy = y;
       this.active = true;
       this.move.x = 0; this.move.y = 0;
-      this._showStick(x, y, true);
+      const s = this.el.stick;
+      const rect = s ? s.getBoundingClientRect() : null;
+      if (!rect) return;
+      const size = rect.width || this.stick.size;
+      const r = size / 2;
+      // 링 근처를 눌렀으면 제자리에서, 멀리 눌렀으면 그 지점으로 베이스가 따라옵니다
+      const near = Math.hypot(x - (rect.left + r), y - (rect.top + r)) < r * 1.15;
+      if (near) {
+        this.stick.bx = rect.left + r;
+        this.stick.by = rect.top + r;
+      } else {
+        this.stick.bx = Math.max(r + 8, Math.min(w * 0.46 - r - 8, x));
+        this.stick.by = Math.max(r + 64, Math.min(window.innerHeight - r - 8, y));
+      }
+      this._placeBase(this.stick.bx - (rect.left + r), this.stick.by - (rect.top + r));
+      this.stick.sx = this.stick.bx;
+      this.stick.sy = this.stick.by;
+      this._drag(x, y, true);
     } else {
       if (this.swipe.id !== null) return;
       this.swipe.id = e.pointerId;
@@ -94,23 +136,7 @@ export class Input {
     if (!this.enabled) return;
     if (e.pointerId === this.stick.id) {
       e.preventDefault();
-      const max = 46;
-      let dx = e.clientX - this.stick.sx;
-      let dy = e.clientY - this.stick.sy;
-      const d = Math.hypot(dx, dy);
-      if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
-      this.stick.cx = this.stick.sx + dx;
-      this.stick.cy = this.stick.sy + dy;
-      const nx = dx / max, ny = dy / max;
-      const dz = 0.14;
-      const mag = Math.hypot(nx, ny);
-      if (mag < dz) { this.move.x = 0; this.move.y = 0; }
-      else {
-        const k = Math.min(1, (mag - dz) / (1 - dz));
-        this.move.x = (nx / mag) * k;
-        this.move.y = (ny / mag) * k;
-      }
-      this._showStick(this.stick.sx, this.stick.sy, true, dx, dy);
+      this._drag(e.clientX, e.clientY);
     } else if (e.pointerId === this.swipe.id) {
       e.preventDefault();
       const x = e.clientX, y = e.clientY;
@@ -124,7 +150,7 @@ export class Input {
       if (this.onSwipeViz) this.onSwipeViz(this.swipe.sx, this.swipe.sy, x, y);
       if (this.swipe.fired) return;
       // 위로 향하는 짧은 터치는 '드롭' — 살짝만 움직여도 드롭이 나가지 않게 최소 이동을 요구
-      if (dist > 26 && speed > 0.28) {
+      if (dist > 18 && speed > 0.2) {
         this.swipe.fired = true;
         const cls = this._classify(dx, dy, Math.max(speed, this.swipe.vmax), dist);
         this._fire(cls.type, cls.aim, cls.power, cls);
@@ -132,12 +158,58 @@ export class Input {
     }
   }
 
+  /** 조이스틱 노브·이동 벡터 갱신 (데드존 + 부드러운 감도 곡선) */
+  _drag(x, y, fresh) {
+    const range = this.stick.range;
+    let dx = x - this.stick.bx;
+    let dy = y - this.stick.by;
+    const d = Math.hypot(dx, dy);
+    if (d > range) { dx = (dx / d) * range; dy = (dy / d) * range; }
+    this.stick.cx = this.stick.bx + dx;
+    this.stick.cy = this.stick.by + dy;
+    const nx = dx / range, ny = dy / range;
+    const mag = Math.min(1, Math.hypot(nx, ny));
+    const dz = fresh ? 0.035 : 0.09;   // 데드존 — 처음 닿을 땐 조금만 움직여도 반응
+    if (mag < dz) { this.move.x = 0; this.move.y = 0; }
+    else {
+      const k = (mag - dz) / (1 - dz);
+      const resp = k * (0.62 + 0.38 * k);   // 미세 조작은 부드럽게, 끝까지 밀면 최대 속도
+      const inv = mag > 0 ? 1 / mag : 0;
+      this.move.x = nx * inv * resp;
+      this.move.y = ny * inv * resp;
+    }
+    this._knob(dx, dy);
+  }
+
+  _placeBase(ox, oy) {
+    const s = this.el.stick;
+    if (!s) return;
+    s.classList.add('on', 'live');
+    s.style.setProperty('--skx', (ox || 0).toFixed(1) + 'px');
+    s.style.setProperty('--sky', (oy || 0).toFixed(1) + 'px');
+  }
+
+  _knob(dx, dy) {
+    const k = this.el.knob;
+    if (!k) return;
+    k.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  }
+
+  _releaseStick() {
+    this.stick.id = null;
+    this.active = false;
+    this.move.x = this.move.y = 0;
+    this._knob(0, 0);
+    const s = this.el.stick;
+    if (!s) return;
+    s.classList.remove('on', 'live');
+    s.style.setProperty('--skx', '0px');
+    s.style.setProperty('--sky', '0px');
+  }
+
   _up(e, cancelled) {
     if (e.pointerId === this.stick.id) {
-      this.stick.id = null;
-      this.active = false;
-      this.move.x = 0; this.move.y = 0;
-      this._showStick(0, 0, false);
+      this._releaseStick();
     } else if (e.pointerId === this.swipe.id) {
       const dur = performance.now() - this.swipe.st;
       const dx = (e.clientX || this.swipe.lastX) - this.swipe.sx;
@@ -145,11 +217,11 @@ export class Input {
       if (cancelled) {
         // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
         this.swipe.fired = true;
-      } else if (!this.swipe.fired && this.swipe.moved < 14 && dur < 240) {
+      } else if (!this.swipe.fired && this.swipe.moved < 18 && dur < 260) {
         // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
         this.swipe.fired = true;
         this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
-      } else if (!this.swipe.fired && this.swipe.moved >= 14) {
+      } else if (!this.swipe.fired && this.swipe.moved >= 18) {
         this.swipe.fired = true;
         const cls = this._classify(dx, dy, Math.max(this.swipe.vmax, this.swipe.moved / Math.max(1, dur)), this.swipe.moved);
         this._fire(cls.type, cls.aim, cls.power, cls);
@@ -163,7 +235,9 @@ export class Input {
     const ady = Math.abs(dy), adx = Math.abs(dx);
     const up = dy < 0;
     const power = swipePower(speed, dist);
-    const aim = Math.max(-1, Math.min(1, dx / Math.max(64, ady)));
+    // 좌우 각도(연속) — 수직에서 기운 만큼(sin) 그대로 코스가 됩니다.
+    //  작은 기울기 = 직선에 가깝게, 45° 이상 = 대각(크로스)
+    const aim = Math.max(-1, Math.min(1, dx / Math.max(22, dist)));
     const flat = ady < adx * 0.85;
     const dir = flat ? 'flat' : (up ? 'up' : 'down');
     // 예전 구질 키 — 서브·PC 단축키·구버전 호환용 기본값
@@ -178,22 +252,6 @@ export class Input {
     if (!this.enabled) return;
     this.lastGesture = gesture || { type, aim, power };
     if (this.onSwing) this.onSwing({ type, aim, power, gesture: gesture || null, at: performance.now() });
-  }
-
-  _showStick(x, y, on, dx, dy) {
-    const s = this.el.stick;
-    const k = this.el.knob;
-    if (!s) return;
-    if (!on) { s.classList.remove('on'); return; }
-    s.classList.add('on');
-    // 화면 밖으로 삐져나가지 않게 고정
-    const w = s.offsetWidth || 92, h = s.offsetHeight || 92;
-    const lx = Math.max(4, Math.min(window.innerWidth - w - 4, x - w / 2));
-    const ly = Math.max(4, Math.min(window.innerHeight - h - 4, y - h / 2));
-    s.style.left = lx + 'px';
-    s.style.top = ly + 'px';
-    s.style.bottom = 'auto';
-    if (k) k.style.transform = 'translate(' + (dx || 0) + 'px,' + (dy || 0) + 'px)';
   }
 
   /** 키보드 이동 (WASD/화살표) */

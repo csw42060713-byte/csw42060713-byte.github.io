@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.3.7" />
+<link rel="stylesheet" href="./css/style.css?v=1.4.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -134,6 +134,7 @@
               <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
             </div>
           </div>
+          <p class="sg-cross"><i>↖</i><i>↗</i> 대각으로 살짝 스와이프 = <b>크로스 드롭</b>(뒤) · <b>크로스 헤어핀</b>(앞)</p>
         </section>
 
         <button id="shop-open" class="menu-shop-btn">
@@ -201,13 +202,13 @@
           <span class="pb-main">시합 시작</span>
           <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
         </button>
-        <p class="menu-tip">왼쪽 드래그로 이동 · 오른쪽 스와이프로 스윙<br/>같은 스와이프도 <b>앞·가운데·뒤</b> 위치에 따라 다른 구질이 나갑니다</p>
+        <p class="menu-tip">왼쪽 조이스틱으로 이동 · 오른쪽 스와이프로 스윙<br/><b>대각으로 살짝</b>이면 크로스 드롭 · 크로스 헤어핀</p>
       </div>
 
       <footer class="menu-foot">
         <span id="record-line">전적 0승 0패</span>
         <span class="dot">·</span>
-        <span>v1.3</span>
+        <span>v1.4</span>
       </footer>
     </div>
   </div>
@@ -247,7 +248,8 @@
 
     <div class="open-space" id="open-space"><span>찬스존</span></div>
 
-    <div class="shuttle-ind" id="shuttle-ind"><span class="si-a">▲</span><span class="si-alt" id="si-alt">0.0m</span></div>
+    <div class="shuttle-ind" id="shuttle-ind"><i class="ei-arrow" id="si-arrow">▲</i><span class="si-alt" id="si-alt">0.0m</span></div>
+    <div class="land-ind" id="land-ind"><i class="ei-arrow" id="land-arrow">▲</i><span class="si-alt" id="land-alt">착지 0.0m</span></div>
 
     <div class="combo-pill" id="combo-pill"><b id="combo-num">5</b><span>COMBO</span></div>
 
@@ -263,7 +265,11 @@
       <div class="serve-hint">버튼을 누르거나 위로 스와이프</div>
     </div>
 
-    <div class="stick" id="stick"><i id="stick-knob"></i></div>
+    <div class="stick" id="stick" aria-hidden="true">
+      <span class="stick-ticks"><i></i><i></i><i></i><i></i></span>
+      <i class="stick-knob" id="stick-knob"><b></b></i>
+      <span class="stick-cap">이동</span>
+    </div>
 
     <div class="top-actions">
       <button id="view-btn" class="icon-btn wide" aria-label="시점 전환">1인칭</button>
@@ -350,8 +356,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.3.7" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.4.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.3.7"></script>
+<script type="module" src="./js/main.js?v=1.4.0"></script>
 </body>
 </html>
