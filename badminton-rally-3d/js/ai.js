@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.10.0';
-import { COURT, DIFF } from './config.js?v=1.10.0';
+import { Athlete } from './athlete.js?v=1.11.0';
+import { COURT, DIFF } from './config.js?v=1.11.0';
 
 export const AI_STYLES = {
   defender: {
@@ -104,8 +104,14 @@ export class Opponent {
     this.predicted.x += (Math.random() * 2 - 1) * errBase * 0.55;
     this.predicted.z += (Math.random() * 2 - 1) * errBase * 0.35;
     // 가끔은 못 받아냅니다 — 난이도별 실수 확률(코너·강타를 맞으면 더 힘들어짐)
-    const missBase = { rookie: 0.04, mid: 0.03, pro: 0.047 }[diff.key] || 0.04;
-    let miss = missBase * (0.75 + this.style.err * 0.4) * (1 + (1 - this.stamina / this.maxStamina) * 0.9);
+    //  v1.11 — 급수 사다리 정리(초보 > 중급 > 고수) + '뛰어야 하는 거리'를 반영:
+    //   바로 앞에 떨어진 쉬운 공은 거의 놓치지 않고(허무한 실수 방지),
+    //   코트 끝까지 몰린 공에서만 실수가 나옵니다.
+    const missBase = { rookie: 0.085, mid: 0.052, pro: 0.034 }[diff.key] || 0.05;
+    const landDist = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
+    const travel = Math.max(0, Math.min(1, (landDist - 1.1) / 3.2));
+    let miss = missBase * (diff.aiErrMul || 1) * (0.72 + this.style.err * 0.5) * (1 + (1 - this.stamina / this.maxStamina) * 0.9);
+    miss *= 0.5 + 0.95 * travel;          // 가까우면 절반, 멀면 1.45배
     if (info) {
       if (info.quality === 'perfect') miss *= 1.3;
       if (info.kind === 'smash') miss *= 1.15;
@@ -114,7 +120,7 @@ export class Opponent {
       const rl = info.rally || 0;
       if (rl > 10) miss *= 1 + Math.min(6.5, (rl - 10) * 0.09);
     }
-    this.willMiss = Math.random() < miss;
+    this.willMiss = Math.random() < Math.min(0.34, miss);
     // 늦게 도착하는 그림 — 절반 정도는 실제로 놓칩니다(공을 못 건드림)
     this.skipBall = this.willMiss && Math.random() < 0.55;
     if (this.willMiss) {
@@ -159,6 +165,10 @@ export class Opponent {
 
     // ---- 목표 위치 결정 ----
     let target = this.basePosition(ctx.playerX);
+    // 서브 준비 중(내 서브)에는 대각 리시브 자리로 돌아감니다
+    if (ctx.receiveSpot && this.phase !== 'chase' && this.phase !== 'react') {
+      target = { x: ctx.receiveSpot.x, z: ctx.receiveSpot.z };
+    }
     if (this.phase === 'react' && this.predicted) {
       this.reactionT -= dt;
       if (this.reactionT <= 0) {

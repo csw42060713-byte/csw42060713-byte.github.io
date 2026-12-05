@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.10.0';
+import { buildRacketModel } from './racket.js?v=1.11.0';
 
 const SKIN = 0xe0b189;
 
@@ -19,14 +19,20 @@ function mat(color, opt) {
 
 /* 라테 곡면 — 점 목록을 y축으로 회전시켜 매끈한 실루엣을 만듭니다
    (점은 y 오름차순으로 정리해야 법선이 바깥을 향합니다) */
-function lathe(profile, material, segs, zScale, yRot) {
+function lathe(profile, material, segs, zScale, yRot, zfn) {
   const sorted = profile.slice().sort((a, b) => a[1] - b[1]);
   const pts = sorted.map((p) => new THREE.Vector2(Math.max(0.0002, p[0]), p[1]));
   const g = new THREE.LatheGeometry(pts, segs || 20);
   // 이음새(phi=0)를 정면이 아닌 옆으로 돌려 얼굴 한가운데 선이 보이지 않게
   g.rotateY(yRot == null ? Math.PI / 2 : yRot);
   // 회전 뒤에 앞뒤(z)만 눌러야 가로로 넓고 앞뒤로 얇은 사람 실루엣이 됩니다
-  if (zScale) g.scale(1, 1, zScale);
+  //  (v1.11) zfn 을 주면 높이마다 앞뒤 두께를 따로 줄일 수 있습니다 — 골반 밑단을
+  //  다리 통 속으로 감춰 반바지가 치마처럼 퍼져 보이지 않게 할 때 사용합니다
+  if (zfn) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) * zfn(pos.getY(i)));
+    pos.needsUpdate = true;
+  } else if (zScale) g.scale(1, 1, zScale);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, material);
   m.castShadow = true;
@@ -122,16 +128,23 @@ export class Athlete {
     const waistLine = lathe([[0.150, 0.004], [0.158, 0.020], [0.159, 0.045], [0.150, 0.058]], this.accentMat, 24, 0.76);
     this.hips.add(waistLine);
 
-    // 엉덩이 — 반바지 윗통 (옆·뒤에서 허벅지가 비치지 않게 앞뒤 두께를 덜 눌렀습니다)
-    const seat = lathe([[0.150, -0.088], [0.176, -0.074], [0.189, -0.052], [0.193, -0.026], [0.188, -0.004], [0.160, 0.020]], this.shortsMat, 28, 0.80);
+    // 엉덩이 — 반바지 위통(v1.11 재설계)
+    //  밑단은 다리 통 속으로 말려 들어가게 하고, 높이가 내려갈수록 앞뒤 두께를 줄여
+    //  밑단 테두리가 통 밖으로 삐져나와 '치마 자락'처럼 보이던 부분을 없앴습니다.
+    const seat = lathe([
+      [0.070, -0.116], [0.112, -0.112], [0.142, -0.104], [0.148, -0.096],
+      [0.162, -0.080], [0.176, -0.058], [0.185, -0.030],
+      [0.188, 0.000], [0.181, 0.030], [0.162, 0.052], [0.150, 0.064],
+    ], this.shortsMat, 28, null, null, (y) => 0.70 + y * 1.35);
     this.hips.add(seat);
 
-    // 가랑이 — 두 통이 만나는 안쪽 이음새를 가려 줍니다
-    const crotch = sphere(0.132, this.shortsMat, 0.66, 1.0, 0.86, 16);
-    crotch.position.set(0, -0.108, 0);
-    this.hips.add(crotch);
+    // 가랑이 — 두 통 사이와 회음부를 막는 안쪽 패널.
+    //  납작한 반구로 통이 닿지 않는 가운데를 채워, 뒤에서 반바지 속(셔츠)이 비치지 않게 합니다.
+    const gusset = sphere(0.150, this.shortsMat, 1.0, 0.56, 0.55, 18);
+    gusset.position.set(0, -0.088, 0);
+    this.hips.add(gusset);
 
-    // (반바지 통은 다리 관절을 따라가도록 _makeLeg 안에서 만듭니다)
+    // (반바지 통은 _makeLeg 에서 골반(this.hips) 아래에 붙입니다)
 
     /* ---------------- 몸통 · 유니폼 ---------------- */
     this.torso = new THREE.Group();
@@ -139,8 +152,9 @@ export class Athlete {
     this.hips.add(this.torso);
 
     const chestProfile = [
-      [0.136, -0.120],  // 반바지 안으로 들어간 밑단
-      [0.140, 0.00],
+      [0.104, -0.126],  // 반바지 안으로 깊게 들어간 밑단(허리를 굽혀도 반바지 밖으로 나오지 않게)
+      [0.128, -0.072],
+      [0.136, -0.010],
       [0.138, 0.07],
       [0.136, 0.15],
       [0.146, 0.23],
@@ -458,18 +472,24 @@ export class Athlete {
     const hip = new THREE.Group();
     hip.position.set(side * 0.096, 0, 0);
 
-    const thigh = limb(0.079, 0.059, 0.44, this.skinMat, 0.008, 0.3);
+    const thigh = limb(0.070, 0.059, 0.44, this.skinMat, 0.006, 0.3);
     hip.add(thigh);
 
-    // 반바지 통 — 다리를 따라 조금만 움직이도록 별도 그룹에 답니다
-    // (밑단을 허벅지보다 넓게 잡아 3인칭 뒷모습에서 안쪽 다리 살이 옆으로 비치지 않게)
+    // 반바지 통 — 다리 뼈대가 기울면 밑단만 옆/앞으로 밀리는 '전단(shear)'으로 따라갑니다
+    //  v1.11 — 통을 다리와 같이 회전시키면 밑단이 비스듬히 잘려 치마 자락처럼 보이고,
+    //  회전을 안 주면 다리를 들 때 허벅지가 뚫고 나옵니다. 전단은 단면을 수평으로 둔 채
+    //  통 전체를 다리 쪽으로 밀어 두 문제를 동시에 없앱니다.
     const shortSleeve = new THREE.Group();
+    shortSleeve.position.set(side * 0.096, 0, 0);
+    shortSleeve.matrixAutoUpdate = false;
+    shortSleeve.matrix.makeTranslation(side * 0.096, 0, 0);
     const legShort = lathe([
-      [0.090, -0.244], [0.098, -0.238], [0.103, -0.206], [0.105, -0.130], [0.104, -0.072], [0.099, -0.018], [0.095, 0.048],
-    ], this.shortsMat, 30, 1.0);
-    legShort.position.set(0, -0.02, 0);
+      [0.068, -0.246], [0.077, -0.252], [0.084, -0.247],   // 밑단을 살짝 말아 올린 천 두께
+      [0.086, -0.236], [0.088, -0.198], [0.089, -0.158],
+      [0.090, -0.118], [0.091, -0.070], [0.092, -0.020], [0.094, 0.028],
+    ], this.shortsMat, 26, 0.95);
     shortSleeve.add(legShort);
-    hip.add(shortSleeve);
+    this.hips.add(shortSleeve);
 
     const knee = new THREE.Group();
     knee.position.y = -0.44;
@@ -862,12 +882,26 @@ export class Athlete {
     // v1.10 — 바깥으로 벌어지는 방향: 왼쪽(-x) 다리는 음수 z 회전이 바깥입니다
     this.legL.hip.rotation.z = -ps.sl;
     this.legR.hip.rotation.z = -ps.sr;
-    // 반바지 통은 다리 회전의 일부만 따라가 허벅지가 밖으로 새지 않게
-    const sho = (v) => -v * 0.02;   // v1.10 — 반바지 통이 허벅지를 그대로 따라가 덮도록
-    this.legL.shortSleeve.rotation.x = sho(this.legL.hip.rotation.x);
-    this.legR.shortSleeve.rotation.x = sho(this.legR.hip.rotation.x);
-    this.legL.shortSleeve.rotation.z = this.legL.hip.rotation.z * 0.72;
-    this.legR.shortSleeve.rotation.z = this.legR.hip.rotation.z * 0.72;
+    // 반바지 통 — 다리 뼈대가 기울기를 따라 밑단을 밀어 주는 전단(shear)
+    //  (단면은 수평 그대로라 밑단 선이 비스듬히 잘리지 않습니다)
+    const shear = (grp, hipRot) => {
+      const cl = (v) => Math.max(-0.95, Math.min(0.95, v));
+      // 다리 뼈대(Euler XYZ: Rz 먼저 → Rx)가 향하는 방향과 나란한 전단
+      const tx = Math.tan(cl(hipRot.z)) / Math.cos(cl(hipRot.x));
+      const tz = -Math.tan(cl(hipRot.x)) / Math.cos(cl(hipRot.z));
+      // 전단은 단면을 수평으로 둔 대신 다리 기울기만큼 원통이 가늘어 보입니다.
+      //  그만큼 지름을 되돌려(부분 보정) 허벅지가 통을 뚫지 않게 합니다.
+      const c = Math.cos(cl(hipRot.x)) * Math.cos(cl(hipRot.z));
+      const s = 1 + 0.45 * (1 / Math.max(0.55, c) - 1);
+      grp.matrix.set(
+        s, -tx, 0, grp.position.x,
+        0, 1, 0, 0,
+        0, -tz, s, 0,
+        0, 0, 0, 1,
+      );
+    };
+    shear(this.legL.shortSleeve, this.legL.hip.rotation);
+    shear(this.legR.shortSleeve, this.legR.hip.rotation);
 
     // ---- 골반 높이: 실제 다리 신장에서 역산 (발이 땅에 붙습니다) ----
     //  v1.10 — 다리를 옆으로 벌린 만큼 수직 신장이 줄어드는 것도 반영해 발이 뜨거나 묻히지 않게

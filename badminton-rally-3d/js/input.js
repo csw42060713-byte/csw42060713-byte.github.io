@@ -11,7 +11,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.10.0';
+import { swipePower } from './shotmap.js?v=1.11.0';
 
 export class Input {
   constructor(canvas, el) {
@@ -234,8 +234,10 @@ export class Input {
       if (cancelled) {
         // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
         this.swipe.fired = true;
-      } else if (!this.swipe.fired && this.swipe.moved < 18 && dur < 340) {
+      } else if (!this.swipe.fired && this.swipe.moved < 18 && (dur < 520 || this.swipe.moved < 10)) {
         // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
+        //  v1.11 — 프레임이 밀린 기기에서도 톡이 묻히지 않게 시간 여유를 두고,
+        //  손가락이 거의 안 움직였다면 길게 눌렀다 떼도 톡으로 인정합니다
         this.swipe.fired = true;
         this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
       } else if (!this.swipe.fired && this.swipe.moved >= 18) {

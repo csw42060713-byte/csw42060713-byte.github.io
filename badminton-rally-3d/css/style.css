@@ -476,6 +476,19 @@ html, body {
 }
 #result .ov-btns > * { flex: 1 1 0; min-width: 0; }
 
+/* 짧은 알림 토스트 (v1.11 — 시합 중에는 '이동' 라벨·조이스틱 위로) */
+#toast {
+  position: fixed; left: 50%; bottom: calc(196px + var(--sab));
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(8,18,14,.94); border: 1px solid rgba(214,255,79,.35); color: #eaf6ef;
+  padding: 9px 14px; border-radius: 999px; font-size: 12px; z-index: 120; opacity: 0;
+  transition: opacity .22s, transform .22s, bottom .22s; pointer-events: none;
+  white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.in-game { bottom: auto; top: calc(224px + var(--sat)); transform: translateX(-50%) translateY(-6px); }
+#toast.in-game.show { transform: translateX(-50%) translateY(0); }
+
 .hint {
   position: absolute; left: 50%; bottom: calc(252px + var(--sab)); transform: translateX(-50%);
   font-size: 11.5px; color: #d7e7df; background: rgba(4,10,8,.72); border: 1px solid rgba(255,255,255,.1);
@@ -864,6 +877,8 @@ html, body {
   .serve-ui { bottom: calc(64px + var(--sab)); }
   .serve-btn { min-height: 40px; min-width: 90px; }
   .hint { bottom: calc(142px + var(--sab)); }
+  #toast { bottom: calc(120px + var(--sab)); }
+  #toast.in-game { bottom: auto; top: calc(160px + var(--sat)); }
   .special-stack { top: calc(116px + var(--sat)); }
   .tech-btn { width: 40px; height: 40px; font-size: 16px; }
   .fever-btn { width: 50px; height: 50px; }

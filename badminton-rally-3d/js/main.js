@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.10.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.11.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.10.0';
+} from './store.js?v=1.11.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.10.0';
-import { buildGym } from './court.js?v=1.10.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.10.0';
-import { Athlete } from './athlete.js?v=1.10.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.10.0';
-import { ShuttleView } from './shuttle.js?v=1.10.0';
-import { RestView } from './restview.js?v=1.10.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.10.0';
-import { Input } from './input.js?v=1.10.0';
-import { Match } from './rules.js?v=1.10.0';
-import { sfx } from './audio.js?v=1.10.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.10.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.10.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.10.0';
-import { OnlineNet } from './online.js?v=1.10.0';
-import { racketSpecText } from './card.js?v=1.10.0';
+} from './progress.js?v=1.11.0';
+import { buildGym } from './court.js?v=1.11.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.11.0';
+import { Athlete } from './athlete.js?v=1.11.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.11.0';
+import { ShuttleView } from './shuttle.js?v=1.11.0';
+import { RestView } from './restview.js?v=1.11.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.11.0';
+import { Input } from './input.js?v=1.11.0';
+import { Match } from './rules.js?v=1.11.0';
+import { sfx } from './audio.js?v=1.11.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.11.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.11.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.11.0';
+import { OnlineNet } from './online.js?v=1.11.0';
+import { racketSpecText } from './card.js?v=1.11.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -285,6 +285,11 @@ function placeForServe() {
   if (m.server === 'me') {
     P.x = sp.x;
     P.z = sp.z;
+    // 상대도 추적을 멈추고 리시브 자리로 — 지난 랠리에서 깊은 곳에 남아 있으면 서브 에이스가 남발됩니다
+    opponent.phase = 'idle';
+    opponent.predicted = null;
+    opponent.swinging = false;
+    opponent.hitDone = true;
     playerBody.root.position.set(P.x, 0, P.z);
     P.vx = P.vz = 0;
     // 1인칭에서도 손에 든 셔틀이 화면 안에 보이도록 가슴 높이로 올립니다
@@ -1927,7 +1932,7 @@ function startMatch(rival, onlineCfg) {
     G.match.server = 'ai';
     G.match.serverFirst = 'ai';
     persist();
-    after(0.7, () => toast('첫 랠리 — 오른쪽을 아래로 스와이프!'));
+    after(0.7, () => toast('첫 랠리 — 화면을 스와이프해 받아치세요!'));
   }
   G.view = save.settings.view3p ? '3p' : '1p';
   resize();
@@ -1952,7 +1957,7 @@ function startMatch(rival, onlineCfg) {
     save.flags.onboarded = true;
     save.flags.crosshint = true;
     persist();
-    after(1.2, () => ui.hint('왼쪽 조이스틱 = 이동 · 오른쪽 스와이프 = 스윙', 4200));
+    after(1.2, () => ui.hint('왼쪽 조이스틱 = 이동 · 화면 아무 데나 스와이프 = 스윙', 4200));
     after(5.6, () => ui.hint('뒤: ↑세게 클리어 · ↑살짝 드롭 · ↓스매시', 4400));
     after(10.0, () => ui.hint('앞: ↑살짝 헤어핀 · ↑세게 언더 · ↓푸시', 4400));
     after(14.4, crossHint);
@@ -2548,6 +2553,9 @@ function updateGame(dt) {
       playerX: P.x,
       phase: G.phase,
       serverIsAI: G.phase === 'serve' && G.match.server === 'ai',
+      // 내가 서브할 때 상대는 대각 리시브 자리로 복귀합니다(깊은 곳에 남아 서브 에이스가 나오지 않게)
+      receiveSpot: G.phase === 'serve' && G.match.server === 'me'
+        ? { x: servicePos('me').x, z: 2.85 } : null,
     });
   }
 
@@ -3024,7 +3032,7 @@ window.__SR = {
   },
   guide: () => ({ x: G.guide.x, z: G.guide.z, on: G.guide.on, in: G.guide.in, t: G.incoming ? G.incoming.t : null }),
   log: () => G.log,
-  ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted }),
+  ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted, dbg: opponent.dbg || null }),
   point: () => { G.phase = 'rally'; G.match.addPoint('me'); },
   score: (me, ai) => { G.match.points.me = me; G.match.points.ai = ai; ui.updateHud(G.match); return G.match.points; },
   sets: (me, ai) => { G.match.sets.me = me; G.match.sets.ai = ai; ui.updateHud(G.match); },

@@ -5,17 +5,17 @@ import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost,
-} from './config.js?v=1.10.0';
+} from './config.js?v=1.11.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.10.0';
+} from './store.js?v=1.11.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.10.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.10.0';
-import { AI_STYLES } from './ai.js?v=1.10.0';
+} from './progress.js?v=1.11.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.11.0';
+import { AI_STYLES } from './ai.js?v=1.11.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -54,17 +54,17 @@ let toastTimer = null;
 export function toast(msg) {
   let t = $('#toast');
   if (!t) {
-    t = el('div', '', '');
+    t = el('div', 'toast', '');
     t.id = 'toast';
-    t.style.cssText = 'position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);' +
-      'background:rgba(8,18,14,.94);border:1px solid rgba(214,255,79,.35);color:#eaf6ef;padding:9px 14px;border-radius:999px;' +
-      'font-size:12px;z-index:120;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis';
     document.body.appendChild(t);
   }
+  // 시합 중에는 조이스틱 '이동' 라벨과 겹치지 않게 위로 올립니다(style.css 의 #toast.in-game)
+  const hud = $('#hud');
+  t.classList.toggle('in-game', !!hud && !hud.classList.contains('hidden'));
   t.textContent = msg;
-  requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)'; });
+  requestAnimationFrame(() => t.classList.add('show'));
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
 }
 
 export class UI {
