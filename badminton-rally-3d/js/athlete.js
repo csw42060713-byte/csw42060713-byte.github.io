@@ -593,6 +593,8 @@ export class Athlete {
 
   /** 스윙 궤적 — 관절마다 조금씩 늦게 따라오도록 위상(p)을 밀어서 부릅니다 */
   _swingPose(key, p) {
+    if (key === 'jumpSmash') key = 'smash';
+    else if (key === 'jumpCut') key = 'kill';
     p = Math.max(0, Math.min(1, p));
     const ease = (t) => t * t * (3 - 2 * t);
     const S = (a, b, t) => a + (b - a) * ease(Math.max(0, Math.min(1, t)));
@@ -777,6 +779,20 @@ export class Athlete {
       }
     }
 
+    // ---- 점프 스매시 폼: 허리를 활처럼 젖혔다가 내리꽂으며 무릎을 뒤로 접습니다 ----
+    const jSw = this.swingState && (this.swingState.type === 'jumpSmash' || this.swingState.type === 'jumpCut');
+    let jArch = 0;
+    if (jSw && airK > 0.12) {
+      const sp2 = Math.min(1, this.swingState.t / this.swingState.dur);
+      // 앞 40%는 허리를 젖히고(활), 이후에는 상체가 앞으로 꺾이며 내리꽂습니다
+      jArch = sp2 < 0.55 ? Math.sin(Math.min(1, sp2 / 0.55) * Math.PI * 0.5) * 0.9
+        : Math.max(0, 1 - (sp2 - 0.55) / 0.45) * 0.9;
+      const tuckJ = airK * (1 - Math.min(1, sp2 * 1.15)) * 1.0 + airK * 0.35;
+      hipL += 0.55 * tuckJ; hipR += 0.50 * tuckJ;
+      kneeL += 1.05 * tuckJ; kneeR += 0.95 * tuckJ;
+      liftL += 0.05 * tuckJ; liftR += 0.05 * tuckJ;
+    }
+
     // ---- 점프: 웅크림 → 솟구칠 때 다리를 뻗고, 최고점에서 다리를 살짝 접습니다 ----
     if (windIn > 0.01) {
       kneeL += 0.34 * windIn; kneeR += 0.34 * windIn;
@@ -950,7 +966,7 @@ export class Athlete {
     const towelTwist = this._spr('twist', twistT, 4.0, 0.75, dt);
     this.torso.rotation.y = towelTwist;
     this.torso.rotation.x = this._spr('spine', 0.09 + 0.14 * readyIn + 0.10 * runK + 0.20 * lg
-      + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK, 3.6, 0.72, dt);
+      + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.55 * jArch, 5.2, 0.8, dt);
     this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still;
     this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * Math.min(1, dt * 10);
     this.head.rotation.x = -this.torso.rotation.x * 0.55 - this.lean * 0.35;

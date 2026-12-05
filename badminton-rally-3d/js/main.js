@@ -31,7 +31,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const activeDiff = () => DIFF[(G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
 // 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
-const fov1p = () => (window.innerWidth > window.innerHeight ? 62 : 74);
+const fov1p = () => (window.innerWidth > window.innerHeight ? 64 : 74);
 
 /* ---------------- 렌더러 · 씬 ---------------- */
 const canvas = document.getElementById('scene');
@@ -709,7 +709,7 @@ function tryDiveForSwing(type, aim, power) {
   P.swingCool = 0.3;
   P.stamina = Math.max(0, P.stamina - 2.6 * G.stats.staminaDrain);
   rig.swing(POSE_OF[type] || type, {});
-  playerBody.swing(POSE_OF[type] || type);
+  playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type));
   if (isOnline()) online.sendSwing(type);
   G.sh.target = null;
   return true;
@@ -802,7 +802,7 @@ function onSwing(sw) {
   P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 2.6 : 1.4) * G.stats.staminaDrain);
 
   rig.swing(POSE_OF[type] || type, {});
-  playerBody.swing(POSE_OF[type] || type);
+  playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type));
   if (isOnline()) online.sendSwing(type);
   if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') P.kick = 0.06;
   G.sh.target = null;
@@ -2459,6 +2459,13 @@ function updateGame(dt) {
   P.vx = (P.x - px0) / Math.max(1e-4, dt);
   P.vz = (P.z - pz0) / Math.max(1e-4, dt);
   P.speedNow = Math.hypot(P.vx, P.vz);
+  // 급정지·방향 전환 순간 발밑 먼지 (점프·착지 외의 손맛)
+  if (P._prevSpd > 2.6 && P.speedNow < P._prevSpd - 1.6 && G.now - (P._lastDustAt || 0) > 0.34) {
+    P._lastDustAt = G.now;
+    fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#bed3c6');
+
+  }
+  P._prevSpd = P.speedNow;
 
   // --- 초보 보조: 손을 놓았을 때 아주 가까운 착지점 쪽으로만 살짝 발을 옮깁니다 ---
   const dcfg = activeDiff();
@@ -2593,8 +2600,8 @@ function updateCamera(dt) {
     if (sh.z > 1.6) track *= 0.42;          // 상대 코트의 공은 살짝만
     if (sh.landed || G.sh.serveHold) track *= 0.35;
     // 공은 화면 위쪽 1/3에 두고 코트도 함께 보이게 살짝 덜 듭니다
-    let pitch = lerp(-0.12, clamp(shPitch - 0.34, -0.18, 0.50), track) - (P.restLean || 0) * 0.05;
-    let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.55, 0.55) * track * 0.75;
+    let pitch = lerp(-0.12, clamp(shPitch - 0.46, -0.18, 0.34), track) - (P.restLean || 0) * 0.05;
+    let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.38, 0.38) * track * 0.55;
 
     // 착지 지점이 가까우면(공이 낮게 내려올 때) 코트를 함께 내려다봅니다
     if (G.guide.on && !sh.landed && sh.z < 3.2 && sh.y < 2.5) {
@@ -2630,7 +2637,7 @@ function updateCamera(dt) {
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
     camera.lookAt(G.camLook);
     camera.rotateZ(roll + (P.camCrouch || 0) * 0.03);
-    camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 9 + (P.slide ? 3.5 : 0)
+    camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 6 + (P.slide ? 3.5 : 0)
       + Math.min(1, P.jy / 0.65) * 3.2 - Math.max(0, -(P.camDip || 0)) * 9;
     camera.updateProjectionMatrix();
   } else {
