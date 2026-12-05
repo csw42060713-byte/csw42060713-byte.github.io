@@ -234,7 +234,7 @@ export class Input {
       if (cancelled) {
         // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
         this.swipe.fired = true;
-      } else if (!this.swipe.fired && this.swipe.moved < 18 && dur < 260) {
+      } else if (!this.swipe.fired && this.swipe.moved < 18 && dur < 340) {
         // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
         this.swipe.fired = true;
         this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
