@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.8.0';
-import { canvasTex } from './court.js?v=1.8.0';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.9.0';
+import { canvasTex } from './court.js?v=1.9.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -332,9 +332,9 @@ export class RacketRig {
     this._tmp = new THREE.Vector3();
     this._q = new THREE.Quaternion();
     this._dir = new THREE.Vector3();
-    this.shoulder = new THREE.Vector3(0.22, -0.36, -0.40);
-    this.aim = { x: 0.07, y: 0.12, z: -1.2 };
-    this.aimCur = { x: 0.07, y: 0.12, z: -1.2 };
+    this.shoulder = new THREE.Vector3(0.27, -0.43, -0.40);
+    this.aim = { x: 0.20, y: 0.10, z: -1.2 };
+    this.aimCur = { x: 0.20, y: 0.10, z: -1.2 };
     this.rollCur = 0;
     this.buildArm();
     this.rest(true);
@@ -386,9 +386,9 @@ export class RacketRig {
   setLeftHand(v) {
     this.leftHand = !!v;
     // 왼손 모드에서는 라켓·팔이 몸 왼쪽으로 — 거울 반전만 하고 위치는 그대로면 오른쪽에 남습니다
-    this.shoulder.x = (this.leftHand ? -1 : 1) * (this.portrait ? 0.185 : 0.22);
-    this.aim.x = (this.leftHand ? -1 : 1) * 0.07;
-    this.aimCur.x = (this.leftHand ? -1 : 1) * 0.07;
+    this.shoulder.x = (this.leftHand ? -1 : 1) * (this.portrait ? 0.22 : 0.27);
+    this.aim.x = (this.leftHand ? -1 : 1) * 0.20;
+    this.aimCur.x = (this.leftHand ? -1 : 1) * 0.20;
     this.applyScale();
   }
 
@@ -428,7 +428,7 @@ export class RacketRig {
 
   rest(instant) {
     this.anim = null;
-    this.aim = { x: (this.leftHand ? -1 : 1) * 0.07, y: 0.12, z: -1.2 };
+    this.aim = { x: (this.leftHand ? -1 : 1) * 0.20, y: 0.10, z: -1.2 };
     if (instant) {
       this.aimCur = Object.assign({}, this.aim);
       this.applyAim();

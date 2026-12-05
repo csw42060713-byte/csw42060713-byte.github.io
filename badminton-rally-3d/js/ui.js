@@ -5,17 +5,17 @@ import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost,
-} from './config.js?v=1.8.0';
+} from './config.js?v=1.9.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.8.0';
+} from './store.js?v=1.9.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.8.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.8.0';
-import { AI_STYLES } from './ai.js?v=1.8.0';
+} from './progress.js?v=1.9.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.9.0';
+import { AI_STYLES } from './ai.js?v=1.9.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -136,10 +136,20 @@ export class UI {
     if (tb) tb.addEventListener('click', () => g.tech());
     const jb = $('#jump-btn');
     if (jb) {
-      jb.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
+      // v1.8.1 — 실제 폰 터치에서도 반드시 발동하도록 여러 경로로 받습니다
+      //  (pointerdown 이 어떤 환경에서 안 오거나, preventDefault 로 click 이 막히는 경우 대비)
+      let last = 0;
+      const fire = (e) => {
+        const now = (window.performance || Date).now();
+        if (now - last < 90) return;               // 같은 탭이 중복 발동하지 않게
+        last = now;
+        if (e && e.cancelable) e.preventDefault();
+        g.sfx.unlock();
         if (g.jump) g.jump();
-      });
+      };
+      jb.addEventListener('pointerdown', fire);
+      jb.addEventListener('touchstart', fire, { passive: false });
+      jb.addEventListener('click', fire);
     }
     // v1.8 — 승급전 신청
     const pb = $('#promo-btn');
@@ -287,28 +297,38 @@ export class UI {
     if (!root) return;
     root.innerHTML = '';
     tacticRows().forEach((t) => {
-      const row = el('div', 'tac-row');
-      row.dataset.tactic = t.id;
-      const pips = Array.from({ length: TACTIC_MAX }).map((_, i) =>
-        '<i class="' + (i < t.level ? 'on' : '') + '" style="' + (i < t.level ? 'background:' + t.color : '') + '"></i>').join('');
-      row.innerHTML = '<div class="tac-main">' +
-        '<div class="tac-name"><span class="tac-ico">' + t.icon + '</span>' + t.name +
-        '<span class="tac-lv">Lv.' + t.level + '</span></div>' +
-        '<div class="tac-pips">' + pips + '</div>' +
-        '<div class="tac-eff">' + (t.level ? t.effect : '강화하면 ' + t.nextEffect) + '</div></div>' +
-        '<button class="up-btn"' + (t.max || !t.afford ? ' disabled' : '') + '>' +
-        (t.max ? 'MAX' : '+1<span>' + t.cost + '</span>') + '</button>';
-      row.querySelector('.up-btn').addEventListener('click', () => {
+      const card = el('div', 'uc-card tac');
+      card.dataset.tactic = t.id;
+      let pips = '<div class="uc-pips">';
+      for (let i = 0; i < TACTIC_MAX; i++) {
+        pips += '<i class="' + (i < t.level ? 'on' : '') + '"' +
+          (i < t.level ? ' style="background:' + t.color + ';box-shadow:0 0 8px ' + t.color + '88"' : '') + '></i>';
+      }
+      pips += '</div>';
+      card.innerHTML =
+        '<div class="uc-ico" style="color:' + t.color + '">' + t.icon + '</div>' +
+        '<div class="uc-body">' +
+          '<div class="uc-top"><b>' + t.name + '</b><span class="uc-lv">Lv ' + t.level + '<i>/' + TACTIC_MAX + '</i></span></div>' +
+          pips +
+          '<div class="uc-cmp tac-cmp"><b>' + (t.level ? t.effect : '없음') + '</b>' +
+            (t.max ? '' : '<s>→</s><em>' + t.nextEffect + '</em>') + '</div>' +
+        '</div>' +
+        '<button class="uc-btn"' + (t.max || !t.afford ? ' disabled' : '') + '>' +
+          (t.max ? '<b>MAX</b>' : '<b>+1</b><span>🪙' + t.cost + '</span>') +
+        '</button>';
+      card.querySelector('.uc-btn').addEventListener('click', () => {
         const r = upgradeTactic(t.id);
         if (r.ok) {
           this.game.sfx.buy();
           toast(t.name + ' Lv.' + r.level + '  (-' + r.cost + ' 코인)');
+          card.classList.add('pop');
+          setTimeout(() => card.classList.remove('pop'), 320);
         } else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
         this._renderTactics(root);
         this._syncCoins();
         this.renderGrowth();
       });
-      root.appendChild(row);
+      root.appendChild(card);
     });
   }
 
@@ -470,10 +490,34 @@ export class UI {
     return '체력 ' + Math.round(f.staminaMax);
   }
 
+  _statValue(k, lv) {
+    const f = statFx(Object.assign({}, save.stats, { [k]: lv }));
+    if (k === 'speed') return f.moveSpeed.toFixed(2);
+    if (k === 'power') return String(Math.round(f.smashSpeed * 3.6));
+    return String(Math.round(f.staminaMax));
+  }
+
+  _statUnit(k) {
+    if (k === 'speed') return 'm/s 이동';
+    if (k === 'power') return 'km/h 스매시';
+    return '';
+  }
+
+  _segBar(cur, max, segs, cls) {
+    let out = '<div class="uc-seg' + (cls ? ' ' + cls : '') + '">';
+    for (let i = 0; i < segs; i++) {
+      const on = cur * segs >= (i + 1) * max * 0.999;
+      out += '<i class="' + (on ? 'on' : '') + '"></i>';
+    }
+    return out + '</div>';
+  }
+
+  /* v1.9 — 모바일 스포츠 게임식 업그레이드 카드 */
   _renderStatPanel(root) {
     if (!root) return;
     const s = save;
     root.innerHTML = '';
+    const ICON = { speed: '⚡', power: '🔥', stamina: '🫀' };
     ['speed', 'power', 'stamina'].forEach((k) => {
       const info = STAT_INFO[k];
       const lv = s.stats[k] || STAT.BASE;
@@ -481,26 +525,37 @@ export class UI {
       const tokens = s.profile.tokens || 0;
       const max = lv >= STAT.MAX;
       const free = !max && tokens > 0;
-      const row = el('div', 'up-row');
-      row.dataset.stat = k;
-      row.innerHTML = '<div class="up-main">' +
-        '<div class="up-name">' + info.name + '<span class="up-lv">' + lv + ' / ' + STAT.MAX + '</span></div>' +
-        '<div class="up-bar"><i style="width:' + Math.round((lv / STAT.MAX) * 100) + '%"></i></div>' +
-        '<div class="up-eff">' + this._statEffect(k, lv) + '</div></div>' +
-        '<button class="up-btn"' + (max || (!free && s.coins < cost) ? ' disabled' : '') + '>' +
-        (max ? 'MAX' : '+1<span>' + (free ? '무료' : cost) + '</span>') + '</button>';
-      row.querySelector('.up-btn').addEventListener('click', () => {
+      const cur = this._statValue(k, lv);
+      const nxt = max ? cur : this._statValue(k, lv + 1);
+      const card = el('div', 'uc-card');
+      card.dataset.stat = k;
+      card.innerHTML =
+        '<div class="uc-ico">' + (ICON[k] || '•') + '</div>' +
+        '<div class="uc-body">' +
+          '<div class="uc-top"><b>' + info.name + '</b>' +
+            '<span class="uc-lv">Lv ' + lv + '<i>/' + STAT.MAX + '</i></span></div>' +
+          this._segBar(lv, STAT.MAX, 10, 'st-' + k) +
+          '<div class="uc-cmp"><b>' + cur + '</b><s>→</s><em>' + (max ? 'MAX' : nxt) + '</em>' +
+            '<span class="uc-unit">' + this._statUnit(k) + '</span></div>' +
+        '</div>' +
+        '<button class="uc-btn"' + (max || (!free && s.coins < cost) ? ' disabled' : '') + '>' +
+          (max ? '<b>MAX</b>' : '<b>+1</b><span>' + (free ? '무료' : '🪙' + cost) + '</span>') +
+        '</button>';
+      const btn = card.querySelector('.uc-btn');
+      btn.addEventListener('click', () => {
         const r = upgradeStat(k);
         if (r.ok) {
           this.game.sfx.buy();
-          toast(info.name + ' ' + r.level + (r.token ? '  (무료 강화)' : '  (-' + r.cost + ' 코인)'));
+          toast(info.name + ' +1 → Lv ' + r.level + (r.token ? '  (무료 강화)' : '  (-' + r.cost + ' 코인)'));
+          card.classList.add('pop');
+          setTimeout(() => card.classList.remove('pop'), 320);
         } else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
         this._renderStatPanel(root);
         this._syncCoins();
         this.renderGrowth();
         if (this.game.onStatsChanged) this.game.onStatsChanged();
       });
-      root.appendChild(row);
+      root.appendChild(card);
     });
     const foot = el('div', 'sp-foot');
     const rs = el('button', 'sp-reset', '스탯 초기화');

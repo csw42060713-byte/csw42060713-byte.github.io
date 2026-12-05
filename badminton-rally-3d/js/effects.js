@@ -286,7 +286,7 @@ export class Effects {
   }
 
   /** 빛줄기 — 셔틀이 날아가는 방향으로 뻗는 가느다란 빛 (풀에서 돌려 씁니다) */
-  _spawnStreaks(pos, pal, power, dir, count, short) {
+  _spawnStreaks(pos, pal, power, dir, count, short, lenK) {
     const n = Math.min(STREAK_N, count || 4);
     const d = dir && dir.lengthSq() > 0.0001 ? dir.clone().normalize() : new THREE.Vector3(0, 0.15, 1).normalize();
     this.streakCursor = this.streakCursor || 0;
@@ -303,11 +303,11 @@ export class Effects {
       s.at.z += (Math.random() - 0.5) * spread;
       s.speed = (6 + Math.random() * 7) * (0.7 + power * 0.4);
       s.w = 0.3 + Math.random() * 0.35;
-      s.max = short ? 0.07 + Math.random() * 0.05 : 0.09 + Math.random() * 0.06;
+      s.max = (short ? 0.07 + Math.random() * 0.05 : 0.09 + Math.random() * 0.06) * (lenK && lenK > 1 ? 1.25 : 1);
       s.life = s.max;
       s.m.position.copy(s.at);
       s.m.quaternion.setFromUnitVectors(FWD, d);
-      s.m.scale.set(s.w, 0.45 + power * 0.45, 1);
+      s.m.scale.set(s.w * (lenK ? 0.8 : 1), (0.45 + power * 0.45) * (lenK || 1), 1);
       s.m.material.color.set(k % 3 === 0 ? (pal.core || WHITE) : pal.hot);
       s.m.material.opacity = 0.55;
       s.m.visible = true;
@@ -328,48 +328,71 @@ export class Effects {
     const o = opts || {};
     const evo = Math.max(0, Math.min(3, o.evo | 0));
     const p = Math.max(0.4, Math.min(2.2, (power || 1) * (1 + evo * 0.05)));
+    // v1.9 — 구질별 임팩트: soft(헤어핀·드롭) · line(드라이브·푸시) · arc(클리어·리프트) · burst(스매시)
+    const style = o.style || 'burst';
+    const K = style === 'soft' ? 0.42 : (style === 'line' ? 0.78 : (style === 'arc' ? 0.92 : 1));
     this.t = 0;
 
-    /* 1) 화면을 향하는 충격 링 2겹 */
+    /* 1) 화면을 향하는 충격 링 — 스매시는 2겹, 잔손질은 한 겹만 */
     this.ring.visible = true;
-    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.34, s0: 0.4, s1: 4.0 * p * (1 + evo * 0.06) };
+    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K, s1: 4.0 * p * (1 + evo * 0.06) * K };
     this.ringMat.color.set(pal.ring);
-    this.ringMat.opacity = 1;
-    this.ring2.visible = true;
-    this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22, s1: 6.2 * p * (1 + evo * 0.06) };
-    this.ring2Mat.color.set(pal.core || WHITE);
-    this.ring2Mat.opacity = 0.7;
+    this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
+    if (style === 'burst' || style === 'arc') {
+      this.ring2.visible = true;
+      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1 : 0.75) };
+      this.ring2Mat.color.set(pal.core || WHITE);
+      this.ring2Mat.opacity = 0.7;
+    }
 
-    /* 2) 진행 방향 충격파 — 셔틀 궤적에 수직으로 퍼지는 파동 */
+    /* 2) 진행 방향 임팩트 — 구질마다 모양이 다릅니다 */
     if (dir && dir.lengthSq() > 0.0001) {
       const d = dir.clone().normalize();
-      this.wave.visible = true;
-      this.wave.position.copy(pos).addScaledVector(d, 0.18);
-      this.wave.quaternion.setFromUnitVectors(FWD, d);
-      this.winfo = { t: 0, dur: 0.3, s0: 0.25, s1: 3.1 * p };
-      this.waveMat.color.set(pal.mid);
-      this.waveMat.opacity = 0.85;
-      /* 3) 빛줄기 — 궤적을 따라 뻗는 빛 (진화 단계가 높을수록 많고 길게) */
-      this._spawnStreaks(pos, pal, p, d, 2 + evo);    }
+      if (style !== 'soft') {
+        this.wave.visible = true;
+        this.wave.position.copy(pos).addScaledVector(d, 0.18);
+        this.wave.quaternion.setFromUnitVectors(FWD, d);
+        this.winfo = {
+          t: 0,
+          dur: style === 'line' ? 0.22 : 0.3,
+          s0: 0.25 * K,
+          s1: (style === 'line' ? 4.2 : (style === 'arc' ? 3.4 : 3.1)) * p * K,
+        };
+        this.waveMat.color.set(pal.mid);
+        this.waveMat.opacity = style === 'line' ? 0.95 : 0.85;
+      }
+      if (style === 'line') {
+        // 드라이브·푸시 — 직선으로 뻗는 날카로운 빛줄기
+        this._spawnStreaks(pos, pal, p * 1.15, d, 3 + evo, false, 1.85);
+      } else if (style === 'arc') {
+        // 클리어·리프트 — 위로 뻗어 나가는 묵직한 호
+        const up = d.clone().lerp(UP, 0.55).normalize();
+        this._spawnStreaks(pos, pal, p, up, 3 + evo, false, 1.5);
+      } else if (style === 'soft') {
+        this._spawnStreaks(pos, pal, p * 0.35, d, 1, false, 0.55);
+      } else {
+        this._spawnStreaks(pos, pal, p, d, 2 + evo);
+      }
+    }
 
-    /* 4) 섬광 */
+    /* 4) 섬광 — 잔손질은 옅게 */
     this.flash.visible = true;
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
-    this.flashMat.opacity = 0.9;
-    this.flash.scale.setScalar(0.85 * p * (1 + evo * 0.07));
+    this.flashMat.opacity = style === 'soft' ? 0.42 : 0.9;
+    this.flash.scale.setScalar((style === 'soft' ? 0.42 : 0.85) * p * (1 + evo * 0.07));
 
     /* 5) 결에 맞는 파티클 */
-    this._spawnParticles(pos, pal, p, shape);
+    this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : 1), shape);
 
     /* 6) 결정 파편 · 번개 · 결에 맞는 추가 연출 */
-    if (shape === 'ice' || shape === 'shard' || shape === 'snow') this._spawnShards(pos, pal, p, 8 + evo * 2);
-    if (shape === 'thunder' || shape === 'spark') this._spawnBolts(pos, pal, p, 4 + evo);
-    if (shape === 'petal') this._spawnShards(pos, pal, p * 0.6, 6);          // 꽃잎이 흩날립니다
-    if (shape === 'fire' || shape === 'ember') this._spawnStreaks(pos, pal, p * 0.5, UP, 2, true);  // 짧은 불꽃 혀
+    if (shape === 'ice' || shape === 'shard' || shape === 'snow') this._spawnShards(pos, pal, p * (style === 'soft' ? 0.4 : 1), (style === 'soft' ? 3 : 8) + evo * 2);
+    if (shape === 'thunder' || shape === 'spark') this._spawnBolts(pos, pal, p, style === 'soft' ? 1 : 4 + evo);
+    if (shape === 'petal') this._spawnShards(pos, pal, p * 0.6, style === 'soft' ? 4 : 6);          // 꽃잎이 흩날립니다
+    if (shape === 'fire' || shape === 'ember') this._spawnStreaks(pos, pal, p * 0.5, UP, style === 'soft' ? 1 : 2, true);  // 짧은 불꽃 혀
 
-    /* 7) 바닥 충격파 */
-    if (pos.y < 3.6) {
+    /* 7) 바닥 충격파 — 스매시·높은 타점에서만 묵직하게 */
+    if (style === 'burst' && pos.y < 2.4) {
       this.ground.visible = true;
       this.ground.position.set(pos.x, 0.02, pos.z);
       this.gin = { t: 0, dur: 0.66, s0: 0.25, s1: 3.0 * p * (1 + evo * 0.05) };

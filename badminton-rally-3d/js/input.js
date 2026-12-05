@@ -1,14 +1,17 @@
 /* ============================================================
- * input.js — 왼쪽 엄지 이동(가상 조이스틱) · 오른쪽 스와이프 스윙
+ * input.js — 왼쪽 엄지 이동(고정 조이스틱) · 화면 어디서나 스와이프 스윙
  *  손가락이 섞이지 않도록 포인터별로 역할을 고정합니다.
  *  스와이프는 '방향·세기·좌우 각도'만 넘기고, 구질(헤어핀/언더/푸시…,
  *  크로스 드롭/크로스 헤어핀)은 main 의 코트 구역 판정(shotmap.js)이 정합니다.
  *
- *  조이스틱은 화면 왼쪽 아래에 항상 반투명으로 보입니다(대기 시 은은한 가이드).
- *  엄지가 링 근처를 누르면 그 자리에서, 멀리 누르면 누른 지점으로 베이스가
- *  따라와(플로팅) 어디를 눌러도 바로 반응합니다.
+ *  v1.8.1 — 조작 규칙 정리(사용자 요청)
+ *   · 이동은 '조이스틱 링 안'을 눌렀을 때만: 베이스는 화면 왼쪽 아래 고정,
+ *     링 밖(왼쪽 위·가운데·오른쪽 전부)을 터치하면 곧바로 스와이프 타격입니다.
+ *   · 조이스틱을 누른 채 다른 손가락으로 어디서든 스와이프(멀티터치) 가능.
+ *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
+ *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.8.0';
+import { swipePower } from './shotmap.js?v=1.9.0';
 
 export class Input {
   constructor(canvas, el) {
@@ -71,7 +74,7 @@ export class Input {
     window.addEventListener('orientationchange', () => setTimeout(() => this._layout(), 140));
   }
 
-  /** 조이스틱 크기·기본 위치(화면 왼쪽 아래)를 화면에 맞춰 잡습니다 */
+  /** 조이스틱 크기·기본 위치(화면 왼쪽 아래)를 화면에 맞춰 잡습니다 — 베이스는 항상 고정 */
   _layout() {
     const s = this.el.stick;
     if (!s) return;
@@ -79,12 +82,23 @@ export class Input {
     const size = rect.width || s.offsetWidth || 120;
     this.stick.size = size;
     this.stick.range = Math.max(28, size * 0.33);
-    if (this.stick.id === null && size > 0) {
+    if (size > 0) {
       this.stick.home.x = rect.left + size / 2;
       this.stick.home.y = rect.top + size / 2;
       this.stick.bx = this.stick.home.x;
       this.stick.by = this.stick.home.y;
     }
+  }
+
+  /** 조이스틱 터치 영역(고정 링) — 중심/반지름 */
+  _zone() {
+    const s = this.el.stick;
+    const rect = s ? s.getBoundingClientRect() : null;
+    const size = (rect && rect.width) || this.stick.size || 120;
+    const r = size / 2;
+    const cx = rect ? rect.left + r : this.stick.home.x;
+    const cy = rect ? rect.top + r : this.stick.home.y;
+    return { cx, cy, r: r * 1.15 };
   }
 
   _isUI(e) {
@@ -98,32 +112,23 @@ export class Input {
     e.preventDefault();
     // 손가락이 화면 밖으로 나가도 up/cancel 을 받도록 포인터를 붙잡습니다
     try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 미지원 무시 */ }
-    const w = window.innerWidth;
     const x = e.clientX, y = e.clientY;
-    if (x < w * 0.46) {
+    const z = this._zone();
+    // 이동은 오직 '조이스틱 링 안'에서만 — 베이스는 제자리 고정
+    const onStick = Math.hypot(x - z.cx, y - z.cy) <= z.r;
+    if (onStick) {
       if (this.stick.id !== null) return;
       this.stick.id = e.pointerId;
       this.active = true;
       this.move.x = 0; this.move.y = 0;
-      const s = this.el.stick;
-      const rect = s ? s.getBoundingClientRect() : null;
-      if (!rect) return;
-      const size = rect.width || this.stick.size;
-      const r = size / 2;
-      // 링 근처를 눌렀으면 제자리에서, 멀리 눌렀으면 그 지점으로 베이스가 따라옵니다
-      const near = Math.hypot(x - (rect.left + r), y - (rect.top + r)) < r * 1.15;
-      if (near) {
-        this.stick.bx = rect.left + r;
-        this.stick.by = rect.top + r;
-      } else {
-        this.stick.bx = Math.max(r + 8, Math.min(w * 0.46 - r - 8, x));
-        this.stick.by = Math.max(r + 64, Math.min(window.innerHeight - r - 8, y));
-      }
-      this._placeBase(this.stick.bx - (rect.left + r), this.stick.by - (rect.top + r));
+      this.stick.bx = z.cx;
+      this.stick.by = z.cy;
       this.stick.sx = this.stick.bx;
       this.stick.sy = this.stick.by;
+      this._placeBase(0, 0);   // 고정 베이스 — 눌러도 위치가 움직이지 않습니다
       this._drag(x, y, true);
     } else {
+      // 링 밖은 화면 왼쪽·오른쪽 구분 없이 전부 스와이프 타격
       if (this.swipe.id !== null) return;
       this.swipe.id = e.pointerId;
       this.swipe.sx = x; this.swipe.sy = y;
@@ -190,6 +195,15 @@ export class Input {
     s.classList.add('on', 'live');
     s.style.setProperty('--skx', (ox || 0).toFixed(1) + 'px');
     s.style.setProperty('--sky', (oy || 0).toFixed(1) + 'px');
+  }
+
+  /** 조이스틱을 화면에서 잠깐 강조 — 튜토리얼·서브 안내용 */
+  flash() {
+    const s = this.el.stick;
+    if (!s) return;
+    s.classList.add('flash');
+    clearTimeout(this._flashT);
+    this._flashT = setTimeout(() => s.classList.remove('flash'), 1200);
   }
 
   _knob(dx, dy) {

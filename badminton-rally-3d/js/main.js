@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.8.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.9.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.8.0';
+} from './store.js?v=1.9.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.8.0';
-import { buildGym } from './court.js?v=1.8.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.8.0';
-import { Athlete } from './athlete.js?v=1.8.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.8.0';
-import { ShuttleView } from './shuttle.js?v=1.8.0';
-import { RestView } from './restview.js?v=1.8.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.8.0';
-import { Input } from './input.js?v=1.8.0';
-import { Match } from './rules.js?v=1.8.0';
-import { sfx } from './audio.js?v=1.8.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.8.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.8.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.8.0';
-import { OnlineNet } from './online.js?v=1.8.0';
-import { racketSpecText } from './card.js?v=1.8.0';
+} from './progress.js?v=1.9.0';
+import { buildGym } from './court.js?v=1.9.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.9.0';
+import { Athlete } from './athlete.js?v=1.9.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.9.0';
+import { ShuttleView } from './shuttle.js?v=1.9.0';
+import { RestView } from './restview.js?v=1.9.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.9.0';
+import { Input } from './input.js?v=1.9.0';
+import { Match } from './rules.js?v=1.9.0';
+import { sfx } from './audio.js?v=1.9.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.9.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.9.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.9.0';
+import { OnlineNet } from './online.js?v=1.9.0';
+import { racketSpecText } from './card.js?v=1.9.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -409,48 +409,91 @@ function launch(from, vel, who, label, sound) {
  *  슬라이딩: 착지 지점이 멀고 시간이 없을 때 앞발을 뻗어 코트를 미끄러지는
  *            런지 슬라이드 — 바닥 자국·먼지·복귀 동작이 따라붙습니다.
  */
-const JUMP_V0 = 3.35;          // 최고 높이 ≈ 0.57m · 체공 ≈ 0.68s
+const JUMP_V0 = 3.78;          // 최고 높이 ≈ 0.68m · 체공 ≈ 0.92s (꼭대기에서 중력이 약해지는 체공감)
 const JUMP_G = 9.8;
+const JUMP_HANG_MIN = 0.46;    // 꼭대기에서 남는 중력 비율 — 작을수록 오래 떠 있습니다
 
 function canJump() {
   if (G.pause) return false;
   if (G.phase !== 'rally') return false;
   if (P.air || P.jy > 0.02) return false;
-  if (P.jumpCd > 0 || P.slide) return false;
-  if (P.stamina < 6) return false;
+  if (P.jumpCd > 0.12) return false;   // 착지 직후 짧은 쿨다운만 — 연타로 이어 뛸 수 있게
+  if (P.stamina < 4) return false;
   return true;
 }
 
 function jump() {
-  if (!canJump()) return false;
+  if (G.phase !== 'rally') { P.jumpBlock = 'phase'; return false; }
+  if (P.air || P.jy > 0.02) {
+    // 체공 중 누름 → 착지 직후로 예약(점프 버퍼). 연타가 씹히지 않습니다
+    P.jumpQueuedAt = G.now;
+    P.jumpBlock = 'air';
+    return false;
+  }
+  if (P.jumpCd > 0.12) {
+    P.jumpQueuedAt = G.now;
+    P.jumpBlock = 'cool';
+    return false;
+  }
+  if (P.stamina < 4) { P.jumpBlock = 'stamina'; ui.callout('체력 부족', 'late small', 620); return false; }
+  if (G.pause) { P.jumpBlock = 'pause'; return false; }
+  // 슬라이딩 중이면 점프로 전환(미끄러지다 튀어오르기)
+  if (P.slide) { P.slide = null; P.slideCd = Math.max(P.slideCd || 0, 0.2); }
+  P.jumpBlock = null;
+  P.jumpQueuedAt = 0;
   P.air = true;
   P.jy = 0.001;
   P.jvy = JUMP_V0;
-  P.jumpCd = 0.62;
+  P.jumpCd = 0.30;
+  P.jumpWind = 1;                 // 도약 직전 웅크렸다가 풀리는 동작
   P.land = 0;
   P.jumps = (P.jumps || 0) + 1;
   P.lastJumpAt = G.now;
-  P.stamina = Math.max(0, P.stamina - 3.4 * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - 3.0 * G.stats.staminaDrain);
   P.stepT = 0; P.stepHold = 0; P.recoverT = 0;
   sfx.jump();
   fx.dust(new THREE.Vector3(P.x, 0.06, P.z), '#c6d6cc');
+  ui.callout('점프!', 'good small', 380);
   return true;
 }
 
 function updateJump(dt) {
   if (P.jumpCd > 0) P.jumpCd = Math.max(0, P.jumpCd - dt);
-  if (P.land > 0) P.land = Math.max(0, P.land - dt / 0.26);
+  if (P.jumpWind > 0) P.jumpWind = Math.max(0, P.jumpWind - dt / 0.10);
+  if (P.land > 0) P.land = Math.max(0, P.land - dt / 0.30);
+  // 착지 바운스 — 1인칭 눈높이가 살짝 가라앉았다 튀어오릅니다
+  P.camDipV = P.camDipV || 0;
+  if (P.camDip) {
+    P.camDipV += (-P.camDip) * 210 * dt;
+    P.camDipV *= Math.pow(0.02, dt);
+    P.camDip += P.camDipV * dt;
+    if (Math.abs(P.camDip) < 0.0005 && Math.abs(P.camDipV) < 0.002) { P.camDip = 0; P.camDipV = 0; }
+  }
   if (!P.air) return;
-  P.jvy -= JUMP_G * dt;
+  // 꼭대기에서는 중력이 약해져 살짝 떠 있는 체공감, 내려올 때는 다시 무거워집니다
+  const hang = Math.min(1, Math.abs(P.jvy) / 1.45);
+  const g = JUMP_G * (JUMP_HANG_MIN + (1 - JUMP_HANG_MIN) * hang);
+  P.jvy -= g * dt;
   P.jy += P.jvy * dt;
   if (P.jy <= 0) {
+    const impact = Math.min(1, Math.abs(P.jvy) / 4.2);
     P.jy = 0;
     P.air = false;
+    P.jvy = 0;
     P.land = 1;
+    P.landImpact = impact;
+    P.landT = G.now;
+    P.camDip = -0.10 * impact;     // 1인칭 착지 바운스
     P.recoverT = Math.max(P.recoverT, 0.2);
     anchorStep();
     sfx.landHeavy();
     fx.dust(new THREE.Vector3(P.x, 0.06, P.z), '#c6d6cc');
+    // 체공 중 예약한 점프가 있으면 착지와 동시에 이어서 뜁니다
+    if (P.jumpQueuedAt && G.now - P.jumpQueuedAt < 0.28) {
+      P.jumpQueuedAt = 0;
+      P.jumpCd = 0;
+      after(0.02, () => { if (G.phase === 'rally') jump(); });
+    }
   }
 }
 
@@ -755,7 +798,7 @@ function onSwing(sw) {
     jump: air ? P.jy : 0,
     air,
   };
-  P.swingCool = 0.24;
+  P.swingCool = 0.18;
   P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 2.6 : 1.4) * G.stats.staminaDrain);
 
   rig.swing(POSE_OF[type] || type, {});
@@ -766,7 +809,7 @@ function onSwing(sw) {
 }
 
 function whiff(sw, pred, hd) {
-  P.swingCool = 0.26;
+  P.swingCool = 0.17;
   rig.swing(sw.type, {});
   playerBody.swing(sw.type);
   sfx.whiff();
@@ -1112,14 +1155,16 @@ function resolvePlayerHit(now) {
   const pal = fxPalette(face.effect);
   const dirV = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
   const fxEvo = G.evo || 0;
+  const fxStyle = (type === 'hairpin' || type === 'crossHairpin' || type === 'drop' || type === 'crossDrop' || type === 'net' || type === 'jumpDrop') ? 'soft'
+    : ((type === 'drive' || type === 'push') ? 'line' : ((type === 'clear' || type === 'under' || type === 'lift' || type === 'serve' || type === 'serveLong') ? 'arc' : 'burst'));
   if (isFever) {
-    fx.smash(hitPos, face.effect, 2.05 + fxEvo * 0.06, dirV, { evo: fxEvo });
+    fx.smash(hitPos, face.effect, 2.05 + fxEvo * 0.06, dirV, { evo: fxEvo, style: 'burst' });
     G.shake = 0.025;
     G.kick = 0.2;
     G.punch = 1;
     screenFlash(pal.hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
-    fx.smash(hitPos, face.effect, 1.55 + qp * 0.5, dirV, { evo: fxEvo });
+    fx.smash(hitPos, face.effect, 1.55 + qp * 0.5, dirV, { evo: fxEvo, style: 'burst' });
     G.shake = 0.013;
     G.kick = 0.14;
     G.punch = 0.78;
@@ -1127,17 +1172,17 @@ function resolvePlayerHit(now) {
     ui.callout(type === 'jumpCut' ? 'JUMP CUT' : 'JUMP SMASH', 'perfect', 900);
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
-    fx.smash(hitPos, face.effect, 1.05 + qp * 0.5, dirV, { evo: fxEvo });
+    fx.smash(hitPos, face.effect, 1.05 + qp * 0.5, dirV, { evo: fxEvo, style: 'burst' });
     G.kick = 0.1 * qp;
     G.punch = 0.38 * qp;
     screenFlash(pal.hot, 0.34);
   } else if ((type === 'drive' || type === 'clear' || type === 'under' || type === 'push') && pow >= 0.86 && q !== 'late') {
     // 강타 — 세게 밀어친 드라이브·클리어도 임팩트가 터집니다(스매시보다 작게)
-    fx.smash(hitPos, face.effect, 0.8 + qp * 0.3, dirV, { evo: fxEvo });
+    fx.smash(hitPos, face.effect, 0.8 + qp * 0.3, dirV, { evo: fxEvo, style: fxStyle === 'burst' ? 'arc' : fxStyle });
     G.punch = Math.max(G.punch, 0.18);
     screenFlash(pal.ring, 0.16);
   } else if (q === 'perfect') {
-    fx.smash(hitPos, face.effect, 0.5, dirV, { evo: fxEvo });
+    fx.smash(hitPos, face.effect, 0.5, dirV, { evo: fxEvo, style: fxStyle });
     screenFlash(pal.ring, 0.16);
   }
   sfx.hit((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 'smash' : (type === 'clear' || type === 'under' ? 'clear' : ((type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop' : 'drive')), (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp, fxEvo);
@@ -2238,19 +2283,36 @@ function updatePlayerBody(dt, speed) {
   const vz = live ? (P.footVz || 0) : 0;
   const spd = live ? Math.max(speed || 0, Math.hypot(vx, vz)) : 0;
   const moving = Math.hypot(vx, vz);
-  const wantYaw = moving > 0.35 ? clamp(Math.atan2(vx, vz), -0.85, 0.85) : 0;
-  G.bodyYaw = lerpAngle(G.bodyYaw || 0, wantYaw, Math.min(1, dt * 7));
+  // v1.8.1 — 뒤로 물러설 때는 몸을 돌리지 않고 코트를 본 채로 사이드/백 스텝
+  const yawT = Math.atan2(vx, Math.abs(vz) * 0.9 + 0.85) * 0.72;
+  const wantYaw = moving > 0.30 ? clamp(yawT, -0.62, 0.62) : 0;
+  G.bodyYaw = lerpAngle(G.bodyYaw || 0, wantYaw, Math.min(1, dt * 6));
   P.bodyJump = (P.bodyJump || 0) * Math.pow(0.02, dt);
   // 발이 땅에 닿는 순간의 충격 — 한 걸음마다 몸이 살짝 가라앉았다 올라옵니다
   const footPhase = P.stepT > 0 ? P.footPhase : 1;
   const plant = P.stepT > 0 ? Math.max(0, 1 - footPhase * 2.2) : 0;
+  // v1.8.1 — 상대 코트에서 공이 올라오면 미리 라켓을 세우는 테이크백(0..1)
+  let prep = 0;
+  if (live && !G.pause) {
+    const sh = G.sh;
+    if (!sh.landed && !sh.serveHold) {
+      const near = clamp(1 - Math.abs(sh.z - P.z) / 4.2, 0, 1);
+      const high = clamp((sh.y - 1.25) / 1.5, 0, 1);
+      prep = near * (0.35 + 0.65 * high);
+      if (sh.z > 0.4) prep *= 0.75;              // 상대 코트의 공은 살짝만
+    }
+  }
   playerBody.update(dt, {
     speed: spd,
     vx, vz,
     faceYaw: G.bodyYaw,
-    crouch: (G.phase === 'rally' ? 0.26 : 0.12) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0),
+    prep,
+    ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
+    crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0),
     lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
     jump: P.bodyJump + P.jy,
+    jumpVy: P.jvy || 0,
+    jumpWind: P.jumpWind || 0,
     land: P.land,
     slide: P.slide ? 1 : 0,
     slideLead: P.slideLead,
@@ -2351,7 +2413,7 @@ function updateGame(dt) {
       P.stepFromX = P.x; P.stepFromZ = P.z;
       P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
       P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
-      P.stepDur = Math.max(0.13, (fwd ? 0.3 : 0.23) * (1.18 - spd * 0.28) * (P.splitT > 0 ? 1.35 : 1));
+      P.stepDur = Math.max(0.11, (fwd ? 0.26 : 0.20) * (1.14 - spd * 0.30) * (P.splitT > 0 ? 1.3 : 1));
       P.stepT = P.stepDur;
       P.stepKind = fwd ? 'lunge' : (Math.abs(inX) > Math.abs(inZ) * 1.1 ? 'side' : (back ? 'back' : 'chase'));
       P.stepStill = 0;
@@ -2514,7 +2576,7 @@ function updateGame(dt) {
 function updateCamera(dt) {
   if (G.phase === 'menu') return;
   const sh = G.sh;
-  const eyeY = 1.62 + P.jy * 0.92 - (P.camCrouch || 0) - P.land * 0.02;
+  const eyeY = 1.60 + P.jy * 1.0 - (P.camCrouch || 0) - P.land * 0.015 + (P.camDip || 0);
   if (G.view === '1p') {
     const bob = Math.sin(P.bobPhase) * 0.016 * Math.min(1, P.speedNow / 3);
     const breathe = P.breathe * 0.02;
@@ -2531,7 +2593,7 @@ function updateCamera(dt) {
     if (sh.z > 1.6) track *= 0.42;          // 상대 코트의 공은 살짝만
     if (sh.landed || G.sh.serveHold) track *= 0.35;
     // 공은 화면 위쪽 1/3에 두고 코트도 함께 보이게 살짝 덜 듭니다
-    let pitch = lerp(-0.12, clamp(shPitch - 0.12, -0.18, 1.15), track) - (P.restLean || 0) * 0.05;
+    let pitch = lerp(-0.12, clamp(shPitch - 0.34, -0.18, 0.50), track) - (P.restLean || 0) * 0.05;
     let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.55, 0.55) * track * 0.75;
 
     // 착지 지점이 가까우면(공이 낮게 내려올 때) 코트를 함께 내려다봅니다
@@ -2568,7 +2630,8 @@ function updateCamera(dt) {
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
     camera.lookAt(G.camLook);
     camera.rotateZ(roll + (P.camCrouch || 0) * 0.03);
-    camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 3 + (P.slide ? 3.5 : 0);
+    camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 9 + (P.slide ? 3.5 : 0)
+      + Math.min(1, P.jy / 0.65) * 3.2 - Math.max(0, -(P.camDip || 0)) * 9;
     camera.updateProjectionMatrix();
   } else {
     /* v1.7 — 클래식 3D 배드민턴 카메라
@@ -2577,7 +2640,7 @@ function updateCamera(dt) {
     const farK = clamp((Math.abs(sh.z - P.z) - 4.5) / 6, 0, 1);
     P.farKS = (P.farKS || 0) + (farK - (P.farKS || 0)) * (1 - Math.exp(-3 * dt));
     const CT = G.camTune || { h: 3.5, d: 6.3, pitch: -0.245, look: 10.5, fov: 64, off: -0.45 };
-    const camY = CT.h + Math.min(0.3, P.fatigue * 0.25) + P.jy * 0.8 - (P.camCrouch || 0) * 0.55 - P.land * 0.02;
+    const camY = CT.h + Math.min(0.3, P.fatigue * 0.25) + P.jy * 0.8 - (P.camCrouch || 0) * 0.55 - P.land * 0.02 + (P.camDip || 0) * 0.5;
     const tgtX = P.x * 0.82 + CT.off;
     const tgtZ = clamp(P.z - CT.d - (P.farKS || 0) * 0.8, -12.2, -2.3);
     const kxz = 1 - Math.exp(-9 * dt);
@@ -2890,6 +2953,8 @@ window.__SR = {
     sh: { x: G.sh.x, y: G.sh.y, z: G.sh.z, vy: G.sh.vy, landed: G.sh.landed, hold: !!G.sh.serveHold },
     p: { x: P.x, z: P.z, stamina: P.stamina, lunge: P.lunge, yaw: G.bodyYaw },
     jy: +P.jy.toFixed(2), air: !!P.air, jumpCd: +P.jumpCd.toFixed(2), jumps: P.jumps || 0,
+    jumpBlock: P.jumpBlock || null, jumpWind: +(P.jumpWind || 0).toFixed(2), jumpVy: +(P.jvy || 0).toFixed(2),
+    camDip: +(P.camDip || 0).toFixed(3),
     slide: !!P.slide, slideN: P.slideN || 0, autoSlides: P.autoSlides || 0,
     slideIntent: P.slideIntent || 0, slideIdle: P.slideIdleViolations || 0, slideMag: +(P.slideInputMag || 0).toFixed(2),
     intentMag: +(P.intentMag || 0).toFixed(2), fullPush: +(P.fullPush || 0).toFixed(2),
