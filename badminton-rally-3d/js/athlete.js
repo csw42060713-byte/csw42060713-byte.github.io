@@ -123,7 +123,7 @@ export class Athlete {
     this.hips.add(waistLine);
 
     // 엉덩이 — 반바지 윗통 (옆·뒤에서 허벅지가 비치지 않게 앞뒤 두께를 덜 눌렀습니다)
-    const seat = lathe([[0.030, -0.125], [0.100, -0.123], [0.150, -0.117], [0.180, -0.104], [0.190, -0.072], [0.192, -0.040], [0.188, -0.008], [0.160, 0.020]], this.shortsMat, 28, 0.80);
+    const seat = lathe([[0.150, -0.088], [0.176, -0.074], [0.189, -0.052], [0.193, -0.026], [0.188, -0.004], [0.160, 0.020]], this.shortsMat, 28, 0.80);
     this.hips.add(seat);
 
     // 가랑이 — 두 통이 만나는 안쪽 이음새를 가려 줍니다
@@ -465,8 +465,8 @@ export class Athlete {
     // (밑단을 허벅지보다 넓게 잡아 3인칭 뒷모습에서 안쪽 다리 살이 옆으로 비치지 않게)
     const shortSleeve = new THREE.Group();
     const legShort = lathe([
-      [0.092, -0.246], [0.101, -0.240], [0.106, -0.206], [0.108, -0.130], [0.108, -0.072], [0.104, -0.018], [0.098, 0.052],
-    ], this.shortsMat, 22, 1.0);
+      [0.090, -0.244], [0.098, -0.238], [0.103, -0.206], [0.105, -0.130], [0.104, -0.072], [0.099, -0.018], [0.095, 0.048],
+    ], this.shortsMat, 30, 1.0);
     legShort.position.set(0, -0.02, 0);
     shortSleeve.add(legShort);
     hip.add(shortSleeve);
@@ -863,7 +863,7 @@ export class Athlete {
     this.legL.hip.rotation.z = -ps.sl;
     this.legR.hip.rotation.z = -ps.sr;
     // 반바지 통은 다리 회전의 일부만 따라가 허벅지가 밖으로 새지 않게
-    const sho = (v) => -v * 0.15;   // v1.10 — 반바지 통이 허벅지를 거의 따라가 덮도록
+    const sho = (v) => -v * 0.02;   // v1.10 — 반바지 통이 허벅지를 그대로 따라가 덮도록
     this.legL.shortSleeve.rotation.x = sho(this.legL.hip.rotation.x);
     this.legR.shortSleeve.rotation.x = sho(this.legR.hip.rotation.x);
     this.legL.shortSleeve.rotation.z = this.legL.hip.rotation.z * 0.72;
