@@ -102,9 +102,27 @@
 
 판별 상세 로그: `runs.jsonl`(100줄) — 각 줄에 점수·스윙·점프·점프 스매시·슬라이드·최장 랠리·에러가 남아 있습니다.
 
-### 3-4. 라이브 확인
-- https://csw42060713-byte.github.io/badminton-rally-3d/ — 콘솔 에러 0 · 게임 시작 · 점프 버튼 · 슬라이딩 · 타격 화면 캡처
-- 캡처: `downloads/smash-rally-v16/` (시작/성장/설정/1인칭/점프/점프 스매시/3인칭 점프/슬라이딩)
+### 3-4. 라이브 확인 (배포 후 실제 접속) — **14/14 통과**
+https://csw42060713-byte.github.io/badminton-rally-3d/ (캐시 버스터 `?nocache=`)
+
+| 확인 | 결과 |
+| --- | --- |
+| 부팅·메뉴·푸터 v1.6 | 통과 |
+| 새 시작 화면(성장 버튼)·점프 버튼 DOM | 통과 |
+| 성장 화면 원탭 강화 버튼 3개 | 통과 |
+| 시합 시작 → 서브 → 랠리 | 통과 |
+| 점프 버튼 표시(74×74)·터치 → 체공 | 통과 |
+| 점프 스매시 판정 | `jumpSmash`, -24.7°, 80 m/s |
+| 슬라이딩 15프레임 지속 | 통과 |
+| 3인칭 점프 | 통과 |
+| **콘솔 에러** | **0건** |
+
+캡처 `downloads/smash-rally-v16/`
+- 로컬(390×844, ?test): `v16-menu.png` · `v16-growth.png` · `v16-growth-mission.png` · `v16-growth-rival.png` ·
+  `v16-settings.png` · `v16-play-1p.png` · `v16-jump-1p.png` · `v16-jumpsmash-1p.png` ·
+  `v16-jump-3p.png` · `v16-slide-3p.png` · `v16-play-3p.png`
+- 라이브: `live-01-menu.png` · `live-02-growth.png` · `live-03-jump-1p.png` · `live-04-jumpsmash.png` ·
+  `live-05-slide.png` · `live-06-jump-3p.png`
 
 ---
 
