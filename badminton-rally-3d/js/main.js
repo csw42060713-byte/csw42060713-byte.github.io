@@ -3,28 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.7.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.8.0';
 import {
-  save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.7.0';
+  save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
+} from './store.js?v=1.8.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.7.0';
-import { buildGym } from './court.js?v=1.7.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.7.0';
-import { Athlete } from './athlete.js?v=1.7.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.7.0';
-import { ShuttleView } from './shuttle.js?v=1.7.0';
-import { RestView } from './restview.js?v=1.7.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.7.0';
-import { Input } from './input.js?v=1.7.0';
-import { Match } from './rules.js?v=1.7.0';
-import { sfx } from './audio.js?v=1.7.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.7.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.7.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.7.0';
-import { OnlineNet } from './online.js?v=1.7.0';
-import { racketSpecText } from './card.js?v=1.7.0';
+  promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
+} from './progress.js?v=1.8.0';
+import { buildGym } from './court.js?v=1.8.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.8.0';
+import { Athlete } from './athlete.js?v=1.8.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.8.0';
+import { ShuttleView } from './shuttle.js?v=1.8.0';
+import { RestView } from './restview.js?v=1.8.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.8.0';
+import { Input } from './input.js?v=1.8.0';
+import { Match } from './rules.js?v=1.8.0';
+import { sfx } from './audio.js?v=1.8.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.8.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.8.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.8.0';
+import { OnlineNet } from './online.js?v=1.8.0';
+import { racketSpecText } from './card.js?v=1.8.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -51,7 +52,7 @@ scene.fog = new THREE.FogExp2(0x0a1a15, 0.0075);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 90);
 scene.add(camera);
 
-buildGym(scene, renderer);
+const gym = buildGym(scene, renderer);
 const fx = new Effects(scene, camera);
 const skid = new SkidMarks(scene, 12);
 
@@ -134,10 +135,17 @@ G.now = 0;
 G.timers = [];
 function after(sec, fn) { G.timers.push({ t: sec, fn }); }
 function runTimers(dt) {
-  for (let i = G.timers.length - 1; i >= 0; i--) {
-    const tm = G.timers[i];
+  // 실행 중에 타이머가 추가/해제(clearTimers)돼도 안전하게 — 목록을 복사해 돌립니다
+  const list = G.timers.slice();
+  for (const tm of list) {
+    const idx = G.timers.indexOf(tm);
+    if (idx < 0) continue;                       // 이미 지워진 타이머(시합 종료 등)
     tm.t -= dt;
-    if (tm.t <= 0) { G.timers.splice(i, 1); try { tm.fn(); } catch (e) { console.error(e); } }
+    if (tm.t <= 0) {
+      G.timers.splice(idx, 1);
+      try { tm.fn(); } catch (e) { console.error(e); }
+    }
+    if (!G.timers.length) break;
   }
 }
 function clearTimers() { G.timers.length = 0; }
@@ -147,6 +155,7 @@ const ui = new UI({
   sfx,
   startMatch,
   startRival,
+  startPromo,
   rematch,
   fever: feverTap,
   tech: techTap,
@@ -221,15 +230,29 @@ function syncStats() {
 })();
 
 function applyRacket() {
-  const cfg = racket();
+  // v1.8 — 진화 단계는 외형 파츠(?c= 스킨 포함) 위에 얹히기만 합니다(파츠는 그대로)
+  const cfg = Object.assign(racket(), { evo: save.evo | 0 });
   rig.setConfig(cfg);
   rig.setLeftHand(save.settings.leftHand);
   playerBody.setRacket(cfg);
-  const fxCol = fxPalette(cfg.effect).ring;
-  trail.setColor(fxCol);
+  const pal = fxPalette(cfg.effect);
+  const st = evoStage(cfg.evo);
+  trail.setColor(cfg.evo ? new THREE.Color(pal.ring).lerp(new THREE.Color(st.color), 0.4).getStyle() : pal.ring);
   G.racketCfg = cfg;
+  G.evo = cfg.evo;
+}
+
+/* v1.8 — 급수(경기장 무대 · 유니폼 · 칭호)를 현재 저장 상태에 맞춰 적용 */
+function applyRankVisuals() {
+  const info = promoInfo();
+  if (gym && gym.setStage) gym.setStage(info.rank.court);
+  playerBody.setKit(info.rank.kit);
+  ui.setRank(info);
+  G.rankTier = info.tier;
+  return info;
 }
 applyRacket();
+applyRankVisuals();
 syncStats();
 P.stamina = P.maxStamina;
 ui.syncMute();
@@ -450,9 +473,9 @@ function startSlide(tx, tz, ttl, forced) {
     P.slideIntent = (P.slideIntent || 0) + 1;
     if (P.slideInputMag < 0.8) P.slideIdleViolations = (P.slideIdleViolations || 0) + 1;
   }
-  const stop = clamp(d * 0.14, 0.24, 0.7);
+  const stop = clamp(d * 0.14, 0.24, Math.max(0.22, 0.7 - tacticLevel('slideReach') * 0.06));
   const travel = Math.max(0.25, d - stop);
-  const dur = clamp((ttl == null ? 0.45 : ttl) * 0.94, 0.2, 0.55);
+  const dur = clamp((ttl == null ? 0.45 : ttl) * 0.94 * (1 + tacticLevel('slideReach') * 0.06), 0.2, 0.64);
   P.slide = {
     t: 0, dur,
     x0: P.x, z0: P.z,
@@ -526,7 +549,7 @@ function updateSlideIntent(dt, ix, iz, mag, maxSpeed) {
   if (!land || land.in === false) return;
   const gx = land.x - P.x, gz = land.z - P.z;
   const gd = Math.hypot(gx, gz);
-  if (gd < 1.0 || gd > 3.2) return;       // 코앞이거나 너무 먼 공은 슬라이딩 대상이 아님
+  if (gd < 1.0 || gd > 3.2 * (1 + tacticLevel('slideReach') * 0.07)) return;   // 코앞이거나 너무 먼 공은 슬라이딩 대상이 아님 (전술 스킬이면 더 먼 공까지)
   if (land.t > 0.85) return;              // 아직 시간이 넉넉하면 그냥 뛰어갑니다
   if (Math.abs(land.z) >= COURT.HALF_L - 0.1) return;
   const im = Math.hypot(ix, iz) || 1;
@@ -631,7 +654,7 @@ function tryDiveForSwing(type, aim, power) {
   const ix = -input.move.x, iz = -input.move.y;        // 화면 → 월드
   const im = Math.hypot(ix, iz) || 1;
   const dot = (ix * gx + iz * gz) / (im * (gd || 1));
-  if (gd < 0.7 || gd > 2.8 || dot < 0.45 || land.t > 1.0) return false;
+  if (gd < 0.7 || gd > 2.8 * (1 + tacticLevel('slideReach') * 0.07) || dot < 0.45 || land.t > 1.0) return false;
   if (P.stamina < 12) return false;
   const ttl = Math.max(0.24, Math.min(0.55, land.t));
   if (!startSlide(land.x, land.z, ttl)) return false;
@@ -856,8 +879,10 @@ function resolvePlayerHit(now) {
   } else if (type === 'crossHairpin') {
     // 네트 앞에서 대각으로 살짝 — 반대쪽 네트 앞으로 흘리는 크로스 헤어핀
     //  (네트에 가까울수록 옆으로 벌리는 폭을 줄여 실제로 넘길 수 있는 각을 만듭니다)
-    const lat = Math.min(2.05, Math.max(0.98, Math.abs(contact.z) * 0.82 + 0.18 + pow * 0.1));
-    targetZ = 0.76 + (1 - pow) * 0.34 + (q === 'late' ? 0.45 : 0);
+    //  v1.8 전술 스킬 '크로스 헤어핀 각도' — 레벨마다 벌림 폭이 커지고 더 짧게 떨어집니다
+    const tacX = tacticLevel('crossHairpin');
+    const lat = Math.min(2.3, Math.max(0.98, Math.abs(contact.z) * 0.82 + 0.18 + pow * 0.1) + tacX * 0.1);
+    targetZ = 0.76 + (1 - pow) * 0.34 + (q === 'late' ? 0.45 : 0) - tacX * 0.02;
     targetX = -Math.sign(aim || 1) * lat;
   } else if (type === 'lift') {
     targetZ = 4.85 + pow * 1.45;
@@ -900,7 +925,9 @@ function resolvePlayerHit(now) {
   if (techNote) ui.callout(techNote, 'late small', 900);
 
   // 실수(에러) — 타이밍·피로·과한 스와이프 (좋은 타이밍은 좌우가 정밀하게 붙습니다)
-  let errBase = q === 'perfect' ? 0.1 : q === 'good' ? 0.3 : 0.95;
+  const errBase0 = q === 'perfect' ? 0.1 : q === 'good' ? 0.3 : 0.95;
+  const tacCrossErr = type === 'crossHairpin' ? 1 - tacticLevel('crossHairpin') * 0.08 : 1;
+  let errBase = errBase0 * tacCrossErr;
   if (techUsed) errBase *= 0.55;
   const fatigueErr = P.fatigue * 0.9;
   const overSwipe = pow > 0.85 ? (pow - 0.85) * (1.6 + (q === 'perfect' ? 0 : 1.2)) : 0;
@@ -922,14 +949,18 @@ function resolvePlayerHit(now) {
 
   const kind = (type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop'
     : (type === 'under' ? 'clear' : (type === 'push' ? 'drive' : (type === 'kill' ? 'smash' : (type === 'jumpSmash' || type === 'jumpCut' ? 'smash' : type))));
+  // v1.8 — 라켓 진화(각·구속)와 전술 스킬(점프 스매시 강화) 보정
+  const evoT = evoStage(save.evo | 0);
+  const evoAng = evoT.angle;
+  const tacJump = tacticLevel('jumpSmash');
   let angle;
   if (techUsed && techUsed.id === 'netkill') angle = -26;
   else if (techUsed && techUsed.id === 'cutsmash') angle = -14;
   else if (techUsed && techUsed.id === 'backhand') angle = 1.5;
   else if (techUsed && techUsed.id === 'fake') angle = 6;
-  else if (type === 'smash') angle = -cfg.smashAngle * (0.85 + statPow * 0.3);
-  else if (type === 'jumpSmash') angle = -(cfg.smashAngle + 15) * (0.9 + statPow * 0.25);
-  else if (type === 'jumpCut') angle = -(cfg.smashAngle + 10) * (0.9 + statPow * 0.25);
+  else if (type === 'smash') angle = -cfg.smashAngle * (0.85 + statPow * 0.3) - evoAng * 0.55;
+  else if (type === 'jumpSmash') angle = -(cfg.smashAngle + 15) * (0.9 + statPow * 0.25) - evoAng * 0.8 - tacJump * 0.9;
+  else if (type === 'jumpCut') angle = -(cfg.smashAngle + 10) * (0.9 + statPow * 0.25) - evoAng * 0.6 - tacJump * 0.6;
   else if (type === 'jumpDrop') angle = 3;
   else if (type === 'kill') angle = -19;
   else if (type === 'push') angle = -7;
@@ -953,12 +984,14 @@ function resolvePlayerHit(now) {
     const dy = (type === 'smash' || type === 'kill') ? -0.22 : 0.1;
     vel = { vx: (dx / d) * sp, vy: sp * dy, vz: (dz / d) * sp };
   }
-  // 스매시·공죽이기에 파워 스탯 반영
+  // 스매시·공죽이기에 파워 스탯 · 진화 · 전술 스킬 반영
   if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') {
     const sp = Math.hypot(vel.vx, vel.vy, vel.vz) || 1;
     let boost = (cfg.smashSpeed / 62) * qp;
     if (techUsed) boost *= 1.12;
     if (type === 'jumpSmash' || type === 'jumpCut') boost *= 1.18;   // 체공 타구는 구속이 더 붙습니다
+    boost *= evoT.speed;                                            // 라켓 진화 — 단계별 구속 상승
+    if (type === 'jumpSmash' || type === 'jumpCut') boost *= 1 + tacJump * 0.012;  // 전술 — 점프 스매시 강화
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
 
@@ -991,9 +1024,11 @@ function resolvePlayerHit(now) {
 
   // ---- 점프 스매시는 구속을 한 번 더 끌어올립니다 (코트를 벗어나지 않는 선에서) ----
   if (type === 'jumpSmash' || type === 'jumpCut') {
-    vel = pushFaster(vel, pow >= 0.85 ? [1.68, 1.52, 1.36, 1.2, 1.06] : [1.36, 1.22, 1.1, 1.0], 80);
+    // 진화·전술 스킬이 오르면 상한도 함께 올라 실제 구속이 더 빨라집니다
+    const spdCap = 80 * (1 + (evoT.speed - 1) + tacJump * 0.004);
+    vel = pushFaster(vel, pow >= 0.85 ? [1.68, 1.52, 1.36, 1.2, 1.06] : [1.36, 1.22, 1.1, 1.0], spdCap);
     const spd0 = Math.hypot(vel.vx, vel.vy, vel.vz);
-    if (spd0 > 80) { const f2 = 80 / spd0; vel.vx *= f2; vel.vy *= f2; vel.vz *= f2; }
+    if (spd0 > spdCap) { const f2 = spdCap / spd0; vel.vx *= f2; vel.vy *= f2; vel.vz *= f2; }
   } else if (type === 'kill') {
     // 네트 앞 공죽이기 — 짧고 빠르게. 코트를 벗어나지 않는 가장 빠른 궤적
     vel = pushFaster(vel, pow >= 0.8 ? [2.1, 1.85, 1.6, 1.35, 1.12] : [1.5, 1.3, 1.12, 1.0], 52);
@@ -1072,36 +1107,40 @@ function resolvePlayerHit(now) {
   }
   ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''));
 
-  // 임팩트 연출
+  // 임팩트 연출 — v1.8: 장착 라켓 effect(셔틀릭스 앱 연출)가 타점·궤적에 터집니다
   const hitPos = new THREE.Vector3(contact.x, contact.y, contact.z);
   const pal = fxPalette(face.effect);
+  const dirV = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
+  const fxEvo = G.evo || 0;
   if (isFever) {
-    const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
-    fx.smash(hitPos, face.effect, 2.0, dir);
+    fx.smash(hitPos, face.effect, 2.05 + fxEvo * 0.06, dirV, { evo: fxEvo });
     G.shake = 0.025;
     G.kick = 0.2;
     G.punch = 1;
-    screenFlash(fxPalette(face.effect).hot, 0.5);
+    screenFlash(pal.hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
-    const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
-    fx.smash(hitPos, face.effect, 1.7 + qp * 0.5, dir);
-    G.shake = 0.012;
+    fx.smash(hitPos, face.effect, 1.55 + qp * 0.5, dirV, { evo: fxEvo });
+    G.shake = 0.013;
     G.kick = 0.14;
-    G.punch = 0.75;
-    screenFlash(fxPalette(face.effect).hot, 0.3);
+    G.punch = 0.78;
+    screenFlash(pal.hot, 0.32);
     ui.callout(type === 'jumpCut' ? 'JUMP CUT' : 'JUMP SMASH', 'perfect', 900);
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
-    const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
-    fx.smash(hitPos, face.effect, 1.1 + qp * 0.5, dir);
+    fx.smash(hitPos, face.effect, 1.05 + qp * 0.5, dirV, { evo: fxEvo });
     G.kick = 0.1 * qp;
-    G.punch = 0.35 * qp;
-    screenFlash(fxPalette(face.effect).hot, 0.38);
+    G.punch = 0.38 * qp;
+    screenFlash(pal.hot, 0.34);
+  } else if ((type === 'drive' || type === 'clear' || type === 'under' || type === 'push') && pow >= 0.86 && q !== 'late') {
+    // 강타 — 세게 밀어친 드라이브·클리어도 임팩트가 터집니다(스매시보다 작게)
+    fx.smash(hitPos, face.effect, 0.8 + qp * 0.3, dirV, { evo: fxEvo });
+    G.punch = Math.max(G.punch, 0.18);
+    screenFlash(pal.ring, 0.16);
   } else if (q === 'perfect') {
-    fx.smash(hitPos, face.effect, 0.55, null);
-    screenFlash(fxPalette(face.effect).ring, 0.18);
+    fx.smash(hitPos, face.effect, 0.5, dirV, { evo: fxEvo });
+    screenFlash(pal.ring, 0.16);
   }
-  sfx.hit((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 'smash' : (type === 'clear' || type === 'under' ? 'clear' : ((type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop' : 'drive')), (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp);
+  sfx.hit((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 'smash' : (type === 'clear' || type === 'under' ? 'clear' : ((type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop' : 'drive')), (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp, fxEvo);
   // 진동 피드백 (지원하는 기기에서만)
   try {
     if (navigator.vibrate) {
@@ -1777,6 +1816,7 @@ function startMatch(rival, onlineCfg) {
     serveSent: false,
   } : null;
   syncStats();
+  applyRankVisuals();
   P.stamina = P.maxStamina;
   P.x = 0; P.z = -2.6; P.vx = P.vz = 0;
   // 이전 시합에서 남은 동작·연출 상태를 모두 걷어냅니다 (재시작 시 잔존 버그 방지)
@@ -1922,9 +1962,14 @@ function endMatch() {
     smashes: G.matchStats.smashCount, rival: !!G.rival,
   });
   let rivalClear = null;
-  if (win && G.rival) {
+  const isPromo = !!(G.rival && G.rival.promo);
+  if (win && G.rival && !isPromo) {
     rivalClear = clearRival(G.rival.id);
   }
+  // v1.8 — 급수: 일반 시합은 시합 포인트 적립, 승급전은 급수 상승/재도전
+  const promoRes = isPromo ? settlePromo(win) : null;
+  const promoGain = (!onl && !isPromo) ? addPromoPoints(win) : null;
+  if (isPromo && win) applyRankVisuals();
 
   // 내 배드민턴 DNA
   const dna = dnaSummary(G.matchStats.dna);
@@ -1940,7 +1985,8 @@ function endMatch() {
   const exp = expInfo();
   // 결과 화면에는 이번 시합으로 실제 들어온 코인 총액(연승·도장·레벨업 포함)을 보여 줍니다
   const levelCoins = prog.levelUps.reduce((a, x) => a + (x.coin || 0), 0);
-  const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins;
+  const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins
+    + (promoRes && promoRes.ok && promoRes.reward ? promoRes.reward : 0);
   const data = {
     win,
     online: onl,
@@ -1972,6 +2018,10 @@ function endMatch() {
     missionsDone: prog.missionsDone.length,
     rivalClear: rivalClear && rivalClear.ok ? rivalClear : null,
     rivalNext: rivalClear && rivalClear.ok ? rivalClear.next : null,
+    promo: promoRes,
+    promoOpen: !!(promoGain && promoGain.opened),
+    promoGain: promoGain ? promoGain.gain : 0,
+    rank: promoInfo(),
   };
   ui.showResult(data);
   ui.showHud(false);
@@ -2066,6 +2116,7 @@ function goMenu() {
   skid.clear();
   playerBody.root.position.set(P.x, 0, P.z);
   opponent.reset();
+  applyRankVisuals();
   ui.refreshMenu();
   ui.setChips();
 }
@@ -2152,6 +2203,7 @@ function stepGame(rawDt) {
   if (online.state !== 'idle') online.tick(rawDt, onlineSnap());
   rig.update(rawDt);
   fx.update(rawDt);
+  if (gym && gym.updateStage) gym.updateStage(rawDt);
   skid.update(rawDt);
   ui.setJump(P.air, P.jumpCd, G.phase === 'rally' && !G.pause);
   updateTrail(rawDt);
@@ -2712,6 +2764,16 @@ function startRival(r) {
   startMatch(r);
 }
 
+/* v1.8 — 승급전 (급수 D조 → C조 → B조 → A조 → 체전급) */
+function startPromo() {
+  const info = promoInfo();
+  if (info.max) { toast('이미 최고 급수예요 — 체전급'); return; }
+  if (!info.ready) { toast('승급전은 시합 포인트 ' + info.need + '점에서 열려요 (' + info.pts + '/' + info.need + ')'); return; }
+  const cfg = promoConfig();
+  if (!cfg) return;
+  startMatch(cfg);
+}
+
 function rematch() {
   if (isOnline()) { online.requestRematch(); return; }
   const r = G.rival;
@@ -2789,11 +2851,33 @@ window.__SR = {
   },
   serve,
   jump,
+  promote: startPromo,
+  evolve: () => evolveRacket(),
+  evo: () => evoInfo(),
+  evolveTo: (n) => {
+    save.evo = Math.max(0, Math.min(EVOLVE.length - 1, n | 0));
+    persist(); applyRacket();
+    return evoInfo();
+  },
+  tactics: () => tacticRows(),
+  tacticUp: (id) => upgradeTactic(id),
+  promo: () => promoInfo(),
+  promoPoints: (w) => addPromoPoints(w !== false),
+  setTier: (i) => {
+    save.promo.tier = Math.max(0, Math.min(RANKS.length - 1, i | 0));
+    save.promo.pts = 0;
+    persist();
+    return applyRankVisuals();
+  },
+  stage: () => (gym && gym.stage ? gym.stage() : 'school'),
+  rigInfo: () => ({ rings: rig.model && rig.model.auraExtra ? rig.model.auraExtra.length : 0, evo: rig.model ? rig.model.evo : 0, bits: !!(rig.model && rig.model.evoBits), aura: !!(rig.model && rig.model.aura) }),
+  fxInfo: () => ({ active: fx.activeCount(), ring: fx.ring.visible, wave: fx.wave.visible, streaks: fx.streaks.filter((s) => s.m.visible).length, shards: fx.shards.filter((s) => s.m.visible).length, bolts: fx.bolts.filter((b) => b.m.visible).length, pts: fx.points.visible }),
   slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl, true),
   swing: onSwing,
   pos: (x, z) => { P.x = x; P.z = z; P.vx = 0; P.vz = 0; },
   view: toggleView,
   applyView,
+  applyRacket,
   reach: () => ({ reach: +racketReach().toFixed(2), hd: +reachInfo(G.sh).hd.toFixed(2), ok: inRacketReach(G.sh), origin: contactOrigin() }),
   restView,
   rigVis: () => ({ root: rig.root.visible, arm: !!(rig.armGroup && rig.armGroup.visible), body: playerBody.root.visible }),

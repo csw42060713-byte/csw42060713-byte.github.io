@@ -269,6 +269,14 @@ html, body {
   position: absolute; left: calc(12px + var(--sal)); bottom: calc(12px + var(--sab));
   width: 152px; display: flex; flex-direction: column; gap: 6px;
 }
+/* v1.8 — HUD 급수 칩 */
+.rank-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 8px; width: fit-content;
+  border-radius: 999px; background: rgba(8,18,14,.55); border: 1px solid rgba(255,255,255,.1);
+  font-size: 9px; color: rgba(226,240,233,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 152px;
+}
+.rank-chip b { font-size: 10px; font-weight: 900; letter-spacing: .02em; }
+.rank-chip.ready { border-color: rgba(242,193,78,.55); box-shadow: 0 0 0 1px rgba(242,193,78,.18) inset; }
 .vital-row { display: flex; align-items: center; gap: 6px; }
 .vital-label { font-size: 9px; letter-spacing: .12em; color: var(--ink-dim); font-weight: 700; }
 .stamina { flex: 1; height: 7px; border-radius: 4px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
@@ -393,6 +401,44 @@ html, body {
 
 /* 결과 리포트 */
 .res-rank { font-size: 12px; color: var(--ink-dim); margin-bottom: 10px; }
+/* v1.8 — 승급전 결과 */
+.res-promo {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 10px;
+  padding: 9px 12px; border-radius: 12px; font-size: 11.5px; line-height: 1.45;
+  border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); color: #dfeee7;
+}
+.res-promo.hidden { display: none; }
+.res-promo b { font-size: 12.5px; font-weight: 900; }
+.res-promo span { color: rgba(226,240,233,.62); }
+.res-promo em { margin-left: auto; font-style: normal; font-weight: 800; color: #f2ce7a; }
+.res-promo.on { border-color: rgba(242,193,78,.55); background: rgba(242,193,78,.1); }
+.res-promo.on b { color: #ffe08a; }
+.res-promo.open { border-color: rgba(127,216,255,.5); background: rgba(127,216,255,.1); }
+.res-promo.open b { color: #bfe8ff; }
+.res-promo.fail { border-color: rgba(255,139,139,.35); background: rgba(255,139,139,.07); }
+.res-promo.fail b { color: #ff8b8b; }
+
+/* ===== v1.8 라켓 진화 ===== */
+.evo-box { display: flex; flex-direction: column; gap: 10px; }
+.evo-cur { border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); padding: 14px; }
+.evo-cur-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; color: rgba(226,240,233,.6); }
+.evo-cur-top b { font-size: 17px; font-weight: 900; }
+.evo-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 10px; }
+.evo-step { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.18); }
+.evo-step i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.evo-step b { font-size: 10px; font-weight: 800; color: rgba(226,240,233,.42); }
+.evo-step.on i { background: var(--c); box-shadow: 0 0 8px var(--c); }
+.evo-step.on b { color: #eaf4ef; }
+.evo-step.cur { border-color: var(--c); background: rgba(255,255,255,.06); }
+.evo-note { font-size: 10.5px; color: rgba(226,240,233,.5); line-height: 1.5; }
+.evo-btn {
+  appearance: none; width: 100%; min-height: 46px; border-radius: 12px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 900;
+  border: 1px solid rgba(242,193,78,.5); background: rgba(242,193,78,.13); color: #ffe08a;
+}
+.evo-btn:active { transform: scale(.985); }
+.evo-btn:disabled { opacity: .35; border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: #dfeee7; }
+.evo-hint { font-size: 10px; color: rgba(226,240,233,.38); line-height: 1.55; }
 .res-report .rep-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
 .res-report .rep-grid div {
   background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 10px;
@@ -1059,6 +1105,8 @@ html, body {
 .id-grade { font-weight: 800; letter-spacing: .02em; }
 .id-coin { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: #f2ce7a; }
 .id-coin::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(180deg,#ffe08a,#dda52c); }
+.id-rank { font-weight: 900; letter-spacing: .02em; }
+.id-sub { margin-top: 6px; padding: 0 2px; font-size: 9.5px; color: rgba(226,240,233,.38); letter-spacing: .01em; }
 
 /* 상대 난이도 — 설명 없는 한 줄 세그먼트 */
 .m-opp-head {
@@ -1176,6 +1224,42 @@ html, body {
 .g-acc[open] summary { color: var(--lime); }
 .g-acc-body { padding: 0 16px 14px; }
 .g-foot { margin: 4px 0 0; font-size: 10px; text-align: center; color: rgba(226,240,233,.32); }
+
+/* ===== v1.8 급수 · 승급전 카드 ===== */
+.g-promo {
+  border-radius: 18px; border: 1px solid rgba(127,216,255,.22);
+  background: linear-gradient(180deg, rgba(38,74,102,.28), rgba(255,255,255,.03));
+  padding: 14px 16px 13px;
+}
+.gp-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.gp-head span { font-size: 12px; font-weight: 800; letter-spacing: .02em; color: #e6f1ec; }
+.gp-head b { font-size: 12.5px; font-weight: 900; }
+.gp-bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.gp-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg,#4aa3ff,#8fe1ff); transition: width .3s ease; }
+.gp-meta { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: 10px; color: rgba(226,240,233,.48); }
+.gp-meta #gp-next { color: rgba(226,240,233,.32); }
+.gp-btn {
+  appearance: none; width: 100%; margin-top: 11px; min-height: 44px; border-radius: 12px; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 900;
+  border: 1px solid rgba(127,216,255,.45); background: rgba(127,216,255,.12); color: #bfe8ff;
+  transition: transform .09s, background .15s;
+}
+.gp-btn:active { transform: scale(.985); background: rgba(127,216,255,.2); }
+.gp-btn:disabled { opacity: .38; border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: #dfeee7; }
+
+/* ===== v1.8 전술 스킬 3칸 ===== */
+.g-tac .tac-row {
+  display: grid; grid-template-columns: 1fr 76px; align-items: center; gap: 12px;
+  padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07);
+}
+.g-tac .tac-row:first-child { border-top: 0; padding-top: 6px; }
+.tac-name { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: #f0f7f3; }
+.tac-ico { font-size: 13px; opacity: .9; }
+.tac-lv { margin-left: auto; font-size: 10.5px; font-weight: 800; color: rgba(226,240,233,.5); font-variant-numeric: tabular-nums; }
+.tac-pips { display: flex; gap: 4px; margin-top: 8px; }
+.tac-pips i { width: 22px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); }
+.tac-pips i.on { background: var(--lime); }
+.tac-eff { margin-top: 7px; font-size: 10.5px; color: rgba(226,240,233,.45); }
 
 /* 성장 화면 안의 보상 리스트 — 한 줄 위주로 압축 */
 .mission-row { display: grid; grid-template-columns: 1fr 74px; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); }

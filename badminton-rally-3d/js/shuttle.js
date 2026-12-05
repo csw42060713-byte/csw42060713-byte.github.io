@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.7.0';
+import { RacketTrail } from './racket.js?v=1.8.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');

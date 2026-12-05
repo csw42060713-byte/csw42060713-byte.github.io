@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.7.0';
+import { buildRacketModel } from './racket.js?v=1.8.0';
 
 const SKIN = 0xe0b189;
 
@@ -357,7 +357,7 @@ export class Athlete {
     this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   }
 
-  /** 유니폼 색 교체 — 상대 스타일(수비·공격·네트·올라운드)에 맞춰 키트를 바꿉니다 */
+  /** 유니폼 색 교체 — 상대 스타일(수비·공격·네트·올라운드)과 내 급수(v1.8: D조→체전급)에 맞춰 키트를 바꿉니다 */
   setKit(kit) {
     if (!kit) return;
     const col = (hex, mul) => new THREE.Color(hex).multiplyScalar(mul || 1).getHex();
@@ -373,6 +373,7 @@ export class Athlete {
     }
     if (kit.hair != null) this.hairMat.color.setHex(kit.hair);
     if (kit.shoe != null) this.shoeMat.color.setHex(kit.shoe);
+    if (kit.sock != null) this.sockMat.color.setHex(kit.sock);
   }
 
   /** 스플릿 스텝 — 상대가 칠 때 톡 튀어 준비하는 동작 */

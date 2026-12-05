@@ -140,6 +140,86 @@ export const DNA_TITLES = [
   { id: 'allround', name: '올라운드 지휘관', desc: '코스를 고루 쓰는 균형형', color: '#ffc24b' },
 ];
 
+/* ---------------- 라켓 진화 (v1.8) ----------------
+ * 일반 → 레어 → 에픽 → 마스터. 코인으로 승급하면
+ *  · 헤드 주변 오라가 커지고 겹(이중 링·결정)이 붙습니다
+ *  · 타구음에 단계별 배음이 얹힙니다
+ *  · 스매시·점프 스매시 각도/구속이 실제로 조금씩 세집니다(angle: 내리꽂는 각 추가 도, speed: 구속 배율)
+ * 셔틀릭스에서 가져온 ?c= 스킨(프레임·거트·그립·스텐실·참·효과)은 그대로 두고 단계만 위에 얹힙니다.
+ */
+export const EVOLVE = [
+  { id: 'normal', name: '일반', color: '#9aa6b0', cost: 0, aura: 1.0, rings: 1, sound: 0, angle: 0, speed: 1.0, glow: 0.16, note: '기본 라켓 · 오라 없음' },
+  { id: 'rare', name: '레어', color: '#4aa3ff', cost: 900, aura: 1.22, rings: 2, sound: 1, angle: 1.4, speed: 1.03, glow: 0.26, note: '파란 오라 · 맑은 타구음 · 스매시 각 +1.4°' },
+  { id: 'epic', name: '에픽', color: '#a678ff', cost: 2600, aura: 1.42, rings: 3, sound: 2, angle: 2.8, speed: 1.06, glow: 0.34, note: '보랏빛 이중 오라·결정 · 묵직한 타구음 · 각 +2.8°' },
+  { id: 'master', name: '마스터', color: '#f2c14e', cost: 6500, aura: 1.62, rings: 4, sound: 3, angle: 4.2, speed: 1.09, glow: 0.44, note: '금빛 결정 오라 · 날카로운 타구음 · 각 +4.2° · 구속 +9%' },
+];
+export function evoStage(n) {
+  return EVOLVE[Math.max(0, Math.min(EVOLVE.length - 1, n | 0))];
+}
+
+/* ---------------- 전술 스킬 3칸 (v1.8) ----------------
+ * 성장 화면을 복잡하게 만들지 않도록 3칸만 1~5레벨 원탭 강화합니다.
+ *  · 점프 스매시 강화   : 체공 스매시 각도가 더 가팔라지고 구속이 오릅니다
+ *  · 슬라이딩 수비 리치 : 풀푸시 슬라이딩 거리/유지 시간이 늘어 더 먼 공에 몸이 닿습니다
+ *                         (라켓 판정 반경 자체는 v1.7 규칙 그대로 — 서서 1.35 / 런지 1.5 / 슬라이딩 1.65m)
+ *  · 크로스 헤어핀 각도 : 네트 앞 대각 헤어핀의 벌림 각도가 커지고 실수가 줄어듭니다
+ */
+export const TACTICS = [
+  {
+    id: 'jumpSmash', name: '점프 스매시 강화', short: '점프 스매시', icon: '⚡', color: '#ff8a2f',
+    base: 380, step: 260,
+    desc: (lv) => '각 +' + (lv * 0.9).toFixed(1) + '° · 구속 +' + (lv * 1.2).toFixed(1) + '%',
+  },
+  {
+    id: 'slideReach', name: '슬라이딩 수비 리치', short: '슬라이딩 리치', icon: '🧤', color: '#4aa3ff',
+    base: 340, step: 240,
+    desc: (lv) => '슬라이딩 거리 +' + (lv * 7) + '% · 유지 +' + (lv * 6) + '%',
+  },
+  {
+    id: 'crossHairpin', name: '크로스 헤어핀 각도', short: '크로스 헤어핀', icon: '✂️', color: '#a678ff',
+    base: 360, step: 250,
+    desc: (lv) => '대각 벌림 +' + (lv * 0.1).toFixed(1) + 'm · 실수 -' + (lv * 8) + '%',
+  },
+];
+export const TACTIC_MAX = 5;
+export function tacticCost(id, lv) {
+  const t = TACTICS.find((x) => x.id === id);
+  if (!t) return 0;
+  if (lv >= TACTIC_MAX) return 0;
+  return Math.round((t.base + t.step * lv) / 10) * 10;
+}
+
+/* ---------------- 급수 · 경기장 (v1.8) ----------------
+ * 시합 포인트가 쌓이면 승급전이 열리고, 이기면 급수·칭호·유니폼·경기장 무대가 함께 올라갑니다.
+ *  need: 승급전이 열리는 데 필요한 시합 포인트 (일반 시합 승 +3 · 패 +1)
+ *  court: court.js 의 무대 단계 키
+ *  kit: 내 유니폼 색 (급수마다 바뀝니다)
+ */
+export const RANKS = [
+  {
+    id: 'd', name: 'D조', title: '동네 체육관 새내기', need: 9, court: 'school', diff: 'rookie', reward: 260, color: '#9aa6b0',
+    tag: '동호인 입문', kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
+  },
+  {
+    id: 'c', name: 'C조', title: '지역 리그 유망주', need: 12, court: 'local', diff: 'mid', reward: 480, color: '#7fd8ff',
+    tag: '지역 리그', kit: { shirt: 0x1a5fb4, shorts: 0x0f1a24, accent: 0x7fd8ff, shoe: 0xf4f6f2, hair: 0x221810 },
+  },
+  {
+    id: 'b', name: 'B조', title: '시 대표 선수', need: 15, court: 'national', diff: 'mid', reward: 760, color: '#8fe36a',
+    tag: '시 대표', kit: { shirt: 0x123f7a, shorts: 0x101a2c, accent: 0xffc24b, shoe: 0xeef3f6, hair: 0x1b1410 },
+  },
+  {
+    id: 'a', name: 'A조', title: '전국 8강', need: 18, court: 'arena', diff: 'pro', reward: 1100, color: '#ffc24b',
+    tag: '전국 무대', kit: { shirt: 0x8c1f2e, shorts: 0x14141c, accent: 0xffd84a, shoe: 0xf6f7f4, hair: 0x171210 },
+  },
+  {
+    id: 's', name: '체전급', title: '체전 메달리스트', need: 21, court: 'champ', diff: 'pro', reward: 0, color: '#f2c14e',
+    tag: '체전 무대', kit: { shirt: 0x0f4a3c, shorts: 0x0d1512, accent: 0xf2c14e, shoe: 0xf6f7f4, hair: 0x141010 },
+  },
+];
+export const PROMO_POINTS = { win: 3, lose: 1, failPenalty: 3 };
+export function rankOf(i) { return RANKS[Math.max(0, Math.min(RANKS.length - 1, i | 0))]; }
+
 /* 스탯 */
 export const STAT = { MIN: 5, MAX: 20, BASE: 5 };
 export const STAT_INFO = {

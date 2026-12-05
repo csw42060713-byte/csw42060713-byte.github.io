@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.7.0';
+import { COURT } from './config.js?v=1.8.0';
 
 const TAU = Math.PI * 2;
 
@@ -126,25 +126,25 @@ export function buildGym(scene, renderer) {
   group.add(floor);
 
   /* ---------- 코트 매트 ---------- */
+  // 매트 텍스처는 밝은 중성 회색으로 그리고, 무대 단계마다 material.color 로 색을 입힙니다
+  //  (학교 체육관 초록 → 지역 리그 → 전국대회 파랑 → 아레나 네이비 → 체전급 청록)
   const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
   const matTex = canvasTex(512, 1024, (g, w, h) => {
     const grd = g.createLinearGradient(0, 0, w, h);
-    grd.addColorStop(0, '#12734a');
-    grd.addColorStop(0.5, '#0f6a44');
-    grd.addColorStop(1, '#0c5d3b');
+    grd.addColorStop(0, '#f4f8f5');
+    grd.addColorStop(0.5, '#e9efeb');
+    grd.addColorStop(1, '#dee6e1');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
     noiseFill(g, w, h, 10);
     // 매트 이음매
-    g.strokeStyle = 'rgba(0,0,0,0.18)';
+    g.strokeStyle = 'rgba(0,0,0,0.14)';
     g.lineWidth = 2;
     for (let i = 1; i < 10; i++) {
       g.beginPath(); g.moveTo(0, (h / 10) * i); g.lineTo(w, (h / 10) * i); g.stroke();
     }
   });
-  const mat = new THREE.Mesh(
-    new THREE.PlaneGeometry(matW, matL),
-    new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.62, metalness: 0.02 })
-  );
+  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.62, metalness: 0.02, color: 0x1a6b47 });
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(matW, matL), matMat);
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = 0.002;
   mat.receiveShadow = true;
@@ -512,20 +512,131 @@ export function buildGym(scene, renderer) {
   group.add(farCrowd, farHeads);
 
   // 파 엔드 대형 배너는 3인칭 시점에서 점수판과 겹쳐 '3D'만 떠 보여서 제거 (LED 보드가 대회 느낌을 냅니다)
-  const ledTex = canvasTex(1024, 256, (g, w, h) => {
+  //  ※ v1.8 — 무대 단계마다 LED 문구가 바뀝니다.
+  const ledTextures = {};
+  const makeLed = (title, sub, accent) => canvasTex(1024, 256, (g, w, h) => {
     g.fillStyle = '#07110d'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#d6ff4f';
-    g.font = '900 120px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.fillStyle = accent || '#d6ff4f';
+    g.font = '900 112px -apple-system, "Apple SD Gothic Neo", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SMASH RALLY 3D', w / 2, h * 0.40);
+    g.fillText(title, w / 2, h * 0.40);
     g.fillStyle = '#9fb3ab';
-    g.font = '600 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
-    g.fillText('1 : 1  SINGLES  ·  GYM  COURT  A', w / 2, h * 0.74);
+    g.font = '600 44px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.fillText(sub, w / 2, h * 0.75);
   });
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.0), new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0.62 }));
+  ledTextures.school = makeLed('SMASH RALLY 3D', 'SCHOOL GYM · COURT A', '#d6ff4f');
+  ledTextures.local = makeLed('지역 리그', 'LOCAL LEAGUE · ROUND 8', '#8fe1ff');
+  ledTextures.national = makeLed('전국 대회', 'NATIONAL OPEN · COURT 1', '#ffd84a');
+  ledTextures.arena = makeLed('ARENA NIGHT', 'SMASH RALLY 3D · ROUND 16', '#c6f24e');
+  ledTextures.champ = makeLed('체전 결승', 'FINAL · CENTER COURT', '#f2c14e');
+  const ledMat = new THREE.MeshBasicMaterial({ map: ledTextures.school, transparent: true, opacity: 0.62 });
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.0), ledMat);
   led.position.set(0, 4.3, 13.4);
   led.rotation.y = Math.PI;
   group.add(led);
+
+  /* ---------- 무대 조명 (아레나·체전급) ---------- */
+  const spotGroup = new THREE.Group();
+  spotGroup.visible = false;
+  scene.add(spotGroup);
+  const spots = [];
+  [[-4.2, -4.4], [4.2, -4.4], [-4.2, 4.4], [4.2, 4.4]].forEach((p, i) => {
+    const sm = new THREE.MeshBasicMaterial({
+      color: 0xbfe8ff, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 9.6, 24, 1, true), sm);
+    cone.position.set(p[0] * 0.86, 6.6, p[1]);
+    cone.rotation.z = -p[0] * 0.012;
+    cone.rotation.x = p[1] * 0.012;
+    spotGroup.add(cone);
+    spots.push({ cone, mat: sm, phase: i * 1.7, x: p[0], z: p[1], baseOp: 0 });
+  });
+
+  /* ---------- 골드 트림 (체전급) ---------- */
+  const goldGroup = new THREE.Group();
+  goldGroup.visible = false;
+  scene.add(goldGroup);
+  const goldMat = new THREE.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.55 });
+  [-1, 1].forEach((sx) => {
+    const trim = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 13.4), goldMat);
+    trim.position.set(sx * (COURT.MAT.x - 0.12), 0.004, 0);
+    trim.rotation.x = -Math.PI / 2;
+    goldGroup.add(trim);
+  });
+  const goldRing = new THREE.Mesh(new THREE.RingGeometry(6.9, 7.05, 64), goldMat.clone());
+  goldRing.rotation.x = -Math.PI / 2;
+  goldRing.position.y = 0.006;
+  goldGroup.add(goldRing);
+
+  /* ---------- 무대 단계 적용 (v1.8: D조 → C조 → B조 → A조 → 체전급) ---------- */
+  const STAGE_THEME = {
+    school: {
+      mat: 0x1a6b47, wall: 0x12241f, line: 0xffffff, lineE: 0.12, seat: 0x1d5c47,
+      crowd: 54, far: 28, led: 'school', ledOp: 0.42, key: 1.95, glow: 0xd6ff90, glowI: 20,
+      lamp: 0xfff2d8, lampI: 78, fog: 0x0a1a15, spot: 0, gold: false, strip: 0.22,
+    },
+    local: {
+      mat: 0x166b46, wall: 0x13261f, line: 0xffffff, lineE: 0.17, seat: 0x22664d,
+      crowd: 88, far: 44, led: 'local', ledOp: 0.58, key: 2.05, glow: 0xc9ffa8, glowI: 23,
+      lamp: 0xfff4dd, lampI: 86, fog: 0x0a1a15, spot: 0, gold: false, strip: 0.3,
+    },
+    national: {
+      mat: 0x1c4f8c, wall: 0x101d30, line: 0xffffff, lineE: 0.26, seat: 0x1c4a7a,
+      crowd: 116, far: 56, led: 'national', ledOp: 0.72, key: 2.15, glow: 0xa9d8ff, glowI: 24,
+      lamp: 0xeef6ff, lampI: 92, fog: 0x0a1424, spot: 0, gold: false, strip: 0.42,
+    },
+    arena: {
+      mat: 0x123055, wall: 0x0b1220, line: 0xffffff, lineE: 0.34, seat: 0x152f52,
+      crowd: 150, far: 70, led: 'arena', ledOp: 0.9, key: 2.3, glow: 0xbfe8ff, glowI: 22,
+      lamp: 0xe8f4ff, lampI: 96, fog: 0x08101c, spot: 0.16, gold: false, strip: 0.55,
+    },
+    champ: {
+      mat: 0x0d5b53, wall: 0x0a1614, line: 0xfff3c4, lineE: 0.5, seat: 0x1a4a40,
+      crowd: 150, far: 70, led: 'champ', ledOp: 1.0, key: 2.42, glow: 0xffe9a8, glowI: 24,
+      lamp: 0xfff8e6, lampI: 100, fog: 0x08140f, spot: 0.22, gold: true, strip: 0.7,
+    },
+  };
+  let stageId = 'school';
+  function setStage(id) {
+    const th = STAGE_THEME[id] || STAGE_THEME.school;
+    stageId = STAGE_THEME[id] ? id : 'school';
+    matMat.color.setHex(th.mat);
+    wallMat.color.setHex(th.wall);
+    lineMat.color.setHex(th.line);
+    lineMat.emissive.setHex(th.line);
+    lineMat.emissiveIntensity = th.lineE;
+    seatMat.color.setHex(th.seat);
+    seatMat.emissiveIntensity = 0;
+    if (ledTextures[th.led]) { ledMat.map = ledTextures[th.led]; ledMat.needsUpdate = true; }
+    ledMat.opacity = th.ledOp;
+    key.intensity = th.key;
+    lampA.color.setHex(th.lamp); lampB.color.setHex(th.lamp);
+    lampA.intensity = th.lampI; lampB.intensity = th.lampI;
+    courtGlow.color.setHex(th.glow);
+    courtGlow.intensity = th.glowI;
+    if (scene.fog && scene.fog.color) scene.fog.color.setHex(th.fog);
+    if (crowd) crowd.count = th.crowd;
+    if (heads) heads.count = th.crowd;
+    if (farCrowd) farCrowd.count = th.far;
+    if (farHeads) farHeads.count = th.far;
+    stripMat.opacity = th.strip;
+    spotGroup.visible = th.spot > 0;
+    spots.forEach((s) => { s.baseOp = th.spot; s.mat.opacity = th.spot; });
+    goldGroup.visible = !!th.gold;
+    banner.material.opacity = th.gold ? 0.45 : 0.3;
+    return stageId;
+  }
+
+  function updateStage(dt) {
+    if (!spotGroup.visible) return;
+    for (const s of spots) {
+      s.phase += dt * 0.55;
+      s.cone.rotation.z = -s.x * 0.012 + Math.sin(s.phase) * 0.05;
+      s.cone.rotation.x = s.z * 0.012 + Math.cos(s.phase * 0.8) * 0.04;
+      s.mat.opacity = s.baseOp * (0.75 + Math.sin(s.phase * 1.6) * 0.25);
+    }
+  }
 
   // 벽면 라임 라인 (아레나 감성)
   const stripMat = new THREE.MeshBasicMaterial({ color: 0x8fbf3a, transparent: true, opacity: 0.32 });
@@ -536,5 +647,5 @@ export function buildGym(scene, renderer) {
     group.add(strip);
   });
 
-  return { group, envRT, key };
+  return { group, envRT, key, setStage, updateStage, stage: () => stageId, themes: Object.keys(STAGE_THEME) };
 }

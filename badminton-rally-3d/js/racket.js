@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE } from './config.js?v=1.7.0';
-import { canvasTex } from './court.js?v=1.7.0';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.8.0';
+import { canvasTex } from './court.js?v=1.8.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -213,20 +213,57 @@ export function buildRacketModel(cfg) {
     g.add(charm);
   }
 
-  // 효과(오라) — 헤드 주변
+  // 효과(오라) — 헤드 주변. v1.8: 진화 단계가 오를수록 링이 겹치고 결정이 돌아다닙니다
   let aura = null;
+  const auraExtra = [];
+  let evoBits = null;
+  const evo = Math.max(0, Math.min(EVOLVE.length - 1, cfg.evo | 0));
+  const stage = evoStage(evo);
   const fx = FX_STYLE[cfg.effect];
-  if (fx) {
-    const col = new THREE.Color(fx.c);
+  if (fx || evo > 0) {
+    const col = new THREE.Color(fx ? fx.c : stage.color);
     const auraMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     aura = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 48), auraMat);
     aura.scale.set(body.rx * 1.12, body.ry * 1.08, 0.4);
     aura.position.y = headCY;
     g.add(aura);
+    // 진화 단계별 추가 링 — 바깥으로 한 겹씩 더 (색은 단계 색과 효과 색을 섞습니다)
+    const evoCol = new THREE.Color(stage.color).lerp(col, 0.55);
+    for (let i = 1; i < stage.rings; i++) {
+      const m = new THREE.MeshBasicMaterial({
+        color: i % 2 ? evoCol : col, transparent: true, opacity: 0.22 - i * 0.03,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035 + i * 0.006, 5, 44), m);
+      const sc = 1.12 + i * 0.11;
+      r.scale.set(body.rx * sc, body.ry * (sc - 0.03), 0.4);
+      r.position.y = headCY;
+      r.userData.spin = (i % 2 ? 1 : -1) * (0.5 + i * 0.22);
+      g.add(r);
+      auraExtra.push(r);
+    }
+    // 진화 결정 — 헤드 주위를 도는 작은 결정 조각 (에픽부터)
+    if (evo >= 2) {
+      evoBits = new THREE.Group();
+      evoBits.position.y = headCY;
+      const bitMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(stage.color), transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const n = evo >= 3 ? 6 : 4;
+      for (let i = 0; i < n; i++) {
+        const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.017 + (evo >= 3 ? 0.006 : 0), 0), bitMat);
+        const a = (i / n) * Math.PI * 2;
+        b.position.set(Math.cos(a) * body.rx * 1.35, Math.sin(a) * body.ry * 1.3, 0);
+        b.userData.a = a;
+        evoBits.add(b);
+      }
+      g.add(evoBits);
+    }
   }
 
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; } });
-  return { group: g, headCY, aura, body, headLen };
+  return { group: g, headCY, aura, auraExtra, evoBits, evo, stage, body, headLen };
 }
 
 /* ---------- 스윙 리그 (1인칭 카메라 자식) ---------- */
@@ -446,9 +483,13 @@ export class RacketRig {
       this.rollCur += (0 - this.rollCur) * k;
       this.applyAim();
       if (this.model.aura) {
-        this.model.aura.material.opacity = 0.16 + Math.sin(this.t * 2.2) * 0.06;
+        this.model.aura.material.opacity = (this.model.evo ? 0.2 : 0.16) + Math.sin(this.t * 2.2) * 0.06;
         this.model.aura.rotation.z = this.t * 0.6;
       }
+      if (this.model.auraExtra) {
+        for (const r of this.model.auraExtra) r.rotation.z = this.t * (r.userData.spin || 0.6);
+      }
+      if (this.model.evoBits) this.model.evoBits.rotation.z = this.t * 0.9;
       return;
     }
     const a = this.anim;
@@ -491,8 +532,22 @@ export class RacketRig {
 
     if (this.model.aura) {
       const boost = a.type === 'smash' ? 1 + Math.sin(p * Math.PI) * 0.9 : 1;
-      this.model.aura.material.opacity = 0.18 * boost;
+      this.model.aura.material.opacity = (0.18 + (this.model.evo || 0) * 0.03) * boost;
       this.model.aura.scale.set(this.model.body.rx * 1.12 * boost, this.model.body.ry * 1.08 * boost, 0.4);
+    }
+    if (this.model.auraExtra) {
+      const boost2 = a.type === 'smash' ? 1 + Math.sin(p * Math.PI) * 0.6 : 1;
+      for (const r of this.model.auraExtra) {
+        r.rotation.z = this.t * (r.userData.spin || 0.6);
+        r.material.opacity = Math.min(0.5, 0.2 * boost2);
+      }
+    }
+    if (this.model.evoBits) {
+      this.model.evoBits.rotation.z = this.t * 0.9;
+      this.model.evoBits.children.forEach((b, i) => {
+        b.rotation.x = this.t * 2 + i;
+        b.rotation.y = this.t * 1.6 + i;
+      });
     }
 
     if (!this.contacted && a.t >= this.contactAt + 0.005) {

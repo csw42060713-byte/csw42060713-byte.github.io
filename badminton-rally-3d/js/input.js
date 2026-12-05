@@ -8,7 +8,7 @@
  *  엄지가 링 근처를 누르면 그 자리에서, 멀리 누르면 누른 지점으로 베이스가
  *  따라와(플로팅) 어디를 눌러도 바로 반응합니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.7.0';
+import { swipePower } from './shotmap.js?v=1.8.0';
 
 export class Input {
   constructor(canvas, el) {

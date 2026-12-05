@@ -4,17 +4,18 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
-} from './config.js?v=1.7.0';
+  EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost,
+} from './config.js?v=1.8.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
-  parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.7.0';
+  parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
+} from './store.js?v=1.8.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
-  techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.7.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.7.0';
-import { AI_STYLES } from './ai.js?v=1.7.0';
+  techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
+} from './progress.js?v=1.8.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.8.0';
+import { AI_STYLES } from './ai.js?v=1.8.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -140,6 +141,12 @@ export class UI {
         if (g.jump) g.jump();
       });
     }
+    // v1.8 — 승급전 신청
+    const pb = $('#promo-btn');
+    if (pb) pb.addEventListener('click', () => {
+      g.sfx.unlock();
+      if (g.startPromo) g.startPromo(); else g.startMatch();
+    });
   }
 
   /* 시작 화면 ↔ 성장 화면 */
@@ -223,12 +230,86 @@ export class UI {
     if (!el0) return;
     const x = expInfo();
     const g = this._grade || { gr: gradeOf(save.rating || 1000), nx: nextGrade(save.rating || 1000) };
+    const rk = (this._rank || promoInfo()).rank;
     el0.innerHTML = '<div class="id-row">' +
       '<span class="id-lv">LV ' + x.level + '</span>' +
       '<span class="id-bar"><i style="width:' + Math.round(x.frac * 100) + '%"></i></span>' +
-      '<span class="id-grade" style="color:' + g.gr.color + '">' + g.gr.name + '</span>' +
+      '<span class="id-rank" style="color:' + (rk.color || '#9aa6b0') + '">' + rk.name + '</span>' +
+      '<span class="id-grade" style="color:' + g.gr.color + '">' + Math.round(save.rating || 1000) + '</span>' +
       '<span class="id-coin">' + save.coins.toLocaleString() + '</span>' +
-      '</div>';
+      '</div>' +
+      '<div class="id-sub">' + (rk.title || '') + '</div>';
+  }
+
+  /* ---------------- 급수 · 승급전 (v1.8) ---------------- */
+  setRank(info) {
+    this._rank = info;
+    const chip = $('#rank-chip');
+    if (chip) {
+      const r = info.rank;
+      chip.innerHTML = '<b style="color:' + (r.color || '#9aa6b0') + '">' + r.name + '</b><span>' + (r.title || '') + '</span>';
+      chip.classList.toggle('ready', !!info.ready);
+    }
+    this.renderProfile();
+    this.renderPromo(info);
+  }
+
+  renderPromo(info) {
+    info = info || promoInfo();
+    const box = $('#promo-box');
+    if (!box) return;
+    const r = info.rank;
+    const nx = info.next;
+    const rankEl = $('#g-rank');
+    if (rankEl) {
+      rankEl.textContent = r.name + ' · ' + r.title;
+      rankEl.style.color = r.color || '#9aa6b0';
+    }
+    const fill = $('#gp-fill');
+    if (fill) {
+      fill.style.width = Math.round((info.max ? 1 : info.pct) * 100) + '%';
+      fill.style.background = info.ready ? 'linear-gradient(90deg,#f2c14e,#fff0a8)' : 'linear-gradient(90deg,#4aa3ff,#8fe1ff)';
+    }
+    const pts = $('#gp-pts');
+    if (pts) {
+      pts.textContent = info.max ? '최고 급수 · 체전 무대' : '시합 포인트 ' + info.pts + ' / ' + info.need + '  (승 +3 · 패 +1)';
+    }
+    const sub = $('#gp-next');
+    if (sub) sub.textContent = info.max ? '모든 승급전을 마쳤어요' : '다음 급수 ' + nx.name + ' · ' + nx.title;
+    const btn = $('#promo-btn');
+    if (btn) {
+      btn.disabled = !info.ready;
+      btn.textContent = info.max ? '최고 급수' : (info.ready ? '승급전 신청 · 11점 단판' : '포인트 ' + Math.max(0, info.need - info.pts) + '점 더 필요');
+    }
+  }
+
+  _renderTactics(root) {
+    if (!root) return;
+    root.innerHTML = '';
+    tacticRows().forEach((t) => {
+      const row = el('div', 'tac-row');
+      row.dataset.tactic = t.id;
+      const pips = Array.from({ length: TACTIC_MAX }).map((_, i) =>
+        '<i class="' + (i < t.level ? 'on' : '') + '" style="' + (i < t.level ? 'background:' + t.color : '') + '"></i>').join('');
+      row.innerHTML = '<div class="tac-main">' +
+        '<div class="tac-name"><span class="tac-ico">' + t.icon + '</span>' + t.name +
+        '<span class="tac-lv">Lv.' + t.level + '</span></div>' +
+        '<div class="tac-pips">' + pips + '</div>' +
+        '<div class="tac-eff">' + (t.level ? t.effect : '강화하면 ' + t.nextEffect) + '</div></div>' +
+        '<button class="up-btn"' + (t.max || !t.afford ? ' disabled' : '') + '>' +
+        (t.max ? 'MAX' : '+1<span>' + t.cost + '</span>') + '</button>';
+      row.querySelector('.up-btn').addEventListener('click', () => {
+        const r = upgradeTactic(t.id);
+        if (r.ok) {
+          this.game.sfx.buy();
+          toast(t.name + ' Lv.' + r.level + '  (-' + r.cost + ' 코인)');
+        } else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
+        this._renderTactics(root);
+        this._syncCoins();
+        this.renderGrowth();
+      });
+      root.appendChild(row);
+    });
   }
 
   renderRivals() {
@@ -375,6 +456,10 @@ export class UI {
         tl.appendChild(row);
       });
     }
+
+    // v1.8 — 급수·승급전 카드와 전술 스킬 3칸
+    this.renderPromo(promoInfo());
+    this._renderTactics($('[data-tactics-panel]'));
   }
 
   /* 스탯 — 한 줄에 이름 · 레벨 · 효과 · 원탭 강화 버튼 */
@@ -623,8 +708,32 @@ export class UI {
     $('#res-xp').textContent = '+' + data.coins + ' 코인';
     const rk = $('#res-rank');
     if (rk) {
-      rk.innerHTML = '급수 <b style="color:' + data.grade.color + '">' + data.grade.name + '</b> ' +
+      const rr = (data.rank && data.rank.rank) || null;
+      rk.innerHTML = (rr ? '급수 <b style="color:' + (rr.color || '#9aa6b0') + '">' + rr.name + '</b> · 기량 ' : '기량 ') +
+        '<b style="color:' + data.grade.color + '">' + data.grade.name + '</b> ' +
         '<span style="color:' + (data.ratingDelta >= 0 ? '#8fe36a' : '#ff8b8b') + '">(' + (data.ratingDelta >= 0 ? '+' : '') + data.ratingDelta + ')</span>';
+    }
+
+    // v1.8 — 승급전 결과
+    const pbox = $('#res-promo');
+    if (pbox) {
+      const pr2 = data.promo;
+      if (pr2 && pr2.ok && pr2.win) {
+        pbox.className = 'res-promo on';
+        pbox.innerHTML = '<b>승급!</b> ' + pr2.before.name + ' → <b style="color:#f2c14e">' + pr2.after.name + '</b>' +
+          '<span>' + pr2.after.title + ' · 유니폼과 경기장 무대가 바뀌었어요</span>' +
+          (pr2.reward ? '<em>+' + pr2.reward + ' 코인</em>' : '');
+      } else if (pr2 && pr2.ok) {
+        pbox.className = 'res-promo fail';
+        pbox.innerHTML = '<b>승급전 실패</b><span>시합 포인트 -' + (pr2.penalty || 3) + ' · 다시 도전할 수 있어요</span>';
+      } else if (data.promoOpen) {
+        pbox.className = 'res-promo open';
+        pbox.innerHTML = '<b>승급전 열렸어요!</b><span>' + (data.rank ? data.rank.rank.name + ' → ' + (data.rank.next ? data.rank.next.name : '') : '') +
+          ' · 성장 화면에서 신청</span>';
+      } else {
+        pbox.className = 'res-promo hidden';
+        pbox.innerHTML = '';
+      }
     }
 
     // 내 배드민턴 DNA
@@ -664,6 +773,7 @@ export class UI {
       if (data.bonus) bits.push('보너스 <b>+' + data.bonus + ' 코인</b>');
       if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스탯P +' + data.levelUps.length);
       if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
+      if (data.promoGain) bits.push('시합 포인트 <b>+' + data.promoGain + '</b>');
       if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);
       pr.innerHTML = bits.map((b) => '<span>' + b + '</span>').join('');
     }
@@ -734,7 +844,7 @@ export class UI {
     document.body.appendChild(ov);
     ov.querySelector('.shop-close').addEventListener('click', () => this.closeShop());
     const tabs = ov.querySelector('.shop-tabs');
-    const order = [['preset', '프리셋'], ['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과'], ['import', '셔틀릭스 스킨']];
+    const order = [['preset', '프리셋'], ['evolve', '진화'], ['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과'], ['import', '셔틀릭스 스킨']];
     order.forEach(([k, label]) => {
       const b = el('button', 'shop-tab' + (k === this.shopTab ? ' active' : ''), label);
       b.dataset.tab = k;
@@ -762,6 +872,7 @@ export class UI {
     const body = ov.querySelector('.shop-body');
     body.innerHTML = '';
     if (this.shopTab === 'import') { this._renderImport(body); return; }
+    if (this.shopTab === 'evolve') { this._renderEvolve(body); return; }
     if (this.shopTab === 'preset') {
       const wrap = el('div', 'shop-presets');
       PRESETS.forEach((p) => {
@@ -800,6 +911,37 @@ export class UI {
     const grid = el('div', 'shop-grid');
     list.forEach((row) => grid.appendChild(this._partCard(this.shopTab, row)));
     body.appendChild(grid);
+  }
+
+  /* v1.8 — 라켓 진화: 일반 → 레어 → 에픽 → 마스터 */
+  _renderEvolve(root) {
+    const info = evoInfo();
+    const box = el('div', 'evo-box');
+    box.innerHTML =
+      '<div class="evo-cur">' +
+      '<div class="evo-cur-top"><span>내 라켓 진화</span><b style="color:' + info.stage.color + '">' + info.stage.name + '</b></div>' +
+      '<div class="evo-steps">' + info.frames.map((f, i) =>
+        '<div class="evo-step' + (f.reached ? ' on' : '') + (f.current ? ' cur' : '') + '" style="--c:' + f.color + '">' +
+        '<i></i><b>' + f.name + '</b></div>').join('') + '</div>' +
+      '<div class="evo-note">' + (info.stage.note || '') + '</div>' +
+      '<button class="evo-btn"' + (info.max || !info.afford ? ' disabled' : '') + '>' +
+      (info.max ? '마스터 · 최고 단계' : info.next.name + '로 진화  🪙 ' + info.cost) + '</button>' +
+      '<div class="evo-hint">코인으로 진화하면 오라·타구음이 화려해지고, 점프 스매시 각도와 구속이 실제로 조금씩 세집니다. 셔틀릭스에서 가져온 스킨 외형은 그대로 유지됩니다.</div>' +
+      '</div>';
+    root.appendChild(box);
+    const btn = box.querySelector('.evo-btn');
+    if (btn) btn.addEventListener('click', () => {
+      const r = evolveRacket();
+      if (r.ok) {
+        this.game.applyRacket();
+        this.game.sfx.buy();
+        toast('라켓 진화! ' + r.stage.name + ' (-' + r.cost + ' 코인)');
+      } else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
+      this._renderShop();
+      this._syncCoins();
+    });
+    const note = el('div', 'import-note', '프레임·거트·그립·스텐실·참·효과 같은 외형은 [프리셋]·[셔틀릭스 스킨] 탭에서 그대로 바꿀 수 있어요. 진화 단계는 그 위에 얹힙니다.');
+    root.appendChild(note);
   }
 
   _bodyCard(b) {

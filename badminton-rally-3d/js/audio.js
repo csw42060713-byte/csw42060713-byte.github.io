@@ -86,24 +86,32 @@ export class Sfx {
     o.stop(when + dur + 0.03);
   }
 
-  hit(kind, power) {
+  /* 타구음 — evo(라켓 진화 0~3)가 오르면 단계별 배음·잔향이 얹힙니다 */
+  hit(kind, power, evo) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
     const p = Math.max(0.25, Math.min(1.4, power || 1));
+    const ev = Math.max(0, Math.min(3, evo | 0));
     if (kind === 'smash') {
       this.noise(0.075, 'bandpass', 2600, 0.9, 0.85 * p, t, 900);
       this.tone('sine', 150, 46, 0.17, 0.95 * p, t, 0.004);
       this.tone('triangle', 1350, 520, 0.045, 0.5 * p, t, 0.002);
       this.noise(0.03, 'highpass', 5200, 0.7, 0.35 * p, t);
+      if (ev >= 1) this.tone('sine', 1480 + ev * 180, 820 + ev * 120, 0.14, 0.10 + ev * 0.03, t + 0.006, 0.004);
+      if (ev >= 2) this.tone('triangle', 2140 + ev * 140, 1560, 0.2, 0.07 + ev * 0.015, t + 0.012, 0.006);
+      if (ev >= 3) this.tone('sine', 78, 40, 0.24, 0.5, t, 0.006);
     } else if (kind === 'clear') {
       this.tone('triangle', 360, 170, 0.13, 0.6 * p, t, 0.004);
       this.noise(0.05, 'bandpass', 1500, 1.1, 0.42 * p, t, 700);
+      if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.06 + ev * 0.02, t + 0.008, 0.004);
     } else if (kind === 'drop' || kind === 'net') {
       this.noise(0.035, 'bandpass', 2400, 1.6, 0.34 * p, t, 1400);
       this.tone('sine', 720, 480, 0.05, 0.22 * p, t, 0.003);
+      if (ev >= 2) this.tone('sine', 1320, 980, 0.09, 0.06, t + 0.006, 0.003);
     } else if (kind === 'drive') {
       this.noise(0.04, 'bandpass', 2000, 1.2, 0.5 * p, t, 1100);
       this.tone('triangle', 520, 300, 0.06, 0.3 * p, t, 0.003);
+      if (ev >= 1) this.tone('sine', 1040 + ev * 100, 700, 0.1, 0.05 + ev * 0.015, t + 0.006, 0.003);
     } else if (kind === 'serve') {
       this.noise(0.03, 'bandpass', 2100, 1.4, 0.3 * p, t, 1300);
       this.tone('sine', 640, 420, 0.05, 0.18 * p, t, 0.003);

@@ -5,7 +5,8 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-} from './config.js?v=1.7.0';
+  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS,
+} from './config.js?v=1.8.0';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro'];
@@ -40,6 +41,10 @@ function defaultSave() {
     rivals: { cleared: [], current: 0 },
     tech: { unlocked: ['netkill'], equipped: 'netkill' },
     dna: { last: null, count: 0 },
+    // ---- v1.8 진화 · 전술 · 급수 ----
+    evo: 0,                                                     // 라켓 진화 단계 0~3
+    tactics: { jumpSmash: 0, slideReach: 0, crossHairpin: 0 },    // 전술 스킬 3칸 0~5
+    promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→체전급) · 시합 포인트
   };
 }
 
@@ -116,6 +121,20 @@ export const save = (() => {
   if (!s.tech.unlocked.length) s.tech.unlocked = ['netkill'];
   if (TECH_IDS.indexOf(s.tech.equipped) < 0) s.tech.equipped = s.tech.unlocked[0];
   if (!obj(s.dna)) s.dna = clone(base0.dna);
+  // ---- v1.8: 진화 · 전술 · 급수 — 예전 저장본에는 없으므로 기본값으로 채웁니다 ----
+  s.evo = Math.max(0, Math.min(EVOLVE.length - 1, Math.round(num(s.evo, 0))));
+  if (!obj(s.tactics)) s.tactics = clone(base0.tactics);
+  TACTICS.forEach((t) => {
+    s.tactics[t.id] = Math.max(0, Math.min(TACTIC_MAX, Math.round(num(s.tactics[t.id], 0))));
+  });
+  if (!obj(s.promo)) s.promo = clone(base0.promo);
+  s.promo.tier = Math.max(0, Math.min(RANKS.length - 1, Math.round(num(s.promo.tier, 0))));
+  s.promo.pts = Math.max(0, Math.round(num(s.promo.pts, 0)));
+  s.promo.wins = Math.max(0, Math.round(num(s.promo.wins, 0)));
+  s.promo.losses = Math.max(0, Math.round(num(s.promo.losses, 0)));
+  if (!Array.isArray(s.promo.cleared)) s.promo.cleared = [];
+  s.promo.cleared = s.promo.cleared.filter((id) => RANKS.some((r) => r.id === id));
+  if (s.promo.tier >= RANKS.length - 1) s.promo.pts = 0;
   if (!obj(s.owned)) s.owned = clone(base0.owned);
   if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
@@ -221,6 +240,32 @@ function refundFor(level) {
 }
 
 /* ---------------- 라켓 ---------------- */
+/* ---------------- 라켓 진화 (v1.8) ---------------- */
+export function evoInfo() {
+  const lv = Math.max(0, Math.min(EVOLVE.length - 1, save.evo | 0));
+  const stage = evoStage(lv);
+  const next = lv < EVOLVE.length - 1 ? EVOLVE[lv + 1] : null;
+  return {
+    level: lv, stage, next,
+    max: !next,
+    cost: next ? next.cost : 0,
+    afford: !!next && save.coins >= next.cost,
+    frames: EVOLVE.map((e, i) => ({ ...e, reached: i <= lv, current: i === lv })),
+  };
+}
+
+/** 코인으로 라켓을 한 단계 진화시킵니다. 외형 파츠(?c= 스킨 포함)는 그대로 유지됩니다. */
+export function evolveRacket() {
+  const lv = Math.max(0, Math.min(EVOLVE.length - 1, save.evo | 0));
+  if (lv >= EVOLVE.length - 1) return { ok: false, reason: 'max' };
+  const next = EVOLVE[lv + 1];
+  if (save.coins < next.cost) return { ok: false, reason: 'coin', cost: next.cost };
+  save.coins -= next.cost;
+  save.evo = lv + 1;
+  persist();
+  return { ok: true, level: lv + 1, stage: next, cost: next.cost };
+}
+
 export function owns(slot, id) {
   if (slot === 'body') return save.bodies.indexOf(id) >= 0;
   const r = partRow(slot, id);

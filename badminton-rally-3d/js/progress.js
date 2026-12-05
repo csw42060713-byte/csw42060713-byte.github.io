@@ -4,10 +4,11 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.7.0';
+} from './store.js?v=1.8.0';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
-} from './config.js?v=1.7.0';
+  RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost,
+} from './config.js?v=1.8.0';
 
 export const todayKey = () => {
   const d = new Date();
@@ -196,6 +197,116 @@ export function dnaTitle(dna) {
   return DNA_TITLES[4];
 }
 
+/* ---------------- 급수 · 승급전 (v1.8) ----------------
+ * 일반 시합을 치르면 시합 포인트가 쌓이고(승 +3 · 패 +1),
+ * 포인트가 기준에 닿으면 승급전이 열립니다. 이기면 급수·칭호·유니폼·경기장이 함께 올라갑니다.
+ */
+export function promoInfo() {
+  const p = save.promo;
+  const tier = Math.max(0, Math.min(RANKS.length - 1, p.tier || 0));
+  const rank = rankOf(tier);
+  const next = tier < RANKS.length - 1 ? rankOf(tier + 1) : null;
+  const need = next ? next.need : 0;
+  const pts = next ? Math.min(need, p.pts || 0) : 0;
+  return {
+    tier, rank, next, need, pts,
+    ready: !!next && (p.pts || 0) >= need,
+    max: !next,
+    pct: need ? Math.min(1, (p.pts || 0) / need) : 1,
+    rawPts: p.pts || 0,
+    wins: p.wins || 0,
+    losses: p.losses || 0,
+    cleared: (p.cleared || []).slice(),
+  };
+}
+
+/** 일반 시합 결과로 시합 포인트 적립 — 승급전이 새로 열리는 순간을 돌려줍니다 */
+export function addPromoPoints(win) {
+  const p = save.promo;
+  const tier = Math.max(0, Math.min(RANKS.length - 1, p.tier || 0));
+  const next = tier < RANKS.length - 1 ? rankOf(tier + 1) : null;
+  if (win) p.wins = (p.wins || 0) + 1; else p.losses = (p.losses || 0) + 1;
+  if (!next) { p.pts = 0; persist(); return { opened: false, gain: 0, info: promoInfo() }; }
+  const wasReady = (p.pts || 0) >= next.need;
+  const gain = win ? PROMO_POINTS.win : PROMO_POINTS.lose;
+  p.pts = Math.min(next.need, (p.pts || 0) + gain);
+  persist();
+  return { opened: !wasReady && p.pts >= next.need, gain, info: promoInfo() };
+}
+
+/** 승급전 상대 구성 — 다음 급수의 난이도·스타일로 11점 단판 */
+export function promoConfig() {
+  const info = promoInfo();
+  if (!info.next) return null;
+  const styles = ['allround', 'attacker', 'defender', 'netter'];
+  return {
+    id: 'promo-' + info.next.id,
+    name: info.next.name + ' 승급전',
+    tag: info.next.tag + ' · 승급전',
+    emoji: '⬆️',
+    style: styles[info.tier % styles.length],
+    diff: info.next.diff,
+    reward: info.next.reward,
+    line: info.rank.name + ' → ' + info.next.name + ' · 이기면 칭호·유니폼·경기장이 바뀝니다',
+    promo: true,
+    targetTier: info.tier + 1,
+  };
+}
+
+/** 승급전 결과 정산 — 이기면 급수 상승, 지면 포인트 일부를 잃고 다시 도전 */
+export function settlePromo(win) {
+  const p = save.promo;
+  const info = promoInfo();
+  if (!info.next) return { ok: false, reason: 'max' };
+  if (!win) {
+    p.pts = Math.max(0, (p.pts || 0) - PROMO_POINTS.failPenalty);
+    persist();
+    return { ok: true, win: false, before: info.rank, after: info.rank, next: info.next, penalty: PROMO_POINTS.failPenalty, info: promoInfo() };
+  }
+  const beforeTier = info.tier;
+  p.tier = beforeTier + 1;
+  p.pts = 0;
+  p.cleared = p.cleared || [];
+  if (p.cleared.indexOf(info.next.id) < 0) p.cleared.push(info.next.id);
+  addCoins(info.next.reward || 0);
+  persist();
+  return {
+    ok: true, win: true, before: info.rank, after: rankOf(p.tier),
+    reward: info.next.reward || 0, info: promoInfo(),
+  };
+}
+
+/* ---------------- 전술 스킬 3칸 (v1.8) ---------------- */
+export function tacticRows() {
+  return TACTICS.map((t) => {
+    const lv = Math.max(0, Math.min(TACTIC_MAX, save.tactics[t.id] || 0));
+    return {
+      ...t, level: lv, max: lv >= TACTIC_MAX,
+      cost: tacticCost(t.id, lv),
+      afford: lv < TACTIC_MAX && save.coins >= tacticCost(t.id, lv),
+      effect: t.desc(lv),
+      nextEffect: lv < TACTIC_MAX ? t.desc(lv + 1) : null,
+    };
+  });
+}
+
+export function upgradeTactic(id) {
+  const t = TACTICS.find((x) => x.id === id);
+  if (!t) return { ok: false, reason: 'unknown' };
+  const lv = save.tactics[id] || 0;
+  if (lv >= TACTIC_MAX) return { ok: false, reason: 'max' };
+  const cost = tacticCost(id, lv);
+  if (save.coins < cost) return { ok: false, reason: 'coin', cost };
+  save.coins -= cost;
+  save.tactics[id] = lv + 1;
+  persist();
+  return { ok: true, level: lv + 1, cost, name: t.name };
+}
+
+export function tacticLevel(id) {
+  return Math.max(0, Math.min(TACTIC_MAX, (save.tactics && save.tactics[id]) || 0));
+}
+
 /* ---------------- 시합 종료 정산 ---------------- */
 export function settleMatch(res) {
   const p = save.profile;
@@ -240,4 +351,4 @@ export function settleMatch(res) {
   return out;
 }
 
-export { MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, DNA_TITLES };
+export { MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, DNA_TITLES, RANKS, TACTICS, TACTIC_MAX };

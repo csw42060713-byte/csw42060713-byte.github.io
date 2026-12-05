@@ -1,27 +1,40 @@
 /* ============================================================
- * effects.js — 스매시 임팩트 (셔틀릭스 효과 팔레트 이식)
- *  불꽃 / 얼음 파편 / 번개 / 링 / 꽃잎 — 코트 위에서 실제로 터집니다.
+ * effects.js — 라켓 임팩트 (셔틀릭스 앱의 효과 팔레트 이식 + v1.8 확장)
+ *
+ *  셔틀릭스 앱(js/racketcustom.js 의 PARTS.effect, js/racket3d.js 의 smashPalette)에 있는
+ *  효과 13종(스피드 링·스파크·블레이즈·프리즘·불꽃·얼음·번개·골드 번개·보이드·윈드·
+ *  블라썸·스노우·오로라·아쿠아·용암·셀레스티얼)을 게임 타점에서 그대로 터뜨립니다.
+ *
+ *  · 팔레트(색)는 앱과 같은 값
+ *  · 결(shape)은 앱 연출을 따릅니다 — 불꽃(fire) · 얼음 파편(ice) · 번개(thunder) ·
+ *    충격 링(ring) · 꽃잎(petal) · 결정(shard) · 스파크(spark)
+ *  · 타점에는 충격 링 2겹 + 바닥 충격파 + 섬광 + 파티클/파편/번개가,
+ *    셔틀 궤적 방향으로는 빛줄기(streak)와 진행 방향 충격파가 함께 터집니다.
+ *  · 라켓 진화 단계(evo)가 높을수록 파편·빛줄기 수와 크기가 커집니다.
  * ============================================================ */
 import * as THREE from 'three';
 
+const WHITE = '#ffffff';
+
+/* 앱 팔레트 → 게임 팔레트. shape 이 연출의 결을 정합니다. */
 export const FX_PALETTE = {
-  none: { kind: 'ring', core: '#ffffff', hot: '#eaffb0', mid: '#c6f24e', deep: '#7fd8ff', ring: '#c6f24e' },
-  speed: { kind: 'ring', core: '#ffffff', hot: '#d6f5ff', mid: '#7fd8ff', deep: '#3f8fd0', ring: '#a9e8ff' },
-  spark: { kind: 'thunder', core: '#ffffff', hot: '#d6ecff', mid: '#9fd8ff', deep: '#3f7cf2', ring: '#9fd8ff' },
-  blaze: { kind: 'fire', core: '#fff7dc', hot: '#ffd166', mid: '#ff8a2f', deep: '#ff3b2f', ring: '#ffb347' },
-  prism: { kind: 'ring', core: '#fffdf0', hot: '#fff2a8', mid: '#f2c14e', deep: '#b8860b', ring: '#ffe98a' },
-  fire: { kind: 'fire', core: '#fff7dc', hot: '#ffd166', mid: '#ff8a2f', deep: '#ff3b2f', ring: '#ffb347' },
-  ice: { kind: 'ice', core: '#ffffff', hot: '#d8f6ff', mid: '#7fd8ff', deep: '#4aa9ff', ring: '#a9e8ff' },
-  thunder: { kind: 'thunder', core: '#ffffff', hot: '#d6ecff', mid: '#7fd8ff', deep: '#3f7cf2', ring: '#9fd8ff' },
-  goldbolt: { kind: 'thunder', core: '#fffce0', hot: '#fff2a8', mid: '#ffd84a', deep: '#c99000', ring: '#ffe98a' },
-  void: { kind: 'thunder', core: '#f2ecff', hot: '#cbb8ff', mid: '#8f6bff', deep: '#4a2fb0', ring: '#b49aff' },
-  wind: { kind: 'ice', core: '#f0fff8', hot: '#b6ffe6', mid: '#45e0b0', deep: '#0f8f68', ring: '#8ff5d2' },
-  blossom: { kind: 'fire', core: '#fff6fa', hot: '#ffd3e6', mid: '#ff9ec4', deep: '#c94a7a', ring: '#ffc2da' },
-  snow: { kind: 'ice', core: '#ffffff', hot: '#eafaff', mid: '#c6ecff', deep: '#7fb6d9', ring: '#dff3ff' },
-  aurora: { kind: 'ring', core: '#f4ffff', hot: '#c6ffe9', mid: '#7ce7d0', deep: '#4f7be0', ring: '#9be7ff' },
-  riptide: { kind: 'ring', core: '#f4ffff', hot: '#cdfbff', mid: '#5ff0e6', deep: '#1c8fa8', ring: '#9ff6ee' },
-  ember: { kind: 'fire', core: '#fff6e0', hot: '#ffcf8a', mid: '#ff8b3c', deep: '#b8340c', ring: '#ffb066' },
-  celestial: { kind: 'ice', core: '#ffffff', hot: '#eaf2ff', mid: '#a9c9ff', deep: '#4a4bb8', ring: '#d9c9ff' },
+  none:      { kind: 'ring',    shape: 'ring',    core: '#ffffff', hot: '#eaffb0', mid: '#c6f24e', deep: '#7fd8ff', ring: '#c6f24e' },
+  speed:     { kind: 'ring',    shape: 'ring',    core: '#ffffff', hot: '#d6f5ff', mid: '#7fd8ff', deep: '#3f8fd0', ring: '#a9e8ff' },
+  spark:     { kind: 'spark',   shape: 'spark',   core: '#ffffff', hot: '#d6ecff', mid: '#9fd8ff', deep: '#3f7cf2', ring: '#9fd8ff' },
+  blaze:     { kind: 'fire',    shape: 'fire',    core: '#fff7dc', hot: '#ffd166', mid: '#ff8a2f', deep: '#ff3b2f', ring: '#ffb347' },
+  prism:     { kind: 'ring',    shape: 'shard',   core: '#fffdf0', hot: '#fff2a8', mid: '#f2c14e', deep: '#b8860b', ring: '#ffe98a' },
+  fire:      { kind: 'fire',    shape: 'fire',    core: '#fff7dc', hot: '#ffd166', mid: '#ff8a2f', deep: '#ff3b2f', ring: '#ffb347' },
+  ice:       { kind: 'ice',     shape: 'ice',     core: '#ffffff', hot: '#d8f6ff', mid: '#7fd8ff', deep: '#4aa9ff', ring: '#a9e8ff' },
+  thunder:   { kind: 'thunder', shape: 'thunder', core: '#ffffff', hot: '#d6ecff', mid: '#7fd8ff', deep: '#3f7cf2', ring: '#9fd8ff' },
+  goldbolt:  { kind: 'thunder', shape: 'thunder', core: '#fffce0', hot: '#fff2a8', mid: '#ffd84a', deep: '#c99000', ring: '#ffe98a' },
+  void:      { kind: 'thunder', shape: 'thunder', core: '#f2ecff', hot: '#cbb8ff', mid: '#8f6bff', deep: '#4a2fb0', ring: '#b49aff' },
+  wind:      { kind: 'ice',     shape: 'wind',    core: '#f0fff8', hot: '#b6ffe6', mid: '#45e0b0', deep: '#0f8f68', ring: '#8ff5d2' },
+  blossom:   { kind: 'fire',    shape: 'petal',   core: '#fff6fa', hot: '#ffd3e6', mid: '#ff9ec4', deep: '#c94a7a', ring: '#ffc2da' },
+  snow:      { kind: 'ice',     shape: 'snow',    core: '#ffffff', hot: '#eafaff', mid: '#c6ecff', deep: '#7fb6d9', ring: '#dff3ff' },
+  aurora:    { kind: 'ring',    shape: 'aurora',  core: '#f4ffff', hot: '#c6ffe9', mid: '#7ce7d0', deep: '#4f7be0', ring: '#9be7ff' },
+  riptide:   { kind: 'ring',    shape: 'ripple',  core: '#f4ffff', hot: '#cdfbff', mid: '#5ff0e6', deep: '#1c8fa8', ring: '#9ff6ee' },
+  ember:     { kind: 'fire',    shape: 'ember',   core: '#fff6e0', hot: '#ffcf8a', mid: '#ff8b3c', deep: '#b8340c', ring: '#ffb066' },
+  celestial: { kind: 'ice',     shape: 'shard',   core: '#ffffff', hot: '#eaf2ff', mid: '#a9c9ff', deep: '#4a4bb8', ring: '#d9c9ff' },
 };
 export function fxPalette(id) { return FX_PALETTE[id] || FX_PALETTE.none; }
 
@@ -40,14 +53,36 @@ function radialTex(inner, outer) {
   return t;
 }
 
-const PARTICLE_N = 60;
+/* 빛줄기 텍스처 — 가운데가 밝고 양 끝이 사라지는 가로 줄 */
+function streakTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 16;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 128, 0);
+  grd.addColorStop(0, 'rgba(255,255,255,0)');
+  grd.addColorStop(0.42, 'rgba(255,255,255,0.95)');
+  grd.addColorStop(0.62, 'rgba(255,255,255,0.85)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 16);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const PARTICLE_N = 96;
+const SHARD_N = 20;
+const BOLT_N = 7;
+const STREAK_N = 6;
+const UP = new THREE.Vector3(0, 1, 0);
+const FWD = new THREE.Vector3(0, 0, 1);
 
 export class Effects {
   constructor(scene, camera) {
     this.scene = scene;
     this.camera = camera;
 
-    // 충격 링 (화면을 향하는 빌보드)
+    /* ---------- 충격 링 (화면을 향하는 빌보드) ---------- */
     this.ringMat = new THREE.MeshBasicMaterial({
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
@@ -61,7 +96,16 @@ export class Effects {
     this.ring2.visible = false;
     scene.add(this.ring2);
 
-    // 바닥 충격파
+    /* ---------- 진행 방향 충격파 (타구 방향에 수직인 원판) ---------- */
+    this.waveMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.wave = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), this.waveMat);
+    this.wave.visible = false;
+    scene.add(this.wave);
+
+    /* ---------- 바닥 충격파 ---------- */
     this.groundMat = new THREE.MeshBasicMaterial({
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
@@ -71,7 +115,7 @@ export class Effects {
     this.ground.visible = false;
     scene.add(this.ground);
 
-    // 섬광
+    /* ---------- 섬광 ---------- */
     this.flashMat = new THREE.SpriteMaterial({
       map: radialTex('rgba(255,255,255,1)', 'rgba(255,240,200,0.7)'),
       transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
@@ -80,15 +124,14 @@ export class Effects {
     this.flash.visible = false;
     scene.add(this.flash);
 
-    // 파티클
+    /* ---------- 파티클 ---------- */
     const geo = new THREE.BufferGeometry();
     this.pPos = new Float32Array(PARTICLE_N * 3);
     this.pCol = new Float32Array(PARTICLE_N * 3);
-    this.pSize = new Float32Array(PARTICLE_N);
     geo.setAttribute('position', new THREE.BufferAttribute(this.pPos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(this.pCol, 3));
     this.pMat = new THREE.PointsMaterial({
-      size: 0.07, map: radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0.55)'),
+      size: 0.075, map: radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0.55)'),
       vertexColors: true, transparent: true, opacity: 1, depthWrite: false,
       blending: THREE.AdditiveBlending, sizeAttenuation: true,
     });
@@ -99,82 +142,267 @@ export class Effects {
     this.parts = [];
     for (let i = 0; i < PARTICLE_N; i++) this.parts.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, col: new THREE.Color() });
 
-    // 궤적 잔상(스매시 방향 표시)
-    this.streakMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    this.streak = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1), this.streakMat);
-    this.streak.visible = false;
-    scene.add(this.streak);
+    /* ---------- 결정 파편 (얼음·프리즘·셀레스티얼) ---------- */
+    const shardGeo = new THREE.ConeGeometry(0.035, 0.24, 4);
+    this.shards = [];
+    for (let i = 0; i < SHARD_N; i++) {
+      const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      this.shards.push({ m, life: 0, max: 1, vx: 0, vy: 0, vz: 0, spin: 0 });
+    }
+
+    /* ---------- 번개 줄기 ---------- */
+    this.bolts = [];
+    for (let i = 0; i < BOLT_N; i++) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3 * 2), 3));
+      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      this.bolts.push({ m, life: 0, max: 1 });
+    }
+
+    /* ---------- 빛줄기 (셔틀 궤적 방향) ---------- */
+    const streakGeo = new THREE.PlaneGeometry(0.1, 1);
+    this.streakTex = streakTex();
+    this.streaks = [];
+    for (let i = 0; i < STREAK_N; i++) {
+      const m = new THREE.Mesh(streakGeo, new THREE.MeshBasicMaterial({
+        map: this.streakTex, color: 0xffffff, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      this.streaks.push({ m, life: 0, max: 1, dir: new THREE.Vector3(0, 0, 1), at: new THREE.Vector3(), speed: 1, w: 1 });
+    }
 
     this.t = 0;
-    this.active = [];
   }
 
-  _spawnParticles(pos, pal, power, kind) {
+  _spawnParticles(pos, pal, power, shape) {
     const mid = new THREE.Color(pal.mid);
     const hot = new THREE.Color(pal.hot);
     const deep = new THREE.Color(pal.deep);
-    for (const p of this.parts) {
+    const n = Math.min(PARTICLE_N, Math.round((shape === 'ember' || shape === 'fire') ? 96 : 78));
+    for (let i = 0; i < PARTICLE_N; i++) {
+      const p = this.parts[i];
+      if (i >= n) { p.life = 0; continue; }
       const dir = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
-      const speed = (2.4 + Math.random() * 5.0) * (0.7 + power * 0.5);
-      if (kind === 'fire') { dir.y = Math.abs(dir.y) * 0.9 + 0.1; }
-      if (kind === 'ice') { dir.multiplyScalar(1.1); }
-      if (kind === 'thunder') { dir.set(dir.x * 1.4, dir.y * 1.4, dir.z * 1.4); }
+      let speed = (2.4 + Math.random() * 5.0) * (0.7 + power * 0.55);
+      let lift = 0.4;
+      if (shape === 'fire' || shape === 'ember') {
+        // 불꽃 — 위로 솟구치며 타들어갑니다
+        dir.y = Math.abs(dir.y) * 0.9 + 0.15;
+        lift = 1.6; speed *= 1.05;
+      } else if (shape === 'ice' || shape === 'snow') {
+        dir.multiplyScalar(1.15);
+        speed *= 1.1;
+      } else if (shape === 'thunder' || shape === 'spark') {
+        dir.set(dir.x * 1.6, dir.y * 1.6, dir.z * 1.6);
+        speed *= 1.3;
+      } else if (shape === 'petal') {
+        // 꽃잎 — 바람에 흩날리듯 느리게, 살짝 위로
+        dir.y = Math.abs(dir.y) * 0.55 + 0.35;
+        lift = 0.15; speed *= 0.62;
+      } else if (shape === 'wind' || shape === 'ripple' || shape === 'aurora') {
+        dir.y = dir.y * 0.6 + 0.25;
+        lift = 0.2; speed *= 0.9;
+      }
       p.x = pos.x; p.y = pos.y; p.z = pos.z;
-      p.vx = dir.x * speed; p.vy = dir.y * speed + (kind === 'fire' ? 1.2 : 0.4); p.vz = dir.z * speed;
-      p.life = 0.25 + Math.random() * 0.4;
+      p.vx = dir.x * speed; p.vy = dir.y * speed + lift; p.vz = dir.z * speed;
+      p.life = (shape === 'petal' ? 0.45 : 0.24) + Math.random() * 0.42;
       p.max = p.life;
-      p.col.copy(Math.random() < 0.4 ? hot : (Math.random() < 0.6 ? mid : deep));
-      p.size = 0.06;
+      p.col.copy(Math.random() < 0.42 ? hot : (Math.random() < 0.62 ? mid : deep));
+      if (shape === 'petal' && Math.random() < 0.3) p.col.copy(new THREE.Color('#ffffff'));
+      p.grav = shape === 'petal' ? 2.2 : (shape === 'fire' || shape === 'ember' ? -1.2 : 7.5);
+      p.swirl = shape === 'petal' ? 1.6 : (shape === 'wind' ? 2.4 : (shape === 'aurora' ? 1.1 : 0));
     }
     this.points.visible = true;
-    this.pLife = 0.65;
+    this.pLife = 0.75;
   }
 
-  smash(pos, effectId, power, dir) {
+  /** 결정 파편 — 얼음·프리즘·셀레스티얼에서 방사형으로 튀는 날카로운 조각 */
+  _spawnShards(pos, pal, power, count) {
+    const cols = [pal.hot, pal.mid, pal.core || WHITE];
+    const n = Math.min(SHARD_N, count || 10);
+    for (let i = 0; i < SHARD_N; i++) {
+      const s = this.shards[i];
+      if (i >= n) { s.m.visible = false; s.life = 0; continue; }
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const up = (Math.random() - 0.35) * 0.9;
+      const sp = (2.6 + Math.random() * 3.4) * (0.8 + power * 0.45);
+      s.m.position.copy(pos);
+      s.m.scale.setScalar(0.75 + Math.random() * 0.8);
+      s.m.material.color.set(cols[i % cols.length]);
+      s.m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      s.vx = Math.cos(a) * sp;
+      s.vy = up * sp + 1.1;
+      s.vz = Math.sin(a) * sp;
+      s.spin = (Math.random() - 0.5) * 14;
+      s.max = 0.34 + Math.random() * 0.26;
+      s.life = s.max;
+      s.m.material.opacity = 0.95;
+      s.m.visible = true;
+    }
+  }
+
+  /** 번개 줄기 — 타점에서 사방으로 갈라지는 지그재그 빛 */
+  _spawnBolts(pos, pal, power, count) {
+    const n = Math.min(BOLT_N, count || 5);
+    const arrPos = new Float32Array(8 * 3 * 2);
+    for (let i = 0; i < BOLT_N; i++) {
+      const b = this.bolts[i];
+      if (i >= n) { b.m.visible = false; b.life = 0; continue; }
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+      const len = (0.9 + Math.random() * 1.5) * (0.85 + power * 0.4);
+      const dx = Math.cos(a), dz = Math.sin(a), dy = (Math.random() - 0.3) * 0.5;
+      for (let k = 0; k < 8; k++) {
+        const t0 = k / 8, t1 = (k + 1) / 8;
+        const j = k === 0 ? 0 : 0.16;
+        arrPos[k * 6 + 0] = pos.x + dx * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[k * 6 + 1] = pos.y + dy * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[k * 6 + 2] = pos.z + dz * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[k * 6 + 3] = pos.x + dx * len * t1 + (Math.random() - 0.5) * j;
+        arrPos[k * 6 + 4] = pos.y + dy * len * t1 + (Math.random() - 0.5) * j;
+        arrPos[k * 6 + 5] = pos.z + dz * len * t1 + (Math.random() - 0.5) * j;
+      }
+      b.m.geometry.attributes.position.array.set(arrPos);
+      b.m.geometry.attributes.position.needsUpdate = true;
+      b.m.geometry.computeBoundingSphere();
+      b.m.material.color.set(i % 2 ? pal.hot : pal.core || WHITE);
+      b.m.material.opacity = 0.95;
+      b.m.visible = true;
+      b.max = 0.16 + Math.random() * 0.12;
+      b.life = b.max;
+    }
+  }
+
+  /** 빛줄기 — 셔틀이 날아가는 방향으로 뻗는 가느다란 빛 (풀에서 돌려 씁니다) */
+  _spawnStreaks(pos, pal, power, dir, count, short) {
+    const n = Math.min(STREAK_N, count || 4);
+    const d = dir && dir.lengthSq() > 0.0001 ? dir.clone().normalize() : new THREE.Vector3(0, 0.15, 1).normalize();
+    this.streakCursor = this.streakCursor || 0;
+    for (let k = 0; k < n; k++) {
+      const i = this.streakCursor % STREAK_N;
+      this.streakCursor++;
+      const s = this.streaks[i];
+      s.dir.copy(d);
+      const spread = 0.12 + Math.random() * 0.26;
+      // 타점에서 조금 떨어진 지점에서 시작 — 얼굴·화면 중앙을 가리지 않게
+      s.at.copy(pos).addScaledVector(d, 0.35 + Math.random() * 0.55);
+      s.at.x += (Math.random() - 0.5) * spread;
+      s.at.y += (Math.random() - 0.5) * spread;
+      s.at.z += (Math.random() - 0.5) * spread;
+      s.speed = (6 + Math.random() * 7) * (0.7 + power * 0.4);
+      s.w = 0.3 + Math.random() * 0.35;
+      s.max = short ? 0.07 + Math.random() * 0.05 : 0.09 + Math.random() * 0.06;
+      s.life = s.max;
+      s.m.position.copy(s.at);
+      s.m.quaternion.setFromUnitVectors(FWD, d);
+      s.m.scale.set(s.w, 0.45 + power * 0.45, 1);
+      s.m.material.color.set(k % 3 === 0 ? (pal.core || WHITE) : pal.hot);
+      s.m.material.opacity = 0.55;
+      s.m.visible = true;
+    }
+  }
+
+  /**
+   * 임팩트 발동.
+   * @param {THREE.Vector3} pos  타점
+   * @param {string} effectId    라켓 effect id (셔틀릭스 PARTS.effect)
+   * @param {number} power       세기(0.4~2.2)
+   * @param {THREE.Vector3} dir  셔틀이 날아가는 방향
+   * @param {object} opts        { evo: 0~3 진화 단계, light: bool }
+   */
+  smash(pos, effectId, power, dir, opts) {
     const pal = fxPalette(effectId);
-    const kind = pal.kind;
-    const p = Math.max(0.4, Math.min(1.6, power || 1));
+    const shape = pal.shape || pal.kind || 'ring';
+    const o = opts || {};
+    const evo = Math.max(0, Math.min(3, o.evo | 0));
+    const p = Math.max(0.4, Math.min(2.2, (power || 1) * (1 + evo * 0.05)));
     this.t = 0;
+
+    /* 1) 화면을 향하는 충격 링 2겹 */
     this.ring.visible = true;
-    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.36, s0: 0.55, s1: 4.2 * p };
+    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.34, s0: 0.4, s1: 4.0 * p * (1 + evo * 0.06) };
     this.ringMat.color.set(pal.ring);
     this.ringMat.opacity = 1;
     this.ring2.visible = true;
-    this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.52, s0: 0.3, s1: 6.4 * p };
-    this.ring2Mat.color.set(pal.core);
+    this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22, s1: 6.2 * p * (1 + evo * 0.06) };
+    this.ring2Mat.color.set(pal.core || WHITE);
     this.ring2Mat.opacity = 0.7;
 
+    /* 2) 진행 방향 충격파 — 셔틀 궤적에 수직으로 퍼지는 파동 */
+    if (dir && dir.lengthSq() > 0.0001) {
+      const d = dir.clone().normalize();
+      this.wave.visible = true;
+      this.wave.position.copy(pos).addScaledVector(d, 0.18);
+      this.wave.quaternion.setFromUnitVectors(FWD, d);
+      this.winfo = { t: 0, dur: 0.3, s0: 0.25, s1: 3.1 * p };
+      this.waveMat.color.set(pal.mid);
+      this.waveMat.opacity = 0.85;
+      /* 3) 빛줄기 — 궤적을 따라 뻗는 빛 (진화 단계가 높을수록 많고 길게) */
+      this._spawnStreaks(pos, pal, p, d, 2 + evo);    }
+
+    /* 4) 섬광 */
     this.flash.visible = true;
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
-    this.flashMat.opacity = 0.85;
-    this.flash.scale.setScalar(0.85 * p);
+    this.flashMat.opacity = 0.9;
+    this.flash.scale.setScalar(0.85 * p * (1 + evo * 0.07));
 
-    this._spawnParticles(pos, pal, p, kind);
+    /* 5) 결에 맞는 파티클 */
+    this._spawnParticles(pos, pal, p, shape);
 
+    /* 6) 결정 파편 · 번개 · 결에 맞는 추가 연출 */
+    if (shape === 'ice' || shape === 'shard' || shape === 'snow') this._spawnShards(pos, pal, p, 8 + evo * 2);
+    if (shape === 'thunder' || shape === 'spark') this._spawnBolts(pos, pal, p, 4 + evo);
+    if (shape === 'petal') this._spawnShards(pos, pal, p * 0.6, 6);          // 꽃잎이 흩날립니다
+    if (shape === 'fire' || shape === 'ember') this._spawnStreaks(pos, pal, p * 0.5, UP, 2, true);  // 짧은 불꽃 혀
+
+    /* 7) 바닥 충격파 */
     if (pos.y < 3.6) {
       this.ground.visible = true;
       this.ground.position.set(pos.x, 0.02, pos.z);
-      this.gin = { t: 0, dur: 0.7, s0: 0.3, s1: 3.2 * p };
-      this.groundMat.color.set(pal.mid);
-      this.groundMat.opacity = 0.5;
+      this.gin = { t: 0, dur: 0.66, s0: 0.25, s1: 3.0 * p * (1 + evo * 0.05) };
+      this.groundMat.color.set(shape === 'ember' ? pal.deep : pal.mid);
+      this.groundMat.opacity = 0.55;
     }
-    // (스매시 방향 빔은 화면에서 빛기둥처럼 보여 사용하지 않습니다)
+  }
+
+  /** 라켓 오라 발광 — 진화 단계가 오르면 타점 주변에 잔불이 남습니다 */
+  aura(pos, color, power) {
+    if (!this.parts) return;
+    const pal = { mid: color || '#c6f24e', hot: '#ffffff', deep: color || '#c6f24e', core: '#ffffff' };
+    this._spawnStreaks(pos, pal, Math.max(0.5, power || 0.6), new THREE.Vector3(0, 0.4, 1), 1);
   }
 
   dust(pos, color) {
     if (!this.parts) return;
-    const pal = { mid: color || '#cfe6d8', hot: '#ffffff', deep: '#8aa79a' };
+    const pal = { mid: color || '#cfe6d8', hot: '#ffffff', deep: '#8aa79a', core: '#ffffff' };
     this._spawnParticles(pos, pal, 0.5, 'ice');
+  }
+
+  clear() {
+    this.ring.visible = false; this.ring2.visible = false; this.wave.visible = false;
+    this.ground.visible = false; this.flash.visible = false; this.points.visible = false;
+    this.shards.forEach((s) => { s.m.visible = false; s.life = 0; });
+    this.bolts.forEach((b) => { b.m.visible = false; b.life = 0; });
+    this.streaks.forEach((s) => { s.m.visible = false; s.life = 0; });
   }
 
   update(dt) {
     this.t += dt;
     if (this.ring.visible && this.rinfo) {
-      const k = this.rinfo.t / this.rinfo.dur;
+      const k = Math.min(1, this.rinfo.t / this.rinfo.dur);
       this.rinfo.t += dt;
       const s = this.rinfo.s0 + (this.rinfo.s1 - this.rinfo.s0) * k;
       this.ring.scale.setScalar(s);
@@ -184,7 +412,7 @@ export class Effects {
       if (k >= 1) this.ring.visible = false;
     }
     if (this.ring2.visible && this.rinfo2) {
-      const k = this.rinfo2.t / this.rinfo2.dur;
+      const k = Math.min(1, this.rinfo2.t / this.rinfo2.dur);
       this.rinfo2.t += dt;
       const s = this.rinfo2.s0 + (this.rinfo2.s1 - this.rinfo2.s0) * k;
       this.ring2.scale.setScalar(s);
@@ -193,26 +421,64 @@ export class Effects {
       this.ring2Mat.opacity = Math.max(0, 0.5 * (1 - k));
       if (k >= 1) this.ring2.visible = false;
     }
+    if (this.wave.visible && this.winfo) {
+      const k = Math.min(1, this.winfo.t / this.winfo.dur);
+      this.winfo.t += dt;
+      const s = this.winfo.s0 + (this.winfo.s1 - this.winfo.s0) * k;
+      this.wave.scale.setScalar(s);
+      this.waveMat.opacity = Math.max(0, 0.75 * (1 - k));
+      if (k >= 1) this.wave.visible = false;
+    }
     if (this.flash.visible) {
       this.flashMat.opacity *= Math.pow(0.0001, dt);
       this.flash.scale.multiplyScalar(1 + dt * 3.4);
       if (this.flashMat.opacity < 0.02) this.flash.visible = false;
     }
     if (this.ground.visible && this.gin) {
-      const k = this.gin.t / this.gin.dur;
+      const k = Math.min(1, this.gin.t / this.gin.dur);
       this.gin.t += dt;
       const s = this.gin.s0 + (this.gin.s1 - this.gin.s0) * k;
       this.ground.scale.setScalar(s);
       this.groundMat.opacity = Math.max(0, 0.55 * (1 - k));
       if (k >= 1) this.ground.visible = false;
     }
-    if (this.streak.visible && this.stinfo) {
-      this.stinfo.t += dt;
-      const k = this.stinfo.t / this.stinfo.dur;
-      this.streakMat.opacity = Math.max(0, 0.75 * (1 - k));
-      this.streak.scale.x = 1 + k * 1.5;
-      if (k >= 1) this.streak.visible = false;
+
+    /* 파편 */
+    for (const s of this.shards) {
+      if (!s.m.visible) continue;
+      s.life -= dt;
+      if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
+      s.vy -= 12 * dt;
+      s.m.position.x += s.vx * dt;
+      s.m.position.y += s.vy * dt;
+      s.m.position.z += s.vz * dt;
+      if (s.m.position.y < 0.03) { s.m.position.y = 0.03; s.vy *= -0.32; s.vx *= 0.7; s.vz *= 0.7; }
+      s.m.rotation.x += s.spin * dt;
+      s.m.rotation.z += s.spin * 0.7 * dt;
+      s.m.material.opacity = Math.max(0, 0.95 * (s.life / s.max));
     }
+
+    /* 번개 */
+    for (const b of this.bolts) {
+      if (!b.m.visible) continue;
+      b.life -= dt;
+      if (b.life <= 0) { b.m.visible = false; b.m.material.opacity = 0; continue; }
+      b.m.material.opacity = Math.max(0, 0.95 * (b.life / b.max));
+    }
+
+    /* 빛줄기 */
+    for (const s of this.streaks) {
+      if (!s.m.visible) continue;
+      s.life -= dt;
+      if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
+      const k = s.life / s.max;
+      s.m.position.addScaledVector(s.dir, s.speed * dt);
+      s.m.scale.x = s.w * (0.6 + k * 0.8);
+      s.m.scale.y = (s.m.scale.y || 1) * (1 + dt * 0.8);
+      s.m.material.opacity = Math.max(0, 0.55 * k * k);
+    }
+
+    /* 파티클 */
     if (this.points.visible) {
       this.pLife -= dt;
       let alive = 0;
@@ -224,21 +490,41 @@ export class Effects {
         }
         p.life -= dt;
         alive++;
-        p.vy -= 7.5 * dt;
-        p.vx *= 1 - 2.4 * dt;
-        p.vz *= 1 - 2.4 * dt;
+        p.vy -= (p.grav == null ? 7.5 : p.grav) * dt;
+        p.vx *= 1 - 2.0 * dt;
+        p.vz *= 1 - 2.0 * dt;
+        if (p.swirl) {
+          const a = p.swirl * dt;
+          const nx = p.vx * Math.cos(a) - p.vz * Math.sin(a);
+          const nz = p.vx * Math.sin(a) + p.vz * Math.cos(a);
+          p.vx = nx; p.vz = nz;
+        }
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
         if (p.y < 0.02) { p.y = 0.02; p.vy *= -0.35; }
         this.pPos[i * 3] = p.x; this.pPos[i * 3 + 1] = p.y; this.pPos[i * 3 + 2] = p.z;
-        const a = Math.max(0, p.life / p.max);
-        this.pCol[i * 3] = p.col.r * a;
-        this.pCol[i * 3 + 1] = p.col.g * a;
-        this.pCol[i * 3 + 2] = p.col.b * a;
+        const a2 = Math.max(0, p.life / p.max);
+        this.pCol[i * 3] = p.col.r * a2;
+        this.pCol[i * 3 + 1] = p.col.g * a2;
+        this.pCol[i * 3 + 2] = p.col.b * a2;
       }
       this.points.geometry.attributes.position.needsUpdate = true;
       this.points.geometry.attributes.color.needsUpdate = true;
       if (this.pLife <= 0 || alive === 0) this.points.visible = false;
     }
+  }
+
+  /** 검증용 — 지금 살아 있는 임팩트 요소 수 */
+  activeCount() {
+    let n = 0;
+    if (this.ring.visible) n++;
+    if (this.ring2.visible) n++;
+    if (this.wave.visible) n++;
+    if (this.ground.visible) n++;
+    if (this.points.visible) n++;
+    n += this.shards.filter((s) => s.m.visible).length;
+    n += this.bolts.filter((b) => b.m.visible).length;
+    n += this.streaks.filter((s) => s.m.visible).length;
+    return n;
   }
 }
 
