@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.5.0" />
+<link rel="stylesheet" href="./css/style.css?v=1.6.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -64,157 +64,179 @@
 
   <!-- ================= MENU ================= -->
   <div id="menu" class="screen hidden">
-    <div class="menu-scroll">
-      <header class="brand">
-        <div class="brand-line"></div>
-        <h1>SMASH<span>RALLY</span><em>3D</em></h1>
-        <p class="brand-sub">1인칭 3D 배드민턴 랠리 시합</p>
-        <div class="profile-strip" id="profile-strip"></div>
+    <div class="menu-wrap">
+      <header class="m-top">
+        <div class="m-brand">
+          <h1>SMASH<span>RALLY</span><em>3D</em></h1>
+          <p>1인칭 배드민턴 랠리</p>
+        </div>
+        <button id="m-settings" class="m-gear" aria-label="경기 설정">
+          <span></span><span></span><span></span>
+        </button>
       </header>
 
-      <nav class="menu-tabs" id="menu-tabs">
-        <button class="mtab active" data-tab="play">시합</button>
-        <button class="mtab" data-tab="rival">도장깨기</button>
-        <button class="mtab" data-tab="grow">성장</button>
-      </nav>
+      <div id="profile-strip" class="m-id"></div>
 
-      <div class="menu-pane" data-pane="play">
-        <section class="panel">
-          <h2 class="panel-title">상대 난이도</h2>
-          <div class="seg" id="diff-group">
-            <button data-diff="rookie" class="seg-btn"><b>초보</b><span>동호인 D</span></button>
-            <button data-diff="mid" class="seg-btn active"><b>중급</b><span>B조</span></button>
-            <button data-diff="pro" class="seg-btn"><b>고수</b><span>체전급</span></button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">상대 스타일</h2>
-          <div class="style-group" id="style-group"></div>
-          <div class="style-desc" id="style-desc"></div>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">시합 방식</h2>
-          <div class="row-2">
-            <div class="seg" id="mode-group">
-              <button data-mode="21" class="seg-btn active"><b>21점</b><span>3판 2선승</span></button>
-              <button data-mode="11" class="seg-btn"><b>11점</b><span>간단 시합</span></button>
+      <div class="m-body">
+        <!-- PLAY -->
+        <div class="menu-pane" data-pane="play">
+          <div class="m-opp">
+            <div class="m-opp-head">
+              <span>상대</span>
+              <b id="m-diff-rec">추천 · 초보</b>
             </div>
-            <button id="hand-toggle" class="toggle-btn" aria-pressed="false">
-              <span class="tgl-ico">🤚</span>
-              <b>오른손</b>
-              <span class="tgl-sub">탭하여 왼손 전환</span>
+            <div class="m-seg" id="diff-group">
+              <button data-diff="rookie" class="active"><b>초보</b><span>동호인 D</span></button>
+              <button data-diff="mid"><b>중급</b><span>B조</span></button>
+              <button data-diff="pro"><b>고수</b><span>체전급</span></button>
+            </div>
+          </div>
+
+          <button id="start-btn" class="cta">
+            <span class="pb-main">시합 시작</span>
+            <span class="pb-sub" id="start-sub">초보 · 21점 · 3판 2승</span>
+          </button>
+
+          <nav class="m-actions">
+            <button id="online-duel-btn">
+              <b>1:1 대전</b>
+              <small>친구와 실시간</small>
             </button>
-          </div>
-        </section>
+            <button id="growth-btn">
+              <b>성장</b>
+              <small id="growth-sub">LV 1</small>
+            </button>
+            <button id="shop-open">
+              <b>라켓</b>
+              <small id="menu-racket-name">파워 77</small>
+            </button>
+          </nav>
 
-        <section class="panel shot-guide">
-          <div class="sg-head">
-            <h2 class="panel-title">스와이프 구질</h2>
-            <span class="sg-legend">내 위치로 갈립니다</span>
-          </div>
-          <div class="sg-grid">
-            <div class="sg-row">
-              <span class="sg-zone">앞<small>네트 앞</small></span>
-              <span class="sg-chip"><i class="up">↑</i>살짝<b>헤어핀</b></span>
-              <span class="sg-chip"><i class="up">↑</i>세게<b>언더</b></span>
-              <span class="sg-chip"><i class="down">↓</i><b>푸시</b></span>
-            </div>
-            <div class="sg-row">
-              <span class="sg-zone">가운데<small>미드코트</small></span>
-              <span class="sg-chip"><i class="flat">→</i>빠르게<b>드라이브</b></span>
-              <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
-              <span class="sg-chip"><i class="down">↓</i>높은 타점<b>공죽이기</b></span>
-            </div>
-            <div class="sg-row">
-              <span class="sg-zone">뒤<small>후위</small></span>
-              <span class="sg-chip"><i class="up">↑</i>살짝<b>드롭</b></span>
-              <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
-              <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
-            </div>
-          </div>
-          <p class="sg-cross"><i>↖</i><i>↗</i> 대각으로 살짝 스와이프 = <b>크로스 드롭</b>(뒤) · <b>크로스 헤어핀</b>(앞)</p>
-        </section>
+          <p class="m-tip"><b>점프</b> 뒤 아래로 내리치면 점프 스매시 · 멀리 떨어지면 자동 슬라이딩</p>
+        </div>
 
-        <button id="shop-open" class="menu-shop-btn">
-          <span class="ms-left"><span style="font-size:18px">🏸</span>
-            <span>라켓 랩 · 스킨 상점<small id="menu-racket-name">기본 라켓</small></span></span>
-          <span class="ms-coin">0 코인</span>
-        </button>
+        <!-- GROWTH -->
+        <div class="menu-pane hidden" data-pane="grow">
+          <div class="g-head">
+            <button id="grow-back" class="g-back" aria-label="시합 화면으로">‹</button>
+            <span class="g-title">성장</span>
+            <span class="g-coins"><i></i><b id="g-coins">0</b></span>
+          </div>
+
+          <section class="g-lv">
+            <div class="g-lv-top">
+              <b id="lv-badge">LV 1</b>
+              <span id="g-grade">B조 1000</span>
+            </div>
+            <div class="g-xp"><i id="lv-fill"></i></div>
+            <div class="g-lv-meta">
+              <span id="lv-meta">EXP 0 / 120</span>
+              <span id="lv-streak">연승 0</span>
+            </div>
+          </section>
+
+          <section class="g-up">
+            <div class="g-up-head">
+              <span>능력치</span>
+              <small>코인으로 바로 강화</small>
+            </div>
+            <div data-stat-panel></div>
+          </section>
+
+          <section class="g-more">
+            <details class="g-acc" id="acc-mission">
+              <summary>일일 미션<b id="m-count"></b></summary>
+              <div class="g-acc-body" id="mission-list"></div>
+            </details>
+            <details class="g-acc" id="acc-ach">
+              <summary>업적<b id="ach-count"></b></summary>
+              <div class="g-acc-body" id="ach-list"></div>
+            </details>
+            <details class="g-acc" id="acc-tech">
+              <summary>시그니처 기술<b id="tech-count"></b></summary>
+              <div class="g-acc-body" id="tech-list"></div>
+            </details>
+            <details class="g-acc" id="acc-rival">
+              <summary>도장깨기<b id="rival-count">0 / 6</b></summary>
+              <div class="g-acc-body" id="rival-list"></div>
+            </details>
+            <details class="g-acc" id="acc-codex">
+              <summary>수집 도감<b id="codex-pct">0%</b></summary>
+              <div class="g-acc-body">
+                <div class="codex-bar"><i id="codex-fill"></i></div>
+                <div class="codex-slots" id="codex-slots"></div>
+              </div>
+            </details>
+          </section>
+
+          <p class="g-foot" id="record-line">전적 0승 0패</p>
+        </div>
       </div>
 
-      <div class="menu-pane hidden" data-pane="rival">
-        <section class="panel">
-          <div class="rival-head">
-            <h2 class="panel-title">도장깨기 · 라이벌 사다리</h2>
-            <span class="rival-count" id="rival-count">0 / 6</span>
-          </div>
-          <p class="rival-note">한 명씩 꺾으면 다음 라이벌이 열립니다. 보상 코인은 첫 격파 때만.</p>
-          <div class="rival-list" id="rival-list"></div>
-        </section>
-      </div>
-
-      <div class="menu-pane hidden" data-pane="grow">
-        <section class="panel lv-panel">
-          <div class="lv-row">
-            <span class="lv-badge" id="lv-badge">LV 1</span>
-            <div class="lv-main">
-              <div class="lv-exp"><i id="lv-fill"></i></div>
-              <div class="lv-meta" id="lv-meta">EXP 0 / 120</div>
-            </div>
-            <span class="lv-token" id="lv-token">P 0</span>
-          </div>
-          <div class="lv-streak" id="lv-streak">연승 0 · 최고 0</div>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">일일 미션</h2>
-          <div class="mission-list" id="mission-list"></div>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">업적</h2>
-          <div class="ach-list" id="ach-list"></div>
-        </section>
-
-        <section class="panel">
-          <div class="codex-head">
-            <h2 class="panel-title">수집 도감</h2>
-            <span class="codex-pct" id="codex-pct">0%</span>
-          </div>
-          <div class="codex-bar"><i id="codex-fill"></i></div>
-          <div class="codex-slots" id="codex-slots"></div>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">시그니처 기술</h2>
-          <div class="tech-list" id="tech-list"></div>
-        </section>
-
-        <section class="panel stat-panel" data-stat-panel>
-          <!-- rendered by js -->
-        </section>
-      </div>
-
-      <div class="menu-actions">
-        <button id="start-btn" class="primary-btn">
-          <span class="pb-main">시합 시작</span>
-          <span class="pb-sub" id="start-sub">중급 · 21점 · 3판 2선승</span>
-        </button>
-        <button id="online-duel-btn" class="duel-btn">
-          <span class="db-ico">⚔️</span>
-          <span class="db-main">친구와 1:1 대전<small>방 코드 · 초대 링크로 실시간 붙기</small></span>
-          <span class="db-go">›</span>
-        </button>
-        <p class="menu-tip">왼쪽 조이스틱으로 이동 · 오른쪽 스와이프로 스윙<br/><b>대각으로 살짝</b>이면 크로스 드롭 · 크로스 헤어핀</p>
-      </div>
-
-      <footer class="menu-foot">
-        <span id="record-line">전적 0승 0패</span>
+      <footer class="m-foot">
+        <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.5</span>
+        <span>v1.6</span>
       </footer>
+    </div>
+  </div>
+
+  <!-- ================= MENU · 경기 설정 ================= -->
+  <div id="setup" class="overlay hidden">
+    <div class="overlay-card setup-card">
+      <div class="setup-head">
+        <h2>경기 설정</h2>
+        <button id="setup-close" class="setup-close" aria-label="닫기">✕</button>
+      </div>
+
+      <section class="setup-sec">
+        <h3>시합 방식</h3>
+        <div class="seg" id="mode-group">
+          <button data-mode="21" class="seg-btn"><b>21점</b><span>3판 2선승</span></button>
+          <button data-mode="11" class="seg-btn"><b>11점</b><span>단판</span></button>
+        </div>
+      </section>
+
+      <section class="setup-sec">
+        <h3>상대 스타일</h3>
+        <div class="style-group" id="style-group"></div>
+        <div class="style-desc" id="style-desc"></div>
+      </section>
+
+      <section class="setup-sec">
+        <h3>라켓 손</h3>
+        <button id="hand-toggle" class="toggle-btn wide" aria-pressed="false">
+          <span class="tgl-ico">✋</span>
+          <b>오른손</b>
+          <span class="tgl-sub">탭하여 왼손 전환</span>
+        </button>
+      </section>
+
+      <section class="setup-sec">
+        <h3>스와이프 구질</h3>
+        <div class="sg-grid">
+          <div class="sg-row">
+            <span class="sg-zone">앞<small>네트 앞</small></span>
+            <span class="sg-chip"><i class="up">↑</i>살짝<b>헤어핀</b></span>
+            <span class="sg-chip"><i class="up">↑</i>세게<b>언더</b></span>
+            <span class="sg-chip"><i class="down">↓</i><b>푸시</b></span>
+          </div>
+          <div class="sg-row">
+            <span class="sg-zone">가운데<small>미드코트</small></span>
+            <span class="sg-chip"><i class="flat">→</i>빠르게<b>드라이브</b></span>
+            <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+            <span class="sg-chip"><i class="down">↓</i>높은 타점<b>공죽이기</b></span>
+          </div>
+          <div class="sg-row">
+            <span class="sg-zone">뒤<small>후위</small></span>
+            <span class="sg-chip"><i class="up">↑</i>살짝<b>드롭</b></span>
+            <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+            <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
+          </div>
+        </div>
+        <p class="sg-cross"><i>↖</i><i>↗</i> 대각으로 살짝 = <b>크로스 드롭</b>(뒤) · <b>크로스 헤어핀</b>(앞)</p>
+        <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
+      </section>
     </div>
   </div>
 
@@ -292,6 +314,12 @@
         <span class="fv-txt" id="fever-txt">FEVER</span>
       </button>
     </div>
+
+    <button id="jump-btn" class="jump-btn" aria-label="점프 (Space)">
+      <span class="jb-ico">↑</span>
+      <span class="jb-txt">점프</span>
+      <span class="jb-cd" id="jump-cd"></span>
+    </button>
 
     <div class="hint" id="hint"></div>
   </div>
@@ -452,8 +480,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.5.0" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.6.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.5.0"></script>
+<script type="module" src="./js/main.js?v=1.6.0"></script>
 </body>
 </html>

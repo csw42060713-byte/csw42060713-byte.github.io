@@ -241,3 +241,79 @@ export class Effects {
     }
   }
 }
+
+/* ============================================================
+ * SkidMarks — 슬라이딩 발자국(코트 바닥 스키드 마크)
+ *  미끄러지는 동안 바닥에 옅은 검은 자국을 여러 개 찍고 서서히 지웁니다.
+ * ============================================================ */
+function skidTex() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 128);
+  // 가운데가 진하고 가장자리로 흐려지는 두 줄 스키드
+  [-13, 13].forEach((dx) => {
+    const grd = g.createLinearGradient(0, 0, 0, 128);
+    grd.addColorStop(0, 'rgba(255,255,255,0)');
+    grd.addColorStop(0.18, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(0.82, 'rgba(255,255,255,0.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.ellipse(32 + dx, 64, 5.5, 58, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export class SkidMarks {
+  constructor(scene, max) {
+    this.max = max || 10;
+    this.tex = skidTex();
+    this.geo = new THREE.PlaneGeometry(0.28, 0.9);
+    this.list = [];
+    for (let i = 0; i < this.max; i++) {
+      const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({
+        map: this.tex, color: 0x05100c, transparent: true, opacity: 0,
+        depthWrite: false, side: THREE.DoubleSide,
+      }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.014;
+      m.visible = false;
+      m.renderOrder = 2;
+      scene.add(m);
+      this.list.push({ m, life: 0, max: 1 });
+    }
+    this.next = 0;
+  }
+
+  /** x,z 위치에 미끄러진 방향(dirX,dirZ)으로 자국 하나 */
+  spawn(x, z, dirX, dirZ, strength) {
+    const it = this.list[this.next];
+    this.next = (this.next + 1) % this.max;
+    const ang = Math.atan2(dirX || 0, dirZ || 1);
+    it.m.position.set(x, 0.014, z);
+    it.m.rotation.set(-Math.PI / 2, 0, -ang);
+    it.m.scale.set(0.8 + Math.random() * 0.3, 0.75 + Math.random() * 0.5, 1);
+    it.max = 1.4 + Math.random() * 0.6;
+    it.life = it.max;
+    it.base = 0.36 * (strength == null ? 1 : strength);
+    it.m.material.opacity = it.base;
+    it.m.visible = true;
+  }
+
+  update(dt) {
+    for (const it of this.list) {
+      if (!it.m.visible) continue;
+      it.life -= dt;
+      if (it.life <= 0) { it.m.visible = false; it.m.material.opacity = 0; continue; }
+      it.m.material.opacity = it.base * Math.min(1, it.life / (it.max * 0.75));
+    }
+  }
+
+  clear() {
+    for (const it of this.list) { it.m.visible = false; it.m.material.opacity = 0; it.life = 0; }
+  }
+}

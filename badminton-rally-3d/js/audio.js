@@ -144,6 +144,31 @@ export class Sfx {
     this.noise(0.055, 'lowpass', 520, 1.1, 0.055 * (v || 1), t, 220);
   }
 
+  /* 점프 — 발이 코트를 떠는 낮은 쿵 + 살짝 스치는 바람 */
+  jump() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.1, 'lowpass', 700, 0.9, 0.16, t, 1700);
+    this.tone('sine', 190, 300, 0.09, 0.07, t, 0.006);
+  }
+
+  /* 슬라이딩 — 바닥을 긁으며 미끄러지는 마찰음 (dur 초) */
+  skid(dur) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    const d = Math.max(0.14, Math.min(0.6, dur || 0.3));
+    this.noise(d, 'bandpass', 1900, 0.55, 0.11, t, 520);
+    this.tone('sine', 240, 130, d * 0.8, 0.05, t, 0.02);
+  }
+
+  /* 착지 — 점프 후 바닥에 닿는 소리 */
+  landHeavy() {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    this.noise(0.1, 'lowpass', 620, 0.9, 0.2, t, 200);
+    this.tone('sine', 130, 62, 0.12, 0.16, t, 0.004);
+  }
+
   crowd(strength) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;

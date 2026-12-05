@@ -3,18 +3,18 @@
  * ============================================================ */
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
-  partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS,
-} from './config.js?v=1.5.0';
+  partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
+} from './config.js?v=1.6.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.5.0';
+} from './store.js?v=1.6.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.5.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.5.0';
-import { AI_STYLES } from './ai.js?v=1.5.0';
+} from './progress.js?v=1.6.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.6.0';
+import { AI_STYLES } from './ai.js?v=1.6.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -105,6 +105,20 @@ export class UI {
     $('#start-btn').addEventListener('click', () => { g.sfx.unlock(); g.startMatch(); });
     const shopBtn = $('#shop-open');
     if (shopBtn) shopBtn.addEventListener('click', () => { g.sfx.unlock(); this.openShop(); });
+
+    // 성장 화면 전환 (시작 ↔ 성장)
+    const gb = $('#growth-btn');
+    if (gb) gb.addEventListener('click', () => { g.sfx.ui(); this.showPane('grow'); });
+    const gback = $('#grow-back');
+    if (gback) gback.addEventListener('click', () => { g.sfx.ui(); this.showPane('play'); });
+
+    // 경기 설정 시트
+    const gear = $('#m-settings');
+    if (gear) gear.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
+    const sc = $('#setup-close');
+    if (sc) sc.addEventListener('click', () => { g.sfx.ui(); this.closeSetup(); });
+    const setup = $('#setup');
+    if (setup) setup.addEventListener('click', (e) => { if (e.target === setup) this.closeSetup(); });
     $('#btn-mute').addEventListener('click', () => this.toggleMute());
     $('#resume-btn').addEventListener('click', () => g.pause(false));
     $('#quit-btn').addEventListener('click', () => g.quitToMenu());
@@ -119,46 +133,55 @@ export class UI {
     if (fv) fv.addEventListener('click', () => g.fever());
     const tb = $('#tech-btn');
     if (tb) tb.addEventListener('click', () => g.tech());
-
-    // 메뉴 탭
-    $$('#menu-tabs .mtab').forEach((b) => {
-      b.addEventListener('click', () => {
-        this.menuTab = b.dataset.tab;
-        $$('#menu-tabs .mtab').forEach((x) => x.classList.toggle('active', x === b));
-        $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
-        document.querySelector('.menu-scroll').scrollTop = 0;
-        this.refreshMenu();
-        g.sfx.ui();
+    const jb = $('#jump-btn');
+    if (jb) {
+      jb.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (g.jump) g.jump();
       });
-    });
+    }
   }
+
+  /* 시작 화면 ↔ 성장 화면 */
+  showPane(name) {
+    this.menuTab = name === 'grow' ? 'grow' : 'play';
+    $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
+    const menu = $('#menu');
+    if (menu) menu.classList.toggle('grow-on', this.menuTab === 'grow');
+    if (this.menuTab === 'grow') {
+      const pane = $('.menu-pane[data-pane="grow"]');
+      if (pane) pane.scrollTop = 0;
+    }
+    this.refreshMenu();
+  }
+
+  openSetup() { const s = $('#setup'); if (s) s.classList.remove('hidden'); }
+  closeSetup() { const s = $('#setup'); if (s) s.classList.add('hidden'); }
 
   refreshMenu() {
     const s = save;
     $$('#diff-group .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === s.settings.diff));
+    $$('#diff-group button[data-diff]').forEach((b) => b.classList.toggle('active', b.dataset.diff === s.settings.diff));
     $$('#mode-group .seg-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.mode) === s.settings.mode));
     const ht = $('#hand-toggle');
-    ht.setAttribute('aria-pressed', s.settings.leftHand ? 'true' : 'false');
-    ht.querySelector('b').textContent = s.settings.leftHand ? '왼손' : '오른손';
-    ht.querySelector('.tgl-ico').textContent = s.settings.leftHand ? '🤚' : '✋';
+    if (ht) {
+      ht.setAttribute('aria-pressed', s.settings.leftHand ? 'true' : 'false');
+      ht.querySelector('b').textContent = s.settings.leftHand ? '왼손' : '오른손';
+      ht.querySelector('.tgl-ico').textContent = s.settings.leftHand ? '🤚' : '✋';
+    }
 
     const d = DIFF[s.settings.diff];
-    const modeTxt = s.settings.mode === 21 ? '3판 2선승' : '단판';
-    $('#start-sub').textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt +
-      '  ·  ' + AI_STYLES[s.settings.style || 'attacker'].name;
+    const modeTxt = s.settings.mode === 21 ? '3판 2승' : '단판';
+    const sub = $('#start-sub');
+    if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt + ' · ' + AI_STYLES[s.settings.style || 'attacker'].name;
 
     // 급수 — 프로필 스트립에서 표시
     const gr = gradeOf(s.rating || 1000);
     const nx = nextGrade(s.rating || 1000);
     this._grade = { gr, nx };
 
-    const recEl = $('#diff-rec');
-    if (recEl) recEl.remove();
-    const rec = recommendDiff(s.rating || 1000);
-    const hint = el('div', '', '추천 상대 <b>' + DIFF[rec].name + '</b> · 자유롭게 아무 난이도나 고를 수 있어요');
-    hint.id = 'diff-rec';
-    hint.style.cssText = 'font-size:10px;color:#7f948c;margin-top:7px';
-    $('#diff-group').after(hint);
+    const recEl = $('#m-diff-rec');
+    if (recEl) recEl.textContent = '추천 · ' + DIFF[recommendDiff(s.rating || 1000)].name;
 
     // AI 스타일 칩
     const wrap = $('#style-group');
@@ -166,7 +189,7 @@ export class UI {
       wrap.innerHTML = '';
       Object.values(AI_STYLES).forEach((st) => {
         const b = el('button', 'style-chip' + ((save.settings.style || 'attacker') === st.key ? ' active' : ''));
-        b.innerHTML = '<span class="sc-emoji">' + st.emoji + '</span><b>' + st.name + '</b><small>' + st.tag + '</small>';
+        b.innerHTML = '<b>' + st.name + '</b><small>' + st.tag + '</small>';
         b.addEventListener('click', () => {
           save.settings.style = st.key; persist(); this.refreshMenu(); this.game.sfx.ui();
         });
@@ -176,12 +199,18 @@ export class UI {
       if (desc) desc.textContent = AI_STYLES[save.settings.style || 'attacker'].desc;
     }
 
-    $('#record-line').textContent = '전적 ' + s.record.wins + '승 ' + s.record.losses + '패 · 최장 랠리 ' + (s.record.bestRally || 0) + '타';
+    const rl = $('#record-line');
+    if (rl) rl.textContent = '전적 ' + s.record.wins + '승 ' + s.record.losses + '패 · 최장 랠리 ' + (s.record.bestRally || 0) + '타';
     this._renderStatPanel($('[data-stat-panel]'));
     const shopBtn = $('#shop-open');
-    if (shopBtn) shopBtn.querySelector('.ms-coin').textContent = save.coins.toLocaleString() + ' 코인';
-    const rk = $('#menu-racket-name');
-    if (rk) rk.textContent = racketSpecText(racket());
+    if (shopBtn) {
+      const sc = shopBtn.querySelector('small');
+      if (sc) sc.textContent = (BODIES[racket().body] || {}).name || '라켓';
+    }
+    const gsub = $('#growth-sub');
+    if (gsub) gsub.textContent = 'LV ' + (save.profile.level || 1);
+    const gc = $('#g-coins');
+    if (gc) gc.textContent = save.coins.toLocaleString();
 
     this.renderProfile();
     this.renderRivals();
@@ -194,12 +223,12 @@ export class UI {
     if (!el0) return;
     const x = expInfo();
     const g = this._grade || { gr: gradeOf(save.rating || 1000), nx: nextGrade(save.rating || 1000) };
-    el0.innerHTML =
-      '<span class="ps-lv">LV ' + x.level + '</span>' +
-      '<span class="ps-exp"><i style="width:' + Math.round(x.frac * 100) + '%"></i></span>' +
-      '<span class="ps-grade" style="color:' + g.gr.color + ';border-color:' + g.gr.color + '66;background:' + g.gr.color + '22">' + g.gr.name + ' ' + Math.round(save.rating || 1000) + '</span>' +
-      '<span class="ps-coin">🪙 ' + save.coins.toLocaleString() + '</span>' +
-      '<span class="ps-streak">' + ((save.profile.streak || 0) > 0 ? '🔥 ' + save.profile.streak + '연승' : '연승 0') + '</span>';
+    el0.innerHTML = '<div class="id-row">' +
+      '<span class="id-lv">LV ' + x.level + '</span>' +
+      '<span class="id-bar"><i style="width:' + Math.round(x.frac * 100) + '%"></i></span>' +
+      '<span class="id-grade" style="color:' + g.gr.color + '">' + g.gr.name + '</span>' +
+      '<span class="id-coin">' + save.coins.toLocaleString() + '</span>' +
+      '</div>';
   }
 
   renderRivals() {
@@ -236,25 +265,34 @@ export class UI {
       const fill = $('#lv-fill');
       if (fill) fill.style.width = Math.round(x.frac * 100) + '%';
       const meta = $('#lv-meta');
-      if (meta) meta.textContent = x.max ? 'MAX 레벨 · EXP ' + x.exp : 'EXP ' + x.exp + ' / ' + x.need + '  ·  다음 레벨 +코인·스탯P';
-      const tk = $('#lv-token');
-      if (tk) tk.textContent = 'P ' + (save.profile.tokens || 0);
+      if (meta) meta.textContent = x.max ? '최고 레벨 · EXP ' + x.exp : 'EXP ' + x.exp + ' / ' + x.need;
       const st = $('#lv-streak');
-      if (st) st.textContent = '연승 ' + (save.profile.streak || 0) + ' · 최고 ' + (save.profile.bestStreak || 0) +
-        ((save.profile.streak || 0) >= 2 ? '  ·  승리 보너스 +' + Math.round((save.profile.streak - 1) * 40 + (save.profile.streak >= 3 ? 60 : 0)) + '코인' : '');
+      if (st) {
+        const streak = save.profile.streak || 0;
+        st.textContent = streak > 1 ? streak + '연승 · 최고 ' + (save.profile.bestStreak || 0) : '연승 ' + streak;
+      }
+      const gr = this._grade || { gr: gradeOf(save.rating || 1000) };
+      const ge = $('#g-grade');
+      if (ge) {
+        ge.textContent = gr.gr.name + ' ' + Math.round(save.rating || 1000);
+        ge.style.color = gr.gr.color;
+        ge.style.background = gr.gr.color + '1c';
+      }
     }
 
     // 미션
     const ml = $('#mission-list');
     if (ml) {
       ml.innerHTML = '';
-      missionRows().forEach((m) => {
+      const rows = missionRows();
+      const mc = $('#m-count');
+      if (mc) mc.textContent = rows.filter((m) => m.claimed).length + ' / ' + rows.length;
+      rows.forEach((m) => {
         const row = el('div', 'mission-row');
-        row.innerHTML = '<span style="font-size:14px">' + m.icon + '</span>' +
-          '<div><div class="mr-name">' + m.name + '</div>' +
+        row.innerHTML = '<div><div class="mr-name">' + m.name + '</div>' +
           '<div class="mr-bar"><i style="width:' + Math.round((m.val / m.target) * 100) + '%"></i></div>' +
           '<div class="mr-meta">' + m.val + ' / ' + m.target + ' · +' + m.coin + ' 코인</div></div>';
-        const b = el('button', 'mr-btn' + (m.claimed ? ' done' : ''), m.claimed ? '완료' : (m.done ? '받기' : m.coin + '코인'));
+        const b = el('button', 'mr-btn' + (m.claimed ? ' done' : ''), m.claimed ? '완료' : (m.done ? '+' + m.coin + ' 받기' : '진행 중'));
         b.disabled = m.claimed || !m.done;
         b.addEventListener('click', () => {
           const r = claimMission(m.id);
@@ -269,10 +307,13 @@ export class UI {
     const al = $('#ach-list');
     if (al) {
       al.innerHTML = '';
-      achRows().forEach((a) => {
+      const rows = achRows();
+      const ac = $('#ach-count');
+      if (ac) ac.textContent = rows.filter((a) => a.claimed).length + ' / ' + rows.length;
+      rows.forEach((a) => {
         const c = el('div', 'ach-card' + (a.done ? ' done' : ''));
-        c.innerHTML = '<div class="ac-name">' + a.icon + ' ' + a.name + '</div><div class="ac-desc">' + a.desc + '</div>';
-        const b = el('button', 'ac-btn', a.claimed ? '완료' : (a.done ? '+' + a.coin + ' 받기' : '미달성'));
+        c.innerHTML = '<div><div class="ac-name">' + a.name + '</div><div class="ac-desc">' + a.desc + '</div></div>';
+        const b = el('button', 'ac-btn', a.claimed ? '완료' : (a.done ? '+' + a.coin + ' 받기' : '+' + a.coin));
         b.disabled = a.claimed || !a.done;
         b.addEventListener('click', () => {
           const r = claimAch(a.id);
@@ -303,16 +344,19 @@ export class UI {
     const tl = $('#tech-list');
     if (tl) {
       tl.innerHTML = '';
-      techRows().forEach((t) => {
+      const rows = techRows();
+      const tc = $('#tech-count');
+      if (tc) tc.textContent = rows.filter((t) => t.unlocked).length + ' / ' + rows.length;
+      rows.forEach((t) => {
         const row = el('div', 'tech-item' + (t.equipped ? ' on' : '') + (t.unlocked ? '' : ' locked'));
-        row.innerHTML = '<span class="ti-icon">' + (t.unlocked ? t.icon : '🔒') + '</span>' +
+        row.innerHTML = '<span class="ti-icon">' + (t.unlocked ? t.icon : '·') + '</span>' +
           '<div><div class="ti-name">' + t.name + '  <small style="font-size:8.5px;color:#7f948c">Lv.' + t.level + '</small></div>' +
           '<div class="ti-desc">' + t.desc + '</div></div>';
         const b = el('button', 'ti-btn');
-        if (t.equipped) { b.textContent = '장착중'; if (!t.unlocked) b.textContent = '해금하기'; }
+        if (t.equipped) { b.textContent = '장착중'; if (!t.unlocked) b.textContent = '해금'; }
         else if (t.unlocked) b.textContent = '장착';
-        else b.textContent = '해금 ' + (t.cost ? t.cost + '코인' : '무료');
-        if (!t.unlocked && !t.levelOk) { b.textContent = 'Lv.' + t.level + ' 필요'; b.disabled = true; }
+        else b.textContent = '해금 ' + (t.cost ? t.cost : '무료');
+        if (!t.unlocked && !t.levelOk) { b.textContent = 'Lv.' + t.level; b.disabled = true; }
         else if (!t.unlocked && !t.affordable) { b.disabled = true; }
         b.addEventListener('click', () => {
           if (t.unlocked) {
@@ -333,43 +377,54 @@ export class UI {
     }
   }
 
+  /* 스탯 — 한 줄에 이름 · 레벨 · 효과 · 원탭 강화 버튼 */
+  _statEffect(k, lv) {
+    const f = statFx(Object.assign({}, save.stats, { [k]: lv }));
+    if (k === 'speed') return '이동 ' + f.moveSpeed.toFixed(2) + ' m/s';
+    if (k === 'power') return '스매시 ' + Math.round(f.smashSpeed * 3.6) + ' km/h';
+    return '체력 ' + Math.round(f.staminaMax);
+  }
+
   _renderStatPanel(root) {
     if (!root) return;
     const s = save;
     root.innerHTML = '';
-    const head = el('div', 'sp-head');
-    head.innerHTML = '<span class="t">스탯 육성 · 코인으로 강화</span><span class="sp-coin">🪙 ' + s.coins.toLocaleString() + '</span>';
-    root.appendChild(head);
-    ['stamina', 'speed', 'power'].forEach((k) => {
+    ['speed', 'power', 'stamina'].forEach((k) => {
       const info = STAT_INFO[k];
       const lv = s.stats[k] || STAT.BASE;
       const cost = statCost(lv);
       const tokens = s.profile.tokens || 0;
-      const row = el('div', 'stat-row');
+      const max = lv >= STAT.MAX;
+      const free = !max && tokens > 0;
+      const row = el('div', 'up-row');
       row.dataset.stat = k;
-      row.innerHTML = '<div class="stat-name">' + info.name + '<small>' + info.sub + '</small></div>' +
-        '<div class="stat-bar"><i style="width:' + Math.round((lv / STAT.MAX) * 100) + '%"></i></div>' +
-        '<button class="stat-plus"' + (lv >= STAT.MAX || (tokens <= 0 && s.coins < cost) ? ' disabled' : '') + '>+' +
-        (lv >= STAT.MAX ? '<span class="cost">MAX</span>' : '<span class="cost">' + (tokens > 0 ? 'P' : cost) + '</span>') + '</button>';
-      row.querySelector('.stat-plus').addEventListener('click', () => {
+      row.innerHTML = '<div class="up-main">' +
+        '<div class="up-name">' + info.name + '<span class="up-lv">' + lv + ' / ' + STAT.MAX + '</span></div>' +
+        '<div class="up-bar"><i style="width:' + Math.round((lv / STAT.MAX) * 100) + '%"></i></div>' +
+        '<div class="up-eff">' + this._statEffect(k, lv) + '</div></div>' +
+        '<button class="up-btn"' + (max || (!free && s.coins < cost) ? ' disabled' : '') + '>' +
+        (max ? 'MAX' : '+1<span>' + (free ? '무료' : cost) + '</span>') + '</button>';
+      row.querySelector('.up-btn').addEventListener('click', () => {
         const r = upgradeStat(k);
-        if (r.ok) { this.game.sfx.buy(); toast(info.name + ' ' + r.level + '  (-' + r.cost + ' 코인)'); }
-        else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
+        if (r.ok) {
+          this.game.sfx.buy();
+          toast(info.name + ' ' + r.level + (r.token ? '  (무료 강화)' : '  (-' + r.cost + ' 코인)'));
+        } else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
         this._renderStatPanel(root);
         this._syncCoins();
-        // 스탯이 즉시 반영되도록 (최대 체력·이동속도·HUD 칩)
+        this.renderGrowth();
         if (this.game.onStatsChanged) this.game.onStatsChanged();
       });
       root.appendChild(row);
     });
     const foot = el('div', 'sp-foot');
-    foot.innerHTML = '<span class="sp-note">' + STAT_INFO.stamina.desc + '<br/>' + STAT_INFO.speed.desc + '<br/>' + STAT_INFO.power.desc + '</span>';
-    const rs = el('button', 'sp-reset', '재분배');
+    const rs = el('button', 'sp-reset', '스탯 초기화');
     rs.addEventListener('click', () => {
       const back = refundStats();
       toast(back ? '스탯을 되돌렸어요 (+' + back + ' 코인)' : '되돌릴 스탯이 없어요');
       this._renderStatPanel(root);
       this._syncCoins();
+      this.renderGrowth();
       this.game.onStatsChanged();
     });
     foot.appendChild(rs);
@@ -377,12 +432,11 @@ export class UI {
   }
 
   _syncCoins() {
-    const c = $('.sp-coin');
-    if (c) c.textContent = '🪙 ' + save.coins.toLocaleString();
+    const c = $('.g-coins b');
+    if (c) c.textContent = save.coins.toLocaleString();
     const sc = $('.shop-coins');
     if (sc) sc.textContent = '🪙 ' + save.coins.toLocaleString();
-    const shopBtn = $('#shop-open');
-    if (shopBtn) shopBtn.querySelector('.ms-coin').textContent = save.coins.toLocaleString() + ' 코인';
+    this.renderProfile();
   }
 
   toggleMute() {
@@ -465,6 +519,20 @@ export class UI {
       const t = $('#fever-txt');
       if (t) t.textContent = armed ? 'ON' : (ready ? 'GO!' : (pct >= 100 ? 'GO!' : pct + '%'));
     }
+  }
+
+  /* 점프 버튼 — 체공 중이면 밝게, 쿨다운이면 흐리게 */
+  setJump(air, cd, show) {
+    const b = $('#jump-btn');
+    if (!b) return;
+    const key = (air ? 'a' : '') + '|' + (cd > 0 ? Math.ceil(cd * 10) : 0) + '|' + (show ? 1 : 0);
+    if (this._jumpKey === key) return;
+    this._jumpKey = key;
+    b.classList.toggle('air', !!air);
+    b.classList.toggle('cool', !air && cd > 0.05);
+    b.classList.toggle('hidden', !show);
+    const c = $('#jump-cd');
+    if (c) c.textContent = !air && cd > 0.1 ? String(Math.ceil(cd * 10) / 10) : '';
   }
 
   setCombo(n) {

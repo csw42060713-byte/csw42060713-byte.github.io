@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.5.0';
-import { COURT, DIFF } from './config.js?v=1.5.0';
+import { Athlete } from './athlete.js?v=1.6.0';
+import { COURT, DIFF } from './config.js?v=1.6.0';
 
 export const AI_STYLES = {
   defender: {
@@ -69,6 +69,7 @@ export class Opponent {
     this.offBalance = 0;
     this.lastTarget = { x: 0, z: BASE_Z };
     this.recoverTimer = 0;
+    this.advanceT = 0;
     this.idleSeed = Math.random() * 10;
     this.serveAnim = 0;
   }
@@ -84,7 +85,8 @@ export class Opponent {
     this.x = 0; this.z = BASE_Z; this.vx = 0; this.vz = 0;
     this.phase = 'idle'; this.predicted = null; this.swinging = false;
     this.stamina = this.maxStamina;
-    this.jump = 0; this.offBalance = 0; this.lunge = 0;
+    this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0;
+    this.willMiss = false; this.skipBall = false;
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.root.rotation.y = Math.PI;
   }
@@ -108,8 +110,13 @@ export class Opponent {
       if (info.quality === 'perfect') miss *= 1.3;
       if (info.kind === 'smash') miss *= 1.15;
       if (info.corner) miss *= 1.25;
+      // 긴 랠리일수록 판단이 흔들립니다 (실제 단식도 15타를 넘기면 실수가 늘어납니다)
+      const rl = info.rally || 0;
+      if (rl > 12) miss *= 1 + Math.min(1.6, (rl - 12) * 0.05);
     }
     this.willMiss = Math.random() < miss;
+    // 늦게 도착하는 그림 — 절반 정도는 실제로 놓칩니다(공을 못 건드림)
+    this.skipBall = this.willMiss && Math.random() < 0.55;
     if (this.willMiss) {
       // 한 발짝 늦게 도착하는 그림 — 예측을 흔들어 코트에 떨어뜨립니다
       this.predicted.x += (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.9);
@@ -124,7 +131,9 @@ export class Opponent {
   basePosition(playerX) {
     // 상대 위치를 보고 살짝 반대쪽으로 서는 프로 포지셔닝
     const bias = -playerX * 0.18;
-    return { x: bias + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, z: BASE_Z + (this.style.key === 'netter' ? -0.25 : 0) };
+    // 네트 앞으로 유도한 뒤(드롭·스매시)에는 네트로 붙어 압박합니다
+    const adv = this.advanceT > 0 ? 0.55 + this.advanceT * 0.25 : 0;
+    return { x: bias + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, z: BASE_Z - adv + (this.style.key === 'netter' ? -0.25 : 0) };
   }
 
   /** 부드러운 스윙 시작 */
@@ -146,6 +155,7 @@ export class Opponent {
 
     this.stamina = Math.min(this.maxStamina, this.stamina + dt * 5.0);
     this.offBalance = Math.max(0, this.offBalance - dt);
+    this.advanceT = Math.max(0, (this.advanceT || 0) - dt);
 
     // ---- 목표 위치 결정 ----
     let target = this.basePosition(ctx.playerX);
@@ -190,7 +200,7 @@ export class Opponent {
     this.stamina = Math.max(0, this.stamina - (speedNow * speedNow * 0.22 + 0.6) * diff.staminaDrain * dt);
 
     // ---- 셔틀과의 거리로 스윙 판단 ----
-    if (this.phase === 'chase' && shuttle && !shuttle.landed && !this.swinging) {
+    if (this.phase === 'chase' && shuttle && !shuttle.landed && !shuttle.caught && !this.swinging) {
       const reach = diff.reach * st.reach;
       const dxs = shuttle.x - this.x, dzs = shuttle.z - this.z;
       const hd = Math.hypot(dxs, dzs);
@@ -199,7 +209,10 @@ export class Opponent {
       const spd = Math.hypot(shuttle.vx || 0, shuttle.vy || 0, shuttle.vz || 0);
       // 빠른 공일수록 라켓이 닿는 범위가 넓고, 스윙 접촉도 빨리 일어납니다
       const dig = 0.76 + Math.min(0.5, spd / 60);
-      if (hd < reach * dig && hOk && descending && shuttle.z > 0.3) {
+      if (this.skipBall) {
+        // 이번 공은 못 건드립니다 — 한 발 늦게 지나갑니다
+        if (shuttle.landed || shuttle.y < 0.3) this.skipBall = false;
+      } else if (hd < reach * dig && hOk && descending && shuttle.z > 0.3) {
         const kind = this.pickSwingKind(shuttle, ctx);
         this.pendingHit = {
           quality: hd < reach * 0.32 ? 'perfect' : (hd < reach * 0.55 ? 'good' : 'late'),

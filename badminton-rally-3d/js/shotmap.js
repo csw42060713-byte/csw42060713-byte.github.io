@@ -24,10 +24,13 @@ export function shotZone(z) {
 /* 샷 이름 · 계열(궤적/사운드/연출에 쓰는 물리 계열) */
 export const SHOT = {
   smash:   { label: '스매시',   family: 'smash' },
+  jumpSmash: { label: '점프 스매시', family: 'smash' },
+  jumpCut: { label: '점프 컷', family: 'smash' },
   kill:    { label: '공죽이기', family: 'smash' },
   clear:   { label: '클리어',   family: 'clear' },
   under:   { label: '언더',     family: 'clear' },
   drop:    { label: '드롭',     family: 'drop' },
+  jumpDrop: { label: '점프 드롭', family: 'drop' },
   net:     { label: '네트 드롭', family: 'drop' },
   hairpin: { label: '헤어핀',   family: 'drop' },
   crossDrop:    { label: '크로스 드롭',    family: 'drop' },
@@ -65,6 +68,22 @@ export function classifyShot(o) {
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   const strong = power >= POWER_STRONG;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
+
+  /* 체공 중(점프) — 타점이 높아 내리치는 각이 훨씬 가파릅니다.
+     · 네트 앞에서 내리치면 푸시/공죽이기 (네트에 걸리지 않게 낮게 찍어 넣기)
+     · 가운데·후위에서 강하게 내리치면 점프 스매시(대각이면 점프 컷)
+     · 살짝 내리치면 점프 드롭 — 내려오면서 툭 떨어뜨리는 페이크 */
+  if (o.air) {
+    if (dir === 'down') {
+      if (zone === 'front') return strong ? 'kill' : 'push';
+      if (!strong) return 'jumpDrop';
+      if (cross) return 'jumpCut';
+      return 'jumpSmash';
+    }
+    if (dir === 'flat') return zone === 'front' ? 'push' : 'drive';
+    if (strong) return 'clear';
+    return cross ? 'crossDrop' : 'jumpDrop';
+  }
 
   if (zone === 'front') {
     /* 앞 — 드라이브 없음 */

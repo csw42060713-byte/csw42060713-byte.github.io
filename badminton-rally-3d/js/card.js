@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.5.0';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.6.0';
 
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
@@ -80,6 +80,13 @@ export function drawRacket(canvas, cfg, opt) {
     else if (cfg.stencil === 'bolt') P([[0.12, -0.7], [-0.32, 0.02], [0.02, 0.02], [-0.14, 0.7], [0.4, -0.06], [0.05, -0.06], [0.12, -0.7]]);
     else if (cfg.stencil === 'crown') P([[-0.55, 0.3], [-0.55, -0.28], [-0.22, 0.05], [0, -0.45], [0.22, 0.05], [0.55, -0.28], [0.55, 0.3], [-0.55, 0.3]]);
     else if (cfg.stencil === 'shuttle') { P([[-0.4, -0.45], [0.4, -0.45], [0.18, 0.16], [-0.18, 0.16], [-0.4, -0.45]]); P([[0, 0.6], [0, 0.22]]); }
+    else if (cfg.stencil === 'wing') {
+      /* 셔틀릭스 bm-v1.142.0 — 스피드 윙: 헤드 양옆 두 깃 날개 */
+      [1, -1].forEach((s) => {
+        P([[s * 0.08, -0.07], [s * 0.60, -0.72], [s * 1.02, -0.90], [s * 0.54, -0.12], [s * 0.08, -0.07]]);
+        P([[s * 0.08, 0.15], [s * 0.54, -0.07], [s * 0.94, 0.22], [s * 0.46, 0.42], [s * 0.08, 0.15]]);
+      });
+    }
     else if (cfg.stencil === 'star' || cfg.stencil === 'starcrown') {
       const pts = [];
       for (let i = 0; i < 10; i++) {

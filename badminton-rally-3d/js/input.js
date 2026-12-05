@@ -8,7 +8,7 @@
  *  엄지가 링 근처를 누르면 그 자리에서, 멀리 누르면 누른 지점으로 베이스가
  *  따라와(플로팅) 어디를 눌러도 바로 반응합니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.5.0';
+import { swipePower } from './shotmap.js?v=1.6.0';
 
 export class Input {
   constructor(canvas, el) {
@@ -24,6 +24,7 @@ export class Input {
     this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0, vmax: 0 };
     this.onSwing = null;
     this.onServe = null;
+    this.onJump = null;
     this.onFirstTouch = null;
     this.keys = {};
     this.pointerCount = 0;
@@ -52,7 +53,9 @@ export class Input {
       this.keys[e.key.toLowerCase()] = true;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
-        if (this.onServe) this.onServe('short');
+        // Space 는 랠리 중에는 점프, 서브 차례에는 숏 서브
+        const jumped = e.key === ' ' && this.onJump ? this.onJump() : false;
+        if (!jumped && this.onServe) this.onServe('short');
       }
       if (!this.enabled) return;
       const k = e.key.toLowerCase();

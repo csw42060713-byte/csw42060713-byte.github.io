@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.5.0';
+import { COURT } from './config.js?v=1.6.0';
 
 const TAU = Math.PI * 2;
 
@@ -299,10 +299,12 @@ export function buildGym(scene, renderer) {
     g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
   });
   const banner = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 3),
-    new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.9 })
+    new THREE.PlaneGeometry(9.6, 2.4),
+    // 메뉴 배경에서 브랜드가 두 번 보이지 않도록 은은한 배경 사인으로
+    new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.3 })
   );
-  banner.position.set(0, 6.6, -13.5);
+  banner.name = 'rally-banner';
+  banner.position.set(0, 6.9, -13.5);
   group.add(banner);
 
   // 광고 보드 (코트 주변)

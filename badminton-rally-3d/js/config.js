@@ -240,6 +240,7 @@ export const PARTS = {
     ['crown', '왕관', '#f2c14e', '', 320, 'e'],
     ['shuttle', '셔틀콕', '#eef2f4', '', 150, 'r'],
     ['star', '챔피언 스타', '#ffd84a', '', 320, 'e'],
+    ['wing', '스피드 윙', '#e8c86a', '#dfe7ef', 150, 'r'],
     ['starcrown', '스타 크라운', '#efe6ff', '', 560, 'l'],
   ],
   charm: [
