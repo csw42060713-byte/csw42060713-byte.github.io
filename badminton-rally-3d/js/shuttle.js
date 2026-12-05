@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.9.0';
+import { RacketTrail } from './racket.js?v=1.10.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -81,16 +81,16 @@ export class ShuttleView {
     scene.add(this.shadow);
 
     this.trail = new RacketTrail(scene, '#d8f2ff');
-    this.trail.maxAge = 0.26;
-    this.trail.N = 22;
-    this.trail.widthScale = 1.9;
-    this.trail.mat.opacity = 0.42;
+    this.trail.maxAge = 0.34;
+    this.trail.N = 26;
+    this.trail.widthScale = 3.1;
+    this.trail.mat.opacity = 0.62;
     scene.add(this.group);
     this.group.visible = false;
 
     // 착지 예측 링
     this.ringMat = new THREE.MeshBasicMaterial({ color: 0xd6ff4f, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 48), this.ringMat);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.455, 0.505, 56), this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.012;
     this.ring.visible = false;
@@ -99,6 +99,13 @@ export class ShuttleView {
     this.dot.rotation.x = -Math.PI / 2;
     this.dot.visible = false;
     scene.add(this.dot);
+    // 안쪽 가이드 링 — 바깥 링과 이중으로 그려 착지점을 한눈에 (v1.10)
+    this.innerMat = this.ringMat.clone();
+    this.inner = new THREE.Mesh(new THREE.RingGeometry(0.215, 0.245, 40), this.innerMat);
+    this.inner.rotation.x = -Math.PI / 2;
+    this.inner.position.y = 0.0115;
+    this.inner.visible = false;
+    scene.add(this.inner);
 
     // 타이밍 수축 링 — 떨어지는 시간에 맞춰 줄어듭니다
     this.timeMat = new THREE.MeshBasicMaterial({
@@ -116,8 +123,8 @@ export class ShuttleView {
       color: 0xd6ff4f, transparent: true, opacity: 0, depthWrite: false,
       blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.2, 1.9, 16, 1, true), this.beamMat);
-    this.beam.position.y = 0.95;
+    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.05, 1.05, 12, 1, true), this.beamMat);
+    this.beam.position.y = 0.525;
     this.beam.visible = false;
     scene.add(this.beam);
 
@@ -140,6 +147,7 @@ export class ShuttleView {
     this.group.visible = false;
     this.ring.visible = false;
     this.dot.visible = false;
+    this.inner.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
     this.trail.reset();
@@ -186,21 +194,27 @@ export class ShuttleView {
     if (alpha <= 0.02) {
       this.ring.visible = false;
       this.dot.visible = false;
+      this.inner.visible = false;
       this.timing.visible = false;
       this.beam.visible = false;
       return;
     }
     this.ring.visible = true;
     this.dot.visible = true;
+    this.inner.visible = true;
     this.ring.position.set(x, 0.012, z);
     this.dot.position.set(x, 0.011, z);
+    this.inner.position.set(x, 0.0115, z);
     const c = inCourt ? 0xd6ff4f : 0xff5f5f;
     this.ringMat.color.setHex(c);
     this.dot.material.color.setHex(c);
-    const pulse = 1 + Math.sin(this.t * 6) * 0.06;
+    this.innerMat.color.setHex(c);
+    const pulse = 1 + Math.sin(this.t * 6) * 0.045;
     this.ring.scale.setScalar(pulse);
-    this.ringMat.opacity = 0.9 * alpha;
-    this.dot.material.opacity = 0.95 * alpha;
+    this.inner.scale.setScalar(2 - pulse);
+    this.ringMat.opacity = 0.72 * alpha;
+    this.innerMat.opacity = 0.30 * alpha;
+    this.dot.material.opacity = 0.75 * alpha;
 
     // 타이밍 링 — 남은 시간이 줄수록 바깥에서 안으로 조여듭니다
     const t = Math.max(0, Math.min(2.6, timeLeft == null ? 1.2 : timeLeft));
@@ -214,9 +228,9 @@ export class ShuttleView {
     // 세로 빛기둥 — 1인칭에서 콕 위치를 알려주되, 코앞에 떨어질 때 화면을 덮지 않게 거리로 감쇠
     const nearK = camDist == null ? 1 : Math.max(0, Math.min(1, (camDist - 0.9) / 1.9));
     this.beam.visible = nearK > 0.02;
-    this.beam.position.set(x, 0.95, z);
+    this.beam.position.set(x, 0.525, z);
     this.beamMat.color.setHex(c);
-    this.beamMat.opacity = (0.16 + (1 - k) * 0.14) * alpha * nearK;
-    this.beam.scale.setScalar((1 + (1 - k) * 0.25) * (0.7 + nearK * 0.3));
+    this.beamMat.opacity = (0.07 + (1 - k) * 0.10) * alpha * nearK;
+    this.beam.scale.setScalar(1 + (1 - k) * 0.2);
   }
 }

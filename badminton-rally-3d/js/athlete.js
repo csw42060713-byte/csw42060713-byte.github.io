@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.9.0';
+import { buildRacketModel } from './racket.js?v=1.10.0';
 
 const SKIN = 0xe0b189;
 
@@ -123,12 +123,12 @@ export class Athlete {
     this.hips.add(waistLine);
 
     // 엉덩이 — 반바지 윗통 (옆·뒤에서 허벅지가 비치지 않게 앞뒤 두께를 덜 눌렀습니다)
-    const seat = lathe([[0.030, -0.158], [0.090, -0.156], [0.140, -0.150], [0.172, -0.134], [0.188, -0.104], [0.193, -0.058], [0.188, -0.008], [0.160, 0.020]], this.shortsMat, 26, 0.78);
+    const seat = lathe([[0.030, -0.125], [0.100, -0.123], [0.150, -0.117], [0.180, -0.104], [0.190, -0.072], [0.192, -0.040], [0.188, -0.008], [0.160, 0.020]], this.shortsMat, 28, 0.80);
     this.hips.add(seat);
 
     // 가랑이 — 두 통이 만나는 안쪽 이음새를 가려 줍니다
-    const crotch = sphere(0.090, this.shortsMat, 0.55, 0.92, 0.80, 14);
-    crotch.position.set(0, -0.100, 0);
+    const crotch = sphere(0.132, this.shortsMat, 0.66, 1.0, 0.86, 16);
+    crotch.position.set(0, -0.108, 0);
     this.hips.add(crotch);
 
     // (반바지 통은 다리 관절을 따라가도록 _makeLeg 안에서 만듭니다)
@@ -465,7 +465,7 @@ export class Athlete {
     // (밑단을 허벅지보다 넓게 잡아 3인칭 뒷모습에서 안쪽 다리 살이 옆으로 비치지 않게)
     const shortSleeve = new THREE.Group();
     const legShort = lathe([
-      [0.086, -0.244], [0.094, -0.238], [0.098, -0.205], [0.100, -0.130], [0.100, -0.075], [0.097, -0.035], [0.090, 0.012],
+      [0.092, -0.246], [0.101, -0.240], [0.106, -0.206], [0.108, -0.130], [0.108, -0.072], [0.104, -0.018], [0.098, 0.052],
     ], this.shortsMat, 22, 1.0);
     legShort.position.set(0, -0.02, 0);
     shortSleeve.add(legShort);
@@ -686,10 +686,26 @@ export class Athlete {
     this._b0 = this._spr('b0', bT, 4.2, 0.72, dt);
     const a0 = this._a0, b0 = this._b0;
 
+    // ---- 스윙 중 체중 이동 (테이크백은 뒤로 → 임팩트는 앞으로 쏠림) ----
+    //  몸통이 공 뒤에 실려야 스매시/클리어가 '손목만 튕기는' 느낌에서 벗어납니다.
+    let wShift = 0;
+    if (this.swingState) {
+      const stw = this.swingState;
+      const pw = Math.min(1, stw.t / stw.dur);
+      const big = stw.type === 'smash' || stw.type === 'clear' || stw.type === 'drop'
+        || stw.type === 'jumpSmash' || stw.type === 'jumpCut';
+      if (big) {
+        wShift = pw < 0.30
+          ? -0.55 * Math.sin((pw / 0.30) * Math.PI * 0.5)
+          : 0.55 + 0.45 * Math.min(1, (pw - 0.30) / 0.28);
+      }
+    }
+    const wFwd = Math.max(0, wShift), wBack = Math.max(0, -wShift);
+
     // ---- 다리 기본값(준비자세) ----
     let hipL = -a0, hipR = -a0;                 // 음수 = 허벅지 앞으로
     let kneeL = a0 + b0, kneeR = a0 + b0;       // 양수 = 무릎 굽힘
-    let spreadL = 0.19, spreadR = -0.19;   // 낮고 넓은 와이드 스탠스
+    let spreadL = 0.20, spreadR = -0.20;   // 낮고 넓은 와이드 스탠스 (v1.10 — 한 뼘 더 넓게)
 
     // ---- 보폭 ----
     const gaitAmp = (1 - 0.55 * backK) * (0.55 + 0.45 * fbK);
@@ -706,8 +722,8 @@ export class Athlete {
       // 옆으로 딛는 스텝 — 스윙하는 발이 옆으로 열립니다 (발이 교차하지 않음)
       hipL = hipL * 0.5 + 0.02;
       hipR = hipR * 0.5 + 0.02;
-      spreadL = 0.19 + lateral * (0.5 + 0.9 * swingL);
-      spreadR = -0.19 - lateral * (0.5 + 0.9 * swingR);
+      spreadL = 0.20 + lateral * (0.5 + 0.9 * swingL);
+      spreadR = -0.20 - lateral * (0.5 + 0.9 * swingR);
       kneeL += lateral * swingL * 0.9;
       kneeR += lateral * swingR * 0.9;
     }
@@ -745,8 +761,8 @@ export class Athlete {
         const leadL = d > 0 ? 1 : 0;                 // 진행 방향 쪽 발이 먼저 열립니다
         hipL = hipL * 0.30 + kneeL * 0.0 - a0 * 0.7;
         hipR = hipR * 0.30 - a0 * 0.7;
-        spreadL = 0.19 + (0.10 + 0.22 * arc) * leadL + 0.05 * arc;
-        spreadR = -0.19 - (0.10 + 0.22 * arc) * (1 - leadL) - 0.05 * arc;
+        spreadL = 0.20 + (0.10 + 0.22 * arc) * leadL + 0.05 * arc;
+        spreadR = -0.20 - (0.10 + 0.22 * arc) * (1 - leadL) - 0.05 * arc;
         kneeL += (0.20 * arc) * leadL + 0.06 * land2;
         kneeR += (0.20 * arc) * (1 - leadL) + 0.06 * land2;
         liftL += arc * 0.035 * leadL;
@@ -755,8 +771,8 @@ export class Athlete {
         // 뒤로 물러서는 크로스 스텝 — 몸은 코트를 보고 골반만 살짝 돌립니다
         hipR = hipR * 0.35 + 0.28 * arc;
         hipL = hipL * 0.35 - 0.18 * arc;
-        spreadR = -0.19 - 0.10 * arc;
-        spreadL = 0.19 + 0.06 * arc;
+        spreadR = -0.20 - 0.10 * arc;
+        spreadL = 0.20 + 0.06 * arc;
         kneeR += 0.26 * arc;
         kneeL += 0.10 * arc;
         liftR += 0.04 * arc;
@@ -776,7 +792,26 @@ export class Athlete {
         kneeR = 0.16 + 0.14 * arc;
         spreadL = 0.17; spreadR = -0.20;
         liftL = Math.max(0, 0.3 - ph) * 0.10;
+      } else if (foot.kind === 'pivot') {
+        // 급방향 전환 — 안쪽 발이 땅을 박고 바깥 발이 짧게 열리며 몸이 돌아섭니다
+        const d = Math.sign(foot.dx) || 1;
+        const lead = d > 0 ? 'L' : 'R';
+        hipL = hipL * 0.40 - a0 * 0.60;
+        hipR = hipR * 0.40 - a0 * 0.60;
+        kneeL += 0.22 * arc; kneeR += 0.22 * arc;
+        spreadL = 0.20 + 0.06 * arc; spreadR = -0.20 - 0.06 * arc;
+        liftL += (lead === 'L' ? 0.055 : 0.018) * arc;
+        liftR += (lead === 'R' ? 0.055 : 0.018) * arc;
       }
+    }
+
+    // ---- 스윙 체중 이동: 앞발(라켓 반대발)을 디디고 뒷발을 끌며 몸이 네트 쪽으로 ----
+    if (wShift !== 0) {
+      hipR += -0.30 * wFwd + 0.10 * wBack;
+      kneeR += 0.14 * wFwd;
+      hipL += 0.20 * wFwd - 0.10 * wBack;
+      kneeL += 0.04 * wFwd;
+      liftR = liftR * (1 - 0.85 * wFwd);
     }
 
     // ---- 점프 스매시 폼: 허리를 활처럼 젖혔다가 내리꽂으며 무릎을 뒤로 접습니다 ----
@@ -824,18 +859,20 @@ export class Athlete {
     this.legR.hip.rotation.x = ps.hr;
     this.legL.knee.rotation.x = ps.kl;
     this.legR.knee.rotation.x = ps.kr;
-    this.legL.hip.rotation.z = ps.sl;
-    this.legR.hip.rotation.z = ps.sr;
+    // v1.10 — 바깥으로 벌어지는 방향: 왼쪽(-x) 다리는 음수 z 회전이 바깥입니다
+    this.legL.hip.rotation.z = -ps.sl;
+    this.legR.hip.rotation.z = -ps.sr;
     // 반바지 통은 다리 회전의 일부만 따라가 허벅지가 밖으로 새지 않게
-    const sho = (v) => -v * 0.86;
+    const sho = (v) => -v * 0.15;   // v1.10 — 반바지 통이 허벅지를 거의 따라가 덮도록
     this.legL.shortSleeve.rotation.x = sho(this.legL.hip.rotation.x);
     this.legR.shortSleeve.rotation.x = sho(this.legR.hip.rotation.x);
-    this.legL.shortSleeve.rotation.z = -this.legL.hip.rotation.z * 0.45;
-    this.legR.shortSleeve.rotation.z = -this.legR.hip.rotation.z * 0.45;
+    this.legL.shortSleeve.rotation.z = this.legL.hip.rotation.z * 0.72;
+    this.legR.shortSleeve.rotation.z = this.legR.hip.rotation.z * 0.72;
 
     // ---- 골반 높이: 실제 다리 신장에서 역산 (발이 땅에 붙습니다) ----
-    const extL = 0.44 * Math.cos(ps.hl) + 0.42 * Math.cos(ps.hl + ps.kl);
-    const extR = 0.44 * Math.cos(ps.hr) + 0.42 * Math.cos(ps.hr + ps.kr);
+    //  v1.10 — 다리를 옆으로 벌린 만큼 수직 신장이 줄어드는 것도 반영해 발이 뜨거나 묻히지 않게
+    const extL = (0.44 * Math.cos(ps.hl) + 0.42 * Math.cos(ps.hl + ps.kl)) * Math.cos(ps.sl * 0.92);
+    const extR = (0.44 * Math.cos(ps.hr) + 0.42 * Math.cos(ps.hr + ps.kr)) * Math.cos(ps.sr * 0.92);
     let hipY = 0.100 + (extL + extR) * 0.5;
     hipY -= 0.10 * sd;                                  // 슬라이딩은 더 낮게
     hipY += 0.02 * landK;                                // 착지 순간 살짝 가라앉았다
@@ -849,16 +886,20 @@ export class Athlete {
     const ankR = -(ps.hr + ps.kr) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
     this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.55, ankL)) * (1 - sd);
     this.legR.ankle.rotation.x = Math.max(-0.85, Math.min(0.55, ankR)) * (1 - sd);
+    // 발목 롤 — 다리를 벌려도 밑창이 바닥에 평평하게 닿도록 반대로 돌립니다
+    this.legL.ankle.rotation.z = -this.legL.hip.rotation.z * 0.70 * (1 - sd);
+    this.legR.ankle.rotation.z = -this.legR.hip.rotation.z * 0.70 * (1 - sd);
 
     /* ---------------- 몸통 ---------------- */
     const bob = Math.abs(sw) * 0.028 * runK + sp * 0.018;
     const breathe = Math.sin(this.idleT * 2.1) * 0.006 * still + Math.sin(this.idleT * 0.83) * 0.004 * still;
+    // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe + sp * 0.02 - lg * 0.10
-      - landK * 0.03 - sd * 0.26 - windIn * 0.10;
-    this.body.position.z = lg * 0.20 + sd * 0.08;
+      - landK * 0.03 - sd * 0.26 - windIn * 0.10 - 0.015 * wFwd;
+    this.body.position.z = lg * 0.20 + sd * 0.08 + 0.085 * wShift;
 
     // 전체 몸 기울기 — 가속/감속 스프링(오버슈트 후 감쇠)
-    const leanT = runK * 0.075 + lg * 0.16 + landK * 0.10 + backK * -0.06 + Math.max(0, side) * 0.0;
+    const leanT = runK * 0.075 + lg * 0.16 + landK * 0.10 + backK * -0.06 + 0.110 * wFwd - 0.035 * wBack;
     this.lean = this._spr('lean', leanT, 2.7, 0.5, dt);
     this.body.rotation.x = this.lean;
     this.body.rotation.z = -side * 0.020 - Math.cos(this.gait * 0.5) * 0.018 * runK;
@@ -961,12 +1002,12 @@ export class Athlete {
 
     // ---- 흉추 비틀기 + 머리는 공을 계속 바라봅니다 ----
     const twistGait = sw * 0.09 * runK + side * 0.05;
-    const twistSwing = -this.armL.shoulder.rotation.x * 0.16 + this.armL.shoulder.rotation.z * 0.10;
-    const twistT = twistGait + twistSwing - lg * 0.16 + (s.serveHold ? -0.18 : 0);
+    const twistSwing = -this.armL.shoulder.rotation.x * 0.22 + this.armL.shoulder.rotation.z * 0.14;
+    const twistT = twistGait + twistSwing - lg * 0.16 + (s.serveHold ? -0.18 : 0) - 0.20 * wFwd;
     const towelTwist = this._spr('twist', twistT, 4.0, 0.75, dt);
     this.torso.rotation.y = towelTwist;
     this.torso.rotation.x = this._spr('spine', 0.09 + 0.14 * readyIn + 0.10 * runK + 0.20 * lg
-      + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.55 * jArch, 5.2, 0.8, dt);
+      + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.55 * jArch + 0.15 * wFwd, 5.2, 0.8, dt);
     this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still;
     this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * Math.min(1, dt * 10);
     this.head.rotation.x = -this.torso.rotation.x * 0.55 - this.lean * 0.35;

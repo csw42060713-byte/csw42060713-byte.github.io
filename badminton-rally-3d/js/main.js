@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.9.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.10.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.9.0';
+} from './store.js?v=1.10.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.9.0';
-import { buildGym } from './court.js?v=1.9.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.9.0';
-import { Athlete } from './athlete.js?v=1.9.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.9.0';
-import { ShuttleView } from './shuttle.js?v=1.9.0';
-import { RestView } from './restview.js?v=1.9.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.9.0';
-import { Input } from './input.js?v=1.9.0';
-import { Match } from './rules.js?v=1.9.0';
-import { sfx } from './audio.js?v=1.9.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.9.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.9.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.9.0';
-import { OnlineNet } from './online.js?v=1.9.0';
-import { racketSpecText } from './card.js?v=1.9.0';
+} from './progress.js?v=1.10.0';
+import { buildGym } from './court.js?v=1.10.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.10.0';
+import { Athlete } from './athlete.js?v=1.10.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.10.0';
+import { ShuttleView } from './shuttle.js?v=1.10.0';
+import { RestView } from './restview.js?v=1.10.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.10.0';
+import { Input } from './input.js?v=1.10.0';
+import { Match } from './rules.js?v=1.10.0';
+import { sfx } from './audio.js?v=1.10.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.10.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.10.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.10.0';
+import { OnlineNet } from './online.js?v=1.10.0';
+import { racketSpecText } from './card.js?v=1.10.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1872,6 +1872,7 @@ function startMatch(rival, onlineCfg) {
   G.punch = 0;
   P.pending = null; P.swingCool = 0; P.stepT = 0; P.stepHold = 0; P.stepKind = 'idle';
   P.footPhase = 1; P.lunge = 0; P.recoverT = 0; P.bodyJump = 0; P.fatigue = 0; P.breathe = 0;
+  P.pivotK = 0;
   P.restLean = 0; P.splitT = 0;
   G.hitstop = 0; G.shake = 0; G.kick = 0; G.timeScale = 1; G.feverDecay = 0;
   G.rest = null; G.restNext = G.now + 4;
@@ -2308,7 +2309,7 @@ function updatePlayerBody(dt, speed) {
     faceYaw: G.bodyYaw,
     prep,
     ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
-    crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0),
+    crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
     lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
     jump: P.bodyJump + P.jy,
     jumpVy: P.jvy || 0,
@@ -2328,6 +2329,7 @@ function updatePlayerBody(dt, speed) {
     restLean: P.restLean || 0,
   });
   P.lunge = Math.max(0, (P.lunge || 0) - dt * 1.9);
+  P.pivotK = Math.max(0, (P.pivotK || 0) - dt * 1.5);
 }
 
 function lerpAngle(a, b, t) {
@@ -2404,30 +2406,40 @@ function updateGame(dt) {
     P.footPhase = 1;
   } else if (inMag > 0.12) {
     const turned = P.stepDirX == null || (inX * P.stepDirX + inZ * P.stepDirZ) < 0.4;
+    // v1.10 — 달리는 중 급방향 전환은 '피벗 스텝': 짧게 디디고 몸을 돌려 미끄러짐을 줄입니다
+    const hardTurn = turned && P.stepDirX != null && (P.speedNow || 0) > 2.1 && P.stepT > 0;
     if ((P.stepT <= 0 && P.stepHold <= 0) || turned) {
       const spd = Math.max(0.25, inMag);
       const fwd = inZ > 0.45;                 // 네트 쪽 전진 → 앞발 런지
       const back = inZ < -0.45;               // 뒤로 → 크로스/백 스텝
-      const stepLen = (0.3 + 0.3 * spd) * (maxSpeed / 4.35) * (fwd ? 1.55 : (back ? 1.15 : 1.0))
+      let stepLen = (0.3 + 0.3 * spd) * (maxSpeed / 4.35) * (fwd ? 1.55 : (back ? 1.15 : 1.0))
         * (P.splitT > 0 ? 0.8 : 1);
+      if (hardTurn) stepLen *= 0.62;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
       P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
       P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
       P.stepDur = Math.max(0.11, (fwd ? 0.26 : 0.20) * (1.14 - spd * 0.30) * (P.splitT > 0 ? 1.3 : 1));
+      if (hardTurn) P.stepDur *= 0.82;
       P.stepT = P.stepDur;
-      P.stepKind = fwd ? 'lunge' : (Math.abs(inX) > Math.abs(inZ) * 1.1 ? 'side' : (back ? 'back' : 'chase'));
+      P.stepKind = hardTurn ? 'pivot' : (fwd ? 'lunge' : (Math.abs(inX) > Math.abs(inZ) * 1.1 ? 'side' : (back ? 'back' : 'chase')));
       P.stepStill = 0;
       P.stepIndex = (P.stepIndex || 0) + 1;
       P.stepDirX = inX / (Math.hypot(inX, inZ) || 1);
       P.stepDirZ = inZ / (Math.hypot(inX, inZ) || 1);
-      if (fwd) P.lunge = Math.max(P.lunge || 0, 0.85);
+      if (fwd && !hardTurn) P.lunge = Math.max(P.lunge || 0, 0.85);
+      if (hardTurn) {
+        P.pivotK = 0.20;                      // 무릎을 살짝 앉겨 발을 박는 순간
+        fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#c3d4c9', 14);
+      }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
-    const e = 1 - Math.pow(1 - Math.min(1, k), 2.6);   // 빠르게 나가고 부드럽게 정지
+    // v1.10 — 발이 땅에 닿는 78% 이후에는 이동을 멈춰(디딤 고정) 미끄러짐을 줄입니다
+    const q = Math.min(1, k / 0.78);
+    const e = 1 - Math.pow(1 - q, 2.4);
     P.x = lerp(P.stepFromX, P.stepToX, e);
     P.z = lerp(P.stepFromZ, P.stepToZ, e);
     P.footPhase = k;
-    if (P.stepT <= 0) P.stepHold = 0.035;             // 발이 땅에 붙는 순간
+    if (P.stepT <= 0) P.stepHold = 0.022;             // 발이 땅에 붙는 순간
   } else if (P.recoverT > 0) {
     // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다
     if (P.stepFromX == null) anchorStep();
@@ -2445,7 +2457,8 @@ function updateGame(dt) {
       } else { P.recoverT = 0; }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
-    const e = 1 - Math.pow(1 - Math.min(1, k), 2.6);
+    const q2 = Math.min(1, k / 0.78);
+    const e = 1 - Math.pow(1 - q2, 2.4);
     P.x = lerp(P.stepFromX, P.stepToX, e);
     P.z = lerp(P.stepFromZ, P.stepToZ, e);
     P.footPhase = k;
@@ -2700,11 +2713,11 @@ let _siEl = null, _siAlt = null, _siArrow = null;
 let _liEl = null, _liAlt = null, _liArrow = null;
 
 /* NDC → 화면 가장자리 위치·바깥 방향 각도 */
-function edgePlace(ndc) {
+function edgePlace(ndc, mBIn) {
   const w = window.innerWidth, h = window.innerHeight;
   const px = ((ndc.x + 1) / 2) * w;
   const py = ((1 - ndc.y) / 2) * h;
-  const mX = 38, mT = 84, mB = 214;   // 아래쪽은 점프 버튼·조이스틱을 피해 띄웁니다
+  const mX = 38, mT = 84, mB = mBIn || 214;   // 아래쪽은 점프 버튼·조이스틱을 피해 띄웁니다
   const cx = clamp(px, mX, Math.max(mX, w - mX));
   const cy = clamp(py, mT, Math.max(mT, h - mB));
   let ang;
@@ -2755,7 +2768,7 @@ function updateShuttleIndicator() {
   const ringVisible = _lpv.z < 1 && Math.abs(_lpv.x) < 0.92 && Math.abs(_lpv.y) < 0.9;
   if (ringVisible) { _liEl.classList.remove('show'); return; }
   const n2 = { x: _lpv.z > 1 ? -_lpv.x : _lpv.x, y: _lpv.z > 1 ? -_lpv.y : _lpv.y };
-  const p2 = edgePlace(n2);
+  const p2 = edgePlace(n2, 244);   // 조이스틱 '이동' 라벨 위로 — 겹치지 않게
   _liEl.style.left = p2.x.toFixed(1) + 'px';
   _liEl.style.top = p2.y.toFixed(1) + 'px';
   if (_liArrow) _liArrow.style.transform = 'rotate(' + p2.deg.toFixed(0) + 'deg)';
@@ -2911,7 +2924,7 @@ window.__SR = {
   head: () => { const v = new THREE.Vector3(); rig.headWorld(v); const p = v.clone().project(camera); return { x: p.x, y: p.y, z: p.z, world: v.toArray(), pos: rig.root.position.toArray(), quat: rig.root.quaternion.toArray(), scale: rig.root.scale.toArray() }; },
   start: (opts) => {
     if (opts) {
-      if (opts.diff) save.settings.diff = opts.diff;
+      if (opts.diff && DIFF[opts.diff]) save.settings.diff = opts.diff;
       if (opts.style) save.settings.style = opts.style;
       if (opts.mode) save.settings.mode = opts.mode;
       if (opts.view) { G.view = opts.view; save.settings.view3p = opts.view === '3p'; applyView(); }

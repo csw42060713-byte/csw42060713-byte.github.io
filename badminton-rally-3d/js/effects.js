@@ -187,11 +187,11 @@ export class Effects {
     this.t = 0;
   }
 
-  _spawnParticles(pos, pal, power, shape) {
+  _spawnParticles(pos, pal, power, shape, count) {
     const mid = new THREE.Color(pal.mid);
     const hot = new THREE.Color(pal.hot);
     const deep = new THREE.Color(pal.deep);
-    const n = Math.min(PARTICLE_N, Math.round((shape === 'ember' || shape === 'fire') ? 96 : 78));
+    const n = Math.min(PARTICLE_N, count || Math.round((shape === 'ember' || shape === 'fire') ? 96 : 78));
     for (let i = 0; i < PARTICLE_N; i++) {
       const p = this.parts[i];
       if (i >= n) { p.life = 0; continue; }
@@ -408,10 +408,10 @@ export class Effects {
     this._spawnStreaks(pos, pal, Math.max(0.5, power || 0.6), new THREE.Vector3(0, 0.4, 1), 1);
   }
 
-  dust(pos, color) {
+  dust(pos, color, count) {
     if (!this.parts) return;
     const pal = { mid: color || '#cfe6d8', hot: '#ffffff', deep: '#8aa79a', core: '#ffffff' };
-    this._spawnParticles(pos, pal, 0.5, 'ice');
+    this._spawnParticles(pos, pal, count ? 0.28 : 0.5, 'ice', count);
   }
 
   clear() {

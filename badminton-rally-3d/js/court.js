@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.9.0';
+import { COURT } from './config.js?v=1.10.0';
 
 const TAU = Math.PI * 2;
 
@@ -69,8 +69,8 @@ export function buildGym(scene, renderer) {
   pmrem.dispose();
 
   /* ---------- 조명 ---------- */
-  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x16382e, 1.05));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x16382e, 0.94));
+  const key = new THREE.DirectionalLight(0xffffff, 2.25);
   key.position.set(-5, 13, 5.5);
   key.target.position.set(0, 0, 0);
   key.castShadow = true;
@@ -81,7 +81,7 @@ export function buildGym(scene, renderer) {
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.02;
   scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0x9fd8ff, 0.45);
+  const rim = new THREE.DirectionalLight(0x9fd8ff, 0.55);
   rim.position.set(6, 8, -9);
   scene.add(rim);
 
@@ -307,6 +307,31 @@ export function buildGym(scene, renderer) {
   banner.position.set(0, 6.9, -13.5);
   group.add(banner);
 
+  // 상단 벽면 — 흡음 패널 + LED 라인으로 어두운 벽을 경기장처럼 (v1.10)
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0x18352c, roughness: 0.82, metalness: 0.06 });
+  const panelGeo = new THREE.BoxGeometry(0.9, 4.6, 0.07);
+  for (let i = -6; i <= 6; i++) {
+    const pnl = new THREE.Mesh(panelGeo, panelMat);
+    pnl.position.set(i * 2.15, 9.0, -13.52);
+    group.add(pnl);
+    const pnl2 = new THREE.Mesh(panelGeo, panelMat);
+    pnl2.position.set(i * 2.15, 9.0, 13.52);
+    group.add(pnl2);
+  }
+  const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xcfeaff, toneMapped: false });
+  const ledStripF = new THREE.Mesh(new THREE.BoxGeometry(29, 0.07, 0.05), ledStripMat);
+  ledStripF.position.set(0, 11.0, -13.5);
+  group.add(ledStripF);
+  const ledStripB = ledStripF.clone();
+  ledStripB.position.set(0, 10.4, 13.5);
+  group.add(ledStripB);
+  const sideStripMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, toneMapped: false });
+  for (const side of [-1, 1]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 27), sideStripMat);
+    strip.position.set(side * 13.42, 9.6, 0);
+    group.add(strip);
+  }
+
   // 광고 보드 (코트 주변)
   const adTex = canvasTex(1024, 128, (g, w, h) => {
     g.fillStyle = '#0e2c22'; g.fillRect(0, 0, w, h);
@@ -327,6 +352,28 @@ export function buildGym(scene, renderer) {
     ad.rotation.y = p[3];
     group.add(ad);
   });
+
+  // 스폰서 띠 — 관중석 위 낮은 띠 (경기장 톤을 해치지 않게 어둡게)
+  const sponsorTex = canvasTex(1024, 128, (g, w, h) => {
+    g.fillStyle = '#0a1712'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#93b07a';
+    g.font = '700 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('SHUTTLE RALLY LEAGUE  ·  COURT A', w / 2, h / 2 + 2);
+    g.strokeStyle = 'rgba(214,255,79,.22)';
+    g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
+  });
+  const sponsorMat = new THREE.MeshStandardMaterial({
+    map: sponsorTex, emissive: 0x1d3527, emissiveIntensity: 0.18, roughness: 0.85,
+  });
+  for (const zc of [-13.45, 13.45]) {
+    for (const xc of [-7.2, 0, 7.2]) {
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.72), sponsorMat);
+      sp.position.set(xc, 5.30, zc);
+      sp.rotation.y = zc > 0 ? Math.PI : 0;
+      group.add(sp);
+    }
+  }
 
   // 관중석 단
   const standMat = new THREE.MeshStandardMaterial({ color: 0x142622, roughness: 0.85 });
@@ -449,6 +496,90 @@ export function buildGym(scene, renderer) {
   chair.position.set(4.5, 0, 1.1);
   chair.rotation.y = -Math.PI / 2;
   group.add(chair);
+
+  // 심판석 — 의자에 앉은 심판 + 스코어 데스크 (v1.10)
+  const judgeSkin = new THREE.MeshStandardMaterial({ color: 0xc99a6e, roughness: 0.75 });
+  const judgeShirt = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.7 });
+  const judgeDark = new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: 0.8 });
+  const judge = new THREE.Group();
+  const jTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.30, 4, 12), judgeShirt);
+  jTorso.position.y = 1.60;
+  const jHead = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), judgeSkin);
+  jHead.position.y = 1.87;
+  const jHair = new THREE.Mesh(new THREE.SphereGeometry(0.108, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), judgeDark);
+  jHair.position.y = 1.885;
+  const jArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.26, 3, 8), judgeShirt);
+  jArmL.position.set(-0.19, 1.58, 0.06); jArmL.rotation.x = -0.75;
+  const jArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.26, 3, 8), judgeShirt);
+  jArmR.position.set(0.19, 1.58, 0.06); jArmR.rotation.x = -0.75;
+  judge.add(jTorso, jHead, jHair, jArmL, jArmR);
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.34), chairMat);
+  desk.position.set(0, 1.42, 0.30);
+  judge.add(desk);
+  const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.015, 0.16), new THREE.MeshStandardMaterial({
+    color: 0x0d1a14, emissive: 0x9fe870, emissiveIntensity: 0.55, roughness: 0.5,
+  }));
+  tablet.position.set(0, 1.455, 0.30); tablet.rotation.x = -0.28;
+  judge.add(tablet);
+  judge.position.set(4.5, 0, 1.1);
+  judge.rotation.y = -Math.PI / 2;
+  group.add(judge);
+
+  // 사이드 펜스 — 코트 옆 낮은 광고 펜스로 경기장 깊이를 만듭니다
+  const fenceTex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#0a1a15'; g.fillRect(0, 0, w, h);
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, 'rgba(214,255,79,0.14)');
+    grd.addColorStop(0.16, 'rgba(214,255,79,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(214,255,79,0.82)';
+    g.font = '800 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('SMASH RALLY 3D', w / 2, h / 2 + 2);
+    g.strokeStyle = 'rgba(255,255,255,0.16)';
+    g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+  });
+  const fenceMat = new THREE.MeshStandardMaterial({
+    map: fenceTex, emissive: 0x1b3a2a, emissiveIntensity: 0.35, roughness: 0.62, side: THREE.DoubleSide,
+  });
+  const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x1a2420, metalness: 0.5, roughness: 0.45 });
+  const fenceGeo = new THREE.PlaneGeometry(1.55, 0.72);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const z = -7.2 + i * 1.58;
+      const f = new THREE.Mesh(fenceGeo, fenceMat);
+      f.position.set(side * 4.18, 0.40, z);
+      f.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      group.add(f);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.86, 8), fencePostMat);
+      post.position.set(side * 4.18, 0.43, z - 0.79);
+      group.add(post);
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 15.9), fencePostMat);
+    rail.position.set(side * 4.18, 0.80, 0);
+    group.add(rail);
+  }
+
+  // 라인저지 — 파 엔드 양옆에 선 심판
+  const lineJudge = (x, z, face) => {
+    const g2 = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.34, 4, 10), judgeShirt);
+    body.position.y = 1.15;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), judgeSkin);
+    head.position.y = 1.52;
+    const shorts = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.16, 4, 10), judgeDark);
+    shorts.position.y = 0.80;
+    const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.44, 3, 8), judgeDark);
+    legL.position.set(-0.075, 0.45, 0);
+    const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.44, 3, 8), judgeDark);
+    legR.position.set(0.075, 0.45, 0);
+    g2.add(body, head, shorts, legL, legR);
+    g2.position.set(x, 0, z);
+    g2.rotation.y = face;
+    group.add(g2);
+  };
+  lineJudge(-4.9, -7.9, 0.6);
+  lineJudge(4.9, 7.9, Math.PI + 0.6);
 
   // 라인저지 의자 2개
   [[-4.6, -7.4], [4.6, 7.4]].forEach((p) => {
