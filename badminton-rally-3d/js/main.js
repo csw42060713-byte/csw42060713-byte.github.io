@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.12.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.12.0';
+} from './store.js?v=1.13.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.12.0';
-import { buildGym } from './court.js?v=1.12.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.12.0';
-import { Athlete } from './athlete.js?v=1.12.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.12.0';
-import { ShuttleView } from './shuttle.js?v=1.12.0';
-import { RestView } from './restview.js?v=1.12.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.12.0';
-import { Input } from './input.js?v=1.12.0';
-import { Match } from './rules.js?v=1.12.0';
-import { sfx } from './audio.js?v=1.12.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.12.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.12.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.12.0';
-import { OnlineNet } from './online.js?v=1.12.0';
-import { racketSpecText } from './card.js?v=1.12.0';
+} from './progress.js?v=1.13.0';
+import { buildGym } from './court.js?v=1.13.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.0';
+import { Athlete } from './athlete.js?v=1.13.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.13.0';
+import { ShuttleView } from './shuttle.js?v=1.13.0';
+import { RestView } from './restview.js?v=1.13.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.0';
+import { Input } from './input.js?v=1.13.0';
+import { Match } from './rules.js?v=1.13.0';
+import { sfx } from './audio.js?v=1.13.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.0';
+import { OnlineNet } from './online.js?v=1.13.0';
+import { racketSpecText } from './card.js?v=1.13.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1736,6 +1736,9 @@ function awardPoint(who, reason, opt) {
   ui.callout(win ? 'POINT' : '실점', win ? 'point' : 'lose', 1000);
   ui.hitTag(reason === 'OUT' ? '아웃' : (reason === 'NET' ? '네트' : (reason === '서브 폴트' ? '서브 폴트' : (reason === '자기 코트' ? '자기 코트' : ''))));
   sfx.point(win, res.setEnded ? 1 : 0.4);
+  // v1.13 — 득점·실점 순간의 짧은 심판 큐 + 관중 박수 (음소거면 전부 무음)
+  sfx.refCue(win);
+  if (win) sfx.clap(res.setEnded ? 0.9 : 0.5);
   if (!win) sfx.lose();
 
   // v1.12 — 득점/실점 리액션: 이긴 쪽은 주먹을 불끈, 진 쪽은 고개를 숙입니다 (짧게, 서브 템포 유지)
@@ -2445,6 +2448,11 @@ function updateGame(dt) {
       if (hardTurn) {
         P.pivotK = 0.20;                      // 무릎을 살짝 앉겨 발을 박는 순간
         fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#c3d4c9', 14);
+        // v1.13 — 피벗(급방향 전환) 바닥 마찰음. 스팸되지 않게 0.26초 간격
+        if (G.now - (P._pivotSqueakAt || 0) > 0.26) {
+          P._pivotSqueakAt = G.now;
+          sfx.squeak(0.42 + Math.min(0.5, (P.speedNow || 0) / 8));
+        }
       }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
@@ -2491,7 +2499,11 @@ function updateGame(dt) {
   if (P._prevSpd > 2.6 && P.speedNow < P._prevSpd - 1.6 && G.now - (P._lastDustAt || 0) > 0.34) {
     P._lastDustAt = G.now;
     fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#bed3c6');
-
+    // v1.13 — 급정지 순간 바닥을 박아 세우는 마찰음 (피벗과 겹치면 피벗 쪽만)
+    if (G.now - (P._pivotSqueakAt || 0) > 0.22) {
+      P._pivotSqueakAt = G.now;
+      sfx.squeak(Math.min(1, P._prevSpd / 5));
+    }
   }
   P._prevSpd = P.speedNow;
 
@@ -3035,6 +3047,15 @@ window.__SR = {
   lastShot: () => ({ type: G.lastShotType || null, label: G.lastShotKind || null, quality: G.sh.hitQuality || null }),
   lastShotInfo: () => G.lastShotInfo || null,
   skid: () => skid.list.filter((x) => x.m.visible).length,
+  audio: () => ({
+    muted: sfx.muted,
+    ctx: sfx.ctx ? sfx.ctx.state : null,
+    gain: sfx.master ? +sfx.master.gain.value.toFixed(3) : null,
+    tone: sfx.stat.tone, noise: sfx.stat.noise,
+    squeak: sfx.stat.squeak, clap: sfx.stat.clap, ref: sfx.stat.ref,
+  }),
+  mute: (m) => { sfx.setMuted(!!m); return sfx.muted; },
+  perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
   jumpSmash: () => (G.matchStats && G.matchStats.jumpSmash) || 0,
   fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count }),
   tick: (dt) => stepGame(dt || 1 / 60),

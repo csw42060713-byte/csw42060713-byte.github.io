@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.12.0';
+import { COURT } from './config.js?v=1.13.0';
 
 const TAU = Math.PI * 2;
 
@@ -475,6 +475,113 @@ export function buildGym(scene, renderer) {
       // 광원 콘은 화면에서 얼룩처럼 보여 생략 (조명 패널 + 포인트 라이트로 충분)
     }
   }
+
+  /* ---------- v1.13 — 상단 공간감: 백월 천장 트러스 · 조명 반사광 ----------
+   * 3인칭 세로 화면에서 늘 보이는 z≈9~13 구역의 천장이 검게 비어 보여,
+   * 매다는 트러스(현수재·사재)와 하이베이 조명, 벽면 반사광을 은은하게 얹었습니다.
+   * 실제로 밝히는 광원은 늘리지 않고 발광면·애디티브 후광만 써서 프레임 비용을 지켰습니다. */
+  const trussHiMat = new THREE.MeshStandardMaterial({ color: 0x33453f, metalness: 0.58, roughness: 0.42 });
+  const haloTex = canvasTex(128, 128, (g, w, h) => {
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(255,247,226,0.95)');
+    rg.addColorStop(0.28, 'rgba(255,240,205,0.42)');
+    rg.addColorStop(0.62, 'rgba(210,235,255,0.13)');
+    rg.addColorStop(1, 'rgba(180,220,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  // 코트 뒤쪽(백월) 천장을 가로지르는 트러스 2열 + 상현재 + 사재 + 현수재
+  for (const z of [9.9, 12.5]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(27, 0.15, 0.15), trussHiMat);
+    beam.position.set(0, 11.12, z);
+    group.add(beam);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(27, 0.055, 0.055), trussHiMat);
+    top.position.set(0, 11.66, z);
+    group.add(top);
+    for (let i = -4; i <= 4; i++) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.6, 0.045), trussHiMat);
+      brace.position.set(i * 3.0, 11.39, z);
+      brace.rotation.z = i % 2 ? 0.52 : -0.52;
+      group.add(brace);
+    }
+    for (let i = -3; i <= 3; i++) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 6), trussHiMat);
+      rod.position.set(i * 4.2, 11.83, z);
+      group.add(rod);
+    }
+  }
+  // 하이베이 조명 — 백월 앞 천장에 매단 3등. 갓·발광면·은은한 후광 + 벽면 반사광
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false });
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0x3b4a4c, metalness: 0.66, roughness: 0.4, side: THREE.DoubleSide });
+  const haloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
+  const wallHaloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const x of [-6.4, 0, 6.4]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 6), trussHiMat);
+    stem.position.set(x, 11.5, 12.5);
+    group.add(stem);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.44, 0.3, 16, 1, true), shadeMat);
+    shade.position.set(x, 10.92, 12.5);
+    group.add(shade);
+    const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.33, 16), bulbMat);
+    bulb.rotation.x = -Math.PI / 2;
+    bulb.position.set(x, 10.79, 12.5);
+    group.add(bulb);
+    const halo = new THREE.Sprite(haloMat);
+    halo.scale.set(4.0, 4.0, 1);
+    halo.position.set(x, 10.72, 12.5);
+    group.add(halo);
+    // 벽면에 번지는 조명 반사광 (흡음 패널 위쪽)
+    const wg = new THREE.Sprite(wallHaloMat);
+    wg.scale.set(6.2, 6.2, 1);
+    wg.position.set(x * 0.94, 10.35, 13.45);
+    group.add(wg);
+  }
+  // 상단 벽면 반사 띠 — LED 라인 빛이 위로 번지는 느낌 (보이지 않는 쪽 벽은 생략)
+  const spillTex = canvasTex(64, 128, (g, w, h) => {
+    const lg = g.createLinearGradient(0, h, 0, 0);
+    lg.addColorStop(0, 'rgba(207,234,255,0.30)');
+    lg.addColorStop(0.34, 'rgba(207,234,255,0.10)');
+    lg.addColorStop(1, 'rgba(207,234,255,0)');
+    g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  });
+  const spillMat = new THREE.MeshBasicMaterial({ map: spillTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 });
+  for (const zc of [13.58, -13.58]) {
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(29, 1.12), spillMat);
+    spill.position.set(0, 11.56, zc);
+    spill.rotation.y = zc > 0 ? Math.PI : 0;
+    group.add(spill);
+  }
+  // 천장 반사광 — 조명 아래 천장면이 완전히 검게 죽지 않도록 아주 옅은 빛 웅덩이
+  const ceilGlowTex = canvasTex(512, 512, (g, w, h) => {
+    const pool = (u, v, r, a) => {
+      const rg = g.createRadialGradient(u * w, v * h, 0, u * w, v * h, r);
+      rg.addColorStop(0, 'rgba(224,240,255,' + a + ')');
+      rg.addColorStop(0.45, 'rgba(150,200,235,' + (a * 0.3).toFixed(3) + ')');
+      rg.addColorStop(1, 'rgba(130,180,225,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(u * w, v * h, r, 0, TAU); g.fill();
+    };
+    for (const u of [0.313, 0.5, 0.687]) for (const v of [0.327, 0.5, 0.673]) pool(u, v, 52, 0.42);
+    for (const u of [0.287, 0.5, 0.713]) for (const v of [0.083, 0.917]) pool(u, v, 46, 0.33);
+    // 조명 열을 따라 천장에 길게 번지는 반사광 (세로 띠)
+    for (const u of [0.313, 0.5, 0.687]) {
+      g.save();
+      g.translate(u * w, h / 2);
+      g.scale(0.3, 2.6);
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 170);
+      rg.addColorStop(0, 'rgba(170,210,240,0.14)');
+      rg.addColorStop(0.55, 'rgba(140,190,225,0.05)');
+      rg.addColorStop(1, 'rgba(120,170,210,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(0, 0, 170, 0, TAU); g.fill();
+      g.restore();
+    }
+  });
+  const ceilGlow = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({
+    map: ceilGlowTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  ceilGlow.rotation.x = Math.PI / 2;
+  ceilGlow.position.y = 11.985;
+  group.add(ceilGlow);
 
   /* ---------- 소품 ---------- */
   // 심판 의자

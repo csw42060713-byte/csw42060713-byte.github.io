@@ -8,6 +8,8 @@ export class Sfx {
     this.master = null;
     this.muted = false;
     this.noiseBuf = null;
+    // v1.13 — 합성 카운터 (음소거 상태에서 노드가 하나도 생기지 않는지 검증용)
+    this.stat = { tone: 0, noise: 0, squeak: 0, clap: 0, ref: 0 };
   }
 
   unlock() {
@@ -49,6 +51,7 @@ export class Sfx {
   noise(dur, filterType, freq, q, gain, when, sweepTo) {
     const c = this.ctx;
     if (!c || !this.noiseBuf) return null;
+    this.stat.noise += 1;
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
     src.loop = true;
@@ -73,6 +76,7 @@ export class Sfx {
   tone(type, f0, f1, dur, gain, when, curve) {
     const c = this.ctx;
     if (!c) return;
+    this.stat.tone += 1;
     const o = c.createOscillator();
     o.type = type || 'sine';
     o.frequency.setValueAtTime(f0, when);
@@ -203,6 +207,51 @@ export class Sfx {
     } else {
       this.tone('sine', 300, 200, 0.22, 0.12, t, 0.01);
     }
+  }
+
+  /* v1.13 — 짧은 박수. 사람 여럿이 흩어져 치는 느낌만큼만(버스트 여러 개) 냅니다 */
+  clap(strength) {
+    if (!this.ctx || this.muted) return;
+    this.stat.clap += 1;
+    const t = this.t + 0.001;
+    const s = Math.max(0.15, Math.min(1, strength == null ? 0.5 : strength));
+    const n = 4 + Math.round(s * 5);
+    let when = 0.02;
+    for (let i = 0; i < n; i++) {
+      when += 0.026 + Math.random() * 0.04;
+      const g = Math.max(0.012, (0.030 + Math.random() * 0.045) * s * (1 - i / (n + 3)));
+      this.noise(0.03 + Math.random() * 0.028, 'bandpass', 1500 + Math.random() * 1700, 0.9, g, t + when, 1000);
+    }
+  }
+
+  /* v1.13 — 심판석 큐. 득점이 확정되는 순간의 짧은 '톡' — 목소리 대신
+     스코어보드/심판 태블릿이 눌리는 느낌으로 절제했습니다. */
+  refCue(win) {
+    if (!this.ctx || this.muted) return;
+    this.stat.ref += 1;
+    const t = this.t + 0.001;
+    this.noise(0.026, 'highpass', 3400, 0.8, 0.032, t);
+    this.tone('triangle', 1240, 760, 0.05, 0.085, t, 0.002);
+    if (win) {
+      this.tone('triangle', 1500, 1140, 0.045, 0.06, t + 0.085, 0.002);
+      this.tone('sine', 610, 920, 0.15, 0.038, t + 0.02, 0.02);
+    } else {
+      // 실점 — 관중이 짧게 숨을 죽이는 낮은 웅성거림
+      const s = this.noise(0.4, 'bandpass', 420, 0.6, 0.06, t + 0.03, 240);
+      if (s) s.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+      this.tone('sine', 300, 236, 0.22, 0.045, t + 0.03, 0.02);
+    }
+  }
+
+  /* v1.13 — 코트 바닥 마찰음(피벗·급정지). 고무 밑창이 마룻바닥을 짧게 긁는
+     '삐-' — 게인을 아주 낮춰 실제 경기장 잔향처럼만 들립니다. */
+  squeak(power) {
+    if (!this.ctx || this.muted) return;
+    this.stat.squeak += 1;
+    const t = this.t + 0.001;
+    const p = Math.max(0.3, Math.min(1.2, power == null ? 0.6 : power));
+    this.noise(0.095, 'bandpass', 1180, 7.5, 0.055 * p, t, 2150);
+    this.tone('sine', 940, 1310, 0.07, 0.016 * p, t + 0.006, 0.012);
   }
 
   combo(n) {
