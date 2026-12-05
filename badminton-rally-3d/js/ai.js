@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.11.0';
-import { COURT, DIFF } from './config.js?v=1.11.0';
+import { Athlete } from './athlete.js?v=1.12.0';
+import { COURT, DIFF } from './config.js?v=1.12.0';
 
 export const AI_STYLES = {
   defender: {
@@ -204,6 +204,9 @@ export class Opponent {
     this.x += this.vx * dt; this.z += this.vz * dt;
     this.x = THREE.MathUtils.clamp(this.x, -COURT.DX - 0.5, COURT.DX + 0.5);
     this.z = THREE.MathUtils.clamp(this.z, 0.45, COURT.HALF_L + 0.9);
+    // v1.12 — 코트 사이드 소품(심판석·벤치·쿨러) 자리로는 들어가지 않습니다.
+    //  (소품은 사이드라인 밖, 이 구간은 아웃 판정 지역이라 수비에 지장이 없습니다)
+    if (this.z > 1.55 && this.z < 5.6) this.x = THREE.MathUtils.clamp(this.x, -3.18, 3.18);
 
     // 체력 소모 (이동량)
     const speedNow = Math.hypot(this.vx, this.vz);

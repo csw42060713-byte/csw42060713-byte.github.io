@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.11.0';
+import { buildRacketModel } from './racket.js?v=1.12.0';
 
 const SKIN = 0xe0b189;
 
@@ -403,9 +403,20 @@ export class Athlete {
     if (this.onFootstep) this.onFootstep(0.45);
   }
 
+  /** 득점/실점 리액션 — 실제 경기처럼 짧게 (0.9~1.05초) */
+  react(kind) {
+    if (this.swingState) return false;
+    const k = kind === 'lose' ? 'lose' : 'win';
+    this.reactA = { kind: k, t: 0, dur: k === 'win' ? 0.95 : 1.05, seed: Math.random() };
+    return true;
+  }
+
+  reactActive() { return !!this.reactA; }
+
   /** 휴식 모션 — 물 마시기 / 수건으로 땀 닦기 */
   rest(kind) {
     if (this.swingState) return false;
+    if (this.reactA) return false;               // 득점 리액션 중에는 물병을 꺼내지 않습니다
     const k = kind === 'wipe' ? 'wipe' : 'drink';
     this.restA = { kind: k, t: 0, dur: k === 'drink' ? 2.8 : 2.3, side: Math.random() < 0.5 ? 1 : -1 };
     this.bottleProp.visible = k === 'drink';
@@ -648,6 +659,35 @@ export class Athlete {
     const vx = s.vx || 0, vz = s.vz || 0;
     const speed = s.speed != null ? s.speed : Math.hypot(vx, vz);
     this.idleT += dt;
+
+    /* ---------------- v1.12 득점 · 실점 리액션 ----------------
+     *  실제 경기처럼 짧고 자연스럽게: 득점은 라켓을 들어 올리며 주먹을 불끈,
+     *  실점은 고개를 숙이고 허리에 손을 짚습니다. 다음 서브까지 1.35초라 0.95~1.05초 안에 끝냅니다.
+     *  (평소 자세 위에 덧씌우지 않고 목표값을 갈아끼워, 스윙·준비자세와 싸우지 않게 했습니다) */
+    let rxA = null;
+    if (this.reactA) {
+      const r = this.reactA;
+      r.t += dt;
+      const k = Math.min(1, r.t / r.dur);
+      const inK = Math.min(1, k / 0.09);
+      const outK = k > 0.60 ? Math.min(1, (k - 0.60) / 0.40) : 0;
+      const w = Math.max(0, inK - outK);
+      const pump = Math.sin(Math.min(1, k / 0.5) * Math.PI);         // 0 → 1 → 0
+      rxA = r.kind === 'win'
+        ? {
+            w,
+            lx: -2.84 - pump * 0.06, lz: 0.02, le: -0.30 - pump * 0.08,      // 라켓을 머리 위로
+            rx: -1.05 - pump * 0.30, rz: 0.66 - pump * 0.10, re: -2.10 + pump * 0.55,
+            head: -0.24 - pump * 0.08, torso: -0.10 + pump * 0.05, body: pump * 0.05,
+          }
+        : {
+            w,
+            lx: 0.10, lz: -0.10, le: -0.14,                              // 라켓은 손에 늘어뜨림
+            rx: 0.34, rz: 0.34, re: -1.65,                               // 허리에 손
+            head: 0.46, torso: 0.16, body: -0.026,
+          };
+      if (k >= 1) { this.reactA = null; rxA = null; }
+    }
 
     // ---- 몸 기준 앞/옆 성분 ----
     const yaw = this.root.rotation.y;
@@ -954,6 +994,11 @@ export class Athlete {
     if (s.serveHold) {
       rsx = -0.95; rsz = 0.05; rex = -1.05;
     }
+    if (rxA) {                                   // 리액션 — 균형 팔
+      rsx = rsx * (1 - rxA.w) + rxA.rx * rxA.w;
+      rsz = rsz * (1 - rxA.w) + rxA.rz * rxA.w;
+      rex = rex * (1 - rxA.w) + rxA.re * rxA.w;
+    }
     this.armR.shoulder.rotation.x += (rsx - this.armR.shoulder.rotation.x) * Math.min(1, dt * 16);
     this.armR.shoulder.rotation.z += (rsz - this.armR.shoulder.rotation.z) * Math.min(1, dt * 16);
     this.armR.elbow.rotation.x += (rex - this.armR.elbow.rotation.x) * Math.min(1, dt * 13);
@@ -1020,6 +1065,12 @@ export class Athlete {
       sz = sz * (1 - aft) + 0.52 * aft;
       ex = ex * (1 - aft) + -0.78 * aft;
     }
+    if (rxA) {                                   // 리액션 — 라켓 팔
+      sx = sx * (1 - rxA.w) + rxA.lx * rxA.w;
+      sz = sz * (1 - rxA.w) - rxA.lz * rxA.w;
+      ex = ex * (1 - rxA.w) + rxA.le * rxA.w;
+      wr = wr * (1 - rxA.w) + 0.18 * rxA.w;
+    }
     // 슬라이딩·런지 중 균형
     if (sd > 0.02) {
       this.armR.shoulder.rotation.x += ((-0.18 - sd * 0.75) - this.armR.shoulder.rotation.x) * Math.min(1, dt * 16);
@@ -1045,6 +1096,11 @@ export class Athlete {
     this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still;
     this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * Math.min(1, dt * 10);
     this.head.rotation.x = -this.torso.rotation.x * 0.55 - this.lean * 0.35;
+    if (rxA) {                                   // 리액션 — 고개·척추·몸 높이
+      this.head.rotation.x += rxA.head * rxA.w;
+      this.torso.rotation.x += rxA.torso * rxA.w;
+      this.body.position.y += rxA.body * rxA.w;
+    }
 
     // ---- 발소리: 실제 딛는 박자에 맞춰 ----
     if (runK > 0.20 && this.onFootstep) {

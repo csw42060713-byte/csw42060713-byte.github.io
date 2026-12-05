@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.11.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.12.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.11.0';
+} from './store.js?v=1.12.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.11.0';
-import { buildGym } from './court.js?v=1.11.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.11.0';
-import { Athlete } from './athlete.js?v=1.11.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.11.0';
-import { ShuttleView } from './shuttle.js?v=1.11.0';
-import { RestView } from './restview.js?v=1.11.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.11.0';
-import { Input } from './input.js?v=1.11.0';
-import { Match } from './rules.js?v=1.11.0';
-import { sfx } from './audio.js?v=1.11.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.11.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.11.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.11.0';
-import { OnlineNet } from './online.js?v=1.11.0';
-import { racketSpecText } from './card.js?v=1.11.0';
+} from './progress.js?v=1.12.0';
+import { buildGym } from './court.js?v=1.12.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.12.0';
+import { Athlete } from './athlete.js?v=1.12.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.12.0';
+import { ShuttleView } from './shuttle.js?v=1.12.0';
+import { RestView } from './restview.js?v=1.12.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.12.0';
+import { Input } from './input.js?v=1.12.0';
+import { Match } from './rules.js?v=1.12.0';
+import { sfx } from './audio.js?v=1.12.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.12.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.12.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.12.0';
+import { OnlineNet } from './online.js?v=1.12.0';
+import { racketSpecText } from './card.js?v=1.12.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1738,6 +1738,16 @@ function awardPoint(who, reason, opt) {
   sfx.point(win, res.setEnded ? 1 : 0.4);
   if (!win) sfx.lose();
 
+  // v1.12 — 득점/실점 리액션: 이긴 쪽은 주먹을 불끈, 진 쪽은 고개를 숙입니다 (짧게, 서브 템포 유지)
+  try {
+    if (playerBody && playerBody.react) playerBody.react(win ? 'win' : 'lose');
+    if (opponent && opponent.athlete && opponent.athlete.react) opponent.athlete.react(win ? 'lose' : 'win');
+  } catch (e) { /* 연출 실패가 경기 진행을 막지 않게 */ }
+
+  // v1.12 — 득점 사이 숨 고르기(실제 경기처럼 랠리 사이 짧은 회복). 빈 체력바로 경기가
+  //  굳는 것을 막고, 긴 랠리를 뛰는 대가(체력 관리)는 그대로 남깁니다.
+  P.stamina = Math.min(P.maxStamina, P.stamina + 5);
+
   // 서브 처리
   G.serveTaken = false;
   shuttleView.hide();
@@ -2512,8 +2522,10 @@ function updateGame(dt) {
   // 체력
   const moving = P.speedNow / Math.max(1, maxSpeed);
   if (G.phase === 'rally' || G.phase === 'serve') {
-    P.stamina -= (moving * 1.05 + 0.22) * G.stats.staminaDrain * dt;
-    if (moving < 0.15) P.stamina += G.stats.staminaRegen * 0.7 * dt;
+    // v1.12 — 랠리가 길어지면 1레벨 기준 80초 만에 체력이 0이 되어 대부분의 경기를
+    //  '빈 체력바'로 뛰던 문제를 완화했습니다(달리기 소모 -22%, 가만히 있을 때 회복 +30%).
+    P.stamina -= (moving * 0.82 + 0.18) * G.stats.staminaDrain * dt;
+    if (moving < 0.15) P.stamina += G.stats.staminaRegen * 0.9 * dt;
   }
   P.stamina = clamp(P.stamina, 0, P.maxStamina);
   P.fatigue = 1 - P.stamina / P.maxStamina;
@@ -2667,7 +2679,9 @@ function updateCamera(dt) {
      *  위치도 지수 감쇠로 따라가 이동할 때 화면이 튀지 않고, 랜덤 흔들림은 없습니다. */
     const farK = clamp((Math.abs(sh.z - P.z) - 4.5) / 6, 0, 1);
     P.farKS = (P.farKS || 0) + (farK - (P.farKS || 0)) * (1 - Math.exp(-3 * dt));
-    const CT = G.camTune || { h: 3.5, d: 6.3, pitch: -0.245, look: 10.5, fov: 64, off: -0.45 };
+    // v1.12 — 세로 화면(390×844)에서도 코트 양 사이드라인과 코트 밖 소품(심판석·벤치)이
+    //  함께 보이도록 시야를 조금 넓혔습니다(64→70°). 선수 크기는 8% 정도만 줄어듭니다.
+    const CT = G.camTune || { h: 3.6, d: 6.6, pitch: -0.245, look: 10.8, fov: 70, off: -0.45 };
     const camY = CT.h + Math.min(0.3, P.fatigue * 0.25) + P.jy * 0.8 - (P.camCrouch || 0) * 0.55 - P.land * 0.02 + (P.camDip || 0) * 0.5;
     const tgtX = P.x * 0.82 + CT.off;
     const tgtZ = clamp(P.z - CT.d - (P.farKS || 0) * 0.8, -12.2, -2.3);

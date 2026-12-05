@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.11.0';
+import { COURT } from './config.js?v=1.12.0';
 
 const TAU = Math.PI * 2;
 
@@ -484,7 +484,8 @@ export function buildGym(scene, renderer) {
   seat.position.y = 1.35;
   chair.add(seat);
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.06), chairMat);
-  back.position.set(0, 1.66, 0.2);
+  // v1.12 — 등받이는 심판 등 뒤(코트 반대쪽)로. (예전엔 코트 쪽이라 심판 몸을 가렸습니다)
+  back.position.set(0, 1.66, -0.2);
   chair.add(back);
   for (const px of [-0.2, 0.2]) {
     for (const pz of [-0.18, 0.18]) {
@@ -493,7 +494,9 @@ export function buildGym(scene, renderer) {
       chair.add(leg);
     }
   }
-  chair.position.set(4.5, 0, 1.1);
+  // v1.12 — 심판 의자를 세로 3인칭 화면 안(코트 밖 x≈3.58m)으로 당겼습니다.
+  //  (v1.11까지는 x=4.5m 라 390×844 화면에서 늘 잘려 나갔습니다)
+  chair.position.set(3.58, 0, 3.05);
   chair.rotation.y = -Math.PI / 2;
   group.add(chair);
 
@@ -521,9 +524,145 @@ export function buildGym(scene, renderer) {
   }));
   tablet.position.set(0, 1.455, 0.30); tablet.rotation.x = -0.28;
   judge.add(tablet);
-  judge.position.set(4.5, 0, 1.1);
+  judge.position.set(3.58, 0, 3.05);
   judge.rotation.y = -Math.PI / 2;
   group.add(judge);
+
+  /* ---------- v1.12 코트 사이드 소품 (벤치·수건·가방·셔틀통·쿨러) ----------
+   *  세로 3인칭 화면은 코트 폭이 화면을 꽉 채워 x가 3.4m를 넘으면 프레임 밖으로 나갑니다.
+   *  그래서 소품은 '보이는 띠'(x 3.36~3.64m · z 1.4~6.6m) 안에 낮게(≤0.85m) 앉혔습니다.
+   *  · 내 이동 한계는 ±3.4m, 상대 AI도 이 구간에서 3.2m로 막아 두어 부딪히지 않습니다.
+   *  · 카메라와 선수를 가리지 않도록 모두 사이드라인 바깥, 무릎~허리 높이입니다. */
+  const propMetal = new THREE.MeshStandardMaterial({ color: 0x23303a, metalness: 0.55, roughness: 0.45 });
+  const propWood = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.72, metalness: 0.04 });
+  const propWhite = new THREE.MeshStandardMaterial({ color: 0xeef2ea, roughness: 0.82 });
+  const propLime = new THREE.MeshStandardMaterial({ color: 0xd6ff4f, roughness: 0.7, emissive: 0x2a3a08, emissiveIntensity: 0.35 });
+  const propBag = new THREE.MeshStandardMaterial({ color: 0x1b2a44, roughness: 0.66, metalness: 0.08 });
+  const propCork = new THREE.MeshStandardMaterial({ color: 0xf4f6ee, roughness: 0.8 });
+  const propFeather = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+  const propGlass = new THREE.MeshStandardMaterial({ color: 0xdff3ea, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.32 });
+
+  const makeShuttle = (s) => {
+    const g = new THREE.Group();
+    const sc = s || 1;
+    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.0125 * sc, 8, 6), propCork);
+    cork.scale.y = 1.2;
+    g.add(cork);
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.021 * sc, 0.0135 * sc, 0.05 * sc, 10, 1, true), propFeather);
+    skirt.position.y = 0.033 * sc;
+    g.add(skirt);
+    return g;
+  };
+
+  // ① 심판 데스크 위 셔틀통 — 새 셔틀콕이 꽂힌 통 (심판이 교체해 주는 그 통)
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.30, 14, 1, true), propGlass);
+  tube.position.set(0.16, 1.445 + 0.15, 0.30);
+  judge.add(tube);
+  const tubeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 14), propWhite);
+  tubeCap.position.set(0.16, 1.445, 0.30);
+  judge.add(tubeCap);
+  for (let i = 0; i < 5; i++) {
+    const sh2 = makeShuttle(1);
+    sh2.position.set(0.16, 1.455 + 0.055 + i * 0.052, 0.30);
+    sh2.rotation.x = Math.PI;                 // 통 안에서는 깃이 위로
+    judge.add(sh2);
+  }
+
+  // ② 선수 벤치 — 수건·가방·물병이 놓인 팀 벤치 (파 엔드 사이드)
+  const bench = new THREE.Group();
+  const bSeat = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.055, 0.92), propWood);
+  bSeat.position.y = 0.44;
+  bSeat.castShadow = true;
+  bench.add(bSeat);
+  for (const bz of [-0.34, 0.34]) {
+    const legA = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), propMetal);
+    legA.position.set(0.11, 0.22, bz);
+    const legB = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), propMetal);
+    legB.position.set(-0.11, 0.22, bz);
+    bench.add(legA, legB);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.05), propMetal);
+    shelf.position.set(0, 0.18, bz);
+    bench.add(shelf);
+  }
+  // 벤치 위 수건 두 장 (밝은 색 + 라임 라인)
+  const towelA = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.28), propWhite);
+  towelA.position.set(0, 0.485, 0.24);
+  towelA.rotation.y = 0.06;
+  bench.add(towelA);
+  const towelStripe = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.012, 0.045), propLime);
+  towelStripe.position.set(0, 0.502, 0.24);
+  bench.add(towelStripe);
+  const towelB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.24), propWhite);
+  towelB.position.set(0.01, 0.478, -0.24);
+  towelB.rotation.y = -0.12;
+  bench.add(towelB);
+  // 라켓 가방 — 벤치 옆에 세워 둔 장비 가방
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.30, 0.46), propBag);
+  bag.position.set(0.0, 0.60, 0.02);
+  bag.rotation.z = 0.03;
+  bag.castShadow = true;
+  bench.add(bag);
+  const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.05, 0.462), propLime);
+  bagStripe.position.set(0, 0.66, 0.02);
+  bench.add(bagStripe);
+  const bagHandle = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 12, Math.PI), propBag);
+  bagHandle.position.set(0, 0.755, 0.02);
+  bagHandle.rotation.y = Math.PI / 2;
+  bench.add(bagHandle);
+  // 물병 두 개
+  [[-0.09, -0.36], [0.10, -0.33]].forEach(([bx, bz], i) => {
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.17, 10), propWhite);
+    bottle.position.set(bx, 0.55, bz);
+    bench.add(bottle);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8), i ? propLime : propMetal);
+    cap.position.set(bx, 0.65, bz);
+    bench.add(cap);
+  });
+  bench.position.set(3.5, 0, 4.35);          // 등받이 없이 코트를 보는 방향(길이 = 코트 방향)
+  group.add(bench);
+
+  // 벤치 옆 셔틀 바구니 — 랠리용 셔틀콕이 담긴 낮은 크레이트
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.26), propMetal);
+  crate.position.set(3.5, 0.075, 3.5);
+  group.add(crate);
+  const crateIn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.22), propCork);
+  crateIn.position.set(3.5, 0.145, 3.5);
+  group.add(crateIn);
+  for (let i = 0; i < 6; i++) {
+    const s3 = makeShuttle(1.15);
+    s3.position.set(3.5 + (i % 3 - 1) * 0.055, 0.16, 3.5 + (Math.floor(i / 3) - 0.5) * 0.07);
+    s3.rotation.z = (Math.random() - 0.5) * 0.5;
+    group.add(s3);
+  }
+
+  // ③ 반대편 사이드 — 쿨러 박스 + 접힌 수건 (멀리서도 흰 점으로 경기장 디테일이 보이게)
+  const cooler = new THREE.Group();
+  const coolerBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.44), new THREE.MeshStandardMaterial({ color: 0x1d4f7a, roughness: 0.6 }));
+  coolerBody.position.y = 0.13;
+  coolerBody.castShadow = true;
+  cooler.add(coolerBody);
+  const coolerLid = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.05, 0.46), propWhite);
+  coolerLid.position.y = 0.285;
+  cooler.add(coolerLid);
+  const coolerTowel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.22), propWhite);
+  coolerTowel.position.set(0, 0.325, -0.06);
+  coolerTowel.rotation.y = 0.18;
+  cooler.add(coolerTowel);
+  cooler.position.set(-3.5, 0, 4.95);
+  group.add(cooler);
+
+  const icebox = new THREE.Group();
+  const iceBox = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.3), propMetal);
+  iceBox.position.y = 0.14;
+  icebox.add(iceBox);
+  const iceTowel = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.26), propWhite);
+  iceTowel.position.y = 0.30;
+  icebox.add(iceTowel);
+  const iceBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.2, 10), propLime);
+  iceBottle.position.set(0.06, 0.40, 0.04);
+  icebox.add(iceBottle);
+  icebox.position.set(-3.5, 0, 3.45);
+  group.add(icebox);
 
   // 사이드 펜스 — 코트 옆 낮은 광고 펜스로 경기장 깊이를 만듭니다
   const fenceTex = canvasTex(512, 128, (g, w, h) => {
