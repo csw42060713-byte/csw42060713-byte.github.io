@@ -3,28 +3,28 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.6.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES } from './config.js?v=1.7.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode,
-} from './store.js?v=1.6.0';
+} from './store.js?v=1.7.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
-} from './progress.js?v=1.6.0';
-import { buildGym } from './court.js?v=1.6.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.6.0';
-import { Athlete } from './athlete.js?v=1.6.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.6.0';
-import { ShuttleView } from './shuttle.js?v=1.6.0';
-import { RestView } from './restview.js?v=1.6.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.6.0';
-import { Input } from './input.js?v=1.6.0';
-import { Match } from './rules.js?v=1.6.0';
-import { sfx } from './audio.js?v=1.6.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.6.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.6.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.6.0';
-import { OnlineNet } from './online.js?v=1.6.0';
-import { racketSpecText } from './card.js?v=1.6.0';
+} from './progress.js?v=1.7.0';
+import { buildGym } from './court.js?v=1.7.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.7.0';
+import { Athlete } from './athlete.js?v=1.7.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.7.0';
+import { ShuttleView } from './shuttle.js?v=1.7.0';
+import { RestView } from './restview.js?v=1.7.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.7.0';
+import { Input } from './input.js?v=1.7.0';
+import { Match } from './rules.js?v=1.7.0';
+import { sfx } from './audio.js?v=1.7.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.7.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.7.0';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.7.0';
+import { OnlineNet } from './online.js?v=1.7.0';
+import { racketSpecText } from './card.js?v=1.7.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -42,12 +42,12 @@ renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = !PERF;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.22;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050c0a);
-scene.fog = new THREE.FogExp2(0x06110d, 0.012);
+scene.background = new THREE.Color(0x081410);
+scene.fog = new THREE.FogExp2(0x0a1a15, 0.0075);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 90);
 scene.add(camera);
 
@@ -82,10 +82,13 @@ const P = {
   // --- v1.6 점프 · 슬라이딩 ---
   jy: 0, jvy: 0, air: false, jumpCd: 0, land: 0, jumps: 0, lastJumpAt: -9,
   slide: null, slideCd: 0, slidePose: 0, slideLead: 1, slideN: 0, slideT: 0,
+  // --- v1.7 의도 기반 슬라이딩 · 입력 스무딩 ---
+  stickMag: 0, fullPush: 0, flickAt: 0, smx: 0, smz: 0,
+  slideIntent: 0, slideIdleViolations: 0, slideInputMag: 0,
 };
 const G = {
   phase: 'menu',
-  view: '1p',
+  view: '3p',
   match: null,
   sh: makeShuttle(),
   rally: 0,
@@ -97,6 +100,8 @@ const G = {
   timeScale: 1,
   shake: 0,
   kick: 0,
+  punch: 0,
+  lungeT: 0,
   camPos: new THREE.Vector3(),
   camLook: new THREE.Vector3(),
   matchStats: null,
@@ -194,6 +199,12 @@ function syncStats() {
 
 /* 첫 진입 스킨 (?c= / ?racket=) */
 (function initMigration() {
+  // v1.7 — 기본 시점을 안정적인 3인칭 코트 뷰로 바꿉니다(기존 저장본도 한 번만 적용)
+  if (!save.flags.v17cam) {
+    save.flags.v17cam = true;
+    save.settings.view3p = true;
+    persist();
+  }
   if (save.flags && save.flags.diffMigrated) {
     save.flags.diffMigrated = false;
     persist();
@@ -229,7 +240,7 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = G.view === '3p' ? 58 : fov1p();
+  camera.fov = G.view === '3p' ? 60 : fov1p();
   camera.updateProjectionMatrix();
   rig.setAspectScale(w <= h);
 }
@@ -429,10 +440,16 @@ function anchorStep() {
 }
 
 /** 슬라이딩 시작 — 착지 지점까지 등감속으로 미끄러져 공 앞에서 멈춥니다 */
-function startSlide(tx, tz, ttl) {
+function startSlide(tx, tz, ttl, forced) {
   const dx = tx - P.x, dz = tz - P.z;
   const d = Math.hypot(dx, dz);
   if (d < 0.35) return false;
+  // 의도 검증 — 풀푸시(0.85 이상) 없이 출발한 슬라이딩은 위반으로 기록합니다
+  P.slideInputMag = Math.min(1, Math.hypot(input.move.x, input.move.y));
+  if (!forced) {
+    P.slideIntent = (P.slideIntent || 0) + 1;
+    if (P.slideInputMag < 0.8) P.slideIdleViolations = (P.slideIdleViolations || 0) + 1;
+  }
   const stop = clamp(d * 0.14, 0.24, 0.7);
   const travel = Math.max(0.25, d - stop);
   const dur = clamp((ttl == null ? 0.45 : ttl) * 0.94, 0.2, 0.55);
@@ -480,6 +497,46 @@ function updateSlide(dt) {
   return true;
 }
 
+/* ---------------- 슬라이딩 의도 판단 (v1.7) ----------------
+ * v1.6의 '착지점이 멀면 자동 슬라이딩'은 제거했습니다.
+ *  조이스틱을 0.85 이상 끝까지 밀고, 그 방향이 공 쪽이며, 걸어서는 닿지 않을 때만
+ *  몸을 던져 미끄러집니다. 가만히 있거나 천천히 움직일 때는 절대 발동하지 않습니다.
+ */
+/* 지금 들어오는 공의 착지 예상점 — 가이드 UI 상태와 별개로 항상 계산합니다 */
+function incomingLanding() {
+  if (G.guide.on && G.guide.t != null) return { x: G.guide.x, z: G.guide.z, t: G.guide.t, in: G.guide.in };
+  if (!G.sh || G.sh.landed || G.sh.serveHold || G.phase !== 'rally') return null;
+  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+  return { x: r.landX, z: r.landZ, t: r.t, in: Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L };
+}
+
+function updateSlideIntent(dt, ix, iz, mag, maxSpeed) {
+  const full = mag >= 0.85;
+  if (full) {
+    if (!(P.fullPush > 0)) P.flickAt = G.now;
+    P.fullPush += dt;
+  } else {
+    P.fullPush = 0;
+    P.flickAt = 0;
+  }
+  if (P.slide || P.air || P.pending) return;
+  if (G.phase !== 'rally' || P.slideCd > 0 || P.stamina < 12) return;
+  if (!full) return;                     // 핵심: 풀푸시가 아니면 판단 자체를 하지 않습니다
+  const land = incomingLanding();
+  if (!land || land.in === false) return;
+  const gx = land.x - P.x, gz = land.z - P.z;
+  const gd = Math.hypot(gx, gz);
+  if (gd < 1.0 || gd > 3.2) return;       // 코앞이거나 너무 먼 공은 슬라이딩 대상이 아님
+  if (land.t > 0.85) return;              // 아직 시간이 넉넉하면 그냥 뛰어갑니다
+  if (Math.abs(land.z) >= COURT.HALF_L - 0.1) return;
+  const im = Math.hypot(ix, iz) || 1;
+  const dot = (ix * gx + iz * gz) / (im * gd);
+  if (dot < 0.5) return;                  // 공 반대 방향으로 밀고 있으면 슬라이딩 아님
+  const need = gd / Math.max(0.12, land.t);
+  if (need <= maxSpeed * 1.08) return;    // 걸어서 닿으면 뛰기만 합니다
+  startSlide(land.x, land.z, land.t);
+}
+
 /* ---------------- 내 스윙 ---------------- */
 const SWING_INFO = {
   smash: { delay: 0.15, contactY: 2.25, label: '스매시' },
@@ -515,6 +572,83 @@ function predictAt(dtSec) {
   return s;
 }
 
+/* ---------------- 라켓 리치 (v1.7) ----------------
+ * 셔틀콕과 내 몸(타점) 사이의 실제 3D 거리로 타구 성립을 판정합니다.
+ *  · 서 있을 때 1.35m · 앞으로 런지하면 1.5m · 슬라이딩으로 던지면 1.65m
+ *  · 타점 높이: 가슴(1.05m) 기준 아래 1.0m ~ 위 1.45m (+ 점프한 높이만큼 상승)
+ *  · 내 코트 쪽(z ≤ 0.18)에서만. 이 범위 밖에서는 스와이프해도 헛스윙입니다.
+ */
+function racketReach() {
+  if (P.slide) return REACH.lunge;
+  if ((P.lunge || 0) > 0.6) return REACH.step;
+  return REACH.stand;
+}
+
+/* 타점 중심 — 몸에서 살짝 앞(네트 쪽)으로 실리는 것을 반영 */
+function contactOrigin() {
+  return { x: P.x, y: REACH.bodyY + (P.jy || 0), z: P.z + 0.1 };
+}
+function reachInfo(pt) {
+  const o = contactOrigin();
+  const hd = Math.hypot(pt.x - o.x, pt.z - o.z);
+  const dy = pt.y - o.y;
+  return { hd, dy, reach: racketReach(), o };
+}
+function inRacketReach(pt) {
+  if (!pt) return false;
+  if (pt.landed || pt.caught) return false;
+  if (pt.z > REACH.netSide) return false;            // 상대 코트의 공은 칠 수 없습니다
+  if (pt.y < 0.28 || pt.y > 3.35) return false;
+  const r = reachInfo(pt);
+  if (r.hd > r.reach) return false;
+  if (r.dy > REACH.high + (P.air ? 0.15 : 0)) return false;
+  if (r.dy < -REACH.low) return false;
+  return true;
+}
+
+/* 지금부터 maxT 안에 라켓이 닿는 첫 순간 — 너무 이른 스와이프도 짧게 기다렸다 맞습니다 */
+function findContact(maxT) {
+  const s = Object.assign({}, G.sh);
+  const step = 1 / 120;
+  const n = Math.ceil((maxT || REACH.buffer) / step);
+  for (let i = 0; i <= n; i++) {
+    if (i > 0) advance(s, step);
+    if (s.landed || s.caught) return null;
+    if (inRacketReach(s)) return { t: i * step, y: s.y, z: s.z, x: s.x, hd: reachInfo(s).hd };
+  }
+  return null;
+}
+
+/* 전력으로 공 쪽으로 달리며 먼 공에 스와이프 — 그때만 런지 슬라이드 타구 */
+function tryDiveForSwing(type, aim, power) {
+  if (P.air || P.slide || P.slideCd > 0) return false;
+  const mag = Math.hypot(input.move.x, input.move.y);
+  if (mag < 0.85) return false;                        // 조이스틱을 끝까지 밀었을 때만
+  const land = incomingLanding();
+  if (!land || land.in === false) return false;
+  const gx = land.x - P.x, gz = land.z - P.z;
+  const gd = Math.hypot(gx, gz);
+  const ix = -input.move.x, iz = -input.move.y;        // 화면 → 월드
+  const im = Math.hypot(ix, iz) || 1;
+  const dot = (ix * gx + iz * gz) / (im * (gd || 1));
+  if (gd < 0.7 || gd > 2.8 || dot < 0.45 || land.t > 1.0) return false;
+  if (P.stamina < 12) return false;
+  const ttl = Math.max(0.24, Math.min(0.55, land.t));
+  if (!startSlide(land.x, land.z, ttl)) return false;
+  P.pending = {
+    type, quality: 'late', aim: aim || 0, power: power || 0.6,
+    at: G.now + clamp(ttl * 0.72, 0.1, 0.4),
+    contactY: G.sh.y, tech: null, jump: 0, air: false, dive: true,
+  };
+  P.swingCool = 0.3;
+  P.stamina = Math.max(0, P.stamina - 2.6 * G.stats.staminaDrain);
+  rig.swing(POSE_OF[type] || type, {});
+  playerBody.swing(POSE_OF[type] || type);
+  if (isOnline()) online.sendSwing(type);
+  G.sh.target = null;
+  return true;
+}
+
 function onSwing(sw) {
   if (G.pause || G.phase === 'menu' || G.phase === 'over') return;
   if (G.phase === 'serve') {
@@ -544,32 +678,36 @@ function onSwing(sw) {
       air,
     });
   }
-  const info = SWING_INFO[type] || SWING_INFO.clear;
-  const pred = predictAt(info.delay);
-  const dcfg = activeDiff();
-  const reach = G.stats.reach * (P.fatigue > 0.6 ? 0.92 : 1);
-  const hd = Math.hypot(pred.x - P.x, pred.z - P.z);
-  const behind = pred.z < P.z - 0.45;
-  const high = pred.y;
-  // 히트박스 넉넉하게 — 손을 뻗어 닿는 범위(라켓 길이 포함)와 보정
-  let allowed = reach + 0.5 + (high > 2.6 ? 0.4 : 0.2) + (dcfg.reachBonus || 0);
-  // 체공 중에는 라켓이 점프한 만큼 위로 올라가 높은 공까지 잡힙니다
-  if (air) allowed += 0.28 + Math.min(0.55, P.jy * 0.9);
-  if (high > 3.2) allowed = Math.max(1.1, allowed * (air ? 0.92 : 0.75));
+  const aim = sw.aim || 0;
+  const power = sw.power || 0.6;
 
-  // 헛스윙 (공이 아직 상대 코트 / 손이 닿지 않음)
-  //  초보·중급은 살짝 놓쳐도 자동 보정으로 걷어올립니다.
-  const soft = pred.z <= 1.05 && !pred.landed && hd <= allowed + (dcfg.assist || 0) * 2.2;
-  if ((pred.z > 1.05 || pred.landed || hd > allowed + 0.35) && !soft) {
-    whiff(sw, pred, hd);
+  // 실제 접촉 지점 — 지금부터 0.34초 안에 라켓이 닿는 첫 순간을 찾습니다
+  const contact = findContact(REACH.buffer);
+  if (!contact) {
+    // 전력으로 공 쪽에 달리며 스와이프한 경우만 런지 슬라이드로 살립니다
+    if (tryDiveForSwing(type, aim, power)) return;
+    whiff(sw, pred0, Math.hypot(G.sh.x - P.x, G.sh.z - P.z));
     return;
   }
+
+  // 접촉 지점 기준으로 구역·타점을 다시 보정
+  if (sw.gesture) {
+    type = classifyShot({
+      zone: shotZone(contact.z),
+      dir: sw.gesture.dir,
+      power: sw.power,
+      aim: sw.gesture.aim != null ? sw.gesture.aim : aim,
+      contactY: contact.y,
+      air,
+    });
+  }
+  const dcfg = activeDiff();
+  const hd = contact.hd;
+  const behind = contact.z < P.z - 0.45;
   let quality = 'late';
   if (hd <= dcfg.perfectR && !behind) quality = 'perfect';
   else if (hd <= dcfg.goodR) quality = 'good';
-  else quality = 'late';
   if (behind && quality === 'perfect') quality = 'good';
-  if (soft && quality === 'perfect') quality = 'good';
 
   // 시그니처 기술 — 버튼으로 장전해 둔 기술을 이번 스윙에 실어 보냅니다
   let tech = null;
@@ -587,9 +725,9 @@ function onSwing(sw) {
   }
 
   P.pending = {
-    type, quality, aim: sw.aim || 0, power: sw.power || 0.6,
-    at: G.now + info.delay,
-    contactY: high,
+    type, quality, aim, power,
+    at: G.now + Math.max(0.05, contact.t),
+    contactY: contact.y,
     tech,
     jump: air ? P.jy : 0,
     air,
@@ -611,7 +749,8 @@ function whiff(sw, pred, hd) {
   sfx.whiff();
   G.matchStats.miss += 1;
   G.combo = 0;
-  ui.callout('헛스윙', 'bad small', 620);
+  // 상대 코트의 먼 공에 미리 스윙한 경우는 조용히 넘어갑니다(헛스윙 도배 방지)
+  if (hd <= 2.6 && pred && pred.z <= REACH.netSide + 0.4) ui.callout('헛스윙', 'bad small', 620);
   ui.hitTag('');
   P.stamina = Math.max(0, P.stamina - 0.8 * G.stats.staminaDrain);
 }
@@ -623,21 +762,21 @@ function resolvePlayerHit(now) {
   P.pending = null;
   const s = G.sh;
   if (s.landed || s.caught) return;
-  const reach = G.stats.reach + 0.45;
-  const hd = Math.hypot(s.x - P.x, s.z - P.z);
-  if (s.z > 1.15 || hd > reach + 0.9) {
-    // 예측이 빗나감
+  // v1.7 — 실제 라켓 리치 밖이면 타구 불성립(헛스윙).
+  //  예측이 빗나갔을 때 플레이어를 공 쪽으로 끌어당기던 보정은 제거했습니다.
+  if (!inRacketReach(s)) {
     sfx.whiff();
     G.matchStats.miss += 1;
+    G.combo = 0;
+    ui.hitTag('');
     return;
   }
-  // 살짝 늦게 도착했어도 뻗어서 걷어올립니다 (최대 0.9m까지 손이 닿는 것으로)
-  if (hd > reach) {
-    const k = Math.min(1, (reach + 0.9 - hd) / 0.9);
-    if (k > 0) { P.x += (s.x - P.x) * 0.35; P.z += (s.z - P.z) * 0.35; }
-  }
-
   const contact = { x: s.x, y: Math.max(0.35, s.y), z: s.z };
+  // 검증용: 성립한 타구의 최대 거리(리치 한계 확인)
+  const _ri = reachInfo(s);
+  G.lastHitHd = +_ri.hd.toFixed(3);
+  G.lastHitReach = +_ri.reach.toFixed(3);
+  if (_ri.hd > (G.maxHitHd || 0)) G.maxHitHd = +_ri.hd.toFixed(3);
   const q = pend.quality;
   const face = G.racketCfg;
   const cfg = G.stats;
@@ -727,6 +866,11 @@ function resolvePlayerHit(now) {
     targetZ = 3.1 + pow * 2.2;
     targetX = -aim * 1.85;
   }
+
+  // ---- 코트 밖으로 나가지 않게 목표 지점 제한 ----
+  //  (강한 클리어·리프트도 베이스라인 안쪽에 떨어지도록. 사이드라인도 넘지 않게)
+  targetX = clamp(targetX, -(COURT.SX - 0.12), COURT.SX - 0.12);
+  targetZ = clamp(targetZ, 0.55, COURT.HALF_L - 0.25);
 
   // ---- 시그니처 기술 보정 ----
   let techUsed = null;
@@ -913,10 +1057,8 @@ function resolvePlayerHit(now) {
     G.combo += 1;
     G.comboBest = Math.max(G.comboBest, G.combo);
     ui.callout(G.combo >= 3 ? 'PERFECT x' + G.combo : 'PERFECT', 'perfect', 620);
-    G.timeScale = 0.28;
-    G.hitstop = 0.075;
+    G.punch = 0.5;
     G.kick = 0.12;
-    G.shake = 0.05;
     addCoinsLater(REWARD.perfect);
     sfx.combo(G.combo);
   } else if (q === 'good') {
@@ -936,29 +1078,28 @@ function resolvePlayerHit(now) {
   if (isFever) {
     const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
     fx.smash(hitPos, face.effect, 2.0, dir);
-    G.shake = 0.34;
+    G.shake = 0.025;
     G.kick = 0.2;
-    G.timeScale = 0.22;
-    G.hitstop = 0.11;
-    screenFlash(fxPalette(face.effect).hot, 0.95);
+    G.punch = 1;
+    screenFlash(fxPalette(face.effect).hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
     const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
     fx.smash(hitPos, face.effect, 1.7 + qp * 0.5, dir);
-    G.shake = 0.18;
+    G.shake = 0.012;
     G.kick = 0.14;
-    G.hitstop = 0.085;
-    G.timeScale = 0.42;
-    screenFlash(fxPalette(face.effect).hot, 0.6);
+    G.punch = 0.75;
+    screenFlash(fxPalette(face.effect).hot, 0.3);
     ui.callout(type === 'jumpCut' ? 'JUMP CUT' : 'JUMP SMASH', 'perfect', 900);
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
     const dir = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
     fx.smash(hitPos, face.effect, 1.1 + qp * 0.5, dir);
-    G.shake = 0.12 * qp;
-    screenFlash(fxPalette(face.effect).hot, 0.85);
+    G.kick = 0.1 * qp;
+    G.punch = 0.35 * qp;
+    screenFlash(fxPalette(face.effect).hot, 0.38);
   } else if (q === 'perfect') {
     fx.smash(hitPos, face.effect, 0.55, null);
-    screenFlash(fxPalette(face.effect).ring, 0.35);
+    screenFlash(fxPalette(face.effect).ring, 0.18);
   }
   sfx.hit((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 'smash' : (type === 'clear' || type === 'under' ? 'clear' : ((type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop' : 'drive')), (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp);
   // 진동 피드백 (지원하는 기기에서만)
@@ -1641,6 +1782,9 @@ function startMatch(rival, onlineCfg) {
   // 이전 시합에서 남은 동작·연출 상태를 모두 걷어냅니다 (재시작 시 잔존 버그 방지)
   P.jy = 0; P.jvy = 0; P.air = false; P.jumpCd = 0; P.land = 0; P.jumps = 0;
   P.slide = null; P.slideCd = 0; P.slidePose = 0; P.slideT = 0; P.camCrouch = 0;
+  P.smx = 0; P.smz = 0; P.intentMag = 0; P.fullPush = 0; P.flickAt = 0;
+  P.slideIntent = 0; P.slideIdleViolations = 0; P.slideInputMag = 0; P.autoSlides = 0;
+  G.punch = 0;
   P.pending = null; P.swingCool = 0; P.stepT = 0; P.stepHold = 0; P.stepKind = 'idle';
   P.footPhase = 1; P.lunge = 0; P.recoverT = 0; P.bodyJump = 0; P.fatigue = 0; P.breathe = 0;
   P.restLean = 0; P.splitT = 0;
@@ -1958,8 +2102,17 @@ function applyView() {
   // 휴식 연출 — 3인칭은 아바타, 1인칭은 손·물병이 화면에 보이도록 전환
   if (is3p) { if (restView.active) restView.hide(); }
   else if (G.rest) restView.play(G.rest.kind);
-  camera.fov = is3p ? 58 : fov1p();
+  camera.fov = is3p ? 60 : fov1p();
   camera.updateProjectionMatrix();
+  // 시점을 바꾸면 그 자리에서 바로 새 구도로 앉힙니다(보간으로 화면이 휙 도는 것 방지)
+  if (is3p) {
+    camera.position.set(P.x * 0.82 + 0.3, 3.05, P.z - 5.3);
+    G.camLook.set(P.x * 0.9 + 0.05, 1.0, P.z + 6.6);
+  } else {
+    camera.position.set(P.x, 1.62 + (P.jy || 0) * 0.92, P.z - 0.55);
+    G.camLook.set(P.x, 1.45, P.z + 5.0);
+  }
+  camera.lookAt(G.camLook);
 }
 function toggleView() {
   G.view = G.view === '3p' ? '1p' : '3p';
@@ -1976,8 +2129,10 @@ let acc = 0;
 function stepGame(rawDt) {
   G.frames = (G.frames || 0) + 1;
   G.now += rawDt;
-  const dt = rawDt * (G.hitstop > 0 ? 0.18 : 1);
-  if (G.hitstop > 0) G.hitstop -= rawDt;
+  // v1.7 — 히트스탑·슬로모(timeScale) 제거: 게임 시간은 항상 정속으로 흐릅니다
+  const dt = rawDt;
+  G.hitstop = 0;
+  G.timeScale = 1;
   G.menuT += rawDt;
 
   if (G.phase === 'menu') {
@@ -2091,7 +2246,7 @@ function updateGame(dt) {
   const px0 = P.x, pz0 = P.z;
 
   // --- 시간/체력 ---
-  if (G.timeScale < 1) G.timeScale = Math.min(1, G.timeScale + dt * 2.4);
+  // (v1.7: timeScale 감속 없음 — 항상 1.0)
 
   // --- 이동 (배드민턴 풋워크: 한 걸음씩 딛고 · 스플릿 스텝 · 런지 · 리커버리) ---
   const km = input.keyboardMove();
@@ -2103,8 +2258,14 @@ function updateGame(dt) {
   const maxSpeed = G.stats.moveSpeed * fatigueFactor;
   // 화면 기준: 오른쪽 드래그 = 화면 오른쪽 · 위쪽 드래그 = 네트 쪽 전진
   // (카메라가 +z 를 바라보므로 화면 오른쪽은 월드 -x 입니다)
-  const inX = -mx, inZ = -my;
+  let inX = -mx, inZ = -my;
   const inMag = Math.min(1, Math.hypot(inX, inZ));
+  // v1.7 — 입력 스무딩: 조이스틱 방향이 급하게 꺾이거나 손을 놓을 때 몸이 튀지 않게
+  P.intentMag = inMag;                       // 슬라이딩 의도 판단에는 '실제' 입력 세기를 씁니다
+  const smK = 1 - Math.exp(-(inMag > 0.05 ? 20 : 30) * dt);
+  P.smx = (P.smx || 0) + (inX - (P.smx || 0)) * smK;
+  P.smz = (P.smz || 0) + (inZ - (P.smz || 0)) * smK;
+  inX = P.smx; inZ = P.smz;
   P.stepT = Math.max(0, (P.stepT || 0) - dt);
   P.stepHold = Math.max(0, (P.stepHold || 0) - dt);
   P.splitT = Math.max(0, (P.splitT || 0) - dt);
@@ -2113,16 +2274,9 @@ function updateGame(dt) {
   updateJump(dt);
   if (P.slideCd > 0) P.slideCd = Math.max(0, P.slideCd - dt);
 
-  // 슬라이딩 판단 — 예상 착지점이 멀고 남은 시간이 짧으면 몸을 던져 미끄러집니다
-  if (!P.slide && !P.air && G.phase === 'rally' && G.guide.on && G.guide.t != null && !P.pending) {
-    const gdx = G.guide.x - P.x, gdz = G.guide.z - P.z;
-    const gd = Math.hypot(gdx, gdz);
-    const need = gd / Math.max(0.12, G.guide.t);          // 지금 속도로는 닿지 않는 거리인가
-    if (gd > 1.15 && G.guide.t < 0.8 && P.slideCd <= 0 && P.stamina > 10 && need > maxSpeed * 1.05
-        && G.guide.in !== false && Math.abs(G.guide.z) < COURT.HALF_L - 0.1) {
-      if (startSlide(G.guide.x, G.guide.z, G.guide.t)) P.autoSlides = (P.autoSlides || 0) + 1;
-    }
-  }
+  // 슬라이딩은 조이스틱을 끝까지 밀어 '공 쪽으로 달리려는 의도'가 분명할 때만 —
+  //  가만히 서 있거나 천천히 움직일 때는 절대 발동하지 않습니다(v1.7)
+  updateSlideIntent(dt, inX, inZ, P.intentMag, maxSpeed);
 
   if (P.slide) {
     updateSlide(dt);
@@ -2192,13 +2346,13 @@ function updateGame(dt) {
   P.vz = (P.z - pz0) / Math.max(1e-4, dt);
   P.speedNow = Math.hypot(P.vx, P.vz);
 
-  // --- 초보 보조: 손을 놓았을 때 착지 지점 쪽으로 살짝 발을 옮겨 줌 ---
+  // --- 초보 보조: 손을 놓았을 때 아주 가까운 착지점 쪽으로만 살짝 발을 옮깁니다 ---
   const dcfg = activeDiff();
   if (dcfg.assist > 0 && G.phase === 'rally' && G.guide.on && G.sh.z < 2.2 && mm < 0.1) {
     const ax = G.guide.x - P.x, az = G.guide.z - P.z;
     const ad = Math.hypot(ax, az);
-    if (ad > 0.12 && ad < 2.0) {
-      const stp = dcfg.assist * 1.15 * dt;
+    if (ad > 0.12 && ad < 1.5) {
+      const stp = dcfg.assist * 0.85 * dt;
       P.x += (ax / ad) * Math.min(stp, ad);
       P.z += (az / ad) * Math.min(stp, ad) * 0.7;
       P.z = clamp(P.z, -COURT.HALF_L - 0.25, -0.42);
@@ -2325,7 +2479,7 @@ function updateCamera(dt) {
     if (sh.z > 1.6) track *= 0.42;          // 상대 코트의 공은 살짝만
     if (sh.landed || G.sh.serveHold) track *= 0.35;
     // 공은 화면 위쪽 1/3에 두고 코트도 함께 보이게 살짝 덜 듭니다
-    let pitch = lerp(-0.075, clamp(shPitch - 0.12, -0.18, 1.15), track) - (P.restLean || 0) * 0.05;
+    let pitch = lerp(-0.12, clamp(shPitch - 0.12, -0.18, 1.15), track) - (P.restLean || 0) * 0.05;
     let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.55, 0.55) * track * 0.75;
 
     // 착지 지점이 가까우면(공이 낮게 내려올 때) 코트를 함께 내려다봅니다
@@ -2347,12 +2501,12 @@ function updateCamera(dt) {
       ey + Math.sin(pitch) * L + bob * 0.6,
       ez + Math.cos(yaw) * Math.cos(pitch) * L
     );
-    const roll = -P.vx * 0.006 + (G.shake ? (Math.random() - 0.5) * G.shake : 0);
-    const pitchShake = (Math.random() - 0.5) * G.shake * 0.5;
-    // 가로/세로를 따로 부드럽게 — 고개를 드는 동작은 더 완만하게
-    G.camLook.x += (lookAt.x - G.camLook.x) * Math.min(1, dt * 8);
-    G.camLook.y += (lookAt.y - G.camLook.y) * Math.min(1, dt * (lookAt.y > G.camLook.y ? 6.2 : 4.2));
-    G.camLook.z += (lookAt.z - G.camLook.z) * Math.min(1, dt * 8);
+    const roll = -P.vx * 0.0018 + (G.punch || 0) * 0.002;
+    const pitchShake = 0;
+    // 가로/세로를 따로 부드럽게 — 고개를 드는 동작은 더 완만하게 (지수 감쇠: 프레임률과 무관)
+    G.camLook.x += (lookAt.x - G.camLook.x) * (1 - Math.exp(-8 * dt));
+    G.camLook.y += (lookAt.y - G.camLook.y) * (1 - Math.exp(-(lookAt.y > G.camLook.y ? 6.2 : 4.2) * dt));
+    G.camLook.z += (lookAt.z - G.camLook.z) * (1 - Math.exp(-8 * dt));
     // 시선 상하 각도 제한 — 높은 공을 따라갈 땐 더 올려(정수리 위) 시야 밖으로 놓치지 않게
     const rel = new THREE.Vector3(G.camLook.x - camera.position.x, G.camLook.y + pitchShake - ey, G.camLook.z - camera.position.z);
     const horiz = Math.hypot(rel.x, rel.z) || 1;
@@ -2361,31 +2515,49 @@ function updateCamera(dt) {
     if (rel.y / horiz < -0.4) rel.y = -horiz * 0.4;
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
     camera.lookAt(G.camLook);
-    camera.rotateZ(roll + (P.camCrouch || 0) * 0.05);
+    camera.rotateZ(roll + (P.camCrouch || 0) * 0.03);
     camera.fov = fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 3 + (P.slide ? 3.5 : 0);
     camera.updateProjectionMatrix();
   } else {
-    const zBack = P.z - 4.8;
-    const camY = 2.4 + Math.min(0.45, P.fatigue * 0.35) + P.jy * 0.85 - (P.camCrouch || 0) * 0.6;
-    // 살짝 어깨 너머(우측) — 3인칭에서 내 코트와 상대 코트가 함께 보이는 높이
-    camera.position.set(P.x * 0.88 + 0.5, camY, clamp(zBack, -11.4, -2.6));
+    /* v1.7 — 클래식 3D 배드민턴 카메라
+     *  내 등 뒤·머리 위 높이에서 네트·양쪽 코트·상대·셔틀콕 궤적이 한눈에 들어오는 구도.
+     *  위치도 지수 감쇠로 따라가 이동할 때 화면이 튀지 않고, 랜덤 흔들림은 없습니다. */
+    const farK = clamp((Math.abs(sh.z - P.z) - 4.5) / 6, 0, 1);
+    P.farKS = (P.farKS || 0) + (farK - (P.farKS || 0)) * (1 - Math.exp(-3 * dt));
+    const CT = G.camTune || { h: 3.5, d: 6.3, pitch: -0.245, look: 10.5, fov: 64, off: -0.45 };
+    const camY = CT.h + Math.min(0.3, P.fatigue * 0.25) + P.jy * 0.8 - (P.camCrouch || 0) * 0.55 - P.land * 0.02;
+    const tgtX = P.x * 0.82 + CT.off;
+    const tgtZ = clamp(P.z - CT.d - (P.farKS || 0) * 0.8, -12.2, -2.3);
+    const kxz = 1 - Math.exp(-9 * dt);
+    const ky = 1 - Math.exp(-7 * dt);
+    camera.position.x += (tgtX - camera.position.x) * kxz;
+    camera.position.y += (camY - camera.position.y) * ky;
+    camera.position.z += (tgtZ - camera.position.z) * kxz;
+
     const cx = camera.position.x, cz = camera.position.z;
-    const hd3 = Math.max(2, Math.hypot(sh.x - cx, sh.z - cz));
-    // 높은 셔틀일 때만 완만하게 고개를 들어 추적 (과한 상향으로 코트가 사라지지 않게)
-    let track3 = clamp((sh.y - 2.6) / 2.4, 0, 1);
-    if (sh.z > 1.2) track3 *= 0.55;
-    if (sh.landed || G.sh.serveHold) track3 *= 0.3;
-    const shPitch3 = clamp(Math.atan2(sh.y - camY, hd3), -0.12, 0.3);
-    const pitch3 = lerp(-0.18, shPitch3, track3);
-    const lookX = clamp(lerp(P.x * 0.9 + 0.18, sh.x, 0.16 * track3), -3.35, 3.35);
-    const lookZ = P.z + 6.2;
-    const lookHd = Math.max(2, Math.hypot(lookX - cx, lookZ - cz));
-    const lookAt = new THREE.Vector3(lookX, camY + Math.tan(pitch3) * lookHd, lookZ);
-    G.camLook.lerp(lookAt, Math.min(1, dt * 7));
+    const hd3 = Math.max(2.5, Math.hypot(sh.x - cx, sh.z - cz));
+    // 공이 높이 뜨면 완만하게 고개를 들되, 홈 포지션·코트가 화면에 남도록 제한
+    let track3 = clamp((sh.y - 1.6) / 3.2, 0, 1);
+    if (sh.z > 1.5) track3 *= 0.7;
+    if (sh.landed || G.sh.serveHold) track3 *= 0.35;
+    const shPitch3 = Math.atan2(sh.y - camY, hd3);
+    // 시선은 '지면 쪽으로 내려다보는 각'을 유지합니다 — 높은 공에 카메라가 하늘로 솟지 않게
+    let pitch3 = lerp(CT.pitch, clamp(shPitch3, -0.30, CT.pitch * 0.25), track3 * 0.6);
+    // 서브 준비 중에는 내 손과 서비스 코트를 함께 보이게 살짝 더 내려다봅니다
+    if (G.phase === 'serve' && G.match && G.match.server === 'me' && !G.pause) pitch3 = lerp(pitch3, -0.27, 0.7);
+    const lookX = clamp(lerp(P.x * 0.9 + 0.05, sh.x, 0.22 * track3), -3.4, 3.4);
+    const lookZ = P.z + 6.6;
+    const lookAt = new THREE.Vector3(lookX, camY + Math.tan(pitch3) * CT.look, lookZ);
+    const kl = 1 - Math.exp(-8 * dt);
+    G.camLook.x += (lookAt.x - G.camLook.x) * kl;
+    G.camLook.y += (lookAt.y - G.camLook.y) * (1 - Math.exp(-6 * dt));
+    G.camLook.z += (lookAt.z - G.camLook.z) * kl;
     camera.lookAt(G.camLook);
-    camera.fov = 58 + P.breathe * 2 + G.kick * 6 + track3 * 2;
+    camera.rotateZ((G.punch || 0) * 0.003 * Math.sin(G.now * 46));
+    camera.fov = CT.fov + P.breathe * 1.6 + (G.punch || 0) * 3 + (P.slide ? 2 : 0) + track3 * 2;
     camera.updateProjectionMatrix();
   }
+  // 시점 전환 직후에는 보간 없이 바로 앉히도록 applyView 에서 카메라를 재설정합니다
   if (G.camOrbit) {
     const o = G.camOrbit;
     const a = o.a || 0, d = o.d || 3.2, h = o.h == null ? 1.2 : o.h;
@@ -2495,7 +2667,7 @@ function screenFlash(color, strength) {
     document.getElementById('app').appendChild(flashEl);
   }
   flashEl.style.background = 'radial-gradient(circle at 50% 42%, ' + color + ' 0%, rgba(0,0,0,0) 62%)';
-  flashEl.style.opacity = String(Math.min(0.75, strength || 0.5));
+  flashEl.style.opacity = String(Math.min(0.5, strength || 0.4));
   clearTimeout(flashEl._t);
   flashEl._t = setTimeout(() => { flashEl.style.opacity = '0'; }, 60);
 }
@@ -2617,10 +2789,12 @@ window.__SR = {
   },
   serve,
   jump,
-  slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl),
+  slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl, true),
   swing: onSwing,
   pos: (x, z) => { P.x = x; P.z = z; P.vx = 0; P.vz = 0; },
   view: toggleView,
+  applyView,
+  reach: () => ({ reach: +racketReach().toFixed(2), hd: +reachInfo(G.sh).hd.toFixed(2), ok: inRacketReach(G.sh), origin: contactOrigin() }),
   restView,
   rigVis: () => ({ root: rig.root.visible, arm: !!(rig.armGroup && rig.armGroup.visible), body: playerBody.root.visible }),
   rest: (k) => { startRest(k || 'drink'); return G.rest; },
@@ -2633,9 +2807,11 @@ window.__SR = {
     p: { x: P.x, z: P.z, stamina: P.stamina, lunge: P.lunge, yaw: G.bodyYaw },
     jy: +P.jy.toFixed(2), air: !!P.air, jumpCd: +P.jumpCd.toFixed(2), jumps: P.jumps || 0,
     slide: !!P.slide, slideN: P.slideN || 0, autoSlides: P.autoSlides || 0,
+    slideIntent: P.slideIntent || 0, slideIdle: P.slideIdleViolations || 0, slideMag: +(P.slideInputMag || 0).toFixed(2),
+    intentMag: +(P.intentMag || 0).toFixed(2), fullPush: +(P.fullPush || 0).toFixed(2),
     slideT: +(P.slideT || 0).toFixed(2), camCrouch: +(P.camCrouch || 0).toFixed(2),
     aiPos: { x: opponent.x, z: opponent.z },
-    hits: G.matchStats && G.matchStats.hits, perfect: G.matchStats && G.matchStats.perfect,
+    hits: G.matchStats && G.matchStats.hits, perfect: G.matchStats && G.matchStats.perfect, maxHitHd: G.maxHitHd || 0,
     coins: G.coinsEarned, pause: G.pause, frames: G.frames, delay: G.serveDelay, ts: G.timeScale,
     fever: G.fever, feverArmed: G.feverArmed, techArmed: G.techArmed, techCd: G.techCd,
     rival: G.rival && G.rival.id, level: save.profile.level, exp: save.profile.exp,
@@ -2705,6 +2881,7 @@ window.__SR = {
   },
   orbit: (a, d, h, lookY, fov) => { G.camOrbit = a == null ? null : { a, d, h, lookY, fov }; },
   shotLabel: (t) => (SHOT[t] ? SHOT[t].label : t),
+  phys: { simulate, solveShot },
   classify: (o) => {
     const t = classifyShot(o);
     return { type: t, label: shotLabel(t), zone: o.zone };

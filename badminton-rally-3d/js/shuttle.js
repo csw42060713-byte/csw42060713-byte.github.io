@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.6.0';
+import { RacketTrail } from './racket.js?v=1.7.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -80,10 +80,11 @@ export class ShuttleView {
     this.shadow.rotation.x = -Math.PI / 2;
     scene.add(this.shadow);
 
-    this.trail = new RacketTrail(scene, '#f2feff');
-    this.trail.maxAge = 0.5;
-    this.trail.N = 24;
-    this.trail.widthScale = 2.8;
+    this.trail = new RacketTrail(scene, '#d8f2ff');
+    this.trail.maxAge = 0.26;
+    this.trail.N = 22;
+    this.trail.widthScale = 1.9;
+    this.trail.mat.opacity = 0.42;
     scene.add(this.group);
     this.group.visible = false;
 
@@ -206,9 +207,9 @@ export class ShuttleView {
     const k = Math.max(0.16, Math.min(1, t / 1.5));
     this.timing.visible = true;
     this.timing.position.set(x, 0.013, z);
-    this.timing.scale.setScalar(0.5 + k * 1.5);
+    this.timing.scale.setScalar(0.5 + k * 1.0);
     this.timeMat.color.setHex(c);
-    this.timeMat.opacity = (0.18 + (1 - k) * 0.4) * alpha;
+    this.timeMat.opacity = (0.12 + (1 - k) * 0.3) * alpha;
 
     // 세로 빛기둥 — 1인칭에서 콕 위치를 알려주되, 코앞에 떨어질 때 화면을 덮지 않게 거리로 감쇠
     const nearK = camDist == null ? 1 : Math.max(0, Math.min(1, (camDist - 0.9) / 1.9));

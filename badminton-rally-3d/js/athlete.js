@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.6.0';
+import { buildRacketModel } from './racket.js?v=1.7.0';
 
 const SKIN = 0xe0b189;
 

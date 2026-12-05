@@ -4,17 +4,17 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
-} from './config.js?v=1.6.0';
+} from './config.js?v=1.7.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket,
-} from './store.js?v=1.6.0';
+} from './store.js?v=1.7.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech,
-} from './progress.js?v=1.6.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.6.0';
-import { AI_STYLES } from './ai.js?v=1.6.0';
+} from './progress.js?v=1.7.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.7.0';
+import { AI_STYLES } from './ai.js?v=1.7.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },

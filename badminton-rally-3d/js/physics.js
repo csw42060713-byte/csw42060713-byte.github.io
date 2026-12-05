@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.6.0';
+import { COURT, PHYS } from './config.js?v=1.7.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -132,7 +132,7 @@ export function advance(s, dt) {
 function landingDistFrom(from, angle, speed, ux, uz) {
   const ca = Math.cos(angle), sa = Math.sin(angle);
   const v = { vx: ux * ca * speed, vy: sa * speed, vz: uz * ca * speed };
-  const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 70, maxT: 14 });
+  const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 150, maxT: 10 });
   const dx = r.landX - from.x, dz = r.landZ - from.z;
   return { r, d: Math.hypot(dx, dz), along: dx * ux + dz * uz, v };
 }
@@ -199,7 +199,7 @@ export function solveShot(from, target, kind, opt) {
     if (!r) continue;
     // 네트를 넘지 못하거나 테이프에 스칠 정도로 낮은 해는 버린다
     const rr = r.res.r;
-    const need = (kind === 'clear' || kind === 'lift') ? 0.25 : (kind === 'smash' ? 0.22 : 0.06);
+    const need = (kind === 'clear' || kind === 'lift') ? 0.34 : (kind === 'smash' ? 0.22 : 0.06);
     if (rr.hitNet) continue;
     if (rr.net && rr.net.y < rr.net.top + need) continue;
     const cand = { vx: r.res.v.vx, vy: r.res.v.vx === 0 ? 0 : r.res.v.vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along, clearance: rr.net ? rr.net.y - rr.net.top : 99 };

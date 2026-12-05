@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.6.0';
-import { COURT, DIFF } from './config.js?v=1.6.0';
+import { Athlete } from './athlete.js?v=1.7.0';
+import { COURT, DIFF } from './config.js?v=1.7.0';
 
 export const AI_STYLES = {
   defender: {
@@ -112,7 +112,7 @@ export class Opponent {
       if (info.corner) miss *= 1.25;
       // 긴 랠리일수록 판단이 흔들립니다 (실제 단식도 15타를 넘기면 실수가 늘어납니다)
       const rl = info.rally || 0;
-      if (rl > 12) miss *= 1 + Math.min(1.6, (rl - 12) * 0.05);
+      if (rl > 10) miss *= 1 + Math.min(6.5, (rl - 10) * 0.09);
     }
     this.willMiss = Math.random() < miss;
     // 늦게 도착하는 그림 — 절반 정도는 실제로 놓칩니다(공을 못 건드림)

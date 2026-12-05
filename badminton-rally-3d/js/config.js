@@ -27,8 +27,8 @@ export const PHYS = {
 };
 
 /* 난이도 — AI 이동/판단/샷 성향
- * perfectR/goodR: 내 스윙 판정 반경(m) — 초보일수록 넓게 잡아 랠리가 이어지게
- * reachBonus: 내 라켓 리치 보정(m) · shuttle: AI 타구 속도 배율 */
+ * perfectR/goodR: 내 스윙 판정 반경(m) — 라켓 리치(REACH) 안에서만 의미가 있고, 초보일수록 넓게 잡습니다
+ * shuttle: AI 타구 속도 배율 */
 export const DIFF = {
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
@@ -36,7 +36,7 @@ export const DIFF = {
     aimErr: 0.72, smashChance: 0.12, dropChance: 0.34, netAttack: 0.06,
     stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.4,
     aggr: 0.35, lineMargin: 1.0,
-    perfectR: 0.95, goodR: 1.8, reachBonus: 0.26, shuttle: 0.94, aiErrMul: 1.0, netRescue: 0.95,
+    perfectR: 0.62, goodR: 1.12, shuttle: 0.94, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
     key: 'mid', name: '중급', tag: 'B조', short: '중급',
@@ -44,7 +44,7 @@ export const DIFF = {
     aimErr: 0.58, smashChance: 0.22, dropChance: 0.32, netAttack: 0.18,
     stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
     aggr: 0.55, lineMargin: 0.8,
-    perfectR: 0.74, goodR: 1.38, reachBonus: 0.14, shuttle: 0.96, aiErrMul: 1.0, netRescue: 0.92,
+    perfectR: 0.5, goodR: 0.96, shuttle: 0.96, aiErrMul: 1.0, netRescue: 0.92,
   },
   pro: {
     key: 'pro', name: '고수', tag: '체전급', short: '고수',
@@ -52,8 +52,26 @@ export const DIFF = {
     aimErr: 0.45, smashChance: 0.29, dropChance: 0.28, netAttack: 0.42,
     stamina: 1.15, staminaDrain: 0.85, guide: 0.28, assist: 0.0,
     aggr: 0.85, lineMargin: 0.5,
-    perfectR: 0.52, goodR: 1.08, reachBonus: 0, shuttle: 1.04, aiErrMul: 0.9, netRescue: 0.85,
+    perfectR: 0.38, goodR: 0.8, shuttle: 1.04, aiErrMul: 0.9, netRescue: 0.85,
   },
+};
+
+/* 라켓 리치 (v1.7) — 사람이 실제로 라켓을 뻗어 닿는 거리.
+ * 이 범위 밖에서는 스와이프해도 타구가 성립하지 않고 헛스윙이 납니다.
+ *  stand  : 서서 제자리에서 닿는 거리(손+라켓)
+ *  lunge  : 런지·슬라이딩으로 몸을 던졌을 때
+ *  bodyY  : 타점 기준 높이(가슴)
+ *  low/high: 그 기준에서 아래/위로 라켓이 닿는 한계
+ *  netSide: 셔틀콕은 이 z(내 코트 쪽)보다 앞에서만 칠 수 있습니다(오버 더 네트 반칙) */
+export const REACH = {
+  stand: 1.35,
+  lunge: 1.65,
+  step: 1.5,
+  bodyY: 1.05,
+  low: 1.0,
+  high: 1.45,
+  netSide: 0.18,
+  buffer: 0.34,
 };
 
 /* ---------------- 성장 · 진행 ---------------- */
