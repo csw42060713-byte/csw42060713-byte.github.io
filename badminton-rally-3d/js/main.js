@@ -3,29 +3,29 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.13.0';
+} from './store.js?v=1.13.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.13.0';
-import { buildGym } from './court.js?v=1.13.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.0';
-import { Athlete } from './athlete.js?v=1.13.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.13.0';
-import { ShuttleView } from './shuttle.js?v=1.13.0';
-import { RestView } from './restview.js?v=1.13.0';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.0';
-import { Input } from './input.js?v=1.13.0';
-import { Match } from './rules.js?v=1.13.0';
-import { sfx } from './audio.js?v=1.13.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.0';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.0';
-import { OnlineNet } from './online.js?v=1.13.0';
-import { racketSpecText } from './card.js?v=1.13.0';
+} from './progress.js?v=1.13.1';
+import { buildGym } from './court.js?v=1.13.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.1';
+import { Athlete } from './athlete.js?v=1.13.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.13.1';
+import { ShuttleView } from './shuttle.js?v=1.13.1';
+import { RestView } from './restview.js?v=1.13.1';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.1';
+import { Input } from './input.js?v=1.13.1';
+import { Match } from './rules.js?v=1.13.1';
+import { sfx } from './audio.js?v=1.13.1';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.1';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.1';
+import { OnlineNet } from './online.js?v=1.13.1';
+import { racketSpecText } from './card.js?v=1.13.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1416,8 +1416,22 @@ function applyPeerHit(hit) {
     G.serveTaken = false;
     G.rallyShots = 0;
     ui.showServe(false);
-  } else if (G.phase === 'point' || G.phase === 'judging') {
-    // 득점 연출·판정 대기 중에 다음 랠리가 시작된 경우(양쪽 타이밍 차) — 타구를 버리지 않습니다
+  } else if (G.phase === 'point') {
+    /* v1.13.1 — 이미 판정(득점/실점)이 끝난 랠리의 늦은 타구는 버립니다.
+     *  예전에는 이 타구로 랠리를 되살려서, 판정이 끝난 같은 랠리가 한 번 더 살아나
+     *  양쪽 점수가 어긋났습니다(한쪽만 한 점 더). 새 랠리는 반드시 서브로 시작하므로
+     *  판정 직후 도착한 '서브가 아닌' 타구는 이전 랠리의 잔여 타구입니다. */
+    if (!hit.serve) {
+      if (G.online) G.online.lateHits = (G.online.lateHits || 0) + 1;
+      return;
+    }
+    clearTimers();
+    G.phase = 'rally';
+    G.rallyShots = 0;
+    ui.showServe(false);
+    ui.showSetBreak(false);
+  } else if (G.phase === 'judging') {
+    // 판정 대기 중에 상대 타구가 먼저 도착(양쪽 타이밍 차) — 반 박자 늦은 타구는 이어받습니다
     clearTimers();
     G.phase = 'rally';
     G.rallyShots = 0;
@@ -1498,7 +1512,10 @@ function applyPeerPoint(p, silent) {
   const m = G.match;
   if (G.phase === 'over') return;
   if (!Array.isArray(p.p) || p.p.length < 2) return;
-  const presenting = !silent && G.phase === 'judging';
+  /* v1.13.1 — 방장 판정은 최종입니다. 내 화면이 아직 랠리 중(늦은 타구로 랠리가 살아난 경우 등)이어도
+   *  그 판정을 그대로 받아 랠리를 끝냅니다. 예전에는 조용히 점수만 맞추고 랠리를 계속 둬서,
+   *  내 셔틀이 착지할 때 로컬 판정이 한 점을 더 얹어 점수가 어긋났습니다. */
+  const presenting = !silent && (G.phase === 'judging' || G.phase === 'rally');
   G.online.pointSeen = true;
   if (!presenting && !silent && G.phase === 'rally') {
     // 내 착지 판정 전에 방장 판정이 먼저 도착 — 버리지 않고 보관합니다
@@ -1718,6 +1735,7 @@ function awardPoint(who, reason, opt) {
   const remote = !!(opt && opt.remote);
   if (G.phase !== 'rally' && G.phase !== 'judging') return;
   G.phase = 'point';
+  G.judgedRally = G.rallyShots || 0;          // v1.13.1 — 판정이 확정된 랠리 타수(늦은 타구 판별용)
   G.log = G.log || [];
   G.log.push({ who, reason, rally: G.rallyShots || 0, q: G.sh.hitQuality || '', x: +G.sh.x.toFixed(2), z: +G.sh.z.toFixed(2), kind: G.sh.serve ? 'serve' : (G.lastShotKind || ''), shot: G.lastShotType || '', net: !!G.sh.caught });
   const m = G.match;

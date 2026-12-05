@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.13.0';
+import { buildRacketModel } from './racket.js?v=1.13.1';
 
 const SKIN = 0xe0b189;
 
@@ -578,10 +578,19 @@ export class Athlete {
     }
     if (!cfg) return;
     const r = buildRacketModel(cfg);
-    // 손이 그립 아래쪽을 쥠 → 그립 중앙으로 이동
-    r.group.position.set(0, -0.10, 0);
+    /* v1.13.1 — 그립이 손을 관통하도록 오프셋을 계산합니다.
+     *  예전에는 라켓을 손목(hand 원점) 기준으로 -0.10m 내리고 66° 기울였는데,
+     *  그러면 그립 축이 주먹에서 4~5cm 비껴가 손과 라켓 사이가 떠 보였습니다
+     *  (특히 득점 리액션처럼 라켓이 머리 위로 올라가 실루엣이 드러날 때).
+     *  그립 축 위에 주먹 중심을 앉히고, 주먹이 그립 아래 1/3을 쥐게 합니다. */
+    const GRIP_TILT = new THREE.Euler(1.15, 0, 0.10);
+    const gripLen = r.body && r.body.gripLen ? r.body.gripLen : 0.198;
+    const gripCenter = new THREE.Vector3(0, gripLen / 2, 0).applyEuler(GRIP_TILT);
+    const shaftDir = new THREE.Vector3(0, 1, 0).applyEuler(GRIP_TILT);
+    const fist = new THREE.Vector3(0, -0.048, 0.006);          // 손 로컬 주먹 중심
+    r.group.position.copy(fist).addScaledVector(shaftDir, gripLen * 0.28).sub(gripCenter);
     // 라켓을 위-앞으로 세워 준비 자세 (아래로 늘어뜨리지 않게)
-    r.group.rotation.set(1.15, 0, 0.10);
+    r.group.rotation.copy(GRIP_TILT);
     r.group.scale.setScalar(1.0);
     this.racketPivot.add(r.group);
     this.racketHead = new THREE.Object3D();
@@ -677,12 +686,13 @@ export class Athlete {
         ? {
             w,
             lx: -2.84 - pump * 0.06, lz: 0.02, le: -0.30 - pump * 0.08,      // 라켓을 머리 위로
+            lw: 1.70 + pump * 0.18,                                           // 손목을 펴 라켓을 하늘로 세움
             rx: -1.05 - pump * 0.30, rz: 0.66 - pump * 0.10, re: -2.10 + pump * 0.55,
             head: -0.24 - pump * 0.08, torso: -0.10 + pump * 0.05, body: pump * 0.05,
           }
         : {
             w,
-            lx: 0.10, lz: -0.10, le: -0.14,                              // 라켓은 손에 늘어뜨림
+            lx: 0.10, lz: -0.10, le: -0.14, lw: 0.18,                    // 라켓은 손에 늘어뜨림
             rx: 0.34, rz: 0.34, re: -1.65,                               // 허리에 손
             head: 0.46, torso: 0.16, body: -0.026,
           };
@@ -1069,7 +1079,7 @@ export class Athlete {
       sx = sx * (1 - rxA.w) + rxA.lx * rxA.w;
       sz = sz * (1 - rxA.w) - rxA.lz * rxA.w;
       ex = ex * (1 - rxA.w) + rxA.le * rxA.w;
-      wr = wr * (1 - rxA.w) + 0.18 * rxA.w;
+      wr = wr * (1 - rxA.w) + (rxA.lw == null ? 0.18 : rxA.lw) * rxA.w;
     }
     // 슬라이딩·런지 중 균형
     if (sd > 0.02) {
