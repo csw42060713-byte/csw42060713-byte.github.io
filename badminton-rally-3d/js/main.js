@@ -1991,14 +1991,14 @@ function startMatch(rival, onlineCfg) {
     return;
   }
   // 온보딩 힌트
-  const crossHint = () => ui.hint('대각으로 살짝(↖↗) = 크로스 드롭 · 크로스 헤어핀', 4600);
+  const crossHint = () => ui.hint('뒤 대각 살짝 내리면 크로스 드롭 · 앞 대각 = 크로스 헤어핀', 4600);
   if (!save.flags || !save.flags.onboarded) {
     save.flags = save.flags || {};
     save.flags.onboarded = true;
     save.flags.crosshint = true;
     persist();
     after(1.2, () => ui.hint('왼쪽 조이스틱 = 이동 · 화면 아무 데나 스와이프 = 스윙', 4200));
-    after(5.6, () => ui.hint('뒤: ↑세게 클리어 · ↑살짝 드롭 · ↓스매시', 4400));
+    after(5.6, () => ui.hint('뒤: ↑올리면 클리어 · ↓살짝 드롭 · ↓세게 스매시', 4400));
     after(10.0, () => ui.hint('앞: ↑살짝 헤어핀 · ↑세게 언더 · ↓푸시', 4400));
     after(14.4, crossHint);
   } else if (!save.flags.crosshint) {
