@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.13.2';
+import { buildRacketModel } from './racket.js?v=1.14.0';
 
 const SKIN = 0xe0b189;
 
@@ -598,9 +598,19 @@ export class Athlete {
     r.group.add(this.racketHead);
   }
 
-  /** 스윙 시작 — type: smash|clear|drop|drive|under|serve|serveLong */
-  swing(type) {
-    this.swingState = { type, t: 0, dur: type === 'smash' ? 0.5 : 0.46, contact: type === 'smash' ? 0.19 : 0.2, hit: false };
+  /** 스윙 시작 — type: smash|clear|drop|drive|push|hairpin|kill|under|serve|serveLong
+   *  opt.fake      {kind, side} 실전 페이크 — 초반은 fakeSide로 치는 척 테이크백
+   *  opt.backhand  true면 몸을 가로지르는 백핸드 스윙
+   */
+  swing(type, opt) {
+    opt = opt || {};
+    const fake = opt.fake ? { kind: opt.fake.kind || 'cross', side: opt.fake.side || 1 } : null;
+    const dur = fake ? 0.54 : (type === 'smash' ? 0.5 : 0.46);
+    this.swingState = {
+      type, t: 0, dur,
+      contact: type === 'smash' ? 0.19 : 0.2,
+      hit: false, fake, backhand: !!opt.backhand,
+    };
     this.swingAfter = 0.34;      // 팔로우스루 → 낮고 넓은 준비 자세로 흘러내리는 시간
     return this.swingState;
   }
@@ -631,35 +641,95 @@ export class Athlete {
 
   _springV(key) { const st = this._sp[key]; return st ? st.d : 0; }
 
-  /** 스윙 궤적 — 관절마다 조금씩 늦게 따라오도록 위상(p)을 밀어서 부릅니다 */
-  _swingPose(key, p) {
+  /** 스윙 궤적 — 관절마다 조금씩 늦게 따라오도록 위상(p)을 밀어서 부릅니다.
+   *  v1.14 — 구질마다 어깨·팔꿈치·손목과 라켓 면(roll)이 확실히 다릅니다.
+   *   · 스매시: 머리 위로 젖혔다가 강한 손목 회내(면을 아래로)로 내리꽂기
+   *   · 클리어: 큰 팔로우스루, 손목은 덜 꺾임 (높게 멀리)
+   *   · 드롭: 오버헤드지만 면을 열고 살짝 놓듯, 팔로우스루 짧음
+   *   · 드라이브: 옆으로 눕힌 수평 스윙, 팔꿈치 높고 손목 납작
+   *   · 푸시: 팔꿈치부터 짧게 뻗는 펀치, 손목 스냅 작음
+   *   · 헤어핀/네트: 낮게 앉아 라켓 면을 열고 떠받치듯 부드럽게
+   *   · 공죽이기: 높은 타점에서 손목만 채찍처럼(회내 -1.05) 내리침
+   *   · 언더/리프트/서브: 낮은 데서 위로, 손목 회외(면을 위로)
+   *  · backhand — 어깨 옆각을 반전하고 팔꿈치를 더 접어 몸을 가로지릅니다.
+   *  · fake — 초반(fakeSide)으로 치는 척 테이크백하다가 임팩트 직전에 손목·면을 틀어 꺾습니다.
+   */
+  _swingPose(key, p, o) {
+    o = o || {};
     if (key === 'jumpSmash') key = 'smash';
     else if (key === 'jumpCut') key = 'kill';
+    else if (key === 'crossDrop' || key === 'jumpDrop') key = 'drop';
+    else if (key === 'crossHairpin' || key === 'net') key = 'hairpin';
     p = Math.max(0, Math.min(1, p));
     const ease = (t) => t * t * (3 - 2 * t);
     const S = (a, b, t) => a + (b - a) * ease(Math.max(0, Math.min(1, t)));
-    let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10;
+    let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10, roll = 0;
     if (key === 'smash') {
-      if (p < 0.30) { const k = ease(p / 0.30); sx = S(-0.55, -2.55, k); sz = S(-0.55, -1.10, k); ex = S(-0.95, -1.95, k); wr = S(0.1, 0.55, k); }
-      else if (p < 0.50) { const k = ease((p - 0.30) / 0.20); sx = S(-2.55, 0.30, k); sz = S(-1.10, 0.70, k); ex = S(-1.95, -0.45, k); wr = S(0.55, -0.75, k); }
-      else { const k = ease((p - 0.50) / 0.50); sx = S(0.30, 0.62, k); sz = S(0.70, 0.95, k); ex = S(-0.45, -0.62, k); wr = S(-0.75, 0.1, k); }
+      if (p < 0.30) { const k = ease(p / 0.30); sx = S(-0.55, -2.55, k); sz = S(-0.55, -1.10, k); ex = S(-0.95, -1.95, k); wr = S(0.1, 0.55, k); roll = S(0.10, 0.55, k); }
+      else if (p < 0.50) { const k = ease((p - 0.30) / 0.20); sx = S(-2.55, 0.30, k); sz = S(-1.10, 0.70, k); ex = S(-1.95, -0.45, k); wr = S(0.55, -0.75, k); roll = S(0.55, -1.00, k); }
+      else { const k = ease((p - 0.50) / 0.50); sx = S(0.30, 0.62, k); sz = S(0.70, 0.95, k); ex = S(-0.45, -0.62, k); wr = S(-0.75, 0.1, k); roll = S(-1.00, -0.25, k); }
     } else if (key === 'clear' || key === 'serveLong') {
-      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -2.20, k); sz = S(-0.55, -0.62, k); ex = S(-0.95, -1.80, k); wr = S(0.1, 0.45, k); }
-      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-2.20, 0.10, k); sz = S(-0.62, 0.55, k); ex = S(-1.80, -0.55, k); wr = S(0.45, -0.55, k); }
-      else { const k = ease((p - 0.62) / 0.38); sx = S(0.10, 0.40, k); sz = S(0.55, 0.85, k); ex = S(-0.55, -0.68, k); wr = S(-0.55, 0.10, k); }
+      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -2.20, k); sz = S(-0.55, -0.62, k); ex = S(-0.95, -1.80, k); wr = S(0.1, 0.45, k); roll = S(0.05, 0.45, k); }
+      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-2.20, 0.10, k); sz = S(-0.62, 0.55, k); ex = S(-1.80, -0.55, k); wr = S(0.45, -0.55, k); roll = S(0.45, -0.55, k); }
+      else { const k = ease((p - 0.62) / 0.38); sx = S(0.10, 0.40, k); sz = S(0.55, 0.85, k); ex = S(-0.55, -0.68, k); wr = S(-0.55, 0.10, k); roll = S(-0.55, -0.15, k); }
     } else if (key === 'drop') {
-      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -1.80, k); sz = S(-0.50, -0.72, k); ex = S(-0.95, -1.45, k); wr = S(0.1, 0.35, k); }
-      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-1.80, -0.30, k); sz = S(-0.72, 0.35, k); ex = S(-1.45, -0.72, k); wr = S(0.35, -0.45, k); }
-      else { const k = ease((p - 0.62) / 0.38); sx = S(-0.30, 0.05, k); sz = S(0.35, 0.55, k); ex = S(-0.72, -0.82, k); wr = S(-0.45, 0.10, k); }
+      // 오버헤드지만 팔을 끝까지 뻗지 않고, 면을 열어(wr +) 부드럽게 놓습니다
+      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -1.80, k); sz = S(-0.50, -0.72, k); ex = S(-0.95, -1.45, k); wr = S(0.1, 0.35, k); roll = S(0.05, 0.40, k); }
+      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-1.80, -0.70, k); sz = S(-0.72, 0.20, k); ex = S(-1.45, -0.95, k); wr = S(0.35, 0.60, k); roll = S(0.40, -0.10, k); }
+      else { const k = ease((p - 0.62) / 0.38); sx = S(-0.70, -0.35, k); sz = S(0.20, 0.35, k); ex = S(-0.95, -0.85, k); wr = S(0.60, 0.20, k); roll = S(-0.10, 0.10, k); }
+    } else if (key === 'drive') {
+      // 수평 사이드 스윙 — 어깨를 옆으로 돌리고 팔꿈치를 높게, 손목은 납작하게
+      if (p < 0.32) { const k = ease(p / 0.32); sx = S(-0.55, -1.55, k); sz = S(-0.35, 0.62, k); ex = S(-1.10, -1.70, k); wr = S(0.0, 0.28, k); roll = S(0.0, 0.55, k); }
+      else if (p < 0.56) { const k = ease((p - 0.32) / 0.24); sx = S(-1.55, -1.30, k); sz = S(0.62, -0.05, k); ex = S(-1.70, -0.52, k); wr = S(0.28, -0.05, k); roll = S(0.55, 0.10, k); }
+      else { const k = ease((p - 0.56) / 0.44); sx = S(-1.30, -0.95, k); sz = S(-0.05, -0.78, k); ex = S(-0.52, -0.72, k); wr = S(-0.05, 0.15, k); roll = S(0.10, 0.30, k); }
+    } else if (key === 'push') {
+      // 팔꿈치부터 짧게 뻗는 펀치 — 팔로우스루가 작아 상대가 늦습니다
+      if (p < 0.30) { const k = ease(p / 0.30); sx = S(-0.55, -1.15, k); sz = S(-0.30, 0.22, k); ex = S(-1.20, -1.85, k); wr = S(0.1, 0.30, k); roll = S(0.05, 0.30, k); }
+      else if (p < 0.52) { const k = ease((p - 0.30) / 0.22); sx = S(-1.15, -1.18, k); sz = S(0.22, -0.12, k); ex = S(-1.85, -0.42, k); wr = S(0.30, -0.15, k); roll = S(0.30, -0.10, k); }
+      else { const k = ease((p - 0.52) / 0.48); sx = S(-1.18, -0.95, k); sz = S(-0.12, -0.45, k); ex = S(-0.42, -0.78, k); wr = S(-0.15, 0.10, k); roll = S(-0.10, 0.05, k); }
+    } else if (key === 'hairpin') {
+      // 네트 앞 정교한 언더핸드 — 낮게 앉아 라켓 면을 열고 떠받치듯
+      if (p < 0.36) { const k = ease(p / 0.36); sx = S(-0.55, -0.28, k); sz = S(-0.30, 0.16, k); ex = S(-0.95, -1.58, k); wr = S(0.1, 0.52, k); roll = S(0.05, 0.45, k); }
+      else if (p < 0.64) { const k = ease((p - 0.36) / 0.28); sx = S(-0.28, -0.98, k); sz = S(0.16, -0.06, k); ex = S(-1.58, -1.32, k); wr = S(0.52, 0.34, k); roll = S(0.45, -0.12, k); }
+      else { const k = ease((p - 0.64) / 0.36); sx = S(-0.98, -0.70, k); sz = S(-0.06, -0.30, k); ex = S(-1.32, -1.10, k); wr = S(0.34, 0.10, k); roll = S(-0.12, 0.05, k); }
+    } else if (key === 'kill') {
+      // 높은 타점에서 손목만 채찍처럼 — 회내 -1.05로 면을 세워 내리칩니다
+      if (p < 0.28) { const k = ease(p / 0.28); sx = S(-0.55, -2.10, k); sz = S(-0.35, 0.45, k); ex = S(-0.95, -1.35, k); wr = S(0.1, 0.60, k); roll = S(0.10, 0.50, k); }
+      else if (p < 0.48) { const k = ease((p - 0.28) / 0.20); sx = S(-2.10, -1.45, k); sz = S(0.45, 0.15, k); ex = S(-1.35, -0.55, k); wr = S(0.60, -1.05, k); roll = S(0.50, -0.88, k); }
+      else { const k = ease((p - 0.48) / 0.52); sx = S(-1.45, 0.10, k); sz = S(0.15, 0.30, k); ex = S(-0.55, -0.60, k); wr = S(-1.05, -0.35, k); roll = S(-0.88, -0.20, k); }
     } else if (key === 'under' || key === 'lift' || key === 'serve') {
-      if (p < 0.40) { const k = ease(p / 0.40); sx = S(-0.30, 0.60, k); sz = S(-0.30, -0.42, k); ex = S(-0.90, -0.50, k); wr = S(0.1, 0.5, k); }
-      else if (p < 0.68) { const k = ease((p - 0.40) / 0.28); sx = S(0.60, -0.65, k); sz = S(-0.42, -0.90, k); ex = S(-0.50, -0.80, k); wr = S(0.5, -0.4, k); }
-      else { const k = ease((p - 0.68) / 0.32); sx = S(-0.65, -0.75, k); sz = S(-0.90, -0.95, k); ex = S(-0.80, -0.90, k); wr = S(-0.4, 0.1, k); }
-    } else if (key === 'drive' || key === 'push' || key === 'hairpin' || key === 'kill') {
-      if (p < 0.35) { const k = ease(p / 0.35); sx = S(-0.50, -0.95, k); sz = S(-0.35, -0.05, k); ex = S(-1.30, -1.62, k); wr = S(0.1, 0.4, k); }
-      else { const k = ease((p - 0.35) / 0.65); sx = S(-0.95, 0.15, k); sz = S(-0.05, 0.85, k); ex = S(-1.62, -1.18, k); wr = S(0.4, -0.25, k); }
+      if (p < 0.40) { const k = ease(p / 0.40); sx = S(-0.30, 0.60, k); sz = S(-0.30, -0.42, k); ex = S(-0.90, -0.50, k); wr = S(0.1, 0.5, k); roll = S(0.0, -0.35, k); }
+      else if (p < 0.68) { const k = ease((p - 0.40) / 0.28); sx = S(0.60, -0.65, k); sz = S(-0.42, -0.90, k); ex = S(-0.50, -0.80, k); wr = S(0.5, -0.4, k); roll = S(-0.35, 0.50, k); }
+      else { const k = ease((p - 0.68) / 0.32); sx = S(-0.65, -0.75, k); sz = S(-0.90, -0.95, k); ex = S(-0.80, -0.90, k); wr = S(-0.4, 0.1, k); roll = S(0.50, 0.10, k); }
+      // v1.14 — 낮은 데서 올리는 세 동작도 서로 다르게:
+      //  언더는 짧고 면을 더 열어 떠받치고, 리프트는 크게 젖혀 길게 올리며,
+      //  서브는 작고 절제된 동작입니다.
+      if (key === 'lift') { sx *= 1.12; ex *= 1.05; wr += 0.10; roll *= 1.25; sz *= 1.06; }
+      else if (key === 'serve') { sx *= 0.80; ex *= 0.90; wr -= 0.06; roll *= 0.62; sz *= 0.88; }
+      else { wr += 0.08; sx *= 0.94; roll *= 0.85; }
     }
-    return { sx, sz, ex, wr };
+    /* ---- 실전 페이크 — 초반 0.12~0.16초는 fakeSide로 치는 척 ---- */
+    if (o.fake) {
+      const side = o.fake.side || 1;
+      const w = p < 0.30 ? 1 : Math.max(0, 1 - (p - 0.30) / 0.10);
+      if (w > 0) {
+        const tx = -1.82 - 0.30 * Math.min(1, p / 0.34);   // 머리 뒤로 세운 테이크백
+        const tz = 0.66 * side;                             // 초기 스와이프 방향 쪽으로 라켓
+        sx = sx * (1 - w) + tx * w;
+        sz = sz * (1 - w) + tz * w;
+        ex = ex * (1 - w) + (-1.52) * w;
+        wr = wr * (1 - w) + (0.58) * w;
+        roll = roll * (1 - w) + (0.62 * side) * w;
+      }
+    }
+    /* ---- 백핸드 — 몸을 가로질러 칩니다 ---- */
+    if (o.backhand) {
+      sz = -sz * 0.85;
+      ex -= 0.18;
+      sx -= 0.09;
+      roll = -roll;
+    }
+    return { sx, sz, ex, wr, roll };
   }
 
   update(dt, s) {
@@ -778,7 +848,8 @@ export class Athlete {
     let spreadL = 0.20, spreadR = -0.20;   // 낮고 넓은 와이드 스탠스 (v1.10 — 한 뼘 더 넓게)
 
     // ---- 보폭 ----
-    const gaitAmp = (1 - 0.55 * backK) * (0.55 + 0.45 * fbK);
+    //  v1.14 — 앞뒤 이동이 아니면 보폭을 거의 쓰지 않습니다(옆 이동은 사이드 셔플로)
+    const gaitAmp = (1 - 0.55 * backK) * (0.16 + 0.84 * fbK);
     const stride = (0.17 + 0.40 * runK) * gaitAmp;
     const lateral = (0.08 + 0.26 * runK) * lrK;
     hipL += sw * stride;
@@ -789,13 +860,32 @@ export class Athlete {
     let liftR = swingR * (0.028 + 0.085 * runK) + sp * 0.04;
 
     if (lrK > 0.25) {
-      // 옆으로 딛는 스텝 — 스윙하는 발이 옆으로 열립니다 (발이 교차하지 않음)
-      hipL = hipL * 0.5 + 0.02;
-      hipR = hipR * 0.5 + 0.02;
-      spreadL = 0.20 + lateral * (0.5 + 0.9 * swingL);
-      spreadR = -0.20 - lateral * (0.5 + 0.9 * swingR);
-      kneeL += lateral * swingL * 0.9;
-      kneeR += lateral * swingR * 0.9;
+      // ---- 사이드 셔플(게걸음) ----
+      //  실제 배드민턴처럼 발이 교차하지 않습니다: 진행 방향 발이 먼저 열리고,
+      //  반대 발이 반 박자 늦게 따라붙습니니다. 무릎은 낮게 유지합니다.
+      const leadR = side > 0;                          // 몸 기준 오른쪽(+z 회전)으로 이동
+      const ph = this.gait * 0.5;
+      const outA = Math.max(0, Math.sin(ph));         // 진행 방향 발이 열리는 반주기
+      const inA = Math.max(0, Math.sin(ph + Math.PI * 0.5));
+      hipL = hipL * 0.55 - a0 * 0.42;
+      hipR = hipR * 0.55 - a0 * 0.42;
+      const open = 0.10 + lateral * 1.15;
+      const follow = 0.04 + lateral * 0.55;
+      if (leadR) {
+        spreadR -= (open * (0.35 + 0.65 * outA));
+        spreadL += (follow * (0.35 + 0.65 * inA));
+        liftR += outA * 0.045 + inA * 0.012;
+        kneeR += outA * 0.10 + inA * 0.05;
+        kneeL += inA * 0.07;
+      } else {
+        spreadL += (open * (0.35 + 0.65 * outA));
+        spreadR -= (follow * (0.35 + 0.65 * inA));
+        liftL += outA * 0.045 + inA * 0.012;
+        kneeL += outA * 0.10 + inA * 0.05;
+        kneeR += inA * 0.07;
+      }
+      // 셔플은 체중이 낮게 깔립니다
+      kneeL += 0.09 * lrK; kneeR += 0.09 * lrK;
     }
 
     // ---- 슬라이딩: 앞발을 길게 뻗고 반대 무릎은 접어 깔고 앉습니다 ----
@@ -812,12 +902,16 @@ export class Athlete {
 
     // ---- 런지: 라켓 쪽 발을 앞으로 내딛고 반대 발은 뒤로 뻗습니다 ----
     if (lg > 0.01) {
-      hipL = hipL * (1 - lg) + (-0.58) * lg;
-      kneeL = kneeL * (1 - lg) + 0.98 * lg;
-      hipR = hipR * (1 - lg) + 0.50 * lg;
-      kneeR = kneeR * (1 - lg) + 0.26 * lg;
-      spreadL = spreadL * (1 - lg) + 0.14 * lg;
-      spreadR = spreadR * (1 - lg) + (-0.16) * lg;
+      // v1.14 — 앞발(라켓 쪽)은 길게 뻗고 무릎을 낮추며, 뒷발은 발끝으로 뒤를 짚어
+      //  몸을 지탱합니다(실제 런지). 다음 리커버리 스텝과 이어지도록 깊이를 조금 키웠습니다.
+      hipL = hipL * (1 - lg) + (-0.64) * lg;
+      kneeL = kneeL * (1 - lg) + 1.04 * lg;
+      hipR = hipR * (1 - lg) + 0.56 * lg;
+      kneeR = kneeR * (1 - lg) + 0.20 * lg;
+      spreadL = spreadL * (1 - lg) + 0.15 * lg;
+      spreadR = spreadR * (1 - lg) + (-0.17) * lg;
+      liftR = liftR * (1 - lg);
+      liftL = liftL * (1 - lg);
     }
 
     // ---- 실제 스텝: 사이드 스텝 · 크로스 스텝 · 리커버리 발걸음 ----
@@ -913,6 +1007,15 @@ export class Athlete {
     if (landK > 0.01) {
       kneeL += 0.30 * landK; kneeR += 0.30 * landK;
       spreadL += 0.05 * landK; spreadR -= 0.05 * landK;
+    }
+    // ---- 스플릿 스텝: 상대가 칠 때 발을 살짝 벌려 톡 튀는 준비(무릎 벌림·발바닥 리프트) ----
+    if (sp > 0.02) {
+      spreadL += 0.055 * sp;
+      spreadR -= 0.055 * sp;
+      kneeL += 0.05 * sp;
+      kneeR += 0.05 * sp;
+      liftL += 0.012 * sp;
+      liftR += 0.012 * sp;
     }
 
     // ---- 관절 스무딩(스텝이 바뀌는 순간 다리가 튀지 않게) ----
@@ -1057,17 +1160,19 @@ export class Athlete {
     let sz = -0.30 - runK * 0.05 - prep * 0.30;
     let ex = -0.88 - runK * 0.10 - lg * 0.12 - prep * 0.52;
     let wr = 0.10;                                    // 손목(라켓 각) 오프셋
+    let rollT = 0;                                    // 라켓 면 회전(손목 회내/회외)
     if (s.serveHold) { sx = -0.55; sz = -0.12; ex = -0.85; wr = -0.25; }
     if (this.swingState) {
       const st = this.swingState;
       st.t += dt;
       const p = Math.min(1, st.t / st.dur);
+      const po = { backhand: st.backhand, fake: st.fake };
       // 키네마틱 체인 — 어깨보다 팔꿈치, 손목이 반 박자씩 늦게 따라와 채찍처럼 풀립니다
-      const pose = this._swingPose(st.type, p);
-      const elbowPose = this._swingPose(st.type, p - 0.055);
-      const wristPose = this._swingPose(st.type, p - 0.10);
+      const pose = this._swingPose(st.type, p, po);
+      const elbowPose = this._swingPose(st.type, p - 0.055, po);
+      const wristPose = this._swingPose(st.type, p - 0.10, po);
       sx = pose.sx; sz = pose.sz;
-      ex = elbowPose.ex; wr = wristPose.wr;
+      ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll;
       if (p >= 1) this.swingState = null;
     } else if (aft > 0) {
       // 팔로우스루 → 낮고 넓은 와이드 준비 자세로 자연스럽게 흘러내립니다
@@ -1094,6 +1199,8 @@ export class Athlete {
     this.armL.shoulder.rotation.z += (-sz - this.armL.shoulder.rotation.z) * kSh;
     this.armL.elbow.rotation.x += (ex - this.armL.elbow.rotation.x) * kEl;
     this.armL.hand.rotation.x += (wr - this.armL.hand.rotation.x) * kWr;
+    // v1.14 — 라켓 면 돌리기(손목 회내/회외). 구질마다 면 각도가 다르게 보입니다
+    this.armL.hand.rotation.z += (rollT - this.armL.hand.rotation.z) * kWr;
 
     // ---- 흉추 비틀기 + 머리는 공을 계속 바라봅니다 ----
     const twistGait = sw * 0.09 * runK + side * 0.05;

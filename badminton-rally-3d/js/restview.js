@@ -29,29 +29,29 @@ export class RestView {
 
     // 물병
     this.bottle = new THREE.Group();
-    const plastic = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.26, metalness: 0.04, transparent: true, opacity: 0.7 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 14), plastic);
-    body.position.y = -0.055;
+    const plastic = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.26, metalness: 0.04, transparent: true, opacity: 0.72 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.17, 16), plastic);
+    body.position.y = -0.09;
     this.bottle.add(body);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12),
-      new THREE.MeshStandardMaterial({ color: 0x59c6ff, roughness: 0.18, transparent: true, opacity: 0.8 }));
-    water.position.y = -0.08;
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.09, 12),
+      new THREE.MeshStandardMaterial({ color: 0x59c6ff, roughness: 0.18, transparent: true, opacity: 0.85 }));
+    water.position.y = -0.115;
     this.bottle.add(water);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.024, 10),
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.03, 12),
       new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.5 }));
-    cap.position.y = 0.026;
+    cap.position.y = 0.006;
     this.bottle.add(cap);
     this.group.add(this.bottle);
 
     // 수건
     this.towel = new THREE.Group();
     const towelMat = new THREE.MeshStandardMaterial({ color: 0xf4f6ef, roughness: 0.95 });
-    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.11), towelMat);
-    cloth.position.set(0, -0.02, -0.02);
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.032, 0.16), towelMat);
+    cloth.position.set(0, -0.02, -0.03);
     this.towel.add(cloth);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.154, 0.022, 0.022),
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.224, 0.026, 0.028),
       new THREE.MeshStandardMaterial({ color: 0x2f8f5a, roughness: 0.9 }));
-    trim.position.set(0, -0.02, 0.05);
+    trim.position.set(0, -0.02, 0.06);
     this.towel.add(trim);
     this.group.add(this.towel);
 
@@ -105,8 +105,9 @@ export class RestView {
     }
     this.hand.position.set(hx, hy, hz);
     this.hand.rotation.x = tilt * 0.5;
-    this.bottle.position.set(hx, hy - 0.02, hz);
-    this.towel.position.set(hx, hy - 0.02, hz);
+    // 물병·수건은 손 '앞(카메라 쪽)'으로 내밀어 손에 가려지지 않게 — 손에 쥔 모습
+    this.bottle.position.set(hx + 0.012, hy + 0.075, hz - 0.045);
+    this.towel.position.set(hx + 0.01, hy + 0.01, hz - 0.055);
 
     // 팔뚝 — 팔꿈치에서 손까지
     const handPos = this.hand.position;

@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.13.2';
-import { canvasTex } from './court.js?v=1.13.2';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.14.0';
+import { canvasTex } from './court.js?v=1.14.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -327,6 +327,35 @@ const POSE = {
     [0.18, 0.16, -0.22, -0.86],
     [0.32, 0.14, 0.10, -0.72],
   ],
+  /* v1.14 — 구질별 1인칭 라켓 궤적 (다섯 가지가 같은 동작을 쓰지 않도록 분리) */
+  kill: [
+    [0.0, 0.30, 0.34, -0.30],
+    [0.07, 0.18, 0.52, -0.26],
+    [0.14, 0.04, 0.30, -0.98],
+    [0.24, 0.02, -0.26, -0.66],
+    [0.38, 0.18, -0.20, -0.46],
+  ],
+  push: [
+    [0.0, 0.30, -0.18, -0.30],
+    [0.06, 0.22, -0.22, -0.52],
+    [0.14, 0.10, 0.02, -0.88],
+    [0.24, 0.10, 0.16, -0.70],
+    [0.34, 0.18, 0.02, -0.52],
+  ],
+  hairpin: [
+    [0.0, 0.30, -0.30, -0.40],
+    [0.08, 0.26, -0.58, -0.44],
+    [0.18, 0.20, -0.20, -0.80],
+    [0.30, 0.16, 0.18, -0.70],
+    [0.42, 0.22, 0.10, -0.54],
+  ],
+  lift: [
+    [0.0, 0.34, -0.56, -0.40],
+    [0.07, 0.30, -0.62, -0.46],
+    [0.16, 0.16, -0.18, -0.88],
+    [0.32, 0.10, 0.26, -0.72],
+    [0.46, 0.18, 0.12, -0.52],
+  ],
 };
 
 function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
@@ -461,13 +490,18 @@ export class RacketRig {
     this.updateArm();
   }
 
-  /** type: smash|clear|drop|drive|under|serve|serveLong */
+  /** type: smash|clear|drop|drive|under|serve|serveLong
+   *  v1.14 — opt.fake {kind, side}: 초반은 초기 스와이프 방향으로 치는 척 테이크백
+   *           opt.backhand: 몸 왼쪽(월드 +x) 공은 몸을 가로질러 백핸드로
+   */
   swing(type, opt) {
     if (this.anim && this.anim.t < this.anim.dur * 0.75) return false;
-    const key = POSE[type] ? type : (type === 'kill' ? 'smash' : (type === 'push' ? 'drive' : (type === 'hairpin' ? 'drop' : 'clear')));
+    const KEY = { jumpSmash: 'smash', jumpCut: 'kill', jumpDrop: 'drop', crossDrop: 'drop', crossHairpin: 'hairpin', net: 'hairpin', serveLong: 'clear' };
+    const key = POSE[type] ? type : (KEY[type] || 'clear');
     const frames = POSE[key].map((f) => ({ t: f[0], x: f[1], y: f[2], z: f[3] }));
     this.contactAt = key === 'smash' ? 0.16 : (key === 'serve' ? 0.18 : (key === 'under' ? 0.16 : 0.18));
-    this.anim = { type: key, t: 0, dur: frames[frames.length - 1].t, frames, reach: null };
+    const fake = opt && opt.fake ? { kind: opt.fake.kind || 'cross', side: opt.fake.side || 1 } : null;
+    this.anim = { type: key, t: 0, dur: frames[frames.length - 1].t, frames, reach: null, fake, backhand: !!(opt && opt.backhand) };
     this.contacted = false;
     this.onContact = (opt && opt.onContact) || null;
     this.justSwung = true;
@@ -522,6 +556,18 @@ export class RacketRig {
     let x = f0.x + (f1.x - f0.x) * k;
     let y = f0.y + (f1.y - f0.y) * k;
     let z = f0.z + (f1.z - f0.z) * k;
+    /* ---- 실전 페이크 — 초반은 초기 스와이프 방향으로 치는 척 세워 두고 꺾습니다 ---- */
+    if (a.fake) {
+      const fw = p < 0.28 ? 1 : Math.max(0, 1 - (p - 0.28) / 0.10);
+      if (fw > 0) {
+        const sd = a.fake.side || 1;
+        x = x * (1 - fw) + (0.52 * sd) * fw;
+        y = y * (1 - fw) + 0.34 * fw;
+        z = z * (1 - fw) + (-0.50) * fw;
+      }
+    }
+    // 백핸드 — 라켓이 몸 가로질러 화면 왼쪽으로
+    if (a.backhand) x = -x * 0.92 - 0.10;
     // 왼손 모드에서는 스윙 궤적도 반대편으로 (거울 반전)
     if (this.leftHand) x = -x;
 
@@ -544,7 +590,8 @@ export class RacketRig {
 
     // 어깨에서 헤드 목표로 향하는 방향
     this.aimCur.x = x; this.aimCur.y = y; this.aimCur.z = z;
-    this.rollCur = (a.type === 'smash' ? -1 : 1) * Math.sin(p * Math.PI) * 0.9 * (this.leftHand ? -1 : 1);
+    const spin = (a.type === 'smash' || a.type === 'kill') ? -1 : 1;
+    this.rollCur = spin * Math.sin(p * Math.PI) * (a.type === 'kill' ? 1.15 : 0.9) * (this.leftHand ? -1 : 1) * (a.backhand ? -1 : 1);
     this.applyAim();
 
     if (this.model.aura) {

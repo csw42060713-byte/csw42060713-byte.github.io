@@ -1,17 +1,24 @@
 /* ============================================================
- * shotmap.js — 스와이프 구질 판정 (앞 / 가운데 / 뒤 3구간)
+ * shotmap.js — 스와이프 구질 판정 (앞 / 가운데 / 뒤 3구간) · 실전 페이크 판정
  *
  *  스와이프 '방향 + 세기 + 좌우 각도'와 내 위치(코트 구역)로 샷을 정합니다.
  *  (타점 높이는 물리 보정에만 씁니다 — 아래 resolvePlayerHit)
  *
  *  앞(전위, 네트 앞)     아래→위 살짝 = 헤어핀 · 세게 = 언더 · 위→아래 = 푸시
  *                        ↖↗ 대각 살짝 = 크로스 헤어핀 (반대 코트 앞쪽으로 예리하게)
- *  가운데(중위)          수평/완만한 아래(빠르게) = 드라이브 · 아래→위 세게 = 클리어
- *                        · 위→아래 가파르게(높은 타점) = 공죽이기
- *                        · 높은 타점(1.5m+)에서 아래→위 = 세기 무관 클리어
+ *  가운데(중위)          수평 = 드라이브 · 아래→위 세게 = 클리어
+ *                        · 위→아래 세게 = 스매시 (타점과 상관없이 '세게 내리치면 스매시')
  *  뒤(후위)              위로 올리면 = 클리어 (라켓이 위·체공 타점이면 세기 무관)
  *                        ↓ 살짝 = 드롭 · ↓ 세게 = 스매시 · 수평 살짝 = 드롭
  *                        ↖↗ 대각 살짝 내리거나 수평으로 = 크로스 드롭
+ *
+ *  v1.14 — '같은 힘으로 내려치면 같은 공이 나간다'
+ *   · 세기는 이동 거리가 아니라 '손가락 속도(px/ms)'가 정합니다.
+ *     거리는 '충분히 그었는가'의 조건으로만 쓰고, 아주 짧은 스트로크만 세기를 깎습니다.
+ *   · 가운데에서 세게 내리치면 타점이 조금 낮아도 드라이브가 아니라 스매시가 나갑니다.
+ *     (드라이브로 바뀌는 것은 실제로 스매시가 불가능한 1.5m 아래 타점뿐)
+ *   · 페이크(디셉션)는 실제 배드민턴에 있는 세 가지만 인정합니다 —
+ *     크로스 전환 / 컷 드롭 / 홀드 & 플릭. 그 밖의 꺾임은 마지막 유효 스와이프로 처리.
  * ============================================================ */
 
 /* 내 위치 z(네트=0, 뒤로 갈수록 음수)로 구역을 나눕니다 */
@@ -42,16 +49,25 @@ export const SHOT = {
   lift:    { label: '리프트',   family: 'clear' },
 };
 
-/* 강한 스와이프 기준 — px/ms 기준 속도와 이동 거리를 함께 봅니다 */
+/* 강한 스와이프 기준 — px/ms 속도가 이 값을 넘으면 '세게' */
 export const POWER_STRONG = 0.55;
+/* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
+export const SPEED_FLOOR = 0.30;
+export const SPEED_FULL = 1.60;
 
 /* 대각 판정 기준 — 좌우 성분이 충분해야 '크로스'(|aim| 0..1) */
 export const CROSS_AIM = 0.52;
 
+/**
+ * 스와이프 세기(0.2~1) — 속도가 주인공, 거리는 조건입니다.
+ *  · 0.3px/ms(천천히) → 0.2 · 0.9px/ms(보통) → 약 0.5 · 1.6px/ms 이상(강하게) → 0.95+
+ *  · 아주 짧은 스트로크(60px 미만)는 힘이 실리지 않은 것으로 보고 세기를 깎습니다.
+ */
 export function swipePower(speed, dist) {
-  const s = Math.min(1, Math.max(0, (speed || 0) / 1.5));
-  const d = Math.min(1, Math.max(0, (dist || 0) / 240));
-  return Math.min(1, Math.max(0.2, s * 0.72 + d * 0.28));
+  const s = Math.min(1, Math.max(0, ((speed || 0) - SPEED_FLOOR) / (SPEED_FULL - SPEED_FLOOR)));
+  const d = Math.min(1, Math.max(0, ((dist || 0) - 45) / 210));
+  const gate = 0.70 + 0.30 * d;              // 거리는 '충분히 그었는가'의 문턱일 뿐
+  return Math.min(1, Math.max(0.2, 0.20 + 0.78 * Math.pow(s, 0.9) * gate));
 }
 
 /**
@@ -71,6 +87,9 @@ export function classifyShot(o) {
   const strong = power >= POWER_STRONG;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
   const highContact = contactY >= 1.50;   // 라켓이 위에 있는 타점(오버헤드)
+  /* 스매시가 물리적으로 불가능한 낮은 타점 — 이 아래에서만 드라이브로 바뀝니다.
+     (v1.14: 1.9 → 1.5 — 같은 힘으로 내리치면 타점이 조금 낮아도 스매시) */
+  const smashFloor = 1.50;
 
   /* 체공 중(점프) — 타점이 높아 내리치는 각이 훨씬 가파릅니다.
      · 네트 앞에서 내리치면 푸시/공죽이기 (네트에 걸리지 않게 낮게 찍어 넣기)
@@ -104,8 +123,10 @@ export function classifyShot(o) {
 
   if (zone === 'mid') {
     if (dir === 'down') {
-      if (strong) return contactY >= 1.7 ? 'kill' : 'drive';
-      return 'drop';
+      // v1.14 — 세게 내리치면 (타점 1.5m 이상이면) 스매시. 살짝이면 드롭.
+      if (!strong) return 'drop';
+      if (contactY < smashFloor) return 'drive';
+      return 'smash';
     }
     if (dir === 'flat') return 'drive';
     if (strong || highContact) return 'clear';   // 라켓이 위에 있을 때 올리면 클리어
@@ -114,10 +135,149 @@ export function classifyShot(o) {
 
   /* 뒤 — 뒤로 빠져 라켓이 위에 있을 때 올리면 세기와 무관하게 '클리어'.
      드롭·크로스 드롭은 아래로 살짝(↓) 또는 수평으로 살짝 보냅니다. */
-  if (dir === 'down') return strong ? 'smash' : (cross ? 'crossDrop' : 'drop');
+  if (dir === 'down') {
+    if (!strong) return cross ? 'crossDrop' : 'drop';
+    if (contactY < smashFloor) return 'drive';
+    return 'smash';
+  }
   if (dir === 'flat') {
     if (strong) return 'drive';
     return cross ? 'crossDrop' : 'drop';
   }
   return 'clear';
+}
+
+/* ============================================================
+ *  실전 페이크(디셉션) — 손가락 궤적에서 '꺾임'을 읽습니다
+ *
+ *  실제 배드민턴에 쓰이는 디셉션은 세 가지뿐입니다:
+ *   ① cross : 크로스 전환 — 오른쪽(직선/대각) 치는 척하다 왼쪽으로 꺾기
+ *             (크로스 드롭 · 크로스 헤어핀 · 크로스 드라이브 · 점프 컷)
+ *   ② cut   : 컷 드롭 — 스매시/클리어 치는 척 강하게 올리거나 내리다가
+ *             끝에서 짧게 힘을 빼며 꺾어 떨구기
+ *   ③ hold  : 홀드 & 플릭 — 헤어핀/드롭 놓는 척 멈칫하다 끝에서 위로 튕기기
+ *  그 밖(반대로 되돌리기·원을 그리기 등)은 페이크가 아니라 마지막 스와이프로 봅니다.
+ * ============================================================ */
+const _v = { x: 0, y: 0 };
+const _u = (v) => {
+  const l = Math.hypot(v.x, v.y) || 1;
+  return { x: v.x / l, y: v.y / l };
+};
+const _dot = (a, b) => Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y));
+
+/* 궤적 전체 길이 */
+export function pathLength(pts) {
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return L;
+}
+
+/* 호 길이 비율(u0~u1) 구간의 방향·길이·속도 */
+function spanDir(pts, u0, u1, total) {
+  const want0 = total * u0, want1 = total * u1;
+  let acc = 0, a = null, b = null, ta = 0, tb = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (a === null && acc + seg >= want0) {
+      const k = seg > 0 ? (want0 - acc) / seg : 0;
+      a = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k };
+      ta = pts[i - 1].t + (pts[i].t - pts[i - 1].t) * k;
+    }
+    if (acc + seg >= want1) {
+      const k = seg > 0 ? (want1 - acc) / seg : 0;
+      b = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k };
+      tb = pts[i - 1].t + (pts[i].t - pts[i - 1].t) * k;
+      break;
+    }
+    acc += seg;
+  }
+  if (!a) a = pts[0];
+  if (!b) { b = pts[pts.length - 1]; tb = b.t; }
+  const v = { x: b.x - a.x, y: b.y - a.y };
+  const len = Math.hypot(v.x, v.y);
+  const dur = Math.max(1, tb - ta);
+  return { dir: _u(v), len, speed: len / dur, dx: v.x, dy: v.y };
+}
+
+/**
+ * @param {Array<{x:number,y:number,t:number}>} pts 실제 손가락 궤적
+ * @returns {null | {kind:'cross'|'cut'|'hold', angle:number, side:number,
+ *                   final:{dx:number,dy:number,len:number,speed:number,aim:number}}}
+ */
+export function detectDeception(pts) {
+  if (!pts || pts.length < 6) return null;
+  const total = pathLength(pts);
+  if (total < 120) return null;                       // 너무 짧은 스트로크는 페이크가 아닙니다
+  const first = pts[0], last = pts[pts.length - 1];
+  const net = { x: last.x - first.x, y: last.y - first.y };
+  if (Math.hypot(net.x, net.y) < 55) return null;     // 결국 제자리로 돌아온 획은 페이크 아님
+
+  const s1 = spanDir(pts, 0.02, 0.30, total);
+  const s2 = spanDir(pts, 0.72, 1.00, total);
+  if (s1.len < 35 || s2.len < 42) return null;
+  const ang = Math.acos(_dot(s1.dir, s2.dir));
+  if (ang > 2.50) return null;                        // 143° 이상 = 되돌리기, 배드민턴 기술 아님
+
+  const lateralFlip = s1.dir.x * s2.dir.x < 0
+    && Math.abs(s1.dir.x) > 0.20 && Math.abs(s2.dir.x) > 0.28;
+  const upFlick = s2.dir.y < -0.38;                   // 화면 위 = -
+
+  let kind = null;
+  if (lateralFlip && ang >= 0.85) kind = 'cross';
+  // 컷 드롭 — 강하게 치는 척(빠른 초반) 끝에서 힘이 빠지며(후반 감속) 꺾어 떨구기
+  else if (ang >= 0.55 && s1.speed >= 0.95 && s2.speed <= Math.max(0.82, s1.speed * 0.72)
+    && Math.abs(s1.dir.y) >= 0.52) kind = 'cut';
+  else if (ang < 0.85 && s1.speed <= 0.80 && s2.speed >= 1.00 && upFlick) kind = 'hold';
+  if (!kind) return null;
+
+  return {
+    kind,
+    angle: +ang.toFixed(2),
+    side: Math.sign(s1.dir.x) || 1,
+    final: {
+      dx: s2.dx, dy: s2.dy, len: s2.len, speed: s2.speed,
+      aim: Math.max(-1, Math.min(1, s2.dx / Math.max(22, s2.len))),
+    },
+    init: { dx: s1.dx, dy: s1.dy, len: s1.len, speed: s1.speed },
+  };
+}
+
+/**
+ * 페이크가 성립하는 '실전 기술'인지 — 아니면 null(평소 기술로 처리).
+ * @param {string} baseType 마지막 유효 스와이프로 정해진 실제 구질
+ * @param {string} kind 'cross' | 'cut' | 'hold'
+ * @param {boolean} air 체공(점프) 중인가
+ */
+export function fakeLabel(baseType, kind, air) {
+  if (!kind) return null;
+  if (kind === 'cross') {
+    // 크로스 전환 — 오른쪽으로 치는 척 왼쪽으로 꺾는 실전 디셉션
+    if (baseType === 'smash' || baseType === 'kill') return air ? '페이크 점프 컷' : '페이크 크로스 스매시';
+    if (baseType === 'jumpCut' || baseType === 'jumpSmash') return '페이크 점프 컷';
+    if (baseType === 'drive') return '페이크 크로스 드라이브';
+    if (baseType === 'push') return '페이크 크로스 드라이브';
+    if (baseType === 'hairpin' || baseType === 'crossHairpin') return '페이크 크로스 헤어핀';
+    if (baseType === 'drop' || baseType === 'net' || baseType === 'crossDrop' || baseType === 'jumpDrop') return '페이크 크로스 드롭';
+    return null;                                  // 클리어·언더·리프트의 대각 궤적은 정상 기술
+  }
+  if (kind === 'cut') {
+    // 컷 드롭 — 강하게 치는 척 끝에서 힘을 빼며 떨구기
+    if (baseType === 'drop' || baseType === 'net' || baseType === 'crossDrop' || baseType === 'jumpDrop') return '페이크 컷 드롭';
+    if (baseType === 'hairpin' || baseType === 'crossHairpin') return '페이크 컷 드롭';
+    if (baseType === 'push') return '페이크 컷 드롭';
+    return null;
+  }
+  if (kind === 'hold') {
+    // 홀드 & 플릭 — 놓는 척하다 끝에서 위로 튕기기
+    if (baseType === 'under' || baseType === 'lift' || baseType === 'clear' || baseType === 'push' || baseType === 'drive') return '페이크 홀드 & 플릭';
+    return null;
+  }
+  return null;
+}
+
+/* 페이크 이름별 가족(잔상 색) */
+export function fakeFamily(baseType, kind) {
+  const fam = SHOT[baseType] ? SHOT[baseType].family : 'clear';
+  if (kind === 'hold') return 'clear';
+  return fam;
 }

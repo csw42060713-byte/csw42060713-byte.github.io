@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.2';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.14.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.13.2';
+} from './store.js?v=1.14.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.13.2';
-import { buildGym } from './court.js?v=1.13.2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.2';
-import { Athlete } from './athlete.js?v=1.13.2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.13.2';
-import { ShuttleView } from './shuttle.js?v=1.13.2';
-import { RestView } from './restview.js?v=1.13.2';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.2';
-import { Input } from './input.js?v=1.13.2';
-import { SwipeTrail } from './swipetrail.js?v=1.13.2';
-import { Match } from './rules.js?v=1.13.2';
-import { sfx } from './audio.js?v=1.13.2';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.2';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.2';
-import { OnlineNet } from './online.js?v=1.13.2';
-import { racketSpecText } from './card.js?v=1.13.2';
+} from './progress.js?v=1.14.0';
+import { buildGym } from './court.js?v=1.14.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.14.0';
+import { Athlete } from './athlete.js?v=1.14.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.14.0';
+import { ShuttleView } from './shuttle.js?v=1.14.0';
+import { RestView } from './restview.js?v=1.14.0';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.14.0';
+import { Input } from './input.js?v=1.14.0';
+import { SwipeTrail } from './swipetrail.js?v=1.14.0';
+import { Match } from './rules.js?v=1.14.0';
+import { sfx } from './audio.js?v=1.14.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.14.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.14.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.14.0';
+import { OnlineNet } from './online.js?v=1.14.0';
+import { racketSpecText } from './card.js?v=1.14.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -74,7 +74,7 @@ scene.add(playerBody.root);
 const opponent = new Opponent(scene, { style: save.settings.style || 'attacker', racket: { body: 'aero', frame: 'carbon', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none' } });
 
 const input = new Input(canvas, { stick: document.getElementById('stick'), knob: document.getElementById('stick-knob') });
-/* 손가락 스와이프 잔상 선 + 방향 화살표 + 구질 배지 (v1.13.2) */
+/* 손가락 스와이프 잔상 선 + 방향 화살표 + 구질 배지 (v1.14.0) */
 const swipeTrail = new SwipeTrail(document.getElementById('swipe-trail-canvas'), document.getElementById('swipe-badge'));
 
 /* ---------------- 게임 상태 ---------------- */
@@ -775,6 +775,14 @@ function onSwing(sw) {
       air,
     });
   }
+
+  /* v1.14 — 실전 페이크(디셉션)
+   *  마지막 유효 스와이프로 정해진 실제 구질(base)에 '실제 배드민턴 기술'만 인정합니다.
+   *  공은 이미 마지막 구간의 방향·세기로 정해졌고, 여기서는 스윙 연출·배지 이름만 얹습니다. */
+  const fake0 = sw.gesture && sw.gesture.fake ? sw.gesture.fake : null;
+  const fake = (fake0 && fakeLabel(type, fake0.kind, air)) ? fake0 : null;
+  // 백핸드 — 라켓 손(월드 -x) 반대쪽(월드 +x)으로 공이 오면 몸을 가로질러 칩니다
+  const backhand = (contact.x - P.x) > 0.22;
   const dcfg = activeDiff();
   const hd = contact.hd;
   const behind = contact.z < P.z - 0.45;
@@ -806,18 +814,26 @@ function onSwing(sw) {
     jump: air ? P.jy : 0,
     air,
     badge: !!sw.gesture,   // 스와이프 잔상 배지를 띄웠는지
+    fake: fake ? { kind: fake.kind, side: fake.side } : null,
+    backhand,
   };
   P.swingCool = 0.18;
   P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 2.6 : 1.4) * G.stats.staminaDrain);
 
-  rig.swing(POSE_OF[type] || type, {});
-  playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type));
+  const swingOpt = { fake: P.pending.fake, backhand };
+  rig.swing(POSE_OF[type] || type, swingOpt);
+  playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type), swingOpt);
   if (isOnline()) online.sendSwing(type);
   if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') P.kick = 0.06;
   G.sh.target = null;
 
   // 스와이프 잔상 끝점에 방향 화살표 + 구질 배지 — 왜 공이 그쪽으로 갔는지 바로 보이게
-  if (sw.gesture) swipeTrail.hit(SHOT[type] ? SHOT[type].label : type, (SHOT[type] && SHOT[type].family) || 'clear');
+  //  페이크가 성립하면 '페이크 크로스 드롭'처럼 실제 기술 이름으로 뜨고,
+  //  잔상 선은 손가락이 꺾인 궤적을 그대로 보여 줍니다(선이 꺾입니다).
+  if (sw.gesture) {
+    const fl = fake ? fakeLabel(type, fake.kind, air) : null;
+    swipeTrail.hit(fl || (SHOT[type] ? SHOT[type].label : type), (SHOT[type] && SHOT[type].family) || 'clear');
+  }
 }
 
 function whiff(sw, pred, hd) {
@@ -870,8 +886,10 @@ function resolvePlayerHit(now) {
     }
   }
   if (type === 'jumpDrop' && (airH < 0.08 || contact.y < 1.6)) type = 'drop';
-  if (type === 'smash' && contact.y < 1.9) { type = 'drive'; lowContact = true; }
-  if (type === 'kill' && contact.y < 1.7) { type = 'drive'; lowContact = true; }
+  // v1.14 — 같은 힘으로 내리치면 같은 공: 드라이브로 바뀌는 것은 실제로 스매시가
+  //  불가능한 낮은 타점(1.5m 아래)뿐입니다. (예전 1.9m 기준이 드롭↔스매시 혼란의 원인)
+  if (type === 'smash' && contact.y < 1.5) { type = 'drive'; lowContact = true; }
+  if (type === 'kill' && contact.y < 1.5) { type = 'drive'; lowContact = true; }
   if (type === 'hairpin' && contact.y < 0.85) type = 'lift';
   if (type === 'crossHairpin' && contact.y < 0.85) type = 'lift';
   if (type === 'crossDrop' && contact.y < 1.25) type = 'lift';
@@ -882,7 +900,11 @@ function resolvePlayerHit(now) {
   if (type === 'drive' && contact.y < 1.8 && contact.z < -3.0) type = 'lift';
   if (type === 'push' && contact.z < -3.0) type = 'lift';
   // 타점 보정으로 실제 구질이 바뀌었으면 잔상 배지 글자도 실제 구질로 맞춥니다
-  if (pend.badge) swipeTrail.relabel(SHOT[type] ? SHOT[type].label : type, SHOT[type] ? SHOT[type].family : null);
+  if (pend.badge) {
+    const fl = pend.fake ? fakeLabel(type, pend.fake.kind, pend.air) : null;
+    swipeTrail.relabel(fl || (SHOT[type] ? SHOT[type].label : type), SHOT[type] ? SHOT[type].family : null);
+  }
+  if (pend.fake && !fakeLabel(type, pend.fake.kind, pend.air)) pend.fake = null;
 
   const qp = q === 'perfect' ? 1 : q === 'good' ? 0.85 : 0.6;
   const pow = (pend.power || 0.6);
@@ -1828,32 +1850,69 @@ function showInterval(next) {
   G.phase = 'setbreak';
   P.stamina = Math.min(P.maxStamina, P.stamina + P.maxStamina * 0.2);
   opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + 22);
-  startRest('wipe');
-  ui.setSetBreak({
-    kicker: '인터벌',
-    title: '11점 인터벌',
-    score: G.match.points.me + ' : ' + G.match.points.ai,
-    note: '숨 고르기 · 체력 20% 회복',
-    dots: setDots(),
-  });
-  document.getElementById('sb-kicker').textContent = 'INTERVAL · 숨 고르기';
+  // v1.14 — 실제 경기처럼 1단계 물 마시기 → 2단계 수건으로 땀 닦기 순서로
+  //  두 동작이 화면에 또렷하게 차례대로 나온 뒤 다음 랠리를 시작합니다.
+  const score = G.match.points.me + ' : ' + G.match.points.ai;
+  const dots = setDots();
+  const kicker = document.getElementById('sb-kicker');
+  const note = document.getElementById('sb-note');
+  const ov = document.getElementById('setbreak');
+  const steps = document.getElementById('sb-steps');
+  const markStep = (n) => {
+    if (!steps) return;
+    steps.querySelectorAll('b').forEach((el, i) => el.classList.toggle('on', i === n));
+  };
+  // 동작이 화면에 또렷하게 보이도록 전체를 가리는 오버레이 대신 위쪽 배너만 남깁니다
+  if (ov) ov.classList.add('interval-lite');
+  const stage = (n) => {
+    if (n === 0) {
+      startRest('drink', 2.5);
+      markStep(0);
+      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
+      if (note) note.textContent = '물 한 모금 · 숨 고르기 (체력 20% 회복)';
+      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: '물 한 모금 · 숨 고르기 (체력 20% 회복)', dots });
+      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
+    } else {
+      // 물병을 내려놓고 수건으로 땀을 닦는 두 번째 동작
+      if (G.rest) { G.rest = null; P.restLean = 0; if (G.view === '1p') rig.setVisible(true); }
+      startRest('wipe', 2.3);
+      markStep(1);
+      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: '수건으로 땀 닦기 · 곧 다음 랠리', dots });
+      if (kicker) kicker.textContent = 'INTERVAL 2/2 · 땀 닦기';
+    }
+  };
+  if (G.view === '3p') G.camOrbit = { a: 1.16, d: 3.75, h: 1.55, lookY: 0.95, fov: 44 };
+  G.restSeq = true;
+  stage(0);
   ui.showSetBreak(true);
   sfx.buy();
-  after(2.4, () => {
+  after(2.75, () => { if (G.phase !== 'setbreak') return; stage(1); });
+  after(5.45, () => {
+    if (G.phase !== 'setbreak') return;
     ui.showSetBreak(false);
+    if (ov) ov.classList.remove('interval-lite');
+    if (G.camOrbit) G.camOrbit = null;
+    G.restSeq = false;
+    G.rest = null;
+    P.restLean = 0;
+    if (G.view === '1p') rig.setVisible(true);
+    restView.hide();
+    G.restCool = 14; G.restNext = G.now + 16;   // 인터벌 직후 또 물을 꺼내지 않게
     G.phase = 'serve';
     if (next) next();
   });
 }
 
 /* ---------------- 휴식 연출 (물 마시기 · 땀 닦기) ---------------- */
-function startRest(kind) {
-  if (G.rest) return;
+function startRest(kind, dur) {
+  if (G.rest) return false;
   const k = kind === 'wipe' ? 'wipe' : 'drink';
-  G.rest = { kind: k, t: 0, dur: k === 'drink' ? 2.8 : 2.3 };
+  const d = dur || (k === 'drink' ? 2.8 : 2.3);
+  G.rest = { kind: k, t: 0, dur: d };
   P.restLean = 0;
   playerBody.rest(k);
   if (G.view === '1p') { restView.play(k); rig.setVisible(false); }
+  return true;
 }
 
 function updateRest(dt) {
@@ -1861,7 +1920,8 @@ function updateRest(dt) {
   restView.update(dt);
   if (!G.rest) {
     // 서브 기다림·인터벌에서 가끔 물을 마시거나 땀을 닦습니다
-    const ok = (G.phase === 'serve' || G.phase === 'setbreak') && !G.pause && !P.pending && !(G.phase === 'serve' && G.sh.serveHold);
+    //  (인터벌 연출 중에는 단계별 동작만 보이도록 임의 휴식은 쉼니다)
+    const ok = (G.phase === 'serve' || (G.phase === 'setbreak' && !G.restSeq)) && !G.pause && !P.pending && !(G.phase === 'serve' && G.sh.serveHold);
     G.restCool = Math.max(0, (G.restCool || 0) - dt);
     if (ok && G.restCool <= 0 && G.now > (G.restNext || 0)) {
       G.restCount = (G.restCount || 0) + 1;
@@ -1921,6 +1981,10 @@ function startMatch(rival, onlineCfg) {
   P.restLean = 0; P.splitT = 0;
   G.hitstop = 0; G.shake = 0; G.kick = 0; G.timeScale = 1; G.feverDecay = 0;
   G.rest = null; G.restNext = G.now + 4;
+  G.restSeq = false;
+  G.camOrbit = null;
+  const sbOv = document.getElementById('setbreak');
+  if (sbOv) sbOv.classList.remove('interval-lite');   // 인터벌 중 재시작해도 배너 모드가 남지 않게
   G.comboTier = 0;
   skid.clear();
   if (restView.active) restView.hide();
@@ -2475,11 +2539,7 @@ function updateGame(dt) {
       if (hardTurn) {
         P.pivotK = 0.20;                      // 무릎을 살짝 앉겨 발을 박는 순간
         fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#c3d4c9', 14);
-        // v1.13 — 피벗(급방향 전환) 바닥 마찰음. 스팸되지 않게 0.26초 간격
-        if (G.now - (P._pivotSqueakAt || 0) > 0.26) {
-          P._pivotSqueakAt = G.now;
-          sfx.squeak(0.42 + Math.min(0.5, (P.speedNow || 0) / 8));
-        }
+        // v1.14 — 신발 삐걱임(squeak) 완전 제거: 피벗 때도 마찰음은 내지 않습니다
       }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
@@ -2526,11 +2586,7 @@ function updateGame(dt) {
   if (P._prevSpd > 2.6 && P.speedNow < P._prevSpd - 1.6 && G.now - (P._lastDustAt || 0) > 0.34) {
     P._lastDustAt = G.now;
     fx.dust(new THREE.Vector3(P.x, 0.05, P.z), '#bed3c6');
-    // v1.13 — 급정지 순간 바닥을 박아 세우는 마찰음 (피벗과 겹치면 피벗 쪽만)
-    if (G.now - (P._pivotSqueakAt || 0) > 0.22) {
-      P._pivotSqueakAt = G.now;
-      sfx.squeak(Math.min(1, P._prevSpd / 5));
-    }
+    // v1.14 — 급정지 마찰음(squeak)도 제거. 움직일 때 삐걱이는 소리는 들리지 않습니다
   }
   P._prevSpd = P.speedNow;
 
@@ -2668,11 +2724,13 @@ function updateCamera(dt) {
     const hdS = Math.max(0.85, Math.hypot(dxs, dzs));
     const shPitch = Math.atan2(sh.y - ey, hdS);
     // 공이 높고 내 코트(또는 머리 위)로 올 때만 강하게 추적 — 멀미 방지 완만한 가중치
-    let track = clamp((sh.y - 1.35) / 1.45, 0, 1);
+    //  v1.14 — 클리어 정점이 6~7m로 낮아진 만큼 고개를 덜 들어도 공이 잡힙니다.
+    //  상대 선수과 공이 한 화면에 같이 남도록 시선 상한을 낮췄습니다.
+    let track = clamp((sh.y - 1.50) / 2.30, 0, 1);
     if (sh.z > 1.6) track *= 0.42;          // 상대 코트의 공은 살짝만
     if (sh.landed || G.sh.serveHold) track *= 0.35;
-    // 공은 화면 위쪽 1/3에 두고 코트도 함께 보이게 살짝 덜 듭니다
-    let pitch = lerp(-0.12, clamp(shPitch - 0.46, -0.18, 0.34), track) - (P.restLean || 0) * 0.05;
+    // 공은 화면 위쪽 1/3에 두고 코트·상대도 함께 보이게 — 정점 7m에서도 화면 안
+    let pitch = lerp(-0.12, clamp(shPitch - 0.34, -0.18, 0.40), track) - (P.restLean || 0) * 0.05;
     let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.38, 0.38) * track * 0.55;
 
     // 착지 지점이 가까우면(공이 낮게 내려올 때) 코트를 함께 내려다봅니다
@@ -2703,7 +2761,7 @@ function updateCamera(dt) {
     // 시선 상하 각도 제한 — 높은 공을 따라갈 땐 더 올려(정수리 위) 시야 밖으로 놓치지 않게
     const rel = new THREE.Vector3(G.camLook.x - camera.position.x, G.camLook.y + pitchShake - ey, G.camLook.z - camera.position.z);
     const horiz = Math.hypot(rel.x, rel.z) || 1;
-    const upLim = track > 0.3 ? 1.95 : 1.3;
+    const upLim = track > 0.3 ? 1.45 : 1.15;
     if (rel.y / horiz > upLim) rel.y = horiz * upLim;
     if (rel.y / horiz < -0.4) rel.y = -horiz * 0.4;
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
@@ -3118,8 +3176,40 @@ window.__SR = {
     gait: +playerBody.gait.toFixed(2), split: +playerBody.split.toFixed(2), lunge: +playerBody.lunge.toFixed(2),
     hipL: +playerBody.legL.hip.rotation.x.toFixed(2), hipR: +playerBody.legR.hip.rotation.x.toFixed(2),
     kneeL: +playerBody.legL.knee.rotation.x.toFixed(2), kneeR: +playerBody.legR.knee.rotation.x.toFixed(2),
+    spreadL: +playerBody.legL.hip.rotation.z.toFixed(2), spreadR: +playerBody.legR.hip.rotation.z.toFixed(2),
     footL: +playerBody.legL.ankle.position.y.toFixed(3), footR: +playerBody.legR.ankle.position.y.toFixed(3),
+    step: { kind: P.stepKind, t: +(P.stepT || 0).toFixed(2), dirX: +(P.stepDirX || 0).toFixed(2), dirZ: +(P.stepDirZ || 0).toFixed(2) },
     aiSplit: +opponent.athlete.split.toFixed(2), aiHipR: +opponent.athlete.legR.hip.rotation.x.toFixed(2),
+  }),
+  /* v1.14 검증용 — 스윙 관절/라켓 면, 스트로크 지표, 페이크 판정, 인터벌 단계 */
+  poseInfo: () => ({
+    sx: +playerBody.armL.shoulder.rotation.x.toFixed(3),
+    sz: +playerBody.armL.shoulder.rotation.z.toFixed(3),
+    ex: +playerBody.armL.elbow.rotation.x.toFixed(3),
+    wr: +playerBody.armL.hand.rotation.x.toFixed(3),
+    roll: +playerBody.armL.hand.rotation.z.toFixed(3),
+    swing: playerBody.swingState ? {
+      type: playerBody.swingState.type,
+      p: +(playerBody.swingState.t / playerBody.swingState.dur).toFixed(3),
+      fake: playerBody.swingState.fake, backhand: !!playerBody.swingState.backhand,
+    } : null,
+    rig: rig.anim ? { type: rig.anim.type, p: +(rig.anim.t / rig.anim.dur).toFixed(3), fake: rig.anim.fake || null, backhand: !!rig.anim.backhand, pos: rig.root.position.toArray().map((v) => +v.toFixed(3)) } : null,
+  }),
+  stroke: () => ({ last: input.lastStroke }),
+  /* 구질별 스윙 목표값(어깨·팔꿈치·손목·라켓면) — 검증용 */
+  poseAt: (t, p, o) => {
+    const r = playerBody._swingPose(t, p == null ? 0.4 : p, o || {});
+    return { type: t, p: p == null ? 0.4 : p, sx: +r.sx.toFixed(3), sz: +r.sz.toFixed(3), ex: +r.ex.toFixed(3), wr: +r.wr.toFixed(3), roll: +r.roll.toFixed(3) };
+  },
+  deception: (pts) => detectDeception(pts),
+  fakeLabel: (t, k, air) => fakeLabel(t, k, air),
+  interval: () => ({
+    phase: G.phase, score: G.match ? G.match.points : null,
+    kicker: (document.getElementById('sb-kicker') || {}).textContent,
+    note: (document.getElementById('sb-note') || {}).textContent,
+    rest: G.rest ? { kind: G.rest.kind, t: +G.rest.t.toFixed(2), dur: G.rest.dur } : null,
+    restView: restView.active ? { kind: restView.a && restView.a.kind, t: restView.a ? +restView.a.t.toFixed(2) : 0 } : null,
+    orbit: G.camOrbit, bodyRest: playerBody.restActive(),
   }),
   proj: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3) }; },
   projSh: () => {

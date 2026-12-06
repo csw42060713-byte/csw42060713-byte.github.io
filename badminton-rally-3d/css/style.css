@@ -607,6 +607,31 @@ html, body {
   box-shadow: 0 20px 60px rgba(0,0,0,.55); text-align: center;
 }
 .overlay-card.narrow { width: min(300px, 100%); padding: 22px 18px; }
+/* v1.14 — 11점 인터벌: 물 마시기 → 땀 닦기 동작이 화면에 보이도록 위쪽 배너만 */
+#setbreak.interval-lite {
+  background: linear-gradient(180deg, rgba(3, 8, 6, .74), rgba(3, 8, 6, .28) 26%, rgba(3, 8, 6, 0) 46%);
+  backdrop-filter: none; align-items: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 66px);
+  pointer-events: none;
+}
+#setbreak.interval-lite .overlay-card {
+  width: min(268px, 86%); padding: 11px 14px 12px;
+  background: rgba(9, 19, 15, .80); border-color: rgba(214, 255, 79, .26);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .34);
+}
+#setbreak.interval-lite .sb-kicker { font-size: 9px; letter-spacing: .2em; }
+#setbreak.interval-lite .overlay-card h2 { font-size: 15px; margin: 2px 0 0; }
+#setbreak.interval-lite .sb-scores { font-size: 19px; margin: 2px 0 1px; }
+#setbreak.interval-lite .sb-note { font-size: 10.5px; }
+#setbreak.interval-lite .set-dots { margin-top: 6px; }
+#setbreak.interval-lite .set-dots i { width: 16px; height: 4px; }
+.sb-steps { display: none; }
+#setbreak.interval-lite .sb-steps { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+#setbreak.interval-lite .sb-steps b {
+  font-size: 9px; font-weight: 800; letter-spacing: .04em; color: rgba(255, 255, 255, .42);
+  padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12);
+}
+#setbreak.interval-lite .sb-steps b.on { color: #0c1410; background: var(--lime); border-color: var(--lime); }
 .overlay-card.wide { width: min(400px, 100%); }
 .overlay-card h2 { margin: 6px 0 10px; font-size: 22px; font-weight: 900; letter-spacing: -.01em; }
 .ov-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }

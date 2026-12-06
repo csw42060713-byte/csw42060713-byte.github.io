@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.13.2';
+import { COURT, PHYS } from './config.js?v=1.14.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -186,12 +186,23 @@ export function solveShot(from, target, kind, opt) {
     for (let a = Math.min(a0, 8); a <= 10; a += 2) angles.push(deg(a));
   }
   else if (kind === 'drive') angles = [deg(3), deg(7), deg(10)];
-  else if (kind === 'clear') angles = [deg(opt.angle != null ? opt.angle : 47), deg(54), deg(62), deg(70)];
-  else if (kind === 'lift') angles = [deg(50), deg(58), deg(66), deg(73)];
+  /* v1.14 — 클리어·리프트 정점을 6.2~7.5m로 낮춥니다.
+   *  실제 경기처럼 코트 끝으로 뻗었다가 떨어지고, 1인칭에서 공이 화면 위로 사라지지 않습니다.
+   *  (예전 47°는 정점 8.6m — 헤드업 시점에서 상대가 화면 밖으로 밀렸습니다) */
+  else if (kind === 'clear') angles = [deg(32), deg(36), deg(40), deg(44), deg(48), deg(54), deg(60), deg(66)];
+  else if (kind === 'lift') angles = [deg(36), deg(41), deg(46), deg(51), deg(57), deg(64), deg(71)];
   else if (kind === 'drop' || kind === 'net') angles = [deg(10), deg(14), deg(19), deg(25), deg(32), deg(40), deg(48), deg(56)];
   else angles = [deg(20)];
 
   const preferFlat = kind === 'drop' || kind === 'net' || kind === 'drive';
+  // 높이 밴드 — 이 안쪽 정점이 가장 좋은 해입니다(밴드를 벗어나면 가중 페널티)
+  const apexBand = kind === 'clear' ? [6.2, 7.4] : (kind === 'lift' ? [3.8, 6.2] : null);
+  const apexScore = (a) => {
+    if (!apexBand) return 0;
+    const mid = (apexBand[0] + apexBand[1]) / 2;
+    const pen = a < apexBand[0] ? (apexBand[0] - a) * 3.2 : (a > apexBand[1] ? (a - apexBand[1]) * 3.2 : 0);
+    return Math.abs(a - mid) + pen;
+  };
   const tol = 0.85;
   let best = null;
   for (const a of angles) {
@@ -205,9 +216,10 @@ export function solveShot(from, target, kind, opt) {
     const cand = { vx: r.res.v.vx, vy: r.res.v.vx === 0 ? 0 : r.res.v.vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along, clearance: rr.net ? rr.net.y - rr.net.top : 99 };
     if (!best) best = cand;
     else if (kind === 'smash') { if (cand.angle < best.angle) best = cand; }  // 가장 가파른(각이 작은) 유효해
+    else if (apexBand) { if (apexScore(cand.apex) < apexScore(best.apex)) best = cand; }
     else if (preferFlat && cand.apex < best.apex) best = cand;
   }
-  if (best) return { vel: { vx: best.vx, vy: best.vy, vz: best.vz }, apex: best.apex, ok: true };
+  if (best) return { vel: { vx: best.vx, vy: best.vy, vz: best.vz }, apex: best.apex, ok: true, angle: best.angle * 180 / Math.PI };
   // 넘길 수 없는 위치(낮은 타점에서 강타 등) → 네트에 걸리는 궤적
   const a = angles[angles.length - 1];
   const sp = kind === 'smash' ? 32 : 20;

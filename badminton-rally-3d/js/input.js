@@ -4,6 +4,13 @@
  *  스와이프는 '방향·세기·좌우 각도'만 넘기고, 구질(헤어핀/언더/푸시…,
  *  크로스 드롭/크로스 헤어핀)은 main 의 코트 구역 판정(shotmap.js)이 정합니다.
  *
+ *  v1.14 — 스와이프 판정은 '풀 스트로크'(손을 떼는 순간) 기준
+ *   · 손가락이 18px 움직이는 순간 순간속도로 찍어 버리면 같은 힘으로 내려쳐도
+ *     어떤 땐 드롭, 어떤 땐 스매시로 튀었습니다. 이제 궤적 전체(길이·평균/피크 속도·
+ *     최종 지점)를 모아 손을 뗄 때 한 번 판정합니다(빠른 플릭도 손을 떼면 즉시).
+ *   · 궤적이 중간에 꺾이면(오른쪽→왼쪽) 실전 페이크(크로스 전환·컷 드롭·홀드&플릭)로
+ *     읽고, 공은 '꺾은 뒤 마지막 구간'의 방향·길이·속도로 날아갑니다.
+ *
  *  v1.8.1 — 조작 규칙 정리(사용자 요청)
  *   · 이동은 '조이스틱 링 안'을 눌렀을 때만: 베이스는 화면 왼쪽 아래 고정,
  *     링 밖(왼쪽 위·가운데·오른쪽 전부)을 터치하면 곧바로 스와이프 타격입니다.
@@ -11,7 +18,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.13.2';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.14.0';
 
 export class Input {
   constructor(canvas, el) {
@@ -25,6 +32,7 @@ export class Input {
       size: 120, range: 40, home: { x: 0, y: 0 },
     };
     this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0, vmax: 0 };
+    this.lastStroke = null;   // 검증용 — 마지막 스트로크의 길이·속도·페이크
     this.onSwing = null;
     this.onServe = null;
     this.onJump = null;
@@ -171,14 +179,50 @@ export class Input {
       this.swipe.vmax = Math.max(this.swipe.vmax, speed);
       this.swipe.lastX = x; this.swipe.lastY = y;
       this._viz('move', x, y);
-      if (this.swipe.fired) return;
-      // 위로 향하는 짧은 터치는 '드롭' — 살짝만 움직여도 드롭이 나가지 않게 최소 이동을 요구
-      if (dist > 18 && speed > 0.2) {
-        this.swipe.fired = true;
-        const cls = this._classify(dx, dy, Math.max(speed, this.swipe.vmax), dist);
-        this._fire(cls.type, cls.aim, cls.power, cls);
-      }
+      // v1.14 — 스와이프 도중에는 쏘지 않습니다. 손을 떼는 순간 궤적 전체로 한 번만 판정
+      //  (예전에는 18px에서 순간속도로 찍어, 같은 힘에도 드롭↔스매시가 튀었습니다)
     }
+  }
+
+  /** 궤적 전체의 길이·지속시간·평균/피크 속도 — 풀 스트로크 판정용 */
+  _strokeStats(pts) {
+    let len = 0, peak = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      len += d;
+      const dtm = Math.max(1, pts[i].t - pts[i - 1].t);
+      if (d / dtm > peak) peak = d / dtm;
+    }
+    const dur = Math.max(1, pts.length > 1 ? pts[pts.length - 1].t - pts[0].t : 0);
+    return { len, dur, avg: len / dur, peak };
+  }
+
+  /** 풀 스트로크 판정 — 궤적 전체(또는 페이크면 꺾은 뒤 마지막 구간)로 구질을 정합니다 */
+  _judgeStroke() {
+    const pts = this.swipeTrail;
+    if (!pts.length) return null;
+    const st = this._strokeStats(pts);
+    const first = pts[0], last = pts[pts.length - 1];
+    let dx = last.x - first.x;
+    let dy = last.y - first.y;
+    let speed = st.avg;
+    let dist = st.len;
+    const dec = detectDeception(pts);
+    if (dec) {
+      // 페이크 성립 — 공의 실제 코스·세기는 '마지막 지점과 유효 구간'이 정합니다
+      dx = dec.final.dx; dy = dec.final.dy;
+      dist = Math.max(55, dec.final.len);
+      speed = dec.final.speed;
+    }
+    const cls = this._classify(dx, dy, speed, dist);
+    cls.fake = dec ? { kind: dec.kind, side: dec.side, angle: dec.angle } : null;
+    cls.stroke = {
+      len: +st.len.toFixed(1), dur: Math.round(st.dur),
+      avg: +st.avg.toFixed(2), peak: +st.peak.toFixed(2),
+      final: +dist.toFixed(1),
+    };
+    this.lastStroke = cls.stroke;
+    return cls;
   }
 
   /** 조이스틱 노브·이동 벡터 갱신 (데드존 + 부드러운 감도 곡선) */
@@ -243,25 +287,37 @@ export class Input {
     if (e.pointerId === this.stick.id) {
       this._releaseStick();
     } else if (e.pointerId === this.swipe.id) {
-      const dur = performance.now() - this.swipe.st;
-      const dx = (e.clientX || this.swipe.lastX) - this.swipe.sx;
-      const dy = (e.clientY || this.swipe.lastY) - this.swipe.sy;
+      const sw = this.swipe;
+      const x = e.clientX != null ? e.clientX : sw.lastX;
+      const y = e.clientY != null ? e.clientY : sw.lastY;
+      const dur = performance.now() - sw.st;
+      // 손을 떼는 지점까지 궤적에 넣어 마지막 지점을 정확히 반영합니다
+      if (!cancelled) {
+        const last = this.swipeTrail[this.swipeTrail.length - 1];
+        if (!last || Math.hypot(x - last.x, y - last.y) >= 0.8) {
+          this.swipeTrail.push({ x, y, t: performance.now() });
+          if (this.swipeTrail.length > 160) this.swipeTrail.shift();
+        }
+      }
+      const strokeLen = this.swipeTrail.length ? pathLength(this.swipeTrail) : 0;
       if (cancelled) {
         // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
-        this.swipe.fired = true;
-      } else if (!this.swipe.fired && this.swipe.moved < 18 && (dur < 520 || this.swipe.moved < 10)) {
-        // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
-        //  v1.11 — 프레임이 밀린 기기에서도 톡이 묻히지 않게 시간 여유를 두고,
-        //  손가락이 거의 안 움직였다면 길게 눌렀다 떼도 톡으로 인정합니다
-        this.swipe.fired = true;
-        this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
-      } else if (!this.swipe.fired && this.swipe.moved >= 18) {
-        this.swipe.fired = true;
-        const cls = this._classify(dx, dy, Math.max(this.swipe.vmax, this.swipe.moved / Math.max(1, dur)), this.swipe.moved);
-        this._fire(cls.type, cls.aim, cls.power, cls);
+        sw.fired = true;
+      } else if (!sw.fired) {
+        if (strokeLen < 20 && Math.max(sw.moved, strokeLen) < 20) {
+          // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
+          //  v1.11 — 프레임이 밀린 기기에서도 톡이 묻히지 않게 시간 여유를 둡니다
+          sw.fired = true;
+          this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
+        } else {
+          // 풀 스트로크 판정 — 같은 힘으로 내려치면 같은 공이 나갑니다
+          sw.fired = true;
+          const cls = this._judgeStroke();
+          if (cls) this._fire(cls.type, cls.aim, cls.power, cls);
+        }
       }
-      this.swipe.id = null;
-      this._viz('end', e.clientX || this.swipe.lastX, e.clientY || this.swipe.lastY);
+      sw.id = null;
+      this._viz('end', x, y);
     }
   }
 
