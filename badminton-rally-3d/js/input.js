@@ -11,7 +11,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower } from './shotmap.js?v=1.13.1';
+import { swipePower } from './shotmap.js?v=1.13.2';
 
 export class Input {
   constructor(canvas, el) {
@@ -32,8 +32,8 @@ export class Input {
     this.keys = {};
     this.pointerCount = 0;
     this.enabled = true;
-    this.swipeTrail = [];   // 화면 스와이프 표시용
-    this.onSwipeViz = null;
+    this.swipeTrail = [];   // 화면 스와이프 잔상용 실제 점 기록 { x, y, t }
+    this.onSwipeViz = null;  // (ev) => {} — ev.phase 'start' | 'move' | 'end' + x, y, t
 
     this._bind();
     this._layout();
@@ -117,7 +117,7 @@ export class Input {
     // 이동은 오직 '조이스틱 링 안'에서만 — 베이스는 제자리 고정
     const onStick = Math.hypot(x - z.cx, y - z.cy) <= z.r;
     if (onStick) {
-      if (this.stick.id !== null) return;
+      if (this.stick.id !== null) return;   // 이동 터치는 잔상 선을 그리지 않습니다
       this.stick.id = e.pointerId;
       this.active = true;
       this.move.x = 0; this.move.y = 0;
@@ -137,7 +137,22 @@ export class Input {
       this.swipe.fired = false;
       this.swipe.vmax = 0;
       this.swipe.lastX = x; this.swipe.lastY = y;
+      this._viz('start', x, y);
     }
+  }
+
+  /** 스와이프 궤적을 main(잔상 캔버스)으로 넘깁니다 — 실제 화면 좌표 그대로 */
+  _viz(phase, x, y) {
+    const t = performance.now();
+    if (phase === 'start') this.swipeTrail = [];
+    if (phase !== 'end') {
+      const last = this.swipeTrail[this.swipeTrail.length - 1];
+      if (!last || Math.hypot(x - last.x, y - last.y) >= 1.2) {
+        this.swipeTrail.push({ x, y, t });
+        if (this.swipeTrail.length > 160) this.swipeTrail.shift();
+      }
+    }
+    if (this.onSwipeViz) this.onSwipeViz({ phase, x, y, t, path: this.swipeTrail });
   }
 
   _move(e) {
@@ -155,7 +170,7 @@ export class Input {
       const speed = dist / dt;
       this.swipe.vmax = Math.max(this.swipe.vmax, speed);
       this.swipe.lastX = x; this.swipe.lastY = y;
-      if (this.onSwipeViz) this.onSwipeViz(this.swipe.sx, this.swipe.sy, x, y);
+      this._viz('move', x, y);
       if (this.swipe.fired) return;
       // 위로 향하는 짧은 터치는 '드롭' — 살짝만 움직여도 드롭이 나가지 않게 최소 이동을 요구
       if (dist > 18 && speed > 0.2) {
@@ -246,7 +261,7 @@ export class Input {
         this._fire(cls.type, cls.aim, cls.power, cls);
       }
       this.swipe.id = null;
-      if (this.onSwipeViz) this.onSwipeViz(0, 0, 0, 0, true);
+      this._viz('end', e.clientX || this.swipe.lastX, e.clientY || this.swipe.lastY);
     }
   }
 

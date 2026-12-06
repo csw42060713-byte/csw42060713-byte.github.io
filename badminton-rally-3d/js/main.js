@@ -3,29 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.1';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.13.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
-} from './store.js?v=1.13.1';
+} from './store.js?v=1.13.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.13.1';
-import { buildGym } from './court.js?v=1.13.1';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.1';
-import { Athlete } from './athlete.js?v=1.13.1';
-import { Opponent, AI_STYLES } from './ai.js?v=1.13.1';
-import { ShuttleView } from './shuttle.js?v=1.13.1';
-import { RestView } from './restview.js?v=1.13.1';
-import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.1';
-import { Input } from './input.js?v=1.13.1';
-import { Match } from './rules.js?v=1.13.1';
-import { sfx } from './audio.js?v=1.13.1';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.1';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.1';
-import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.1';
-import { OnlineNet } from './online.js?v=1.13.1';
-import { racketSpecText } from './card.js?v=1.13.1';
+} from './progress.js?v=1.13.2';
+import { buildGym } from './court.js?v=1.13.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.13.2';
+import { Athlete } from './athlete.js?v=1.13.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.13.2';
+import { ShuttleView } from './shuttle.js?v=1.13.2';
+import { RestView } from './restview.js?v=1.13.2';
+import { Effects, fxPalette, SkidMarks } from './effects.js?v=1.13.2';
+import { Input } from './input.js?v=1.13.2';
+import { SwipeTrail } from './swipetrail.js?v=1.13.2';
+import { Match } from './rules.js?v=1.13.2';
+import { sfx } from './audio.js?v=1.13.2';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.13.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.13.2';
+import { SHOT, shotZone, classifyShot, swipePower } from './shotmap.js?v=1.13.2';
+import { OnlineNet } from './online.js?v=1.13.2';
+import { racketSpecText } from './card.js?v=1.13.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -73,6 +74,8 @@ scene.add(playerBody.root);
 const opponent = new Opponent(scene, { style: save.settings.style || 'attacker', racket: { body: 'aero', frame: 'carbon', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none' } });
 
 const input = new Input(canvas, { stick: document.getElementById('stick'), knob: document.getElementById('stick-knob') });
+/* 손가락 스와이프 잔상 선 + 방향 화살표 + 구질 배지 (v1.13.2) */
+const swipeTrail = new SwipeTrail(document.getElementById('swipe-trail-canvas'), document.getElementById('swipe-badge'));
 
 /* ---------------- 게임 상태 ---------------- */
 const P = {
@@ -802,6 +805,7 @@ function onSwing(sw) {
     tech,
     jump: air ? P.jy : 0,
     air,
+    badge: !!sw.gesture,   // 스와이프 잔상 배지를 띄웠는지
   };
   P.swingCool = 0.18;
   P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 2.6 : 1.4) * G.stats.staminaDrain);
@@ -811,6 +815,9 @@ function onSwing(sw) {
   if (isOnline()) online.sendSwing(type);
   if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') P.kick = 0.06;
   G.sh.target = null;
+
+  // 스와이프 잔상 끝점에 방향 화살표 + 구질 배지 — 왜 공이 그쪽으로 갔는지 바로 보이게
+  if (sw.gesture) swipeTrail.hit(SHOT[type] ? SHOT[type].label : type, (SHOT[type] && SHOT[type].family) || 'clear');
 }
 
 function whiff(sw, pred, hd) {
@@ -874,6 +881,8 @@ function resolvePlayerHit(now) {
   // 뒤에서 낮은 공을 드라이브/푸시로 밀면 실제로는 네트에 걸립니다 → 리프트로
   if (type === 'drive' && contact.y < 1.8 && contact.z < -3.0) type = 'lift';
   if (type === 'push' && contact.z < -3.0) type = 'lift';
+  // 타점 보정으로 실제 구질이 바뀌었으면 잔상 배지 글자도 실제 구질로 맞춥니다
+  if (pend.badge) swipeTrail.relabel(SHOT[type] ? SHOT[type].label : type, SHOT[type] ? SHOT[type].family : null);
 
   const qp = q === 'perfect' ? 1 : q === 'good' ? 0.85 : 0.6;
   const pow = (pend.power || 0.6);
@@ -2933,6 +2942,12 @@ input.onServe = (type) => {
   serve(type === 'long' ? 'long' : 'short');
 };
 input.onFirstTouch = () => { sfx.unlock(); };
+/* 스와이프 궤적 → 잔상 선 캔버스 */
+input.onSwipeViz = (ev) => {
+  if (ev.phase === 'start') swipeTrail.begin(ev.x, ev.y, ev.t);
+  else if (ev.phase === 'move') swipeTrail.add(ev.x, ev.y, ev.t);
+  else swipeTrail.end(ev.x, ev.y, ev.t);
+};
 canvas.addEventListener('pointerdown', () => { sfx.unlock(); }, { once: true });
 
 /* 시작 */
@@ -3063,6 +3078,8 @@ window.__SR = {
   },
   lastHit: () => G.lastHit,
   lastShot: () => ({ type: G.lastShotType || null, label: G.lastShotKind || null, quality: G.sh.hitQuality || null }),
+  swipeViz: () => swipeTrail.debug(),
+  swipeVizClear: () => { swipeTrail.clear(); return swipeTrail.debug(); },
   lastShotInfo: () => G.lastShotInfo || null,
   skid: () => skid.list.filter((x) => x.m.visible).length,
   audio: () => ({

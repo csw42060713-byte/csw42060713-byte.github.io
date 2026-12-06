@@ -46,12 +46,16 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.13.1" />
+<link rel="stylesheet" href="./css/style.css?v=1.13.2" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
 <div id="app">
   <canvas id="scene"></canvas>
+  <canvas id="swipe-trail-canvas" aria-hidden="true"></canvas>
+  <div id="swipe-badge" class="swipe-badge" aria-hidden="true">
+    <i class="swb-dot"></i><span class="swb-text"></span>
+  </div>
 
   <!-- ================= BOOT ================= -->
   <div id="boot" class="screen">
@@ -197,7 +201,7 @@
       <footer class="m-foot">
         <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.13.1</span>
+        <span>v1.13.2</span>
       </footer>
     </div>
   </div>
@@ -250,12 +254,12 @@
           </div>
           <div class="sg-row">
             <span class="sg-zone">뒤<small>후위</small></span>
-            <span class="sg-chip"><i class="up">↑</i>살짝<b>드롭</b></span>
-            <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+            <span class="sg-chip"><i class="up">↑</i>올리면<b>클리어</b></span>
+            <span class="sg-chip"><i class="down">↓</i>살짝<b>드롭</b></span>
             <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
           </div>
         </div>
-        <p class="sg-cross"><i>↖</i><i>↗</i> 대각으로 살짝 = <b>크로스 드롭</b>(뒤) · <b>크로스 헤어핀</b>(앞)</p>
+        <p class="sg-cross"><i>↖</i><i>↗</i> 뒤에서 대각으로 살짝 내리면 <b>크로스 드롭</b> · 앞에서 대각으로 = <b>크로스 헤어핀</b></p>
         <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
       </section>
     </div>
@@ -503,8 +507,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.13.1" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.13.2" } }
 </script>
-<script type="module" src="./js/main.js?v=1.13.1"></script>
+<script type="module" src="./js/main.js?v=1.13.2"></script>
 </body>
 </html>

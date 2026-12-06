@@ -8,8 +8,10 @@
  *                        ↖↗ 대각 살짝 = 크로스 헤어핀 (반대 코트 앞쪽으로 예리하게)
  *  가운데(중위)          수평/완만한 아래(빠르게) = 드라이브 · 아래→위 세게 = 클리어
  *                        · 위→아래 가파르게(높은 타점) = 공죽이기
- *  뒤(후위)              아래→위 살짝 = 드롭 · 세게 = 클리어 · 위→아래 세게 = 스매시
- *                        ↖↗ 대각 살짝 = 크로스 드롭 (반대 코트 앞쪽으로 예리하게)
+ *                        · 높은 타점(1.5m+)에서 아래→위 = 세기 무관 클리어
+ *  뒤(후위)              위로 올리면 = 클리어 (라켓이 위·체공 타점이면 세기 무관)
+ *                        ↓ 살짝 = 드롭 · ↓ 세게 = 스매시 · 수평 살짝 = 드롭
+ *                        ↖↗ 대각 살짝 내리거나 수평으로 = 크로스 드롭
  * ============================================================ */
 
 /* 내 위치 z(네트=0, 뒤로 갈수록 음수)로 구역을 나눕니다 */
@@ -68,6 +70,7 @@ export function classifyShot(o) {
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   const strong = power >= POWER_STRONG;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
+  const highContact = contactY >= 1.50;   // 라켓이 위에 있는 타점(오버헤드)
 
   /* 체공 중(점프) — 타점이 높아 내리치는 각이 훨씬 가파릅니다.
      · 네트 앞에서 내리치면 푸시/공죽이기 (네트에 걸리지 않게 낮게 찍어 넣기)
@@ -81,6 +84,9 @@ export function classifyShot(o) {
       return 'jumpSmash';
     }
     if (dir === 'flat') return zone === 'front' ? 'push' : 'drive';
+    /* 위로 올리기 — 뒤에서는 세기 무관 클리어, 가운데도 라켓이 위(오버헤드)면 클리어 */
+    if (zone === 'rear') return 'clear';
+    if (zone === 'mid' && highContact) return 'clear';
     if (strong) return 'clear';
     return cross ? 'crossDrop' : 'jumpDrop';
   }
@@ -102,16 +108,16 @@ export function classifyShot(o) {
       return 'drop';
     }
     if (dir === 'flat') return 'drive';
-    if (strong) return 'clear';
+    if (strong || highContact) return 'clear';   // 라켓이 위에 있을 때 올리면 클리어
     return cross ? 'crossDrop' : 'drop';
   }
 
-  /* 뒤 */
-  if (dir === 'down') return strong ? 'smash' : 'drop';
+  /* 뒤 — 뒤로 빠져 라켓이 위에 있을 때 올리면 세기와 무관하게 '클리어'.
+     드롭·크로스 드롭은 아래로 살짝(↓) 또는 수평으로 살짝 보냅니다. */
+  if (dir === 'down') return strong ? 'smash' : (cross ? 'crossDrop' : 'drop');
   if (dir === 'flat') {
     if (strong) return 'drive';
     return cross ? 'crossDrop' : 'drop';
   }
-  if (strong) return 'clear';
-  return cross ? 'crossDrop' : 'drop';
+  return 'clear';
 }
