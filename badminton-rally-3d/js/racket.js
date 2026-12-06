@@ -205,6 +205,23 @@ export function buildRacketModel(cfg) {
     else if (cfg.charm === 'ace' || cfg.charm === 'comet') shape = new THREE.Mesh(new THREE.OctahedronGeometry(0.016, 0), chMat);
     else if (cfg.charm === 'pearl' || cfg.charm === 'streak') shape = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), chMat);
     else if (cfg.charm === 'goldshuttle') shape = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.026, 8, 1, true), chMat);
+    else if (cfg.charm === 'bolt_tag') {
+      /* 셔틀릭스 bm-v1.146.0 — 번개 태그: 금빛 메탈 태그 위에 라임 번개 두 마디.
+       *  스킨 코드(?c=)에 charm:'bolt_tag' 가 와도 기본 상자로 보이지 않게 모양을 맞춥니다. */
+      shape = new THREE.Group();
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.034, 0.005), chMat);
+      shape.add(tag);
+      const limeCol = partColor2('charm', 'bolt_tag') || '#c6f24e';
+      const boltMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(limeCol), metalness: 0.35, roughness: 0.35,
+        emissive: new THREE.Color(limeCol).multiplyScalar(0.5)
+      });
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.006, 0.004), boltMat);
+      b1.position.set(0.004, 0.008, 0.004); b1.rotation.z = 0.75;
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.006, 0.004), boltMat);
+      b2.position.set(-0.004, -0.008, 0.004); b2.rotation.z = 0.75;
+      shape.add(b1); shape.add(b2);
+    }
     else shape = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.004), chMat);
     shape.position.y = -0.062;
     shape.rotation.x = Math.PI / 2;
