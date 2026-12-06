@@ -231,7 +231,7 @@ export class SwipeTrail {
       const dense = this._smooth(p, 5);
       const n = dense.length;
       const speed = this._speed();
-      const baseW = 4.6 + Math.min(1, speed / 1.5) * 5.2;   // 빠를수록 굵게
+      const baseW = 4.2 + Math.min(1, speed / 1.5) * 4.6;   // 빠를수록 굵게
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.globalCompositeOperation = 'lighter';
@@ -239,8 +239,8 @@ export class SwipeTrail {
       /* 글로우 패스 */
       for (let i = 1; i < n; i++) {
         const u = i / (n - 1);
-        ctx.strokeStyle = rgba(fam.glow, (0.04 + 0.08 * u) * fade);
-        ctx.lineWidth = baseW * (0.25 + 0.75 * u) * 4.4;
+        ctx.strokeStyle = rgba(fam.glow, (0.03 + 0.07 * u) * fade);
+        ctx.lineWidth = baseW * (0.25 + 0.75 * u) * 4.2;
         ctx.beginPath();
         ctx.moveTo(dense[i - 1].x, dense[i - 1].y);
         ctx.lineTo(dense[i].x, dense[i].y);
@@ -249,8 +249,8 @@ export class SwipeTrail {
       /* 중간 광 — 부드러운 번짐 */
       for (let i = 1; i < n; i++) {
         const u = i / (n - 1);
-        ctx.strokeStyle = rgba(fam.glow, (0.08 + 0.14 * u) * fade);
-        ctx.lineWidth = baseW * (0.25 + 0.75 * u) * 2.0;
+        ctx.strokeStyle = rgba(fam.glow, (0.07 + 0.12 * u) * fade);
+        ctx.lineWidth = baseW * (0.25 + 0.75 * u) * 1.9;
         ctx.beginPath();
         ctx.moveTo(dense[i - 1].x, dense[i - 1].y);
         ctx.lineTo(dense[i].x, dense[i].y);
@@ -259,7 +259,7 @@ export class SwipeTrail {
       /* 본선 패스 — 꼬리로 갈수록 가늘고 투명하게 */
       for (let i = 1; i < n; i++) {
         const u = i / (n - 1);
-        ctx.strokeStyle = rgba(fam.core, (0.10 + 0.78 * u * u) * fade);
+        ctx.strokeStyle = rgba(fam.core, (0.08 + 0.62 * u * u) * fade);
         ctx.lineWidth = baseW * (0.18 + 0.82 * u);
         ctx.beginPath();
         ctx.moveTo(dense[i - 1].x, dense[i - 1].y);
@@ -269,7 +269,7 @@ export class SwipeTrail {
       /* 손끝 빛 */
       const head = dense[n - 1];
       const hg = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 16);
-      hg.addColorStop(0, rgba(fam.core, 0.46 * fade));
+      hg.addColorStop(0, rgba(fam.core, 0.38 * fade));
       hg.addColorStop(1, rgba(fam.core, 0));
       ctx.fillStyle = hg;
       ctx.beginPath();
