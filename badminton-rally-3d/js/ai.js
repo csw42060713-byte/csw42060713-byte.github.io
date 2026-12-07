@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.16.0';
-import { COURT, DIFF } from './config.js?v=1.16.0';
+import { Athlete } from './athlete.js?v=1.17.0';
+import { COURT, DIFF } from './config.js?v=1.17.0';
 
 export const AI_STYLES = {
   defender: {
@@ -132,6 +132,23 @@ export class Opponent {
     this.dbg.in++;
     this.dbg.missed = 0;
     if (this.athlete) this.athlete.splitStep(1);
+  }
+
+  /* v1.17 — 단식 수비 자세 판단
+   *  상대(나)가 스매시·빠른 드롭·공격적 드라이브/클리어를 내 코트 중·후위로
+   *  빠르게 보내면 넓고 낮은 수비 자세로 전환합니다. */
+  defendLevel(shuttle, shotKind) {
+    if (!shuttle || shuttle.landed || shuttle.serveHold) return 0;
+    const kindW = {
+      smash: 1, jumpSmash: 1, kill: 1, jumpCut: 1, drive: 0.9,
+      drop: 0.75, crossDrop: 0.75, jumpDrop: 0.75, clear: 0.45,
+    }[shotKind] || 0;
+    if (!kindW) return 0;
+    const p = this.predicted;
+    const zone = p ? Math.max(0, Math.min(1, (p.z - 1.2) / 2.4)) : 0.65;
+    const spd = Math.hypot(shuttle.vx || 0, shuttle.vy || 0, shuttle.vz || 0);
+    const fast = Math.max(0, Math.min(1, (spd - 8) / 16));
+    return Math.max(0, Math.min(1, kindW * (0.70 + 0.30 * zone) * (0.80 + 0.20 * fast) * 1.15));
   }
 
   basePosition(playerX) {
@@ -266,10 +283,11 @@ export class Opponent {
     if (shuttle && !shuttle.landed) {
       yaw = Math.PI - THREE.MathUtils.clamp((shuttle.x - this.x) * 0.06, -0.22, 0.22);
     }
-    this.faceYaw += (yaw - this.faceYaw) * 1 - Math.exp(-6 * dt);
+    this.faceYaw += (yaw - this.faceYaw) * (1 - Math.exp(-6 * dt));
 
     // 동작
     this.athlete.root.position.set(this.x, 0, this.z);
+    const defend = this.defendLevel(shuttle, ctx.shotKind);
     this.athlete.update(dt, {
       speed: Math.hypot(this.vx, this.vz),
       vx: this.vx, vz: this.vz,
@@ -279,6 +297,7 @@ export class Opponent {
       legSpread: this.lunge * 0.5,
       lean: this.lunge * 0.4,
       lunge: this.lunge * 0.75,
+      defend,
     });
 
     // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용
@@ -343,7 +362,7 @@ export class Opponent {
     let dy = snap.yaw - this.faceYaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
-    this.faceYaw += dy * 1 - Math.exp(-9 * dt);
+    this.faceYaw += dy * (1 - Math.exp(-9 * dt));
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.update(dt, {
       speed: spd,

@@ -18,7 +18,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.16.0';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.17.0';
 
 export class Input {
   constructor(canvas, el) {

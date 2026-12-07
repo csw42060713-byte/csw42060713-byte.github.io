@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.16.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.17.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.16.0';
+} from './store.js?v=1.17.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.16.0';
-import { buildGym } from './court.js?v=1.16.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.16.0';
-import { Athlete } from './athlete.js?v=1.16.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.16.0';
-import { ShuttleView } from './shuttle.js?v=1.16.0';
-import { RestView } from './restview.js?v=1.16.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.16.0';
-import { Input } from './input.js?v=1.16.0';
-import { SwipeTrail } from './swipetrail.js?v=1.16.0';
-import { Match } from './rules.js?v=1.16.0';
-import { sfx } from './audio.js?v=1.16.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.16.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.16.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.16.0';
-import { OnlineNet } from './online.js?v=1.16.0';
-import { racketSpecText } from './card.js?v=1.16.0';
+} from './progress.js?v=1.17.0';
+import { buildGym } from './court.js?v=1.17.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.17.0';
+import { Athlete } from './athlete.js?v=1.17.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.17.0';
+import { ShuttleView } from './shuttle.js?v=1.17.0';
+import { RestView } from './restview.js?v=1.17.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.17.0';
+import { Input } from './input.js?v=1.17.0';
+import { SwipeTrail } from './swipetrail.js?v=1.17.0';
+import { Match } from './rules.js?v=1.17.0';
+import { sfx } from './audio.js?v=1.17.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.17.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.17.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.17.0';
+import { OnlineNet } from './online.js?v=1.17.0';
+import { racketSpecText } from './card.js?v=1.17.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2482,6 +2482,29 @@ function updatePlayerBody(dt, speed) {
       if (sh.z > 0.4) prep *= 0.75;              // 상대 코트의 공은 살짝만
     }
   }
+  /* v1.17 — 단식 수비 자세 판단
+   *  상대가 스매시·빠른 드롭·공격적인 드라이브/클리어를 내 코트 중·후위로 빠르게
+   *  보내면 일반 준비자세보다 훨씬 넓고 낮은 수비 자세로 자동 전환합니다.
+   *  내가 타구하는 순간(lastHit='me') 바로 풀립니다. */
+  let defend = 0;
+  P.defendTarget = 0;                    // v1.17 검증용 — 목표 수비 강도
+  if (live && !G.pause && G.lastHit === 'ai' && !G.sh.landed && !G.sh.serveHold && G.sh.z < 1.4) {
+    const kindW = {
+      smash: 1, jumpSmash: 1, kill: 1, jumpCut: 1, drive: 0.9,
+      drop: 0.75, crossDrop: 0.75, jumpDrop: 0.75, clear: 0.45,
+    }[G.lastShotType] || 0;
+    const shSpd = Math.hypot(G.sh.vx || 0, G.sh.vy || 0, G.sh.vz || 0);
+    const fast = Math.max(0, Math.min(1, (shSpd - 8) / 16));
+    const land = incomingLanding();
+    const zone = land ? Math.max(0, Math.min(1, (-land.z - 1.0) / 2.2)) : 0.6;
+    defend = Math.max(0, Math.min(1, kindW * (0.70 + 0.30 * zone) * (0.80 + 0.20 * fast) * 1.15));
+  } else if (live && !G.pause && G.lastHit === 'me' && !G.sh.landed && !G.sh.serveHold
+    && G.sh.z > 0.8 && (G.lastShotType === 'lift' || G.lastShotType === 'under' || G.lastShotType === 'clear')) {
+    /* v1.17 — 내가 깊게 띄운 뒤에는 상대가 스매시를 칠 확률이 높습니다.
+     *  실제 선수처럼 공이 상대 코트로 넘어가는 동안 미리 수비 베이스로 내려갑니다. */
+    defend = 0.45;
+  }
+  P.defendTarget = defend;
   playerBody.update(dt, {
     speed: spd,
     vx, vz,
@@ -2490,6 +2513,8 @@ function updatePlayerBody(dt, speed) {
     ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
     // v1.16 — 전위(네트 앞)에서는 더 앉기고 라켓을 앞에 세웁니다(푸시·헤어핀 준비)
     front: live ? clamp((-P.z - 4.0) / 1.8, 0, 1) : 0,
+    // v1.17 — 단식 수비 자세(넓고 낮게, 라켓을 몸 앞에)
+    defend,
     crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
     lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
     jump: P.bodyJump + P.jy,
@@ -2761,6 +2786,8 @@ function updateGame(dt) {
       // 내가 서브할 때 상대는 대각 리시브 자리로 복귀합니다(깊은 곳에 남아 서브 에이스가 나오지 않게)
       receiveSpot: G.phase === 'serve' && G.match.server === 'me'
         ? { x: servicePos('me').x, z: 2.85 } : null,
+      // v1.17 — 상대의 수비 자세 판단에 내 마지막 구질을 넘깁니다
+      shotKind: G.lastHit === 'me' ? G.lastShotType : null,
     });
   }
 
@@ -3226,6 +3253,7 @@ window.__SR = {
     setScores: G.match && G.match.setHistory ? G.match.setHistory.map((s) => ({ me: s.me, ai: s.ai })) : [],
     sh: { x: G.sh.x, y: G.sh.y, z: G.sh.z, vy: G.sh.vy, landed: G.sh.landed, hold: !!G.sh.serveHold },
     p: { x: P.x, z: P.z, stamina: P.stamina, lunge: P.lunge, yaw: G.bodyYaw },
+    defend: +(P.defendTarget || 0).toFixed(2), defendK: +playerBody.defK.toFixed(2),
     jy: +P.jy.toFixed(2), air: !!P.air, jumpCd: +P.jumpCd.toFixed(2), jumps: P.jumps || 0,
     jumpBlock: P.jumpBlock || null, jumpWind: +(P.jumpWind || 0).toFixed(2), jumpVy: +(P.jvy || 0).toFixed(2),
     camDip: +(P.camDip || 0).toFixed(3),
