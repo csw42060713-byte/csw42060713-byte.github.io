@@ -1520,7 +1520,7 @@ html, body {
   font-family: inherit; color: #e8f2ec;
   padding: 11px 13px 10px; margin: 0 0 12px; border-radius: 15px;
   border: 1px solid rgba(127, 216, 255, .24);
-  background: linear-gradient(180deg, rgba(32, 60, 84, .90), rgba(8, 15, 12, .95));
+  background: linear-gradient(180deg, #1b3546, #0a1511);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
   transition: border-color .2s ease, transform .12s ease, background .2s ease;
 }
@@ -1541,7 +1541,7 @@ html, body {
 .ps-cta { margin-top: 7px; font-size: 9.5px; font-weight: 700; color: rgba(232, 242, 236, .66); }
 .promo-strip.ready {
   border-color: rgba(242, 193, 78, .55);
-  background: linear-gradient(180deg, rgba(78, 60, 18, .74), rgba(16, 14, 7, .9));
+  background: linear-gradient(180deg, #4a3a12, #14110a);
   animation: promoGlow 1.9s ease-in-out infinite;
 }
 .promo-strip.ready .ps-next, .promo-strip.ready .ps-cta { color: #ffe08a; }
