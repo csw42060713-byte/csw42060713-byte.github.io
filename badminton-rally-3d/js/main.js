@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.15.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.16.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.15.0';
+} from './store.js?v=1.16.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.15.0';
-import { buildGym } from './court.js?v=1.15.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.15.0';
-import { Athlete } from './athlete.js?v=1.15.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.15.0';
-import { ShuttleView } from './shuttle.js?v=1.15.0';
-import { RestView } from './restview.js?v=1.15.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.15.0';
-import { Input } from './input.js?v=1.15.0';
-import { SwipeTrail } from './swipetrail.js?v=1.15.0';
-import { Match } from './rules.js?v=1.15.0';
-import { sfx } from './audio.js?v=1.15.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.15.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.15.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.15.0';
-import { OnlineNet } from './online.js?v=1.15.0';
-import { racketSpecText } from './card.js?v=1.15.0';
+} from './progress.js?v=1.16.0';
+import { buildGym } from './court.js?v=1.16.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.16.0';
+import { Athlete } from './athlete.js?v=1.16.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.16.0';
+import { ShuttleView } from './shuttle.js?v=1.16.0';
+import { RestView } from './restview.js?v=1.16.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.16.0';
+import { Input } from './input.js?v=1.16.0';
+import { SwipeTrail } from './swipetrail.js?v=1.16.0';
+import { Match } from './rules.js?v=1.16.0';
+import { sfx } from './audio.js?v=1.16.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.16.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.16.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.16.0';
+import { OnlineNet } from './online.js?v=1.16.0';
+import { racketSpecText } from './card.js?v=1.16.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2488,6 +2488,8 @@ function updatePlayerBody(dt, speed) {
     faceYaw: G.bodyYaw,
     prep,
     ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
+    // v1.16 — 전위(네트 앞)에서는 더 앉기고 라켓을 앞에 세웁니다(푸시·헤어핀 준비)
+    front: live ? clamp((-P.z - 4.0) / 1.8, 0, 1) : 0,
     crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
     lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
     jump: P.bodyJump + P.jy,
@@ -3323,6 +3325,41 @@ window.__SR = {
     rig: rig.anim ? { type: rig.anim.type, p: +(rig.anim.t / rig.anim.dur).toFixed(3), fake: rig.anim.fake || null, backhand: !!rig.anim.backhand, pos: rig.root.position.toArray().map((v) => +v.toFixed(3)) } : null,
   }),
   stroke: () => ({ last: input.lastStroke }),
+  /* v1.16 검증용 — 특정 자세를 고정해 렌더 (가위차기·앞 런지·사이드 런지) */
+  poseLab: (st, n) => {
+    const s2 = Object.assign({ speed: 0, vx: 0, vz: 0, faceYaw: 0, ready: 1, crouch: 0.34, prep: 0 }, st || {});
+    let pTime = null;
+    if (st && st.swing) {
+      const sw2 = playerBody.swing(st.swing.type || 'smash');
+      pTime = (st.swing.p || 0) * sw2.dur;
+      sw2.t = pTime;
+    }
+    const scH = st && st.scHold != null ? st.scHold : null;
+    for (let i = 0; i < (n || 1); i++) {
+      playerBody.update(1 / 60, s2);
+      // 자세를 고정해 여러 프레임 스무딩만 돌립니다(검증용)
+      if (pTime != null && playerBody.swingState) playerBody.swingState.t = pTime;
+      if (scH != null) playerBody.scT = scH;
+    }
+    renderer.render(scene, camera);
+    const b = playerBody;
+    return {
+      scT: +b.scT.toFixed(3), kick: b.scKick,
+      hipL: +b.legL.hip.rotation.x.toFixed(2), hipR: +b.legR.hip.rotation.x.toFixed(2),
+      kneeL: +b.legL.knee.rotation.x.toFixed(2), kneeR: +b.legR.knee.rotation.x.toFixed(2),
+      spreadL: +b.legL.hip.rotation.z.toFixed(2), spreadR: +b.legR.hip.rotation.z.toFixed(2),
+      ankYL: +b.legL.ankle.rotation.y.toFixed(2), ankYR: +b.legR.ankle.rotation.y.toFixed(2),
+      footL: +b.legL.ankle.position.y.toFixed(3), footR: +b.legR.ankle.position.y.toFixed(3),
+      hipY: +b.hips.position.y.toFixed(3), pelvis: +b.hips.rotation.y.toFixed(2),
+      bodyZ: +b.body.position.z.toFixed(3),
+    };
+  },
+  camAt: (x, y, z, tx, ty, tz, fov) => {
+    camera.position.set(x, y, z); camera.lookAt(tx, ty, tz);
+    if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+  },
   /* 구질별 스윙 목표값(어깨·팔꿈치·손목·라켓면) — 검증용 */
   poseAt: (t, p, o) => {
     const r = playerBody._swingPose(t, p == null ? 0.4 : p, o || {});
