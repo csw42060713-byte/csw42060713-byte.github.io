@@ -4,18 +4,18 @@
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
-  EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost,
-} from './config.js?v=1.14.0';
+  EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
+} from './config.js?v=1.15.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.14.0';
+} from './store.js?v=1.15.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.14.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.14.0';
-import { AI_STYLES } from './ai.js?v=1.14.0';
+} from './progress.js?v=1.15.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.15.0';
+import { AI_STYLES } from './ai.js?v=1.15.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -157,6 +157,14 @@ export class UI {
       g.sfx.unlock();
       if (g.startPromo) g.startPromo(); else g.startMatch();
     });
+    // v1.15 — 시작 화면 승급 스트립: 준비됐으면 바로 승급전, 아니면 성장 화면으로
+    const ps = $('#promo-strip');
+    if (ps) ps.addEventListener('click', () => {
+      g.sfx.unlock(); g.sfx.ui();
+      const info = promoInfo();
+      if (info.ready && g.startPromo) g.startPromo();
+      else this.showPane('grow');
+    });
   }
 
   /* 시작 화면 ↔ 성장 화면 */
@@ -275,6 +283,13 @@ export class UI {
       rankEl.textContent = r.name + ' · ' + r.title;
       rankEl.style.color = r.color || '#9aa6b0';
     }
+    box.classList.toggle('ready', !!info.ready);
+    box.classList.toggle('max', !!info.max);
+    const banner = $('#gp-banner');
+    if (banner) {
+      banner.classList.toggle('show', !!info.ready);
+      banner.textContent = info.max ? '' : '🔥 승급전 가능!';
+    }
     const fill = $('#gp-fill');
     if (fill) {
       fill.style.width = Math.round((info.max ? 1 : info.pct) * 100) + '%';
@@ -282,15 +297,65 @@ export class UI {
     }
     const pts = $('#gp-pts');
     if (pts) {
-      pts.textContent = info.max ? '최고 급수 · 체전 무대' : '시합 포인트 ' + info.pts + ' / ' + info.need + '  (승 +3 · 패 +1)';
+      pts.textContent = info.max
+        ? '최고 급수 · 체전 무대'
+        : '시합 포인트 ' + info.pts + ' / ' + info.need + '  (승 +3 · 패 +1)';
     }
     const sub = $('#gp-next');
     if (sub) sub.textContent = info.max ? '모든 승급전을 마쳤어요' : '다음 급수 ' + nx.name + ' · ' + nx.title;
+    // v1.15 — 승급하면 열리는 보상 미리보기
+    const unl = $('#gp-unlocks');
+    if (unl) {
+      const list = info.max ? (r.perks || []) : (info.unlocks || rankUnlocks(nx));
+      unl.innerHTML = list.map((u) => {
+        const icon = u.icon || '•';
+        const label = u.label || u;
+        return '<span class="gp-unlock"><i>' + icon + '</i>' + label + '</span>';
+      }).join('');
+    }
     const btn = $('#promo-btn');
     if (btn) {
       btn.disabled = !info.ready;
-      btn.textContent = info.max ? '최고 급수' : (info.ready ? '승급전 신청 · 11점 단판' : '포인트 ' + Math.max(0, info.need - info.pts) + '점 더 필요');
+      btn.textContent = info.max
+        ? '최고 급수'
+        : (info.ready ? '🔥 승급전 신청 · 11점 단판' : '포인트 ' + Math.max(0, info.need - info.pts) + '점 더 필요');
     }
+  }
+
+  /* v1.15 — 시작 화면의 승급 목표 스트립 (다음 급수까지 남은 점수 + 해금 보상) */
+  renderPromoStrip(info) {
+    info = info || promoInfo();
+    const box = $('#promo-strip');
+    if (!box) return;
+    const r = info.rank, nx = info.next;
+    const cur = $('#ps-cur'), nxt = $('#ps-next'), pts = $('#ps-pts'), fill = $('#ps-fill');
+    if (cur) { cur.textContent = r.name; cur.style.color = r.color || '#9aa6b0'; }
+    if (nxt) nxt.textContent = nx ? nx.name : '체전급';
+    if (pts) {
+      pts.textContent = info.max
+        ? '최고 급수'
+        : (info.ready ? '승급전 준비 완료' : info.pts + ' / ' + info.need);
+      pts.style.color = info.ready ? '#ffe08a' : '';
+    }
+    if (fill) {
+      fill.style.width = Math.round((info.max ? 1 : info.pct) * 100) + '%';
+      fill.style.background = info.ready ? 'linear-gradient(90deg,#f2c14e,#fff0a8)' : 'linear-gradient(90deg,#3f8fd0,#7fd8ff)';
+    }
+    const unl = $('#ps-unlocks');
+    if (unl) {
+      const list = (info.max ? (r.perks || []) : (info.unlocks || rankUnlocks(nx))).slice(0, 3);
+      unl.innerHTML = list.map((u) => '<span><i>' + (u.icon || '•') + '</i>' + (u.label || u) + '</span>').join('');
+    }
+    const cta = $('#ps-cta');
+    if (cta) {
+      const remain = Math.max(0, info.need - info.pts);
+      cta.textContent = info.max
+        ? '체전 무대 · 최고 급수'
+        : (info.ready ? '🔥 승급전 가능! · 지금 도전'
+          : '승리 +3점 · ' + nx.name + '까지 ' + remain + '점 (약 ' + Math.ceil(remain / 3) + '승)');
+    }
+    box.classList.toggle('ready', !!info.ready);
+    box.classList.toggle('max', !!info.max);
   }
 
   _renderTactics(root) {
@@ -479,7 +544,9 @@ export class UI {
 
     // v1.8 — 급수·승급전 카드와 전술 스킬 3칸
     this.renderPromo(promoInfo());
+    this.renderPromoStrip(promoInfo());
     this._renderTactics($('[data-tactics-panel]'));
+    this._renderEvoPanel($('[data-evo-panel]'));
   }
 
   /* 스탯 — 한 줄에 이름 · 레벨 · 효과 · 원탭 강화 버튼 */
@@ -507,9 +574,25 @@ export class UI {
     let out = '<div class="uc-seg' + (cls ? ' ' + cls : '') + '">';
     for (let i = 0; i < segs; i++) {
       const on = cur * segs >= (i + 1) * max * 0.999;
-      out += '<i class="' + (on ? 'on' : '') + '"></i>';
+      const next = !on && (cur + 1) * segs >= (i + 1) * max * 0.999;
+      out += '<i class="' + (on ? 'on' : (next ? 'next' : '')) + '"></i>';
     }
     return out + '</div>';
+  }
+
+  /* v1.15 — 스탯 업그레이드가 실제 코트에서 무엇을 바꾸는지 한 줄로 */
+  _statLive(k, lv) {
+    const pct = Math.round(((lv - STAT.BASE) / (STAT.MAX - STAT.BASE)) * 100);
+    if (k === 'speed') {
+      const f = statFx(Object.assign({}, save.stats, { speed: lv }));
+      return '코트 · 대시 잔상 ' + Math.round(pct * 0.9) + '% · 풋워크 ' + f.moveSpeed.toFixed(2) + ' m/s';
+    }
+    if (k === 'power') {
+      const f = statFx(Object.assign({}, save.stats, { power: lv }));
+      return '코트 · 임팩트 충격파 +' + Math.round(pct * 0.42) + '% · 스매시 ' + Math.round(f.smashSpeed * 3.6) + ' km/h';
+    }
+    const f = statFx(Object.assign({}, save.stats, { stamina: lv }));
+    return '코트 · 체력 게이지 ' + Math.round(f.staminaMax) + ' · 회복 ↑';
   }
 
   /* v1.9 — 모바일 스포츠 게임식 업그레이드 카드 */
@@ -537,6 +620,7 @@ export class UI {
           this._segBar(lv, STAT.MAX, 10, 'st-' + k) +
           '<div class="uc-cmp"><b>' + cur + '</b><s>→</s><em>' + (max ? 'MAX' : nxt) + '</em>' +
             '<span class="uc-unit">' + this._statUnit(k) + '</span></div>' +
+          '<div class="uc-live">' + this._statLive(k, max ? lv : lv + 1) + '</div>' +
         '</div>' +
         '<button class="uc-btn"' + (max || (!free && s.coins < cost) ? ' disabled' : '') + '>' +
           (max ? '<b>MAX</b>' : '<b>+1</b><span>' + (free ? '무료' : '🪙' + cost) + '</span>') +
@@ -571,8 +655,76 @@ export class UI {
     root.appendChild(foot);
   }
 
-  _syncCoins() {
-    const c = $('.g-coins b');
+  /* v1.15 — 라켓 진화 미리보기: 지금 단계 vs 다음 단계 + 코트에서 달라지는 것 */
+  _renderEvoPanel(root) {
+    if (!root) return;
+    const info = evoInfo();
+    const cfg = racket();
+    const stage = info.stage, nxt = info.next;
+    const rings = stage.rings || 1;
+    const nextRings = nxt ? (nxt.rings || rings) : rings;
+    const tier = (save.promo && save.promo.tier) || 0;
+    const swing = Math.round(info.level * 22 + tier * 5);
+    const swingN = nxt ? Math.round((info.level + 1) * 22 + tier * 5) : swing;
+    const imp = info.level * 6, impN = nxt ? (info.level + 1) * 6 : imp;
+    const spd = Math.round(((stage.speed || 1) - 1) * 100);
+    const spdN = nxt ? Math.round(((nxt.speed || 1) - 1) * 100) : spd;
+    const halos = (n) => {
+      let h = '';
+      for (let i = 0; i < n; i++) h += '<b style="--i:' + i + '"></b>';
+      return h;
+    };
+    root.innerHTML = '';
+    const card = el('div', 'evo-prev');
+    card.innerHTML =
+      '<div class="ep-row">' +
+        '<div class="ep-side cur" style="--c:' + stage.color + '">' +
+          '<div class="ep-halo" style="--c:' + stage.color + '">' + halos(rings) + '</div>' +
+          '<canvas class="ep-canvas" width="86" height="118"></canvas>' +
+          '<b style="color:' + stage.color + '">' + stage.name + '</b><span>지금 내 라켓</span>' +
+        '</div>' +
+        '<div class="ep-mid"><i>→</i><small>' + (nxt ? '진화 후' : '최고') + '</small></div>' +
+        '<div class="ep-side next' + (nxt ? '' : ' empty') + '" style="--c:' + (nxt ? nxt.color : stage.color) + '">' +
+          (nxt
+            ? '<div class="ep-halo" style="--c:' + nxt.color + '">' + halos(nextRings) + '</div>' +
+              '<canvas class="ep-canvas" width="86" height="118"></canvas>' +
+              '<b style="color:' + nxt.color + '">' + nxt.name + '</b><span>코트에서 더 화려하게</span>'
+            : '<b class="ep-max">MAX</b><span>마스터 단계</span>') +
+        '</div>' +
+      '</div>' +
+      '<div class="ep-steps">' + info.frames.map((f, i) =>
+        '<span class="' + (f.reached ? 'on' : '') + (f.current ? ' cur' : '') + '" style="--c:' + f.color + '"><i></i>' + f.name + '</span>').join('') + '</div>' +
+      '<div class="ep-cmp">' +
+        '<div><span>오라</span><b>' + rings + '겹</b><s>→</s><em style="color:' + (nxt ? nxt.color : stage.color) + '">' + nextRings + '겹</em></div>' +
+        '<div><span>스윙 잔상</span><b>+' + swing + '%</b><s>→</s><em>+' + swingN + '%</em></div>' +
+        '<div><span>임팩트</span><b>+' + imp + '%</b><s>→</s><em>+' + impN + '%</em></div>' +
+        '<div><span>구속·각</span><b>+' + spd + '%</b><s>→</s><em>+' + spdN + '%</em></div>' +
+      '</div>' +
+      '<button class="ep-btn"' + (info.max || !info.afford ? ' disabled' : '') + '>' +
+        (info.max ? '마스터 · 최고 단계' : (nxt.name + '로 진화  🪙 ' + info.cost)) +
+      '</button>' +
+      '<div class="ep-note">지금 코트에서: 오라 ' + rings + '겹 · 스윙 잔상 +' + swing + '% · 임팩트 +' + imp + '% — 진화하면 바로 이어집니다.</div>';
+    root.appendChild(card);
+    const cvs = card.querySelectorAll('.ep-canvas');
+    if (cvs[0]) drawRacket(cvs[0], cfg, { w: 86, h: 118, tilt: -0.14 });
+    if (cvs[1] && nxt) drawRacket(cvs[1], Object.assign({}, cfg, { evo: info.level + 1 }), { w: 86, h: 118, tilt: -0.14 });
+    const btn = card.querySelector('.ep-btn');
+    if (btn) btn.addEventListener('click', () => {
+      if (!info.afford) { toast('코인이 부족해요 (🪙' + info.cost + ' 필요)'); return; }
+      const r = evolveRacket();
+      if (!r.ok) return;
+      if (this.game.applyRacket) this.game.applyRacket();
+      this.game.sfx.buy();
+      toast('라켓 진화! ' + r.stage.name + ' (-' + r.cost + ' 코인)');
+      card.classList.add('pop');
+      setTimeout(() => card.classList.remove('pop'), 340);
+      this._syncCoins();
+      this._renderStatPanel($('[data-stat-panel]'));
+      this.renderGrowth();
+    });
+  }
+
+  _syncCoins() {    const c = $('.g-coins b');
     if (c) c.textContent = save.coins.toLocaleString();
     const sc = $('.shop-coins');
     if (sc) sc.textContent = '🪙 ' + save.coins.toLocaleString();
@@ -769,22 +921,77 @@ export class UI {
         '<span style="color:' + (data.ratingDelta >= 0 ? '#8fe36a' : '#ff8b8b') + '">(' + (data.ratingDelta >= 0 ? '+' : '') + data.ratingDelta + ')</span>';
     }
 
-    // v1.8 — 승급전 결과
+    // v1.15 — 승급 결과: 게이지 · 다음 보상 미리보기 · 승급전 가능 배너 · 승급 축하 카드
     const pbox = $('#res-promo');
+    const celeb = $('#promo-celeb');
+    if (celeb) { celeb.innerHTML = ''; celeb.classList.add('hidden'); celeb.classList.remove('show'); }
     if (pbox) {
       const pr2 = data.promo;
+      const info = data.rank || null;
       if (pr2 && pr2.ok && pr2.win) {
-        pbox.className = 'res-promo on';
-        pbox.innerHTML = '<b>승급!</b> ' + pr2.before.name + ' → <b style="color:#f2c14e">' + pr2.after.name + '</b>' +
-          '<span>' + pr2.after.title + ' · 유니폼과 경기장 무대가 바뀌었어요</span>' +
-          (pr2.reward ? '<em>+' + pr2.reward + ' 코인</em>' : '');
+        pbox.className = 'res-promo hidden';
+        pbox.innerHTML = '';
+        if (celeb) {
+          const b = pr2.before || {}, a = pr2.after || {};
+          const unlocks = pr2.unlocks || rankUnlocks(a);
+          celeb.className = 'promo-celeb';
+          celeb.innerHTML =
+            '<div class="pc-rays"></div>' +
+            '<div class="pc-kicker">PROMOTION · 승급</div>' +
+            '<div class="pc-badge">' +
+              '<span style="color:' + (b.color || '#9aa6b0') + '">' + (b.name || '') + '</span><i>→</i>' +
+              '<b style="color:' + (a.color || '#f2c14e') + '">' + (a.name || '') + '</b>' +
+            '</div>' +
+            '<div class="pc-title" style="color:' + (a.color || '#f2c14e') + '">승급! ' + (a.name || '') + '</div>' +
+            '<div class="pc-sub">' + (a.title || '') + '</div>' +
+            '<div class="pc-unlocks">' + unlocks.map((u) =>
+              '<span><i>' + (u.icon || '•') + '</i>' + (u.label || u) + '</span>').join('') + '</div>' +
+            '<div class="pc-reward">🪙 +' + (pr2.reward || 0) + (pr2.token ? ' · 스탯 포인트 +' + pr2.token : '') + '</div>' +
+            '<div class="pc-note">새 무대·유니폼·칭호가 바로 적용됐어요.</div>';
+          celeb.classList.remove('hidden');
+          requestAnimationFrame(() => celeb.classList.add('show'));
+          setTimeout(() => { try { this.game.sfx.combo(4); } catch (e) {} }, 380);
+        }
       } else if (pr2 && pr2.ok) {
         pbox.className = 'res-promo fail';
-        pbox.innerHTML = '<b>승급전 실패</b><span>시합 포인트 -' + (pr2.penalty || 3) + ' · 다시 도전할 수 있어요</span>';
+        const pi = (pr2.info || info || {});
+        pbox.innerHTML = '<b>승급전 실패</b><span>시합 포인트 -' + (pr2.penalty || 3) + ' · ' +
+          (pi.pts != null ? pi.pts + ' / ' + pi.need + ' — ' : '') + '다시 도전할 수 있어요</span>';
       } else if (data.promoOpen) {
         pbox.className = 'res-promo open';
-        pbox.innerHTML = '<b>승급전 열렸어요!</b><span>' + (data.rank ? data.rank.rank.name + ' → ' + (data.rank.next ? data.rank.next.name : '') : '') +
-          ' · 성장 화면에서 신청</span>';
+        const nx = info && info.next;
+        pbox.innerHTML =
+          '<div class="rpo-banner">🔥 승급전 가능!</div>' +
+          '<span>' + (info ? info.rank.name + ' → <b>' + (nx ? nx.name : '') + '</b> 승급전이 열렸어요' : '승급전이 열렸어요') + '</span>' +
+          '<div class="rpo-perks">' + ((info && info.unlocks) || []).slice(0, 4).map((u) =>
+            '<i>' + (u.icon || '•') + ' ' + (u.label || u) + '</i>').join('') + '</div>' +
+          '<button class="rpo-go">지금 도전 · 11점 단판</button>';
+        const go = pbox.querySelector('.rpo-go');
+        if (go) go.addEventListener('click', () => {
+          this.hideResult();
+          this.game.sfx.unlock();
+          if (this.game.startPromo) this.game.startPromo();
+        });
+      } else if (info && info.next && (data.promoGain || data.promoGain === 0)) {
+        // v1.15 — 시합을 치를 때마다 보이는 승급 게이지 (남은 점수 + 다음 보상)
+        //  조건을 채운 순간에는 바로 승급전을 걸 수 있도록 강조 배너와 버튼을 함께 띄웁니다.
+        const isReady = !!info.ready;
+        pbox.className = 'res-promo gauge' + (isReady ? ' ready open' : '');
+        pbox.innerHTML =
+          (isReady ? '<div class="rpo-banner">🔥 승급전 가능!</div>' : '') +
+          '<div class="rpg-row"><b>+' + (data.promoGain || 0) + '점</b>' +
+            '<span>' + info.rank.name + ' → ' + info.next.name + ' · ' + info.pts + ' / ' + info.need + '</span>' +
+            '<em>' + (isReady ? '승급전 열림' : info.remain + '점 남음') + '</em></div>' +
+          '<div class="rpg-bar"><i style="width:' + Math.round(info.pct * 100) + '%"></i></div>' +
+          '<div class="rpg-perks">' + (info.unlocks || []).slice(0, 3).map((u) =>
+            '<span>' + (u.icon || '•') + ' ' + (u.label || u) + '</span>').join('') + '</div>' +
+          (isReady ? '<button class="rpo-go">지금 도전 · 11점 단판</button>' : '');
+        const go2 = pbox.querySelector('.rpo-go');
+        if (go2) go2.addEventListener('click', () => {
+          this.hideResult();
+          this.game.sfx.unlock();
+          if (this.game.startPromo) this.game.startPromo();
+        });
       } else {
         pbox.className = 'res-promo hidden';
         pbox.innerHTML = '';

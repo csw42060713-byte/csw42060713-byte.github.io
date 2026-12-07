@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.14.0';
-import { COURT, DIFF } from './config.js?v=1.14.0';
+import { Athlete } from './athlete.js?v=1.15.0';
+import { COURT, DIFF } from './config.js?v=1.15.0';
 
 export const AI_STYLES = {
   defender: {
@@ -266,7 +266,7 @@ export class Opponent {
     if (shuttle && !shuttle.landed) {
       yaw = Math.PI - THREE.MathUtils.clamp((shuttle.x - this.x) * 0.06, -0.22, 0.22);
     }
-    this.faceYaw += (yaw - this.faceYaw) * Math.min(1, dt * 6);
+    this.faceYaw += (yaw - this.faceYaw) * 1 - Math.exp(-6 * dt);
 
     // 동작
     this.athlete.root.position.set(this.x, 0, this.z);
@@ -330,7 +330,7 @@ export class Opponent {
       // 크게 벌어졌거나(재접속) 서브 준비 자리로 옮길 때는 바로 붙입니다
       this.x = snap.x; this.z = snap.z;
     } else {
-      const k = Math.min(1, dt * 15);
+      const k = 1 - Math.exp(-15 * dt);
       this.x += dx * k;
       this.z += dz * k;
     }
@@ -343,7 +343,7 @@ export class Opponent {
     let dy = snap.yaw - this.faceYaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
-    this.faceYaw += dy * Math.min(1, dt * 9);
+    this.faceYaw += dy * 1 - Math.exp(-9 * dt);
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.update(dt, {
       speed: spd,

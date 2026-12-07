@@ -1509,3 +1509,203 @@ html, body {
   .uc-top b { font-size: 12.5px; }
   .uc-cmp b, .uc-cmp em { font-size: 13px; }
 }
+
+/* ============================================================
+   v1.15 — 승급 목표 · 업그레이드 미리보기 · 승급 축하
+   ============================================================ */
+
+/* --- 시작 화면: 다음 급수까지 남은 점수 스트립 --- */
+.promo-strip {
+  appearance: none; display: block; width: 100%; text-align: left; cursor: pointer;
+  font-family: inherit; color: #e8f2ec;
+  padding: 11px 13px 10px; margin: 0 0 12px; border-radius: 15px;
+  border: 1px solid rgba(127, 216, 255, .24);
+  background: linear-gradient(180deg, rgba(30, 58, 80, .40), rgba(10, 20, 16, .58));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  transition: border-color .2s ease, transform .12s ease, background .2s ease;
+}
+.promo-strip:active { transform: scale(.99); }
+.ps-row { display: flex; align-items: baseline; gap: 6px; }
+.ps-cur { font-size: 14px; font-weight: 900; }
+.ps-arrow { font-style: normal; font-size: 10px; color: rgba(226, 240, 233, .34); }
+.ps-next { font-size: 12.5px; font-weight: 800; color: #bfe8ff; }
+.ps-pts { margin-left: auto; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: rgba(226, 240, 233, .72); }
+.ps-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .10); overflow: hidden; margin: 7px 0 8px; }
+.ps-bar i { display: block; height: 100%; border-radius: 3px; transition: width .35s ease; }
+.ps-unlocks { display: flex; gap: 4px; overflow: hidden; }
+.ps-unlocks span {
+  font-size: 8.5px; white-space: nowrap; color: rgba(226, 240, 233, .62);
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 999px; padding: 3px 7px; background: rgba(0, 0, 0, .18);
+}
+.ps-unlocks i { font-style: normal; margin-right: 2px; }
+.ps-cta { margin-top: 7px; font-size: 9.5px; font-weight: 700; color: rgba(226, 240, 233, .44); }
+.promo-strip.ready {
+  border-color: rgba(242, 193, 78, .55);
+  background: linear-gradient(180deg, rgba(78, 60, 18, .52), rgba(18, 16, 8, .62));
+  animation: promoGlow 1.9s ease-in-out infinite;
+}
+.promo-strip.ready .ps-next, .promo-strip.ready .ps-cta { color: #ffe08a; }
+.promo-strip.max .ps-cta { color: rgba(242, 193, 78, .7); }
+@keyframes promoGlow {
+  0%, 100% { box-shadow: 0 0 0 rgba(242, 193, 78, 0); }
+  50% { box-shadow: 0 0 16px rgba(242, 193, 78, .26); }
+}
+
+/* --- 성장 화면: 승급 배너 + 해금 보상 --- */
+.gp-banner {
+  display: none; margin: -1px 0 10px; padding: 8px 10px; border-radius: 9px;
+  font-size: 11.5px; font-weight: 900; letter-spacing: .01em;
+  color: #1b1405; background: linear-gradient(90deg, #f2c14e, #ffeaa9);
+  box-shadow: 0 4px 14px rgba(242, 193, 78, .22);
+}
+.g-promo.ready { border-color: rgba(242, 193, 78, .45); background: linear-gradient(180deg, rgba(76, 60, 22, .28), rgba(255, 255, 255, .03)); }
+.g-promo.ready .gp-banner.show { display: block; animation: promoGlow 1.9s ease-in-out infinite; }
+.g-promo.ready .gp-bar i { background: linear-gradient(90deg, #f2c14e, #fff0a8) !important; }
+.gp-unlocks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+.gp-unlock {
+  font-size: 9px; color: rgba(232, 242, 236, .74);
+  border: 1px solid rgba(255, 255, 255, .09); background: rgba(0, 0, 0, .18);
+  border-radius: 999px; padding: 4px 8px;
+}
+.gp-unlock i { font-style: normal; margin-right: 3px; }
+
+/* --- 스탯 카드: 다음 칸 미리보기 + 코트에서 보이는 변화 --- */
+.uc-seg i.next { background: rgba(214, 255, 79, .14); box-shadow: inset 0 0 0 1px rgba(214, 255, 79, .34); }
+.uc-live { margin-top: 5px; font-size: 8.5px; line-height: 1.35; color: rgba(127, 216, 255, .68); letter-spacing: .01em; }
+
+/* --- 성장 화면: 라켓 진화 미리보기 --- */
+.evo-prev {
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09);
+  background: radial-gradient(130% 120% at 50% 0%, rgba(120, 160, 255, .08), rgba(8, 16, 13, .6));
+  padding: 12px 12px 11px; transition: transform .15s ease, border-color .2s ease;
+}
+.evo-prev.pop { animation: ucPop .34s ease-out; }
+.ep-row { display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; gap: 3px; }
+.ep-side {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 8px 4px 7px; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, .05), rgba(0, 0, 0, .22));
+}
+.ep-side.next { border-color: rgba(255, 255, 255, .14); background: radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, .08), rgba(0, 0, 0, .16)); }
+.ep-side.next.empty { opacity: .55; }
+.ep-side b { position: relative; font-size: 12px; font-weight: 900; }
+.ep-side span { position: relative; font-size: 8.5px; color: rgba(226, 240, 233, .44); }
+.ep-canvas { position: relative; width: 86px; height: 118px; max-width: 100%; }
+.ep-halo { position: absolute; left: 50%; top: 50%; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; pointer-events: none; }
+.ep-halo b { position: absolute; inset: calc(var(--i, 0) * 7px); border-radius: 50%; border: 1px solid var(--c); opacity: .30; }
+.ep-halo b:nth-child(2) { opacity: .20; }
+.ep-halo b:nth-child(3) { opacity: .14; }
+.ep-halo b:nth-child(4) { opacity: .10; }
+.ep-mid { text-align: center; font-size: 14px; color: rgba(226, 240, 233, .38); }
+.ep-mid i { font-style: normal; }
+.ep-mid small { display: block; font-size: 8px; margin-top: 2px; color: rgba(226, 240, 233, .3); }
+.ep-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 10px 0 6px; }
+.ep-steps span {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 8.5px; color: rgba(226, 240, 233, .38);
+  border: 1px solid rgba(255, 255, 255, .07); border-radius: 8px; padding: 5px 2px;
+}
+.ep-steps span i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.ep-steps span.on { color: #eaf6ef; }
+.ep-steps span.on i { background: var(--c); box-shadow: 0 0 6px var(--c); }
+.ep-steps span.cur { border-color: rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .05); }
+.ep-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 7px 0 1px; }
+.ep-cmp div { display: flex; align-items: baseline; gap: 4px; font-size: 9.5px; color: rgba(226, 240, 233, .45); }
+.ep-cmp span { min-width: 38px; }
+.ep-cmp b { font-size: 10px; color: #dfeee7; font-weight: 800; }
+.ep-cmp s { text-decoration: none; color: rgba(226, 240, 233, .26); }
+.ep-cmp em { font-style: normal; font-weight: 900; color: var(--lime); }
+.ep-btn {
+  appearance: none; width: 100%; margin-top: 10px; min-height: 43px; border-radius: 12px;
+  font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
+  border: 1px solid rgba(214, 255, 79, .45); background: rgba(214, 255, 79, .13); color: var(--lime);
+  transition: transform .1s ease, background .15s ease;
+}
+.ep-btn:active { transform: scale(.985); background: rgba(214, 255, 79, .2); }
+.ep-btn:disabled { opacity: .4; border-color: rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .03); color: #dfeee7; }
+.ep-note { margin-top: 7px; font-size: 8.5px; line-height: 1.45; color: rgba(226, 240, 233, .36); }
+.ep-max { font-size: 20px !important; color: #f2c14e; }
+
+/* --- 결과: 승급 게이지 · 승급전 가능 배너 --- */
+.res-promo.gauge, .res-promo.open { display: block; }
+.rpg-row { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.rpg-row b { color: var(--lime); font-size: 13px; font-weight: 900; }
+.rpg-row em { font-style: normal; margin-left: auto; font-weight: 800; color: rgba(226, 240, 233, .62); }
+.rpg-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .10); overflow: hidden; margin-top: 7px; }
+.rpg-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #4aa3ff, #8fe1ff); }
+.rpg-perks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.rpg-perks span {
+  font-size: 8.5px; color: rgba(226, 240, 233, .62);
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 999px; padding: 3px 7px;
+}
+.res-promo.ready { border-color: rgba(242, 193, 78, .5); background: rgba(242, 193, 78, .08); }
+.rpo-banner { font-size: 15px; font-weight: 900; color: #ffe08a; margin-bottom: 4px; }
+.res-promo.open { border-color: rgba(242, 193, 78, .5); background: linear-gradient(180deg, rgba(78, 60, 18, .55), rgba(255, 255, 255, .03)); }
+.rpo-perks { display: flex; flex-wrap: wrap; gap: 4px; margin: 7px 0 9px; }
+.rpo-perks i {
+  font-style: normal; font-size: 9px; color: #f4ead0;
+  border: 1px solid rgba(242, 193, 78, .26); background: rgba(242, 193, 78, .07);
+  border-radius: 999px; padding: 4px 8px;
+}
+.rpo-go {
+  appearance: none; width: 100%; min-height: 40px; border-radius: 11px; border: 0;
+  font-family: inherit; font-weight: 900; font-size: 12px; cursor: pointer;
+  color: #1b1405; background: linear-gradient(90deg, #f2c14e, #ffeaa9);
+}
+
+/* --- 승급 축하 카드 --- */
+.promo-celeb {
+  position: relative; overflow: hidden; margin: 2px 0 12px; padding: 13px 13px 11px;
+  border-radius: 16px; text-align: center;
+  border: 1px solid rgba(242, 193, 78, .42);
+  background: radial-gradient(120% 150% at 50% 0%, rgba(242, 193, 78, .22), rgba(20, 17, 7, .92) 72%);
+  box-shadow: 0 8px 26px rgba(242, 193, 78, .12), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.promo-celeb.hidden { display: none; }
+.promo-celeb.show { animation: pcIn .5s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes pcIn { 0% { transform: scale(.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.pc-rays {
+  position: absolute; left: 50%; top: -70px; width: 250px; height: 250px; margin-left: -125px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 138, .15) 0deg 8deg, rgba(255, 224, 138, 0) 8deg 23deg);
+  animation: pcSpin 14s linear infinite; opacity: .7; pointer-events: none;
+}
+@keyframes pcSpin { to { transform: rotate(360deg); } }
+.pc-kicker { position: relative; font-size: 8px; letter-spacing: .24em; color: rgba(255, 224, 138, .72); font-weight: 800; }
+.pc-badge { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 5px 0 1px; font-size: 15px; font-weight: 900; }
+.pc-badge i { font-style: normal; font-size: 11px; color: rgba(226, 240, 233, .4); }
+.pc-badge b { font-size: 22px; }
+.pc-title { position: relative; font-size: 18px; font-weight: 900; }
+.pc-sub { position: relative; font-size: 10.5px; color: rgba(232, 242, 236, .62); margin-top: 1px; }
+.pc-unlocks { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 9px 0 6px; }
+.pc-unlocks span {
+  font-size: 9px; color: #f6eed8; border: 1px solid rgba(242, 193, 78, .3);
+  background: rgba(242, 193, 78, .09); border-radius: 999px; padding: 4px 8px;
+}
+.pc-unlocks i { font-style: normal; margin-right: 2px; }
+.pc-reward { position: relative; font-size: 12.5px; font-weight: 900; color: #ffe08a; }
+.pc-note { position: relative; font-size: 8.5px; color: rgba(232, 242, 236, .44); margin-top: 4px; }
+
+@media (max-width: 360px) {
+  .promo-strip { padding: 9px 10px 8px; }
+  .ps-cur { font-size: 12.5px; }
+  .ps-next { font-size: 11px; }
+  .ps-unlocks span { font-size: 8px; padding: 2px 5px; }
+  .ep-canvas { width: 72px; height: 100px; }
+  .ep-row { grid-template-columns: 1fr 22px 1fr; }
+  .ep-cmp { gap: 3px 6px; }
+  .ep-cmp div { font-size: 8.5px; }
+}
+
+/* v1.15 보정 — 진화 미리보기 라켓 발광 · 승급 게이지 버튼 간격 */
+.ep-side.cur .ep-canvas { filter: drop-shadow(0 0 4px var(--c)); }
+.ep-side.next .ep-canvas { filter: drop-shadow(0 0 8px var(--c)) brightness(1.06); }
+.rpg-perks + .rpo-go { margin-top: 9px; }
+
+/* v1.15 보정 — 승급 가능 상태의 신청 버튼은 금색으로 또렷하게 */
+.g-promo.ready .gp-btn:not(:disabled) {
+  border-color: rgba(242, 193, 78, .65);
+  background: linear-gradient(90deg, #f2c14e, #ffe9a8);
+  color: #1b1405;
+  box-shadow: 0 4px 16px rgba(242, 193, 78, .22);
+}

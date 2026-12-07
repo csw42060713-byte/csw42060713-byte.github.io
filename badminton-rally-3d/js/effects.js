@@ -552,6 +552,63 @@ export class Effects {
 }
 
 /* ============================================================
+ * SpeedTrail — 대시 · 풋워크 잔상 (v1.15)
+ *  스피드 스탯이 오를수록 잔상이 진해지고 길어져, 업그레이드가 경기 중에 눈에 보입니다.
+ *  발이 딛는 자리에 옅은 빛 자국을 남겨 '미끄러지는' 느낌이 아니라 '발로 차고 나가는' 느낌.
+ * ============================================================ */
+export class SpeedTrail {
+  constructor(scene, max) {
+    this.max = max || 9;
+    this.list = [];
+    this.geo = new THREE.PlaneGeometry(1, 1);
+    this.tex = radialTex('rgba(255,255,255,0.95)', 'rgba(255,255,255,0.28)');
+    for (let i = 0; i < this.max; i++) {
+      const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({
+        map: this.tex, color: 0xffffff, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      }));
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false;
+      m.renderOrder = 3;
+      scene.add(m);
+      this.list.push({ m, life: 0, max: 1, base: 0 });
+    }
+    this.next = 0;
+    this.cool = 0;
+  }
+
+  /** k: 0~1 (스피드 업그레이드 강도) · color: 16진수 */
+  spawn(x, z, vx, vz, k, color) {
+    const it = this.list[this.next];
+    this.next = (this.next + 1) % this.max;
+    const ang = Math.atan2(vx || 0, vz || 1);
+    const kk = Math.max(0.05, Math.min(1, k == null ? 0.3 : k));
+    it.m.position.set(x, 0.02, z);
+    it.m.rotation.set(-Math.PI / 2, 0, -ang);
+    it.m.scale.set(0.42 + 0.34 * kk, 0.55 + 0.95 * kk, 1);
+    it.m.material.color.setHex(color == null ? 0x7fd8ff : color);
+    it.base = 0.10 + 0.26 * kk;
+    it.max = 0.20 + 0.16 * kk;
+    it.life = it.max;
+    it.m.material.opacity = it.base;
+    it.m.visible = true;
+  }
+
+  update(dt) {
+    for (const it of this.list) {
+      if (!it.m.visible) continue;
+      it.life -= dt;
+      if (it.life <= 0) { it.m.visible = false; it.m.material.opacity = 0; continue; }
+      it.m.material.opacity = it.base * Math.min(1, it.life / (it.max * 0.8));
+    }
+  }
+
+  clear() {
+    for (const it of this.list) { it.m.visible = false; it.m.material.opacity = 0; it.life = 0; }
+  }
+}
+
+/* ============================================================
  * SkidMarks — 슬라이딩 발자국(코트 바닥 스키드 마크)
  *  미끄러지는 동안 바닥에 옅은 검은 자국을 여러 개 찍고 서서히 지웁니다.
  * ============================================================ */

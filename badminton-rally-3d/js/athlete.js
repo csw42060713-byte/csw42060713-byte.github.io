@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.14.0';
+import { buildRacketModel } from './racket.js?v=1.15.0';
 
 const SKIN = 0xe0b189;
 
@@ -798,10 +798,10 @@ export class Athlete {
     this.splitCool = Math.max(0, this.splitCool - dt);
     const sp = this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0;
     const lungeTarget = Math.max(0, Math.min(1, s.lunge != null ? s.lunge : 0));
-    this.lunge += (lungeTarget - this.lunge) * Math.min(1, dt * (lungeTarget > this.lunge ? 17 : 5.5));
+    this.lunge += (lungeTarget - this.lunge) * (1 - Math.exp(-(lungeTarget > this.lunge ? 17 : 5.5) * dt));
     const lg = this.lunge;
     const slideTarget = Math.max(0, Math.min(1, s.slide || 0));
-    this.slide += (slideTarget - this.slide) * Math.min(1, dt * (slideTarget > this.slide ? 26 : 12));
+    this.slide += (slideTarget - this.slide) * (1 - Math.exp(-(slideTarget > this.slide ? 26 : 12) * dt));
     const sd = this.slide;
     this.land = Math.max(0, Math.min(1, s.land || 0));
     const landK = this.land;
@@ -1020,7 +1020,7 @@ export class Athlete {
 
     // ---- 관절 스무딩(스텝이 바뀌는 순간 다리가 튀지 않게) ----
     const ps = this._pose;
-    const pk = Math.min(1, dt * 17);
+    const pk = 1 - Math.exp(-17 * dt);
     ps.hl += (hipL - ps.hl) * pk;
     ps.hr += (hipR - ps.hr) * pk;
     ps.kl += (kneeL - ps.kl) * pk;
@@ -1112,9 +1112,9 @@ export class Athlete {
       rsz = rsz * (1 - rxA.w) + rxA.rz * rxA.w;
       rex = rex * (1 - rxA.w) + rxA.re * rxA.w;
     }
-    this.armR.shoulder.rotation.x += (rsx - this.armR.shoulder.rotation.x) * Math.min(1, dt * 16);
-    this.armR.shoulder.rotation.z += (rsz - this.armR.shoulder.rotation.z) * Math.min(1, dt * 16);
-    this.armR.elbow.rotation.x += (rex - this.armR.elbow.rotation.x) * Math.min(1, dt * 13);
+    this.armR.shoulder.rotation.x += (rsx - this.armR.shoulder.rotation.x) * 1 - Math.exp(-16 * dt);
+    this.armR.shoulder.rotation.z += (rsz - this.armR.shoulder.rotation.z) * 1 - Math.exp(-16 * dt);
+    this.armR.elbow.rotation.x += (rex - this.armR.elbow.rotation.x) * 1 - Math.exp(-13 * dt);
 
     // ---- 휴식: 물 마시기 / 수건으로 땀 닦기 ----
     if (this.restA && !this.swingState) {
@@ -1188,13 +1188,13 @@ export class Athlete {
     }
     // 슬라이딩·런지 중 균형
     if (sd > 0.02) {
-      this.armR.shoulder.rotation.x += ((-0.18 - sd * 0.75) - this.armR.shoulder.rotation.x) * Math.min(1, dt * 16);
-      this.armR.shoulder.rotation.z += ((0.12 + sd * 0.55) - this.armR.shoulder.rotation.z) * Math.min(1, dt * 16);
+      this.armR.shoulder.rotation.x += ((-0.18 - sd * 0.75) - this.armR.shoulder.rotation.x) * 1 - Math.exp(-16 * dt);
+      this.armR.shoulder.rotation.z += ((0.12 + sd * 0.55) - this.armR.shoulder.rotation.z) * 1 - Math.exp(-16 * dt);
     }
     // 어깨 → 팔꿈치 → 손목 순서로 시차를 두고 따라옵니다 (끈적한 인형 느낌 제거)
-    const kSh = Math.min(1, dt * (this.swingState ? 26 : 15));
-    const kEl = Math.min(1, dt * (this.swingState ? 20 : 11));
-    const kWr = Math.min(1, dt * (this.swingState ? 30 : 9));
+    const kSh = 1 - Math.exp(-(this.swingState ? 26 : 15) * dt);
+    const kEl = 1 - Math.exp(-(this.swingState ? 20 : 11) * dt);
+    const kWr = 1 - Math.exp(-(this.swingState ? 30 : 9) * dt);
     this.armL.shoulder.rotation.x += (sx - this.armL.shoulder.rotation.x) * kSh;
     this.armL.shoulder.rotation.z += (-sz - this.armL.shoulder.rotation.z) * kSh;
     this.armL.elbow.rotation.x += (ex - this.armL.elbow.rotation.x) * kEl;
@@ -1211,7 +1211,7 @@ export class Athlete {
     this.torso.rotation.x = this._spr('spine', 0.09 + 0.14 * readyIn + 0.10 * runK + 0.20 * lg
       + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.55 * jArch + 0.15 * wFwd, 5.2, 0.8, dt);
     this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still;
-    this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * Math.min(1, dt * 10);
+    this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * (1 - Math.exp(-10 * dt));
     this.head.rotation.x = -this.torso.rotation.x * 0.55 - this.lean * 0.35;
     if (rxA) {                                   // 리액션 — 고개·척추·몸 높이
       this.head.rotation.x += rxA.head * rxA.w;

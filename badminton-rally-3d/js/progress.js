@@ -4,11 +4,11 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.14.0';
+} from './store.js?v=1.15.0';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
-  RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost,
-} from './config.js?v=1.14.0';
+  RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
+} from './config.js?v=1.15.0';
 
 export const todayKey = () => {
   const d = new Date();
@@ -214,6 +214,8 @@ export function promoInfo() {
     max: !next,
     pct: need ? Math.min(1, (p.pts || 0) / need) : 1,
     rawPts: p.pts || 0,
+    remain: next ? Math.max(0, need - (p.pts || 0)) : 0,
+    unlocks: rankUnlocks(next),          // v1.15 — 승급하면 열리는 것 미리보기
     wins: p.wins || 0,
     losses: p.losses || 0,
     cleared: (p.cleared || []).slice(),
@@ -269,10 +271,13 @@ export function settlePromo(win) {
   p.cleared = p.cleared || [];
   if (p.cleared.indexOf(info.next.id) < 0) p.cleared.push(info.next.id);
   addCoins(info.next.reward || 0);
+  // v1.15 — 승급 보상: 스탯 포인트 1개를 함께 줍니다 (성장 화면에서 바로 쓸 수 있음)
+  const prof = save.profile;
+  prof.tokens = (prof.tokens || 0) + 1;
   persist();
   return {
     ok: true, win: true, before: info.rank, after: rankOf(p.tier),
-    reward: info.next.reward || 0, info: promoInfo(),
+    reward: info.next.reward || 0, token: 1, unlocks: info.unlocks, info: promoInfo(),
   };
 }
 

@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.14.0';
-import { canvasTex } from './court.js?v=1.14.0';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.15.0';
+import { canvasTex } from './court.js?v=1.15.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -527,7 +527,7 @@ export class RacketRig {
       const b = Math.sin(this.t * 1.6) * 0.012;
       const s = Math.sin(this.t * 0.9) * 0.022;
       const tx = sd * (0.07 + s), ty = 0.12 + b, tz = -1.2;
-      const k = Math.min(1, dt * 14);
+      const k = 1 - Math.exp(-14 * dt);
       this.aimCur.x += (tx - this.aimCur.x) * k;
       this.aimCur.y += (ty - this.aimCur.y) * k;
       this.aimCur.z += (tz - this.aimCur.z) * k;

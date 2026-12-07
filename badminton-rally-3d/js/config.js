@@ -195,28 +195,53 @@ export function tacticCost(id, lv) {
  *  court: court.js 의 무대 단계 키
  *  kit: 내 유니폼 색 (급수마다 바뀝니다)
  */
+/* v1.15 — 급수마다 '무엇이 해금되는지'를 미리 보여 주기 위한 이름표.
+ *  courtName: 경기장 무대 / kitName: 유니폼 컬러 / auraName: 라켓·코트 오라 색
+ *  perks: 승급 시 실제로 바뀌는 것들 (UI 미리보기·승급 축하 카드에 그대로 사용) */
 export const RANKS = [
   {
     id: 'd', name: 'D조', title: '동네 체육관 새내기', need: 9, court: 'school', diff: 'rookie', reward: 260, color: '#9aa6b0',
-    tag: '동호인 입문', kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
+    tag: '동호인 입문', courtName: '학교 체육관', kitName: '블루', auraName: '실버 오라',
+    kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
+    perks: ['학교 체육관', '블루 유니폼', '스탯 포인트 +1'],
   },
   {
     id: 'c', name: 'C조', title: '지역 리그 유망주', need: 12, court: 'local', diff: 'mid', reward: 480, color: '#7fd8ff',
-    tag: '지역 리그', kit: { shirt: 0x1a5fb4, shorts: 0x0f1a24, accent: 0x7fd8ff, shoe: 0xf4f6f2, hair: 0x221810 },
+    tag: '지역 리그', courtName: '지역 리그 무대', kitName: '코발트', auraName: '하늘 오라',
+    kit: { shirt: 0x1a5fb4, shorts: 0x0f1a24, accent: 0x7fd8ff, shoe: 0xf4f6f2, hair: 0x221810 },
+    perks: ['지역 리그 무대', '코발트 유니폼', '스탯 포인트 +1'],
   },
   {
     id: 'b', name: 'B조', title: '시 대표 선수', need: 15, court: 'national', diff: 'mid', reward: 760, color: '#8fe36a',
-    tag: '시 대표', kit: { shirt: 0x123f7a, shorts: 0x101a2c, accent: 0xffc24b, shoe: 0xeef3f6, hair: 0x1b1410 },
+    tag: '시 대표', courtName: '전국 대회 무대', kitName: '딥네이비 + 골드', auraName: '라임 오라',
+    kit: { shirt: 0x123f7a, shorts: 0x101a2c, accent: 0xffc24b, shoe: 0xeef3f6, hair: 0x1b1410 },
+    perks: ['전국 대회 무대', '딥네이비 유니폼', '스탯 포인트 +1'],
   },
   {
     id: 'a', name: 'A조', title: '전국 8강', need: 18, court: 'arena', diff: 'pro', reward: 1100, color: '#ffc24b',
-    tag: '전국 무대', kit: { shirt: 0x8c1f2e, shorts: 0x14141c, accent: 0xffd84a, shoe: 0xf6f7f4, hair: 0x171210 },
+    tag: '전국 무대', courtName: '아레나 나이트', kitName: '레드 + 골드', auraName: '골드 오라',
+    kit: { shirt: 0x8c1f2e, shorts: 0x14141c, accent: 0xffd84a, shoe: 0xf6f7f4, hair: 0x171210 },
+    perks: ['아레나 나이트 무대', '레드 유니폼', '스탯 포인트 +1'],
   },
   {
     id: 's', name: '체전급', title: '체전 메달리스트', need: 21, court: 'champ', diff: 'pro', reward: 0, color: '#f2c14e',
-    tag: '체전 무대', kit: { shirt: 0x0f4a3c, shorts: 0x0d1512, accent: 0xf2c14e, shoe: 0xf6f7f4, hair: 0x141010 },
+    tag: '체전 무대', courtName: '체전 결승', kitName: '에메랄드 + 골드', auraName: '챔피언 오라',
+    kit: { shirt: 0x0f4a3c, shorts: 0x0d1512, accent: 0xf2c14e, shoe: 0xf6f7f4, hair: 0x141010 },
+    perks: ['체전 결승 무대', '에메랄드 유니폼', '스탯 포인트 +1'],
   },
 ];
+/* 급수 승급 시 함께 오르는 '보이는' 것들 — 승급 미리보기에서 한 줄로 보여 줍니다 */
+export function rankUnlocks(next) {
+  if (!next) return [];
+  return [
+    { icon: '🏟', label: next.courtName || '새 무대', kind: '무대' },
+    { icon: '👕', label: (next.kitName || '새') + ' 유니폼', kind: '유니폼' },
+    { icon: '🏅', label: '칭호 · ' + next.title, kind: '칭호' },
+    { icon: '⭐', label: '스탯 포인트 +1', kind: '성장' },
+    { icon: '✨', label: next.auraName || '급수 오라', kind: '오라' },
+    { icon: '🪙', label: '코인 +' + (next.reward || 0), kind: '보상' },
+  ];
+}
 export const PROMO_POINTS = { win: 3, lose: 1, failPenalty: 3 };
 export function rankOf(i) { return RANKS[Math.max(0, Math.min(RANKS.length - 1, i | 0))]; }
 

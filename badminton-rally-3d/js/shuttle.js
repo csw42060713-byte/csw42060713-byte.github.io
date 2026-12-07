@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.14.0';
+import { RacketTrail } from './racket.js?v=1.15.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -166,14 +166,14 @@ export class ShuttleView {
       // 살짝 흔들리는 깃털 느낌
       const wob = s.letCord ? Math.sin(this.t * 26) * 0.5 : Math.sin(this.t * 9) * (sp > 20 ? 0.16 : 0.05);
       this._wq.setFromAxisAngle(this._dir, wob);
-      this.group.quaternion.slerp(this._q.premultiply(this._wq), Math.min(1, dt * 26));
+      this.group.quaternion.slerp(this._q.premultiply(this._wq), 1 - Math.exp(-26 * dt));
     } else if (s.landed) {
       // 바닥에 떨어져 눕기
       this._dir.set(s.vx, -0.2, s.vz);
       if (this._dir.lengthSq() < 0.01) this._dir.set(0, 0.2, 1);
       this._dir.normalize();
       this._q.setFromUnitVectors(this._up, this._dir);
-      this.group.quaternion.slerp(this._q, Math.min(1, dt * 9));
+      this.group.quaternion.slerp(this._q, 1 - Math.exp(-9 * dt));
     }
     this.glow.material.opacity = 0.72 + Math.min(0.28, sp / 90);
     this.glow.scale.setScalar(0.24 + Math.min(0.2, s.y * 0.022));

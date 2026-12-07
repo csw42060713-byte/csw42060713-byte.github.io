@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.14.0" />
+<link rel="stylesheet" href="./css/style.css?v=1.15.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -84,6 +84,19 @@
       <div class="m-body">
         <!-- PLAY -->
         <div class="menu-pane" data-pane="play">
+          <!-- v1.15 — 승급 목표 스트립: 다음 급수까지 남은 점수와 해금 보상을 첫 화면에서 -->
+          <button id="promo-strip" class="promo-strip" aria-label="급수 · 승급전 현황">
+            <div class="ps-row">
+              <span class="ps-cur" id="ps-cur">D조</span>
+              <i class="ps-arrow">→</i>
+              <span class="ps-next" id="ps-next">C조</span>
+              <b class="ps-pts" id="ps-pts">0 / 9</b>
+            </div>
+            <div class="ps-bar"><i id="ps-fill"></i></div>
+            <div class="ps-unlocks" id="ps-unlocks"></div>
+            <div class="ps-cta" id="ps-cta">시합 승리 +3점 · 패 +1점</div>
+          </button>
+
           <div class="m-opp">
             <div class="m-opp-head">
               <span>상대</span>
@@ -140,6 +153,7 @@
           </section>
 
           <section class="g-promo" id="promo-box">
+            <div class="gp-banner" id="gp-banner">🔥 승급전 가능!</div>
             <div class="gp-head">
               <span>급수 · 승급전</span>
               <b id="g-rank">D조</b>
@@ -149,7 +163,17 @@
               <span id="gp-pts">시합 포인트 0 / 9</span>
               <span id="gp-next">다음 급수 C조</span>
             </div>
+            <div class="gp-unlocks" id="gp-unlocks"></div>
             <button id="promo-btn" class="gp-btn" disabled>포인트 9점 더 필요</button>
+          </section>
+
+          <!-- v1.15 — 라켓 진화 + 실제 코트에서 보이는 변화 미리보기 -->
+          <section class="g-up g-evo">
+            <div class="g-up-head">
+              <span>라켓 진화 · 업그레이드</span>
+              <small>코트에서 이렇게 보여요</small>
+            </div>
+            <div data-evo-panel></div>
           </section>
 
           <section class="g-up">
@@ -201,7 +225,7 @@
       <footer class="m-foot">
         <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.14.0</span>
+        <span>v1.15.0</span>
       </footer>
     </div>
   </div>
@@ -381,6 +405,7 @@
       <div class="res-sets" id="res-sets"></div>
       <div class="res-rank" id="res-rank"></div>
       <div class="res-promo hidden" id="res-promo"></div>
+      <div class="promo-celeb hidden" id="promo-celeb"></div>
       <div class="res-dna" id="res-dna">
         <div class="dna-head">
           <span class="dna-kicker">MY BADMINTON DNA</span>
@@ -508,8 +533,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.14.0" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.15.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.14.0"></script>
+<script type="module" src="./js/main.js?v=1.15.0"></script>
 </body>
 </html>
