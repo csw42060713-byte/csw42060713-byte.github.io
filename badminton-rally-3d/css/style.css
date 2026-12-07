@@ -1520,7 +1520,7 @@ html, body {
   font-family: inherit; color: #e8f2ec;
   padding: 11px 13px 10px; margin: 0 0 12px; border-radius: 15px;
   border: 1px solid rgba(127, 216, 255, .24);
-  background: linear-gradient(180deg, rgba(30, 58, 80, .40), rgba(10, 20, 16, .58));
+  background: linear-gradient(180deg, rgba(32, 60, 84, .90), rgba(8, 15, 12, .95));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
   transition: border-color .2s ease, transform .12s ease, background .2s ease;
 }
@@ -1535,13 +1535,13 @@ html, body {
 .ps-unlocks { display: flex; gap: 4px; overflow: hidden; }
 .ps-unlocks span {
   font-size: 8.5px; white-space: nowrap; color: rgba(226, 240, 233, .62);
-  border: 1px solid rgba(255, 255, 255, .09); border-radius: 999px; padding: 3px 7px; background: rgba(0, 0, 0, .18);
+  border: 1px solid rgba(255, 255, 255, .10); border-radius: 999px; padding: 3px 7px; background: rgba(0, 0, 0, .30);
 }
 .ps-unlocks i { font-style: normal; margin-right: 2px; }
-.ps-cta { margin-top: 7px; font-size: 9.5px; font-weight: 700; color: rgba(226, 240, 233, .44); }
+.ps-cta { margin-top: 7px; font-size: 9.5px; font-weight: 700; color: rgba(232, 242, 236, .66); }
 .promo-strip.ready {
   border-color: rgba(242, 193, 78, .55);
-  background: linear-gradient(180deg, rgba(78, 60, 18, .52), rgba(18, 16, 8, .62));
+  background: linear-gradient(180deg, rgba(78, 60, 18, .74), rgba(16, 14, 7, .9));
   animation: promoGlow 1.9s ease-in-out infinite;
 }
 .promo-strip.ready .ps-next, .promo-strip.ready .ps-cta { color: #ffe08a; }
