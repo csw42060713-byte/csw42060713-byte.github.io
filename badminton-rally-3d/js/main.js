@@ -2512,11 +2512,14 @@ function updatePlayerBody(dt, speed) {
   if (defend > 0.22 && !G.sh.serveHold) {
     const land = incomingLanding();
     const off = land ? land.x - P.x : 0;          // + 백핸드 / - 포핸드
-    const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.22) / 0.85));
-    const drift = Math.max(0, Math.min(1, (Math.abs(vx) - 1.1) / 2.2));
-    sideDef = Math.max(reach, drift) * Math.min(1, defend * 1.25);
-    if (Math.abs(off) > 0.12) sideDefDir = off < 0 ? 1 : -1;
-    else if (Math.abs(vx) > 0.4) sideDefDir = vx < 0 ? 1 : -1;
+    const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.08) / 0.55));
+    /* 몸 기준 옆 속도(+ = 라켓 쪽). 수비 중 옆으로 빠르게 움직이면 그 쪽으로
+     *  다리를 벌립니다. 셔틀 착지점이 거의 정면이어도 몸이 옆으로 날아가면 켜집니다. */
+    const latV = -vx * Math.cos(G.bodyYaw || 0) + vz * Math.sin(G.bodyYaw || 0);
+    const drift = Math.max(0, Math.min(1, (Math.abs(latV) - 0.45) / 1.15));
+    sideDef = Math.max(0, Math.min(1, Math.max(reach, drift) * Math.min(1, defend * 1.45)));
+    if (Math.abs(off) > 0.08) sideDefDir = off < 0 ? 1 : -1;
+    else if (Math.abs(latV) > 0.35) sideDefDir = latV > 0 ? 1 : -1;
   }
   playerBody.update(dt, {
     speed: spd,
