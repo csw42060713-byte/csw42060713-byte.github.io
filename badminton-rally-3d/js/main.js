@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.17.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.18.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.17.0';
+} from './store.js?v=1.18.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.17.0';
-import { buildGym } from './court.js?v=1.17.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.17.0';
-import { Athlete } from './athlete.js?v=1.17.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.17.0';
-import { ShuttleView } from './shuttle.js?v=1.17.0';
-import { RestView } from './restview.js?v=1.17.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.17.0';
-import { Input } from './input.js?v=1.17.0';
-import { SwipeTrail } from './swipetrail.js?v=1.17.0';
-import { Match } from './rules.js?v=1.17.0';
-import { sfx } from './audio.js?v=1.17.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.17.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.17.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.17.0';
-import { OnlineNet } from './online.js?v=1.17.0';
-import { racketSpecText } from './card.js?v=1.17.0';
+} from './progress.js?v=1.18.0';
+import { buildGym } from './court.js?v=1.18.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.18.0';
+import { Athlete } from './athlete.js?v=1.18.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.18.0';
+import { ShuttleView } from './shuttle.js?v=1.18.0';
+import { RestView } from './restview.js?v=1.18.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.18.0';
+import { Input } from './input.js?v=1.18.0';
+import { SwipeTrail } from './swipetrail.js?v=1.18.0';
+import { Match } from './rules.js?v=1.18.0';
+import { sfx } from './audio.js?v=1.18.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.18.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.18.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.18.0';
+import { OnlineNet } from './online.js?v=1.18.0';
+import { racketSpecText } from './card.js?v=1.18.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2505,6 +2505,19 @@ function updatePlayerBody(dt, speed) {
     defend = 0.45;
   }
   P.defendTarget = defend;
+  /* v1.18 — 사이드 수비: 수비 중 셔틀이 몸 옆으로 떨어지거나 옆으로 빠르게
+   *  움직일 때 그 쪽으로 다리를 벌려 앉습니다. +1이 라켓 쪽(포핸드, 월드 -x),
+   *  -1이 백핸드(+x)입니다. */
+  let sideDef = 0, sideDefDir = 0;
+  if (defend > 0.22 && !G.sh.serveHold) {
+    const land = incomingLanding();
+    const off = land ? land.x - P.x : 0;          // + 백핸드 / - 포핸드
+    const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.22) / 0.85));
+    const drift = Math.max(0, Math.min(1, (Math.abs(vx) - 1.1) / 2.2));
+    sideDef = Math.max(reach, drift) * Math.min(1, defend * 1.25);
+    if (Math.abs(off) > 0.12) sideDefDir = off < 0 ? 1 : -1;
+    else if (Math.abs(vx) > 0.4) sideDefDir = vx < 0 ? 1 : -1;
+  }
   playerBody.update(dt, {
     speed: spd,
     vx, vz,
@@ -2515,6 +2528,8 @@ function updatePlayerBody(dt, speed) {
     front: live ? clamp((-P.z - 4.0) / 1.8, 0, 1) : 0,
     // v1.17 — 단식 수비 자세(넓고 낮게, 라켓을 몸 앞에)
     defend,
+    // v1.18 — 사이드 수비(좌우로 벌려 앉는 수비)
+    sideDef, sideDefDir,
     crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
     lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
     jump: P.bodyJump + P.jy,
@@ -3371,6 +3386,15 @@ window.__SR = {
     }
     renderer.render(scene, camera);
     const b = playerBody;
+    const R = b.root;
+    const wp = (o, dx, dy, dz) => {
+      const v = new THREE.Vector3(dx || 0, dy || 0, dz || 0);
+      o.localToWorld(v);
+      return [+(v.x - R.position.x).toFixed(3), +v.y.toFixed(3), +(v.z - R.position.z).toFixed(3)];
+    };
+    const ankL = wp(b.legL.ankle), ankR = wp(b.legR.ankle);
+    /* v1.18 검증용 — 실제 경기 기준(관절 각·높이·발 간격·라켓 헤드 위치)을
+     *  수치로 비교할 수 있게 신체 랜드마크를 함께 돌려줍니다. */
     return {
       scT: +b.scT.toFixed(3), kick: b.scKick,
       hipL: +b.legL.hip.rotation.x.toFixed(2), hipR: +b.legR.hip.rotation.x.toFixed(2),
@@ -3380,6 +3404,18 @@ window.__SR = {
       footL: +b.legL.ankle.position.y.toFixed(3), footR: +b.legR.ankle.position.y.toFixed(3),
       hipY: +b.hips.position.y.toFixed(3), pelvis: +b.hips.rotation.y.toFixed(2),
       bodyZ: +b.body.position.z.toFixed(3),
+      hipPos: wp(b.hips, 0, -b.hips.position.y * 0),
+      headPos: wp(b.head), eyeY: +(wp(b.head)[1] + 0.12).toFixed(3),
+      shoulder: [wp(b.armL.shoulder), wp(b.armR.shoulder)],
+      elbow: [wp(b.armL.elbow), wp(b.armR.elbow)],
+      hand: [wp(b.armL.hand), wp(b.armR.hand)],
+      racketHead: b.racketHead ? wp(b.racketHead) : null,
+      ankle: [ankL, ankR],
+      stance: +Math.hypot(ankL[0] - ankR[0], ankL[2] - ankR[2]).toFixed(3),
+      footY: [ankL[1], ankR[1]],
+      torsoX: +b.torso.rotation.x.toFixed(2), torsoY: +b.torso.rotation.y.toFixed(2),
+      armL: { sx: +b.armL.shoulder.rotation.x.toFixed(2), sz: +b.armL.shoulder.rotation.z.toFixed(2), ex: +b.armL.elbow.rotation.x.toFixed(2), wr: +b.armL.hand.rotation.x.toFixed(2) },
+      armR: { sx: +b.armR.shoulder.rotation.x.toFixed(2), sz: +b.armR.shoulder.rotation.z.toFixed(2), ex: +b.armR.elbow.rotation.x.toFixed(2) },
     };
   },
   camAt: (x, y, z, tx, ty, tz, fov) => {

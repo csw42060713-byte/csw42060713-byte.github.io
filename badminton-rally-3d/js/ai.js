@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.17.0';
-import { COURT, DIFF } from './config.js?v=1.17.0';
+import { Athlete } from './athlete.js?v=1.18.0';
+import { COURT, DIFF } from './config.js?v=1.18.0';
 
 export const AI_STYLES = {
   defender: {
@@ -288,6 +288,17 @@ export class Opponent {
     // 동작
     this.athlete.root.position.set(this.x, 0, this.z);
     const defend = this.defendLevel(shuttle, ctx.shotKind);
+    /* v1.18 — 상대(AI)도 사이드 수비 자세를 씁니다. AI는 반대쪽을 바라보므로
+     *  월드 +x 가 라켓 쪽(포핸드)입니다. */
+    let sideDef = 0, sideDefDir = 0;
+    if (defend > 0.22) {
+      const aimX = this.predicted ? this.predicted.x : (shuttle ? shuttle.x : this.x);
+      const off = aimX - this.x;
+      const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.22) / 0.85));
+      const drift = Math.max(0, Math.min(1, (Math.abs(this.vx) - 1.1) / 2.2));
+      sideDef = Math.max(reach, drift) * Math.min(1, defend * 1.25);
+      if (Math.abs(off) > 0.10) sideDefDir = off > 0 ? 1 : -1;
+    }
     this.athlete.update(dt, {
       speed: Math.hypot(this.vx, this.vz),
       vx: this.vx, vz: this.vz,
@@ -298,6 +309,7 @@ export class Opponent {
       lean: this.lunge * 0.4,
       lunge: this.lunge * 0.75,
       defend,
+      sideDef, sideDefDir,
     });
 
     // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용
