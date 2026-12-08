@@ -1498,6 +1498,13 @@ export class Athlete {
     this.ankYR += (ankYR - this.ankYR) * ak;
     this.legL.ankle.rotation.y = this.ankYL;
     this.legR.ankle.rotation.y = this.ankYR;
+    /* v1.19 — 슬라이딩에서 끌리는 발은 발등이 코트를 향해야 합니다(뒤꿈치를 세우고
+     *  발끝으로 스치는 모양). 다른 자세의 발목 값은 건드리지 않습니다. */
+    if (sd > 0.02) {
+      const leadL2 = (s.slideLead != null ? s.slideLead : -1) <= 0;
+      if (leadL2) this.legR.ankle.rotation.x = Math.min(1.15, this.legR.ankle.rotation.x + 0.55 * sd);
+      else this.legL.ankle.rotation.x = Math.min(1.15, this.legL.ankle.rotation.x + 0.55 * sd);
+    }
 
     /* v1.19 — 고관절 바깥돌림(발끝 방향)과 무릎 정렬.
      *  · 기본은 발끝을 살짝 바깥(5~7°)으로. 수비·사이드로 갈수록 커집니다.
