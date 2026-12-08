@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.18.0';
-import { COURT, DIFF } from './config.js?v=1.18.0';
+import { Athlete } from './athlete.js?v=1.19.0';
+import { COURT, DIFF } from './config.js?v=1.19.0';
 
 export const AI_STYLES = {
   defender: {
@@ -299,8 +299,16 @@ export class Opponent {
       sideDef = Math.max(reach, drift) * Math.min(1, defend * 1.25);
       if (Math.abs(off) > 0.10) sideDefDir = off > 0 ? 1 : -1;
     }
+    /* v1.19 — 상대도 셔틀을 눈으로 따라갑니다 */
+    let gaze = null;
+    if (shuttle && !shuttle.landed) {
+      const gdx = shuttle.x - this.x, gdz = shuttle.z - this.z;
+      const gd = Math.max(0.35, Math.hypot(gdx, gdz));
+      gaze = { yaw: Math.atan2(gdx, gdz) - this.faceYaw, pitch: Math.atan2(shuttle.y - 1.42, gd) };
+    }
     this.athlete.update(dt, {
       speed: Math.hypot(this.vx, this.vz),
+      gaze,
       vx: this.vx, vz: this.vz,
       jump: this.jump,
       crouch: this.crouch + this.lunge * 0.8,

@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.18.0';
+import { buildRacketModel } from './racket.js?v=1.19.0';
 
 const SKIN = 0xe0b189;
 
@@ -387,6 +387,17 @@ export class Athlete {
     this._a0 = 0.42; this._b0 = 0.18; this._hipY = 0.96; this.swingAfter = 0;
     this.baseStance = 0.16;
     this._legBase = { l: this.legL.ankle.position.y, r: this.legR.ankle.position.y };
+    /* v1.19 — 자연스러움을 위한 새 관절축
+     *  turnL/R : 고관절 바깥돌림(발끝 방향). 이제까지 다리는 앞뒤(x)·옆(z)으로만
+     *            움직여 두 발이 항상 정면을 봤습니다(인형처럼).
+     *  kneeYL/R: 정강이 비틀림(무릎이 발끝과 같은 방향을 지키게)
+     *  heelL/R: 뒤꿈치 들림(발끝으로 디디는 뒷발·끌리는 발)
+     *  spineL  : 척추 옆굽힘(사이드 수비·런지에서 몸통이 옆으로 기웁니다)
+     *  coil    : 골반선 대비 어깨선 비틀림(코일링)  */
+    this.turnL = 0; this.turnR = 0; this.kneeYL = 0; this.kneeYR = 0;
+    this.heelL = 0; this.heelR = 0; this.spineL = 0; this.coil = 0;
+    this.gazeYaw = 0; this.gazePitch = 0;
+    this.armYaw = 0; this.shoulderBrace = 0; this.serveK = 0;
 
     // 그림자는 각 파츠가 스스로 켭니다(머리·머리카락은 얼굴에 그늘이 지지 않게 끔)
     this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
@@ -689,22 +700,22 @@ export class Athlete {
       const e0 = (t) => t * t * (3 - 2 * t);
       const S0 = (a, b, t) => a + (b - a) * e0(Math.max(0, Math.min(1, t)));
       p = Math.max(0, Math.min(1, p));
-      let sx, sz, ex, wr, roll;
+      let sx, sz, ex, wr, roll, sy;
       if (p < 0.26) {                     // 테이크백 — 라켓을 머리 뒤로 높이 세움
         const k = e0(p / 0.26);
         sx = S0(-0.60, -2.55, k); sz = S0(-0.45, -0.95, k); ex = S0(-0.95, -1.70, k);
-        wr = S0(0.10, 1.45, k); roll = S0(0.10, 0.45, k);
+        wr = S0(0.10, 1.45, k); roll = S0(0.10, 0.45, k); sy = S0(0, -0.50, k);
       } else if (p < 0.42) {              // 타격 — 팔꿈치를 펴며 손목 회내(높은 타점)
         const k = e0((p - 0.26) / 0.16);
         sx = S0(-2.55, -2.30, k); sz = S0(-0.95, 0.02, k); ex = S0(-1.70, -0.12, k);
-        wr = S0(1.45, 0.88, k); roll = S0(0.45, -0.35, k);
+        wr = S0(1.45, 0.88, k); roll = S0(0.45, -0.35, k); sy = S0(-0.50, 0.15, k);
       } else {                            // 팔로우스루 — 몸 앞으로 내려옴
         const k = e0((p - 0.42) / 0.58);
         sx = S0(-2.30, -0.45, k); sz = S0(0.02, 0.50, k); ex = S0(-0.12, -0.80, k);
-        wr = S0(0.88, -0.20, k); roll = S0(-0.35, -0.30, k);
+        wr = S0(0.88, -0.20, k); roll = S0(-0.35, -0.30, k); sy = S0(0.15, 0.45, k);
       }
-      if (o.backhand) { sz = -sz * 0.85; ex -= 0.18; sx -= 0.09; roll = -roll; }
-      return { sx, sz, ex, wr, roll };
+      if (o.backhand) { sz = -sz * 0.85; ex -= 0.18; sx -= 0.09; roll = -roll; sy = -sy; }
+      return { sx, sz, ex, wr, roll, sy };
     }
     if (key === 'jumpCut') key = 'kill';
     else if (key === 'crossDrop' || key === 'jumpDrop') key = 'drop';
@@ -712,20 +723,68 @@ export class Athlete {
     p = Math.max(0, Math.min(1, p));
     const ease = (t) => t * t * (3 - 2 * t);
     const S = (a, b, t) => a + (b - a) * ease(Math.max(0, Math.min(1, t)));
-    let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10, roll = 0;
+    let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10, roll = 0, sy = 0;
     if (key === 'smash') {
-      if (p < 0.30) { const k = ease(p / 0.30); sx = S(-0.55, -2.55, k); sz = S(-0.55, -1.10, k); ex = S(-0.95, -1.95, k); wr = S(0.1, 0.55, k); roll = S(0.10, 0.55, k); }
-      else if (p < 0.50) { const k = ease((p - 0.30) / 0.20); sx = S(-2.55, 0.30, k); sz = S(-1.10, 0.70, k); ex = S(-1.95, -0.45, k); wr = S(0.55, -0.75, k); roll = S(0.55, -1.00, k); }
-      else { const k = ease((p - 0.50) / 0.50); sx = S(0.30, 0.62, k); sz = S(0.70, 0.95, k); ex = S(-0.45, -0.62, k); wr = S(-0.75, 0.1, k); roll = S(-1.00, -0.25, k); }
+      /* v1.19 — 임팩트까지 팔을 높게 유지합니다.
+       *  v1.18까지는 임팩트(p≈0.38)에서 어깨각이 -0.7rad까지 내려와 라켓이
+       *  허리 높이에서 돌았습니다(실제 스매시 타점은 머리 위). 이제 로딩에서
+       *  어깨를 끝까지 감았다가 임팩트까지 -2.4rad(거의 수직)를 지키고,
+       *  그 뒤에 몸 앞으로 풀립니다. 어깨 바깥돌림(sy)은 로딩에서 크게,
+       *  임팩트에서 안쪽으로 돌아 손목 회내와 함께 라켓 면을 만듭니다. */
+      if (p < 0.28) {
+        const k = ease(p / 0.28);
+        sx = S(-0.55, -2.98, k); sz = S(-0.55, -0.34, k); ex = S(-0.95, -1.12, k);
+        wr = S(0.10, 1.34, k); roll = S(0.10, 0.55, k); sy = S(0, -0.55, k);
+      } else if (p < 0.40) {
+        const k = ease((p - 0.28) / 0.12);
+        sx = S(-2.98, -2.88, k); sz = S(-0.34, 0.10, k); ex = S(-1.12, -0.06, k);
+        wr = S(1.34, 1.06, k); roll = S(0.55, -0.30, k); sy = S(-0.55, 0.16, k);
+      } else if (p < 0.64) {
+        const k = ease((p - 0.40) / 0.24);
+        sx = S(-2.88, -1.55, k); sz = S(0.10, 0.55, k); ex = S(-0.06, -0.60, k);
+        wr = S(1.06, 0.10, k); roll = S(-0.30, -0.80, k); sy = S(0.16, 0.50, k);
+      } else {
+        const k = ease((p - 0.64) / 0.36);
+        sx = S(-1.55, -0.62, k); sz = S(0.55, 0.40, k); ex = S(-0.60, -0.82, k);
+        wr = S(0.10, -0.05, k); roll = S(-0.80, -0.30, k); sy = S(0.50, 0.10, k);
+      }
     } else if (key === 'clear' || key === 'serveLong') {
-      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -2.20, k); sz = S(-0.55, -0.62, k); ex = S(-0.95, -1.80, k); wr = S(0.1, 0.45, k); roll = S(0.05, 0.45, k); }
-      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-2.20, 0.10, k); sz = S(-0.62, 0.55, k); ex = S(-1.80, -0.55, k); wr = S(0.45, -0.55, k); roll = S(0.45, -0.55, k); }
-      else { const k = ease((p - 0.62) / 0.38); sx = S(0.10, 0.40, k); sz = S(0.55, 0.85, k); ex = S(-0.55, -0.68, k); wr = S(-0.55, 0.10, k); roll = S(-0.55, -0.15, k); }
+      if (p < 0.30) {
+        const k = ease(p / 0.30);
+        sx = S(-0.55, -2.92, k); sz = S(-0.55, -0.24, k); ex = S(-0.95, -0.98, k);
+        wr = S(0.10, 1.20, k); roll = S(0.05, 0.48, k); sy = S(0, -0.45, k);
+      } else if (p < 0.44) {
+        const k = ease((p - 0.30) / 0.14);
+        sx = S(-2.92, -2.78, k); sz = S(-0.24, 0.12, k); ex = S(-0.98, -0.10, k);
+        wr = S(1.20, 0.98, k); roll = S(0.48, -0.20, k); sy = S(-0.45, 0.15, k);
+      } else if (p < 0.68) {
+        const k = ease((p - 0.44) / 0.24);
+        sx = S(-2.78, -1.30, k); sz = S(0.12, 0.52, k); ex = S(-0.10, -0.62, k);
+        wr = S(0.98, 0.12, k); roll = S(-0.20, -0.68, k); sy = S(0.15, 0.48, k);
+      } else {
+        const k = ease((p - 0.68) / 0.32);
+        sx = S(-1.30, -0.55, k); sz = S(0.52, 0.42, k); ex = S(-0.62, -0.80, k);
+        wr = S(0.12, 0.02, k); roll = S(-0.68, -0.25, k); sy = S(0.48, 0.10, k);
+      }
     } else if (key === 'drop') {
       // 오버헤드지만 팔을 끝까지 뻗지 않고, 면을 열어(wr +) 부드럽게 놓습니다
-      if (p < 0.34) { const k = ease(p / 0.34); sx = S(-0.55, -1.80, k); sz = S(-0.50, -0.72, k); ex = S(-0.95, -1.45, k); wr = S(0.1, 0.35, k); roll = S(0.05, 0.40, k); }
-      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(-1.80, -0.70, k); sz = S(-0.72, 0.20, k); ex = S(-1.45, -0.95, k); wr = S(0.35, 0.60, k); roll = S(0.40, -0.10, k); }
-      else { const k = ease((p - 0.62) / 0.38); sx = S(-0.70, -0.35, k); sz = S(0.20, 0.35, k); ex = S(-0.95, -0.85, k); wr = S(0.60, 0.20, k); roll = S(-0.10, 0.10, k); }
+      if (p < 0.30) {
+        const k = ease(p / 0.30);
+        sx = S(-0.55, -2.78, k); sz = S(-0.50, -0.30, k); ex = S(-0.95, -1.18, k);
+        wr = S(0.10, 1.10, k); roll = S(0.05, 0.40, k); sy = S(0, -0.35, k);
+      } else if (p < 0.48) {
+        const k = ease((p - 0.30) / 0.18);
+        sx = S(-2.78, -2.62, k); sz = S(-0.30, 0.04, k); ex = S(-1.18, -0.62, k);
+        wr = S(1.10, 0.80, k); roll = S(0.40, -0.05, k); sy = S(-0.35, 0.10, k);
+      } else if (p < 0.72) {
+        const k = ease((p - 0.48) / 0.24);
+        sx = S(-2.62, -1.20, k); sz = S(0.04, 0.30, k); ex = S(-0.62, -0.82, k);
+        wr = S(0.80, 0.30, k); roll = S(-0.05, -0.25, k); sy = S(0.10, 0.35, k);
+      } else {
+        const k = ease((p - 0.72) / 0.28);
+        sx = S(-1.20, -0.60, k); sz = S(0.30, 0.38, k); ex = S(-0.82, -0.82, k);
+        wr = S(0.30, 0.10, k); roll = S(-0.25, -0.10, k); sy = S(0.35, 0.10, k);
+      }
     } else if (key === 'drive') {
       // 수평 사이드 스윙 — 어깨를 옆으로 돌리고 팔꿈치를 높게, 손목은 납작하게
       if (p < 0.32) { const k = ease(p / 0.32); sx = S(-0.55, -1.55, k); sz = S(-0.35, 0.62, k); ex = S(-1.10, -1.70, k); wr = S(0.0, 0.28, k); roll = S(0.0, 0.55, k); }
@@ -757,6 +816,14 @@ export class Athlete {
       else if (key === 'serve') { sx *= 0.80; ex *= 0.90; wr -= 0.06; roll *= 0.62; sz *= 0.88; }
       else { wr += 0.08; sx *= 0.94; roll *= 0.85; }
     }
+    /* v1.19 — 어깨 바깥돌림/안쪽돌림(sy). 수평으로 팔을 가로지르는 축이라
+     *  드라이브·푸시·백핸드에서 라켓이 몸 앞을 지나가고, 언더·서브에서는
+     *  살짝 열린 채 떠받칩니다. 위상에 따라 연속으로 변합니다. */
+    if (key === 'drive') sy = 0.70 * p - 0.35;
+    else if (key === 'push') sy = 0.36 * p - 0.10;
+    else if (key === 'hairpin') sy = 0.22 * Math.sin(p * Math.PI);
+    else if (key === 'kill') sy = 0.30 * p - 0.05;
+    else if (key === 'under' || key === 'lift' || key === 'serve') sy = 0.16 * Math.sin(p * Math.PI);
     /* ---- 실전 페이크 — 초반 0.12~0.16초는 fakeSide로 치는 척 ---- */
     if (o.fake) {
       const side = o.fake.side || 1;
@@ -777,8 +844,9 @@ export class Athlete {
       ex -= 0.18;
       sx -= 0.09;
       roll = -roll;
+      sy = -sy - 0.15;
     }
-    return { sx, sz, ex, wr, roll };
+    return { sx, sz, ex, wr, roll, sy };
   }
 
   update(dt, s) {
@@ -861,6 +929,12 @@ export class Athlete {
     const frontT = Math.max(0, Math.min(1, s.front || 0));
     this.frontK += (frontT - this.frontK) * (1 - Math.exp(-6 * dt));
     const frontK = this.frontK;
+    /* v1.19 — 서브 자세. 실제 선수는 몸을 옆으로 돌리고(비라켓 어깨가 네트 쪽),
+     *  비라켓 발을 앞에 두고 서틀을 든 채 라켓을 뒤·아래에 둡니다.
+     *  v1.18까지는 정면으로 선 채 두 팔을 앞에 든 '경례' 자세에 가까웠습니다. */
+    const serveInT = s.serveHold ? 1 : 0;
+    this.serveK += (serveInT - this.serveK) * (1 - Math.exp(-7 * dt));
+    const serveK = this.serveK;
     /* v1.17 — 단식 수비 자세. 상대 스매시·빠른 드롭·공격적 드라이브/클리어가
      *  내 코트 중·후위로 빠르게 넘어올 때 넓고 낮게 앉습니다.
      *  올라갈 때는 빠르게(0.14초) 내려갈 때는 여유 있게 풀립니다. */
@@ -894,11 +968,25 @@ export class Athlete {
     const lt = s.legTest || null;                    // v1.17 검증용 자세 실측 훅
     const dA = lt && lt.a != null ? lt.a : 0.38;
     const dB = lt && lt.b != null ? lt.b : 0.31;
+    /* v1.19 — 오버헤드 스윙의 다리 신전.
+     *  실제 선수는 로딩에서 앉았다가 임팩트에서 무릎을 펴며 타점을 올립니다.
+     *  v1.18은 스윙 중에도 준비자세 무릎(약 63°)을 그대로 유지해 타점이 낮았습니다. */
+    let extT = 0, loadT = 0;
+    if (this.swingState) {
+      const st0 = this.swingState;
+      const p0 = Math.min(1, st0.t / st0.dur);
+      const over0 = st0.type === 'smash' || st0.type === 'jumpSmash' || st0.type === 'clear'
+        || st0.type === 'drop' || st0.type === 'serveLong' || st0.type === 'jumpCut';
+      if (over0 && !st0.fake) {
+        loadT = p0 < 0.32 ? Math.sin(Math.min(1, p0 / 0.32) * Math.PI * 0.5) : Math.max(0, 1 - (p0 - 0.32) / 0.30);
+        extT = p0 < 0.32 ? 0 : Math.sin(Math.min(1, (p0 - 0.32) / 0.40) * Math.PI);
+      }
+    }
     const aT = (0.30 + 0.30 * crouchIn + 0.34 * lg + 0.12 * landK + 0.10 * sp + 0.10 * windIn
-      + 0.16 * frontK + 0.22 * readyK * (1 - defK) + dA * defK)
+      + 0.16 * frontK + 0.22 * readyK * (1 - defK) + dA * defK + 0.14 * loadT - 0.16 * extT)
       * (0.72 + 0.28 * readyIn) + 0.10 * readyIn;
     const bT = (0.10 + 0.16 * crouchIn + 0.26 * lg + 0.16 * landK + 0.06 * sp + 0.06 * windIn
-      + 0.12 * frontK + 0.18 * readyK * (1 - defK) + dB * defK)
+      + 0.12 * frontK + 0.18 * readyK * (1 - defK) + dB * defK + 0.08 * loadT - 0.08 * extT)
       * (0.72 + 0.28 * readyIn);
     this._a0 = this._spr('a0', aT, 4.2, 0.72, dt);
     this._b0 = this._spr('b0', bT, 4.2, 0.72, dt);
@@ -1018,9 +1106,11 @@ export class Athlete {
       const leadL = (s.slideLead != null ? s.slideLead : -1) <= 0;   // true면 라켓 쪽(왼쪽 legL)이 나감
       const t = sd;
       // 나가는 쪽 다리 — 옆으로 깊게 벗고 무릎을 굽혀 앉습니다(실측: 발이 코트에 닿는 각)
-      const leadHip = -0.10, leadKnee = 0.55, leadSpread = 0.95;
-      // 끌리는 쪽 다리 — 옆으로 뺗되 무릎은 조금 굽고 발끝이 바깥으로
-      const trailHip = 0.05, trailKnee = 0.65, trailSpread = 0.90;
+      /* v1.19 — 실제 사이드 런지는 '나가는 다리에 몸이 앉는' 자세입니다.
+       *  v1.18은 두 다리가 거의 편 채 옆으로 벌어져 옆차기처럼 보였습니다. */
+      const leadHip = -1.30, leadKnee = 1.88, leadSpread = 0.40;
+      // 끌리는 쪽 다리 — 길게 뻗어 안쪽·발등이 코트를 스치고 발끝이 바깥으로
+      const trailHip = 0.02, trailKnee = 0.12, trailSpread = 1.16;
       if (leadL) {
         hipL = hipL * (1 - t) + leadHip * t; kneeL = kneeL * (1 - t) + leadKnee * t;
         spreadL = spreadL * (1 - t) + leadSpread * t;
@@ -1061,11 +1151,13 @@ export class Athlete {
        *  길게 펴 뒤꿈치가 들립니다(실제 넷 런지). 상체는 앞발 위에 머물고
        *  라켓은 네트 테이프 높이로 나갑니다. */
       if (frontK > 0.02) {
+        /* v1.19 — 네트 런지는 앞발이 골반보다 앞으로 나가고, 앞 무릎이 발끝 위에
+         *  옵니다(예전 -0.52/0.92는 무릎이 뒤로 접혀 발이 골반 밑에 머물렀습니다). */
         const fw = Math.min(1, frontK);
-        hipL = hipL * (1 - fw) + (-0.52) * fw;
-        kneeL = kneeL * (1 - fw) + 0.92 * fw;
-        hipR = hipR * (1 - fw) + 0.62 * fw;
-        kneeR = kneeR * (1 - fw) + 0.10 * fw;
+        hipL = hipL * (1 - fw) + (-1.02) * fw;
+        kneeL = kneeL * (1 - fw) + 0.86 * fw;
+        hipR = hipR * (1 - fw) + 0.78 * fw;
+        kneeR = kneeR * (1 - fw) + 0.18 * fw;
         liftL *= (1 - 0.5 * fw);
       }
     } else {
@@ -1153,15 +1245,28 @@ export class Athlete {
       const leadL = d > 0;                      // legL 이 라켓 쪽 다리
       /* 실측(legTest2 그리드 서치)으로 발이 코트에 닿는 조합:
        *  나가는 쪽 hip -0.85 / knee 1.15 / spread 0.62 → 발목 (-0.49, 0.10) */
+      /* v1.19 — 발을 더 넓게(스탠스 0.42→0.79m) 벌려 실제 사이드 수비 폭을 만듭니다.
+       *  기존 값은 무릎을 너무 많이 굽혀 두 발이 몸 밑에 모였습니다. */
       const T = leadL
-        ? { lh: -0.85, lk: 1.15, ls: 0.62, th: -1.00, tk: 1.50, ts: -0.42, la: -0.10, ta: 0.30 }
-        : { lh: -1.00, lk: 1.50, ls: 0.42, th: -0.85, tk: 1.15, ts: -0.62, la: 0.30, ta: -0.10 };
+        ? { lh: -0.70, lk: 0.85, ls: 0.95, th: -1.00, tk: 1.40, ts: -0.60, la: -0.10, ta: 0.30 }
+        : { lh: -1.00, lk: 1.40, ls: 0.60, th: -0.70, tk: 0.85, ts: -0.95, la: 0.30, ta: -0.10 };
       const mix = (a, b2) => a + (b2 - a) * w;
       hipL = mix(hipL, T.lh); kneeL = mix(kneeL, T.lk); spreadL = mix(spreadL, T.ls);
       hipR = mix(hipR, T.th); kneeR = mix(kneeR, T.tk); spreadR = mix(spreadR, T.ts);
       ankYL = mix(ankYL, T.la); ankYR = mix(ankYR, T.ta);
     }
 
+    /* v1.19 — 서브 스탠스: 비라켓 발(legR)을 앞으로, 라켓 발(legL)은 뒤로.
+     *  체중은 처음엔 뒤발, 임팩트에 앞발로 옮겨집니다(서브 스윙에서 처리). */
+    if (serveK > 0.01) {
+      const w = Math.min(1, serveK);
+      hipR = hipR * (1 - w) + (-0.30) * w; kneeR = kneeR * (1 - w) + 0.46 * w;
+      hipL = hipL * (1 - w) + (0.16) * w; kneeL = kneeL * (1 - w) + 0.34 * w;
+      spreadL = spreadL * (1 - w) + 0.13 * w; spreadR = spreadR * (1 - w) + (-0.13) * w;
+      liftL = liftL * (1 - w); liftR = liftR * (1 - w);
+      ankYL = ankYL * (1 - w) + (-0.34) * w;   // 뒷발은 바깥으로
+      ankYR = ankYR * (1 - w) + (0.04) * w;    // 앞발은 네트 쪽
+    }
     // ---- 스윙 체중 이동: 앞발(라켓 반대발)을 디디고 뒷발을 끌며 몸이 네트 쪽으로 ----
     if (wShift !== 0) {
       hipR += -0.30 * wFwd + 0.10 * wBack;
@@ -1210,14 +1315,19 @@ export class Athlete {
       // 앞 40%는 허리를 젖히고(활), 이후에는 상체가 앞으로 꺾이며 내리꽂습니다
       jArch = sp2 < 0.55 ? Math.sin(Math.min(1, sp2 / 0.55) * Math.PI * 0.5) * 0.9
         : Math.max(0, 1 - (sp2 - 0.55) / 0.45) * 0.9;
-      const tuckJ = airK * (1 - Math.min(1, sp2 * 1.15)) * 1.0 + airK * 0.35;
+      const tuckJ = (airK * (1 - Math.min(1, sp2 * 1.15)) * 1.0 + airK * 0.35) * 0.78;
       /* v1.18 — 공중 다리는 좌우 대칭으로 오그리지 않고, 라켓 쪽(legL) 다리는
        *  뒤로 접혀 발뒤꿈치가 엉덩이로 올라가고, 반대(legR) 다리는 앞으로 접혀
        *  올라옵니다(실제 점프 스매시의 가위 준비 모양). */
-      hipL += 0.72 * tuckJ; hipR += -0.40 * tuckJ;
-      kneeL += 1.30 * tuckJ; kneeR += 0.72 * tuckJ;
-      spreadL += 0.02 * tuckJ; spreadR -= 0.02 * tuckJ;
-      liftL += 0.06 * tuckJ; liftR += 0.04 * tuckJ;
+      /* v1.19 — 공중 가위: 라켓 쪽 다리는 뒤로 뻗어 발끝이 아래로, 반대 다리는
+       *  무릎을 들어 앞으로. (예전에는 두 다리를 같이 접어 '오그린' 모양) */
+      const tuckW = Math.min(1, tuckJ * 1.25);
+      hipL = hipL * (1 - tuckW) + 0.62 * tuckW;
+      kneeL = kneeL * (1 - tuckW) + 0.42 * tuckW;
+      hipR = hipR * (1 - tuckW) + (-1.18) * tuckW;
+      kneeR = kneeR * (1 - tuckW) + 1.32 * tuckW;
+      spreadL += 0.02 * tuckW; spreadR -= 0.04 * tuckW;
+      liftL += 0.02 * tuckW; liftR += 0.05 * tuckW;
     }
 
     // ---- 점프: 웅크림 → 솟구칠 때 다리를 뻗고, 최고점에서 다리를 살짝 접습니다 ----
@@ -1321,6 +1431,7 @@ export class Athlete {
     const crouchPose = 0.045 * scW * (1 + 0.6 * scTl) + 0.028 * lg * (1 - airK)
       + 0.03 * this.sideK * (1 - airK);
     hipY += 0.035 * defK;                 // v1.17 — 깊게 앉는 자세에서 발바닥이 코트에 닿도록
+    hipY -= 0.004 * Math.min(1, lg) * (0.35 + 0.65 * Math.min(1, frontK));   // v1.19 — 런지는 실제로 더 깊게
     hipY += 0.05 * sd + 0.03 * sideDef;   // v1.18 — 슬라이딩·사이드 수비 발 높이 보정
     hipY -= crouchPose * (1 - airK);
     /* v1.18 — 몸통을 아래로 내리는 오프셋(런지·앞자세·착지·도약 웅크림)만큼
@@ -1334,23 +1445,52 @@ export class Athlete {
     this.hips.position.y = this._hipY;
     // 런지 때 골반만 앞발 쪽으로 살짝 이동 — 발이 미끄러지지 않게 어깨까지 같이 갑니다
     this.hips.position.x += (this.hipsX - this.hips.position.x) * (1 - Math.exp(-12 * dt));
+    /* v1.19 — 서 있는 동안의 미세한 체중 이동(한 발에 살짝 실렸다 풀림).
+     *  정지 자세가 조각상처럼 굳어 보이지 않게 합니다. */
+    const swayK = still * (0.35 + 0.65 * Math.max(readyK, defK)) * (1 - airK) * (1 - Math.min(1, speed));
+    this.hips.position.x += Math.sin(this.idleT * 0.62) * 0.006 * swayK;
+    this.hips.position.z = 0.004 * swayK * Math.cos(this.idleT * 0.47);   // 누적되지 않게 절대값
 
     // 발(신발) — 무릎 각의 반대로 발목을 펴 발바닥이 바닥을 향하게
     /* v1.16 — 런지·가위차기처럼 앞뒤 다리가 비대칭일 때는 짧아진 쪽 발을
      *  바닥 쪽으로 내려 줍니다(짧은 다리만큼만, 최대 6cm). 걷기에는 적용하지 않습니다. */
-    const dropK = Math.min(1, lg + scW + this.sideK * 0.55 + defK) * (1 - airK);
-    const dropOf = (e) => Math.min(0.045, Math.max(0, extMax - e)) * dropK;
+    /* v1.19 — 런지·가위차기·사이드처럼 두 다리 길이가 크게 다를 때는
+     *  짧아진 쪽 발을 더 내려 코트에 닿게 합니다(v1.18은 4.5cm 상한이라
+     *  네트 런지 뒷발이 19cm, 슬라이딩 끌리는 발이 19cm 떠 있었습니다). */
+    const stanceK = Math.max(lg, scW, this.sideK, defK, sd, Math.min(1, sideDef));
+    const dropCap = 0.045 + 0.16 * Math.max(0, Math.min(1, (stanceK - 0.15) / 0.85));
+    const dropK = Math.min(1, lg + scW + this.sideK * 0.55 + defK + sd * 0.8 + sideDef * 0.7) * (1 - airK);
+    const dropOf = (e) => Math.min(dropCap, Math.max(0, extMax - e)) * dropK;
     const liftCrouch = crouchPose * (1 - airK);
     // v1.17 — 짧아진 다리를 내려 보정하되, 발바닥이 코트 아래로 묻히지 않게 폭을 제한합니다
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9 - dropOf(extL) + liftCrouch;
     this.legR.ankle.position.y = this._legBase.r + liftR * 0.9 - dropOf(extR) + liftCrouch;
     const ankL = -(ps.hl + ps.kl) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
     const ankR = -(ps.hr + ps.kr) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
-    this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.55, ankL)) * (1 - sd);
-    this.legR.ankle.rotation.x = Math.max(-0.85, Math.min(0.55, ankR)) * (1 - sd);
+    /* v1.19 — 뒤꿈치 들림/발끝 디디기.
+     *  실제 선수는 런지의 뒷발, 가위차기 착지의 뒷발, 사이드로 끌리는 발의
+     *  뒤꿈치가 떠 있고 발끝(앞꿈치)만 코트를 지탱합니다. 이제까지는 두 발이
+     *  항상 평평해서 다리 정렬이 인형처럼 보였습니다. */
+    let heelL = 0, heelR = 0;
+    heelR += 0.46 * lg * (1 - airK);                       // 런지 뒷발
+    heelR += 0.30 * scW * scTl * (1 - airK);               // 가위차기 착지 뒷발
+    heelR += 0.24 * Math.max(0, sideDef) * (sDir >= 0 ? 1 : 0);   // 사이드 수비에서 남는 발
+    heelL += 0.24 * Math.max(0, sideDef) * (sDir < 0 ? 1 : 0);
+    if (sd > 0.01) {                                        // 슬라이딩: 끌리는 발
+      const leadL2 = (s.slideLead != null ? s.slideLead : -1) <= 0;
+      if (leadL2) heelR += 0.78 * sd; else heelL += 0.78 * sd;
+    }
+    heelL += 0.18 * Math.max(0, scCross) * scW;             // 교차 중 양발
+    heelR += 0.18 * Math.max(0, scCross) * scW;
+    this.heelL += (Math.min(0.62, heelL) - this.heelL) * (1 - Math.exp(-16 * dt));
+    this.heelR += (Math.min(0.62, heelR) - this.heelR) * (1 - Math.exp(-16 * dt));
+    /* v1.19 — 슬라이딩에서도 발목을 살립니다(예전엔 (1-sd)로 0이 되어 끌리는 발이
+     *  평평한 채 공중에 떠 있었습니다). */
+    this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankL + this.heelL)) * (1 - 0.55 * sd);
+    this.legR.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankR + this.heelR)) * (1 - 0.55 * sd);
     // 발목 롤 — 다리를 벌려도 밑창이 바닥에 평평하게 닿도록 반대로 돌립니다
-    this.legL.ankle.rotation.z = -this.legL.hip.rotation.z * 0.70 * (1 - sd);
-    this.legR.ankle.rotation.z = -this.legR.hip.rotation.z * 0.70 * (1 - sd);
+    this.legL.ankle.rotation.z = -this.legL.hip.rotation.z * 0.70 * (1 - 0.35 * sd);
+    this.legR.ankle.rotation.z = -this.legR.hip.rotation.z * 0.70 * (1 - 0.35 * sd);
     /* v1.16 — 발끝 방향. 런지·사이드에서 뒷발은 바깥으로 돌려 끌리고,
      *  앞발은 셔틀을 향합니다. 급하게 꺾이지 않도록 따로 스무딩합니다. */
     const ak = 1 - Math.exp(-14 * dt);
@@ -1358,6 +1498,32 @@ export class Athlete {
     this.ankYR += (ankYR - this.ankYR) * ak;
     this.legL.ankle.rotation.y = this.ankYL;
     this.legR.ankle.rotation.y = this.ankYR;
+
+    /* v1.19 — 고관절 바깥돌림(발끝 방향)과 무릎 정렬.
+     *  · 기본은 발끝을 살짝 바깥(5~7°)으로. 수비·사이드로 갈수록 커집니다.
+     *  · 사이드 수비: 나가는 발은 셔틀 쪽을 보고, 남는 발은 크게 바깥으로 돌아
+     *    안쪽 무릎이 꺾이지 않습니다(무릎은 항상 발끝 방향).
+     *  · 런지/가위차기 뒷발: 엉덩이가 바깥으로 열려 뒤꿈치가 들립니다. */
+    let turnL = 0.10 + 0.10 * defK + 0.06 * frontK + 0.10 * Math.max(0, sideDef) + 0.06 * sd;
+    let turnR = turnL;
+    if (sideDef > 0.01) {
+      const d = sDir >= 0 ? 1 : -1;                 // +1 라켓 쪽
+      const leadL = d > 0;
+      if (leadL) { turnL += -0.16 * sideDef; turnR += 0.26 * sideDef; }
+      else { turnR += -0.16 * sideDef; turnL += 0.26 * sideDef; }
+    }
+    turnR += 0.26 * lg * (1 - airK);                 // 런지 뒷발 엉덩이 열림
+    turnR += 0.20 * scW * scTl * (1 - airK);
+    const kneeYT = 0.34;
+    this.turnL += (turnL - this.turnL) * (1 - Math.exp(-12 * dt));
+    this.turnR += (turnR - this.turnR) * (1 - Math.exp(-12 * dt));
+    this.legL.hip.rotation.y = -this.turnL;
+    this.legR.hip.rotation.y = this.turnR;
+    this.legL.knee.rotation.y = this.turnL * kneeYT;
+    this.legR.knee.rotation.y = -this.turnR * kneeYT;
+    /* 무릎 굽힘 평면은 발끝과 수직을 유지합니다(정강이가 안쪽으로 꺾이지 않게) */
+    this.legL.ankle.rotation.order = 'YXZ';
+    this.legR.ankle.rotation.order = 'YXZ';
 
     /* ---------------- 몸통 ---------------- */
     const bob = Math.abs(sw) * 0.028 * runK + sp * 0.018;
@@ -1371,10 +1537,11 @@ export class Athlete {
 
     // 전체 몸 기울기 — 가속/감속 스프링(오버슈트 후 감쇠)
     const leanT = runK * 0.075 + lg * 0.10 + landK * 0.10 + backK * -0.06 + 0.110 * wFwd - 0.035 * wBack
-      + frontK * 0.05 + 0.05 * scW * scTl - 0.04 * scW * (1 - scTl) + 0.14 * defK - 0.22 * jArch;
+      + frontK * 0.05 + 0.05 * scW * scTl - 0.04 * scW * (1 - scTl) + 0.14 * defK - 0.22 * jArch
+      + 0.26 * sd + 0.10 * Math.max(0, sideDef);
     this.lean = this._spr('lean', leanT, 2.7, 0.5, dt);
     /* v1.18 — 몸 기울기를 전신에 그대로 주면 몸을 축으로 발이 공중/지하로 돌아갑니다.
-     *  실제 선수도 골반은 수직에 가깝고 가橡이 앞으로 숙으므로, 기울기의 35%만
+     *  실제 선수도 골반은 수직에 가깝고 가슴이 앞으로 숙으므로, 기울기의 35%만
      *  몸 전체에 주고 나머지는 척추(위 torso.rotation.x)로 넘깁니다. */
     this.body.rotation.x = this.lean * 0.35;
     this.body.rotation.z = -side * 0.020 - Math.cos(this.gait * 0.5) * 0.018 * runK
@@ -1390,9 +1557,9 @@ export class Athlete {
     //  골반은 걸음에 맞춰 먼저 돌고, 흉추는 반 박자 늦게 따라옵니다.
     //  v1.16 — 스매시 로딩은 골반이 사이드로 돌고(오른 엉덩이 뒤로), 임팩트에서 정면으로 풀립니다
     const pelvisT = -sw * 0.10 * runK + side * 0.03 - lg * 0.10
-      + scW * (-0.40 + 0.52 * scTl);
+      + scW * (-0.40 + 0.52 * scTl) - 0.30 * serveK;
     this.pelvis = this._spr('pelvis', pelvisT, 3.4, 0.8, dt);
-    this.hips.rotation.y = this.pelvis;
+    // (골반 코일은 아래 코일링 계산 뒤에 더해 회전시킵니다)
 
     /* ---------------- 팔 (왼팔 = 라켓 반대쪽 균형) ----------------
      *  v1.17 — 실제 단식 실루엣에 맞춰 '준비자세'와 '수비자세'를 따로 잡습니다.
@@ -1414,7 +1581,7 @@ export class Athlete {
       rsz -= 0.70 * this.sideK; rsx += 0.16 * this.sideK; rex += 0.30 * this.sideK;
     }
     if (s.serveHold) {
-      rsx = -0.95; rsz = 0.05; rex = -1.05;
+      rsx = -0.80; rsz = -0.04; rex = -1.28;    // 셔틀을 허리 높이 앞에 든 손
     } else if (!this.swingState) {
       // 준비자세: 어깨에서 살짝 앞으로, 팔꿈치 20~25°만 굽힘
       const rK = readyK * (1 - defK);
@@ -1424,13 +1591,19 @@ export class Athlete {
     }
     // v1.18 — 점프 스매시 체공: 비라켓 팔은 셔틀을 가리키듯 위·앞으로 들어 회전 균형을 잡고,
     //  타격 뒤에는 몸 앞으로 내려옵니다(투구 동작의 반대팔).
-    if (jSw && airK > 0.15) {
-      const aw = Math.min(1, airK) * (rxA ? 1 - rxA.w : 1);
+    /* v1.19 — 이 반대팔 리듬을 지상 오버헤드(클리어·스매시·드롭)에도 적용.
+     *  실제 선수는 로딩에서 비라켓 팔을 셔틀 쪽으로 들어 어깨선을 열고,
+     *  임팩트에서 그 팔을 아래로 당겨 몸통 회전을 완성합니다. */
+    const ovType = this.swingState && (this.swingState.type === 'smash' || this.swingState.type === 'clear'
+      || this.swingState.type === 'drop' || this.swingState.type === 'jumpSmash'
+      || this.swingState.type === 'jumpCut' || this.swingState.type === 'serveLong');
+    if (ovType || (jSw && airK > 0.15)) {
+      const aw = Math.min(1, Math.max(airK, ovType ? 1 : 0)) * (rxA ? 1 - rxA.w : 1);
       const spA = Math.min(1, this.swingState.t / this.swingState.dur);
-      const upA = spA < 0.30 ? 1 : Math.max(0, 1 - (spA - 0.30) / 0.22);
-      const tSx = -0.55 - 0.95 * upA;
-      const tSz = 0.34 + 0.10 * (1 - upA);
-      const tEx = -0.55 - 0.45 * upA;
+      const upA = spA < 0.32 ? Math.sin(Math.min(1, spA / 0.32) * Math.PI * 0.5) : Math.max(0, 1 - (spA - 0.32) / 0.26);
+      const tSx = -1.25 * upA + 0.30 * (1 - upA);
+      const tSz = 0.45 * upA + 0.55 * (1 - upA);
+      const tEx = -0.95 * upA - 1.05 * (1 - upA);
       this.armR.shoulder.rotation.x = this.armR.shoulder.rotation.x * (1 - aw) + tSx * aw;
       this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - aw) + tSz * aw;
       this.armR.elbow.rotation.x = this.armR.elbow.rotation.x * (1 - aw) + tEx * aw;
@@ -1513,11 +1686,20 @@ export class Athlete {
      *  가로질러 반대 어깨를 덮었습니다). */
     const rK2 = readyK * (1 - defK);
     let sx = -0.46, sz = -0.30, ex = -0.88, wr = 0.10, byw = 0.0;
-    sx = L(sx, -0.20, rK2); sz = L(sz, 0.25, rK2); ex = L(ex, -0.95, rK2);
-    wr = L(wr, 0.32, rK2); byw = L(byw, 0.24, rK2);
+    /* v1.19 — 어깨 수평축(안쪽/바깥돌림) 기본값. 준비는 0, 수비는 살짝 감고,
+     *  전위는 라켓을 몸 앞 가운데로, 사이드 수비는 나가는 쪽으로 엽니다. */
+    let syA = 0.02;
+    syA = L(syA, 0.06, rK2);
+    syA = L(syA, -0.08, defK);
+    if (frontK > 0.01) syA = L(syA, 0.26, Math.min(1, frontK));
+    if (sideDef > 0.005) syA = L(syA, (sDir >= 0 ? 0.38 : -0.26), Math.min(1, sideDef));
+    if (sd > 0.02) syA = L(syA, (slideArm >= 0 ? 0.34 : -0.24), Math.min(1, sd));
+    if (s.serveHold) syA = -0.20;
+    sx = L(sx, -0.52, rK2); sz = L(sz, 0.30, rK2); ex = L(ex, -1.05, rK2);
+    wr = L(wr, 0.00, rK2); byw = L(byw, 0.12, rK2);
     // 수비자세 — 준비자세 위에 덮어쓥니다 (손은 배 앞, 라켓 헤드는 무릎~허리 앞)
-    sx = L(sx, -0.20, defK); sz = L(sz, 0.15, defK); ex = L(ex, -0.90, defK);
-    wr = L(wr, 0.40, defK); byw = L(byw, 0.34, defK);
+    sx = L(sx, -0.55, defK); sz = L(sz, 0.25, defK); ex = L(ex, -0.85, defK);
+    wr = L(wr, -0.15, defK); byw = L(byw, 0.12, defK);
     let rollT = -0.10 + 0.16 * rK2 + 0.44 * defK;            // 라켓 면 회전(손목 회내/회외)
     /* v1.18 — 사이드 수비 라켓: 몸 앞에서 나가는 쪽으로 팔을 뻗습니다.
      *  포핸드는 팔을 옆으로 뻗어 면을 세우고, 백핸드는 몸 앞을 가로질러 뻗습니다.
@@ -1526,8 +1708,8 @@ export class Athlete {
       const w = Math.min(1, sideDef);
       const d = sDir >= 0 ? 1 : -1;
       const tg = d > 0
-        ? { sx: -0.78, sz: 0.44, ex: -0.30, wr: 0.46, byw: -0.12, roll: 0.42 }
-        : { sx: -0.92, sz: -0.30, ex: -0.40, wr: 0.42, byw: 0.30, roll: -0.34 };
+        ? { sx: -0.94, sz: 0.56, ex: -0.18, wr: 0.50, byw: -0.16, roll: 0.44 }
+        : { sx: -1.05, sz: -0.38, ex: -0.26, wr: 0.44, byw: 0.34, roll: -0.36 };
       sx = L(sx, tg.sx, w); sz = L(sz, tg.sz, w); ex = L(ex, tg.ex, w);
       wr = L(wr, tg.wr, w); byw = L(byw, tg.byw, w); rollT = L(rollT, tg.roll, w);
     }
@@ -1536,8 +1718,8 @@ export class Athlete {
       const w = Math.min(1, sd);
       const d = slideArm >= 0 ? 1 : -1;
       const tg = d > 0
-        ? { sx: -0.72, sz: 0.40, ex: -0.18, wr: 0.22, byw: -0.18, roll: 0.40 }
-        : { sx: -0.82, sz: -0.26, ex: -0.24, wr: 0.20, byw: 0.28, roll: -0.32 };
+        ? { sx: -0.95, sz: 0.52, ex: -0.12, wr: 0.30, byw: -0.22, roll: 0.46 }
+        : { sx: -1.02, sz: -0.34, ex: -0.16, wr: 0.26, byw: 0.32, roll: -0.36 };
       sx = L(sx, tg.sx, w); sz = L(sz, tg.sz, w); ex = L(ex, tg.ex, w);
       wr = L(wr, tg.wr, w); byw = L(byw, tg.byw, w); rollT = L(rollT, tg.roll, w);
     }
@@ -1554,13 +1736,13 @@ export class Athlete {
      *  헤드를 라켓 쪽으로 비켜 몸 앞 공간에 둡니다. */
     if (frontK > 0.01) {
       const fw = Math.min(1, frontK);
-      sx = L(sx, -0.98, fw); sz = L(sz, 0.86, fw); ex = L(ex, -1.12, fw);
-      wr = L(wr, 0.82, fw); byw = L(byw, -0.14, fw); rollT = L(rollT, 0.28, fw);
+      sx = L(sx, -1.26, fw); sz = L(sz, 0.22, fw); ex = L(ex, -0.62, fw);
+      wr = L(wr, 0.10, fw); byw = L(byw, -0.10, fw); rollT = L(rollT, 0.30, fw);
       /* 네트 런지에서는 팔꿈치를 펴고 라켓을 네트 쪽으로 내민다(헤어핀·푸시) */
       const fl = Math.min(1, fw * lg * 1.3);
       if (fl > 0.01) {
-        sx = L(sx, -1.50, fl); sz = L(sz, 0.35, fl); ex = L(ex, -0.80, fl);
-        wr = L(wr, 0.52, fl); rollT = L(rollT, 0.16, fl);
+        sx = L(sx, -1.74, fl); sz = L(sz, 0.10, fl); ex = L(ex, -0.20, fl);
+        wr = L(wr, 0.24, fl); rollT = L(rollT, 0.16, fl);
       }
     }
     /* v1.16 — 사이드 수비·드라이브: 포핸드 쪽이면 라켓 팔을 몸 옆으로 길게 뻗고,
@@ -1575,7 +1757,12 @@ export class Athlete {
         rollT -= 0.30 * sArm;
       }
     }
-    if (s.serveHold) { sx = -0.55; sz = -0.12; ex = -0.85; wr = -0.25; byw = 0; }
+    if (s.serveHold) {
+      /* 라켓은 허리 아래·뒤에서 시작해 셔틀 밑으로 들어갑니다(로우 서브) */
+      sx = 0.10 * serveK + sx * (1 - serveK); sz = 0.06 * serveK + sz * (1 - serveK);
+      ex = -0.42 * serveK + ex * (1 - serveK); wr = -0.10 * serveK + wr * (1 - serveK);
+      byw = 0.10; syA = -0.10;
+    }
     /* v1.18 — 점프 스매시 도약 직전(웅크림)에는 라켓을 머리 뒤로 세우는
      *  트로피 자세를 만듭니다(실제 선수가 도약 전에 라켓을 뒤로 감아 둡니다). */
     if (windIn > 0.15 && !this.swingState) {
@@ -1591,10 +1778,14 @@ export class Athlete {
       const po = { backhand: st.backhand, fake: st.fake };
       // 키네마틱 체인 — 어깨보다 팔꿈치, 손목이 반 박자씩 늦게 따라와 채찍처럼 풀립니다
       const pose = this._swingPose(st.type, p, po);
-      const elbowPose = this._swingPose(st.type, p - 0.055, po);
-      const wristPose = this._swingPose(st.type, p - 0.10, po);
+      /* v1.19 — 팔꿈치는 임팩트 순간에 거의 펴져야 합니다(예전 -0.055 지연은
+       *  타격 순간에도 팔꿈치가 40° 접힌 채라 '몸 앞에서 팔을 굽힌' 모양).
+       *  지연은 줄이고, 손목만 조금 더 늦게 따라오게 합니다(채찍). */
+      const elbowPose = this._swingPose(st.type, p - 0.022, po);
+      const wristPose = this._swingPose(st.type, p - 0.022, po);
       sx = pose.sx; sz = pose.sz;
       ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll; yawT = 0;
+      if (pose.sy != null) syA = pose.sy;
       if (p >= 1) this.swingState = null;
     } else if (aft > 0) {
       // 팔로우스루 → 낮고 넓은 와이드 준비 자세로 자연스럽게 흘러내립니다
@@ -1629,6 +1820,10 @@ export class Athlete {
     const kWr = 1 - Math.exp(-(this.swingState ? 30 : 9) * dt);
     this.armL.shoulder.rotation.x += (sx - this.armL.shoulder.rotation.x) * kSh;
     this.armL.shoulder.rotation.z += (-sz - this.armL.shoulder.rotation.z) * kSh;
+    /* v1.19 — 어깨 수평돌림은 어깨(x/z)보다 조금 늦게(끈적함 없이) 따라옵니다 */
+    const kSy = 1 - Math.exp(-(this.swingState ? 20 : 11) * dt);
+    this.armYaw += (syA - this.armYaw) * kSy;
+    this.armL.shoulder.rotation.y = this.armYaw;
     this.armL.elbow.rotation.x += (ex - this.armL.elbow.rotation.x) * kEl;
     this.armL.hand.rotation.x += (wr - this.armL.hand.rotation.x) * kWr;
     // v1.14 — 라켓 면 돌리기(손목 회내/회외). 구질마다 면 각도가 다르게 보입니다
@@ -1639,18 +1834,81 @@ export class Athlete {
     this.armL.hand.rotation.y = this.racketYaw;
 
     // ---- 흉추 비틀기 + 머리는 공을 계속 바라봅니다 ----
+    /* v1.19 — 어깨선 ↔ 골반선 분리(코일링).
+     *  v1.18까지는 상체 회전이 '라켓 팔이 지금 어디 있나'에만 따라붙어
+     *  (twistSwing) 정면을 향한 판자 같은 몸통이었습니다. 실제 선수는
+     *  · 오버헤드 로딩에서 라켓 어깨를 뒤로 감고(골반은 덜 돌아감),
+     *  · 임팩트에서 어깨선이 골반보다 먼저 풀리며,
+     *  · 사이드 수비에서는 가슴이 나가는 쪽으로 열리고 옆으로 기웁니다.
+     *  이 셋을 따로 계산해 더합니다. */
+    let coilT = 0;              // 어깨선 비틀림(라켓 어깨 뒤로 = 음수)
+    let sideBendT = 0;          // 척추 옆굽힘(+ = 라켓 쪽으로 기움)
+    let pelvisCoil = 0;         // 골반은 어깨보다 덜/반대로
+    if (this.swingState) {
+      const st = this.swingState;
+      const p = Math.min(1, st.t / st.dur);
+      const ty = st.type;
+      const over = ty === 'smash' || ty === 'jumpSmash' || ty === 'clear' || ty === 'drop'
+        || ty === 'serveLong' || ty === 'crossDrop' || ty === 'jumpDrop' || ty === 'jumpCut';
+      if (over && !st.fake) {
+        const load = p < 0.40 ? Math.sin(Math.min(1, p / 0.40) * Math.PI * 0.5) : 0;
+        const unwind = p >= 0.40 ? Math.max(0, 1 - (p - 0.40) / 0.45) : 0;
+        coilT = -0.58 * load + 0.34 * unwind;
+        pelvisCoil = 0.20 * load - 0.10 * unwind;
+      } else if (ty === 'drive' || (ty === 'push' && !st.backhand)) {
+        const k = Math.min(1, p / 0.5);
+        coilT = -0.26 * Math.sin(k * Math.PI * 0.8) + (st.backhand ? 0.18 : 0);
+        pelvisCoil = -0.10 * Math.sin(k * Math.PI * 0.8);
+      } else if (ty === 'hairpin' || ty === 'net' || ty === 'crossHairpin') {
+        coilT = -0.14 * Math.sin(Math.min(1, p / 0.6) * Math.PI);
+      }
+    }
+    if (sideDef > 0.01) {
+      const d = sDir >= 0 ? 1 : -1;
+      coilT += -0.26 * sideDef * d;         // 가슴이 나가는 쪽으로 열림
+      sideBendT += 0.30 * sideDef * d;      // 몸통이 나가는 쪽으로 기움
+      pelvisCoil += 0.10 * sideDef * d;
+    }
+    if (sd > 0.01) {
+      const d = slideArm >= 0 ? 1 : -1;
+      coilT += -0.24 * sd * d;
+      sideBendT += 0.40 * sd * d;
+    }
+    if (frontK > 0.01) {
+      coilT += -0.16 * frontK * (0.4 + 0.6 * Math.min(1, lg));
+      sideBendT += 0.10 * frontK * (1 - 0.5 * lg);
+    }
+    if (wShift !== 0) coilT += -0.18 * wFwd + 0.12 * wBack;
+    coilT += -0.46 * serveK;               // 서브: 어깨선을 네트와 거의 직각으로
     const twistGait = sw * 0.09 * runK + side * 0.05;
-    const twistSwing = -this.armL.shoulder.rotation.x * 0.22 + this.armL.shoulder.rotation.z * 0.14;
-    const twistT = twistGait + twistSwing - lg * 0.16 + (s.serveHold ? -0.18 : 0) - 0.20 * wFwd;
+    const twistSwing = -this.armL.shoulder.rotation.x * 0.10 + this.armL.shoulder.rotation.z * 0.08;
+    const twistT = twistGait + twistSwing - lg * 0.16 + (s.serveHold ? -0.18 : 0) - 0.20 * wFwd + coilT;
     const towelTwist = this._spr('twist', twistT, 4.0, 0.75, dt);
     this.torso.rotation.y = towelTwist;
+    this.coil = coilT;
+    this.pelvisCoil = this._spr('pcoil', pelvisCoil, 3.0, 0.8, dt);
+    this.hips.rotation.y = this.pelvis + this.pelvisCoil;
     this.torso.rotation.x = this._spr('spine', 0.09 + 0.14 * readyIn + 0.10 * runK + 0.20 * lg
       + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.95 * jArch + 0.15 * wFwd
       - 0.06 * frontK + 0.06 * scW * scTl - 0.06 * scW * (1 - scTl) + 0.10 * rK2 + 0.30 * defK
       + this.lean * 0.55, 5.2, 0.8, dt);
-    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still;
+    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still + sideBendT;
     this.head.rotation.y += (-this.torso.rotation.y * 0.62 - this.head.rotation.y) * (1 - Math.exp(-10 * dt));
     this.head.rotation.x = -this.torso.rotation.x * (0.55 + 0.34 * defK + 0.16 * sideDef) - this.lean * 0.30;
+    /* v1.19 — 시선. 이제까지 머리는 늘 정면을 봤습니다(인형 같음).
+     *  main.js/ai.js가 셔틀 방향을 '몸 기준 좌우·상하'로 넘겨 주면 목이 그쪽으로
+     *  따라가고, 어깨 회전은 목이 일부만 상쇄합니다. 급격한 전환은 제한합니다. */
+    if (s.gaze) {
+      const gyT = Math.max(-0.95, Math.min(0.95, s.gaze.yaw || 0));
+      const gpT = Math.max(-0.60, Math.min(0.55, s.gaze.pitch || 0));
+      this.gazeYaw += (gyT - this.gazeYaw) * (1 - Math.exp(-9 * dt));
+      this.gazePitch += (gpT - this.gazePitch) * (1 - Math.exp(-7 * dt));
+    } else {
+      this.gazeYaw *= 1 - Math.min(1, 3 * dt);
+      this.gazePitch *= 1 - Math.min(1, 3 * dt);
+    }
+    this.head.rotation.y += this.gazeYaw * 0.80;
+    this.head.rotation.x += this.gazePitch * 0.75;
     if (rxA) {                                   // 리액션 — 고개·척추·몸 높이
       this.head.rotation.x += rxA.head * rxA.w;
       this.torso.rotation.x += rxA.torso * rxA.w;
