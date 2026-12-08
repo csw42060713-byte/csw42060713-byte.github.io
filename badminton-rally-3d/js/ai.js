@@ -318,6 +318,8 @@ export class Opponent {
       lunge: this.lunge * 0.75,
       defend,
       sideDef, sideDefDir,
+      /* v1.19 — 상대 서브 자세: 셔틀을 들고 몸을 옆으로 돌린 실제 서브 스탠스 */
+      serveHold: ctx.phase === 'serve' && !!ctx.serverIsAI && !this.served && this.serveAnim < 0.62,
     });
 
     // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용
