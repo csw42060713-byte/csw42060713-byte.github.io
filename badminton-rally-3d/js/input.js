@@ -279,7 +279,7 @@ export class Input {
       const dtm = Math.max(1, pts[i].t - pts[i - 1].t);
       if (d / dtm > peak) peak = d / dtm;
     }
-    const dur = Math.max(1, pts.length > 1 ? pts[pts.length - 1].t - pts[0].t : 0);
+    const dur = Math.max(16, pts.length > 1 ? pts[pts.length - 1].t - pts[0].t : 0);
     return { len, dur, avg: len / dur, peak };
   }
 
