@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.19.0';
-import { COURT, DIFF } from './config.js?v=1.19.0';
+import { Athlete } from './athlete.js?v=1.20.0';
+import { COURT, DIFF } from './config.js?v=1.20.0';
 
 export const AI_STYLES = {
   defender: {
@@ -386,16 +386,26 @@ export class Opponent {
     while (dy < -Math.PI) dy += Math.PI * 2;
     this.faceYaw += dy * (1 - Math.exp(-9 * dt));
     this.athlete.root.position.set(this.x, 0, this.z);
+    /* v1.20 — 온라인 상대도 수비·사이드 수비·슬라이딩 자세를 그대로 취합니다.
+     *  (예전엔 위치·속도만 받아 상대가 어떤 상황에서도 기본 자세로 굳어 있었습니다) */
+    const rSlide = snap.sl ? 1 : 0;
+    const rDef = Math.max(0, Math.min(1, snap.df || 0));
+    const rSide = Math.max(0, Math.min(1, snap.sdf || 0));
     this.athlete.update(dt, {
       speed: spd,
       vx, vz,
       jump: this.jump,
-      crouch: (snap.st || 0.14) + this.lunge * 0.8,
+      crouch: (snap.st || 0.14) + this.lunge * 0.8 + rSlide * 0.2,
       faceYaw: this.faceYaw,
       legSpread: this.lunge * 0.4,
       lean: this.lunge * 0.35,
       lunge: this.lunge * 0.75,
       serveHold: !!snap.hold,
+      defend: rDef,
+      sideDef: rSide,
+      sideDefDir: snap.sdfd | 0,
+      slide: rSlide,
+      slideLead: snap.sll || -1,
     });
   }
 

@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.19.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.20.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.19.0';
+} from './store.js?v=1.20.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.19.0';
-import { buildGym } from './court.js?v=1.19.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.19.0';
-import { Athlete } from './athlete.js?v=1.19.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.19.0';
-import { ShuttleView } from './shuttle.js?v=1.19.0';
-import { RestView } from './restview.js?v=1.19.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.19.0';
-import { Input } from './input.js?v=1.19.0';
-import { SwipeTrail } from './swipetrail.js?v=1.19.0';
-import { Match } from './rules.js?v=1.19.0';
-import { sfx } from './audio.js?v=1.19.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.19.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.19.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.19.0';
-import { OnlineNet } from './online.js?v=1.19.0';
-import { racketSpecText } from './card.js?v=1.19.0';
+} from './progress.js?v=1.20.0';
+import { buildGym } from './court.js?v=1.20.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.20.0';
+import { Athlete } from './athlete.js?v=1.20.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.20.0';
+import { ShuttleView } from './shuttle.js?v=1.20.0';
+import { RestView } from './restview.js?v=1.20.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.20.0';
+import { Input } from './input.js?v=1.20.0';
+import { SwipeTrail } from './swipetrail.js?v=1.20.0';
+import { Match } from './rules.js?v=1.20.0';
+import { sfx } from './audio.js?v=1.20.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.20.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.20.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.20.0';
+import { OnlineNet } from './online.js?v=1.20.0';
+import { racketSpecText } from './card.js?v=1.20.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -63,6 +63,8 @@ const speedTrail = new SpeedTrail(scene, 9);
 /* ---------------- 엔티티 ---------------- */
 let rig = new RacketRig(camera, racket(), save.settings.leftHand);
 const trail = new RacketTrail(scene, '#e9fbff');
+/* v1.20 — 셔틀콕 시인성: 좁은 화면(320px)에서는 콕을 12% 키워 보이게 합니다 */
+const shScale = () => (typeof window !== 'undefined' && window.innerWidth < 370 ? 1.50 : 1.36);
 const shuttleView = new ShuttleView(scene);
 const restView = new RestView(camera);
 
@@ -331,7 +333,7 @@ function placeForServe() {
     G.sh.vx = G.sh.vy = G.sh.vz = 0;
     G.sh.landed = false; G.sh.net = false; G.sh.letCord = false;
     G.sh.serveHold = true;
-    shuttleView.show(G.sh, 1.34);
+    shuttleView.show(G.sh, shScale());
     ui.showServe(true);
     ui.hint('숏 서브는 네트 앞 · 롱 서브는 뒤 깊게', 2600);
   } else {
@@ -343,7 +345,7 @@ function placeForServe() {
     G.sh.vx = G.sh.vy = G.sh.vz = 0;
     G.sh.landed = false; G.sh.net = false; G.sh.letCord = false;
     G.sh.serveHold = true;
-    shuttleView.show(G.sh, 1.34);
+    shuttleView.show(G.sh, shScale());
     ui.showServe(false);
     G.serveDelay = 1.25 + Math.random() * 0.5;
   }
@@ -431,7 +433,7 @@ function launch(from, vel, who, label, sound) {
   s.vx = vel.vx; s.vy = vel.vy; s.vz = vel.vz;
   s.t = 0; s.landed = false; s.net = false; s.letCord = false; s.caught = false;
   s.serveHold = false; s.serve = false;
-  shuttleView.show(s, 1.34);
+  shuttleView.show(s, shScale());
   G.lastHit = who;
   G.lastShotKind = label;
   G.netFault = false;
@@ -1170,6 +1172,7 @@ function resolvePlayerHit(now) {
   if (isOnline()) sendMyHit({ kind: type, q, serve: false });
   G.lastHit = 'me';
   G.lastShotType = type;
+  shuttleView.setShot(type);
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
   G.matchStats.hits += 1;
@@ -1400,6 +1403,7 @@ function aiReturn(hit) {
     vel.vx += -contact.x * 0.06;
   }
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
+  shuttleView.setShot(type);
   G.lastHit = 'ai';
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
@@ -1451,6 +1455,13 @@ function onlineSnap() {
     st: G.phase === 'rally' ? 0.3 : 0.12,
     jp: Math.max(0, (P.bodyJump || 0) + (P.jy || 0)),
     hold: !!(G.phase === 'serve' && G.match && G.match.server === 'me' && G.sh && G.sh.serveHold),
+    /* v1.20 — 상대 화면의 아바타도 수비·사이드 수비·슬라이딩 자세를 그대로 쓰도록
+     *  자세 상태를 함께 보냅니다(예전엔 기본 자세로 굳었습니다). */
+    df: +(P.defendTarget || 0).toFixed(2),
+    sdf: +(P.sideDefPose || 0).toFixed(2),
+    sdfd: P.sideDefDirPose | 0,
+    sl: P.slide ? 1 : 0,
+    sll: P.slideLead || 0,
   };
 }
 
@@ -1460,6 +1471,8 @@ function updateRemoteOpponent(dt) {
   opponent.applyRemote(dt, s ? {
     x: -s.x, z: -s.z, yaw: Math.PI + (s.yaw || 0),
     mv: s.mv, st: s.st, jp: s.jp, hold: !!s.hold,
+    /* v1.20 — 자세 상태(수비·사이드·슬라이딩)도 함께 따라갑니다 */
+    df: s.df, sdf: s.sdf, sdfd: s.sdfd, sl: s.sl, sll: s.sll,
   } : null, G.phase);
 }
 
@@ -1509,7 +1522,7 @@ function applyPeerHit(hit) {
   // 서비스 코트 부호도 좌우가 뒤집힙니다 (상대 화면 기준 → 내 화면 기준)
   if (s.serve) s.serveTargetSign = hit.targetSign === -1 ? 1 : -1;
   G.shAcc = 0;
-  shuttleView.show(s, 1.34);
+  shuttleView.show(s, shScale());
   G.lastHit = 'ai';
   G.lastShotType = hit.kind || 'clear';
   G.lastShotKind = hit.kind || '';
@@ -2521,6 +2534,9 @@ function updatePlayerBody(dt, speed) {
     if (Math.abs(off) > 0.08) sideDefDir = off < 0 ? 1 : -1;
     else if (Math.abs(latV) > 0.35) sideDefDir = latV > 0 ? 1 : -1;
   }
+  /* v1.20 — 온라인 상대 아바타에 같은 자세를 재현하도록 값을 보관합니다 */
+  P.sideDefPose = sideDef;
+  P.sideDefDirPose = sideDefDir;
   /* v1.19 — 시선: 셔틀을 몸 기준 좌우/상하 각도로 넘깁니다 */
   let gaze = null;
   if (G.sh && !G.sh.landed) {
@@ -2639,7 +2655,9 @@ function updateGame(dt) {
   const inMag = Math.min(1, Math.hypot(inX, inZ));
   // v1.7 — 입력 스무딩: 조이스틱 방향이 급하게 꺾이거나 손을 놓을 때 몸이 튀지 않게
   P.intentMag = inMag;                       // 슬라이딩 의도 판단에는 '실제' 입력 세기를 씁니다
-  const smK = 1 - Math.exp(-(inMag > 0.05 ? 20 : 30) * dt);
+  /* v1.20 — 손가락에 몸이 붙는 느낌: 누를 때는 조금 더 빨리 따라가고(24/s),
+   *  놓을 때는 조금 천천히 풀립니다(20/s). 예전엔 놓는 쪽이 더 빨라 뚝 끊겼습니다. */
+  const smK = 1 - Math.exp(-(inMag > 0.05 ? 24 : 20) * dt);
   P.smx = (P.smx || 0) + (inX - (P.smx || 0)) * smK;
   P.smz = (P.smz || 0) + (inZ - (P.smz || 0)) * smK;
   inX = P.smx; inZ = P.smz;
@@ -2665,8 +2683,12 @@ function updateGame(dt) {
       P.z += inZ * sp * dt;
     }
     P.footPhase = 1;
-  } else if (inMag > 0.12) {
-    const turned = P.stepDirX == null || (inX * P.stepDirX + inZ * P.stepDirZ) < 0.4;
+  } else if (inMag > 0.055) {
+    /* v1.20 — 방향 전환 판정에 45ms 히스테리시스.
+     *  엄지가 조금 흔들려도 매 프레임 'turned'가 켜져 걸음이 계속 끊기던 문제를 막습니다. */
+    const dotDir = P.stepDirX == null ? 1 : (inX * P.stepDirX + inZ * P.stepDirZ);
+    P.turnLowT = dotDir < 0.34 ? (P.turnLowT || 0) + dt : 0;
+    const turned = P.stepDirX == null || P.turnLowT >= 0.045;
     // v1.10 — 달리는 중 급방향 전환은 '피벗 스텝': 짧게 디디고 몸을 돌려 미끄러짐을 줄입니다
     const hardTurn = turned && P.stepDirX != null && (P.speedNow || 0) > 2.1 && P.stepT > 0;
     if ((P.stepT <= 0 && P.stepHold <= 0) || turned) {
@@ -2693,6 +2715,13 @@ function updateGame(dt) {
         fx.dust(_dustV.set(P.x, 0.05, P.z), '#c3d4c9', 14);
         // v1.14 — 신발 삐걱임(squeak) 완전 제거: 피벗 때도 마찰음은 내지 않습니다
       }
+    }
+    /* v1.20 — 손을 놓았는데 남은 걸음이 그대로 끝까지 가면 40~60cm 미끄러집니다.
+     *  입력이 사라지면 디딤 지점을 현재 위치 쪽으로 당겨 70ms 안에 자연스럽게 멈춥니다. */
+    if (mm < 0.06 && P.stepKind !== 'recover') {
+      const bk = 1 - Math.exp(-13 * dt);
+      P.stepToX += (P.x - P.stepToX) * bk;
+      P.stepToZ += (P.z - P.stepToZ) * bk;
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
     // v1.10 — 발이 땅에 닿는 78% 이후에는 이동을 멈춰(디딤 고정) 미끄러짐을 줄입니다
@@ -3313,7 +3342,7 @@ window.__SR = {
     });
     P.x = o.px != null ? o.px : 0.2; P.z = o.pz != null ? o.pz : -2.6;
     P.vx = 0; P.vz = 0; P.pending = null; P.swingCool = 0;
-    shuttleView.show(G.sh, 1.34);
+    shuttleView.show(G.sh, shScale());
     ui.showServe(false);
     if (o.stamina != null) P.stamina = o.stamina;
     G.guide.on = false;
@@ -3336,7 +3365,9 @@ window.__SR = {
   mute: (m) => { sfx.setMuted(!!m); return sfx.muted; },
   perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
   jumpSmash: () => (G.matchStats && G.matchStats.jumpSmash) || 0,
-  fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count }),
+  fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count,
+    /* v1.20 검증용 — 셔틀콕 비행 잔상 */
+    shTrail: shuttleView.trail.pts.length, shDraw: shuttleView.trail.geo.drawRange.count, shAge: +shuttleView.trail.maxAge.toFixed(2) }),
   tick: (dt) => stepGame(dt || 1 / 60),
   step: (sec) => {
     const n = Math.max(1, Math.round((sec || 0.1) * 60));
@@ -3516,6 +3547,13 @@ window.__SR = {
     };
   },
   now: () => G.now,
+  /* v1.20 검증용 — 포인터 역할 분리(조이스틱/스와이프) 상태 */
+  inputDebug: () => ({
+    stickId: input.stick.id, swipeId: input.swipe.id,
+    pointers: [...input.pointers], trail: input.swipeTrail.length,
+    move: { x: +input.move.x.toFixed(3), y: +input.move.y.toFixed(3) },
+    ring: input.swipe.ring, anchored: input.swipe.anchored, moved: +input.swipe.moved.toFixed(1),
+  }),
   toMenu: goMenu,
   coin: (n) => addCoins(n),
   errors: () => (window.__SR_ERR || []).slice(),

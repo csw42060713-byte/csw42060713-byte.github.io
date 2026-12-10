@@ -4,6 +4,22 @@
  *  스와이프는 '방향·세기·좌우 각도'만 넘기고, 구질(헤어핀/언더/푸시…,
  *  크로스 드롭/크로스 헤어핀)은 main 의 코트 구역 판정(shotmap.js)이 정합니다.
  *
+ *  v1.20 — '자연스러운 조작' 집중 다듬기
+ *   · 멀티터치: 조이스틱을 잡은 채 다른 손가락이 링 안쪽에서 시작해도,
+ *     그 손가락이 14px 넘게 그으면 곧바로 스와이프 타격으로 승격합니다.
+ *     (예전에는 링 안 두 번째 손가락이 통째로 무시되어 타격이 씹혔습니다)
+ *     링 안에서 짧게 '톡' 친 것은 이동 중 실수이므로 스윙으로 만들지 않습니다.
+ *   · 좌표 수집: getCoalescedEvents 로 프레임 사이 손가락 샘플까지 모아
+ *     빠른 플릭에서도 궤적·속도가 뭉개지지 않습니다.
+ *   · 시작 잡음 제거: 손가락이 닿는 순간의 3~6px 흔들림은 방향 판정에서 뺍니다
+ *     (예전엔 그 흔들림이 첫 점으로 들어가 대각 판정이 흔들렸습니다).
+ *   · 대기 후 플릭: 손가락을 대고 있다가 그은 경우(정지 구간)를 걷어내고
+ *     실제로 그은 구간의 길이·속도로 판정합니다 — '멈칫 후 강타'가 약하게 나가지 않습니다.
+ *   · 속도: 궤적 평균 속도에 마지막 110ms 가속분을 일부 반영해, 손끝에서 힘을
+ *     싣는 자연스러운 플릭이 그대로 세기로 이어집니다(구간 공식 임계값은 그대로).
+ *   · 놓을 때: 70ms 감속 램프 — 손을 떼도 몸이 뚝 멈추지 않고 한 걸음 마무리합니다.
+ *   · 데드존 히스테리시스(들어갈 때 10% / 나올 때 5.5%)로 경계에서 떨림 없음.
+ *
  *  v1.14 — 스와이프 판정은 '풀 스트로크'(손을 떼는 순간) 기준
  *   · 손가락이 18px 움직이는 순간 순간속도로 찍어 버리면 같은 힘으로 내려쳐도
  *     어떤 땐 드롭, 어떤 땐 스매시로 튀었습니다. 이제 궤적 전체(길이·평균/피크 속도·
@@ -18,7 +34,14 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.19.0';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.20.0';
+
+/* 스와이프 시작 잡음(손가락이 닿을 때의 흔들림)으로 보지 않을 최소 이동량 */
+const NOISE_PX = 5;
+/* 링 안에서 시작한 두 번째 손가락이 '타격'으로 승격되는 최소 이동량 */
+const RING_SWIPE_PX = 14;
+/* 손을 놓을 때 감속 램프 길이(ms) */
+const RELEASE_MS = 70;
 
 export class Input {
   constructor(canvas, el) {
@@ -30,8 +53,16 @@ export class Input {
       id: null, bx: 0, by: 0,            // 베이스 중심(화면 px)
       sx: 0, sy: 0, cx: 0, cy: 0,        // 호환용: 시작점/노브 중심
       size: 120, range: 40, home: { x: 0, y: 0 },
+      out: false,                        // 데드존 히스테리시스 상태
+      deadIn: 0.10, deadOut: 0.055,      // 들어갈 때 / 나올 때
+      mag: 0,
     };
-    this.swipe = { id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false, lastX: 0, lastY: 0, vmax: 0 };
+    this.swipe = {
+      id: null, sx: 0, sy: 0, st: 0, moved: 0, fired: false,
+      lastX: 0, lastY: 0, vmax: 0,
+      ax: 0, ay: 0, at: 0, anchored: false,   // 잡음 제거 기준점
+      ring: false,                            // 링 안에서 시작한 후보인가
+    };
     this.lastStroke = null;   // 검증용 — 마지막 스트로크의 길이·속도·페이크
     this.onSwing = null;
     this.onServe = null;
@@ -42,12 +73,17 @@ export class Input {
     this.enabled = true;
     this.swipeTrail = [];   // 화면 스와이프 잔상용 실제 점 기록 { x, y, t }
     this.onSwipeViz = null;  // (ev) => {} — ev.phase 'start' | 'move' | 'end' + x, y, t
+    this._release = { x: 0, y: 0, t0: 0, raf: 0 };
+    this.pointers = new Set();   // 지금 화면에 닿아 있는 포인터 id
 
     this._bind();
     this._layout();
   }
 
-  setEnabled(v) { this.enabled = v; if (!v) { this.move.x = this.move.y = 0; this._releaseStick(); } }
+  setEnabled(v) {
+    this.enabled = v;
+    if (!v) { this.move.x = this.move.y = 0; this._releaseStick(); }
+  }
 
   _bind() {
     const c = this.canvas;
@@ -55,6 +91,12 @@ export class Input {
     c.addEventListener('pointermove', (e) => this._move(e), { passive: false });
     c.addEventListener('pointerup', (e) => this._up(e), { passive: false });
     c.addEventListener('pointercancel', (e) => this._up(e, true), { passive: false });
+    // 캡처가 풀리거나 포인터를 잃어도 이동이 붙잡힌 채 남지 않게
+    c.addEventListener('lostpointercapture', (e) => {
+      this.pointers.delete(e.pointerId);
+      if (e.pointerId === this.stick.id) this._releaseStick();
+      else if (e.pointerId === this.swipe.id) this._cancelSwipe();
+    });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => {
@@ -77,7 +119,11 @@ export class Input {
       else if (k === 'l') this.onServe && this.onServe('long');
     });
     window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
-    window.addEventListener('blur', () => { this.keys = {}; this.move.x = this.move.y = 0; this._releaseStick(); });
+    window.addEventListener('blur', () => {
+      this.keys = {}; this.move.x = this.move.y = 0; this.pointers.clear();
+      this._releaseStick();
+      this._cancelSwipe();
+    });
     window.addEventListener('resize', () => this._layout());
     window.addEventListener('orientationchange', () => setTimeout(() => this._layout(), 140));
   }
@@ -120,14 +166,16 @@ export class Input {
     e.preventDefault();
     // 손가락이 화면 밖으로 나가도 up/cancel 을 받도록 포인터를 붙잡습니다
     try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 미지원 무시 */ }
+    this.pointers.add(e.pointerId);
     const x = e.clientX, y = e.clientY;
     const z = this._zone();
     // 이동은 오직 '조이스틱 링 안'에서만 — 베이스는 제자리 고정
     const onStick = Math.hypot(x - z.cx, y - z.cy) <= z.r;
-    if (onStick) {
-      if (this.stick.id !== null) return;   // 이동 터치는 잔상 선을 그리지 않습니다
+    if (onStick && this.stick.id === null) {
+      this._cancelRelease();
       this.stick.id = e.pointerId;
       this.active = true;
+      this.stick.out = false;
       this.move.x = 0; this.move.y = 0;
       this.stick.bx = z.cx;
       this.stick.by = z.cy;
@@ -135,24 +183,39 @@ export class Input {
       this.stick.sy = this.stick.by;
       this._placeBase(0, 0);   // 고정 베이스 — 눌러도 위치가 움직이지 않습니다
       this._drag(x, y, true);
-    } else {
-      // 링 밖은 화면 왼쪽·오른쪽 구분 없이 전부 스와이프 타격
-      if (this.swipe.id !== null) return;
-      this.swipe.id = e.pointerId;
-      this.swipe.sx = x; this.swipe.sy = y;
-      this.swipe.st = performance.now();
-      this.swipe.moved = 0;
-      this.swipe.fired = false;
-      this.swipe.vmax = 0;
-      this.swipe.lastX = x; this.swipe.lastY = y;
-      this._viz('start', x, y);
+      return;
     }
+    // 링 밖은 화면 왼쪽·오른쪽 구분 없이 전부 스와이프 타격.
+    //  v1.20 — 링 안에 두 번째 손가락이 닿아도 '후보'로 받아 두고, 14px 넘게
+    //   그으면 타격으로 승격합니다(예전엔 통째로 무시되어 타격이 씹혔습니다).
+    if (this.swipe.id !== null) {
+      // 취소 이벤트를 놓쳐 남아 있던 스와이프라면 정리하고 새로 시작합니다
+      if (!this.pointers.has(this.swipe.id)) this._cancelSwipe();
+      else return;
+    }
+    this._startSwipe(e.pointerId, x, y, onStick);
+  }
+
+  _startSwipe(id, x, y, fromRing) {
+    const sw = this.swipe;
+    const t = performance.now();
+    sw.id = id;
+    sw.sx = x; sw.sy = y;
+    sw.st = t;
+    sw.moved = 0;
+    sw.fired = false;
+    sw.vmax = 0;
+    sw.lastX = x; sw.lastY = y;
+    sw.ax = x; sw.ay = y; sw.at = t;
+    sw.anchored = false;
+    sw.ring = !!fromRing;
+    this.swipeTrail = [];
+    this._viz('start', x, y);
   }
 
   /** 스와이프 궤적을 main(잔상 캔버스)으로 넘깁니다 — 실제 화면 좌표 그대로 */
   _viz(phase, x, y) {
     const t = performance.now();
-    if (phase === 'start') this.swipeTrail = [];
     if (phase !== 'end') {
       const last = this.swipeTrail[this.swipeTrail.length - 1];
       if (!last || Math.hypot(x - last.x, y - last.y) >= 1.2) {
@@ -163,25 +226,48 @@ export class Input {
     if (this.onSwipeViz) this.onSwipeViz({ phase, x, y, t, path: this.swipeTrail });
   }
 
+  /** 손가락 한 점을 궤적에 넣고 시작 잡음 기준점을 잡습니다 */
+  _swipePoint(x, y, t) {
+    const sw = this.swipe;
+    const dist = Math.hypot(x - sw.sx, y - sw.sy);
+    if (dist > sw.moved) sw.moved = dist;
+    // 시작 잡음 — 5px 넘게 실제로 움직인 첫 점을 '진짜 시작'으로 기록
+    if (!sw.anchored && dist >= NOISE_PX) {
+      sw.anchored = true;
+      sw.ax = x; sw.ay = y; sw.at = t;
+    }
+    // 링 안 후보가 14px 넘게 그으면 타격으로 승격
+    if (sw.ring && dist >= RING_SWIPE_PX) sw.ring = false;
+    const last = this.swipeTrail[this.swipeTrail.length - 1];
+    if (!last || Math.hypot(x - last.x, y - last.y) >= 0.8) {
+      this.swipeTrail.push({ x, y, t });
+      if (this.swipeTrail.length > 160) this.swipeTrail.shift();
+    }
+    sw.lastX = x; sw.lastY = y;
+  }
+
   _move(e) {
     if (!this.enabled) return;
     if (e.pointerId === this.stick.id) {
       e.preventDefault();
       this._drag(e.clientX, e.clientY);
-    } else if (e.pointerId === this.swipe.id) {
-      e.preventDefault();
-      const x = e.clientX, y = e.clientY;
-      const dx = x - this.swipe.sx, dy = y - this.swipe.sy;
-      const dist = Math.hypot(dx, dy);
-      this.swipe.moved = Math.max(this.swipe.moved, dist);
-      const dt = Math.max(1, performance.now() - this.swipe.st);
-      const speed = dist / dt;
-      this.swipe.vmax = Math.max(this.swipe.vmax, speed);
-      this.swipe.lastX = x; this.swipe.lastY = y;
-      this._viz('move', x, y);
-      // v1.14 — 스와이프 도중에는 쏘지 않습니다. 손을 떼는 순간 궤적 전체로 한 번만 판정
-      //  (예전에는 18px에서 순간속도로 찍어, 같은 힘에도 드롭↔스매시가 튀었습니다)
+      return;
     }
+    if (e.pointerId !== this.swipe.id) return;
+    e.preventDefault();
+    // v1.20 — 프레임 사이에 쌓인 손가락 샘플까지 받아 궤적·속도를 정확히
+    const coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    const list = coalesced && coalesced.length ? coalesced : [e];
+    let lx = e.clientX, ly = e.clientY;
+    for (const ce of list) {
+      const cx = ce.clientX != null ? ce.clientX : lx;
+      const cy = ce.clientY != null ? ce.clientY : ly;
+      lx = cx; ly = cy;
+      const ct = ce.timeStamp && ce.timeStamp > 0 ? ce.timeStamp : performance.now();
+      this._swipePoint(cx, cy, ct);
+    }
+    this._viz('move', lx, ly);
+    // v1.14 — 스와이프 도중에는 쏘지 않습니다. 손을 떼는 순간 궤적 전체로 한 번만 판정
   }
 
   /** 궤적 전체의 길이·지속시간·평균/피크 속도 — 풀 스트로크 판정용 */
@@ -197,15 +283,55 @@ export class Input {
     return { len, dur, avg: len / dur, peak };
   }
 
+  /** 대기(정지) 구간을 걷어냅니다 — 대고 있다가 그은 플릭이 약해지지 않게 */
+  _trimDwell(pts) {
+    if (pts.length < 4) return pts;
+    let i = 0, acc = 0;
+    // 앞쪽: 실제로 6px 이상 그은 지점부터가 진짜 스트로크
+    while (i < pts.length - 3 && acc < 6) {
+      acc += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      i++;
+    }
+    if (i > 0 && i < pts.length - 2) pts = pts.slice(i);
+    return pts;
+  }
+
+  /** 마지막 windowMs 구간의 속도(px/ms) — 손끝에서 힘을 싣는 순간을 반영 */
+  _recentSpeed(pts, windowMs) {
+    if (pts.length < 3) return 0;
+    const tEnd = pts[pts.length - 1].t;
+    let i = pts.length - 1;
+    let len = 0;
+    while (i > 0 && tEnd - pts[i - 1].t <= windowMs) {
+      len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      i--;
+    }
+    const dur = Math.max(1, tEnd - pts[i].t);
+    return len / dur;
+  }
+
   /** 풀 스트로크 판정 — 궤적 전체(또는 페이크면 꺾은 뒤 마지막 구간)로 구질을 정합니다 */
   _judgeStroke() {
-    const pts = this.swipeTrail;
+    let pts = this.swipeTrail;
+    if (!pts.length) return null;
+    // 시작 잡음 앞부분은 방향을 흐리므로 잘라 냅니다
+    if (this.swipe.anchored) {
+      const i = pts.findIndex((p) => p.t >= this.swipe.at - 0.5);
+      if (i > 0 && i < pts.length - 2) pts = pts.slice(i);
+    }
+    pts = this._trimDwell(pts);
     if (!pts.length) return null;
     const st = this._strokeStats(pts);
     const first = pts[0], last = pts[pts.length - 1];
     let dx = last.x - first.x;
     let dy = last.y - first.y;
+    // v1.20 — 평균 속도만 쓰면 '천천히 시작해 끝에서 치는' 자연스러운 플릭이 약해집니다.
+    //  마지막 110ms 가속분을 45%만 반영해 세기를 손끝 감각에 맞춥니다.
     let speed = st.avg;
+    const recent = this._recentSpeed(pts, 110);
+    if (recent > speed * 1.15) speed += (recent - speed) * 0.45;
+    // 가속분 반영은 최대 1.35배까지만 — 살짝 내리치는 드롭이 스매시로 튀지 않게
+    speed = Math.min(speed, st.avg * 1.35 + 0.05);
     let dist = st.len;
     const dec = detectDeception(pts);
     if (dec) {
@@ -219,13 +345,14 @@ export class Input {
     cls.stroke = {
       len: +st.len.toFixed(1), dur: Math.round(st.dur),
       avg: +st.avg.toFixed(2), peak: +st.peak.toFixed(2),
+      recent: +recent.toFixed(2), used: +speed.toFixed(2),
       final: +dist.toFixed(1),
     };
     this.lastStroke = cls.stroke;
     return cls;
   }
 
-  /** 조이스틱 노브·이동 벡터 갱신 (데드존 + 부드러운 감도 곡선) */
+  /** 조이스틱 노브·이동 벡터 갱신 (데드존 히스테리시스 + 부드러운 감도 곡선) */
   _drag(x, y, fresh) {
     const range = this.stick.range;
     let dx = x - this.stick.bx;
@@ -236,11 +363,21 @@ export class Input {
     this.stick.cy = this.stick.by + dy;
     const nx = dx / range, ny = dy / range;
     const mag = Math.min(1, Math.hypot(nx, ny));
-    const dz = fresh ? 0.035 : 0.09;   // 데드존 — 처음 닿을 땐 조금만 움직여도 반응
-    if (mag < dz) { this.move.x = 0; this.move.y = 0; }
-    else {
-      const k = (mag - dz) / (1 - dz);
-      const resp = k * (0.62 + 0.38 * k);   // 미세 조작은 부드럽게, 끝까지 밀면 최대 속도
+    this.stick.mag = mag;
+    /* v1.20 — 데드존에 히스테리시스: 들어갈 땐 10%, 나올 땐 5.5%.
+     *  예전엔 한 값(3.5~9%)만 써서 경계에서 손가락 미세 떨림에 이동이 켜졌다 꺼졌다 했습니다. */
+    const din = fresh ? 0.075 : this.stick.deadIn;
+    if (!this.stick.out) {
+      if (mag > din) this.stick.out = true;
+    } else if (mag < this.stick.deadOut) {
+      this.stick.out = false;
+    }
+    if (!this.stick.out) {
+      this.move.x = 0; this.move.y = 0;
+    } else {
+      const dz = this.stick.deadOut;
+      const k = Math.max(0, Math.min(1, (mag - dz) / (1 - dz)));
+      const resp = k * (0.66 + 0.34 * k);   // 미세 조작은 부드럽게, 끝까지 밀면 최대 속도
       const inv = mag > 0 ? 1 / mag : 0;
       this.move.x = nx * inv * resp;
       this.move.y = ny * inv * resp;
@@ -271,54 +408,92 @@ export class Input {
     k.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
   }
 
+  _cancelRelease() {
+    if (this._release.raf) {
+      cancelAnimationFrame(this._release.raf);
+      this._release.raf = 0;
+    }
+  }
+
+  /** v1.20 — 손을 떼도 70ms 감속: 뚝 끊기지 않고 마지막 걸음을 마무리합니다 */
   _releaseStick() {
     this.stick.id = null;
     this.active = false;
-    this.move.x = this.move.y = 0;
+    this.stick.out = false;
+    this.stick.mag = 0;
     this._knob(0, 0);
     const s = this.el.stick;
-    if (!s) return;
-    s.classList.remove('on', 'live');
-    s.style.setProperty('--skx', '0px');
-    s.style.setProperty('--sky', '0px');
+    if (s) {
+      s.classList.remove('on', 'live');
+      s.style.setProperty('--skx', '0px');
+      s.style.setProperty('--sky', '0px');
+    }
+    const vx = this.move.x, vy = this.move.y;
+    this._cancelRelease();
+    if (Math.hypot(vx, vy) < 0.02) { this.move.x = 0; this.move.y = 0; return; }
+    const t0 = performance.now();
+    this._release.x = vx; this._release.y = vy; this._release.t0 = t0;
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - t0) / RELEASE_MS);
+      const e = (1 - t) * (1 - t);
+      this.move.x = this._release.x * e;
+      this.move.y = this._release.y * e;
+      if (t < 1) this._release.raf = requestAnimationFrame(tick);
+      else { this.move.x = 0; this.move.y = 0; this._release.raf = 0; }
+    };
+    this._release.raf = requestAnimationFrame(tick);
+  }
+
+  _cancelSwipe() {
+    this.swipe.id = null;
+    this.swipe.fired = true;
+    this.swipe.ring = false;
+    this.swipeTrail = [];
+    if (this.onSwipeViz) this.onSwipeViz({ phase: 'end', x: 0, y: 0, t: performance.now(), path: [] });
   }
 
   _up(e, cancelled) {
+    this.pointers.delete(e.pointerId);
     if (e.pointerId === this.stick.id) {
       this._releaseStick();
-    } else if (e.pointerId === this.swipe.id) {
-      const sw = this.swipe;
-      const x = e.clientX != null ? e.clientX : sw.lastX;
-      const y = e.clientY != null ? e.clientY : sw.lastY;
-      const dur = performance.now() - sw.st;
-      // 손을 떼는 지점까지 궤적에 넣어 마지막 지점을 정확히 반영합니다
-      if (!cancelled) {
-        const last = this.swipeTrail[this.swipeTrail.length - 1];
-        if (!last || Math.hypot(x - last.x, y - last.y) >= 0.8) {
-          this.swipeTrail.push({ x, y, t: performance.now() });
-          if (this.swipeTrail.length > 160) this.swipeTrail.shift();
-        }
+      return;
+    }
+    if (e.pointerId !== this.swipe.id) return;
+    const sw = this.swipe;
+    const x = e.clientX != null ? e.clientX : sw.lastX;
+    const y = e.clientY != null ? e.clientY : sw.lastY;
+    // 손을 떼는 지점까지 궤적에 넣어 마지막 지점을 정확히 반영합니다
+    if (!cancelled) {
+      const last = this.swipeTrail[this.swipeTrail.length - 1];
+      if (!last || Math.hypot(x - last.x, y - last.y) >= 0.8) {
+        this.swipeTrail.push({ x, y, t: performance.now() });
+        if (this.swipeTrail.length > 160) this.swipeTrail.shift();
       }
-      const strokeLen = this.swipeTrail.length ? pathLength(this.swipeTrail) : 0;
-      if (cancelled) {
-        // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
-        sw.fired = true;
-      } else if (!sw.fired) {
-        if (strokeLen < 20 && Math.max(sw.moved, strokeLen) < 20) {
-          // 짧은 톡 — 헤어핀/드롭 계열 (구역에 따라 갈립니다)
-          //  v1.11 — 프레임이 밀린 기기에서도 톡이 묻히지 않게 시간 여유를 둡니다
+    }
+    const strokeLen = this.swipeTrail.length ? pathLength(this.swipeTrail) : 0;
+    if (cancelled) {
+      // 터치 취소(전화 수신·제스처 등)는 스윙으로 처리하지 않습니다
+      sw.fired = true;
+    } else if (!sw.fired) {
+      if (sw.ring || (strokeLen < 20 && Math.max(sw.moved, strokeLen) < 20)) {
+        // 링 안에서 짧게 톡 — 이동 중 실수이므로 스윙하지 않습니다
+        //  (링 밖의 짧은 톡은 헤어핀/드롭 계열 — 구역에 따라 갈립니다)
+        if (!sw.ring) {
           sw.fired = true;
           this._fire('drop', 0, 0.32, { dir: 'up', power: 0.32, aim: 0, tap: true });
         } else {
-          // 풀 스트로크 판정 — 같은 힘으로 내려치면 같은 공이 나갑니다
           sw.fired = true;
-          const cls = this._judgeStroke();
-          if (cls) this._fire(cls.type, cls.aim, cls.power, cls);
         }
+      } else {
+        // 풀 스트로크 판정 — 같은 힘으로 내려치면 같은 공이 나갑니다
+        sw.fired = true;
+        const cls = this._judgeStroke();
+        if (cls) this._fire(cls.type, cls.aim, cls.power, cls);
       }
-      sw.id = null;
-      this._viz('end', x, y);
     }
+    sw.id = null;
+    sw.ring = false;
+    this._viz('end', x, y);
   }
 
   _classify(dx, dy, speed, dist) {

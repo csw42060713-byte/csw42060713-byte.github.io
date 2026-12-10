@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.19.0';
+import { buildRacketModel } from './racket.js?v=1.20.0';
 
 const SKIN = 0xe0b189;
 
@@ -918,7 +918,8 @@ export class Athlete {
     this.lunge += (lungeTarget - this.lunge) * (1 - Math.exp(-(lungeTarget > this.lunge ? 17 : 5.5) * dt));
     const lg = this.lunge;
     const slideTarget = Math.max(0, Math.min(1, s.slide || 0));
-    this.slide += (slideTarget - this.slide) * (1 - Math.exp(-(slideTarget > this.slide ? 26 : 12) * dt));
+    /* v1.20 — 진입 16/s: 다리가 골반보다 먼저 접혀 발이 코트를 6cm 파고들던 구간을 없앴습니다 */
+    this.slide += (slideTarget - this.slide) * (1 - Math.exp(-(slideTarget > this.slide ? 16 : 12) * dt));
     const sd = this.slide;
     this.land = Math.max(0, Math.min(1, s.land || 0));
     const landK = this.land;
@@ -1108,9 +1109,16 @@ export class Athlete {
       // 나가는 쪽 다리 — 옆으로 깊게 벗고 무릎을 굽혀 앉습니다(실측: 발이 코트에 닿는 각)
       /* v1.19 — 실제 사이드 런지는 '나가는 다리에 몸이 앉는' 자세입니다.
        *  v1.18은 두 다리가 거의 편 채 옆으로 벌어져 옆차기처럼 보였습니다. */
-      const leadHip = -1.30, leadKnee = 1.88, leadSpread = 0.40;
+      /* v1.20 — 끌리는 발 접지: 골반을 0.55 → 0.44m 로 낮추고 나가는 무릎을 더 접어
+       *  (옆으로 뻗은 다리의 수직 신장이 모자라 발이 0.25m 떠 있던 문제) 두 발이 모두
+       *  코트에 닿게 했습니다. 실측 lead 0.077m · trail 0.105m (2026-12-10). */
+      const leadHip = -1.30;
+      const leadKnee = 2.50;
+      const leadSpread = 0.40;
       // 끌리는 쪽 다리 — 길게 뻗어 안쪽·발등이 코트를 스치고 발끝이 바깥으로
-      const trailHip = 0.02, trailKnee = 0.12, trailSpread = 1.16;
+      const trailHip = 0.02;
+      const trailKnee = 0.05;
+      const trailSpread = 1.10;
       if (leadL) {
         hipL = hipL * (1 - t) + leadHip * t; kneeL = kneeL * (1 - t) + leadKnee * t;
         spreadL = spreadL * (1 - t) + leadSpread * t;
@@ -1432,7 +1440,7 @@ export class Athlete {
       + 0.03 * this.sideK * (1 - airK);
     hipY += 0.035 * defK;                 // v1.17 — 깊게 앉는 자세에서 발바닥이 코트에 닿도록
     hipY -= 0.004 * Math.min(1, lg) * (0.35 + 0.65 * Math.min(1, frontK));   // v1.19 — 런지는 실제로 더 깊게
-    hipY += 0.05 * sd + 0.03 * sideDef;   // v1.18 — 슬라이딩·사이드 수비 발 높이 보정
+    hipY += -0.08 * sd + 0.03 * sideDef;   // v1.20 — 슬라이딩은 골반을 더 낮게(끌리는 발 접지) · v1.18 사이드 수비 보정
     hipY -= crouchPose * (1 - airK);
     /* v1.18 — 몸통을 아래로 내리는 오프셋(런지·앞자세·착지·도약 웅크림)만큼
      *  골반을 올려 발바닥이 코트를 뚫지 않게 합니다. 예전에는 둘 다 적용돼
@@ -1461,7 +1469,12 @@ export class Athlete {
     const dropCap = 0.045 + 0.16 * Math.max(0, Math.min(1, (stanceK - 0.15) / 0.85));
     const dropK = Math.min(1, lg + scW + this.sideK * 0.55 + defK + sd * 0.8 + sideDef * 0.7) * (1 - airK);
     const dropOf = (e) => Math.min(dropCap, Math.max(0, extMax - e)) * dropK;
-    const liftCrouch = crouchPose * (1 - airK);
+    /* v1.20 — 슬라이딩 진입/복귀 순간에는 다리가 골반보다 먼저 움직여 발이 코트를
+     *  몇 프레임 파고들었습니다. 그 구간에만 양발을 살짝 띄워 궤적을 이어 줍니다. */
+    const sdRate = dt > 0 ? Math.abs(this.slide - (this._sdPrev || 0)) / dt : 0;
+    this._sdPrev = this.slide;
+    const transLift = Math.min(0.095, sdRate * 0.0105) * (1 - airK);
+    const liftCrouch = crouchPose * (1 - airK) + transLift;
     // v1.17 — 짧아진 다리를 내려 보정하되, 발바닥이 코트 아래로 묻히지 않게 폭을 제한합니다
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9 - dropOf(extL) + liftCrouch;
     this.legR.ankle.position.y = this._legBase.r + liftR * 0.9 - dropOf(extR) + liftCrouch;

@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.19.0';
-import { drawRacket } from './card.js?v=1.19.0';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.20.0';
+import { drawRacket } from './card.js?v=1.20.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -562,6 +562,12 @@ export class OnlineNet {
           st: num(data.s, 0, 0, 1),
           jp: num(data.j, 0, 0, 1),
           sh: num(data.h, 0, 0, 1),
+          /* v1.20 — 자세 상태(수비·사이드·슬라이딩) */
+          df: num(data.df, 0, 0, 1),
+          sdf: num(data.sd, 0, 0, 1),
+          sdfd: num(data.dd, 0, -1, 1) | 0,
+          sl: num(data.sl, 0, 0, 1) | 0,
+          sll: num(data.sl2, 0, -1, 1) | 0,
         });
         break;
       }
@@ -645,6 +651,12 @@ export class OnlineNet {
     this.room.send('pos', {
       x: +snap.x.toFixed(3), z: +snap.z.toFixed(3), y: +snap.yaw.toFixed(2),
       m: +snap.mv.toFixed(2), s: +snap.st.toFixed(2), j: +snap.jp.toFixed(2), h: snap.hold ? 1 : 0,
+      /* v1.20 — 상대 아바타 자세(수비·사이드·슬라이딩) */
+      df: +num(snap.df, 0, 0, 1).toFixed(2),
+      sd: +num(snap.sdf, 0, 0, 1).toFixed(2),
+      dd: num(snap.sdfd, 0, -1, 1) | 0,
+      sl: snap.sl ? 1 : 0,
+      sl2: num(snap.sll, 0, -1, 1) | 0,
     }, { noref: true });
   }
 

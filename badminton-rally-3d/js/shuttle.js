@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.19.0';
+import { RacketTrail } from './racket.js?v=1.20.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -132,6 +132,9 @@ export class ShuttleView {
     this._up = new THREE.Vector3(0, 1, 0);
     this._dir = new THREE.Vector3();
     this._p = new THREE.Vector3();
+    this._tPrev = new THREE.Vector3();
+    this._tMid = new THREE.Vector3();
+    this._tHas = false;
     this._wq = new THREE.Quaternion();
     this.t = 0;
     this.tumble = 0;
@@ -142,6 +145,17 @@ export class ShuttleView {
     this.group.position.set(at.x, at.y, at.z);
     if (scale) this.group.scale.setScalar(scale);
     this.trail.reset();
+    this._tHas = false;   // 새 타구 — 이전 위치와 잊지 않게 선을 긋지 않습니다
+  }
+
+  /* v1.20 — 구질별 잔상 색·높비: 스매시는 따뜻하고 진하게, 드롭·푸시는 열은 콕색으로 */
+  setShot(kind) {
+    const hard = kind === 'smash' || kind === 'jumpSmash' || kind === 'jumpCut' || kind === 'kill';
+    const soft = kind === 'drop' || kind === 'net' || kind === 'hairpin' || kind === 'crossDrop'
+      || kind === 'crossHairpin' || kind === 'jumpDrop';
+    this.trail.setColor(hard ? '#ffe3b8' : (soft ? '#c8ecff' : '#e2f5ff'));
+    this.trail.widthScale = hard ? 4.3 : (soft ? 2.9 : 3.3);
+    this.trail.mat.opacity = hard ? 0.84 : 0.64;
   }
   hide() {
     this.group.visible = false;
@@ -175,12 +189,37 @@ export class ShuttleView {
       this._q.setFromUnitVectors(this._up, this._dir);
       this.group.quaternion.slerp(this._q, 1 - Math.exp(-9 * dt));
     }
-    this.glow.material.opacity = 0.72 + Math.min(0.28, sp / 90);
-    this.glow.scale.setScalar(0.24 + Math.min(0.2, s.y * 0.022));
+    /* v1.20 — 먼 공도 눈에 잡히게 발광을 조금 키웠습니다(과하지 않게 상한 유지) */
+    this.glow.material.opacity = 0.78 + Math.min(0.22, sp / 90);
+    this.glow.scale.setScalar(0.30 + Math.min(0.24, s.y * 0.028));
 
     this._p.set(s.x, s.y, s.z);
-    if (!s.landed && sp > 6) this.trail.push(this._p, performance.now() / 1000, Math.min(1.4, sp / 50));
-    this.trail.update(performance.now() / 1000);
+    /* v1.20 — 궤적 잔상: 예전엔 6m/s 이상만 남아 느린 드롭·푸시는 궤적이 사라졌습니다.
+     *  이제 2.4m/s 부터 짧게 남고, 빠를수록 길고 진해집니다.
+     *  프레임이 밀리는 기기에서도 선이 끊기지 않게 프레임 사이를 보간해 점을 넣습니다. */
+    const tNow = performance.now() / 1000;
+    if (!s.landed) {
+      this.trail.maxAge = 0.15 + Math.min(0.24, sp * 0.0062);
+      if (sp > 2.4) {
+        const stg = Math.min(1.5, 0.45 + sp / 40);
+        if (this._tHas) {
+          const gap = this._tPrev.distanceTo(this._p);
+          if (gap > 0.11) {
+            const n = Math.min(8, Math.floor(gap / 0.11));
+            for (let i = 1; i <= n; i++) {
+              this._tMid.copy(this._tPrev).lerp(this._p, i / (n + 1));
+              this.trail.push(this._tMid, tNow - dt * (1 - i / (n + 1)), stg);
+            }
+          }
+        }
+        this.trail.push(this._p, tNow, stg);
+      }
+      this._tPrev.copy(this._p);
+      this._tHas = true;
+    } else {
+      this._tHas = false;
+    }
+    this.trail.update(tNow);
 
     // 그림자
     this.shadow.visible = true;
