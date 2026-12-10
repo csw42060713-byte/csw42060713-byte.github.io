@@ -259,11 +259,14 @@ export class Input {
     const coalesced = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
     const list = coalesced && coalesced.length ? coalesced : [e];
     let lx = e.clientX, ly = e.clientY;
+    const now = performance.now();
     for (const ce of list) {
       const cx = ce.clientX != null ? ce.clientX : lx;
       const cy = ce.clientY != null ? ce.clientY : ly;
       lx = cx; ly = cy;
-      const ct = ce.timeStamp && ce.timeStamp > 0 ? ce.timeStamp : performance.now();
+      // 이벤트 시각이 performance.now() 와 같은 시계가 아니면(브라우저 차이) 지금 시각으로
+      let ct = ce.timeStamp && ce.timeStamp > 0 ? ce.timeStamp : now;
+      if (Math.abs(ct - now) > 60000) ct = now;
       this._swipePoint(cx, cy, ct);
     }
     this._viz('move', lx, ly);
