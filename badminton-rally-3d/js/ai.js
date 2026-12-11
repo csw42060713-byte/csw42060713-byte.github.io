@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.20.0';
-import { COURT, DIFF } from './config.js?v=1.20.0';
+import { Athlete } from './athlete.js?v=1.21.0';
+import { COURT, DIFF } from './config.js?v=1.21.0';
 
 export const AI_STYLES = {
   defender: {
@@ -367,13 +367,20 @@ export class Opponent {
     const px = this.x, pz = this.z;
     const dx = snap.x - this.x, dz = snap.z - this.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 1.8 || phase === 'serve') {
+    if (dist > 2.6 || phase === 'serve') {
       // 크게 벌어졌거나(재접속) 서브 준비 자리로 옮길 때는 바로 붙입니다
       this.x = snap.x; this.z = snap.z;
+    } else if (dist > 0.2) {
+      /* v1.21 — 20Hz 스냅샷 사이를 '순간이동'하지 않게 한 프레임 이동량을 제한합니다.
+       *  (예전에는 1.8m까지는 lerp, 그 이상은 바로 붙어 상대가 튀어 보였습니다) */
+      const k = 1 - Math.exp(-13 * dt);
+      const maxStep = 7.5 * dt;
+      const stepLen = Math.min(maxStep, dist * k);
+      this.x += (dx / dist) * stepLen;
+      this.z += (dz / dist) * stepLen;
     } else {
-      const k = 1 - Math.exp(-15 * dt);
-      this.x += dx * k;
-      this.z += dz * k;
+      // 2cm 이내는 그대로 둡니다(지터로 다리가 떨리지 않게)
+      this.x = px; this.z = pz;
     }
     this.x = THREE.MathUtils.clamp(this.x, -COURT.DX - 0.6, COURT.DX + 0.6);
     this.z = THREE.MathUtils.clamp(this.z, 0.15, COURT.HALF_L + 1.0);

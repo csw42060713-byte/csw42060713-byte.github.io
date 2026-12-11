@@ -2,11 +2,23 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.20.0';
+import { COURT, PHYS } from './config.js?v=1.21.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
 const CEIL = PHYS.CEIL || 11.6;
+
+/* v1.21 — 1:1 온라인 전용 템포 계수.
+ *  궤적(착지점·네트 통과 높이)은 그대로 두고 시간만 늘립니다.
+ *  속도·중력을 같은 비율로 늘리면 궤적 모양은 같고 시간만 느려지므로, 판정(착지점)은
+ *  예전과 동일한데 플레이어가 반응할 시간만 길어집니다.
+ *  두 브라우저가 같은 값을 쓰기 때문에 궤적도 완전히 동일합니다. */
+let TEMPO = 1;
+export function setTempo(k) {
+  TEMPO = Math.max(0.65, Math.min(1.25, k == null ? 1 : k));
+  return TEMPO;
+}
+export function getTempo() { return TEMPO; }
 
 export function netTopAt(x) {
   const t = Math.min(1, Math.abs(x) / COURT.POST_X);
@@ -32,7 +44,7 @@ const _a = { x: 0, y: 0, z: 0 };
  */
 export function simulate(p, v, opt) {
   opt = opt || {};
-  const dt = opt.dt || 1 / 120;
+  const dt = (opt.dt || 1 / 120) * TEMPO;
   const maxT = opt.maxT || 14;
   let x = p.x, y = p.y, z = p.z;
   let vx = v.vx, vy = v.vy, vz = v.vz;
@@ -73,6 +85,7 @@ export function simulate(p, v, opt) {
 /** 라이브 스텝 (게임 루프에서 직접 사용) — 반환: 이벤트 */
 export function advance(s, dt) {
   const ev = {};
+  dt *= TEMPO;                       // v1.21 — 온라인 템포(시간만 느리게, 궤적 동일)
   const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz);
   s.vx += -K * sp * s.vx * dt;
   s.vy += (-G - K * sp * s.vy) * dt;

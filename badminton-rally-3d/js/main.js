@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.20.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.21.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.20.0';
+} from './store.js?v=1.21.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.20.0';
-import { buildGym } from './court.js?v=1.20.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.20.0';
-import { Athlete } from './athlete.js?v=1.20.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.20.0';
-import { ShuttleView } from './shuttle.js?v=1.20.0';
-import { RestView } from './restview.js?v=1.20.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.20.0';
-import { Input } from './input.js?v=1.20.0';
-import { SwipeTrail } from './swipetrail.js?v=1.20.0';
-import { Match } from './rules.js?v=1.20.0';
-import { sfx } from './audio.js?v=1.20.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt } from './physics.js?v=1.20.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.20.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.20.0';
-import { OnlineNet } from './online.js?v=1.20.0';
-import { racketSpecText } from './card.js?v=1.20.0';
+} from './progress.js?v=1.21.0';
+import { buildGym } from './court.js?v=1.21.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.21.0';
+import { Athlete } from './athlete.js?v=1.21.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.21.0';
+import { ShuttleView } from './shuttle.js?v=1.21.0';
+import { RestView } from './restview.js?v=1.21.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.21.0';
+import { Input } from './input.js?v=1.21.0';
+import { SwipeTrail } from './swipetrail.js?v=1.21.0';
+import { Match } from './rules.js?v=1.21.0';
+import { sfx } from './audio.js?v=1.21.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.21.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.21.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.21.0';
+import { OnlineNet } from './online.js?v=1.21.0';
+import { racketSpecText } from './card.js?v=1.21.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -923,10 +923,12 @@ function resolvePlayerHit(now) {
   if (type === 'kill' && contact.y < 1.5) { type = 'drive'; lowContact = true; }
   if (type === 'hairpin' && contact.y < 0.85) type = 'lift';
   if (type === 'crossHairpin' && contact.y < 0.85) type = 'lift';
-  if (type === 'crossDrop' && contact.y < 1.25) type = 'lift';
+  /* v1.21 — 살짝 노린 드롭이 낮은 타점에서 리프트로 덮이지 않게 바닥을 조금 더 내렸습니다.
+   *  (실제로 드롭이 불가능한 코트에 닿을 만큼 낮은 공에서만 리프트·네트드롭) */
+  if (type === 'crossDrop' && contact.y < 1.05) type = 'lift';
   if (type === 'push' && contact.y < 0.95) type = 'lift';
-  if (type === 'drop' && contact.y < 1.15) type = 'net';
-  if ((type === 'drop' || type === 'net') && contact.y < 0.95) type = 'lift';
+  if (type === 'drop' && contact.y < 1.05) type = 'net';
+  if ((type === 'drop' || type === 'net') && contact.y < 0.82) type = 'lift';
   // 뒤에서 낮은 공을 드라이브/푸시로 밀면 실제로는 네트에 걸립니다 → 리프트로
   if (type === 'drive' && contact.y < 1.8 && contact.z < -3.0) type = 'lift';
   if (type === 'push' && contact.z < -3.0) type = 'lift';
@@ -2010,6 +2012,10 @@ function startMatch(rival, onlineCfg) {
     serveSent: false,
   } : null;
   syncStats();
+  /* v1.21 — 1:1 온라인은 셔틀 템포를 0.88배로 늦춥니다(궤적·착지점 동일, 비행 시간만 길게).
+   *  사람끼리 붙으면 AI전보다 타구 간격이 절반 가까이 줄어 '공이 너무 빠르다'고 느껴지고,
+   *  네트워크 지연까지 겹쳐 반응 시간이 더 짧아집니다. */
+  setTempo(onlineCfg ? 0.88 : 1);
   applyRankVisuals();
   P.stamina = P.maxStamina;
   P.x = 0; P.z = -2.6; P.vx = P.vz = 0;
@@ -2292,6 +2298,7 @@ function quitToMenu() {
 
 function goMenu() {
   clearTimers();
+  setTempo(1);
   G.phase = 'menu';
   G.rival = null;
   G.online = null;
@@ -2574,6 +2581,7 @@ function updatePlayerBody(dt, speed) {
       phase: P.stepT > 0 ? P.footPhase : 1,
       dx: P.stepDirX || 0,
       dz: P.stepDirZ || 0,
+      alt: (P.stepIndex || 0) & 1,     // v1.21 — 걸음마다 앞으로 나가는 발이 바뀜
       mag: Math.min(1, spd / 3.4),
       plant,
     },
@@ -2693,23 +2701,42 @@ function updateGame(dt) {
     const hardTurn = turned && P.stepDirX != null && (P.speedNow || 0) > 2.1 && P.stepT > 0;
     if ((P.stepT <= 0 && P.stepHold <= 0) || turned) {
       const spd = Math.max(0.25, inMag);
-      const fwd = inZ > 0.45;                 // 네트 쪽 전진 → 앞발 런지
       const back = inZ < -0.45;               // 뒤로 → 크로스/백 스텝
-      let stepLen = (0.3 + 0.3 * spd) * (maxSpeed / 4.35) * (fwd ? 1.55 : (back ? 1.15 : 1.0))
-        * (P.splitT > 0 ? 0.8 : 1);
+      const lateral = Math.abs(inX) > Math.abs(inZ) * 1.15;
+      /* v1.21 — 전진을 무조건 '런지'로 만들지 않습니다.
+       *  v1.20까지는 inZ > 0.45이면 매 걸음이 앞발 런지(lunge 0.85)로 걸려,
+       *  뒤·중위에서 앞으로 나갈 때도 골반이 낮게 깔린 채 끌려 다녔습니다.
+       *  실제 배드민턴은 후위·중위에서 전진할 때 달리기/체이스 스텝을 밟고,
+       *  셔틀이 가까이 떨어지거나 네트 앞에 다다랐을 때만 앞발을 길게 내딛는
+       *  런지가 나옵니다. */
+      const gd = (G.guide && G.guide.on && !G.sh.landed && G.sh.z < 2.2)
+        ? Math.hypot(G.guide.x - P.x, G.guide.z - P.z) : 99;
+      const nearBall = inZ > 0.15 && gd < 1.30;     // 떨어질 곳이 바로 앞 — 들어가며 런지
+      const frontZone = inZ > 0.35 && P.z < -3.55;  // 이미 네트 앞 — 앞발로 디디며 런지
+      const lungeStep = !lateral && (nearBall || frontZone);
+      const kind = hardTurn ? 'pivot'
+        : (lungeStep ? 'lunge' : (lateral ? 'side' : (back ? 'back' : 'chase')));
+      let stepLen = (0.3 + 0.3 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.86 : 1);
+      stepLen *= kind === 'lunge' ? 1.52 : (kind === 'side' ? 1.0 : (kind === 'back' ? 1.15 : 1.30));
       if (hardTurn) stepLen *= 0.62;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
       P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
       P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
-      P.stepDur = Math.max(0.11, (fwd ? 0.26 : 0.20) * (1.14 - spd * 0.30) * (P.splitT > 0 ? 1.3 : 1));
+      /* v1.21 — 걸음 시간·홀드: 한 걸음이 끝나면 곧바로 다음 걸음이 이어져 속도가
+       *  끊기지 않습니다(홀드 22ms → 12ms). */
+      P.stepDur = Math.max(0.11, (kind === 'lunge' ? 0.25 : (kind === 'side' ? 0.185 : 0.205))
+        * (1.14 - spd * 0.30) * (P.splitT > 0 ? 1.18 : 1));
       if (hardTurn) P.stepDur *= 0.82;
       P.stepT = P.stepDur;
-      P.stepKind = hardTurn ? 'pivot' : (fwd ? 'lunge' : (Math.abs(inX) > Math.abs(inZ) * 1.1 ? 'side' : (back ? 'back' : 'chase')));
+      P.stepKind = kind;
       P.stepStill = 0;
       P.stepIndex = (P.stepIndex || 0) + 1;
       P.stepDirX = inX / (Math.hypot(inX, inZ) || 1);
       P.stepDirZ = inZ / (Math.hypot(inX, inZ) || 1);
-      if (fwd && !hardTurn) P.lunge = Math.max(P.lunge || 0, 0.85);
+      if (lungeStep) {
+        // 셔틀이 가까울수록 깊게 앉아 앞발로 받습니다
+        P.lunge = Math.max(P.lunge || 0, nearBall ? 0.55 + 0.35 * Math.max(0, Math.min(1, (1.30 - gd) / 1.30)) : 0.5);
+      }
       if (hardTurn) {
         P.pivotK = 0.20;                      // 무릎을 살짝 앉겨 발을 박는 순간
         fx.dust(_dustV.set(P.x, 0.05, P.z), '#c3d4c9', 14);
@@ -2726,11 +2753,13 @@ function updateGame(dt) {
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
     // v1.10 — 발이 땅에 닿는 78% 이후에는 이동을 멈춰(디딤 고정) 미끄러짐을 줄입니다
     const q = Math.min(1, k / 0.78);
-    const e = 1 - Math.pow(1 - q, 2.4);
+    /* v1.21 — 가속 곡선을 완만하게(2.4 → 1.4). 걸음마다 속도가 0→최대→ 0으로
+     *  출렁이면 몸이 앞뒤로 튀는 것처럼 느껴집니다. */
+    const e = 1 - Math.pow(1 - q, 1.4);
     P.x = lerp(P.stepFromX, P.stepToX, e);
     P.z = lerp(P.stepFromZ, P.stepToZ, e);
     P.footPhase = k;
-    if (P.stepT <= 0) P.stepHold = 0.022;             // 발이 땅에 붙는 순간
+    if (P.stepT <= 0) P.stepHold = 0.012;             // 발이 땅에 붙는 순간(짧게)
   } else if (P.recoverT > 0) {
     // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다
     if (P.stepFromX == null) anchorStep();
@@ -2738,22 +2767,22 @@ function updateGame(dt) {
       const bx = -P.x, bz = -2.6 - P.z;
       const bd = Math.hypot(bx, bz);
       if (bd > 0.2) {
-        const l = Math.min(bd, 0.34);
+        const l = Math.min(bd, 0.32);
         P.stepFromX = P.x; P.stepFromZ = P.z;
         P.stepToX = clamp(P.x + (bx / bd) * l, -COURT.DX - 0.35, COURT.DX + 0.35);
         P.stepToZ = clamp(P.z + (bz / bd) * l, -COURT.HALF_L - 0.25, -0.42);
-        P.stepDur = 0.22; P.stepT = 0.22; P.stepKind = 'recover'; P.footPhase = 0;
+        P.stepDur = 0.20; P.stepT = 0.20; P.stepKind = 'recover'; P.footPhase = 0;
         P.stepIndex = (P.stepIndex || 0) + 1;
         P.stepDirX = bx / bd; P.stepDirZ = bz / bd;
       } else { P.recoverT = 0; }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
     const q2 = Math.min(1, k / 0.78);
-    const e = 1 - Math.pow(1 - q2, 2.4);
+    const e = 1 - Math.pow(1 - q2, 1.5);
     P.x = lerp(P.stepFromX, P.stepToX, e);
     P.z = lerp(P.stepFromZ, P.stepToZ, e);
     P.footPhase = k;
-    if (P.stepT <= 0) { P.stepHold = 0.06; P.recoverT -= 0.06; }
+    if (P.stepT <= 0) { P.stepHold = 0.030; P.recoverT -= 0.030; }
   } else {
     P.stepT = 0;
     P.footPhase = (P.footPhase || 1);

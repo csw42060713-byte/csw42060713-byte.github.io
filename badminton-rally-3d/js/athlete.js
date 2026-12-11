@@ -9,9 +9,11 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.20.0';
+import { buildRacketModel } from './racket.js?v=1.21.0';
 
 const SKIN = 0xe0b189;
+/* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
+const _ankW = new THREE.Vector3();
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
@@ -353,6 +355,8 @@ export class Athlete {
     this.footstep = 0;
     this.onFootstep = opts.onFootstep || null;
     this.gait = 0;         // 이동 거리로 돌아가는 보폭 위상(미끄러짐 방지)
+    this.footAct = 0;      // v1.21 — 한 걸음 애니메이션이 켜져 있는 정도(0..1, 스무딩)
+    this._plant = 0;       // v1.21 — 접지 보정(발목 월드 높이) 누적값
     this.stepCount = 0;
     this.idleT = Math.random() * 3;
     this.split = 0;        // 스플릿 스텝 타이머
@@ -903,6 +907,14 @@ export class Athlete {
     const still = Math.max(0, 1 - speed / 1.1);
 
     // ---- 보폭 위상: 실제 이동 거리로 돌려 발이 미끄러지지 않게 ----
+    /* v1.21 — 이번 프레임의 걸음 디테일(s.foot)을 먼저 읽습니다.
+     *  플레이어는 이동을 '한 걸음씩' 끊어 딛기 때문에(main.js 스텝 모델),
+     *  걸음 애니메이션이 도는 동안 연속 보폭 위상을 눌러 두지 않으면
+     *  다리가 한 걸음에 두 번 흔들려 통통 튀는 것처럼 보입니다. */
+    const foot = s.foot || null;
+    const footMag = foot && foot.kind !== 'idle' ? Math.max(0.35, Math.min(1, foot.mag == null ? 1 : foot.mag)) : 0;
+    this.footAct += (footMag - this.footAct) * (1 - Math.exp(-18 * dt));
+    const footAct = this.footAct;
     const stepLen = 0.42 + 0.24 * runK;
     if (speed > 0.12) this.gait += (speed * dt / stepLen) * Math.PI;
     else this.gait += dt * 1.05;
@@ -1025,7 +1037,7 @@ export class Athlete {
         // 교차 — 점프하며 오른발이 앞으로, 왼발이 뒤로
         const t = (k - 0.40) / 0.32;
         scSig = 1 - 2 * e2(t); scAmp = 1;
-        scHop = Math.sin(t * Math.PI) * 0.075;
+        scHop = Math.sin(t * Math.PI) * 0.028;
         scCross = Math.sin(t * Math.PI);
       } else if (k < 1.34) {
         // 착지 — 오른발 앞 착지, 왼발은 뒤에서 끌리며 균형
@@ -1052,7 +1064,14 @@ export class Athlete {
     /* v1.17 — 서 있을 때(준비·수비)는 보폭/발 들기 위상을 멈춥니다.
      *  예전에는 가만히 있어도 보폭 위상이 돌아 한쪽 무릎이 19°, 발이 3cm씩
      *  들려 수비 자세가 비대칭으로 보였습니다(실제 선수는 양발을 붙이고 기다립니다). */
-    const gaitK = Math.max(0, 1 - Math.min(1, speed / 0.9)) * (1 - 0.92 * Math.max(defK, readyK * 0.8));
+    /* v1.21 — 보폭 위상 게이트(gaitK) 수식을 바로잡았습니다.
+     *  v1.20은 `1 - min(1, speed/0.9)`로 뒤집혀 있어 달릴 때(speed ≥ 0.9) 오히려
+     *  gaitK가 0이 되었고, 정상 주행의 보폭·무릎 들기·발 들기가 전부 사라져
+     *  다리가 굳은 채 미끄러졌습니다(플레이어·AI 공통).
+     *  이제 서 있을 때 0, 움직이면 속도에 비례해 켜지고, 한 걸음 애니메이션이
+     *  도는 동안에는 25%만 남겨 두 걸음이 겹치지 않게 합니다. */
+    const moveK = Math.max(0, Math.min(1, (speed - 0.06) / 0.62));
+    const gaitK = moveK * (1 - 0.75 * footAct);
     // ---- 보폭 ----
     //  v1.14 — 앞뒤 이동이 아니면 보폭을 거의 쓰지 않습니다(옆 이동은 사이드 셔플로)
     const gaitAmp = (1 - 0.55 * backK) * (0.16 + 0.84 * fbK);
@@ -1062,10 +1081,15 @@ export class Athlete {
     hipR -= sw * stride * gaitK;
     kneeL += swingL * (0.34 + 0.62 * runK) * gaitK;
     kneeR += swingR * (0.34 + 0.62 * runK) * gaitK;
-    let liftL = swingL * (0.028 + 0.085 * runK) * gaitK + sp * 0.04;
-    let liftR = swingR * (0.028 + 0.085 * runK) * gaitK + sp * 0.04;
+    /* v1.21 — 발 들림을 낮췄습니다(0.028~0.113 → 0.010~0.040m).
+     *  실제 선수는 중심을 낮게 유지한 채 발이 코트를 스치듯 옮깁니다. */
+    let liftL = swingL * (0.010 + 0.030 * runK) * gaitK;
+    let liftR = swingR * (0.010 + 0.030 * runK) * gaitK;
 
-    if (lrK > 0.25) {
+    /* v1.21 — 한 걸음 애니메이션(foot.kind)이 켜져 있으면 연속 사이드 셔플은 쉽니다.
+     *  (v1.20은 두 블록이 같은 다리의 hip·knee·spread·발끝을 동시에 덮어써
+     *   다리가 겹쳐 흔들렸습니다) */
+    if (lrK > 0.25 && footAct < 0.15) {
       // ---- 사이드 셔플(게걸음) ----
       //  실제 배드민턴처럼 발이 교차하지 않습니다: 진행 방향 발이 먼저 열리고,
       //  반대 발이 반 박자 늦게 따라붙습니니다. 무릎은 낮게 유지합니다.
@@ -1084,13 +1108,13 @@ export class Athlete {
       if (leadR) {
         spreadR -= (open * (0.35 + 0.65 * outA));
         spreadL += (follow * (0.35 + 0.65 * inA));
-        liftR += outA * 0.045 + inA * 0.012;
+        liftR += outA * 0.016 + inA * 0.005;
         kneeR += outA * 0.10 + inA * 0.05;
         kneeL += inA * 0.07;
       } else {
         spreadL += (open * (0.35 + 0.65 * outA));
         spreadR -= (follow * (0.35 + 0.65 * inA));
-        liftL += outA * 0.045 + inA * 0.012;
+        liftL += outA * 0.016 + inA * 0.005;
         kneeL += outA * 0.10 + inA * 0.05;
         kneeR += inA * 0.07;
       }
@@ -1173,7 +1197,8 @@ export class Athlete {
     }
 
     // ---- 실제 스텝: 사이드 스텝 · 크로스 스텝 · 리커버리 발걸음 ----
-    const foot = s.foot || null;
+    //  (foot 은 위에서 읽었습니다 — v1.21)
+    let stepDrop = 0;      // v1.21 — 이번 걸음에서 짧은 다리를 코트에 붙이는 정도
     // 사이드 스텝이 끝나면 옆 런지 자세도 함께 폴립니다
     if (!(foot && foot.kind === 'side')) this.sideK *= 1 - Math.min(1, 7 * dt);
     // v1.16 — 슬라이딩 중에는 보폭 자세가 슬라이딩 다리를 덮어쓰지 않게 합니다
@@ -1183,53 +1208,71 @@ export class Athlete {
       const arc = Math.sin(ph * Math.PI);            // 발을 들었다 내려놓는 호
       const land2 = Math.max(0, 1 - Math.abs(ph - 0.68) / 0.32);   // 딛는 순간
       if (foot.kind === 'side' && Math.abs(foot.dx) > 0.15) {
-        // v1.16 — 사이드 수비·드라이브 런지: 나가는 쪽 다리를 크게 벌려 무릎을 굽히고,
-        //  반대발은 뒤에서 끌리며(발끝 바깥·뒤꿈치 살짝) 중심을 잽니다.
+        /* v1.21 — 사이드 샤세(게걸음): 발이 교차하지 않고, 진행 방향 발이 먼저 열리고
+         *  반대 발이 반 박자 늦게 따라붙습니다. 스탠스 폭과 골반 높이를 유지한 채
+         *  두 발만 번갈아 살짝 들어 옮겨, 미끄러지는 달리기가 아니라 '스텝'으로 보입니다.
+         *  (v1.20은 한 걸음마다 스탠스를 0.45rad 씩 열었다 닫아 골반이 오르내리고
+         *   짧아진 쪽 발이 10~15cm 떠 깡총거리는 것처럼 보였습니다) */
         const d = Math.sign(foot.dx) || 1;
         const leadL = d > 0 ? 1 : 0;                 // 진행 방향 쪽 발이 먼저 열립니다
-        const push = 0.55 + 0.45 * arc;              // 내딛는 동안 커집니다
         this.sideDir = d;
-        this.sideK += ((0.25 + 0.75 * arc) - this.sideK) * (1 - Math.exp(-14 * dt));
-        hipL = hipL * 0.26 - a0 * 0.62;
-        hipR = hipR * 0.26 - a0 * 0.62;
-        // leadL=1 이면 legR(왼발)이 나가는 발, 0 이면 legL(오른발)이 나가는 발
-        const leadK = 0.40 * push, trailK = 0.09 * arc;
-        kneeL += leadL ? trailK : leadK;
-        kneeR += leadL ? leadK : trailK;
-        spreadL = 0.20 + (leadL ? 0.05 * arc : (0.15 + 0.30 * push));
-        spreadR = -0.20 - (leadL ? (0.15 + 0.30 * push) : 0.05 * arc);
-        liftL += arc * 0.040 * (leadL ? 0 : 1);
-        liftR += arc * 0.040 * (leadL ? 1 : 0);
-        // 나가는 발은 살짝 앞으로(무릎이 발끝 방향), 남는 발은 뒤로 빠지고 바깥으로
-        hipL += (leadL ? 0.12 : -0.16) * push;
-        hipR += (leadL ? -0.16 : 0.12) * push;
-        ankYL = leadL ? -0.52 * push : -0.06;
-        ankYR = leadL ? 0.06 : 0.52 * push;
+        this.sideK += ((0.35 + 0.45 * arc) - this.sideK) * (1 - Math.exp(-14 * dt));
+        hipL = hipL * 0.40 - a0 * 0.60;
+        hipR = hipR * 0.40 - a0 * 0.60;
+        // 열린 스탠스 유지 — 폭이 거의 고정되어 골반이 들썩이지 않습니다
+        spreadL = 0.20 + (leadL ? 0.15 : 0.05);
+        spreadR = -0.20 - (leadL ? 0.05 : 0.15);
+        // 나가는 발은 살짝 들었다 놓고, 따라오는 발은 뒤꿈치만 스치듯
+        if (leadL) {
+          liftL += 0.010 * arc; kneeL += 0.04 + 0.03 * arc;
+          kneeR += 0.08 * arc; liftR += 0.005 * arc;
+        } else {
+          liftR += 0.010 * arc; kneeR += 0.04 + 0.03 * arc;
+          kneeL += 0.08 * arc; liftL += 0.005 * arc;
+        }
+        // 무겕은 항상 발끝 방향 — 나가는 발은 셔틀 쪽, 남는 발은 바깥
+        ankYL = leadL ? -0.30 : -0.06;
+        ankYR = leadL ? 0.06 : 0.30;
+        hipL += (leadL ? 0.10 : -0.10) * arc;
+        hipR += (leadL ? -0.10 : 0.10) * arc;
+        stepDrop = 0.7;
       } else if (foot.kind === 'back') {
-        // 뒤로 물러서는 크로스 스텝 — 몸은 코트를 보고 골반만 살짝 돌립니다
-        hipR = hipR * 0.35 + 0.28 * arc;
-        hipL = hipL * 0.35 - 0.18 * arc;
-        spreadR = -0.20 - 0.10 * arc;
-        spreadL = 0.20 + 0.06 * arc;
-        kneeR += 0.26 * arc;
-        kneeL += 0.10 * arc;
-        liftR += 0.04 * arc;
+        /* v1.21 — 뒤로 물러서는 크로스(백) 스텝. 몸은 네트를 본 채 골반만 열고,
+         *  뒤로 가는 다리는 무릎을 펴며 '뻗어' 발이 코트를 밀고 나갑니다.
+         *  (v1.20은 무릎을 접어 발뒤꿈치가 24cm 떠 깡총 뛰는 것처럼 보였습니다) */
+        hipR = hipR * 0.30 + 0.34 * arc;
+        hipL = hipL * 0.50 - 0.20 * arc;
+        spreadR = -0.20 - 0.08 * arc;
+        spreadL = 0.20 + 0.05 * arc;
+        kneeR = kneeR * (1 - arc) + 0.66 * arc;
+        kneeL += 0.06 * arc;
+        liftR += 0.010 * arc;
+        stepDrop = 0.6;
       } else if (foot.kind === 'chase' || foot.kind === 'recover') {
-        const c2 = Math.cos(ph * Math.PI * 2);
-        const s2 = Math.sin(ph * Math.PI * 2);
-        hipL = hipL * 0.55 + 0.15 * c2;
-        hipR = hipR * 0.55 - 0.15 * c2;
-        kneeL += Math.max(0, s2) * 0.24;
-        kneeR += Math.max(0, -s2) * 0.24;
-        liftL += Math.max(0, s2) * 0.035;
-        liftR += Math.max(0, -s2) * 0.035;
+        /* v1.21 — 한 걸음 = 보폭 '반 주기'이고, 걸음마다 앞으로 나가는 다리가
+         *  번갈아 바뀝니다(foot.alt). v1.20은 한 걸음 안에서 두 다리가 한 번씩
+         *  앞뒤로 다녀(2π) 걸음마다 다리 각도가 튀어 '깡총'처럼 보였습니다. */
+        const a2 = (foot.alt || 0) % 2 ? 1 : -1;
+        const c2 = Math.cos(ph * Math.PI);          // 1 → -1 (걸음 시작 → 끝)
+        const s2 = Math.sin(ph * Math.PI);          // 들었다 놓는 호
+        const amp = foot.kind === 'recover' ? 0.13 : 0.17;
+        hipL = hipL * 0.62 + amp * a2 * c2;
+        hipR = hipR * 0.62 - amp * a2 * c2;
+        if (a2 > 0) {
+          kneeL += s2 * 0.15; liftL += s2 * 0.012;
+          kneeR += s2 * 0.04;
+        } else {
+          kneeR += s2 * 0.15; liftR += s2 * 0.012;
+          kneeL += s2 * 0.04;
+        }
+        stepDrop = 0.5;
       } else if (foot.kind === 'lunge') {
         hipL = -0.62 - 0.28 * arc;
         kneeL = 0.46 + 0.5 * arc;
         hipR = 0.44 + 0.16 * arc;
         kneeR = 0.16 + 0.14 * arc;
         spreadL = 0.17; spreadR = -0.20;
-        liftL = Math.max(0, 0.3 - ph) * 0.10;
+        liftL = Math.max(0, 0.3 - ph) * 0.022;
       } else if (foot.kind === 'pivot') {
         // 급방향 전환 — 안쪽 발이 땅을 박고 바깥 발이 짧게 열리며 몸이 돌아섭니다
         const d = Math.sign(foot.dx) || 1;
@@ -1238,8 +1281,8 @@ export class Athlete {
         hipR = hipR * 0.40 - a0 * 0.60;
         kneeL += 0.22 * arc; kneeR += 0.22 * arc;
         spreadL = 0.20 + 0.06 * arc; spreadR = -0.20 - 0.06 * arc;
-        liftL += (lead === 'L' ? 0.055 : 0.018) * arc;
-        liftR += (lead === 'R' ? 0.055 : 0.018) * arc;
+        liftL += (lead === 'L' ? 0.020 : 0.007) * arc;
+        liftR += (lead === 'R' ? 0.020 : 0.007) * arc;
       }
     }
 
@@ -1354,20 +1397,21 @@ export class Athlete {
       kneeL += 0.30 * landK; kneeR += 0.30 * landK;
       spreadL += 0.05 * landK; spreadR -= 0.05 * landK;
     }
-    // ---- 스플릿 스텝: 상대가 칠 때 발을 살짝 벌려 톡 튀는 준비(무릎 벌림·발바닥 리프트) ----
+    /* ---- 스플릿 스텝 (v1.21 — 공중으로 튀지 않는 '낮게 앉는' 준비) ----
+     *  상대가 칠 때 발은 코트에 둔 체 무릎만 살짝 풀어(0.05rad) 스탠스를 넓힙니다.
+     *  v1.20은 여기서 발바닥을 1.2cm 띄우고 몸도 2cm 올려 통통 튀었습니다. */
     if (sp > 0.02) {
       spreadL += 0.055 * sp;
       spreadR -= 0.055 * sp;
       kneeL += 0.05 * sp;
       kneeR += 0.05 * sp;
-      liftL += 0.012 * sp;
-      liftR += 0.012 * sp;
     }
 
     /* v1.17 — 수비 자세는 무릎에 가벼운 탄성을 두고(스플릿 스텝 준비),
-     *  가만히 있을 때만 아주 작게 오르내립니다(실제 선수의 리듬). */
+     *  가만히 있을 때만 아주 작게 오르내립니다(실제 선수의 리듬).
+     *  v1.21 — 골반이 들썩이지 않도록 폭을 0.020 → 0.007rad 로 줄였습니다. */
     if (defK > 0.05 && speed < 0.5 && airK < 0.05) {
-      const pulse = Math.sin(this.idleT * 8.2) * 0.020 * defK;
+      const pulse = Math.sin(this.idleT * 8.2) * 0.007 * defK;
       kneeL += pulse; kneeR += pulse;
     }
 
@@ -1380,6 +1424,29 @@ export class Athlete {
       if (t2.kr != null) kneeR = t2.kr; if (t2.sr != null) spreadR = t2.sr;
       if (t2.hipY != null) this._hipYOverride = t2.hipY;
     } else this._hipYOverride = null;
+    /* v1.21 — 양발 접지: 두 다리 수직 신장 차이가 크면(넓은 사이드 스탠스·백스텝)
+     *  긴 쪽 무릎을 조금 더 굽혀 길이를 맞춥니다. 그만큼 골반이 낮아져 두 발이
+     *  모두 코트에 붙습니다. (v1.20까지는 짧은 쪽 발을 ankle 오프셋으로 끌어
+     *  내렸는데, 정강이와 신발 사이가 벌어지고 발이 10~25cm 떠 깡총 뛰는 것처럼 보였습니다)
+     *  목표값 단계에서 맞추고(관절 스무딩이 부드럽게 이어 줌) 급한 전환은 막습니다. */
+    if (!s.legTest2) {
+      const exOf = (h, k, sp2) => (0.44 * Math.cos(h) + 0.42 * Math.cos(h + k)) * Math.cos(sp2 * 0.92);
+      const e0L = exOf(hipL, kneeL, spreadL), e0R = exOf(hipR, kneeR, spreadR);
+      if (Math.abs(e0L - e0R) > 0.03) {
+        const longL = e0L > e0R;
+        const target = Math.min(e0L, e0R) + 0.025;
+        const h = longL ? hipL : hipR;
+        let k = longL ? kneeL : kneeR;
+        for (let i = 0; i < 4; i++) {
+          const e = exOf(h, k, longL ? spreadL : spreadR);
+          if (e <= target) break;
+          const s2 = Math.sin(h + k);
+          if (s2 < 0.10) break;
+          k = Math.min((longL ? kneeL : kneeR) + 0.5, k + (e - target) / (0.42 * s2));
+        }
+        if (longL) kneeL = k; else kneeR = k;
+      }
+    }
     const ps = this._pose;
     const pk = 1 - Math.exp(-17 * dt);
     ps.hl += (hipL - ps.hl) * pk;
@@ -1391,8 +1458,11 @@ export class Athlete {
 
     this.legL.hip.rotation.x = ps.hl;
     this.legR.hip.rotation.x = ps.hr;
-    this.legL.knee.rotation.x = ps.kl;
-    this.legR.knee.rotation.x = ps.kr;
+    const klL = ps.kl, klR = ps.kr;
+    const extOf = (h, k, sp2) => (0.44 * Math.cos(h) + 0.42 * Math.cos(h + k)) * Math.cos(sp2 * 0.92);
+    const eL = extOf(ps.hl, klL, ps.sl), eR = extOf(ps.hr, klR, ps.sr);
+    this.legL.knee.rotation.x = klL;
+    this.legR.knee.rotation.x = klR;
     // v1.10 — 바깥으로 벌어지는 방향: 왼쪽(-x) 다리는 음수 z 회전이 바깥입니다
     this.legL.hip.rotation.z = -ps.sl;
     this.legR.hip.rotation.z = -ps.sr;
@@ -1425,8 +1495,7 @@ export class Athlete {
 
     // ---- 골반 높이: 실제 다리 신장에서 역산 (발이 땅에 붙습니다) ----
     //  v1.10 — 다리를 옆으로 벌린 만큼 수직 신장이 줄어드는 것도 반영해 발이 뜨거나 묻히지 않게
-    const extL = (0.44 * Math.cos(ps.hl) + 0.42 * Math.cos(ps.hl + ps.kl)) * Math.cos(ps.sl * 0.92);
-    const extR = (0.44 * Math.cos(ps.hr) + 0.42 * Math.cos(ps.hr + ps.kr)) * Math.cos(ps.sr * 0.92);
+    const extL = eL, extR = eR;
     // v1.16 — 두 다리 평균이 아니라 '더 뻗은 다리' 기준으로 골반 높이를 잡습니다.
     //  가위차기·런지처럼 앞뒤 다리 길이가 크게 다를 때 평균을 쓰면
     //  앞발이 땅에 묻히고 뒷발이 공중에 뜽습니다.
@@ -1448,7 +1517,7 @@ export class Athlete {
     const sinkFix = 0.10 * lg + 0.035 * frontK + 0.03 * landK + 0.10 * windIn
       + 0.015 * wFwd + 0.045 * scDip;
     hipY += sinkFix * (1 - Math.min(1, airK));
-    this._hipY = this._spr('hipY', hipY, 9, 0.9, dt);
+    this._hipY = this._spr('hipY', hipY, 9, 1.0, dt);   // v1.21 — 임계감쇠(골반 상하 출렁임 제거)
     if (this._hipYOverride != null) this._hipY = this._hipYOverride;
     this.hips.position.y = this._hipY;
     // 런지 때 골반만 앞발 쪽으로 살짝 이동 — 발이 미끄러지지 않게 어깨까지 같이 갑니다
@@ -1467,7 +1536,7 @@ export class Athlete {
      *  네트 런지 뒷발이 19cm, 슬라이딩 끌리는 발이 19cm 떠 있었습니다). */
     const stanceK = Math.max(lg, scW, this.sideK, defK, sd, Math.min(1, sideDef));
     const dropCap = 0.045 + 0.16 * Math.max(0, Math.min(1, (stanceK - 0.15) / 0.85));
-    const dropK = Math.min(1, lg + scW + this.sideK * 0.55 + defK + sd * 0.8 + sideDef * 0.7) * (1 - airK);
+    const dropK = Math.min(1, lg + scW + this.sideK * 0.55 + defK + sd * 0.8 + sideDef * 0.7 + stepDrop) * (1 - airK);
     const dropOf = (e) => Math.min(dropCap, Math.max(0, extMax - e)) * dropK;
     /* v1.20 — 슬라이딩 진입/복귀 순간에는 다리가 골반보다 먼저 움직여 발이 코트를
      *  몇 프레임 파고들었습니다. 그 구간에만 양발을 살짝 띄워 궤적을 이어 줍니다. */
@@ -1478,8 +1547,8 @@ export class Athlete {
     // v1.17 — 짧아진 다리를 내려 보정하되, 발바닥이 코트 아래로 묻히지 않게 폭을 제한합니다
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9 - dropOf(extL) + liftCrouch;
     this.legR.ankle.position.y = this._legBase.r + liftR * 0.9 - dropOf(extR) + liftCrouch;
-    const ankL = -(ps.hl + ps.kl) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
-    const ankR = -(ps.hr + ps.kr) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
+    const ankL = -(ps.hl + klL) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
+    const ankR = -(ps.hr + klR) * 0.92 + Math.max(0, -riseK) * 0.25 * airK;
     /* v1.19 — 뒤꿈치 들림/발끝 디디기.
      *  실제 선수는 런지의 뒷발, 가위차기 착지의 뒷발, 사이드로 끌리는 발의
      *  뒤꿈치가 떠 있고 발끝(앞꿈치)만 코트를 지탱합니다. 이제까지는 두 발이
@@ -1546,10 +1615,12 @@ export class Athlete {
     this.legR.ankle.rotation.order = 'YXZ';
 
     /* ---------------- 몸통 ---------------- */
-    const bob = Math.abs(sw) * 0.028 * runK + sp * 0.018;
+    /* v1.21 — 몸통 상하 흔들림을 줄였습니다(보폭 0.028→0.010m, 스플릿 스텝 0.018→0).
+     *  실제 선수는 중심 높이가 거의 일정하고 발만 코트를 스칩니다. */
+    const bob = Math.abs(sw) * 0.010 * runK * (1 - 0.5 * footAct);
     const breathe = Math.sin(this.idleT * 2.1) * 0.006 * still + Math.sin(this.idleT * 0.83) * 0.004 * still;
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
-    this.body.position.y = this.jumpY + bob + breathe + sp * 0.02 - lg * 0.10 - frontK * 0.035
+    this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
       + scHop - scDip * 0.045;
     this.body.position.z = lg * 0.20 + sd * 0.08 + 0.085 * wShift + 0.075 * scW * scTl
@@ -1933,6 +2004,25 @@ export class Athlete {
       this.head.rotation.x += rxA.head * rxA.w;
       this.torso.rotation.x += rxA.torso * rxA.w;
       this.body.position.y += rxA.body * rxA.w;
+    }
+
+    /* v1.21 — 마지막 접지 보정.
+     *  다리 각도 공식(0.44cos+0.42cos)은 다리를 옆으로 크게 벌리거나 뒤로 뻗은
+     *  자세에서 오차가 생겨, 한 발이 5~10cm 뜨거나 코트를 파고들었습니다.
+     *  실제로 렌더될 발목 높이를 재서 더 낮은 발이 코트(발목 0.10m)에 닿도록
+     *  골반 높이를 맞춥니다. 한 발은 항상 코트에 닿고, 다른 발은 그 위에 있습니다. */
+    if (this._hipYOverride == null && airK < 0.04 && this.jumpY < 0.04) {
+      this.hips.updateWorldMatrix(true, true);
+      this.legL.ankle.getWorldPosition(_ankW);
+      const yL = _ankW.y - this.root.position.y;
+      this.legR.ankle.getWorldPosition(_ankW);
+      const yR = _ankW.y - this.root.position.y;
+      const fix = 0.100 - Math.min(yL, yR);
+      /* 코트를 파고드는 쪽(양수 fix)은 바로 고치고, 살짝 뜬 쪽은 45ms 동안 부드럽게 내립니다.
+       *  (한 프레임에 골반이 2cm씩 튀면 걷는 느낌 대신 깡총처럼 보입니다) */
+      const kFix = 1 - Math.exp(-(fix > 0 ? 40 : 22) * dt);
+      this._plant += (fix - this._plant) * kFix;
+      this.hips.position.y += Math.max(-0.10, Math.min(0.10, this._plant));
     }
 
     // ---- 발소리: 실제 딛는 박자에 맞춰 ----

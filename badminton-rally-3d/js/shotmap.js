@@ -6,11 +6,19 @@
  *
  *  앞(전위, 네트 앞)     아래→위 살짝 = 헤어핀 · 세게 = 언더 · 위→아래 = 푸시
  *                        ↖↗ 대각 살짝 = 크로스 헤어핀 (반대 코트 앞쪽으로 예리하게)
- *  가운데(중위)          수평 = 드라이브 · 아래→위 세게 = 클리어
- *                        · 위→아래 세게 = 스매시 (타점과 상관없이 '세게 내리치면 스매시')
- *  뒤(후위)              위로 올리면 = 클리어 (라켓이 위·체공 타점이면 세기 무관)
- *                        ↓ 살짝 = 드롭 · ↓ 세게 = 스매시 · 수평 살짝 = 드롭
- *                        ↖↗ 대각 살짝 내리거나 수평으로 = 크로스 드롭
+ *  가운데(중위)          아래→위 세게 = 클리어 · **살짝 = 드롭** · 수평 = 드라이브
+ *                        · 위→아래 세게 = 스매시 · 살짝 = 드롭
+ *  뒤(후위)              아래→위 세게 = 클리어 · **살짝 = 드롭**
+ *                        ↓ 세게 = 스매시 · ↓ 살짝 = 드롭 · 수평 살짝 = 드롭
+ *                        ↖↗ 대각 살짝 = 크로스 드롭
+ *
+ *  v1.21 — 사용자가 정한 3구간 공식을 그대로 따르게 고쳤습니다.
+ *   · v1.20까지는 후위에서 '위로' 치면 세기와 무관하게 무조건 클리어였고,
+ *     중위도 타점이 높으면(highContact) 살짝 올려도 클리어가 나와
+ *     '살살 쳐도 드롭이 안 나온다'는 제보가 있었습니다.
+ *   · 이제 후위·중위에서 살짝 그으면 위/아래/수평 어느 방향이든 드롭(대각은 크로스 드롭)입니다.
+ *   · '세게' 기준(POWER_STRONG)도 0.55 → 0.66으로 올려, 조금만 빠르게 그은 스와이프가
+ *     세게로 잡혀 드롭이 클리어·스매시로 덮이던 문제를 없앴습니다.
  *
  *  v1.14 — '같은 힘으로 내려치면 같은 공이 나간다'
  *   · 세기는 이동 거리가 아니라 '손가락 속도(px/ms)'가 정합니다.
@@ -49,8 +57,10 @@ export const SHOT = {
   lift:    { label: '리프트',   family: 'clear' },
 };
 
-/* 강한 스와이프 기준 — px/ms 속도가 이 값을 넘으면 '세게' */
-export const POWER_STRONG = 0.55;
+/* 강한 스와이프 기준 — px/ms 속도가 이 값을 넘으면 '세게'
+ *  v1.21 — 0.55 → 0.66. 예전에는 손가락을 조금만 빠르게 움직여도 '세게'로 잡혀
+ *  살짝 노린 드롭이 클리어·스매시로 바뀌었습니다. */
+export const POWER_STRONG = 0.66;
 /* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
 export const SPEED_FLOOR = 0.30;
 export const SPEED_FULL = 1.60;
@@ -86,7 +96,8 @@ export function classifyShot(o) {
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   const strong = power >= POWER_STRONG;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
-  const highContact = contactY >= 1.50;   // 라켓이 위에 있는 타점(오버헤드)
+  /* (v1.21 — highContact 판정은 더 이상 구질을 바꾸지 않습니다. 타점 높이보다
+     '스와이프 세기'가 드롭/클리어를 가릅니다.) */
   /* 스매시가 물리적으로 불가능한 낮은 타점 — 이 아래에서만 드라이브로 바뀝니다.
      (v1.14: 1.9 → 1.5 — 같은 힘으로 내리치면 타점이 조금 낮아도 스매시) */
   const smashFloor = 1.50;
@@ -103,9 +114,8 @@ export function classifyShot(o) {
       return 'jumpSmash';
     }
     if (dir === 'flat') return zone === 'front' ? 'push' : 'drive';
-    /* 위로 올리기 — 뒤에서는 세기 무관 클리어, 가운데도 라켓이 위(오버헤드)면 클리어 */
-    if (zone === 'rear') return 'clear';
-    if (zone === 'mid' && highContact) return 'clear';
+    /* 위로 올리기 — 세게 = 클리어, 살짝 = (점프) 드롭 · 네트 앞은 헤어핀 */
+    if (zone === 'front') return strong ? 'under' : (cross ? 'crossHairpin' : 'hairpin');
     if (strong) return 'clear';
     return cross ? 'crossDrop' : 'jumpDrop';
   }
@@ -129,12 +139,14 @@ export function classifyShot(o) {
       return 'smash';
     }
     if (dir === 'flat') return 'drive';
-    if (strong || highContact) return 'clear';   // 라켓이 위에 있을 때 올리면 클리어
-    return cross ? 'crossDrop' : 'drop';
+    /* v1.21 — 위로 살짝 = 드롭(대각이면 크로스 드롭). 타점이 높아도(오버헤드)
+     *  손가락을 천천히 움직였으면 실제 선수처럼 살짝 떨구는 드롭입니다. */
+    if (!strong) return cross ? 'crossDrop' : 'drop';
+    return 'clear';
   }
 
-  /* 뒤 — 뒤로 빠져 라켓이 위에 있을 때 올리면 세기와 무관하게 '클리어'.
-     드롭·크로스 드롭은 아래로 살짝(↓) 또는 수평으로 살짝 보냅니다. */
+  /* 뒤 — 사용자가 정한 3구간 공식: 위로 세게 = 클리어, 위로 살짝 = 드롭.
+     아래로 살짝(↓)·수평 살짝도 드롭·크로스 드롭입니다. */
   if (dir === 'down') {
     if (!strong) return cross ? 'crossDrop' : 'drop';
     if (contactY < smashFloor) return 'drive';
@@ -144,7 +156,9 @@ export function classifyShot(o) {
     if (strong) return 'drive';
     return cross ? 'crossDrop' : 'drop';
   }
-  return 'clear';
+  /* v1.21 — 예전엔 여기서 무조건 'clear'라 뒤에서 살살 올려도 클리어만 나왔습니다. */
+  if (strong) return 'clear';
+  return cross ? 'crossDrop' : 'drop';
 }
 
 /* ============================================================
