@@ -315,6 +315,20 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 resize();
 
+/* ---------------- 코트 이동 경계 ---------------- */
+function courtBounds() {
+  let minX = -COURT.DX - 0.35, maxX = COURT.DX + 0.35;
+  let minZ = -COURT.HALF_L - 0.25, maxZ = -0.42;
+  // 상대 서브 대기 중에는 대각선 리시브 서비스 코트 안에서만 움직일 수 있습니다 (반대편 이동 차단)
+  if (G.phase === 'serve' && G.match && G.match.server === 'ai') {
+    const sign = G.match.serveTargetSign();
+    if (sign > 0) minX = 0.18;
+    else maxX = -0.18;
+    maxZ = -COURT.SHORT_SERVICE - 0.15;
+  }
+  return { minX, maxX, minZ, maxZ };
+}
+
 /* ---------------- 서비스 위치 ---------------- */
 function servicePos(who) {
   const sign = G.match.serveCourtSign(who);
@@ -351,6 +365,13 @@ function placeForServe() {
      *  순간이동시키면 상대 아바타가 1~2m 튀어 '끊김'으로 보였습니다. */
     if (!isOnline()) { opponent.x = sp.x; opponent.z = sp.z; }
     opponent.predicted = null; opponent.swinging = false; opponent.phase = 'idle';
+    const rSign = m.serveTargetSign();
+    P.x = rSign * 1.15;
+    P.z = -3.3;
+    P.vx = P.vz = 0;
+    P.stepT = 0; P.stepHold = 0; P.stepFromX = P.stepToX = null; P.recoverT = 0;
+    P.slide = null;
+    playerBody.root.position.set(P.x, 0, P.z);
     G.sh.x = sp.x + 0.2;
     G.sh.y = 1.0;
     G.sh.z = sp.z - 0.12;
@@ -593,8 +614,9 @@ function updateSlide(dt) {
   s.t += dt;
   const k = Math.min(1, s.t / s.dur);
   const e = 1 - (1 - k) * (1 - k);      // 일정 마찰 감속(등감속)
-  P.x = clamp(s.x0 + s.dx * e, -COURT.DX - 0.35, COURT.DX + 0.35);
-  P.z = clamp(s.z0 + s.dz * e, -COURT.HALF_L - 0.25, -0.42);
+  const b = courtBounds();
+  P.x = clamp(s.x0 + s.dx * e, b.minX, b.maxX);
+  P.z = clamp(s.z0 + s.dz * e, b.minZ, b.maxZ);
   P.slideT = k;
   P.footPhase = k;
   s.markT -= dt;
@@ -2877,8 +2899,9 @@ function updateGame(dt) {
       stepLen *= kind === 'lunge' ? 1.45 : (kind === 'side' ? 1.05 : (kind === 'back' ? 1.08 : 1.12));
       if (hardTurn) stepLen *= 0.65;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
-      P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
-      P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
+      const b = courtBounds();
+      P.stepToX = clamp(P.x + inX * stepLen, b.minX, b.maxX);
+      P.stepToZ = clamp(P.z + inZ * stepLen, b.minZ, b.maxZ);
       /* v1.23 — 한 걸음 보폭(0.65~0.85m)과 시간(0.16~0.20s)을 스탯 이동 속도(maxSpeed)에
        *  맞춰 경쾌하게 회복했습니다. (v1.22는 stepLen이 짧고 보간식이 0.89에서 끝나 느렸음) */
       const targetSpd = Math.max(2.2, maxSpeed * (0.38 + 0.62 * spd));
@@ -2928,8 +2951,9 @@ function updateGame(dt) {
       if (bd > 0.2) {
         const l = Math.min(bd, 0.32);
         P.stepFromX = P.x; P.stepFromZ = P.z;
-        P.stepToX = clamp(P.x + (bx / bd) * l, -COURT.DX - 0.35, COURT.DX + 0.35);
-        P.stepToZ = clamp(P.z + (bz / bd) * l, -COURT.HALF_L - 0.25, -0.42);
+        const b = courtBounds();
+        P.stepToX = clamp(P.x + (bx / bd) * l, b.minX, b.maxX);
+        P.stepToZ = clamp(P.z + (bz / bd) * l, b.minZ, b.maxZ);
         P.stepDur = 0.20; P.stepT = 0.20; P.stepKind = 'recover'; P.footPhase = 0;
         P.stepIndex = (P.stepIndex || 0) + 1;
         P.stepDirX = bx / bd; P.stepDirZ = bz / bd;
@@ -2946,8 +2970,9 @@ function updateGame(dt) {
     P.stepT = 0;
     P.footPhase = (P.footPhase || 1);
   }
-  P.x = clamp(P.x, -COURT.DX - 0.35, COURT.DX + 0.35);
-  P.z = clamp(P.z, -COURT.HALF_L - 0.25, -0.42);
+  const b = courtBounds();
+  P.x = clamp(P.x, b.minX, b.maxX);
+  P.z = clamp(P.z, b.minZ, b.maxZ);
   P.vx = (P.x - px0) / Math.max(1e-4, dt);
   P.vz = (P.z - pz0) / Math.max(1e-4, dt);
   P.speedNow = Math.hypot(P.vx, P.vz);
