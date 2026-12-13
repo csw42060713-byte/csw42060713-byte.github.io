@@ -6,16 +6,17 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.22.0';
-import { drawRacket } from './card.js?v=1.22.0';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.24.0';
+import { drawRacket } from './card.js?v=1.24.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
 const num = (v, def, min, max) => (typeof v === 'number' && isFinite(v) ? clampNum(v, min, max) : def);
 const str = (v, n) => String(v == null ? '' : v).slice(0, n || 12);
 
-const POS_HZ = 20;             // 위치 브로드캐스트 20Hz (50ms)
+const POS_HZ = 30;             // 위치 브로드캐스트 30Hz (33ms) — 보간과 함께 60fps 곡선을 만듭니다
 const PEER_TIMEOUT = 6500;     // 이 시간 동안 상대 신호가 없으면 끊김 안내
+const GONE_GRACE = 3200;       // 상대 presence 이탈 → 재접속 기다리는 시간(ms)
 const COUNT_STEP = 0.85;       // 카운트다운 한 칸(초)
 
 export class OnlineNet {
@@ -30,6 +31,8 @@ export class OnlineNet {
     this.ready = { me: false, peer: false };
     this.willing = { me: false, peer: false };
     this.rtt = null;
+    this.clockOff = 0;         // v1.24 — 상대 시계 - 내 시계 (ms). 스냅샷 보간의 기준
+    this._clockN = 0;
     this.mode = 11;
     this._posAcc = 0;
     this._lastPeerAt = 0;
@@ -125,6 +128,11 @@ export class OnlineNet {
     if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
     const open = $('#online-duel-btn');
     if (open) open.addEventListener('click', () => { this.game.sfx(); this.open(); });
+    /* v1.24 — 폰에서 앱을 내렸다 올리거나 전파가 끊겼다 돌아올 때 스스로 다시 붙습니다 */
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.resume();
+    });
+    window.addEventListener('online', () => this.resume());
   }
 
   /* ---------------- 상태 ---------------- */
@@ -364,6 +372,7 @@ export class OnlineNet {
       // 게스트는 접속 사실을 알립니다(방장이 응답)
       if (!this.isHost() && !this._helloAt) this._hello();
     } else if (this.state === 'playing' || this.state === 'over') {
+      this._peerBack();
       this._bannerOff();
     }
   }
@@ -385,8 +394,37 @@ export class OnlineNet {
       }
       this._roomMeta();
     } else if (this.state === 'playing' || this.state === 'countdown' || this.state === 'over') {
-      this._bannerOn(goneNick + ' 님이 나갔어요', true);
-      this.game.peerLeftMatch && this.game.peerLeftMatch();
+      /* v1.24 — 모바일에서 화면을 내렸다 올리거나 잠깐 전파가 끊기면 presence가 잠깐
+       *  이탈합니다. 예전엔 곧바로 기권승 처리되어 억울하게 끝났습니다.
+       *  3.2초 기다렸다가, 정말 돌아오지 않을 때만 기권으로 정리합니다. */
+      this._bannerOn(goneNick + ' 님과 연결이 끊겼어요 · 다시 붙는 중…', true);
+      clearTimeout(this._goneT);
+      this._goneT = setTimeout(() => {
+        if (this.peer) return;
+        if (this.state !== 'playing' && this.state !== 'countdown') return;
+        this._bannerOn(goneNick + ' 님이 나갔어요', true);
+        this.game.peerLeftMatch && this.game.peerLeftMatch();
+      }, GONE_GRACE);
+    }
+  }
+
+  /* 상대가 다시 붙었을 때 — 기권 타이머를 취소합니다 */
+  _peerBack() {
+    if (this._goneT) { clearTimeout(this._goneT); this._goneT = null; }
+    if (this.state === 'playing') this._bannerOff();
+    if (this.game.peerBack) this.game.peerBack();
+  }
+
+  /* 앱이 다시 화면에 올라왔을 때 — 끊긴 연결을 즉시 되살립니다 */
+  resume() {
+    if (!this.room) return;
+    if (this.state === 'idle' || this.state === 'lobby') return;
+    if (!this.room.isJoined()) {
+      if (this.state === 'playing' || this.state === 'waiting') this._bannerOn('연결을 다시 붙이는 중…', false);
+      this.room.reconnectNow();
+    } else if (this.state === 'playing') {
+      this.room.announce(this.game.nick(), this.game.racketCfg(), { back: 1 });
+      this._pingAt = 0;
     }
   }
 
@@ -518,6 +556,7 @@ export class OnlineNet {
           id: data.id, nick: str(data.nick, 10), racket: data.racket || null, host: !!data.host,
           ready: this.ready.peer || false,
         };
+        this._peerBack();
         if (this.state === 'waiting') { this._paintPeer(); this._roomMeta(); if (this.el.readyBtn) this.el.readyBtn.disabled = false; }
         // 방장만 응답 (무한 핑퐁 방지)
         if (this.isHost() && !data.back) {
@@ -558,6 +597,7 @@ export class OnlineNet {
         if (this.state !== 'playing') return;
         this._peerPosAt = Date.now();
         this.game.peerPos && this.game.peerPos({
+          t: num(data.t, 0, 1, 9e15),
           x: num(data.x, 0, -6, 6),
           z: num(data.z, -2.6, -8, 1),
           yaw: num(data.y, 0, -4, 4),
@@ -594,6 +634,8 @@ export class OnlineNet {
           rally: num(data.r, 1, 0, 999),
           serve: !!data.sv,
           targetSign: data.ts === -1 ? -1 : 1,
+          /* v1.24 — 상대가 친 시각(상대 시계). 도착 지연만큼 셔틀을 미리 굴리는 데 씁니다 */
+          t: num(data.t, 0, 1, 9e15),
         });
         this._seenRally = num(data.r, this._seenRally, 0, 999);
         break;
@@ -630,12 +672,21 @@ export class OnlineNet {
         break;
       }
       case 'p': {
-        if (this.room) this.room.send('q', { t: data.t });
+        if (this.room) this.room.send('q', { t: data.t, n: Date.now() });
         break;
       }
       case 'q': {
         const t = num(data.t, 0, 0, 9e15);
-        if (t) this.rtt = Math.max(0, Date.now() - t);
+        if (t) {
+          const now = Date.now();
+          this.rtt = Math.max(0, now - t);
+          /* v1.24 — 상대 시계와의 차이(오프셋). 스냅샷 t를 내 시계로 옮길 때 씁니다.
+           *  가장 짧은 지연(최소 왕복) 표본을 믿고, 천천히 따라가며 흔들림을 줄입니다. */
+          const off = num(data.n, 0, 0, 9e15) + this.rtt / 2 - now;
+          if (this._clockN < 3) { this.clockOff = off; this._clockN += 1; }
+          else this.clockOff += (off - this.clockOff) * 0.08;
+          if (this.game.onClock) this.game.onClock(this.clockOff, this.rtt);
+        }
         break;
       }
       default: break;
@@ -645,13 +696,18 @@ export class OnlineNet {
   _onPeerLand(data) {
     // 방장은 자기 시뮬레이션으로 판정합니다. 이미 판정이 끝났으면 무시.
     if (this.game.phase && this.game.phase() !== 'rally') return;
-    this._peerLandAt = Date.now();
+    /* v1.24 — v1.23까지는 시각만 적어 두고 아무도 읽지 않아, 두 화면의 공 상태가
+     *  어긋날 때 방장 랠리가 끝나지 않았습니다. 이제 게스트가 본 착지점을 방장 판정에 넘깁니다. */
+    this.game.peerLand && this.game.peerLand({
+      x: num(data.x, 0, -8, 8), z: num(data.z, 0, -8, 8), net: !!data.n, at: Date.now(),
+    });
   }
 
   /* ---------------- 송신 ---------------- */
   sendPos(snap) {
     if (!this.room || this.state !== 'playing') return;
     this.room.send('pos', {
+      t: Date.now(),
       x: +snap.x.toFixed(3), z: +snap.z.toFixed(3), y: +snap.yaw.toFixed(2),
       m: +snap.mv.toFixed(2), s: +snap.st.toFixed(2), j: +snap.jp.toFixed(2), h: snap.hold ? 1 : 0,
       /* v1.20 — 상대 아바타 자세(수비·사이드·슬라이딩) */
@@ -674,6 +730,7 @@ export class OnlineNet {
     this.room.send('hit', {
       sh: [+s.x.toFixed(3), +s.y.toFixed(3), +s.z.toFixed(3), +s.vx.toFixed(2), +s.vy.toFixed(2), +s.vz.toFixed(2)],
       k: p.kind, q: p.q, r: p.rally, sv: p.serve ? 1 : 0, ts: p.targetSign === -1 ? -1 : 1,
+      t: Date.now(),
     }, { noref: true });
   }
 
@@ -735,6 +792,8 @@ export class OnlineNet {
   /* ---------------- 나가기 ---------------- */
   leave(reason) {
     const wasHost = this.isHost();
+    clearTimeout(this._goneT);
+    clearInterval(this._startRetry);
     if (this.state === 'playing' || this.state === 'over' || this.state === 'countdown') {
       this.game.hudOnline && this.game.hudOnline(false);
     }

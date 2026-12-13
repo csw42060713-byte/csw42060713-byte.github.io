@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.22.0';
+import { RacketTrail } from './racket.js?v=1.24.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -138,6 +138,9 @@ export class ShuttleView {
     this._wq = new THREE.Quaternion();
     this.t = 0;
     this.tumble = 0;
+    this.vis = new THREE.Vector3();
+    this.warpT = 0;
+    this.warpDur = 0;
   }
 
   show(at, scale) {
@@ -146,6 +149,29 @@ export class ShuttleView {
     if (scale) this.group.scale.setScalar(scale);
     this.trail.reset();
     this._tHas = false;   // 새 타구 — 이전 위치와 잊지 않게 선을 긋지 않습니다
+    this.warpT = 0;
+    this.vis.copy(this.group.position);
+  }
+
+  /* v1.24 — 온라인에서 상대 타구가 도착해 공이 다른 자리로 옮겨갈 때, 한 프레임에
+   *  튀지 않고 90ms 동안 짧게 미끄러져 새 위치로 붙습니다(순간이동 감소). */
+  /* v1.24 — 온라인에서 상대 타구가 도착해 공이 다른 자리로 옮겨갈 때, 한 프레임에
+   *  튀지 않고 90ms 동안 짧게 미끄러져 새 위치로 붙습니다(순간이동 감소). */
+  showWarp(at, scale, ms) {
+    const from = this.group.position.clone();
+    this.show(at, scale);
+    const d = from.distanceTo(this.group.position);
+    if (d > 0.3 && d < 14) {
+      this.vis.copy(from);
+      this.warpDur = (ms == null ? 90 : ms) / 1000;
+      this.warpT = this.warpDur;
+    }
+  }
+
+  warp(ms) {
+    this.vis.copy(this.group.position);
+    this.warpT = (ms == null ? 90 : ms) / 1000;
+    this.warpDur = this.warpT;
   }
 
   /* v1.20 — 구질별 잔상 색·높비: 스매시는 따뜻하고 진하게, 드롭·푸시는 열은 콕색으로 */
@@ -172,7 +198,18 @@ export class ShuttleView {
     this.t += dt;
     if (!s) { this.shadow.visible = false; return; }
     this.group.visible = true;
-    this.group.position.set(s.x, s.y + 0.005, s.z);
+    if (this.warpT > 0) {
+      this.warpT = Math.max(0, this.warpT - dt);
+      const k = 1 - Math.exp(-34 * dt);
+      this.vis.x += (s.x - this.vis.x) * k;
+      this.vis.y += (s.y + 0.005 - this.vis.y) * k;
+      this.vis.z += (s.z - this.vis.z) * k;
+      if (this.warpT <= 0) this.vis.set(s.x, s.y + 0.005, s.z);
+      this.group.position.copy(this.vis);
+    } else {
+      this.group.position.set(s.x, s.y + 0.005, s.z);
+      this.vis.copy(this.group.position);
+    }
     const sp = Math.hypot(s.vx, s.vy, s.vz);
     if (sp > 0.6) {
       this._dir.set(s.vx, s.vy, s.vz).normalize();

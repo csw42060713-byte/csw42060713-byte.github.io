@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.22.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.24.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.22.0';
+} from './store.js?v=1.24.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.22.0';
-import { buildGym } from './court.js?v=1.22.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.22.0';
-import { Athlete } from './athlete.js?v=1.22.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.22.0';
-import { ShuttleView } from './shuttle.js?v=1.22.0';
-import { RestView } from './restview.js?v=1.22.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.22.0';
-import { Input } from './input.js?v=1.22.0';
-import { SwipeTrail } from './swipetrail.js?v=1.22.0';
-import { Match } from './rules.js?v=1.22.0';
-import { sfx } from './audio.js?v=1.22.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.22.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.22.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.22.0';
-import { OnlineNet } from './online.js?v=1.22.0';
-import { racketSpecText } from './card.js?v=1.22.0';
+} from './progress.js?v=1.24.0';
+import { buildGym } from './court.js?v=1.24.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.24.0';
+import { Athlete } from './athlete.js?v=1.24.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.24.0';
+import { ShuttleView } from './shuttle.js?v=1.24.0';
+import { RestView } from './restview.js?v=1.24.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.24.0';
+import { Input } from './input.js?v=1.24.0';
+import { SwipeTrail } from './swipetrail.js?v=1.24.0';
+import { Match } from './rules.js?v=1.24.0';
+import { sfx } from './audio.js?v=1.24.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.24.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.24.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.24.0';
+import { OnlineNet } from './online.js?v=1.24.0';
+import { racketSpecText } from './card.js?v=1.24.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -213,6 +213,16 @@ const online = new OnlineNet({
   applyPeerPoint: (p) => applyPeerPoint(p),
   applyPeerState: (p) => applyPeerState(p),
   peerLeftMatch: () => onPeerLeftMatch(),
+  peerBack: () => onPeerBack(),
+  peerLand: (info) => {
+    if (!G.online || G.online.role !== 'host') return;
+    G.online.peerLand = { x: info.x, z: info.z, net: !!info.net, at: Date.now() };
+  },
+  onClock: (off, rtt) => {
+    if (!G.online) return;
+    G.online.clockOff = off;
+    G.online.rtt = rtt;
+  },
   sendFullState: (why) => sendFullState(why),
   phase: () => G.phase,
   hudOnline: (on) => { const h = document.getElementById('hud'); if (h) h.classList.toggle('online', !!on); },
@@ -337,7 +347,9 @@ function placeForServe() {
     ui.showServe(true);
     ui.hint('숏 서브는 네트 앞 · 롱 서브는 뒤 깊게', 2600);
   } else {
-    opponent.x = sp.x; opponent.z = sp.z;
+    /* v1.24 — 온라인에서는 상대 위치가 네트워크로만 정해집니다. 여기서 서브 자리로
+     *  순간이동시키면 상대 아바타가 1~2m 튀어 '끊김'으로 보였습니다. */
+    if (!isOnline()) { opponent.x = sp.x; opponent.z = sp.z; }
     opponent.predicted = null; opponent.swinging = false; opponent.phase = 'idle';
     G.sh.x = sp.x + 0.2;
     G.sh.y = 1.0;
@@ -924,8 +936,10 @@ function resolvePlayerHit(now) {
   if (type === 'hairpin' && contact.y < 0.85) type = 'lift';
   if (type === 'crossHairpin' && contact.y < 0.85) type = 'lift';
   /* v1.21 — 살짝 노린 드롭이 낮은 타점에서 리프트로 덮이지 않게 바닥을 조금 더 내렸습니다.
-   *  (실제로 드롭이 불가능한 코트에 닿을 만큼 낮은 공에서만 리프트·네트드롭) */
-  if (type === 'crossDrop' && contact.y < 1.05) type = 'lift';
+   *  (실제로 드롭이 불가능한 코트에 닿을 만큼 낮은 공에서만 리프트·네트드롭)
+   *  v1.24 — 크로스 드롭 기준을 1.05 → 0.95로 더 내려 평소 손높이 드롭이
+   *  리프트로 덮이지 않게 했습니다. */
+  if (type === 'crossDrop' && contact.y < 0.95) type = 'lift';
   if (type === 'push' && contact.y < 0.95) type = 'lift';
   if (type === 'drop' && contact.y < 1.05) type = 'net';
   if ((type === 'drop' || type === 'net') && contact.y < 0.82) type = 'lift';
@@ -1152,15 +1166,28 @@ function resolvePlayerHit(now) {
   {
     const soft = (type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossHairpin');
     const chk = simulate(contact, vel, { dt: 1 / 120, maxT: 6 });
-    if (chk.hitNet || (chk.net && chk.net.y < chk.net.top + 0.12)) {
-      const base = activeDiff().netRescue != null ? activeDiff().netRescue : 0.8;
-      const chance = base * (q === 'late' ? 0.4 : 1) * (soft ? 0.7 : 1);
-      if (Math.random() < chance) {
-        const safe = solveShot(contact, { x: targetX * 0.75, z: Math.max(3.8, targetZ) }, 'clear', { angle: 52 });
-        if (safe.ok) {
-          vel = safe.vel;
-          type = 'lift';
-          ui.callout('리프트', 'good small', 480);
+    if (chk.hitNet || (chk.net && chk.net.y < chk.net.top + 0.10)) {
+      /* v1.24 — 드롭·헤어핀은 리프트로 바꾸지 않습니다. 살짝 노린 공이 리프트로
+       *  바뀌면 “드롭이 안 나간다”가 되기 때문입니다. 같은 드롭을 네트를 확실히
+       *  넘는 각도(여유 26cm)로 다시 풀고, 그것도 안 되면에만 리프트로 구제합니다. */
+      if (soft) {
+        const near = Math.max(0.85, Math.min(2.5, (targetZ || 1.2) * 0.92));
+        const retry = solveShot(contact, { x: targetX * 0.85, z: near }, type === 'hairpin' || type === 'crossHairpin' ? 'net' : 'drop', {});
+        if (retry.ok) vel = retry.vel;
+        else {
+          const safe = solveShot(contact, { x: targetX * 0.8, z: Math.max(3.9, targetZ) }, 'clear', { angle: 52 });
+          if (safe.ok) { vel = safe.vel; type = 'lift'; ui.callout('리프트', 'good small', 480); }
+        }
+      } else {
+        const base = activeDiff().netRescue != null ? activeDiff().netRescue : 0.8;
+        const chance = base * (q === 'late' ? 0.4 : 1);
+        if (Math.random() < chance) {
+          const safe = solveShot(contact, { x: targetX * 0.75, z: Math.max(3.8, targetZ) }, 'clear', { angle: 52 });
+          if (safe.ok) {
+            vel = safe.vel;
+            type = 'lift';
+            ui.callout('리프트', 'good small', 480);
+          }
         }
       }
     }
@@ -1420,10 +1447,18 @@ function aiReturn(hit) {
   if (opponent.stamina < opponent.maxStamina * 0.25) opponent.offBalance += 0.5;
 }
 
-/* ---------------- 1:1 온라인 대전 (v1.5) ----------------
+/* ---------------- 1:1 온라인 대전 (v1.5 · v1.24 보간 개편) --------------
  *  각자 자기 코트(z<0)에서 플레이하고, 상대의 좌표·속도는 코트 중심으로
  *  180° 돌려(x→-x, z→-z, vx→-vx, vz→-vz) 그립니다.
  *  타구는 친 쪽이 결과 상태를 보내고, 점수·서브권은 방장이 최종 결정합니다.
+ *
+ *  v1.24 — 부드러움(smoothness) 개편
+ *   · 위치는 받은 즉시 따라가지 않고 [수신 버퍼]에 쌓아 두고, 약 90ms 과거 시점을
+ *     두 스냅샷 사이 보간으로 그립니다(스냅샷 보간). 패킷이 몰리거나 늦어도
+ *     상대 아바타가 60fps 곡선으로 미끄러지듯 움직입니다(끊김·순간이동 제거).
+ *   · 타구(hit)는 보낸 시각(t)을 함께 받아, 도착까지 흐른 시간만큼 셔틀을
+ *     미리 굴려(데드레커닝) 상대 화면과 같은 위치에서 이어집니다.
+ *   · 시계 차이는 핑(p/q)으로 맞춘 오프셋을 씁니다.
  */
 
 /* 네트워크로 온 라켓 설정 검증 — 모르는 파츠는 지금 입은 파츠로 떨어뜨립니다 */
@@ -1439,12 +1474,85 @@ function startOnline(cfg) {
   startMatch(null, cfg || {});
 }
 
-/* 상대 위치 스냅샷 받기 */
+/* 상대 위치 스냅샷 받기 — 바로 그리지 않고 [보간 버퍼]에 쌓습니다 (v1.24) */
+const PEER_BUF = 0.075;        // 보간 기본 지연(초)
+const PEER_BUF_MAX = 0.20;
+
+function peerNowMs() {
+  return Date.now() + ((G.online && G.online.clockOff) || 0);
+}
+
 function applyPeerPos(s) {
   if (!isOnline() || !G.online) return;
-  G.online.snap = s;
-  G.online.lastPeerAt = Date.now();
+  const now = Date.now();
+  const buf = G.online.snaps || (G.online.snaps = []);
+  const tPeer = typeof s.t === 'number' && isFinite(s.t) ? s.t : (peerNowMs() - 45);
+  const prev = buf[buf.length - 1];
+  if (prev) {
+    /* 도착 간격과 보낸 간격의 차이(지터)를 재서 보간 지연을 자동으로 맞춥니다 */
+    const arr = now - prev.r;
+    const gap = tPeer - prev.t;
+    const dev = Math.abs(arr - gap);
+    G.online.jit = (G.online.jit || 0) + (Math.min(160, dev) - (G.online.jit || 0)) * 0.12;
+    G.online.interpDelay = Math.max(PEER_BUF, Math.min(PEER_BUF_MAX, PEER_BUF + (G.online.jit || 0) / 1000 * 1.15));
+    if (tPeer <= prev.t) return;         // 늦게 도착한 예전 패킷은 버립니다
+  }
+  buf.push({
+    t: tPeer, r: now, x: s.x, z: s.z, yaw: s.yaw, mv: s.mv, st: s.st, jp: s.jp, hold: !!s.hold,
+    df: s.df, sdf: s.sdf, sdfd: s.sdfd, sl: s.sl, sll: s.sll,
+  });
+  while (buf.length > 40) buf.shift();
+  while (buf.length > 2 && now - buf[0].r > 1600) buf.shift();
+  G.online.lastPeerAt = now;
   G.online.posCount = (G.online.posCount || 0) + 1;
+}
+
+/* 버퍼에서 '지금 보여 줄' 상대 자세를 꺼냅니다 — 패킷 사이를 선형 보간,
+ *  마지막 패킷 뒤로는 140ms까지만 짧게 예측합니다. */
+function samplePeer(now) {
+  const o = G.online;
+  const buf = o && o.snaps;
+  if (!buf || !buf.length) return null;
+  if (buf.length === 1) return Object.assign({ first: true }, buf[0]);
+  /* v1.24 — 보간 축은 '도착 시각(r)'을 씁니다. 두 브라우저의 시계 차이(clock offset)에
+   *  기대면 오프셋이 조금만 틀어져도 항상 마지막 패킷보다 미래를 예측하게 되어
+   *  패킷마다 50~70cm씩 튀는 계단이 생깁니다. 도착 시각 기준이면 그런 문제가 없습니다. */
+  const delay = o.interpDelay || PEER_BUF;
+  const rt = now - delay * 1000;
+  let a = buf[0], b = buf[1];
+  if (rt <= a.r) return Object.assign({ fresh: true }, a);
+  const last = buf[buf.length - 1];
+  if (rt >= last.r) {
+    /* 마지막 패킷보다 더 과거를 그려야 할 때(패킷이 늦거나 끊김) — 마지막 두 패킷의
+     *  속도로 최대 120ms만 짧게 예측합니다. */
+    const p = buf[buf.length - 2];
+    const span = Math.max(1, last.r - p.r) / 1000;
+    const dt2 = Math.min(0.06, (rt - last.r) / 1000);
+    return Object.assign({}, last, {
+      x: last.x + ((last.x - p.x) / span) * dt2,
+      z: last.z + ((last.z - p.z) / span) * dt2,
+      pred: true,
+    });
+  }
+  for (let i = buf.length - 1; i > 0; i--) {
+    if (buf[i - 1].r <= rt) { a = buf[i - 1]; b = buf[i]; break; }
+  }
+  const span = Math.max(1, b.r - a.r);
+  const u = Math.max(0, Math.min(1, (rt - a.r) / span));
+  let dy = (b.yaw || 0) - (a.yaw || 0);
+  while (dy > Math.PI) dy -= Math.PI * 2;
+  while (dy < -Math.PI) dy += Math.PI * 2;
+  const lerp = (p, q) => p + (q - p) * u;
+  return {
+    x: lerp(a.x, b.x), z: lerp(a.z, b.z),
+    yaw: (a.yaw || 0) + dy * u,
+    mv: lerp(a.mv || 0, b.mv || 0), st: lerp(a.st || 0.14, b.st || 0.14), jp: lerp(a.jp || 0, b.jp || 0),
+    df: lerp(a.df || 0, b.df || 0), sdf: lerp(a.sdf || 0, b.sdf || 0),
+    sdfd: u < 0.5 ? a.sdfd : b.sdfd, sl: u < 0.5 ? a.sl : b.sl, sll: u < 0.5 ? a.sll : b.sll,
+    hold: u < 0.5 ? a.hold : b.hold,
+    /* 애니메이션용 속도(m/s) — 패킷 사이 실제 이동량 */
+    vx: (b.x - a.x) / (span / 1000), vz: (b.z - a.z) / (span / 1000),
+  };
 }
 
 /* 내 위치를 보낼 모양으로 */
@@ -1452,6 +1560,7 @@ function onlineSnap() {
   if (!isOnline()) return null;
   const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
   return {
+    t: Date.now(),
     x: P.x, z: P.z, yaw: G.bodyYaw || 0,
     mv: live ? Math.min(9, P.speedNow || 0) : 0,
     st: G.phase === 'rally' ? 0.3 : 0.12,
@@ -1467,14 +1576,17 @@ function onlineSnap() {
   };
 }
 
-/* 상대 아바타 — 네트워크 위치로 부드럽게 따라갑니다 */
+/* 상대 아바타 — 보간된 스냅샷 곡선을 따라갑니다 */
 function updateRemoteOpponent(dt) {
-  const s = G.online && G.online.snap;
-  opponent.applyRemote(dt, s ? {
-    x: -s.x, z: -s.z, yaw: Math.PI + (s.yaw || 0),
-    mv: s.mv, st: s.st, jp: s.jp, hold: !!s.hold,
+  const smp = samplePeer(Date.now());
+  opponent.applyRemote(dt, smp ? {
+    x: -smp.x, z: -smp.z, yaw: Math.PI + (smp.yaw || 0),
+    mv: smp.mv, st: smp.st, jp: smp.jp, hold: !!smp.hold,
     /* v1.20 — 자세 상태(수비·사이드·슬라이딩)도 함께 따라갑니다 */
-    df: s.df, sdf: s.sdf, sdfd: s.sdfd, sl: s.sl, sll: s.sll,
+    df: smp.df, sdf: smp.sdf, sdfd: smp.sdfd, sl: smp.sl, sll: smp.sll,
+    /* 보간 구간의 실제 속도 — 발 디딤 애니메이션이 끊기지 않게 */
+    ivx: -(smp.vx || 0), ivz: -(smp.vz || 0),
+    fresh: !!smp.fresh, first: !!smp.first,
   } : null, G.phase);
 }
 
@@ -1524,7 +1636,24 @@ function applyPeerHit(hit) {
   // 서비스 코트 부호도 좌우가 뒤집힙니다 (상대 화면 기준 → 내 화면 기준)
   if (s.serve) s.serveTargetSign = hit.targetSign === -1 ? 1 : -1;
   G.shAcc = 0;
-  shuttleView.show(s, shScale());
+  /* v1.24 — 데드레커닝: 상대가 칠 때 찍은 시각(hit.t)과 지금의 차이만큼 셔틀을
+   *  미리 굴려 둡니다. 예전에는 도착한 순간부터 궤적이 시작돼, 늦게 도착한 만큼
+   *  공이 뒤에 있거나(반 박자 늦은 타구) 다음 타구 때 튀었습니다.
+   *  두 브라우저 시계 차이를 믿지 않고, 측정한 왕복 지연의 절반(한쪽 지연)을 씁니다. */
+  const rttMs = (G.online && G.online.rtt) || 60;
+  const lag = Math.max(0, Math.min(0.25, rttMs / 2000));
+  if (lag > 0.001) {
+    const STP = 1 / 120;
+    let acc = lag, guard = 0;
+    while (acc >= STP && guard < 48) {
+      guard += 1;
+      const ev = advance(s, STP);
+      acc -= STP;
+      if (ev.land || s.landed) break;
+    }
+  }
+  if (G.online) G.online.hitLag = Math.round(lag * 1000);
+  shuttleView.showWarp(s, shScale(), 90);
   G.lastHit = 'ai';
   G.lastShotType = hit.kind || 'clear';
   G.lastShotKind = hit.kind || '';
@@ -1678,17 +1807,32 @@ function sendFullState(why) {
 function onPeerLeftMatch() {
   if (!isOnline() || G.phase === 'over') return;
   if (G.peerOver) return;
+  // 카운트다운 중(경기 시작 전)에 나가면 기권승 대신 카운트만 닫습니다
+  if (G.phase === 'menu' || G.phase === 'serve' && !G.match) {
+    if (online.state === 'countdown') online.state = 'over';
+    return;
+  }
   G.peerOver = true;
   /* v1.22 — 어느 쪽 서브든 상대가 나가면 경기가 영원히 멈춰 있었습니다(배너만 뜨고 진행 불가).
-   *  2초 뒤 기권승으로 정리해 결과 화면까지 이어집니다. */
-  after(2.0, () => {
-    if (G.phase === 'over' || !G.match || !isOnline()) return;
+   *  2초 뒤 기권승으로 정리해 결과 화면까지 이어집니다.
+   *  v1.24 — 그 2초 안에 상대가 다시 붙으면(재접속) 경기를 계속합니다. */
+  clearTimeout(G.peerOverT);
+  G.peerOverT = setTimeout(() => {
+    if (G.phase === 'over' || !G.match || !isOnline() || !G.peerOver) return;
+    G.peerOver = false;
     G.match.ended = true;
     G.match.winner = 'me';
     G.match.sets = { me: Math.max(1, G.match.sets.me), ai: G.match.sets.ai };
     ui.callout('상대 기권', 'good', 1400);
     endMatch();
-  });
+  }, 2000);
+}
+
+/* 상대가 다시 돌아오면 기권 처리를 취소 */
+function onPeerBack() {
+  if (!G.peerOver) return;
+  G.peerOver = false;
+  clearTimeout(G.peerOverT);
 }
 
 /* ---------------- 셔틀 업데이트 ---------------- */
@@ -2012,15 +2156,17 @@ function startMatch(rival, onlineCfg) {
     peerNick: (onlineCfg.peer && onlineCfg.peer.nick) || '상대',
     peerRacket: cleanRacket(onlineCfg.peer && onlineCfg.peer.racket),
     snap: null,
+    snaps: [],
+    clockOff: 0,
+    interpDelay: PEER_BUF,
     lastPeerAt: 0,
     peerSwingT: 0,
     serveSent: false,
   } : null;
   syncStats();
-  /* v1.21 — 1:1 온라인은 셔틀 템포를 0.88배로 늦춥니다(궤적·착지점 동일, 비행 시간만 길게).
-   *  사람끼리 붙으면 AI전보다 타구 간격이 절반 가까이 줄어 '공이 너무 빠르다'고 느껴지고,
-   *  네트워크 지연까지 겹쳐 반응 시간이 더 짧아집니다. */
-  setTempo(onlineCfg ? 0.88 : 1);
+  /* v1.24 — 1:1 온라인도 싱글과 같은 셔틀 속도(1.0배)로 돌립니다.
+   *  v1.21의 온라인 0.88배 감속은 '공이 느리다'는 제보의 원인이었습니다. */
+  setTempo(1);
   applyRankVisuals();
   P.stamina = P.maxStamina;
   P.x = 0; P.z = -2.6; P.vx = P.vz = 0;
@@ -2860,16 +3006,21 @@ function updateGame(dt) {
   // --- 상대 ---
   if (isOnline()) {
     updateRemoteOpponent(dt);
-    // 방장 시계 보호장치 — 게스트가 “공이 떨어졌다”고 보냄는데 내 공이 계속 날면 판정을 마무리합니다
-    if (G.online.role === 'host' && G.phase === 'rally' && G.online.landSent) {
-      G.online.landSent = false;
-      G.online.peerLandAt = now;
-    }
-    if (G.online.role === 'host' && G.phase === 'rally' && G.online.peerLandAt && now - G.online.peerLandAt > 1.6 && !G.sh.landed) {
-      G.online.peerLandAt = 0;
-      G.sh.landed = true;
-      G.sh.y = 0;
-      onBallLanded();
+    /* v1.24 — 장치 수정: 게스트가 “공이 떨어졌다”고 보낸 착지 정보(peerLand)를
+     *  방장이 실제로 받아 판정하도록 연결했습니다. v1.23까지는 메시지는 오지만
+     *  읽는 곳이 없어, 두 화면의 시뮬레이션이 어긋나면 방장 화면에서 랠리가 끝나지 않고
+     *  공만 계속 날거나 판정이 늦어졌습니다(끊김처럼 느껴지던 원인 중 하나).
+     *  게스트가 본 착지점(좌우·전후 반전)을 그대로 써서 즉시 판정합니다. */
+    if (G.online.role === 'host' && G.phase === 'rally' && G.online.peerLand && !G.sh.landed) {
+      const pl = G.online.peerLand;
+      if (now - pl.at > 0.30) {
+        G.online.peerLand = null;
+        G.sh.x = -pl.x; G.sh.z = -pl.z; G.sh.y = 0;
+        G.sh.vx = 0; G.sh.vy = 0; G.sh.vz = 0;
+        G.sh.landed = true;
+        if (pl.net) G.netFault = true;
+        onBallLanded();
+      }
     }
   } else {
     opponent.update(dt, {

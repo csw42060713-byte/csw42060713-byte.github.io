@@ -58,12 +58,19 @@ export const SHOT = {
 };
 
 /* 강한 스와이프 기준 — px/ms 속도가 이 값을 넘으면 '세게'
- *  v1.21 — 0.55 → 0.66. 예전에는 손가락을 조금만 빠르게 움직여도 '세게'로 잡혀
- *  살짝 노린 드롭이 클리어·스매시로 바뀌었습니다. */
+ *  v1.24 — 방향별로 '세게' 문턱을 나눴습니다.
+ *   · 위로 그을 때(드롭 vs 클리어): 0.74 — 손가락을 조금 빠르게 그어도 드롭이 살아납니다.
+ *   · 아래로 내리칠 때(드롭 vs 스매시): 0.56 — 스매시는 예전처럼 쉽게 나갑니다.
+ *   · 수평(드라이브 vs 드롭): 0.70
+ *  v1.21에서 전체를 0.55→0.66으로 올렸지만, 위로 긋는 드롭은 1.2px/ms만 넘어도
+ *  클리어로 덮여 '살살 쳐도 드롭이 안 나온다'는 제보가 이어졌습니다. */
 export const POWER_STRONG = 0.66;
+export const POWER_STRONG_UP = 0.74;
+export const POWER_STRONG_DOWN = 0.56;
+export const POWER_STRONG_FLAT = 0.70;
 /* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
-export const SPEED_FLOOR = 0.30;
-export const SPEED_FULL = 1.60;
+export const SPEED_FLOOR = 0.34;
+export const SPEED_FULL = 1.75;
 
 /* 대각 판정 기준 — 좌우 성분이 충분해야 '크로스'(|aim| 0..1) */
 export const CROSS_AIM = 0.52;
@@ -77,7 +84,9 @@ export function swipePower(speed, dist) {
   const s = Math.min(1, Math.max(0, ((speed || 0) - SPEED_FLOOR) / (SPEED_FULL - SPEED_FLOOR)));
   const d = Math.min(1, Math.max(0, ((dist || 0) - 45) / 210));
   const gate = 0.70 + 0.30 * d;              // 거리는 '충분히 그었는가'의 문턱일 뿐
-  return Math.min(1, Math.max(0.2, 0.20 + 0.78 * Math.pow(s, 0.9) * gate));
+  /* v1.24 — 곡선을 조금 더 완만하게(s^1.05) 다듬어, 살짝 그은 스와이프가
+   *  '세게' 쪽으로 튀지 않고 드롭·헤어핀 쪽에 머물게 했습니다. */
+  return Math.min(1, Math.max(0.2, 0.20 + 0.74 * Math.pow(s, 1.05) * gate));
 }
 
 /**
@@ -94,7 +103,9 @@ export function classifyShot(o) {
   const dir = o.dir || 'up';
   const power = o.power == null ? 0.6 : o.power;
   const contactY = o.contactY == null ? 1.4 : o.contactY;
-  const strong = power >= POWER_STRONG;
+  /* v1.24 — '세게' 판정을 방향별로 (위=드롭이 살아나게 높게, 아래=스매시가 쉽게) */
+  const strongMark = dir === 'down' ? POWER_STRONG_DOWN : (dir === 'flat' ? POWER_STRONG_FLAT : POWER_STRONG_UP);
+  const strong = power >= strongMark;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
   /* (v1.21 — highContact 판정은 더 이상 구질을 바꾸지 않습니다. 타점 높이보다
      '스와이프 세기'가 드롭/클리어를 가릅니다.) */

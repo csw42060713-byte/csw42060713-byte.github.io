@@ -2,22 +2,19 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.22.0';
+import { COURT, PHYS } from './config.js?v=1.24.0';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
 const CEIL = PHYS.CEIL || 11.6;
 
-/* v1.21 — 1:1 온라인 전용 템포 계수.
- *  궤적(착지점·네트 통과 높이)은 그대로 두고 시간만 늘립니다.
- *  속도·중력을 같은 비율로 늘리면 궤적 모양은 같고 시간만 느려지므로, 판정(착지점)은
- *  예전과 동일한데 플레이어가 반응할 시간만 길어집니다.
- *  두 브라우저가 같은 값을 쓰기 때문에 궤적도 완전히 동일합니다. */
-let TEMPO = 1;
-export function setTempo(k) {
-  TEMPO = Math.max(0.65, Math.min(1.25, k == null ? 1 : k));
-  return TEMPO;
-}
+/* v1.24 — 셔틀 템포 계수 제거.
+ *  v1.21에서 1:1 온라인만 0.88배로 늦췄는데, 싱글 대비 공이 눈에 띄게 느려
+ *  '1:1 대전 공이 느리다'는 제보로 이어졌습니다. 이제 싱글·1:1 모두 같은
+ *  실제 배드민턴 속도(1.0배)로 날아갑니다. 두 클라이언트가 같은 물리를 돌리므로
+ *  궤적 일치도 그대로 유지됩니다. (호환용 no-op 만 남겨 둡니다) */
+const TEMPO = 1;
+export function setTempo() { return TEMPO; }
 export function getTempo() { return TEMPO; }
 
 export function netTopAt(x) {
@@ -217,20 +214,35 @@ export function solveShot(from, target, kind, opt) {
     return Math.abs(a - mid) + pen;
   };
   const tol = 0.85;
+  /* v1.24 — 드롭·네트드롭은 네트를 '겨우' 넘는 해를 고르던 탓에(여유 6cm) 조금만
+   *  타점이 낮거나 좌우 오차가 붙어도 테이프·네트에 걸렸고, 그때마다 리프트로
+   *  구제되면서 '드롭이 안 나간다'로 느껴졌습니다. 이제 여유 26cm 이상으로 넘는 해를
+   *  먼저 찾고, 그것도 없을 때만 10cm로 완화합니다. 궤적은 더 높게 떠서 떨어지므로
+   *  실제 드롭처럼 네트 앞에 뚝 떨어지는 모양도 더 자연스럽습니다. */
+  const soft = kind === 'drop' || kind === 'net';
+  const passes = soft ? [0.26, 0.10] : [null];
   let best = null;
-  for (const a of angles) {
-    const r = solveSpeed(from, ux, uz, a, dist, tol);
-    if (!r) continue;
-    // 네트를 넘지 못하거나 테이프에 스칠 정도로 낮은 해는 버린다
-    const rr = r.res.r;
-    const need = (kind === 'clear' || kind === 'lift') ? 0.34 : (kind === 'smash' ? 0.22 : 0.06);
-    if (rr.hitNet) continue;
-    if (rr.net && rr.net.y < rr.net.top + need) continue;
-    const cand = { vx: r.res.v.vx, vy: r.res.v.vx === 0 ? 0 : r.res.v.vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along, clearance: rr.net ? rr.net.y - rr.net.top : 99 };
-    if (!best) best = cand;
-    else if (kind === 'smash') { if (cand.angle < best.angle) best = cand; }  // 가장 가파른(각이 작은) 유효해
-    else if (apexBand) { if (apexScore(cand.apex) < apexScore(best.apex)) best = cand; }
-    else if (preferFlat && cand.apex < best.apex) best = cand;
+  for (const passNeed of passes) {
+    for (const a of angles) {
+      const r = solveSpeed(from, ux, uz, a, dist, tol);
+      if (!r) continue;
+      // 네트를 넘지 못하거나 테이프에 스칠 정도로 낮은 해는 버린다
+      const rr = r.res.r;
+      const need = passNeed != null ? passNeed
+        : ((kind === 'clear' || kind === 'lift') ? 0.34 : (kind === 'smash' ? 0.22 : 0.10));
+      if (rr.hitNet) continue;
+      if (rr.net && rr.net.y < rr.net.top + need) continue;
+      /* v1.24 — 버그 수정: 예전엔 vx === 0(정면으로 치는 가장 흔한 경우)일 때
+       *  vy 를 0으로 만들어 버렸습니다. 그래서 드롭·클리어가 위로 뜨지 못하고
+       *  네트에 걸리거나 자기 코트에 떨어졌습니다(“드롭이 안 나간다”의 주원인). */
+      const vy = isFinite(r.res.v.vy) ? r.res.v.vy : 0;
+      const cand = { vx: r.res.v.vx, vy, vz: r.res.v.vz, apex: r.res.r.apex, angle: a, dist: r.res.along, clearance: rr.net ? rr.net.y - rr.net.top : 99 };
+      if (!best) best = cand;
+      else if (kind === 'smash') { if (cand.angle < best.angle) best = cand; }  // 가장 가파른(각이 작은) 유효해
+      else if (apexBand) { if (apexScore(cand.apex) < apexScore(best.apex)) best = cand; }
+      else if (preferFlat && cand.apex < best.apex) best = cand;
+    }
+    if (best) break;
   }
   if (best) return { vel: { vx: best.vx, vy: best.vy, vz: best.vz }, apex: best.apex, ok: true, angle: best.angle * 180 / Math.PI };
   // 넘길 수 없는 위치(낮은 타점에서 강타 등) → 네트에 걸리는 궤적

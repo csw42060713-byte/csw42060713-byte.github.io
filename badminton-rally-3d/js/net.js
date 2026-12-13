@@ -10,7 +10,13 @@ export const RT = {
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13Z3Bha250bG9sbG5kZmx1d2dnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNDkzOTQsImV4cCI6MjExMDcyNTM5NH0.D-6wZ4JRLlm98vwqePz-e_FJdBzlugzmgHZEaQAB-Og',
   hb: 25000,      // heartbeat 주기
   joinTimeout: 9000,
+  delay: 0,       // QA용 수신 지연(ms) — ?netlag=80 으로만 켜집니다
 };
+
+try {
+  const nl = Number(new URLSearchParams(location.search).get('netlag'));
+  if (isFinite(nl) && nl > 0) RT.delay = Math.min(400, nl);
+} catch (e) { /* 무시 */ }
 
 /* 헷갈리는 글자(0·O·1·I·L)를 뺀 5자리 방 코드 */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -146,12 +152,12 @@ export class NetRoom {
 
   _retryLater(code) {
     this._try += 1;
-    if (this._try > 7) {
+    if (this._try > 14) {
       this._setStatus('error', 'retry-exhausted:' + (code || ''));
       return;
     }
     this._setStatus('reconnecting');
-    const wait = Math.min(8000, 700 * Math.pow(1.7, this._try - 1));
+    const wait = Math.min(8000, 700 * Math.pow(1.55, Math.min(8, this._try - 1)));
     this._later(() => { if (!this._closedByUser) this._open(); }, wait);
   }
 
@@ -285,6 +291,14 @@ export class NetRoom {
     if (!name) return;
     this._lastMsgAt = Date.now();
     if (data && data.id && data.id === this.id) return;   // self broadcast 무시
+    /* QA용 지연 시뮬레이션 (?netlag=80) — 실제 LTE·해외 지연처럼 수신을 늦춥니다.
+     *  평소 게임 흐름에는 영향이 없습니다(파라미터가 없으면 0). */
+    const lag = RT.delay;
+    if (lag > 0) {
+      const jitter = Math.random() * Math.min(18, lag * 0.3);
+      setTimeout(() => this._emit('msg', name, data || {}), lag + jitter);
+      return;
+    }
     this._emit('msg', name, data || {});
   }
 
@@ -312,6 +326,16 @@ export class NetRoom {
 
   /* 방 코드가 살아 있는지(상대가 붙어 있는지) 확인용 */
   isJoined() { return !!this._joined; }
+
+  /* v1.24 — 화면 복귀·네트워크 복구 시 즉시 다시 붙기 (재시도 횟수도 초기화) */
+  reconnectNow() {
+    if (this._closedByUser) return;
+    if (this._joined) return;
+    this._try = 0;
+    this._timers.forEach(clearTimeout);
+    this._timers = [];
+    this._open();
+  }
 
   close(quiet) {
     if (!quiet) { try { this.send('bye', {}); } catch (e) { /* 무시 */ } }

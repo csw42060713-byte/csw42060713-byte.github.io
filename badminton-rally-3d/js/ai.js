@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.22.0';
-import { COURT, DIFF } from './config.js?v=1.22.0';
+import { Athlete } from './athlete.js?v=1.24.0';
+import { COURT, DIFF } from './config.js?v=1.24.0';
 
 export const AI_STYLES = {
   defender: {
@@ -356,51 +356,63 @@ export class Opponent {
     this.jump *= Math.pow(0.02, dt);
     this.lunge = Math.max(0, this.lunge - dt * 2.2);
     if (!snap) {
+      if (this.x == null) this.x = 0;
+      if (this.z == null) this.z = 3.0;
       this.vx = 0; this.vz = 0;
       this.athlete.root.position.set(this.x, 0, this.z);
       this.athlete.update(dt, {
         speed: 0, vx: 0, vz: 0, faceYaw: this.faceYaw,
         crouch: 0.14, jump: this.jump, lunge: this.lunge * 0.75,
+        ready: 0.5,
       });
       return;
     }
     const px = this.x, pz = this.z;
-    const dx = snap.x - this.x, dz = snap.z - this.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist > 2.6 || phase === 'serve') {
-      // 크게 벌어졌거나(재접속) 서브 준비 자리로 옮길 때는 바로 붙입니다
+    /* first(버퍼에 한 개)라도 위치가 멀지 않으면 미끄러지듯 따라갑니다 —
+     *  매치 시작·재접속이 아닌 한 순간이동을 만들지 않습니다. */
+    const far0 = this.x == null || Math.hypot(snap.x - this.x, snap.z - this.z) > 6.0;
+    if (far0) {
       this.x = snap.x; this.z = snap.z;
-    } else if (dist > 0.2) {
-      /* v1.21 — 20Hz 스냅샷 사이를 '순간이동'하지 않게 한 프레임 이동량을 제한합니다.
-       *  (예전에는 1.8m까지는 lerp, 그 이상은 바로 붙어 상대가 튀어 보였습니다) */
-      const k = 1 - Math.exp(-13 * dt);
-      const maxStep = 7.5 * dt;
-      const stepLen = Math.min(maxStep, dist * k);
-      this.x += (dx / dist) * stepLen;
-      this.z += (dz / dist) * stepLen;
     } else {
-      // 2cm 이내는 그대로 둡니다(지터로 다리가 떨리지 않게)
-      this.x = px; this.z = pz;
+      /* v1.24 — 목표는 main 의 스냅샷 보간으로 이미 60fps 곡선입니다.
+       *  남은 차이는 30/s 스무딩으로 흡수하고, 큰 차이(서브 자리 이동·재접속)는
+       *  '순간이동' 대신 최대 6m/s로 걸어가듯 따라갑니다. 60fps에서 한 프레임
+       *  10cm를 넘지 않아 상대가 튀는 일이 없습니다. */
+      const dx = snap.x - this.x, dz = snap.z - this.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 6.0) { this.x = snap.x; this.z = snap.z; }      // 재접속·코트 리셋만 바로
+      else if (dist > 0.35) {
+        const step = Math.min(dist, 6.0 * dt);
+        this.x += (dx / dist) * step;
+        this.z += (dz / dist) * step;
+      } else {
+        const k = 1 - Math.exp(-32 * dt);
+        this.x += dx * k; this.z += dz * k;
+      }
     }
     this.x = THREE.MathUtils.clamp(this.x, -COURT.DX - 0.6, COURT.DX + 0.6);
     this.z = THREE.MathUtils.clamp(this.z, 0.15, COURT.HALF_L + 1.0);
-    const vx = (this.x - px) / Math.max(1e-3, dt);
-    const vz = (this.z - pz) / Math.max(1e-3, dt);
-    const spd = Math.min(7, Math.hypot(vx, vz));
+    const rvx = (this.x - px) / Math.max(1e-3, dt);
+    const rvz = (this.z - pz) / Math.max(1e-3, dt);
+    /* 발 디딤 애니메이션이 프레임마다 떨리지 않도록 속도도 살짝 다듬습니다 */
+    const sp0 = Math.min(9, Math.hypot(rvx, rvz));
+    this.spdS = this.spdS == null ? sp0 : this.spdS + (sp0 - this.spdS) * (1 - Math.exp(-16 * dt));
+    const spd = this.spdS;
+    this.vx = spd > 0.05 ? rvx : 0;
+    this.vz = spd > 0.05 ? rvz : 0;
     // 몸 방향 — 각도 차이를 -π..π 로 접어 부드럽게
     let dy = snap.yaw - this.faceYaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
-    this.faceYaw += dy * (1 - Math.exp(-9 * dt));
+    this.faceYaw += dy * (1 - Math.exp(-12 * dt));
     this.athlete.root.position.set(this.x, 0, this.z);
-    /* v1.20 — 온라인 상대도 수비·사이드 수비·슬라이딩 자세를 그대로 취합니다.
-     *  (예전엔 위치·속도만 받아 상대가 어떤 상황에서도 기본 자세로 굳어 있었습니다) */
+    /* v1.20 — 온라인 상대도 수비·사이드 수비·슬라이딩 자세를 그대로 취합니다. */
     const rSlide = snap.sl ? 1 : 0;
     const rDef = Math.max(0, Math.min(1, snap.df || 0));
     const rSide = Math.max(0, Math.min(1, snap.sdf || 0));
     this.athlete.update(dt, {
       speed: spd,
-      vx, vz,
+      vx: this.vx, vz: this.vz,
       jump: this.jump,
       crouch: (snap.st || 0.14) + this.lunge * 0.8 + rSlide * 0.2,
       faceYaw: this.faceYaw,
@@ -413,6 +425,7 @@ export class Opponent {
       sideDefDir: snap.sdfd | 0,
       slide: rSlide,
       slideLead: snap.sll || -1,
+      ready: phase === 'rally' || phase === 'serve' ? 1 : 0.5,
     });
   }
 
