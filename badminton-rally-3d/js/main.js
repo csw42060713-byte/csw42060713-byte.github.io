@@ -1652,7 +1652,7 @@ function applyPeerHit(hit) {
       if (ev.land || s.landed) break;
     }
   }
-  if (G.online) G.online.hitLag = Math.round(lag * 1000);
+  if (G.online) { G.online.hitLag = Math.round(lag * 1000); G.online.peerLand = null; }
   shuttleView.showWarp(s, shScale(), 90);
   G.lastHit = 'ai';
   G.lastShotType = hit.kind || 'clear';
@@ -1664,6 +1664,8 @@ function applyPeerHit(hit) {
   sfx.hit(hit.kind === 'smash' || hit.kind === 'kill' ? 'smash' : (hit.kind === 'clear' || hit.kind === 'lift' || hit.kind === 'under' ? 'clear' : (hit.kind === 'drive' || hit.kind === 'push' ? 'drive' : 'drop')), hit.q === 'perfect' ? 1 : 0.8);
   onAiHitPrediction(null);
   opponent.remoteSwing(hit.kind || 'clear');
+  /* 데드레커닝 중에 이미 떨어졌으면(짧은 드롭·서브) 그 자리에서 착지 처리 */
+  if (s.landed) onBallLanded();
 }
 
 /* 내 타구 결과를 상대에게 — 보낸 값을 그대로 내 시뮬레이션에도 다시 앉혀
@@ -2782,6 +2784,9 @@ function updateGame(dt) {
 
   // 게스트 판정 대기 — 방장 응답이 늦으면 로컬 판정으로 넘어가 멈추지 않습니다
   if (G.phase === 'judging') {
+    /* v1.24 — 판정을 기다리는 동안에도 상대 아바타는 계속 부드럽게 움직입니다.
+     *  (v1.23까지는 이 0.3~2.2초 동안 화면이 통째로 멈춰 '끊김'으로 보였습니다) */
+    if (isOnline()) updateRemoteOpponent(dt);
     if (now > G.judgeAt) {
       if (G.online && G.online.pointSeen) {
         // 방장 판정은 이미 반영됨 — 연출만 건너뛰고 다음 서브로 넘어갑니다
