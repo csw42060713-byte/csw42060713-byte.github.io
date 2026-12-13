@@ -230,7 +230,7 @@ export class NetRoom {
       topic: this.topic, event: 'presence', ref: this._nextRef(), join_ref: this._joinRef,
       payload: {
         type: 'presence', event: 'track',
-        payload: { id: this.id, nick: this._me.nick || '', host: this.host ? 1 : 0 },
+        payload: { id: this.id, nick: this._me.nick || '', host: this.host ? 1 : 0, racket: this._me.racket || null },
       },
     });
   }
@@ -240,7 +240,7 @@ export class NetRoom {
     const add = (key, metas) => {
       if (key === this.id) return;
       const meta = (metas && metas[0]) || {};
-      seen[key] = { key, nick: String(meta.nick || '').slice(0, 12), host: !!meta.host };
+      seen[key] = { key, nick: String(meta.nick || '').slice(0, 12), host: !!meta.host, racket: meta.racket || null };
     };
     if (diff) {
       Object.keys(payload.joins || {}).forEach((k) => add(k, payload.joins[k].metas));
@@ -258,14 +258,18 @@ export class NetRoom {
 
   _onPeerMeta(meta) {
     if (!this.peer || this.peer.id !== meta.key) {
-      this.peer = { id: meta.key, nick: meta.nick, host: meta.host, ready: false, racket: null };
+      this.peer = { id: meta.key, nick: meta.nick, host: meta.host, ready: false, racket: meta.racket || null };
       this._peerSeen = true;
       this._emit('peer', this.peer);
     } else {
-      if (meta.nick && meta.nick !== this.peer.nick) {
-        this.peer.nick = meta.nick;
-        this._emit('peer', this.peer);
+      let changed = false;
+      if (meta.nick && meta.nick !== this.peer.nick) { this.peer.nick = meta.nick; changed = true; }
+      /* v1.22 — 프레즌스 메타에는 라켓이 실리지만, 예전 클라이언트/순서 차이로 비어 있을 수
+       *  있습니다. 이미 hello 로 받은 라켓을 지우지 않습니다(대기실 상대 라켓이 사라지던 원인). */
+      if (meta.racket && (!this.peer.racket || JSON.stringify(meta.racket) !== JSON.stringify(this.peer.racket))) {
+        this.peer.racket = meta.racket; changed = true;
       }
+      if (changed) this._emit('peer', this.peer);
     }
   }
 

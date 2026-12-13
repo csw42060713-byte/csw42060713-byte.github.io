@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.21.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.22.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.21.0';
+} from './store.js?v=1.22.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.21.0';
-import { buildGym } from './court.js?v=1.21.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.21.0';
-import { Athlete } from './athlete.js?v=1.21.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.21.0';
-import { ShuttleView } from './shuttle.js?v=1.21.0';
-import { RestView } from './restview.js?v=1.21.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.21.0';
-import { Input } from './input.js?v=1.21.0';
-import { SwipeTrail } from './swipetrail.js?v=1.21.0';
-import { Match } from './rules.js?v=1.21.0';
-import { sfx } from './audio.js?v=1.21.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.21.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.21.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.21.0';
-import { OnlineNet } from './online.js?v=1.21.0';
-import { racketSpecText } from './card.js?v=1.21.0';
+} from './progress.js?v=1.22.0';
+import { buildGym } from './court.js?v=1.22.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.22.0';
+import { Athlete } from './athlete.js?v=1.22.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.22.0';
+import { ShuttleView } from './shuttle.js?v=1.22.0';
+import { RestView } from './restview.js?v=1.22.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.22.0';
+import { Input } from './input.js?v=1.22.0';
+import { SwipeTrail } from './swipetrail.js?v=1.22.0';
+import { Match } from './rules.js?v=1.22.0';
+import { sfx } from './audio.js?v=1.22.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.22.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.22.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.22.0';
+import { OnlineNet } from './online.js?v=1.22.0';
+import { racketSpecText } from './card.js?v=1.22.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1674,17 +1674,21 @@ function sendFullState(why) {
   });
 }
 
-/* 상대가 나갔을 때 — 상대 서브 차례라면 기권승으로 정리하고,
-   그 외에는 배너만 띄워 무한 대기를 막습니다. */
+/* 상대가 나갔을 때 — 기권승으로 정리하고, 그 외에는 배너만 띄워 무한 대기를 막습니다. */
 function onPeerLeftMatch() {
   if (!isOnline() || G.phase === 'over') return;
-  if (G.phase === 'serve' && G.match && G.match.server === 'ai') {
+  if (G.peerOver) return;
+  G.peerOver = true;
+  /* v1.22 — 어느 쪽 서브든 상대가 나가면 경기가 영원히 멈춰 있었습니다(배너만 뜨고 진행 불가).
+   *  2초 뒤 기권승으로 정리해 결과 화면까지 이어집니다. */
+  after(2.0, () => {
+    if (G.phase === 'over' || !G.match || !isOnline()) return;
     G.match.ended = true;
     G.match.winner = 'me';
     G.match.sets = { me: Math.max(1, G.match.sets.me), ai: G.match.sets.ai };
-    ui.callout('상대 기권', 'good', 1200);
-    after(0.8, () => endMatch());
-  }
+    ui.callout('상대 기권', 'good', 1400);
+    endMatch();
+  });
 }
 
 /* ---------------- 셔틀 업데이트 ---------------- */
@@ -2001,6 +2005,7 @@ function startMatch(rival, onlineCfg) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
   G.rival = rival || null;
+  G.peerOver = false;
   G.online = onlineCfg ? {
     active: true,
     role: onlineCfg.role === 'guest' ? 'guest' : 'host',
@@ -2562,7 +2567,8 @@ function updatePlayerBody(dt, speed) {
     prep,
     ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
     // v1.16 — 전위(네트 앞)에서는 더 앉기고 라켓을 앞에 세웁니다(푸시·헤어핀 준비)
-    front: live ? clamp((-P.z - 4.0) / 1.8, 0, 1) : 0,
+    //  v1.22 — z 부호가 반대로 들어가 후위(깊은 코트)에서 전위 자세가 나오던 것을 바로잡았습니다.
+    front: live ? clamp((P.z + 2.0) / 1.5, 0, 1) : 0,
     // v1.17 — 단식 수비 자세(넓고 낮게, 라켓을 몸 앞에)
     defend,
     // v1.18 — 사이드 수비(좌우로 벌려 앉는 수비)
@@ -2712,20 +2718,21 @@ function updateGame(dt) {
       const gd = (G.guide && G.guide.on && !G.sh.landed && G.sh.z < 2.2)
         ? Math.hypot(G.guide.x - P.x, G.guide.z - P.z) : 99;
       const nearBall = inZ > 0.15 && gd < 1.30;     // 떨어질 곳이 바로 앞 — 들어가며 런지
-      const frontZone = inZ > 0.35 && P.z < -3.55;  // 이미 네트 앞 — 앞발로 디디며 런지
+      const frontZone = inZ > 0.35 && P.z > -1.95;  // 이미 네트 앞 — 앞발로 디디며 런지 (v1.22 z 부호 수정)
       const lungeStep = !lateral && (nearBall || frontZone);
       const kind = hardTurn ? 'pivot'
         : (lungeStep ? 'lunge' : (lateral ? 'side' : (back ? 'back' : 'chase')));
-      let stepLen = (0.3 + 0.3 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.86 : 1);
-      stepLen *= kind === 'lunge' ? 1.52 : (kind === 'side' ? 1.0 : (kind === 'back' ? 1.15 : 1.30));
+      let stepLen = (0.255 + 0.245 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.86 : 1);
+      stepLen *= kind === 'lunge' ? 1.62 : (kind === 'side' ? 1.0 : (kind === 'back' ? 1.10 : 1.18));
       if (hardTurn) stepLen *= 0.62;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
       P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
       P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
-      /* v1.21 — 걸음 시간·홀드: 한 걸음이 끝나면 곧바로 다음 걸음이 이어져 속도가
-       *  끊기지 않습니다(홀드 22ms → 12ms). */
-      P.stepDur = Math.max(0.11, (kind === 'lunge' ? 0.25 : (kind === 'side' ? 0.185 : 0.205))
-        * (1.14 - spd * 0.30) * (P.splitT > 0 ? 1.18 : 1));
+      /* v1.22 — 한 걸음의 크기(0.5~0.6m)·시간(0.24s)을 실제 배드민턴 보폭에 맞췄습니다.
+       *  v1.21은 한 걸음이 0.7~0.8m에 0.18초라 4m/s 스프린트가 되어, 다리를 아무리
+       *  심어도 발이 말을 따라가지 못하고 미끄러지는 것처럼 보였습니다. */
+      P.stepDur = Math.max(0.13, (kind === 'lunge' ? 0.30 : (kind === 'side' ? 0.225 : 0.245))
+        * (1.24 - spd * 0.24) * (P.splitT > 0 ? 1.12 : 1));
       if (hardTurn) P.stepDur *= 0.82;
       P.stepT = P.stepDur;
       P.stepKind = kind;
@@ -2751,13 +2758,14 @@ function updateGame(dt) {
       P.stepToZ += (P.z - P.stepToZ) * bk;
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
-    // v1.10 — 발이 땅에 닿는 78% 이후에는 이동을 멈춰(디딤 고정) 미끄러짐을 줄입니다
-    const q = Math.min(1, k / 0.78);
-    /* v1.21 — 가속 곡선을 완만하게(2.4 → 1.4). 걸음마다 속도가 0→최대→ 0으로
-     *  출렁이면 몸이 앞뒤로 튀는 것처럼 느껴집니다. */
-    const e = 1 - Math.pow(1 - q, 1.4);
-    P.x = lerp(P.stepFromX, P.stepToX, e);
-    P.z = lerp(P.stepFromZ, P.stepToZ, e);
+    /* v1.22 — 한 걸음 안에서 몸을 '등속'으로 옮깁니다.
+     *  예전(1-(1-q)^1.4, q=k/0.78)은 걸음마다 0→최대→0 으로 속도가 출렁여
+     *  발을 디딘 채 몸만 튀어나가는(미끄러지는) 것처럼 보였습니다.
+     *  이제 발을 코트에 심고(IK) 몸이 그 위를 지나가므로 등속이 자연스럽습니다. */
+    const q = Math.max(0, Math.min(1, k));
+    const e = q < 0.22 ? (q * q) / 0.44 : q - 0.11;   // 출발만 짧게 가속, 이후 등속
+    P.x = lerp(P.stepFromX, P.stepToX, Math.min(1, e));
+    P.z = lerp(P.stepFromZ, P.stepToZ, Math.min(1, e));
     P.footPhase = k;
     if (P.stepT <= 0) P.stepHold = 0.012;             // 발이 땅에 붙는 순간(짧게)
   } else if (P.recoverT > 0) {
@@ -2777,10 +2785,10 @@ function updateGame(dt) {
       } else { P.recoverT = 0; }
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
-    const q2 = Math.min(1, k / 0.78);
-    const e = 1 - Math.pow(1 - q2, 1.5);
-    P.x = lerp(P.stepFromX, P.stepToX, e);
-    P.z = lerp(P.stepFromZ, P.stepToZ, e);
+    const q2 = Math.max(0, Math.min(1, k));
+    const e = q2 < 0.22 ? (q2 * q2) / 0.44 : q2 - 0.11;
+    P.x = lerp(P.stepFromX, P.stepToX, Math.min(1, e));
+    P.z = lerp(P.stepFromZ, P.stepToZ, Math.min(1, e));
     P.footPhase = k;
     if (P.stepT <= 0) { P.stepHold = 0.030; P.recoverT -= 0.030; }
   } else {
@@ -2935,7 +2943,7 @@ function applyFov(v, dt) {
 }
 
 function updateCamera(dt) {
-  if (G.phase === 'menu') return;
+  if (G.phase === 'menu' || (typeof window !== 'undefined' && window.__SR_FREECAM)) return;   // 검증용 고정 카메라
   const sh = G.sh;
   const eyeY = 1.60 + P.jy * 1.0 - (P.camCrouch || 0) - P.land * 0.015 + (P.camDip || 0);
   if (G.view === '1p') {

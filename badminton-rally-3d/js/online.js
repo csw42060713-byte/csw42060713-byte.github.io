@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.21.0';
-import { drawRacket } from './card.js?v=1.21.0';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.22.0';
+import { drawRacket } from './card.js?v=1.22.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -347,7 +347,10 @@ export class OnlineNet {
   _onPeer(p) {
     const wasPeer = !!this.peer;
     if (p && p.nick) this._lastNick = str(p.nick, 10);
-    this.peer = { id: p.id, nick: str(p.nick, 10), racket: p.racket || null, host: !!p.host, ready: this.ready.peer };
+    this.peer = {
+      id: p.id, nick: str(p.nick, 10), racket: p.racket || (this.peer && this.peer.racket) || null,
+      host: !!p.host, ready: this.ready.peer,
+    };
     this._lastPeerAt = Date.now();
     if (this.state === 'waiting') {
       this._paintPeer();
