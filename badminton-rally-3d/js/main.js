@@ -2722,18 +2722,18 @@ function updateGame(dt) {
       const lungeStep = !lateral && (nearBall || frontZone);
       const kind = hardTurn ? 'pivot'
         : (lungeStep ? 'lunge' : (lateral ? 'side' : (back ? 'back' : 'chase')));
-      let stepLen = (0.255 + 0.245 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.86 : 1);
-      stepLen *= kind === 'lunge' ? 1.62 : (kind === 'side' ? 1.0 : (kind === 'back' ? 1.10 : 1.18));
-      if (hardTurn) stepLen *= 0.62;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
+      let stepLen = (0.42 + 0.36 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.88 : 1);
+      stepLen *= kind === 'lunge' ? 1.45 : (kind === 'side' ? 1.05 : (kind === 'back' ? 1.08 : 1.12));
+      if (hardTurn) stepLen *= 0.65;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
       P.stepToX = clamp(P.x + inX * stepLen, -COURT.DX - 0.35, COURT.DX + 0.35);
       P.stepToZ = clamp(P.z + inZ * stepLen, -COURT.HALF_L - 0.25, -0.42);
-      /* v1.22 — 한 걸음의 크기(0.5~0.6m)·시간(0.24s)을 실제 배드민턴 보폭에 맞췄습니다.
-       *  v1.21은 한 걸음이 0.7~0.8m에 0.18초라 4m/s 스프린트가 되어, 다리를 아무리
-       *  심어도 발이 말을 따라가지 못하고 미끄러지는 것처럼 보였습니다. */
-      P.stepDur = Math.max(0.13, (kind === 'lunge' ? 0.30 : (kind === 'side' ? 0.225 : 0.245))
-        * (1.24 - spd * 0.24) * (P.splitT > 0 ? 1.12 : 1));
-      if (hardTurn) P.stepDur *= 0.82;
+      /* v1.23 — 한 걸음 보폭(0.65~0.85m)과 시간(0.16~0.20s)을 스탯 이동 속도(maxSpeed)에
+       *  맞춰 경쾌하게 회복했습니다. (v1.22는 stepLen이 짧고 보간식이 0.89에서 끝나 느렸음) */
+      const targetSpd = Math.max(2.2, maxSpeed * (0.38 + 0.62 * spd));
+      P.stepDur = clamp(stepLen / targetSpd, 0.125, kind === 'lunge' ? 0.25 : 0.21);
+      if (P.splitT > 0) P.stepDur *= 1.08;
+      if (hardTurn) P.stepDur *= 0.80;
       P.stepT = P.stepDur;
       P.stepKind = kind;
       P.stepStill = 0;
@@ -2763,11 +2763,11 @@ function updateGame(dt) {
      *  발을 디딘 채 몸만 튀어나가는(미끄러지는) 것처럼 보였습니다.
      *  이제 발을 코트에 심고(IK) 몸이 그 위를 지나가므로 등속이 자연스럽습니다. */
     const q = Math.max(0, Math.min(1, k));
-    const e = q < 0.22 ? (q * q) / 0.44 : q - 0.11;   // 출발만 짧게 가속, 이후 등속
+    const e = q < 0.18 ? (q * q) / (0.36 * 0.91) : (q - 0.09) / 0.91;   // q=1에서 정확히 1.0 도달
     P.x = lerp(P.stepFromX, P.stepToX, Math.min(1, e));
     P.z = lerp(P.stepFromZ, P.stepToZ, Math.min(1, e));
     P.footPhase = k;
-    if (P.stepT <= 0) P.stepHold = 0.012;             // 발이 땅에 붙는 순간(짧게)
+    if (P.stepT <= 0) P.stepHold = 0.004;             // 발이 땅에 붙는 순간(물 흐르듯)
   } else if (P.recoverT > 0) {
     // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다
     if (P.stepFromX == null) anchorStep();
@@ -2786,7 +2786,7 @@ function updateGame(dt) {
     }
     const k = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
     const q2 = Math.max(0, Math.min(1, k));
-    const e = q2 < 0.22 ? (q2 * q2) / 0.44 : q2 - 0.11;
+    const e = q2 < 0.18 ? (q2 * q2) / (0.36 * 0.91) : (q2 - 0.09) / 0.91;
     P.x = lerp(P.stepFromX, P.stepToX, Math.min(1, e));
     P.z = lerp(P.stepFromZ, P.stepToZ, Math.min(1, e));
     P.footPhase = k;

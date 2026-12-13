@@ -871,7 +871,7 @@ export class Athlete {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const W = (lx, lz) => ({ x: rootX + lx * cy + lz * sy, z: rootZ - lx * sy + lz * cy });
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    const baseHalf = 0.175 + 0.075 * clamp01(s.defend || 0) + 0.02 * clamp01(s.sideDef || 0)
+    const baseHalf = 0.195 + 0.075 * clamp01(s.defend || 0) + 0.02 * clamp01(s.sideDef || 0)
       + 0.05 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0);
     const serveK = clamp01(this.serveK || 0);
     const stag = 0.05 * clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
@@ -892,16 +892,16 @@ export class Athlete {
     if (!st.init) initFeet();
     else {
       const mx = (st.L.x + st.R.x) / 2, mz = (st.L.z + st.R.z) / 2;
-      if (!isFinite(mx) || !isFinite(mz) || Math.hypot(rootX - mx, rootZ - mz) > 1.10) initFeet();
+      if (!isFinite(mx) || !isFinite(mz) || Math.hypot(rootX - mx, rootZ - mz) > 1.35) initFeet();
     }
     // 걸음 위상 — 실제 이동 거리로 돕니다(발이 미끄러지지 않는 속도)
     let trav = Math.hypot(rootX - st.px, rootZ - st.pz);
-    if (!isFinite(trav) || trav > 1.2) trav = 0;
+    if (!isFinite(trav) || trav > 1.5) trav = 0;
     st.px = rootX; st.pz = rootZ;
-    const stepLen = 0.40 + 0.18 * Math.min(1, speed / 4.2);
+    const stepLen = 0.56 + 0.26 * Math.min(1, speed / 4.5);
     st.phase = Math.min(4, st.phase + trav / stepLen);
     // 순간 속도는 걸음마다 출렁이므로(한 걸음 안에서 0→최대) 평균 속도로 보폭을 예측합니다
-    st.spdS = (st.spdS || 0) + (speed - (st.spdS || 0)) * (1 - Math.exp(-8 * dt));
+    st.spdS = (st.spdS || 0) + (speed - (st.spdS || 0)) * (1 - Math.exp(-10 * dt));
     const spdS = st.spdS;
 
     // 이동 방향(월드, 정규화) — 멈추면 마지막 방향을 유지합니다
@@ -931,56 +931,93 @@ export class Athlete {
     };
     const swinging = st.L.swing > 0 || st.R.swing > 0;
 
-    // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼(이동 거리) 한 발씩 교대로 내딛습니다
+    // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
     if (!swinging) {
       const distHome = (key) => {
         const f = st[key], h = homeOf(key);
         return Math.hypot(f.x - h.x, f.z - h.z);
       };
       const dL = distHome('L'), dR = distHome('R');
-      /* v1.22 — 발이 너무 멀어졌으면(급방향 전환·가속) 그 발을 곧바로 몸 밑으로 당기는
-       *  잔걸음을 밟습니다. 이게 없으면 두 발이 1m 이상 벌어진 채로 끌려갑니다. */
-      const farKey = dL > 0.62 ? 'L' : (dR > 0.62 ? 'R' : null);
-      if (farKey && speed > 0.20) {
-        const side = farKey === 'L' ? -1 : 1;
-        startSwing(farKey, homeOf(farKey), {
-          dur: 0.12, lift: 0.05,
-          ankY: Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
-        });
-      } else {
-      let key;
-      if (st.last === 'L') key = 'R';
-      else if (st.last === 'R') key = 'L';
-      else key = dL >= dR ? 'L' : 'R';
-      let d = key === 'L' ? dL : dR;
-      const otherD = key === 'L' ? dR : dL;
-      // 반대발이 훨씬 뒤처졌으면 그 발부터 (한 발만 계속 끌려가지 않게)
-      if (otherD - d > 0.20) { key = key === 'L' ? 'R' : 'L'; d = otherD; }
-      if (speed > 0.30 && d > 0.24) {
-        const side = key === 'L' ? -1 : 1;
-        const dur = 0.16 - 0.05 * Math.min(1, spdS / 5);
-        // 딛는 동안 몸이 나아갈 거리 + 뒤처진 만큼 조금 더 앞에 심어 보폭을 회복합니다
-        const catchUp = Math.max(0, Math.min(0.3, d - 0.32)) * 0.45;
-        const ahead = Math.min(0.55, 0.06 + spdS * dur * 1.1 + catchUp);
-        const half = baseHalf * (0.66 + 0.34 * (1 - latK * 0.5));
-        const cross = backK > 0.5 ? -0.055 * side : 0;   // 뒤로 갈 때 살짝 크로스
-        const base = W(side * half + cross, 0);
-        const tgt = { x: base.x + dx * ahead, z: base.z + dz * ahead };
-        /* 두 발이 겹치지 않게 — 다른 발과 10cm 안으로 붙으면 옆으로 밀어냅니다 */
-        const of = st[key === 'L' ? 'R' : 'L'];
-        const gap = Math.hypot(tgt.x - of.x, tgt.z - of.z);
-        if (gap < 0.13) {
-          const px = -dz, pz = dx;               // 진행 방향의 수직
-          const sgn = (tgt.x - of.x) * px + (tgt.z - of.z) * pz >= 0 ? 1 : -1;
-          const push = (0.13 - gap) + 0.02;
-          tgt.x += px * sgn * push; tgt.z += pz * sgn * push;
+      const isChasse = latK > 0.62 && speed > 0.35;
+
+      if (isChasse) {
+        // ---- 사이드 샤세(게걸음): 리드발이 먼저 열리고, 따라발이 교차 없이 따라붙음 ----
+        const leadKey = ldx >= 0 ? 'R' : 'L';
+        const trailKey = leadKey === 'R' ? 'L' : 'R';
+        const leadSide = leadKey === 'L' ? -1 : 1;
+        const trailSide = -leadSide;
+        const leadF = st[leadKey], trailF = st[trailKey];
+        // 진행 방향 기준 두 발 사이의 거리(양수면 리드발이 진행 방향 앞)
+        const leadGap = (leadF.x - trailF.x) * dx + (leadF.z - trailF.z) * dz;
+        const dLead = distHome(leadKey), dTrail = distHome(trailKey);
+        const dur = Math.max(0.095, 0.145 - 0.045 * Math.min(1, spdS / 5.5));
+
+        // 리드발이 충분히 멀리 있고 따라발이 뒤처졌으면 따라발 당기기, 아니면 리드발 열기
+        const pickTrail = (st.last === leadKey && dTrail > 0.20) || dTrail > 0.72 || leadGap > 0.64;
+        if (pickTrail && dTrail > 0.16) {
+          // 따라발은 리드발을 절대 넘지 않고, 리드발 안쪽 0.30~0.38m 위치까지만 붙는다
+          const hTrail = homeOf(trailKey);
+          const maxProg = ((leadF.x - hTrail.x) * dx + (leadF.z - hTrail.z) * dz) - 0.28;
+          const wantProg = Math.min(0.50, Math.max(0.10, spdS * dur * 1.15));
+          const prog = Math.max(0.05, Math.min(wantProg, maxProg));
+          const tgt = { x: hTrail.x + dx * prog, z: hTrail.z + dz * prog };
+          startSwing(trailKey, tgt, {
+            dur: dur * 0.92,
+            lift: 0.032 + 0.014 * Math.min(1, speed / 4.5),
+            ankY: trailSide * 0.16,
+          });
+        } else if (dLead > 0.16 || speed > 0.8) {
+          const catchUp = Math.max(0, Math.min(0.35, dLead - 0.26)) * 0.45;
+          const ahead = Math.min(0.80, 0.24 + spdS * dur * 1.35 + catchUp);
+          const base = W(leadSide * baseHalf, 0);
+          const tgt = { x: base.x + dx * ahead, z: base.z + dz * ahead };
+          startSwing(leadKey, tgt, {
+            dur,
+            lift: 0.038 + 0.018 * Math.min(1, speed / 4.5),
+            ankY: Math.max(-0.62, Math.min(0.62, Math.atan2(ldx, ldz) * 0.48 + leadSide * 0.10)),
+          });
         }
-        startSwing(key, tgt, {
-          dur,
-          lift: latK > 0.7 ? 0.030 + 0.012 * Math.min(1, speed / 4) : 0.042 + 0.032 * Math.min(1, speed / 4),
-          ankY: Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
-        });
-      }
+      } else {
+        /* 급방향 전환·가속으로 발이 0.88m 이상 뒤처졌을 때만 즉시 몸 밑으로 당김 */
+        const farKey = dL > 0.88 ? 'L' : (dR > 0.88 ? 'R' : null);
+        if (farKey && speed > 0.20) {
+          const side = farKey === 'L' ? -1 : 1;
+          startSwing(farKey, homeOf(farKey), {
+            dur: 0.11, lift: 0.055,
+            ankY: Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
+          });
+        } else {
+          let key;
+          if (st.last === 'L') key = 'R';
+          else if (st.last === 'R') key = 'L';
+          else key = dL >= dR ? 'L' : 'R';
+          let d = key === 'L' ? dL : dR;
+          const otherD = key === 'L' ? dR : dL;
+          if (otherD - d > 0.24) { key = key === 'L' ? 'R' : 'L'; d = otherD; }
+          if (speed > 0.30 && d > 0.25) {
+            const side = key === 'L' ? -1 : 1;
+            const dur = Math.max(0.095, 0.15 - 0.045 * Math.min(1, spdS / 5.5));
+            const catchUp = Math.max(0, Math.min(0.35, d - 0.30)) * 0.45;
+            const ahead = Math.min(0.84, 0.16 + spdS * dur * 1.30 + catchUp);
+            const half = baseHalf * 0.84;
+            const cross = backK > 0.5 ? -0.06 * side : 0;   // 뒤로 갈 때 살짝 크로스
+            const base = W(side * half + cross, 0);
+            const tgt = { x: base.x + dx * ahead, z: base.z + dz * ahead };
+            const of = st[key === 'L' ? 'R' : 'L'];
+            const gap = Math.hypot(tgt.x - of.x, tgt.z - of.z);
+            if (gap < 0.15) {
+              const px = -dz, pz = dx;
+              const sgn = (tgt.x - of.x) * px + (tgt.z - of.z) * pz >= 0 ? 1 : -1;
+              const push = (0.15 - gap) + 0.02;
+              tgt.x += px * sgn * push; tgt.z += pz * sgn * push;
+            }
+            startSwing(key, tgt, {
+              dur,
+              lift: 0.052 + 0.036 * Math.min(1, speed / 4.5),
+              ankY: Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
+            });
+          }
+        }
       }
     }
     // 서 있을 때: 홈(기본 스탠스)에서 벗어난 발을 작은 스텝으로 되돌립니다
@@ -1043,8 +1080,9 @@ export class Athlete {
       return f;
     };
     solve('L'); solve('R');
-    // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 실제 선수처럼 스텝에서 살짝 가라앉습니다.
-    const hipT = Math.max(0.80, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0)
+    // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 사이드 샤세·스텝에서 살짝 가라앉습니다.
+    const chasseDrop = latK > 0.62 ? 0.032 * Math.min(1, speed / 2.0) * latK : 0;
+    const hipT = Math.max(0.76, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
       - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
     st.hipY = hipT;
 
