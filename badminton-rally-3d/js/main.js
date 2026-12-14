@@ -2925,7 +2925,9 @@ function updateGame(dt) {
       /* v1.23 — 한 걸음 보폭(0.65~0.85m)과 시간(0.16~0.20s)을 스탯 이동 속도(maxSpeed)에
        *  맞춰 경쾌하게 회복했습니다. (v1.22는 stepLen이 짧고 보간식이 0.89에서 끝나 느렸음) */
       const targetSpd = Math.max(2.2, maxSpeed * (0.38 + 0.62 * spd));
-      P.stepDur = clamp(stepLen / targetSpd, 0.125, kind === 'lunge' ? 0.25 : 0.21);
+      /* v1.25 — 런지 스텝은 더 긴 시간을 잡아 깊게 디뎝니다(실제 런지 청동).
+       *  발이 코트에 심긴 채 몸이 그 위를 지나가므로(바로 미그러짐) 실루엣이 또렷해집니다. */
+      P.stepDur = clamp(stepLen / targetSpd, 0.125, kind === 'lunge' ? 0.34 : 0.21);
       if (P.splitT > 0) P.stepDur *= 1.08;
       if (hardTurn) P.stepDur *= 0.80;
       P.stepT = P.stepDur;

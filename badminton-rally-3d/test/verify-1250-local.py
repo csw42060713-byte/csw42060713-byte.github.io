@@ -250,8 +250,9 @@ with sync_playwright() as p:
             check('런지 — 앞뒤로 벌어진 런지 스탠스(발 간격 ≥ 0.45m)', lg1['stance'] >= 0.45, lg1['stance'])
             check('런지 — 뒷발 뒤꿈치 들림(heelR ≥ 0.25)', lg1['heel'][1] >= 0.25, lg1['heel'])
             check('런지 — 라켓팔 앞으로 뻗음(armL.sx ≤ -0.8)', lg1['armL'][0] <= -0.8, lg1['armL'])
-            check('런지 — 두 발 모두 코트 위(발목 0.06~0.14m)',
-                  all(0.05 <= a[1] <= 0.16 for a in (lg1['ankleL'], lg1['ankleR'])), [lg1['ankleL'], lg1['ankleR']])
+            check('런지 — 앞발은 코트에 닿고(0.06~0.14m) 뒷발은 발끝으로 디딤(0.10~0.20m)',
+                  0.06 <= lg1['ankleL'][1] <= 0.14 and 0.10 <= lg1['ankleR'][1] <= 0.20,
+                  [lg1['ankleL'], lg1['ankleR']])
             page.evaluate("() => { const P = window.__SR.state().p; window.__SR.body().root.position.set(P.x, 0, P.z); }")
             page.evaluate("() => { const P = window.__SR.state().p; window.__SR.camAt(P.x + 3.4, 1.25, P.z, P.x, 0.9, P.z, 46); }")
             page.screenshot(path=os.path.join(OUT, '%s-lunge-side-390.png' % PREFIX))
@@ -302,6 +303,38 @@ with sync_playwright() as p:
             check('런지 — 디딘 뒤에도 자세가 남음(+0.2s 값 ≥ 0.35)', curve[1] >= 0.35, curve[:4])
             check('런지 — 1단(빠른 들기) → 2단(느린 정착)', curve[2] > curve[5] > 0.05, curve[:7])
             check('런지 — 1.2초 안에 완전히 풀림(≤ 0.05)', curve[-1] <= 0.05, curve[-1])
+
+            # ---- 발 미끄러짐(달리는 중 런지) — 코트에 삼은 발이 몸에 붙어 미끄러지면 안 됩니다 ----
+            page.evaluate("() => { window.__SR.setupRally({px: 0.2, pz: -3.6, x: 0.4, y: 3.0, z: 6.0, vx: 0, vy: 0, vz: 1}); }")
+            page.evaluate("() => { window.__SR.input.move.x = 0; window.__SR.input.move.y = -1; }")
+            slip = page.evaluate("""() => {
+              const S = window.__SR, b = S.body(), T = window.THREE;
+              const a = new T.Vector3(), c = new T.Vector3();
+              let worstL = 0, worstR = 0, prev = null, maxLunge = 0, lungeFrames = 0;
+              for (let i = 0; i < 54; i++) {
+                S.step(1 / 60);
+                b.legL.ankle.getWorldPosition(a); b.legR.ankle.getWorldPosition(c);
+                maxLunge = Math.max(maxLunge, S.P.lunge || 0);
+                if ((S.P.stepKind === 'lunge') && (S.P.stepT || 0) > 0) lungeFrames++;
+                const cur = { lx: a.x, ly: a.y, lz: a.z, rx: c.x, ry: c.y, rz: c.z,
+                              sl: b.ik.L.swing > 0, sr: b.ik.R.swing > 0 };
+                if (prev) {
+                  if (!prev.sl && !cur.sl && Math.abs(prev.ly - 0.10) < 0.004 && Math.abs(cur.ly - 0.10) < 0.004)
+                    worstL = Math.max(worstL, Math.hypot(cur.lx - prev.lx, cur.lz - prev.lz));
+                  if (!prev.sr && !cur.sr && Math.abs(prev.ry - 0.10) < 0.004 && Math.abs(cur.ry - 0.10) < 0.004)
+                    worstR = Math.max(worstR, Math.hypot(cur.rx - prev.rx, cur.rz - prev.rz));
+                }
+                prev = cur;
+              }
+              return { worstL: +(worstL * 1000).toFixed(1), worstR: +(worstR * 1000).toFixed(1),
+                       maxLunge: +maxLunge.toFixed(2), lungeFrames: lungeFrames,
+                       ikW: +b.ik.w.toFixed(2) };
+            }""")
+            print('  slip:', slip, flush=True)
+            page.evaluate("() => { window.__SR.input.move.x = 0; window.__SR.input.move.y = 0; }")
+            check('런지 — 달리는 중 발 미끄러짐이 v1.24.2(최대 99mm/프레임)보다 나빠지지 않음(≤ 70mm)',
+                  max(slip['worstL'], slip['worstR']) <= 70, slip)
+            check('런지 — 달리면서도 런지 스텝이 나감', slip['lungeFrames'] >= 4 and slip['maxLunge'] >= 0.5, slip)
 
             # ---- 실제 플레이: 내 서브 자세 ----
             page.evaluate("() => { window.__SR.award('me', 'IN'); }")

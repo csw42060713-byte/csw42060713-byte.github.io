@@ -880,12 +880,17 @@ export class Athlete {
     const serveK = clamp01(this.serveK || 0);
     /* v1.25 — 리시브 스탠스: 비라켓 발(R) 앞 0.18m · 라켓 발(L) 뒤 -0.24m로 엇갈려 섭니다. */
     const recvK = clamp01(this.recvK || 0) * (1 - serveK);
+    /* v1.25 — 런지 스탠스. 런지 자세를 '발을 코트에 심은 채(IK)' 만들기 위해
+     *  기본 자리 자체를 런지 모양으로 옮깁니다: 라켓 발(L) 앞 0.34m · 반대 발(R) 뒤 -0.30m.
+     *  (자세 각도로만 만들면 몸이 움질 때 발이 몸에 붙어 미끄러집니다) */
+    const lgK = clamp01((s.lunge || 0) * 1.15) * (1 - clamp01(s.slide || 0) * 2);
     const stag = 0.05 * clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
     const homeOf = (key) => {
       const side = key === 'L' ? -1 : 1;
       // 서브 스탠스: 비라켓발(R)을 앞, 라켓발(L)을 뒤로
-      const fwd = stag + serveK * (key === 'L' ? -0.16 : 0.13) + recvK * (key === 'L' ? -0.24 : 0.18);
-      return W(side * (baseHalf + 0.02 * recvK), fwd);
+      const fwd = stag + serveK * (key === 'L' ? -0.16 : 0.13) + recvK * (key === 'L' ? -0.24 : 0.18)
+        + lgK * (key === 'L' ? 0.40 : -0.34);
+      return W(side * (baseHalf + 0.02 * recvK + 0.02 * lgK), fwd);
     };
     const initFeet = () => {
       const hl = homeOf('L'), hr = homeOf('R');
@@ -1089,7 +1094,8 @@ export class Athlete {
     // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 사이드 샤세·스텝에서 살짝 가라앉습니다.
     const chasseDrop = latK > 0.62 ? 0.032 * Math.min(1, speed / 2.0) * latK : 0;
     const hipT = Math.max(0.76, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
-      - 0.055 * clamp01(this.recvK || 0) - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
+      - 0.055 * clamp01(this.recvK || 0) - 0.07 * lgK
+      - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
     st.hipY = hipT;
 
     // 자세 가중치 — 슬라이딩·점프·가위차기·깊은 런지에서는 기존 포즈를 우선합니다
@@ -1097,7 +1103,12 @@ export class Athlete {
     w *= 1 - Math.min(1, clamp01(s.slide || 0) * 2.2);
     w *= 1 - Math.min(1, Math.max(0, (s.jump || 0) - 0.06) / 0.24);
     if (this.scT >= 0) w *= 0.12;
-    w *= 1 - 0.86 * clamp01((s.lunge || 0) * 1.5);
+    /* v1.25 — 런지 가중치: 도달·정지 순간(빠르기 2.2m/s 이하)에는 런지 자세(포즈)가 깊게 보이고,
+     *  전속으로 달리는 중에는 코트에 삼은 발(IK)이 이끌게 나눕니다.
+     *  포즈를 항상 100%로 덮으면 움직일 때 발이 몸에 붙어 미끄러집니다(측정 140mm/프레임). */
+    const lungeIK = clamp01((s.lunge || 0) * 1.5);
+    const lungePose = lungeIK * clamp01(1 - Math.max(0, speed - 2.2) / 1.6);
+    w *= 1 - 0.86 * lungePose - 0.12 * lungeIK;
     if (s.legTest2) w = 0;
     st.w = Math.max(0, Math.min(1, w));
     st.ldx = ldx; st.ldz = ldz; st.speed = speed;
