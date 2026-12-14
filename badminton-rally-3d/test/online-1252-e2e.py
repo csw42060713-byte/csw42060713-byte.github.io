@@ -230,15 +230,21 @@ with sync_playwright() as p:
         time.sleep(0.03)                        # 네트워크 수신 여유
         if i == 10:
             host.screenshot(path=os.path.join(OUT, '%s-host-rally.png' % PREFIX))
+        if i % 20 == 0:
+            tr = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, ph: window.__SR.G.phase, srv: window.__SR.G.match.server, log: (window.__SR.G.log||[]).length, mid: window.__SR.G.match.id || 0 })")
+            print('   trace', i, tr, flush=True)
         if st['me'] + st['ai'] >= 2 and 'me' in serve_turns and 'ai' in serve_turns and best_rally >= 10:
             break
-    # 점수 확정 대기 — 봇을 멈추고 잠시 진행시켜 남은 판정 메시지를 모두 반영
-    for _ in range(6):
+    # 점수 확정 대기 — 봇을 멈추고 잠시 진행시켜 남은 판정·주기 동기화(2초)를 모두 반영
+    for _ in range(14):
         tick_both(10)
-        time.sleep(0.2)
+        time.sleep(0.25)
     hosts = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
     guests = guest.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
     print('  score host', hosts, 'guest', guests, 'bestRally', best_rally, flush=True)
+    print('  host log', json.dumps(host.evaluate("() => (window.__SR.G.log||[]).slice(-5)"), ensure_ascii=False), flush=True)
+    print('  guest log', json.dumps(guest.evaluate("() => (window.__SR.G.log||[]).slice(-5)"), ensure_ascii=False), flush=True)
+    print('  host online', json.dumps(host.evaluate("() => ({peerLand: window.__SR.G.online && window.__SR.G.online.peerLand, late: window.__SR.G.online && window.__SR.G.online.lateHits, pos: window.__SR.G.online && window.__SR.G.online.posCount})"), ensure_ascii=False), flush=True)
     check('D1 랠리 10타 이상', best_rally >= 10, best_rally)
     check('D2 점수 동기화(호스트 me=게스트 ai · 호스트 ai=게스트 me)',
           hosts['me'] == guests['ai'] and hosts['ai'] == guests['me'], [hosts, guests])

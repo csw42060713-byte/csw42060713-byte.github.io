@@ -854,6 +854,12 @@ export class OnlineNet {
     }
     // 핑 (1.5초)
     const now = Date.now();
+    /* v1.25.2 — 방장이 2초마다 권위 상태(점수·서브권·세트)를 다시 보냅니다.
+     *  브로드캐스트가 드물게 유실/순서 뒤바뀜으로 한두 점이 어긋나도 곧 맞춰집니다. */
+    if (this.isHost() && this.game.sendFullState) {
+      if (!this._fsAt) this._fsAt = now;
+      else if (now - this._fsAt > 2000) { this._fsAt = now; this.game.sendFullState('periodic'); }
+    }
     if (now - this._pingAt > 1500 && this.room) {
       this._pingAt = now;
       this.room.send('p', { t: now }, { noref: true });
