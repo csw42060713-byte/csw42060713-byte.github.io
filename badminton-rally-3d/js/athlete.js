@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.25.1';
+import { buildRacketModel } from './racket.js?v=1.25.2';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -738,6 +738,8 @@ export class Athlete {
     const ease = (t) => t * t * (3 - 2 * t);
     const S = (a, b, t) => a + (b - a) * ease(Math.max(0, Math.min(1, t)));
     let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10, roll = 0, sy = 0;
+    /* v1.25.2 — 서브 전용 손목 yaw(byw). 준비 자세의 면 방향을 스윙 중에도 유지합니다. */
+    let byw = null;
     if (key === 'smash') {
       /* v1.19 — 임팩트까지 팔을 높게 유지합니다.
        *  v1.18까지는 임팩트(p≈0.38)에서 어깨각이 -0.7rad까지 내려와 라켓이
@@ -820,12 +822,13 @@ export class Athlete {
       else if (p < 0.48) { const k = ease((p - 0.28) / 0.20); sx = S(-2.10, -1.45, k); sz = S(0.45, 0.15, k); ex = S(-1.35, -0.55, k); wr = S(0.60, -1.05, k); roll = S(0.50, -0.88, k); }
       else { const k = ease((p - 0.48) / 0.52); sx = S(-1.45, 0.10, k); sz = S(0.15, 0.30, k); ex = S(-0.55, -0.60, k); wr = S(-1.05, -0.35, k); roll = S(-0.88, -0.20, k); }
     } else if (key === 'serve') {
-      /* v1.25.1 — 백핸드 숏서브 스윙. 준비 자세(라켓 헤드가 몸 앞 가운데)에서
-       *  짧게 뒤로 뺴다가 라켓 면을 앞으로 밀어 톡 쳐냅니다(팔로우스루 작음).
-       *  시작값은 서브 준비 자세와 같게 두어 자세에서 스윙으로 끊김 없이 이어집니다. */
-      if (p < 0.34) { const k = ease(p / 0.34); sx = S(0.54, 0.80, k); sz = S(0.83, 0.72, k); ex = S(-0.81, -0.66, k); wr = S(-0.28, -0.05, k); roll = S(-0.58, -0.48, k); }
-      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(0.80, 0.34, k); sz = S(0.72, 0.62, k); ex = S(-0.66, -0.78, k); wr = S(-0.05, 0.18, k); roll = S(-0.48, -0.36, k); }
-      else { const k = ease((p - 0.62) / 0.38); sx = S(0.34, 0.20, k); sz = S(0.62, 0.66, k); ex = S(-0.78, -0.84, k); wr = S(0.18, 0.02, k); roll = S(-0.36, -0.16, k); }
+      /* v1.25.2 — 백핸드 숏서브 스윙. 내려간 라켓 면(헤드가 그립 손목보다 23cm 아래)에서
+       *  짧게 뒤로 빼며 손목을 세웠다가, 면을 아래에서 앞·위로 가볍게 톡 밀어 올립니다.
+       *  시작값은 v1.25.2 서브 준비 자세와 같게 두어 자세에서 스윙으로 끊김 없이 이어집니다. */
+      if (p < 0.34) { const k = ease(p / 0.34); sx = S(0.80, 0.88, k); sz = S(1.00, 1.03, k); ex = S(-2.20, -2.15, k); wr = S(1.28, 1.24, k); roll = S(-2.10, -2.10, k); }
+      else if (p < 0.62) { const k = ease((p - 0.34) / 0.28); sx = S(0.88, 0.80, k); sz = S(1.03, 0.95, k); ex = S(-2.15, -2.42, k); wr = S(1.24, 1.28, k); roll = S(-2.10, -2.08, k); }
+      else { const k = ease((p - 0.62) / 0.38); sx = S(0.80, 0.76, k); sz = S(0.95, 0.94, k); ex = S(-2.42, -2.28, k); wr = S(1.28, 1.22, k); roll = S(-2.08, -2.04, k); }
+      byw = -0.45 - 0.10 * Math.sin(p * Math.PI);
     } else if (key === 'under' || key === 'lift') {
       if (p < 0.40) { const k = ease(p / 0.40); sx = S(-0.30, 0.60, k); sz = S(-0.30, -0.42, k); ex = S(-0.90, -0.50, k); wr = S(0.1, 0.5, k); roll = S(0.0, -0.35, k); }
       else if (p < 0.68) { const k = ease((p - 0.40) / 0.28); sx = S(0.60, -0.65, k); sz = S(-0.42, -0.90, k); ex = S(-0.50, -0.80, k); wr = S(0.5, -0.4, k); roll = S(-0.35, 0.50, k); }
@@ -842,7 +845,10 @@ export class Athlete {
     else if (key === 'push') sy = 0.36 * p - 0.10;
     else if (key === 'hairpin') sy = 0.22 * Math.sin(p * Math.PI);
     else if (key === 'kill') sy = 0.30 * p - 0.05;
-    else if (key === 'under' || key === 'lift' || key === 'serve') sy = 0.16 * Math.sin(p * Math.PI);
+    else if (key === 'under' || key === 'lift') sy = 0.16 * Math.sin(p * Math.PI);
+    /* v1.25.2 — 백핸드 숏서브는 어깨를 안쪽으로 돌린 채(손목이 배 앞) 면을 아래로 내립니다.
+     *  스윙 내내 sy 를 준비 자세 값으로 고정해 면 방향이 흔들리지 않게 합니다. */
+    else if (key === 'serve') sy = -0.30;
     /* ---- 실전 페이크 — 초반 0.12~0.16초는 fakeSide로 치는 척 ---- */
     if (o.fake) {
       const side = o.fake.side || 1;
@@ -865,7 +871,7 @@ export class Athlete {
       roll = -roll;
       sy = -sy - 0.15;
     }
-    return { sx, sz, ex, wr, roll, sy };
+    return { sx, sz, ex, wr, roll, sy, byw };
   }
 
   /* ============================================================
@@ -1999,10 +2005,10 @@ export class Athlete {
       rsz -= 0.70 * this.sideK; rsx += 0.16 * this.sideK; rex += 0.30 * this.sideK;
     }
     if (s.serveHold) {
-      /* v1.25.1 — 비라켓(왼)손으로 셔틀을 몸 앞 가운데·명치 높이에 듭니다.
-       *  실제 백핸드 숏서브는 셔틀을 잡은 팔을 쭉 펴서 라켓 면 바로 앞에 대고,
-       *  그 자리에서 손목으로 톡 밀어 넘깁니다. */
-      rsx = -0.68; rsz = -0.86; rex = -1.33;
+      /* v1.25.2 — 비라켓(왼)손으로 셔틀콕 깃털을 쥐고 내려간 라켓 면 바로 위·앞에 댑니다.
+       *  라켓 헤드(y≈0.90m · 몸 앞 0.57m)보다 13cm 위, 손끝은 면 바로 앞 →
+       *  숏서브는 이 자리에서 손목으로 톡 밀어 넘깁니다. */
+      rsx = -0.95; rsz = -0.55; rex = -0.25;
     } else if (!this.swingState) {
       // 준비자세: 어깨에서 살짝 앞으로, 팔꿈치 20~25°만 굽힘
       const rK = readyK * (1 - defK);
@@ -2199,14 +2205,16 @@ export class Athlete {
       }
     }
     if (s.serveHold) {
-      /* v1.25.1 — 실제 백핸드 숏서브 준비 자세.
-       *  · 팔꿈치를 살짝 들어 전완을 가슴 앞으로 가로지르고, 라켓 헤드는
-       *    몸 가운데·배꼽~가슴 사이(라켓 헤드 y≈1.19m · 몸 앞 0.30m)에 비스듬히.
-       *  · v1.25는 라켓을 오른 어깨 높이에 세워 들어 실제 숏서브보다 높고 벌어졌습니다. */
+      /* v1.25.2 — 실제 백핸드 숏서브 준비 자세(프로 선수 실루엣).
+       *  · 그립 손(라켓 손목)은 명치 앞 y≈1.13m · 몸 앞 0.20m, 팔꿈치는 살짝 들어
+       *    옆으로 벌립니다(어깨 높이).
+       *  · 라켓 헤드는 그립 손목보다 23cm 아래(y≈0.90m)로 내려가 27° 하향,
+       *    얼굴은 위·앞을 봅니다(셔틀을 떠받는 면). => '라켓 면이 내려간' 자세.
+       *  · v1.25.1은 라켓 헤드가 손목보다 25cm 위(가슴 높이)에 떠 있었습니다. */
       const w = Math.min(1, serveK);
-      sx = L(sx, 0.54, w); sz = L(sz, 0.83, w); ex = L(ex, -0.81, w);
-      wr = L(wr, -0.28, w); byw = L(byw, -0.16, w); rollT = L(rollT, -0.58, w);
-      syA = L(syA, 0.10, w);
+      sx = L(sx, 0.80, w); sz = L(sz, 1.00, w); ex = L(ex, -2.20, w);
+      wr = L(wr, 1.28, w); byw = L(byw, -0.45, w); rollT = L(rollT, -2.10, w);
+      syA = L(syA, -0.30, w);
     }
     /* v1.25 — 리시브: 라켓을 네트 높이 가슴 앞에 세워 빠른 전진·리프트에 대비합니다.
      *  (어깨는 살짝 열고 손목은 중간, 팔꿈치는 굽혀 몸 가까이 — 실제 리시브) */
@@ -2237,7 +2245,7 @@ export class Athlete {
       const elbowPose = this._swingPose(st.type, p - 0.022, po);
       const wristPose = this._swingPose(st.type, p - 0.022, po);
       sx = pose.sx; sz = pose.sz;
-      ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll; yawT = 0;
+      ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll; yawT = (pose.byw == null ? 0 : pose.byw);
       if (pose.sy != null) syA = pose.sy;
       if (p >= 1) this.swingState = null;
     } else if (aft > 0) {
@@ -2266,6 +2274,7 @@ export class Athlete {
       if (a.sx != null) sx = a.sx; if (a.sz != null) sz = a.sz;
       if (a.ex != null) ex = a.ex; if (a.wr != null) wr = a.wr;
       if (a.byw != null) yawT = a.byw; if (a.roll != null) rollT = a.roll;
+      if (a.sy != null) syA = a.sy;
     }
     // 어깨 → 팔꿈치 → 손목 순서로 시차를 두고 따라옵니다 (끈적한 인형 느낌 제거)
     const kSh = 1 - Math.exp(-(this.swingState ? 26 : 15) * dt);

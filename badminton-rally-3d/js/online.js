@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.25.1';
-import { drawRacket } from './card.js?v=1.25.1';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.25.2';
+import { drawRacket } from './card.js?v=1.25.2';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -605,6 +605,10 @@ export class OnlineNet {
           st: num(data.s, 0, 0, 1),
           jp: num(data.j, 0, 0, 1),
           sh: num(data.h, 0, 0, 1),
+          /* v1.25.2 — 서브 준비 중 '셔틀을 든 손' 표시(hold)를 그대로 넘깁니다.
+           *  v1.25.1까지는 data.h 를 sh 로만 넘겨 applyPeerPos 의 hold 가 항상 false 였고,
+           *  원격 아바타가 1:1에서 서브 자세를 취하지 못했습니다. */
+          hold: !!num(data.h, 0, 0, 1),
           /* v1.20 — 자세 상태(수비·사이드·슬라이딩) */
           df: num(data.df, 0, 0, 1),
           sdf: num(data.sd, 0, 0, 1),

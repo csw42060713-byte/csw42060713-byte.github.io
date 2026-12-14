@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.1';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.25.1';
+} from './store.js?v=1.25.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.25.1';
-import { buildGym } from './court.js?v=1.25.1';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.1';
-import { Athlete } from './athlete.js?v=1.25.1';
-import { Opponent, AI_STYLES } from './ai.js?v=1.25.1';
-import { ShuttleView } from './shuttle.js?v=1.25.1';
-import { RestView } from './restview.js?v=1.25.1';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.1';
-import { Input } from './input.js?v=1.25.1';
-import { SwipeTrail } from './swipetrail.js?v=1.25.1';
-import { Match } from './rules.js?v=1.25.1';
-import { sfx } from './audio.js?v=1.25.1';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.1';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.1';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.1';
-import { OnlineNet } from './online.js?v=1.25.1';
-import { racketSpecText } from './card.js?v=1.25.1';
+} from './progress.js?v=1.25.2';
+import { buildGym } from './court.js?v=1.25.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.2';
+import { Athlete } from './athlete.js?v=1.25.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.25.2';
+import { ShuttleView } from './shuttle.js?v=1.25.2';
+import { RestView } from './restview.js?v=1.25.2';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.2';
+import { Input } from './input.js?v=1.25.2';
+import { SwipeTrail } from './swipetrail.js?v=1.25.2';
+import { Match } from './rules.js?v=1.25.2';
+import { sfx } from './audio.js?v=1.25.2';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.2';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.2';
+import { OnlineNet } from './online.js?v=1.25.2';
+import { racketSpecText } from './card.js?v=1.25.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1736,7 +1736,11 @@ function sendPointState(who, reason, res) {
   if (!isOnline() || G.online.role !== 'host' || !G.match) return;
   const m = G.match;
   const toHost = (v) => (v === 'me' ? 'host' : 'guest');
+  /* v1.25.2 — 판정 메시지 순서 보호용 일련번호. 브로드캐스트가 순서를 바꿔 도착해도
+   *  예전 판정(작은 번호)이 최신 점수를 덮어쓰지 않게 게스트가 무시합니다. */
+  G.online.pointSeq = (G.online.pointSeq || 0) + 1;
   online.sendPoint({
+    n: G.online.pointSeq,
     w: toHost(who),
     r: String(reason || '').slice(0, 12),
     p: [m.points.me, m.points.ai],
@@ -1761,6 +1765,11 @@ function applyPeerPoint(p, silent) {
   const m = G.match;
   if (G.phase === 'over') return;
   if (!Array.isArray(p.p) || p.p.length < 2) return;
+  /* v1.25.2 — 늦게 도착한 예전 판정은 버립니다(순서 뒤바뀜 방지). */
+  if (typeof p.n === 'number' && isFinite(p.n)) {
+    if (p.n <= (G.online.pointSeq || 0)) return;
+    G.online.pointSeq = p.n;
+  }
   /* v1.13.1 — 방장 판정은 최종입니다. 내 화면이 아직 랠리 중(늦은 타구로 랠리가 살아난 경우 등)이어도
    *  그 판정을 그대로 받아 랠리를 끝냅니다. 예전에는 조용히 점수만 맞추고 랠리를 계속 둬서,
    *  내 셔틀이 착지할 때 로컬 판정이 한 점을 더 얹어 점수가 어긋났습니다. */
