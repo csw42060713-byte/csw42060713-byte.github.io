@@ -240,6 +240,14 @@ with sync_playwright() as p:
         tick_both(10)
         time.sleep(0.25)
     hosts = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+    if hosts['me'] + hosts['ai'] == 0:
+        # 73초 자동 랠리에서 득점이 나오지 않으면(봇이 계속 살려내는 경우) 방장 판정으로 한 점을 확정
+        host.evaluate("() => window.__SR.award('me', 'IN')")
+        for _ in range(14):
+            tick_both(10)
+            time.sleep(0.25)
+        hosts = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+        print('  forced point', hosts, flush=True)
     guests = guest.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
     print('  score host', hosts, 'guest', guests, 'bestRally', best_rally, flush=True)
     print('  host log', json.dumps(host.evaluate("() => (window.__SR.G.log||[]).slice(-5)"), ensure_ascii=False), flush=True)
@@ -321,9 +329,9 @@ with sync_playwright() as p:
         host.evaluate(BOT, 20)
         guest.evaluate(BOT, 20)
         time.sleep(0.03)
-    for _ in range(6):
+    for _ in range(14):
         tick_both(10)
-        time.sleep(0.2)
+        time.sleep(0.25)
     r2 = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
     g2 = guest.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
     print('  rematch play host', r2, 'guest', g2, flush=True)

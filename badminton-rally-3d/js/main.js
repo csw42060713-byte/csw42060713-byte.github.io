@@ -3,34 +3,34 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.2';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps } from './config.js?v=1.26.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.25.2';
+} from './store.js?v=1.26.0';
 import {
-  settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
+  settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.25.2';
-import { buildGym } from './court.js?v=1.25.2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.2';
-import { Athlete } from './athlete.js?v=1.25.2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.25.2';
-import { ShuttleView } from './shuttle.js?v=1.25.2';
-import { RestView } from './restview.js?v=1.25.2';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.2';
-import { Input } from './input.js?v=1.25.2';
-import { SwipeTrail } from './swipetrail.js?v=1.25.2';
-import { Match } from './rules.js?v=1.25.2';
-import { sfx } from './audio.js?v=1.25.2';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.2';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.2';
-import { OnlineNet } from './online.js?v=1.25.2';
-import { racketSpecText } from './card.js?v=1.25.2';
+} from './progress.js?v=1.26.0';
+import { buildGym } from './court.js?v=1.26.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.0';
+import { Athlete } from './athlete.js?v=1.26.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.26.0';
+import { ShuttleView } from './shuttle.js?v=1.26.0';
+import { RestView } from './restview.js?v=1.26.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.0';
+import { Input } from './input.js?v=1.26.0';
+import { SwipeTrail } from './swipetrail.js?v=1.26.0';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.0';
+import { sfx } from './audio.js?v=1.26.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.0';
+import { OnlineNet } from './online.js?v=1.26.0';
+import { racketSpecText } from './card.js?v=1.26.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const activeDiff = () => DIFF[(G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
+const activeDiff = () => DIFF[(G.training && G.training.aiDiff) || (G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
 // 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
 const fov1p = () => (window.innerWidth > window.innerHeight ? 64 : 74);
 
@@ -44,12 +44,12 @@ renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = !PERF;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.22;
+renderer.toneMappingExposure = 1.16;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x081410);
-scene.fog = new THREE.FogExp2(0x0a1a15, 0.0075);
+scene.background = new THREE.Color(0xdcecf5);
+scene.fog = new THREE.FogExp2(0xdcecf5, 0.0042);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 90);
 scene.add(camera);
 
@@ -189,7 +189,14 @@ const ui = new UI({
   onHandChange: () => { rig.setLeftHand(save.settings.leftHand); },
   onStatsChanged: () => { syncStats(); },
   isOnlineMatch: () => isOnline(),
-  toMenu: () => { ui.hideResult(); quitToMenu(); },
+  toMenu: () => { ui.hideResult(); ui.showTrainEnd(false); quitToMenu(); },
+  trainingOpen: (key) => startTraining(key),
+  trainingEnd: (why) => finishTraining(why || 'quit'),
+  trainingAgain: () => {
+    const last = (save.training && save.training.last) || null;
+    ui.showTrainEnd(false);
+    startTraining(last ? last.key : 'rookie');
+  },
 });
 
 /* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */
@@ -326,13 +333,23 @@ function courtBounds() {
     else maxX = -0.18;
     maxZ = -COURT.SHORT_SERVICE - 0.15;
   }
+  /* v1.26 — 내 서브 차례에는 내 서비스 코트 안(짝수=오른쪽 / 홀수=왼쪽)에서만 서게 합니다.
+   *  실제 규정상 서버가 숏서비스라인 앞이나 반대 코트에서 치면 폴트이므로,
+   *  서브 버튼을 누르기 전에 합법 위치로 묶어 두고 서브 높이·위치를 검사합니다. */
+  if (G.phase === 'serve' && G.match && G.match.server === 'me') {
+    const sign = G.match.serveCourtSign('me');
+    if (sign > 0) minX = Math.max(minX, 0.12);
+    else maxX = Math.min(maxX, -0.12);
+    minZ = Math.max(minZ, -COURT.HALF_L + 0.1);
+    maxZ = Math.min(maxZ, -COURT.SHORT_SERVICE - 0.06);
+  }
   return { minX, maxX, minZ, maxZ };
 }
 
-/* ---------------- 서비스 위치 ---------------- */
+/* ---------------- 서버 위치 (BWF 서비스 코트) ---------------- */
 function servicePos(who) {
   const sign = G.match.serveCourtSign(who);
-  // 실제 규칙: 서버는 숏서비스라인(네트에서 1.98m) 뒤에서 친다 → 라인 20cm 뒤
+  // 실제 규칙: 서버는 숏서비스라인(네트에서 1.98m) 뒤에서 친다 → 라인 22cm 뒤
   if (who === 'me') return { x: sign * 1.05, z: -2.2 };
   return { x: sign * 1.05, z: 2.2 };
 }
@@ -422,6 +439,19 @@ function beginServe() {
 function serve(type) {
   if (G.phase !== 'serve' || G.match.server !== 'me') return;
   if (G.serveTaken) return;
+  /* v1.26 — 서브 동작 규정 검사: 타구 높이 1.15m 이하 · 숏서비스라인 뒤 · 자기 서비스 코트 안.
+   *  (폰에서는 자동으로 합법 위치에 서므로 실제로는 높이 위반만 방어선입니다) */
+  holdShuttleInHand();
+  const mFault = G.match.serveMotionFault({ server: 'me', contactY: G.sh.y, x: P.x, z: P.z });
+  if (mFault) {
+    G.match.rules.serveFaults += 1;
+    G.match.rules.motionFaults = (G.match.rules.motionFaults || 0) + 1;
+    G.faultLabel = faultLabel(mFault);
+    ui.callout(G.faultLabel, 'bad small', 900);
+    placeForServe();
+    return;
+  }
+  G.match.rules.served += 1;
   G.serveTaken = true;
   ui.showServe(false);
   const sign = G.match.serveTargetSign();
@@ -451,6 +481,7 @@ function serve(type) {
 
 function aiServe() {
   if (G.phase !== 'serve' || G.match.server !== 'ai') return;
+  G.match.rules.served += 1;
   const sign = G.match.serveTargetSign();
   const short = Math.random() < 0.45;
   const target = {
@@ -487,6 +518,7 @@ function launch(from, vel, who, label, sound) {
   s.serveHold = false; s.serve = false;
   shuttleView.show(s, shScale());
   G.lastHit = who;
+  G.lastHitAt = G.now;
   G.lastShotKind = label;
   G.netFault = false;
   G.rallyShots = (G.rallyShots || 0) + 1;
@@ -950,6 +982,16 @@ function resolvePlayerHit(now) {
     return;
   }
   const contact = { x: s.x, y: Math.max(0.35, s.y), z: s.z };
+  /* v1.26 — 더블히트(BWF 15.3): 같은 선수가 셔틀을 두 번 연속으로 칠 수 없습니다.
+   *  마지막 타자가 나인데 공이 아직 내 코트(z<0)에 있으면 = 내 타구를 내가 또 치는 것.
+   *  (네트에 걸린 공·상대가 친 공은 여기 들어오지 않습니다) */
+  if (G.lastHit === 'me' && s.z < -0.05 && (G.rallyShots || 0) > 0 && (G.now - (G.lastHitAt || 0)) > 0.22) {
+    G.match.rules.doubleHits = (G.match.rules.doubleHits || 0) + 1;
+    G.matchStats.miss += 1;
+    ui.callout('더블히트', 'bad small', 760);
+    awardPoint('ai', '더블히트');
+    return;
+  }
   // 검증용: 성립한 타구의 최대 거리(리치 한계 확인)
   const _ri = reachInfo(s);
   G.lastHitHd = +_ri.hd.toFixed(3);
@@ -1246,6 +1288,7 @@ function resolvePlayerHit(now) {
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
   G.matchStats.hits += 1;
+  if (G.training) trainingHit();
   // 랠리 콤보 — 5타·10타·15타마다 보너스 코인
   const tier = G.rallyShots >= 15 ? 15 : (G.rallyShots >= 10 ? 10 : (G.rallyShots >= 5 ? 5 : 0));
   if (tier > (G.comboTier || 0)) {
@@ -1736,7 +1779,7 @@ function sendPointState(who, reason, res) {
   if (!isOnline() || G.online.role !== 'host' || !G.match) return;
   const m = G.match;
   const toHost = (v) => (v === 'me' ? 'host' : 'guest');
-  /* v1.25.2 — 판정 메시지 순서 보호용 일련번호. 브로드캐스트가 순서를 바꿔 도착해도
+  /* v1.26.0 — 판정 메시지 순서 보호용 일련번호. 브로드캐스트가 순서를 바꿔 도착해도
    *  예전 판정(작은 번호)이 최신 점수를 덮어쓰지 않게 게스트가 무시합니다. */
   online.pointSeq = (online.pointSeq || 0) + 1;
   online.sendPoint({
@@ -1765,7 +1808,7 @@ function applyPeerPoint(p, silent) {
   const m = G.match;
   if (G.phase === 'over') return;
   if (!Array.isArray(p.p) || p.p.length < 2) return;
-  /* v1.25.2 — 늦게 도착한 예전 판정은 버립니다(순서 뒤바뀜 방지). */
+  /* v1.26.0 — 늦게 도착한 예전 판정은 버립니다(순서 뒤바뀜 방지). */
   if (typeof p.n === 'number' && isFinite(p.n)) {
     if (p.n <= (online.pointSeq || 0)) return;
     online.pointSeq = p.n;
@@ -1967,14 +2010,18 @@ function judgeLocal() {
     pointTo = last === 'me' ? 'ai' : 'me';
     reason = 'NET';
   } else if (s.serve) {
-    // 서브는 대각선 서비스 코트에 들어가야 함
-    const targetSign = s.serveTargetSign;
-    const receiverSide = last === 'me' ? 1 : -1;
-    const valid = Math.sign(z || 1) === receiverSide && Math.sign(x || 1) === targetSign && Math.abs(z) > COURT.SHORT_SERVICE - 0.05 && Math.abs(z) < COURT.HALF_L - 0.02;
-    if (!valid) {
+    /* v1.26 — 서브는 상대의 '대각' 서비스 코트(숏서비스라인~단식 롱서비스라인·단식 사이드라인)에
+     *  떨어져야 합니다. 어느 선을 벗어났는지까지 구분해 폴트 사유를 남깁니다. */
+    const code = G.match.serveLandingFault(x, z, last);
+    G.match.rules.serveIn += 1;
+    if (code) {
+      G.match.rules.serveFaults += 1;
+      G.match.rules.boxFaults[code] = (G.match.rules.boxFaults[code] || 0) + 1;
+      G.faultLabel = faultLabel(code);
       pointTo = last === 'me' ? 'ai' : 'me';
-      reason = inCourt ? '서브 폴트' : 'OUT';
+      reason = '서브 폴트';
     } else {
+      G.faultLabel = null;
       pointTo = last; // 서브가 유효하게 들어가 리시버가 못 넘김 → 서버 득점
       reason = '서브 에이스';
     }
@@ -2011,6 +2058,8 @@ function judgeLocal() {
 function awardPoint(who, reason, opt) {
   const remote = !!(opt && opt.remote);
   if (G.phase !== 'rally' && G.phase !== 'judging') return;
+  /* v1.26 — 훈련장: 점수·세트 없이 다음 공을 공급합니다 (입력한 골드·EXP만 적립) */
+  if (G.training) { trainingBallEnd(who, reason); return; }
   G.phase = 'point';
   G.judgedRally = G.rallyShots || 0;          // v1.13.1 — 판정이 확정된 랠리 타수(늦은 타구 판별용)
   G.log = G.log || [];
@@ -2029,7 +2078,7 @@ function awardPoint(who, reason, opt) {
   ui.updateHud(m);
   ui.setRally(G.rallyShots || 0);
   ui.callout(win ? 'POINT' : '실점', win ? 'point' : 'lose', 1000);
-  ui.hitTag(reason === 'OUT' ? '아웃' : (reason === 'NET' ? '네트' : (reason === '서브 폴트' ? '서브 폴트' : (reason === '자기 코트' ? '자기 코트' : ''))));
+  ui.hitTag(reason === 'OUT' ? '아웃' : (reason === 'NET' ? '네트' : (reason === '서브 폴트' ? (G.faultLabel || '서브 폴트') : (reason === '자기 코트' ? '자기 코트' : (reason === '더블히트' ? '더블히트' : '')))));
   sfx.point(win, res.setEnded ? 1 : 0.4);
   // v1.13 — 득점·실점 순간의 짧은 심판 큐 + 관중 박수 (음소거면 전부 무음)
   sfx.refCue(win);
@@ -2076,10 +2125,11 @@ function showSetBreak(res, next) {
   const s = res.summary;
   P.stamina = Math.min(P.maxStamina, P.stamina + P.maxStamina * G.stats.setRecover);
   startRest('drink');
+  const cc = G.match.takeCourtChange();
   ui.setSetBreak({
     title: s.setIndex + '세트 종료',
     score: s.me + ' : ' + s.ai,
-    note: '체력 ' + Math.round(G.stats.setRecover * 100) + '% 회복 · 다음 세트 준비',
+    note: (cc ? '코트 교대 · 반대편으로 이동합니다 · ' : '') + '체력 ' + Math.round(G.stats.setRecover * 100) + '% 회복',
     dots: setDots(),
     matchEnded: false,
   });
@@ -2100,6 +2150,11 @@ function showInterval(next) {
   //  두 동작이 화면에 또렷하게 차례대로 나온 뒤 다음 랠리를 시작합니다.
   const score = G.match.points.me + ' : ' + G.match.points.ai;
   const dots = setDots();
+  /* v1.26 — 결정전(3세트) 11점에서는 코트를 바꿔야 합니다(BWF 3세트 11점 교대).
+   *  터치 조작의 좌표계는 그대로 두고, 카메라를 반대편으로 돌려 '코트를 바꿨다'는 것을
+   *  눈으로 보여 준 다음 제자리로 돌아옵니다(조작이 튀지 않게). */
+  const courtChange = G.match.takeCourtChange();
+  const ccNote = courtChange ? '코트 교대 · 반대편에서 계속합니다 · ' : '';
   const kicker = document.getElementById('sb-kicker');
   const note = document.getElementById('sb-note');
   const ov = document.getElementById('setbreak');
@@ -2114,20 +2169,22 @@ function showInterval(next) {
     if (n === 0) {
       startRest('drink', 2.5);
       markStep(0);
-      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
-      if (note) note.textContent = '물 한 모금 · 숨 고르기 (체력 20% 회복)';
-      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: '물 한 모금 · 숨 고르기 (체력 20% 회복)', dots });
-      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
+      if (kicker) kicker.textContent = courtChange ? 'INTERVAL 1/2 · 코트 교대' : 'INTERVAL 1/2 · 물 마시기';
+      if (note) note.textContent = ccNote + '물 한 모금 · 숨 고르기 (체력 20% 회복)';
+      ui.setSetBreak({ kicker: courtChange ? 'COURT CHANGE' : 'INTERVAL', title: courtChange ? '코트 교대 · 11점' : '11점 인터벌', score, note: ccNote + '물 한 모금 · 숨 고르기 (체력 20% 회복)', dots });
+      if (kicker) kicker.textContent = courtChange ? 'INTERVAL 1/2 · 코트 교대' : 'INTERVAL 1/2 · 물 마시기';
     } else {
       // 물병을 내려놓고 수건으로 땀을 닦는 두 번째 동작
       if (G.rest) { G.rest = null; P.restLean = 0; if (G.view === '1p') rig.setVisible(true); }
       startRest('wipe', 2.3);
       markStep(1);
-      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: '수건으로 땀 닦기 · 곧 다음 랠리', dots });
+      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: ccNote + '수건으로 땀 닦기 · 곧 다음 랠리', dots });
       if (kicker) kicker.textContent = 'INTERVAL 2/2 · 땀 닦기';
     }
   };
-  if (G.view === '3p') G.camOrbit = { a: 1.16, d: 3.75, h: 1.55, lookY: 0.95, fov: 44 };
+  if (G.view === '3p') G.camOrbit = courtChange
+    ? { a: -1.42, d: 4.6, h: 2.3, lookY: 0.95, fov: 46 }
+    : { a: 1.16, d: 3.75, h: 1.55, lookY: 0.95, fov: 44 };
   G.restSeq = true;
   stage(0);
   ui.showSetBreak(true);
@@ -2197,9 +2254,10 @@ function setDots() {
 }
 
 /* ---------------- 시합 시작/종료 ---------------- */
-function startMatch(rival, onlineCfg) {
+function startMatch(rival, onlineCfg, training) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
+  G.training = training || null;
   G.rival = rival || null;
   G.peerOver = false;
   G.online = onlineCfg ? {
@@ -2241,16 +2299,16 @@ function startMatch(rival, onlineCfg) {
   G.comboTier = 0;
   skid.clear();
   if (restView.active) restView.hide();
-  opponent.setStyle(rival ? rival.style : (save.settings.style || 'attacker'));
+  opponent.setStyle(training ? 'defender' : (rival ? rival.style : (save.settings.style || 'attacker')));
   opponent.reset();
   if (onlineCfg) {
     // 상대 아바타는 온라인 상대 전용 색으로 — 내 파란 유니폼과 구분
     opponent.athlete.setKit({ shirt: 0xb03a2e, shorts: 0x14161c, accent: 0xffc24b, hair: 0x120e0c });
     if (G.online.peerRacket) opponent.setRacket(G.online.peerRacket);
   }
-  const matchMode = onlineCfg ? (onlineCfg.mode === 21 ? 21 : 11) : (rival ? 11 : save.settings.mode);
-  // 온라인은 짧고 굵게 단판(1세트) — 재대결로 이어 갑니다
-  G.match = new Match(matchMode, onlineCfg ? true : !!rival);
+  const matchMode = onlineCfg ? (onlineCfg.mode === 21 ? 21 : 11) : (training ? 11 : (rival ? 11 : save.settings.mode));
+  // 온라인은 짧고 굵게 단판(1세트) — 재대결로 이어 갑니다. 훈련장도 점수 없는 단판 틀을 씁니다
+  G.match = new Match(matchMode, onlineCfg ? true : (!!rival || !!training));
   if (onlineCfg) {
     G.match.server = onlineCfg.firstServer === 'ai' ? 'ai' : 'me';
     G.match.serverFirst = G.match.server;
@@ -2359,7 +2417,10 @@ function endMatch() {
   };
   persist();
 
-  const coins = G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0);
+  /* v1.26 — AI 난이도별 차등 보상: 고른 난이도가 높을수록 경기 골드·EXP가 커집니다
+   *  (초보 ×1.0 · 중수 ×1.4 · 고수 ×1.85 · 선수 ×2.35). 1:1 온라인은 친선전이라 배율 없음. */
+  const recMul = onl ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
+  const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul);
   addCoins(coins);
   G.coinsEarned = 0;
 
@@ -2367,7 +2428,7 @@ function endMatch() {
   const prog = settleMatch({
     win, perfect: G.matchStats.perfect, bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners, smashWinners: G.matchStats.smashWinners,
-    smashes: G.matchStats.smashCount, rival: !!G.rival,
+    smashes: G.matchStats.smashCount, rival: !!G.rival, mul: recMul,
   });
   let rivalClear = null;
   const isPromo = !!(G.rival && G.rival.promo);
@@ -2401,6 +2462,7 @@ function endMatch() {
     sets: m.setHistory.length ? m.setHistory : [{ me: m.points.me, ai: m.points.ai }],
     opponent: onl ? G.online.peerNick : (G.rival ? G.rival.name : style.name),
     diff: onl ? '1:1 온라인' : diff.name,
+    rewardMul: recMul,
     perfect: perfectRate,
     bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners,
@@ -3431,6 +3493,102 @@ function techTap() {
   if (G.techArmed) { ui.callout(t.name + ' 장전!', 'tech small', 900); sfx.ui(); }
 }
 
+/* v1.26 — 훈련장 모드
+ *  골드 입장료를 내고 초보/중수/고수 코스에서 랠리를 돌리며,
+ *  공을 칠 때마다 골드와 EXP를 받습니다. 목표 타수를 채우면 입장료를 돌려받고
+ *  완주 보너스가 더해져 같은 타수를 일반 경기에서 버는 것보다 1.5배 이상 이득입니다.
+ *  점수·세트는 없고 공이 떨어지면 다음 공이 계속 공급됩니다. */
+function startTraining(key) {
+  const course = trainingOf(key);
+  if (G.training) return { ok: false, reason: 'busy' };
+  if (save.coins < course.fee) {
+    toast('골드가 부족해요 · 입장료 ' + course.fee);
+    return { ok: false, reason: 'coin', fee: course.fee, coins: save.coins };
+  }
+  addCoins(-course.fee);
+  save.training = save.training || { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null };
+  save.training.runs = (save.training.runs || 0) + 1;
+  persist();
+  const t = {
+    key: course.key, name: course.name, fee: course.fee, aiDiff: course.aiDiff,
+    hits: 0, coin: 0, exp: 0, target: course.target, t0: performance.now ? performance.now() : Date.now(),
+    done: false, bal: 0, levels: 0,
+  };
+  ui.showTrainEnd(false);
+  startMatch(null, null, t);
+  ui.setTrainHud(t, course);
+  ui.showTrainHud(true);
+  after(0.6, () => ui.hint(course.name + ' · ' + course.line, 4200));
+  after(1.4, () => ui.hint('공을 칠 때마다 골드 +' + course.coin + ' · EXP +' + course.exp, 3800));
+  return { ok: true, course, training: t };
+}
+
+/** 타구 1회 적립 — 실제로 공을 맞혔을 때만 */
+function trainingHit() {
+  const t = G.training;
+  if (!t || t.done) return;
+  const c = trainingOf(t.key);
+  t.hits += 1;
+  t.coin += c.coin;
+  t.exp += c.exp;
+  addCoins(c.coin);
+  const e = addExp(c.exp);
+  t.levels = (t.levels || 0) + e.levelUps.length;
+  ui.setTrainHud(t, c);
+  if (t.hits === Math.ceil(t.target * 0.5)) ui.callout('HALF · ' + t.hits + '타', 'good small', 900);
+  if (t.hits >= t.target) finishTraining('clear');
+}
+
+/** 훈련 세션 종료 — 목표 달성(clear) 또는 중도 종료(quit). 입장료 회수+보너스는 완주에만 */
+function finishTraining(reason) {
+  const t = G.training;
+  if (!t || t.done) return;
+  t.done = true;
+  const c = trainingOf(t.key);
+  const clear = reason === 'clear';
+  const bonusCoin = clear ? c.clearCoin : 0;
+  const bonusExp = clear ? c.clearExp : 0;
+  if (bonusCoin) addCoins(bonusCoin);
+  let levels = 0;
+  if (bonusExp) levels = (addExp(bonusExp).levelUps || []).length;
+  const earnedCoin = t.coin + bonusCoin;
+  const net = earnedCoin - t.fee;
+  const normalCoin = t.hits * NORMAL_PER_HIT.coin;
+  save.training = save.training || { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null };
+  save.training.hits = (save.training.hits || 0) + t.hits;
+  save.training.coin = (save.training.coin || 0) + net;
+  save.training.exp = (save.training.exp || 0) + t.exp + bonusExp;
+  save.training.best = Math.max(save.training.best || 0, t.hits);
+  save.training.last = { key: t.key, hits: t.hits, net, at: Date.now() };
+  persist();
+  G.training = null;
+  G.phase = 'over';
+  clearTimers();
+  ui.showHud(false);
+  ui.showTrainHud(false);
+  ui.showServe(false);
+  ui.showTrainEnd(true, {
+    course: c, name: t.name, reason, hits: t.hits, target: t.target,
+    coin: t.coin, exp: t.exp, bonusCoin, bonusExp, earnedCoin, fee: t.fee, net,
+    normalCoin, ratio: normalCoin ? net / normalCoin : 0,
+    levels: (t.levels || 0) + levels, mult: TRAINING_MULT, normal: NORMAL_PER_HIT,
+  });
+  sfx.crowd(clear ? 0.8 : 0.2);
+}
+
+/** 훈련장에서 공이 떨어졌을 때 — 점수 없이 다음 공을 바로 공급 */
+function trainingBallEnd(who, reason) {
+  const t = G.training;
+  if (!t) return;
+  G.phase = 'point';
+  G.match.server = who === 'me' ? 'me' : 'ai';
+  shuttleView.hide();
+  G.incoming = null; G.guide.on = false;
+  P.pending = null; G.comboTier = 0;
+  if (G.phase === 'point' && !t.done) after(t.hits >= t.target ? 0.2 : 1.05, () => { if (G.training && !G.training.done) beginServe(); });
+  return reason;
+}
+
 function startRival(r) {
   startMatch(r);
 }
@@ -3558,6 +3716,19 @@ window.__SR = {
     rankRing: rankRing.visible ? +rankRing.material.opacity.toFixed(3) : 0,
   }),
   speedTrail: () => speedTrail.list.filter((s) => s.m.visible).length,
+  /* v1.26 — 라켓 질감·임팩트 버스트 검증용 */
+  racketDetail: () => {
+    const m = rig.model;
+    if (!m) return null;
+    let grommets = 0, rings = 0, meshes = 0;
+    m.group.traverse((o) => { if (o.isMesh) meshes++; });
+    return {
+      meshes, hasCarbonMap: !!(m.group && m.group.children.some((c) => c.material && c.material.map)),
+      evo: m.evo, aura: !!m.aura, bits: !!m.evoBits,
+    };
+  },
+  impact: () => ({ ring: fx.ring.visible, ring2: fx.ring2.visible, burst: fx.burst.visible, flash: fx.flash.visible,
+    burstOpacity: +fx.burstMat.opacity.toFixed(2), burstScale: +fx.burst.scale.x.toFixed(2), color: '#' + fx.burstMat.color.getHexString() }),
   statsSync: () => { syncStats(); return { stepK: G.stepK, powerK: G.powerK }; },
   promoStrip: () => ({ hints: promoInfo().unlocks, tier: promoInfo().tier, ready: promoInfo().ready, remain: promoInfo().remain }),
   skin: { code: () => exportCode(), url: () => exportURL(location.origin + location.pathname) },
@@ -3596,6 +3767,36 @@ window.__SR = {
   }),
   setStamina: (v) => { P.stamina = clamp(v, 0, P.maxStamina); },
   award: (who, reason) => { G.phase = 'rally'; if (!G.matchStats) G.matchStats = {hits:0,perfect:0,good:0,late:0,miss:0,winners:0,rallyBest:0}; awardPoint(who, reason || 'IN'); },
+  /* v1.26 검증용 — 훈련장 · 규정(서비스 박스 · 폴트) · 로드맵 */
+  train: (key) => startTraining(key || 'rookie'),
+  trainEnd: (why) => { finishTraining(why || 'quit'); return true; },
+  trainHit: (o) => trainingHit(o || { kind: 'drive', quality: 'good' }),
+  trainState: () => (G.training ? {
+    key: G.training.key, name: G.training.name, hits: G.training.hits, target: G.training.target,
+    coin: G.training.coin, exp: G.training.exp, fee: G.training.fee, done: !!G.training.done,
+  } : null),
+  trainInfo: () => TRAINING.map((c) => ({
+    key: c.key, fee: c.fee, target: c.target, coin: c.coin, exp: c.exp,
+    clearCoin: c.clearCoin, clearExp: c.clearExp,
+    net: c.target * c.coin + c.clearCoin - c.fee,
+    normal: c.target * NORMAL_PER_HIT.coin,
+    ratio: (c.target * c.coin + c.clearCoin - c.fee) / (c.target * NORMAL_PER_HIT.coin),
+  })),
+  trainLog: () => (save.training || null),
+  rulesInfo: () => ({
+    mode: G.match.mode, cap: G.match.cap, target: G.match.target, sets: G.match.sets,
+    points: G.match.points, server: G.match.server, setIndex: G.match.setIndex,
+    serveBox: G.match.serveBox('me'), serveBoxAi: G.match.serveBox('ai'),
+    serveCourtSign: G.match.serveCourtSign('me'), serveTargetSign: G.match.serveTargetSign(),
+    stats: Object.assign({}, G.match.rules), situation: G.match.situation(),
+    courtChange: G.match.courtChangePending, line: LINE, serveHeightMax: SERVE_HEIGHT_MAX,
+  }),
+  serveFault: (code) => faultLabel(code),
+  boxCheck: (x, z, server) => G.match.serveLandingFault(x, z, server),
+  motionCheck: (o) => G.match.serveMotionFault(o),
+  roadmap: () => roadmapSteps(promoInfo().tier),
+  diffReward: () => DIFF_REWARD,
+  setDiff: (k) => { if (DIFF[k]) { save.settings.diff = k; persist(); ui.refreshMenu(); return k; } return null; },
   end: () => { G.phase = 'rally'; endMatch(); },
   setupRally: (o) => {
     o = o || {};

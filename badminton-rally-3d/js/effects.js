@@ -38,6 +38,42 @@ export const FX_PALETTE = {
 };
 export function fxPalette(id) { return FX_PALETTE[id] || FX_PALETTE.none; }
 
+/* 별 모양 임팩트 텍스처 — 타점에서 터지는 섬광(방사형)” */
+function burstTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const cx = 64, cy = 64;
+  const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 64);
+  rg.addColorStop(0, 'rgba(255,255,255,1)');
+  rg.addColorStop(0.18, 'rgba(255,255,255,0.75)');
+  rg.addColorStop(0.45, 'rgba(255,255,255,0.18)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 128, 128);
+  // 방사형 빛살 8개
+  g.translate(cx, cy);
+  for (let i = 0; i < 8; i++) {
+    g.save();
+    g.rotate((i / 8) * Math.PI * 2);
+    const lg = g.createLinearGradient(0, 0, 62, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    lg.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(0, -3.0);
+    g.lineTo(62, 0);
+    g.lineTo(0, 3.0);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function radialTex(inner, outer) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -123,6 +159,18 @@ export class Effects {
     this.flash = new THREE.Sprite(this.flashMat);
     this.flash.visible = false;
     scene.add(this.flash);
+
+    /* ---------- v1.26 — 타구 임팩트 버스트(별 섬광) ----------
+     *  기존 링·섬광 위에 방사형 별 섬광을 한 겹 더 얹어 '맞았다'는 느낌을
+     *  라켓 컬러( effect 팔레트)에 맞춰 터뜨립니다. */
+    this.burstMat = new THREE.SpriteMaterial({
+      map: burstTex(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, depthTest: false, color: 0xffffff,
+    });
+    this.burst = new THREE.Sprite(this.burstMat);
+    this.burst.visible = false;
+    scene.add(this.burst);
+    this.binfo = null;
 
     /* ---------- 파티클 ---------- */
     const geo = new THREE.BufferGeometry();
@@ -331,16 +379,20 @@ export class Effects {
     // v1.9 — 구질별 임팩트: soft(헤어핀·드롭) · line(드라이브·푸시) · arc(클리어·리프트) · burst(스매시)
     const style = o.style || 'burst';
     const K = style === 'soft' ? 0.42 : (style === 'line' ? 0.78 : (style === 'arc' ? 0.92 : 1));
+    /* v1.26 — 1인칭은 타점이 카메라 바로 앞(약 1.4m)이라 링·섬광이 화면을 덮었습니다.
+     *  카메라와의 거리에 따라 효과 크기를 줄여 '공을 맞히는 순간'으로 보이게 합니다. */
+    const camD = this.camera ? this.camera.position.distanceTo(pos) : 4;
+    const closeK = Math.max(0.34, Math.min(1, camD / 2.7));
     this.t = 0;
 
     /* 1) 화면을 향하는 충격 링 — 스매시는 2겹, 잔손질은 한 겹만 */
     this.ring.visible = true;
-    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K, s1: 4.0 * p * (1 + evo * 0.06) * K };
+    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * p * (1 + evo * 0.06) * K * closeK };
     this.ringMat.color.set(pal.ring);
     this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
     if (style === 'burst' || style === 'arc') {
       this.ring2.visible = true;
-      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1 : 0.75) };
+      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1 : 0.75) * closeK };
       this.ring2Mat.color.set(pal.core || WHITE);
       this.ring2Mat.opacity = 0.7;
     }
@@ -379,8 +431,23 @@ export class Effects {
     this.flash.visible = true;
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
-    this.flashMat.opacity = style === 'soft' ? 0.42 : 0.9;
-    this.flash.scale.setScalar((style === 'soft' ? 0.42 : 0.85) * p * (1 + evo * 0.07));
+    this.flashMat.opacity = (style === 'soft' ? 0.42 : 0.9) * Math.min(1, 0.45 + closeK * 0.7);
+    this.flash.scale.setScalar((style === 'soft' ? 0.42 : 0.85) * p * (1 + evo * 0.07) * closeK);
+
+    /* 4-b) v1.26 — 방사형 별 섬광(임팩트 버스트) */
+    this.burst.visible = true;
+    this.burst.position.copy(pos);
+    this.burstMat.color.set(style === 'soft' ? pal.hot : (pal.core || WHITE));
+    this.burstMat.opacity = (style === 'soft' ? 0.4 : 0.95) * Math.min(1, 0.45 + closeK * 0.7);
+    this.binfo = {
+      t: 0,
+      dur: style === 'soft' ? 0.16 : 0.24,
+      s0: (style === 'soft' ? 0.22 : 0.46) * p * closeK,
+      s1: (style === 'soft' ? 0.7 : 1.5) * p * (1 + evo * 0.08) * closeK,
+      rot: (Math.random() - 0.5) * 0.9,
+    };
+    this.burst.scale.setScalar(this.binfo.s0);
+    this.burstMat.rotation = this.binfo.rot;
 
     /* 5) 결에 맞는 파티클 */
     this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : 1), shape);
@@ -417,6 +484,7 @@ export class Effects {
   clear() {
     this.ring.visible = false; this.ring2.visible = false; this.wave.visible = false;
     this.ground.visible = false; this.flash.visible = false; this.points.visible = false;
+    this.burst.visible = false; this.binfo = null;
     this.shards.forEach((s) => { s.m.visible = false; s.life = 0; });
     this.bolts.forEach((b) => { b.m.visible = false; b.life = 0; });
     this.streaks.forEach((s) => { s.m.visible = false; s.life = 0; });
@@ -456,6 +524,15 @@ export class Effects {
       this.flashMat.opacity *= Math.pow(0.0001, dt);
       this.flash.scale.multiplyScalar(1 + dt * 3.4);
       if (this.flashMat.opacity < 0.02) this.flash.visible = false;
+    }
+    if (this.burst.visible && this.binfo) {
+      const k = Math.min(1, this.binfo.t / this.binfo.dur);
+      this.binfo.t += dt;
+      const s = this.binfo.s0 + (this.binfo.s1 - this.binfo.s0) * (1 - Math.pow(1 - k, 2.2));
+      this.burst.scale.setScalar(s);
+      this.burstMat.opacity = Math.max(0, 0.95 * (1 - k) * (1 - k));
+      this.burstMat.rotation = this.binfo.rot + k * 0.5;
+      if (k >= 1) { this.burst.visible = false; this.binfo = null; }
     }
     if (this.ground.visible && this.gin) {
       const k = Math.min(1, this.gin.t / this.gin.dur);
@@ -543,6 +620,7 @@ export class Effects {
     if (this.ring2.visible) n++;
     if (this.wave.visible) n++;
     if (this.ground.visible) n++;
+    if (this.burst.visible) n++;
     if (this.points.visible) n++;
     n += this.shards.filter((s) => s.m.visible).length;
     n += this.bolts.filter((b) => b.m.visible).length;

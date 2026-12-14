@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.25.2';
+import { COURT } from './config.js?v=1.26.0';
 
 const TAU = Math.PI * 2;
 
@@ -34,13 +34,13 @@ function noiseFill(g, w, h, amount, alpha) {
 }
 
 function envTexture() {
-  // 금속 프레임 반사용 실내 환경 (어두운 체육관 + 천장 조명)
+  // 금속 프레임 반사용 실내 환경 (v1.26 — 밝은 체육관 + 천장 조명)
   return canvasTex(512, 256, (g, w, h) => {
     const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#1a2a26');
-    grd.addColorStop(0.45, '#0c1714');
-    grd.addColorStop(0.62, '#0a5c3e');
-    grd.addColorStop(1, '#071310');
+    grd.addColorStop(0, '#f4fbff');
+    grd.addColorStop(0.42, '#dfeef6');
+    grd.addColorStop(0.62, '#9fd3b8');
+    grd.addColorStop(1, '#e7f2f6');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
     // 천장 조명 띠
     for (let i = 0; i < 6; i++) {
@@ -52,7 +52,7 @@ function envTexture() {
       g.fillStyle = lg;
       g.fillRect(x - 26, 10, 52, 40);
     }
-    g.fillStyle = 'rgba(214,255,79,0.13)';
+    g.fillStyle = 'rgba(214,255,79,0.18)';
     g.fillRect(0, h * 0.6, w, 2);
   });
 }
@@ -68,9 +68,9 @@ export function buildGym(scene, renderer) {
   env.dispose();
   pmrem.dispose();
 
-  /* ---------- 조명 ---------- */
-  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x16382e, 0.94));
-  const key = new THREE.DirectionalLight(0xffffff, 2.25);
+  /* ---------- 조명 (v1.26 — 밝고 산똻한 실내 체육관) ---------- */
+  scene.add(new THREE.HemisphereLight(0xf4fbff, 0xd8e6dc, 1.12));
+  const key = new THREE.DirectionalLight(0xffffff, 2.15);
   key.position.set(-5, 13, 5.5);
   key.target.position.set(0, 0, 0);
   key.castShadow = true;
@@ -80,45 +80,50 @@ export function buildGym(scene, renderer) {
   key.shadow.camera.near = 1; key.shadow.camera.far = 30;
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.02;
+  key.shadow.intensity = 0.55;              // v1.26 — 밝은 체육관이라 그림자를 부드럽게 줄임
   scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0x9fd8ff, 0.55);
+  const rim = new THREE.DirectionalLight(0xdff0ff, 0.85);
   rim.position.set(6, 8, -9);
   scene.add(rim);
+  // 창문 빛 — 한쪽 벽에서 들어오는 넓은 자연광(밝은 홀 느낌)
+  const windowLight = new THREE.DirectionalLight(0xeaf6ff, 0.65);
+  windowLight.position.set(8, 6, 9);
+  scene.add(windowLight);
 
-  const lampA = new THREE.PointLight(0xfff2d8, 90, 22, 2);
+  const lampA = new THREE.PointLight(0xfffaf0, 88, 24, 2);
   lampA.position.set(-4.5, 8.6, -4);
-  const lampB = new THREE.PointLight(0xfff2d8, 90, 22, 2);
+  const lampB = new THREE.PointLight(0xfffaf0, 88, 24, 2);
   lampB.position.set(4.5, 8.6, 4);
   scene.add(lampA, lampB);
-  const courtGlow = new THREE.PointLight(0xd6ff90, 24, 16, 2);
+  const courtGlow = new THREE.PointLight(0xe6ffc0, 30, 16, 2);
   courtGlow.position.set(0, 7.5, 0);
   scene.add(courtGlow);
-  // 양쪽 벽·관중석 워시 — 어두운 벽이 검은 구멍처럼 보이지 않게
-  const washBack = new THREE.PointLight(0xbfe0ff, 26, 26, 2);
+  // 양쪽 벽·관중석 워시 — 밝은 벽을 고르게 밝혀 음영이 죽지 않게
+  const washBack = new THREE.PointLight(0xf2fbff, 34, 28, 2);
   washBack.position.set(0, 7.2, 11.5);
   scene.add(washBack);
-  const washFront = new THREE.PointLight(0xcfe8ff, 20, 24, 2);
+  const washFront = new THREE.PointLight(0xf7fcff, 30, 26, 2);
   washFront.position.set(0, 7.2, -11.5);
   scene.add(washFront);
 
   /* ---------- 바닥 ---------- */
   const floorTex = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#10201c';
+    g.fillStyle = '#dfe8ec';
     g.fillRect(0, 0, w, h);
     const tile = 64;
     for (let y = 0; y < h; y += tile) {
       for (let x = 0; x < w; x += tile) {
-        g.fillStyle = (x / tile + y / tile) % 2 ? '#0f1e1a' : '#122420';
+        g.fillStyle = (x / tile + y / tile) % 2 ? '#d7e2e8' : '#e8f0f4';
         g.fillRect(x, y, tile, tile);
-        g.strokeStyle = 'rgba(255,255,255,0.03)';
+        g.strokeStyle = 'rgba(90,120,135,0.10)';
         g.strokeRect(x + 0.5, y + 0.5, tile, tile);
       }
     }
-    noiseFill(g, w, h, 12);
+    noiseFill(g, w, h, 8);
   }, { repeat: [7, 8] });
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 40),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.12, color: 0xa8c0b8 })
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5, metalness: 0.06, color: 0xf4fbfe })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
@@ -271,7 +276,7 @@ export function buildGym(scene, renderer) {
   group.add(netGroup);
 
   /* ---------- 벽 · 관중석 · 천장 ---------- */
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x12241f, roughness: 0.88, metalness: 0.05 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xdae8ee, roughness: 0.9, metalness: 0.02 });
   const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), wallMat);
   wallBack.position.set(0, 8, -13.6);
   group.add(wallBack);
@@ -308,7 +313,7 @@ export function buildGym(scene, renderer) {
   group.add(banner);
 
   // 상단 벽면 — 흡음 패널 + LED 라인으로 어두운 벽을 경기장처럼 (v1.10)
-  const panelMat = new THREE.MeshStandardMaterial({ color: 0x18352c, roughness: 0.82, metalness: 0.06 });
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0xd5e5ec, roughness: 0.86, metalness: 0.03 });
   const panelGeo = new THREE.BoxGeometry(0.9, 4.6, 0.07);
   for (let i = -6; i <= 6; i++) {
     const pnl = new THREE.Mesh(panelGeo, panelMat);
@@ -376,14 +381,14 @@ export function buildGym(scene, renderer) {
   }
 
   // 관중석 단
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x142622, roughness: 0.85 });
+  const standMat = new THREE.MeshStandardMaterial({ color: 0xc9d9e2, roughness: 0.88 });
   const seatGeo = new THREE.BoxGeometry(0.46, 0.4, 0.42);
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1d5c47, roughness: 0.8 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.78 });
   const rows = 5, perRow = 26;
   const seats = new THREE.InstancedMesh(seatGeo, seatMat, rows * perRow * 2);
   let si = 0;
   const tmpC = new THREE.Color();
-  const colors = [0x1d5c47, 0x226b52, 0x1a4f3e, 0x2a7a5d];
+  const colors = [0x8fb8cf, 0xa8cbe0, 0x7fabc6, 0xbfd9e8];
   for (let side = -1; side <= 1; side += 2) {
     for (let r = 0; r < rows; r++) {
       const x = side * (5.3 + r * 0.72);
@@ -413,7 +418,7 @@ export function buildGym(scene, renderer) {
   const headGeo = new THREE.SphereGeometry(0.105, 8, 6);
   const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const heads = new THREE.InstancedMesh(headGeo, headMat, crowdN);
-  const crowdCols = [0x27384a, 0x3b2b3a, 0x2c3a2a, 0x3d3226, 0x22303d, 0x362b33];
+  const crowdCols = [0x5c7290, 0x8a6f7f, 0x6f8a68, 0x9b8a6a, 0x5f7f92, 0x86737f, 0x7f93a8, 0x9aa87f];
   for (let i = 0; i < crowdN; i++) {
     const side = i % 2 ? 1 : -1;
     const r = Math.floor(Math.random() * rows);
@@ -451,11 +456,11 @@ export function buildGym(scene, renderer) {
 
   /* ---------- 천장 · 조명 ---------- */
   // 실제 경기장 권장 높이(12m) — 클리어·로브가 천장을 뚫지 않도록 넉넉히
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0b1714, roughness: 1 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0xeaf3f8, roughness: 1 }));
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = 12.0;
   group.add(ceil);
-  const trussMat = new THREE.MeshStandardMaterial({ color: 0x18211e, metalness: 0.5, roughness: 0.5 });
+  const trussMat = new THREE.MeshStandardMaterial({ color: 0xb9c9d4, metalness: 0.45, roughness: 0.45 });
   for (let i = -2; i <= 2; i++) {
     const truss = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 0.18), trussMat);
     truss.position.set(0, 11.45, i * 4.4);
@@ -480,7 +485,7 @@ export function buildGym(scene, renderer) {
    * 3인칭 세로 화면에서 늘 보이는 z≈9~13 구역의 천장이 검게 비어 보여,
    * 매다는 트러스(현수재·사재)와 하이베이 조명, 벽면 반사광을 은은하게 얹었습니다.
    * 실제로 밝히는 광원은 늘리지 않고 발광면·애디티브 후광만 써서 프레임 비용을 지켰습니다. */
-  const trussHiMat = new THREE.MeshStandardMaterial({ color: 0x33453f, metalness: 0.58, roughness: 0.42 });
+  const trussHiMat = new THREE.MeshStandardMaterial({ color: 0xa8bcc7, metalness: 0.5, roughness: 0.42 });
   const haloTex = canvasTex(128, 128, (g, w, h) => {
     const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     rg.addColorStop(0, 'rgba(255,247,226,0.95)');
@@ -511,7 +516,7 @@ export function buildGym(scene, renderer) {
   }
   // 하이베이 조명 — 백월 앞 천장에 매단 3등. 갓·발광면·은은한 후광 + 벽면 반사광
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false });
-  const shadeMat = new THREE.MeshStandardMaterial({ color: 0x3b4a4c, metalness: 0.66, roughness: 0.4, side: THREE.DoubleSide });
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0xb9cad3, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide });
   const haloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
   const wallHaloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false });
   for (const x of [-6.4, 0, 6.4]) {
@@ -949,29 +954,29 @@ export function buildGym(scene, renderer) {
   /* ---------- 무대 단계 적용 (v1.8: D조 → C조 → B조 → A조 → 체전급) ---------- */
   const STAGE_THEME = {
     school: {
-      mat: 0x1a6b47, wall: 0x12241f, line: 0xffffff, lineE: 0.12, seat: 0x1d5c47,
-      crowd: 54, far: 28, led: 'school', ledOp: 0.42, key: 1.95, glow: 0xd6ff90, glowI: 20,
-      lamp: 0xfff2d8, lampI: 78, fog: 0x0a1a15, spot: 0, gold: false, strip: 0.22,
+      mat: 0x1d7d52, wall: 0xdcebf1, line: 0xffffff, lineE: 0.1, seat: 0x9cc3d8,
+      crowd: 54, far: 28, led: 'school', ledOp: 0.34, key: 2.2, glow: 0xe8ffc8, glowI: 26,
+      lamp: 0xfffaf0, lampI: 112, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.14,
     },
     local: {
-      mat: 0x166b46, wall: 0x13261f, line: 0xffffff, lineE: 0.17, seat: 0x22664d,
-      crowd: 88, far: 44, led: 'local', ledOp: 0.58, key: 2.05, glow: 0xc9ffa8, glowI: 23,
-      lamp: 0xfff4dd, lampI: 86, fog: 0x0a1a15, spot: 0, gold: false, strip: 0.3,
+      mat: 0x1b7a50, wall: 0xd6e6f0, line: 0xffffff, lineE: 0.12, seat: 0x8fbad6,
+      crowd: 88, far: 44, led: 'local', ledOp: 0.44, key: 2.3, glow: 0xdfffc4, glowI: 27,
+      lamp: 0xfffdf6, lampI: 116, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.18,
     },
     national: {
-      mat: 0x1c4f8c, wall: 0x101d30, line: 0xffffff, lineE: 0.26, seat: 0x1c4a7a,
-      crowd: 116, far: 56, led: 'national', ledOp: 0.72, key: 2.15, glow: 0xa9d8ff, glowI: 24,
-      lamp: 0xeef6ff, lampI: 92, fog: 0x0a1424, spot: 0, gold: false, strip: 0.42,
+      mat: 0x1f62a4, wall: 0xd4e3ef, line: 0xffffff, lineE: 0.16, seat: 0x8ab2d6,
+      crowd: 116, far: 56, led: 'national', ledOp: 0.56, key: 2.38, glow: 0xcfeaff, glowI: 28,
+      lamp: 0xf4fbff, lampI: 118, fog: 0xd2e2f0, spot: 0, gold: false, strip: 0.24,
     },
     arena: {
-      mat: 0x123055, wall: 0x0b1220, line: 0xffffff, lineE: 0.34, seat: 0x152f52,
-      crowd: 150, far: 70, led: 'arena', ledOp: 0.9, key: 2.3, glow: 0xbfe8ff, glowI: 22,
-      lamp: 0xe8f4ff, lampI: 96, fog: 0x08101c, spot: 0.16, gold: false, strip: 0.55,
+      mat: 0x1f4f88, wall: 0xcfe0ee, line: 0xffffff, lineE: 0.18, seat: 0x7fa6c8,
+      crowd: 150, far: 70, led: 'arena', ledOp: 0.66, key: 2.45, glow: 0xd8f0ff, glowI: 28,
+      lamp: 0xf6fcff, lampI: 122, fog: 0xcfe0ee, spot: 0.1, gold: false, strip: 0.3,
     },
     champ: {
-      mat: 0x0d5b53, wall: 0x0a1614, line: 0xfff3c4, lineE: 0.5, seat: 0x1a4a40,
-      crowd: 150, far: 70, led: 'champ', ledOp: 1.0, key: 2.42, glow: 0xffe9a8, glowI: 24,
-      lamp: 0xfff8e6, lampI: 100, fog: 0x08140f, spot: 0.22, gold: true, strip: 0.7,
+      mat: 0x177063, wall: 0xd8ece6, line: 0xfff8de, lineE: 0.2, seat: 0x93c2b0,
+      crowd: 150, far: 70, led: 'champ', ledOp: 0.72, key: 2.52, glow: 0xfff2c8, glowI: 30,
+      lamp: 0xfffdf4, lampI: 126, fog: 0xd8eae4, spot: 0.14, gold: true, strip: 0.34,
     },
   };
   let stageId = 'school';

@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.25.2';
-import { canvasTex } from './court.js?v=1.25.2';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.26.0';
+import { canvasTex } from './court.js?v=1.26.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -152,15 +152,42 @@ export function buildRacketModel(cfg) {
   const body = BODIES[cfg.body] || BODIES.power77;
   const frameCol = partColor('frame', cfg.frame);
   const isMetal = /onyx|gold|ice|emerald|violet|rose|teal|copper|silver|celestia|navy/.test(cfg.frame);
+  /* v1.26 — 밋밋한 민자 라켓 → 실제 카본 라켓 질감.
+   *  프레임에 카본 직조(사선 트윌) 텍스처와 금속 광택, 그로멧·범퍼가드·그립 감김
+   *  줄무늬를 더해 커스텀 라켓처럼 보이게 했습니다. */
+  const carbonTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, w, h);
+    // 사선 트윌 직조
+    g.strokeStyle = 'rgba(0,0,0,0.16)';
+    g.lineWidth = 3;
+    for (let i = -h; i < w + h; i += 10) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.30)';
+    g.lineWidth = 1.2;
+    for (let i = -h; i < w + h; i += 10) {
+      g.beginPath(); g.moveTo(i + 4, 0); g.lineTo(i + h + 4, h); g.stroke();
+    }
+    g.strokeStyle = 'rgba(0,0,0,0.08)';
+    g.lineWidth = 1;
+    for (let y = 0; y < h; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }, { repeat: [3, 5] });
   const frameMat = new THREE.MeshStandardMaterial({
     color: frameCol,
-    metalness: isMetal ? 0.88 : 0.25,
-    roughness: isMetal ? 0.24 : 0.52,
-    envMapIntensity: isMetal ? 1.5 : 0.7,
+    map: carbonTex,
+    metalness: isMetal ? 0.72 : 0.3,
+    roughness: isMetal ? 0.3 : 0.55,
+    envMapIntensity: isMetal ? 1.6 : 0.9,
   });
   const accentMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(frameCol).lerp(new THREE.Color('#ffffff'), 0.42),
     metalness: 0.7, roughness: 0.3,
+  });
+  // 금속 광택 하이라이트(프레임 위얇은 선) — 방향광을 받아 한 줄로 반짝입니다
+  const glossMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(frameCol).lerp(new THREE.Color('#ffffff'), 0.72),
+    metalness: 0.95, roughness: 0.12, envMapIntensity: 2.1,
   });
   const gripMat = new THREE.MeshStandardMaterial({ map: gripTexture(cfg), roughness: 0.82, metalness: 0.02 });
   const buttMat = new THREE.MeshStandardMaterial({ color: 0x101314, roughness: 0.6 });
@@ -190,6 +217,25 @@ export function buildRacketModel(cfg) {
   const headBottom = gripLen + coneLen + shaftLen;
   const headCY = headBottom + body.ry;
 
+  /* v1.26 — 그립 감김 띠: 타월·오버그립이 한 바퀴씩 감긴 모양 (3줄) */
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(body.gripR * 0.995, body.gripR * 0.10, 6, 20),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(partColor('grip', cfg.grip)).multiplyScalar(0.86), roughness: 0.95, metalness: 0 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = gripLen * (0.16 + i * 0.22);
+    g.add(ring);
+  }
+  // 엉덩이캡 로고 링 (버트 캡)
+  const buttRing = new THREE.Mesh(
+    new THREE.TorusGeometry(body.gripR * 1.02, 0.0022, 6, 24),
+    glossMat
+  );
+  buttRing.rotation.x = Math.PI / 2;
+  buttRing.position.y = 0.014;
+  g.add(buttRing);
+
   // T-조인트
   const tj = new THREE.Mesh(new THREE.BoxGeometry(body.tJoint, 0.05, body.shaftR * 2.1), frameMat);
   tj.position.y = headBottom + 0.018;
@@ -210,6 +256,39 @@ export function buildRacketModel(cfg) {
   hoop2.scale.set(0.985, 0.985, 1);
   hoop2.position.z = 0;
   g.add(hoop2);
+  /* v1.26 — 헤드 광택 라인: 프레임 바깥쪽 한 줄이 금속처럼 반짝입니다 */
+  const glossCurve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x * 1.008, p.y, p.z + body.hoop * 0.75)), true, 'catmullrom', 0.4);
+  const gloss = new THREE.Mesh(new THREE.TubeGeometry(glossCurve, 96, body.hoop * 0.16, 5, true), glossMat);
+  g.add(gloss);
+  /* v1.26 — 그로멧(거트를 꿰는 작은 구멍 테) — 실제 라켓처럼 헤드 안쪽을 따라 붙습니다 */
+  const gromMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.5, metalness: 0.35 });
+  const gromGeo = new THREE.TorusGeometry(body.hoop * 0.62, 0.0016, 5, 8);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const gm = new THREE.Mesh(gromGeo, gromMat);
+    gm.position.set(Math.cos(a) * body.rx * 0.955, headCY + Math.sin(a) * body.ry * 0.955, body.hoop * 0.3);
+    gm.rotation.y = Math.PI / 2;
+    gm.rotation.x = -a;
+    g.add(gm);
+  }
+  /* v1.26 — 범퍼 가드: 셔틀을 맞는 헤드 위쪽을 보호하는 검은 띠 */
+  const bumperPts = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = -Math.PI * 0.30 + (i / 16) * Math.PI * 0.60;
+    bumperPts.push(new THREE.Vector3(Math.cos(a) * body.rx * 1.005, headCY + Math.sin(a) * body.ry * 1.005, 0));
+  }
+  const bumper = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bumperPts, false, 'catmullrom', 0.4), 24, body.hoop * 1.16, 6, false),
+    new THREE.MeshStandardMaterial({ color: 0x1b2126, roughness: 0.72, metalness: 0.2 })
+  );
+  g.add(bumper);
+  /* v1.26 — 샤프트 페인트 밴드 + T조인트 포인트 컬러 */
+  const band = new THREE.Mesh(
+    new THREE.CylinderGeometry(body.shaftR * 1.06, body.shaftR * 1.06, 0.026, 14),
+    new THREE.MeshStandardMaterial({ color: partColor('string', cfg.string), metalness: 0.55, roughness: 0.32 })
+  );
+  band.position.y = gripLen + coneLen + shaftLen * 0.42;
+  g.add(band);
 
   // 거트(스트링) — 텍스처 평면
   const stringTex = stringTexture(cfg);
@@ -494,7 +573,7 @@ export class RacketRig {
   setAspectScale(portrait) {
     this.portrait = !!portrait;
     this.uiScale = portrait ? 0.72 : 1;
-    if (this.shoulder) this.shoulder.x = (this.leftHand ? -1 : 1) * (portrait ? 0.185 : 0.22);
+    if (this.shoulder) this.shoulder.x = (this.leftHand ? -1 : 1) * (portrait ? 0.155 : 0.22);
     this.applyScale();
   }
 
@@ -526,7 +605,7 @@ export class RacketRig {
 
   rest(instant) {
     this.anim = null;
-    this.aim = { x: (this.leftHand ? -1 : 1) * 0.20, y: 0.10, z: -1.2 };
+    this.aim = { x: (this.leftHand ? -1 : 1) * 0.155, y: 0.09, z: -1.2 };
     if (instant) {
       this.aimCur = Object.assign({}, this.aim);
       this.applyAim();

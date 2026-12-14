@@ -3,19 +3,20 @@
  * ============================================================ */
 import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
+  DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.25.2';
+} from './config.js?v=1.26.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.25.2';
+} from './store.js?v=1.26.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.25.2';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.25.2';
-import { AI_STYLES } from './ai.js?v=1.25.2';
+} from './progress.js?v=1.26.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.0';
+import { AI_STYLES } from './ai.js?v=1.26.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -33,7 +34,8 @@ export function gradeOf(rating) {
 export function recommendDiff(rating) {
   if (rating < 1180) return 'rookie';
   if (rating < 1400) return 'mid';
-  return 'pro';
+  if (rating < 1560) return 'pro';
+  return 'elite';
 }
 export function nextGrade(rating) {
   for (const x of GRADES) if (rating < x.min) return x;
@@ -165,6 +167,103 @@ export class UI {
       if (info.ready && g.startPromo) g.startPromo();
       else this.showPane('grow');
     });
+    // v1.26 — 훈련장
+    const trOpen = $('#train-open');
+    if (trOpen) trOpen.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openTrain(); });
+    const trClose = $('#tr-close');
+    if (trClose) trClose.addEventListener('click', () => { g.sfx.ui(); this.closeTrain(); });
+    const train = $('#train');
+    if (train) train.addEventListener('click', (e) => { if (e.target === train) this.closeTrain(); });
+    const thEnd = $('#th-end');
+    if (thEnd) thEnd.addEventListener('click', () => { g.sfx.ui(); if (g.trainingEnd) g.trainingEnd('quit'); });
+    const teAgain = $('#te-again');
+    if (teAgain) teAgain.addEventListener('click', () => { g.sfx.unlock(); if (g.trainingAgain) g.trainingAgain(); });
+    const teMenu = $('#te-menu');
+    if (teMenu) teMenu.addEventListener('click', () => { this.showTrainEnd(false); g.toMenu(); });
+  }
+
+  /* ---------------- 훈련장 (v1.26) ---------------- */
+  openTrain() {
+    const box = $('#train');
+    if (!box) return;
+    const coins = save.coins || 0;
+    const cEl = $('#tr-coins');
+    if (cEl) cEl.textContent = coins.toLocaleString();
+    const list = $('#tr-list');
+    if (list) {
+      list.innerHTML = '';
+      TRAINING.forEach((c) => {
+        const can = coins >= c.fee;
+        const net = c.target * c.coin + c.clearCoin - c.fee;          // 완주 기준 순수익
+        const normal = c.target * NORMAL_PER_HIT.coin;
+        const ratio = normal ? (net / normal) : 0;
+        const row = el('button', 'tr-course' + (can ? '' : ' locked'));
+        row.innerHTML =
+          '<div class="tc-ico">' + c.icon + '</div>' +
+          '<div class="tc-main">' +
+            '<div class="tc-top"><b>' + c.name + '</b><span>' + c.tag + '</span></div>' +
+            '<div class="tc-line">' + c.line + '</div>' +
+            '<div class="tc-stats">' +
+              '<span>입장 <b>' + c.fee + '</b></span>' +
+              '<span>타구당 <b>🪙' + c.coin + ' · ⭐' + c.exp + '</b></span>' +
+              '<span>목표 <b>' + c.target + '타</b></span>' +
+            '</div>' +
+            '<div class="tc-foot">' +
+              '<span class="tc-ratio">완주 시 순수익 🪙' + net + ' (일반 대비 ' + ratio.toFixed(1) + '배)</span>' +
+              '<b class="tc-badge">' + (can ? '입장하기' : '골드 부족') + '</b>' +
+            '</div>' +
+          '</div>';
+        row.addEventListener('click', () => {
+          if (!can) { toast('골드가 부족해요 · ' + c.fee + ' 필요'); return; }
+          this.closeTrain();
+          if (this.game.trainingOpen) this.game.trainingOpen(c.key);
+        });
+        list.appendChild(row);
+      });
+    }
+    const note = $('#tr-note');
+    if (note) note.textContent = '일반 경기 타구당 기대 수익(골드 ' + NORMAL_PER_HIT.coin + ' · EXP ' + NORMAL_PER_HIT.exp + ')보다 1.5배 이상 이득 · 완주 시 입장료 환급';
+    box.classList.remove('hidden');
+  }
+  closeTrain() { const b = $('#train'); if (b) b.classList.add('hidden'); }
+
+  setTrainHud(t, course) {
+    if (!t) return;
+    const c = course || trainingOf(t.key);
+    const n = $('#th-name'); if (n) n.textContent = c.icon + ' ' + t.name;
+    const h = $('#th-hits'); if (h) h.textContent = t.hits + ' / ' + t.target + '타';
+    const f = $('#th-fill'); if (f) f.style.width = Math.round(Math.min(1, t.hits / t.target) * 100) + '%';
+    const netNow = t.coin - t.fee + (t.hits >= t.target ? c.clearCoin : 0);
+    const co = $('#th-coin'); if (co) co.textContent = (netNow >= 0 ? '+' : '') + netNow;
+    const ex = $('#th-exp'); if (ex) ex.textContent = '+' + t.exp;
+  }
+  showTrainHud(on) { const h = $('#train-hud'); if (h) h.classList.toggle('hidden', !on); }
+
+  showTrainEnd(on, data) {
+    const ov = $('#trainend');
+    if (!ov) return;
+    if (!on) { ov.classList.add('hidden'); return; }
+    const d = data || {};
+    const k = $('#te-kicker'), t = $('#te-title'), g = $('#te-grid'), n = $('#te-note');
+    if (k) k.textContent = d.reason === 'clear' ? 'TRAINING CLEAR · 완주' : 'TRAINING · 중도 종료';
+    if (t) t.textContent = (d.name || '') + ' · ' + d.hits + '/' + d.target + '타';
+    if (g) {
+      const cells = [
+        ['타구 골드', '+' + d.coin, 'earn'],
+        ['완주 보너스', '+' + d.bonusCoin, 'bonus'],
+        ['입장료', '-' + d.fee, 'fee'],
+        ['순수익 골드', (d.net >= 0 ? '+' : '') + d.net, 'net'],
+        ['획득 EXP', '+' + (d.exp + d.bonusExp), 'exp'],
+        ['일반 경기 대비', (d.ratio || 0).toFixed(1) + '배', 'ratio'],
+      ];
+      g.innerHTML = cells.map((c) => '<div class="te-cell ' + c[2] + '"><b>' + c[1] + '</b><span>' + c[0] + '</span></div>').join('');
+    }
+    if (n) {
+      n.textContent = d.reason === 'clear'
+        ? '입장료를 돌려받고 완주 보너스까지 받았습니다 · 같은 타수를 일반 경기에서 번 것보다 ' + (d.ratio || 0).toFixed(1) + '배 이득이에요'
+        : '목표 ' + d.target + '타를 채우면 입장료 ' + d.fee + ' 환급 + 완주 보너스 🪙' + (d.course ? d.course.clearCoin : 0) + ' · 지금까지 순수익 ' + (d.net >= 0 ? '+' : '') + d.net;
+    }
+    ov.classList.remove('hidden');
   }
 
   /* 시작 화면 ↔ 성장 화면 */
@@ -198,7 +297,13 @@ export class UI {
     const d = DIFF[s.settings.diff];
     const modeTxt = s.settings.mode === 21 ? '3판 2승' : '단판';
     const sub = $('#start-sub');
-    if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt + ' · ' + AI_STYLES[s.settings.style || 'attacker'].name;
+    if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt + ' · ' + AI_STYLES[s.settings.style || 'attacker'].name + ' · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
+    // v1.26 — 직접 고른 난이도의 보상 배율을 한 줄로
+    const dr = $('#m-diff-reward');
+    if (dr) {
+      const m = (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
+      dr.textContent = d.name + ' AI · 경기 보상 ×' + m + ' · EXP ×' + m + ' · 반응 ' + Math.round(d.reaction * 1000) + 'ms';
+    }
 
     // 급수 — 프로필 스트립에서 표시
     const gr = gradeOf(s.rating || 1000);
@@ -240,6 +345,30 @@ export class UI {
     this.renderProfile();
     this.renderRivals();
     this.renderGrowth();
+    this.renderRoadmap();
+  }
+
+  /* v1.26 — 한눈에 보이는 승급 로드맵 레일 (D조 → C조 → B조 → A조 → 전국 자강조) */
+  renderRoadmap(info) {
+    info = info || promoInfo();
+    const rail = $('#rm-rail');
+    if (rail) {
+      const steps = roadmapSteps(info.tier);
+      rail.innerHTML = steps.map((st) => {
+        const cls = st.current ? 'cur' : (st.done ? 'done' : 'ahead');
+        const mark = st.done ? '✓' : (st.current ? '●' : '○');
+        return '<div class="rm-node ' + cls + '" style="--rc:' + (st.color || '#9aa6b0') + '">' +
+          '<i class="rm-dot">' + mark + '</i>' +
+          '<b>' + st.name + '</b>' +
+          '<span>' + st.aiName + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    const lv = $('#rm-lv');
+    if (lv) {
+      const x = expInfo();
+      lv.textContent = 'LV ' + x.level + ' · ' + Math.round(x.frac * 100) + '%';
+    }
   }
 
   /* ---------------- 성장 패널 ---------------- */

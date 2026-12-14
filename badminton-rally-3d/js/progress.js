@@ -4,11 +4,11 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.25.2';
+} from './store.js?v=1.26.0';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.25.2';
+} from './config.js?v=1.26.0';
 
 export const todayKey = () => {
   const d = new Date();
@@ -338,8 +338,9 @@ export function settleMatch(res) {
   d.c.win += res.win ? 1 : 0;
   d.c.perfect += res.perfect || 0;
 
-  // EXP
-  let exp = res.win ? 70 : 34;
+  // EXP — v1.26: 난이도 배율(res.mul)을 기본 보상에 곱합니다
+  const mul = Math.max(0.5, Math.min(3, res.mul || 1));
+  let exp = Math.round((res.win ? 70 : 34) * mul);
   exp += Math.min(40, (res.bestRally || 0) * 2);
   exp += Math.min(30, (res.perfect || 0) * 2);
   exp += Math.min(24, (res.winners || 0) * 2);

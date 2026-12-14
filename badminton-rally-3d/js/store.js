@@ -6,10 +6,10 @@
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS,
-} from './config.js?v=1.25.2';
+} from './config.js?v=1.26.0';
 
 const KEY = 'smashrally3d.save.v1';
-const DIFF_KEYS = ['rookie', 'mid', 'pro'];
+const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
 const STYLE_KEYS = ['defender', 'attacker', 'netter', 'allround'];
 const TECH_IDS = TECHNIQUES.map((t) => t.id);
 
@@ -44,7 +44,9 @@ function defaultSave() {
     // ---- v1.8 진화 · 전술 · 급수 ----
     evo: 0,                                                     // 라켓 진화 단계 0~3
     tactics: { jumpSmash: 0, slideReach: 0, crossHairpin: 0 },    // 전술 스킬 3칸 0~5
-    promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→체전급) · 시합 포인트
+    promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→자강조) · 시합 포인트
+    // ---- v1.26 훈련장 ----
+    training: { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null },
   };
 }
 
@@ -135,6 +137,11 @@ export const save = (() => {
   if (!Array.isArray(s.promo.cleared)) s.promo.cleared = [];
   s.promo.cleared = s.promo.cleared.filter((id) => RANKS.some((r) => r.id === id));
   if (s.promo.tier >= RANKS.length - 1) s.promo.pts = 0;
+  // ---- v1.26 훈련장 기록 ----
+  if (!obj(s.training)) s.training = clone(base0.training);
+  ['runs', 'hits', 'coin', 'exp', 'best'].forEach((k) => {
+    s.training[k] = Math.round(num(s.training[k], 0));
+  });
   if (!obj(s.owned)) s.owned = clone(base0.owned);
   if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));

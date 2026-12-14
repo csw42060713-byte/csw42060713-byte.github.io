@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.25.2';
+import { RacketTrail } from './racket.js?v=1.26.0';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -65,7 +65,7 @@ export class ShuttleView {
     this.group.add(rim);
 
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowSprite(), color: 0xffffff, transparent: true, opacity: 0.7,
+      map: glowSprite(), color: 0xffffff, transparent: true, opacity: 0.45,
       blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true,
     }));
     glow.scale.setScalar(0.12);
@@ -227,8 +227,8 @@ export class ShuttleView {
       this.group.quaternion.slerp(this._q, 1 - Math.exp(-9 * dt));
     }
     /* v1.20 — 먼 공도 눈에 잡히게 발광을 조금 키웠습니다(과하지 않게 상한 유지) */
-    this.glow.material.opacity = 0.78 + Math.min(0.22, sp / 90);
-    this.glow.scale.setScalar(0.30 + Math.min(0.24, s.y * 0.028));
+    this.glow.material.opacity = 0.42 + Math.min(0.16, sp / 120);
+    this.glow.scale.setScalar(0.22 + Math.min(0.16, s.y * 0.02));
 
     this._p.set(s.x, s.y, s.z);
     /* v1.20 — 궤적 잔상: 예전엔 6m/s 이상만 남아 느린 드롭·푸시는 궤적이 사라졌습니다.

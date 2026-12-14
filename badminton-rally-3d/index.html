@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#08120f" />
-<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#eaf4fb" />
+<meta name="color-scheme" content="light" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="description" content="부드러운 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
 <meta property="og:title" content="SMASH RALLY 3D — 3D 배드민턴 랠리 시합" />
 <meta property="og:description" content="체육관 코트에서 21점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.25.2" />
+<link rel="stylesheet" href="./css/style.css?v=1.26.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -84,9 +84,14 @@
       <div class="m-body">
         <!-- PLAY -->
         <div class="menu-pane" data-pane="play">
-          <!-- v1.15 — 승급 목표 스트립: 다음 급수까지 남은 점수와 해금 보상을 첫 화면에서 -->
-          <button id="promo-strip" class="promo-strip" aria-label="급수 · 승급전 현황">
-            <div class="ps-row">
+          <!-- v1.26 — 한눈에 보이는 승급 로드맵: D조 → C조 → B조 → A조 → 전국 자강조 -->
+          <button id="promo-strip" class="roadmap" aria-label="승급 로드맵 · 급수 현황">
+            <div class="rm-head">
+              <span class="rm-title">승급 로드맵</span>
+              <b class="rm-lv" id="rm-lv">LV 1</b>
+            </div>
+            <div class="rm-rail" id="rm-rail"></div>
+            <div class="rm-info">
               <span class="ps-cur" id="ps-cur">D조</span>
               <i class="ps-arrow">→</i>
               <span class="ps-next" id="ps-next">C조</span>
@@ -99,14 +104,16 @@
 
           <div class="m-opp">
             <div class="m-opp-head">
-              <span>상대</span>
+              <span>상대 실력 · 직접 선택</span>
               <b id="m-diff-rec">추천 · 초보</b>
             </div>
-            <div class="m-seg" id="diff-group">
-              <button data-diff="rookie" class="active"><b>초보</b><span>동호인 D</span></button>
-              <button data-diff="mid"><b>중급</b><span>B조</span></button>
-              <button data-diff="pro"><b>고수</b><span>체전급</span></button>
+            <div class="m-seg four" id="diff-group">
+              <button data-diff="rookie" class="active"><b>초보</b><span>동호인 D</span><em>×1.0</em></button>
+              <button data-diff="mid"><b>중수</b><span>B조</span><em>×1.4</em></button>
+              <button data-diff="pro"><b>고수</b><span>체전급</span><em>×1.85</em></button>
+              <button data-diff="elite"><b>선수</b><span>자강조</span><em>×2.35</em></button>
             </div>
+            <div class="m-diff-reward" id="m-diff-reward">초보 · 경기 보상 ×1.0 · EXP ×1.0</div>
           </div>
 
           <button id="start-btn" class="cta">
@@ -115,6 +122,10 @@
           </button>
 
           <nav class="m-actions">
+            <button id="train-open" class="m-train">
+              <b>훈련장</b>
+              <small>골드로 연습 · 1.5배 이득</small>
+            </button>
             <button id="online-duel-btn">
               <b>1:1 대전</b>
               <small>친구와 실시간</small>
@@ -225,7 +236,7 @@
       <footer class="m-foot">
         <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.25.2</span>
+        <span>v1.26.0</span>
       </footer>
     </div>
   </div>
@@ -286,6 +297,23 @@
         <p class="sg-cross"><i>↖</i><i>↗</i> 뒤에서 대각으로 살짝 내리면 <b>크로스 드롭</b> · 앞에서 대각으로 = <b>크로스 헤어핀</b></p>
         <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
       </section>
+    </div>
+  </div>
+
+  <!-- ================= TRAINING · 훈련장 (v1.26) ================= -->
+  <div id="train" class="overlay hidden">
+    <div class="overlay-card train-card">
+      <div class="tr-head">
+        <div class="tr-kicker">TRAINING · 훈련장</div>
+        <h2>골드로 실력을 늘려요</h2>
+        <p class="tr-sub">입장하면 <b>공을 칠 때마다</b> 골드·EXP가 쌓입니다. 목표 타수를 채우면 <b>입장료 환급 + 완주 보너스</b>.</p>
+      </div>
+      <div class="tr-coins">내 골드 <b id="tr-coins">0</b></div>
+      <div class="tr-list" id="tr-list"></div>
+      <p class="tr-note" id="tr-note">일반 경기 타구당 기대 수익(골드 8 · EXP 6)보다 1.5배 이상 이득</p>
+      <div class="ov-btns">
+        <button id="tr-close" class="ghost-btn">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -372,6 +400,17 @@
     </button>
 
     <div class="hint" id="hint"></div>
+
+    <!-- v1.26 — 훈련장 HUD (타수 · 획득 골드/EXP) -->
+    <div class="train-hud hidden" id="train-hud">
+      <div class="th-top"><b id="th-name">초보 코스</b><span id="th-hits">0 / 30타</span></div>
+      <div class="th-bar"><i id="th-fill"></i></div>
+      <div class="th-row">
+        <span class="th-pill">🪙 <b id="th-coin">0</b></span>
+        <span class="th-pill">⭐ <b id="th-exp">0</b></span>
+        <button id="th-end" class="th-end">훈련 종료</button>
+      </div>
+    </div>
   </div>
 
   <!-- ================= PAUSE ================= -->
@@ -435,6 +474,20 @@
       <div class="ov-btns">
         <button id="rematch-btn" class="primary-btn small">다시 시합</button>
         <button id="to-menu-btn" class="ghost-btn">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TRAINING RESULT · 훈련 결과 (v1.26) ================= -->
+  <div id="trainend" class="overlay hidden">
+    <div class="overlay-card train-end">
+      <div class="tr-kicker" id="te-kicker">훈련 완료</div>
+      <h2 id="te-title">초보 코스 · 30타</h2>
+      <div class="te-grid" id="te-grid"></div>
+      <p class="te-note" id="te-note"></p>
+      <div class="ov-btns">
+        <button id="te-again" class="primary-btn small">한 번 더</button>
+        <button id="te-menu" class="ghost-btn">메뉴로</button>
       </div>
     </div>
   </div>
@@ -533,8 +586,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.25.2" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.26.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.25.2"></script>
+<script type="module" src="./js/main.js?v=1.26.0"></script>
 </body>
 </html>

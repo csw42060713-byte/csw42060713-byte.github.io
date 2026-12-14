@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.25.2';
-import { drawRacket } from './card.js?v=1.25.2';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.0';
+import { drawRacket } from './card.js?v=1.26.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -605,7 +605,7 @@ export class OnlineNet {
           st: num(data.s, 0, 0, 1),
           jp: num(data.j, 0, 0, 1),
           sh: num(data.h, 0, 0, 1),
-          /* v1.25.2 — 서브 준비 중 '셔틀을 든 손' 표시(hold)를 그대로 넘깁니다.
+          /* v1.26.0 — 서브 준비 중 '셔틀을 든 손' 표시(hold)를 그대로 넘깁니다.
            *  v1.25.1까지는 data.h 를 sh 로만 넘겨 applyPeerPos 의 hold 가 항상 false 였고,
            *  원격 아바타가 1:1에서 서브 자세를 취하지 못했습니다. */
           hold: !!num(data.h, 0, 0, 1),
@@ -854,7 +854,7 @@ export class OnlineNet {
     }
     // 핑 (1.5초)
     const now = Date.now();
-    /* v1.25.2 — 방장이 2초마다 권위 상태(점수·서브권·세트)를 다시 보냅니다.
+    /* v1.26.0 — 방장이 2초마다 권위 상태(점수·서브권·세트)를 다시 보냅니다.
      *  브로드캐스트가 드물게 유실/순서 뒤바뀜으로 한두 점이 어긋나도 곧 맞춰집니다. */
     if (this.isHost() && this.game.sendFullState) {
       if (!this._fsAt) this._fsAt = now;

@@ -39,7 +39,7 @@ export const DIFF = {
     perfectR: 0.62, goodR: 1.12, shuttle: 0.94, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
-    key: 'mid', name: '중급', tag: 'B조', short: '중급',
+    key: 'mid', name: '중수', tag: 'B조', short: '중수',
     aiSpeed: 4.55, aiAccel: 12.4, reaction: 0.24, reach: 1.7,
     aimErr: 0.58, smashChance: 0.22, dropChance: 0.32, netAttack: 0.18,
     stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
@@ -54,7 +54,54 @@ export const DIFF = {
     aggr: 0.85, lineMargin: 0.5,
     perfectR: 0.38, goodR: 0.8, shuttle: 1.04, aiErrMul: 0.9, netRescue: 0.85,
   },
+  /* v1.26 — 4단계 난이도 사다리의 마지막 칸. 전국 자강조(실업·전국대회 상위) 수준:
+   *  반응 0.11초 · 코트 구석을 정확히 찌르고 · 높은 공은 거의 다 내려칩니다. */
+  elite: {
+    key: 'elite', name: '선수', tag: '전국 자강조', short: '선수',
+    aiSpeed: 5.35, aiAccel: 18.6, reaction: 0.11, reach: 1.88,
+    aimErr: 0.32, smashChance: 0.36, dropChance: 0.24, netAttack: 0.56,
+    stamina: 1.3, staminaDrain: 0.72, guide: 0.1, assist: 0.0,
+    aggr: 0.95, lineMargin: 0.35,
+    perfectR: 0.32, goodR: 0.72, shuttle: 1.08, aiErrMul: 0.78, netRescue: 0.8,
+  },
 };
+
+/* v1.26 — AI 난이도 선택에 따른 차등 보상 (승리·패배 골드·EXP 공통 배율).
+ *  메뉴에서 난이도를 직접 고르고, 어려운 상대를 이기면 보상이 크게 올라갑니다. */
+export const DIFF_ORDER = ['rookie', 'mid', 'pro', 'elite'];
+export const DIFF_REWARD = {
+  rookie: { mul: 1.0, label: '보상 ×1.0' },
+  mid: { mul: 1.4, label: '보상 ×1.4' },
+  pro: { mul: 1.85, label: '보상 ×1.85' },
+  elite: { mul: 2.35, label: '보상 ×2.35' },
+};
+
+/* ---------------- 훈련장 (v1.26) ----------------
+ *  골드를 내고 코스에 입장해, 랠리에서 공을 칠 때마다 골드·EXP를 받습니다.
+ *  합격 타수(목표)를 채우면 입장료를 돌려받고 완주 보너스까지 받아,
+ *  같은 타수를 일반 경기에서 버는 것보다 1.5배 이상 이득이 됩니다.
+ *  NORMAL_PER_HIT: 일반 경기에서 타구 1회당 기대 수익(골드·EXP) — 1.5배 기준값.
+ */
+export const NORMAL_PER_HIT = { coin: 8, exp: 6 };
+export const TRAINING_MULT = 1.5;
+export const TRAINING = [
+  {
+    key: 'rookie', name: '초보 코스', tag: '기본기', icon: '🌱', aiDiff: 'rookie',
+    fee: 120, target: 30, coin: 12, exp: 9, clearCoin: 150, clearExp: 40,
+    line: '클리어·리프트를 정확히 — 천천히 오는 공으로 타점을 잡습니다',
+  },
+  {
+    key: 'mid', name: '중수 코스', tag: '랠리', icon: '🌿', aiDiff: 'mid',
+    fee: 240, target: 30, coin: 16, exp: 12, clearCoin: 240, clearExp: 60,
+    line: '좌우로 흔드는 랠리 — 풋워크로 자리를 잡고 각도 있게 되돌립니다',
+  },
+  {
+    key: 'pro', name: '고수 코스', tag: '실전', icon: '🔥', aiDiff: 'pro',
+    fee: 420, target: 30, coin: 22, exp: 16, clearCoin: 360, clearExp: 90,
+    line: '스매시·드롭이 섞인 실전 템포 — 수비 자세와 리커버리까지',
+  },
+];
+export function trainingOf(key) { return TRAINING.find((t) => t.key === key) || TRAINING[0]; }
 
 /* 라켓 리치 (v1.7) — 사람이 실제로 라켓을 뻗어 닿는 거리.
  * 이 범위 밖에서는 스와이프해도 타구가 성립하지 않고 헛스윙이 납니다.
@@ -70,7 +117,7 @@ export const REACH = {
   bodyY: 1.05,
   low: 1.0,
   high: 1.45,
-  netSide: 0.18,
+  netSide: 0.02,   // v1.26 — 셔틀은 내 코트 쪽(z<0)에서만 칠 수 있음(오버 더 네트 폴트). 네트 두께만큼만 허용
   buffer: 0.34,
 };
 
@@ -201,7 +248,7 @@ export function tacticCost(id, lv) {
 export const RANKS = [
   {
     id: 'd', name: 'D조', title: '동네 체육관 새내기', need: 9, court: 'school', diff: 'rookie', reward: 260, color: '#9aa6b0',
-    tag: '동호인 입문', courtName: '학교 체육관', kitName: '블루', auraName: '실버 오라',
+    tag: '동네 D조', courtName: '학교 체육관', kitName: '블루', auraName: '실버 오라',
     kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
     perks: ['학교 체육관', '블루 유니폼', '스탯 포인트 +1'],
   },
@@ -224,8 +271,8 @@ export const RANKS = [
     perks: ['아레나 나이트 무대', '레드 유니폼', '스탯 포인트 +1'],
   },
   {
-    id: 's', name: '체전급', title: '체전 메달리스트', need: 21, court: 'champ', diff: 'pro', reward: 0, color: '#f2c14e',
-    tag: '체전 무대', courtName: '체전 결승', kitName: '에메랄드 + 골드', auraName: '챔피언 오라',
+    id: 's', name: '자강조', title: '전국 자강조', need: 21, court: 'champ', diff: 'elite', reward: 0, color: '#f2c14e',
+    tag: '전국 자강조', courtName: '체전 결승', kitName: '에메랄드 + 골드', auraName: '챔피언 오라',
     kit: { shirt: 0x0f4a3c, shorts: 0x0d1512, accent: 0xf2c14e, shoe: 0xf6f7f4, hair: 0x141010 },
     perks: ['체전 결승 무대', '에메랄드 유니폼', '스탯 포인트 +1'],
   },
@@ -244,6 +291,23 @@ export function rankUnlocks(next) {
 }
 export const PROMO_POINTS = { win: 3, lose: 1, failPenalty: 3 };
 export function rankOf(i) { return RANKS[Math.max(0, Math.min(RANKS.length - 1, i | 0))]; }
+
+/* v1.26 — 한눈에 보이는 승급 로드맵.
+ *  각 칸은 급수 · 그 급수에 해당하는 AI 난이도 · 남은 시합 포인트 · 승급 보상을 함께 돌려줍니다.
+ *  (메뉴 첫 화면의 로드맵 레일이 이 값을 그대로 그립니다) */
+export function roadmapSteps(tier) {
+  const t = Math.max(0, Math.min(RANKS.length - 1, tier | 0));
+  return RANKS.map((r, i) => {
+    const d = DIFF[r.diff] || DIFF.mid;
+    return {
+      id: r.id, name: r.name, title: r.title, tag: r.tag, color: r.color,
+      stage: i, aiKey: d.key, aiName: d.name, aiPace: d.aiSpeed, aiReact: d.reaction,
+      needIn: r.need, reward: r.reward, courtName: r.courtName, perks: r.perks || [],
+      done: i < t, current: i === t, ahead: i > t,
+      mul: (DIFF_REWARD[d.key] || { mul: 1 }).mul,
+    };
+  });
+}
 
 /* 스탯 */
 export const STAT = { MIN: 5, MAX: 20, BASE: 5 };

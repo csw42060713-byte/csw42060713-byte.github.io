@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.25.2';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.26.0';
 
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
@@ -42,7 +42,7 @@ export function drawRacket(canvas, cfg, opt) {
   // 거트
   g.beginPath();
   g.ellipse(0, headCy, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
-  g.fillStyle = 'rgba(10,20,16,0.55)';
+  g.fillStyle = 'rgba(255,255,255,0.55)';
   g.fill();
   g.shadowColor = 'transparent';
   g.strokeStyle = stringCol;
@@ -185,9 +185,9 @@ export function renderResultCard(data) {
 
   // 배경
   const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#0a1a15');
-  bg.addColorStop(0.55, '#071310');
-  bg.addColorStop(1, '#040b09');
+  bg.addColorStop(0, '#f7fcff');
+  bg.addColorStop(0.55, '#eef7fd');
+  bg.addColorStop(1, '#ffffff');
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
 
@@ -203,45 +203,45 @@ export function renderResultCard(data) {
   g.restore();
 
   // 상단 액센트
-  g.fillStyle = '#d6ff4f';
+  g.fillStyle = '#5fa80c';
   g.fillRect(72, 76, 96, 8);
   g.font = '900 34px ' + FONT;
   g.fillStyle = '#9fb3ab';
   g.fillText('SMASH RALLY 3D', 72, 140);
   g.font = '700 26px ' + FONT;
-  g.fillStyle = 'rgba(214,255,79,0.85)';
+  g.fillStyle = 'rgba(95,168,12,0.9)';
   g.fillText('1:1 단식 경기 결과', 72, 182);
 
   // 승/패
   const win = data.win;
   g.font = '900 148px ' + FONT;
-  g.fillStyle = win ? '#d6ff4f' : '#ff8b8b';
+  g.fillStyle = win ? '#3f8f10' : '#c93333';
   g.fillText(win ? 'WIN' : 'LOSE', 68, 330);
   g.font = '800 40px ' + FONT;
-  g.fillStyle = '#e8f4ee';
+  g.fillStyle = '#14212a';
   g.fillText(win ? '시합 승리' : '시합 패배', 74, 386);
 
   // 급수 배지
   g.font = '800 30px ' + FONT;
   const badge = data.gradeName + '  ' + data.rating;
   const bw = g.measureText(badge).width + 56;
-  g.fillStyle = 'rgba(214,255,79,0.12)';
+  g.fillStyle = 'rgba(126,203,30,0.16)';
   g.strokeStyle = 'rgba(214,255,79,0.5)';
   g.lineWidth = 2;
   roundRect(g, W - 72 - bw, 250, bw, 64, 32);
   g.fill(); g.stroke();
-  g.fillStyle = '#d6ff4f';
+  g.fillStyle = '#5fa80c';
   g.textAlign = 'center';
   g.fillText(badge, W - 72 - bw / 2, 293);
   g.textAlign = 'left';
 
   // 스코어
   g.font = '900 92px ' + FONT;
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#14212a';
   const scoreTxt = data.sets.map((s) => s.me + ':' + s.ai).join('   ');
   g.fillText(scoreTxt, 72, 470);
   g.font = '600 28px ' + FONT;
-  g.fillStyle = '#8fa8a0';
+  g.fillStyle = '#5d7482';
   g.fillText('vs ' + data.opponent + '  ·  ' + data.diff, 74, 516);
 
   // 구분선
@@ -258,13 +258,13 @@ export function renderResultCard(data) {
   cells.forEach((cell, i) => {
     const x = 72 + i * 320;
     g.font = '700 22px ' + FONT;
-    g.fillStyle = '#7f948c';
+    g.fillStyle = '#6b8290';
     g.fillText(cell[2], x, 618);
     g.font = '900 68px ' + FONT;
-    g.fillStyle = i === 0 ? '#d6ff4f' : '#ffffff';
+    g.fillStyle = i === 0 ? '#3f8f10' : '#14212a';
     g.fillText(cell[1], x, 692);
     g.font = '700 26px ' + FONT;
-    g.fillStyle = '#c6d8d0';
+    g.fillStyle = '#4e636e';
     g.fillText(cell[0], x, 730);
   });
 
@@ -273,14 +273,14 @@ export function renderResultCard(data) {
   g.strokeStyle = 'rgba(214,255,79,0.22)';
   g.lineWidth = 2;
   roundRect(g, 60, 764, W - 120, 372, 22);
-  g.fillStyle = 'rgba(214,255,79,0.05)';
+  g.fillStyle = 'rgba(126,203,30,0.07)';
   g.fill(); g.stroke();
 
   g.font = '800 20px ' + FONT;
-  g.fillStyle = '#7f948c';
+  g.fillStyle = '#6b8290';
   g.fillText('MY BADMINTON DNA', 84, 806);
   g.font = '900 44px ' + FONT;
-  g.fillStyle = dna.titleColor || '#d6ff4f';
+  g.fillStyle = dna.titleColor || '#3f8f10';
   g.fillText(dna.title || '올라운드 지휘관', 84, 858);
 
   // 히트맵
@@ -304,14 +304,14 @@ export function renderResultCard(data) {
   rows.forEach((r, i) => {
     const y = 900 + i * 42;
     g.font = '700 20px ' + FONT;
-    g.fillStyle = '#a9bdb5';
+    g.fillStyle = '#4e636e';
     g.fillText(r[0], 292, y + 7);
-    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.fillStyle = 'rgba(23,44,56,0.12)';
     roundRect(g, 292, y + 14, 260, 12, 6); g.fill();
     g.fillStyle = r[2];
     roundRect(g, 292, y + 14, Math.max(2, 260 * Math.min(1, r[1])), 12, 6); g.fill();
     g.font = '800 20px ' + FONT;
-    g.fillStyle = '#e8f4ee';
+    g.fillStyle = '#14212a';
     g.textAlign = 'right';
     g.fillText(Math.round(r[1] * 100) + '%', 630, y + 25);
     g.textAlign = 'left';
@@ -321,8 +321,8 @@ export function renderResultCard(data) {
   g.save();
   g.translate(W - 200, 950);
   const halo = g.createRadialGradient(0, 0, 8, 0, 0, 145);
-  halo.addColorStop(0, 'rgba(214,255,79,0.36)');
-  halo.addColorStop(1, 'rgba(214,255,79,0)');
+  halo.addColorStop(0, 'rgba(126,203,30,0.26)');
+  halo.addColorStop(1, 'rgba(126,203,30,0)');
   g.fillStyle = halo;
   g.beginPath(); g.arc(0, 0, 145, 0, Math.PI * 2); g.fill();
   g.rotate(-0.14);
@@ -332,11 +332,11 @@ export function renderResultCard(data) {
   g.drawImage(rc, -154, -146, 308, 288);
   g.restore();
   g.font = '700 22px ' + FONT;
-  g.fillStyle = '#dcebe3';
+  g.fillStyle = '#14212a';
   g.textAlign = 'right';
   g.fillText(data.racketName, W - 72, 1104);
   g.font = '600 18px ' + FONT;
-  g.fillStyle = '#7f948c';
+  g.fillStyle = '#6b8290';
   g.fillText('내 커스텀 라켓' + (data.level ? ' · LV ' + data.level : ''), W - 72, 1130);
   g.textAlign = 'left';
 
@@ -345,18 +345,18 @@ export function renderResultCard(data) {
   g.lineWidth = 2;
   g.beginPath(); g.moveTo(72, 1176); g.lineTo(W - 72, 1176); g.stroke();
   g.font = '800 24px ' + FONT;
-  g.fillStyle = '#d6ff4f';
+  g.fillStyle = '#5fa80c';
   g.fillText('LV ' + (data.level || 1), 72, 1216);
   g.font = '700 22px ' + FONT;
-  g.fillStyle = '#a9bdb5';
+  g.fillStyle = '#4e636e';
   g.fillText('EXP +' + (data.expGain || 0), 190, 1216);
   if (data.streak > 1) {
-    g.fillStyle = '#ffb066';
+    g.fillStyle = '#b8640f';
     g.fillText('🔥 ' + data.streak + '연승', 350, 1216);
   }
   g.fillStyle = 'rgba(255,255,255,0.12)';
   roundRect(g, 72, 1234, W - 144, 10, 5); g.fill();
-  g.fillStyle = '#d6ff4f';
+  g.fillStyle = '#5fa80c';
   roundRect(g, 72, 1234, Math.max(6, (W - 144) * Math.min(1, data.levelFrac || 0)), 10, 5); g.fill();
 
   // 푸터
@@ -392,24 +392,24 @@ export function drawDnaMap(canvas, dna, opt) {
   const zone = (dna && dna.zone) || [0, 0, 0, 0, 0, 0, 0, 0, 0];
   const max = Math.max(1, ...zone);
 
-  // 상대 코트 베이스
-  g.fillStyle = 'rgba(20,54,42,0.85)';
+  // 상대 코트 베이스 (v1.26 — 밝은 민트 코트)
+  g.fillStyle = 'rgba(226,242,233,0.95)';
   g.fillRect(pad, pad, cw * 3, ch * 3);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
       const v = zone[r * 3 + c] || 0;
       const k = v / max;
-      g.fillStyle = 'rgba(10,32,24,0.55)';
+      g.fillStyle = 'rgba(240,250,244,0.95)';
       g.fillRect(pad + cw * c, pad + ch * r, cw, ch);
       if (k > 0) {
-        g.fillStyle = 'rgba(214,255,79,' + (0.05 + k * 0.7) + ')';
+        g.fillStyle = 'rgba(126,203,30,' + (0.08 + k * 0.68) + ')';
         g.fillRect(pad + cw * c + 1, pad + ch * r + 1, cw - 2, ch - 2);
       }
-      g.strokeStyle = 'rgba(255,255,255,0.16)';
+      g.strokeStyle = 'rgba(23,44,56,0.16)';
       g.lineWidth = 1;
       g.strokeRect(pad + cw * c, pad + ch * r, cw, ch);
       if (v > 0) {
-        g.fillStyle = 'rgba(6,20,14,0.85)';
+        g.fillStyle = 'rgba(20,34,42,0.9)';
         g.font = '800 9px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -418,10 +418,10 @@ export function drawDnaMap(canvas, dna, opt) {
     }
   }
   // 네트 · 라벨
-  g.strokeStyle = 'rgba(214,255,79,0.7)';
+  g.strokeStyle = 'rgba(126,203,30,0.8)';
   g.lineWidth = 2.4;
   g.beginPath(); g.moveTo(pad, pad + 1); g.lineTo(pad + cw * 3, pad + 1); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.45)';
+  g.fillStyle = 'rgba(23,44,56,0.55)';
   g.font = '700 8px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
