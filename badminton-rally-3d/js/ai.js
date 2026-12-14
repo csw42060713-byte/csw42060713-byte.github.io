@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.24.2';
-import { COURT, DIFF } from './config.js?v=1.24.2';
+import { Athlete } from './athlete.js?v=1.25.0';
+import { COURT, DIFF } from './config.js?v=1.25.0';
 
 export const AI_STYLES = {
   defender: {
@@ -320,6 +320,8 @@ export class Opponent {
       sideDef, sideDefDir,
       /* v1.19 — 상대 서브 자세: 셔틀을 들고 몸을 옆으로 돌린 실제 서브 스탠스 */
       serveHold: ctx.phase === 'serve' && !!ctx.serverIsAI && !this.served && this.serveAnim < 0.62,
+      /* v1.25 — 내 서브를 받는 리시브 기본 자세(엇갈린 스탠스·낮은 무릎·라켓 전방) */
+      recv: ctx.phase === 'serve' && !ctx.serverIsAI ? 1 : 0,
     });
 
     // 내 쪽으로 늦게 도착했는지 → 오픈 스페이스 판단용
@@ -420,6 +422,7 @@ export class Opponent {
       lean: this.lunge * 0.35,
       lunge: this.lunge * 0.75,
       serveHold: !!snap.hold,
+      recv: phase === 'serve' && !snap.hold ? 1 : 0,
       defend: rDef,
       sideDef: rSide,
       sideDefDir: snap.sdfd | 0,

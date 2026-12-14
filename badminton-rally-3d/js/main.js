@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.24.2';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.24.2';
+} from './store.js?v=1.25.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.24.2';
-import { buildGym } from './court.js?v=1.24.2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.24.2';
-import { Athlete } from './athlete.js?v=1.24.2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.24.2';
-import { ShuttleView } from './shuttle.js?v=1.24.2';
-import { RestView } from './restview.js?v=1.24.2';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.24.2';
-import { Input } from './input.js?v=1.24.2';
-import { SwipeTrail } from './swipetrail.js?v=1.24.2';
-import { Match } from './rules.js?v=1.24.2';
-import { sfx } from './audio.js?v=1.24.2';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.24.2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.24.2';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.24.2';
-import { OnlineNet } from './online.js?v=1.24.2';
-import { racketSpecText } from './card.js?v=1.24.2';
+} from './progress.js?v=1.25.0';
+import { buildGym } from './court.js?v=1.25.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.0';
+import { Athlete } from './athlete.js?v=1.25.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.25.0';
+import { ShuttleView } from './shuttle.js?v=1.25.0';
+import { RestView } from './restview.js?v=1.25.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.0';
+import { Input } from './input.js?v=1.25.0';
+import { SwipeTrail } from './swipetrail.js?v=1.25.0';
+import { Match } from './rules.js?v=1.25.0';
+import { sfx } from './audio.js?v=1.25.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.0';
+import { OnlineNet } from './online.js?v=1.25.0';
+import { racketSpecText } from './card.js?v=1.25.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2744,7 +2744,7 @@ function updatePlayerBody(dt, speed) {
     // v1.18 — 사이드 수비(좌우로 벌려 앉는 수비)
     sideDef, sideDefDir,
     crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
-    lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.7 : 0),
+    lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.75 : 0),
     jump: P.bodyJump + P.jy,
     jumpVy: P.jvy || 0,
     jumpWind: P.jumpWind || 0,
@@ -2752,6 +2752,8 @@ function updatePlayerBody(dt, speed) {
     slide: P.slide ? 1 : 0,
     slideLead: P.slideLead,
     serveHold: G.phase === 'serve' && G.match && G.match.server === 'me' && !!G.sh.serveHold,
+    /* v1.25 — 상대 서브를 받을 때의 리시브 기본 자세(엇갈린 스탠스·낮은 무릎·라켓 전방) */
+    recv: G.phase === 'serve' && G.match && G.match.server === 'ai' ? 1 : 0,
     foot: {
       kind: P.stepT > 0 ? P.stepKind : 'idle',
       phase: P.stepT > 0 ? P.footPhase : 1,
@@ -2763,7 +2765,20 @@ function updatePlayerBody(dt, speed) {
     },
     restLean: P.restLean || 0,
   });
-  P.lunge = Math.max(0, (P.lunge || 0) - dt * 1.9);
+  /* v1.25 — 런지 2단 리커버리.
+   *  1단: 딛은 자리에서 곰을 유지하다가 체중을 빠르게 올립니다(앞무릎이 펴지기 시작).
+   *  2단: 남은 굽힘은 리커버리 스텝과 함께 천천히 정착합니다.
+   *  (v1.24까지는 dt*1.9로 한 번에 빠지고, 스텝이 끝나면 곰 값이 0이라 런지가
+   *   화면에 남지 않았습니다.) */
+  if (P.stepKind === 'lunge' && P.stepT > 0) {
+    P.lunge = Math.max(P.lunge || 0, 0.60);
+  } else if ((P.lungeHold || 0) > 0) {
+    P.lungeHold = Math.max(0, P.lungeHold - dt);
+  } else if ((P.lunge || 0) > 0.5) {
+    P.lunge = Math.max(0.5, (P.lunge || 0) - dt * 1.7);
+  } else {
+    P.lunge = Math.max(0, (P.lunge || 0) - dt * 1.15);
+  }
   P.pivotK = Math.max(0, (P.pivotK || 0) - dt * 1.5);
 
   /* v1.15 — 스피드 업그레이드가 경기 중에 보이는 대시 잔상
@@ -2892,7 +2907,12 @@ function updateGame(dt) {
         ? Math.hypot(G.guide.x - P.x, G.guide.z - P.z) : 99;
       const nearBall = inZ > 0.15 && gd < 1.30;     // 떨어질 곳이 바로 앞 — 들어가며 런지
       const frontZone = inZ > 0.35 && P.z > -1.95;  // 이미 네트 앞 — 앞발로 디디며 런지 (v1.22 z 부호 수정)
-      const lungeStep = !lateral && (nearBall || frontZone);
+      /* v1.25 — 대각선 전위 런지. v1.24까지는 `!lateral`이라 정면으로만 런지가
+       *  나왔고, 옆으로 빠지면서 앞으로 들어가는 실제 전위 풋워크(대각 런지)는
+       *  막혀 있었습니다. 이제 앞으로 가는 성분이 충분하면(0.32 이상) 옆으로
+       *  기울어도 앞발을 길게 내딛는 런지 스텝을 밟습니다. */
+      const fwdFrac = inZ / (Math.hypot(inX, inZ) || 1);
+      const lungeStep = inZ > 0.10 && fwdFrac > 0.32 && (nearBall || frontZone);
       const kind = hardTurn ? 'pivot'
         : (lungeStep ? 'lunge' : (lateral ? 'side' : (back ? 'back' : 'chase')));
       let stepLen = (0.42 + 0.36 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.88 : 1);
@@ -2916,7 +2936,8 @@ function updateGame(dt) {
       P.stepDirZ = inZ / (Math.hypot(inX, inZ) || 1);
       if (lungeStep) {
         // 셔틀이 가까울수록 깊게 앉아 앞발로 받습니다
-        P.lunge = Math.max(P.lunge || 0, nearBall ? 0.55 + 0.35 * Math.max(0, Math.min(1, (1.30 - gd) / 1.30)) : 0.5);
+        P.lunge = Math.max(P.lunge || 0, nearBall ? 0.62 + 0.34 * Math.max(0, Math.min(1, (1.30 - gd) / 1.30)) : 0.58);
+        P.lungeHold = 0.14;        // v1.25 — 딛고 난 뒤 곰만 잠시 유지하고 일어섭니다
       }
       if (hardTurn) {
         P.pivotK = 0.20;                      // 무릎을 살짝 앉겨 발을 박는 순간

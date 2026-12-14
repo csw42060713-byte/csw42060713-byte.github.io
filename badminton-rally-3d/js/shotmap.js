@@ -11,6 +11,17 @@
  *  뒤(후위)              아래→위 세게 = 클리어 · **살짝 = 드롭**
  *                        ↓ 세게 = 스매시 · ↓ 살짝 = 드롭 · 수평 살짝 = 드롭
  *                        ↖↗ 대각 살짝 = 크로스 드롭
+ *                        **뒤에서는 드라이브가 나오지 않습니다(스매시·드롭·클리어뿐)**
+ *  체공(점프)            뒤·가운데 살짝 = 점프 드롭 · 세게 = 점프 스매시(대각=점프 컷)
+ *                        네트 앞 = 공죽이기 · 푸시 · 헤어핀
+ *                        **점프해서 살살 치면 절대 드라이브가 아닙니다**
+ *
+ *  v1.25 — 사용자 제보 두 가지를 판정에서 없앴습니다.
+ *   · "뒤에서는 스매시 드롭 클리어야" / "뒤에서 드라이브는 없어"
+ *     → 후위에서 수평·낮은 타점 내리치기로 나오던 드라이브를 전부 스매시·드롭으로.
+ *   · "점프쳐서 살살치는데 자꾸 드라이브가 되는거같아"
+ *     → 체공 중 수평 스와이프가 세기와 무관하게 드라이브로 고정되던 분기를 없애고,
+ *       살짝이면 점프 드롭, 세게일 때만 가운데에서 드라이브입니다.
  *
  *  v1.21 — 사용자가 정한 3구간 공식을 그대로 따르게 고쳤습니다.
  *   · v1.20까지는 후위에서 '위로' 치면 세기와 무관하게 무조건 클리어였고,
@@ -116,17 +127,25 @@ export function classifyShot(o) {
   /* 체공 중(점프) — 타점이 높아 내리치는 각이 훨씬 가파릅니다.
      · 네트 앞에서 내리치면 푸시/공죽이기 (네트에 걸리지 않게 낮게 찍어 넣기)
      · 가운데·후위에서 강하게 내리치면 점프 스매시(대각이면 점프 컷)
-     · 살짝 내리치면 점프 드롭 — 내려오면서 툭 떨어뜨리는 페이크 */
+     · 살짝 내리치면 점프 드롭 — 내려오면서 툭 떨어뜨리는 페이크
+     v1.25 — 점프해서 '살살' 친 스와이프는 어느 방향이든 드라이브가 아닙니다.
+      후위는 스매시·컷·드롭·클리어뿐이고, 가운데에서만 세게 수평일 때 드라이브입니다. */
   if (o.air) {
-    if (dir === 'down') {
-      if (zone === 'front') return strong ? 'kill' : 'push';
-      if (!strong) return 'jumpDrop';
-      if (cross) return 'jumpCut';
-      return 'jumpSmash';
+    if (zone === 'front') {
+      if (dir === 'down') return strong ? 'kill' : 'push';
+      if (dir === 'flat') return strong ? 'push' : (cross ? 'crossHairpin' : 'hairpin');
+      return strong ? 'under' : (cross ? 'crossHairpin' : 'hairpin');
     }
-    if (dir === 'flat') return zone === 'front' ? 'push' : 'drive';
-    /* 위로 올리기 — 세게 = 클리어, 살짝 = (점프) 드롭 · 네트 앞은 헤어핀 */
-    if (zone === 'front') return strong ? 'under' : (cross ? 'crossHairpin' : 'hairpin');
+    if (dir === 'down') {
+      if (strong) return cross ? 'jumpCut' : 'jumpSmash';
+      return cross ? 'crossDrop' : 'jumpDrop';
+    }
+    if (dir === 'flat') {
+      if (!strong) return cross ? 'crossDrop' : 'jumpDrop';
+      if (zone === 'mid') return 'drive';
+      return cross ? 'jumpCut' : 'jumpSmash';
+    }
+    /* 위로 올리기 — 세게 = 클리어, 살짝 = (점프) 드롭 */
     if (strong) return 'clear';
     return cross ? 'crossDrop' : 'jumpDrop';
   }
@@ -156,16 +175,17 @@ export function classifyShot(o) {
     return 'clear';
   }
 
-  /* 뒤 — 사용자가 정한 3구간 공식: 위로 세게 = 클리어, 위로 살짝 = 드롭.
-     아래로 살짝(↓)·수평 살짝도 드롭·크로스 드롭입니다. */
+  /* 뒤(후위) — 사용자가 정한 3구간 공식: 위로 세게 = 클리어, 위로 살짝 = 드롭.
+     아래로 살짝(↓)·수평 살짝도 드롭·크로스 드롭입니다.
+     v1.25 — 후위에서는 어떤 경우에도 드라이브가 나오지 않습니다.
+      수평 강타·낮은 타점 강타는 모두 스매시로 보고, 살짝이면 드롭입니다. */
   if (dir === 'down') {
     if (!strong) return cross ? 'crossDrop' : 'drop';
-    if (contactY < smashFloor) return 'drive';
     return 'smash';
   }
   if (dir === 'flat') {
-    if (strong) return 'drive';
-    return cross ? 'crossDrop' : 'drop';
+    if (!strong) return cross ? 'crossDrop' : 'drop';
+    return 'smash';
   }
   /* v1.21 — 예전엔 여기서 무조건 'clear'라 뒤에서 살살 올려도 클리어만 나왔습니다. */
   if (strong) return 'clear';
