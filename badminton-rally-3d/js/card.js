@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.24.0';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.24.2';
 
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
@@ -86,6 +86,23 @@ export function drawRacket(canvas, cfg, opt) {
         P([[s * 0.08, -0.07], [s * 0.60, -0.72], [s * 1.02, -0.90], [s * 0.54, -0.12], [s * 0.08, -0.07]]);
         P([[s * 0.08, 0.15], [s * 0.54, -0.07], [s * 0.94, 0.22], [s * 0.46, 0.42], [s * 0.08, 0.15]]);
       });
+    }
+    else if (cfg.stencil === 'emerald_crest') {
+      /* 셔틀릭스 bm-v1.178.0 — 에메랄드 크레스트: 방패 판(에메랄드) + 화이트 테두리·V자 날개 아크 두 겹 */
+      const white = partColor2('stencil', 'emerald_crest') || '#e9fff6';
+      const C = (p) => [p[0] * rx * 0.8, headCy + p[1] * ry * 0.8];
+      const plate = [[-0.44, -0.50], [0.44, -0.50], [0.44, -0.06], [0.30, 0.20], [0, 0.52], [-0.30, 0.20], [-0.44, -0.06]];
+      g.beginPath();
+      plate.forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+      g.closePath();
+      g.globalAlpha = 0.86;
+      g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = white;
+      g.stroke();
+      g.strokeStyle = white;
+      P([[-0.36, -0.24], [0, 0.02], [0.36, -0.24]]);
+      P([[-0.26, 0.12], [0, 0.32], [0.26, 0.12]]);
     }
     else if (cfg.stencil === 'star' || cfg.stencil === 'starcrown') {
       const pts = [];

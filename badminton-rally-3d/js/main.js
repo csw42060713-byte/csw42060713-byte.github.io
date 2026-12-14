@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.24.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.24.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.24.0';
+} from './store.js?v=1.24.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.24.0';
-import { buildGym } from './court.js?v=1.24.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.24.0';
-import { Athlete } from './athlete.js?v=1.24.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.24.0';
-import { ShuttleView } from './shuttle.js?v=1.24.0';
-import { RestView } from './restview.js?v=1.24.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.24.0';
-import { Input } from './input.js?v=1.24.0';
-import { SwipeTrail } from './swipetrail.js?v=1.24.0';
-import { Match } from './rules.js?v=1.24.0';
-import { sfx } from './audio.js?v=1.24.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.24.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.24.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.24.0';
-import { OnlineNet } from './online.js?v=1.24.0';
-import { racketSpecText } from './card.js?v=1.24.0';
+} from './progress.js?v=1.24.2';
+import { buildGym } from './court.js?v=1.24.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.24.2';
+import { Athlete } from './athlete.js?v=1.24.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.24.2';
+import { ShuttleView } from './shuttle.js?v=1.24.2';
+import { RestView } from './restview.js?v=1.24.2';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.24.2';
+import { Input } from './input.js?v=1.24.2';
+import { SwipeTrail } from './swipetrail.js?v=1.24.2';
+import { Match } from './rules.js?v=1.24.2';
+import { sfx } from './audio.js?v=1.24.2';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.24.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.24.2';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.24.2';
+import { OnlineNet } from './online.js?v=1.24.2';
+import { racketSpecText } from './card.js?v=1.24.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;

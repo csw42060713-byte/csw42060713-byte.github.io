@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.24.0';
-import { canvasTex } from './court.js?v=1.24.0';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.24.2';
+import { canvasTex } from './court.js?v=1.24.2';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -50,6 +50,35 @@ function stringTexture(cfg) {
           P([[s * 0.07, 0.13], [s * 0.48, -0.06], [s * 0.83, 0.19], [s * 0.40, 0.36], [s * 0.07, 0.13]]);
         });
       }
+      else if (cfg.stencil === 'emerald_crest') {
+        /* 셔틀릭스 bm-v1.178.0 — 에메랄드 크레스트: 짙은 에메랄드 방패 판 + 화이트 방패 테두리 +
+         *  V자 날개 아크 두 겹. 셔틀릭스 EMERALD_CREST 좌표를 헤드 면에 맞게 줄여 그대로 그립니다. */
+        const white = partColor2('stencil', 'emerald_crest') || '#e9fff6';
+        const kx = w / 2, ky = h * 0.48, kw = w * 0.39, kh = h * 0.34;
+        const C = (p) => [kx + p[0] * kw, ky + p[1] * kh];
+        const plate = [[-0.44, -0.50], [0.44, -0.50], [0.44, -0.06], [0.30, 0.20], [0, 0.52], [-0.30, 0.20], [-0.44, -0.06]];
+        g.beginPath();
+        plate.forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+        g.closePath();
+        const a0 = g.globalAlpha;
+        g.globalAlpha = a0 * 0.86;
+        g.fill();
+        g.globalAlpha = a0;
+        g.strokeStyle = white;
+        g.lineWidth = 5;
+        g.stroke();
+        g.strokeStyle = white;
+        g.lineWidth = 9;
+        [[[-0.36, -0.24], [0, 0.02], [0.36, -0.24]]].forEach((arc) => {
+          g.beginPath();
+          arc.forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+          g.stroke();
+        });
+        g.lineWidth = 6;
+        g.beginPath();
+        [[-0.26, 0.12], [0, 0.32], [0.26, 0.12]].forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+        g.stroke();
+      }
       else if (cfg.stencil === 'star' || cfg.stencil === 'starcrown') {
         const starPts = [];
         for (let i = 0; i < 10; i++) {
@@ -88,7 +117,8 @@ function gripTexture(cfg) {
         g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
       }
       g.restore();
-    } else if (cfg.grip === 'towel' || cfg.grip === 'white') {
+    } else if (cfg.grip === 'towel' || cfg.grip === 'white' || cfg.grip === 'mintcushion') {
+      /* 민트 쿠션(셔틀릭스 bm-v1.164.0)은 타월 결 — 말랑한 논슬립 오버그립으로 보이게 */
       g.globalAlpha = 0.1;
       g.fillStyle = '#000';
       for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
@@ -221,6 +251,28 @@ export function buildRacketModel(cfg) {
       const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.006, 0.004), boltMat);
       b2.position.set(-0.004, -0.008, 0.004); b2.rotation.z = 0.75;
       shape.add(b1); shape.add(b2);
+    }
+    else if (cfg.charm === 'wing_tag') {
+      /* 셔틀릭스 bm-v1.174.0 — 에메랄드 윙: 에메랄드 메탈 태그(둥근 사각) + 화이트 깃털 세 장씩 부채꼴.
+       *  스킨 코드(?c=)에 charm:'wing_tag' 가 와도 기본 상자로 보이지 않게 모양을 맞춥니다. */
+      shape = new THREE.Group();
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.034, 0.005), chMat);
+      shape.add(tag);
+      const featherCol = partColor2('charm', 'wing_tag') || '#e9fff6';
+      const featherMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(featherCol), metalness: 0.25, roughness: 0.35,
+        emissive: new THREE.Color(featherCol).multiplyScalar(0.28)
+      });
+      /* 셔틀릭스 WING_TAG_FEATHERS(±3.2,±1.4 → ±7.4) 를 태그 크기에 맞게 줄인 좌표 */
+      [[-0.008, -0.009, -0.019, -0.022], [-0.008, -0.001, -0.020, -0.004], [-0.008, 0.007, -0.018, 0.014],
+        [0.008, -0.009, 0.019, -0.022], [0.008, -0.001, 0.020, -0.004], [0.008, 0.007, 0.018, 0.014]].forEach((fe) => {
+        const dx = fe[2] - fe[0], dy = fe[3] - fe[1];
+        const len = Math.sqrt(dx * dx + dy * dy);
+        const feather = new THREE.Mesh(new THREE.BoxGeometry(len, 0.0026, 0.0026), featherMat);
+        feather.position.set((fe[0] + fe[2]) / 2, (fe[1] + fe[3]) / 2, 0.0035);
+        feather.rotation.z = Math.atan2(dy, dx);
+        shape.add(feather);
+      });
     }
     else shape = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.004), chMat);
     shape.position.y = -0.062;
