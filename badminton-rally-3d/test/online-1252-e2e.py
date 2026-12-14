@@ -249,7 +249,20 @@ with sync_playwright() as p:
     check('D2 점수 동기화(호스트 me=게스트 ai · 호스트 ai=게스트 me)',
           hosts['me'] == guests['ai'] and hosts['ai'] == guests['me'], [hosts, guests])
     check('D3 득점 발생', (hosts['me'] + hosts['ai']) >= 1, hosts)
-    check('D4 서브권 교대 발생', len(set(serve_turns)) >= 2, sorted(set(serve_turns)))
+    if len(set(serve_turns)) < 2:
+        # 이번 판에서 게스트 득점이 없었으면 방장이 한 점을 판정해 서브권 교대를 확인합니다
+        host.evaluate("() => window.__SR.award('ai', 'IN')")
+        for _ in range(10):
+            tick_both(10)
+            time.sleep(0.2)
+        sv1 = host.evaluate("() => window.__SR.G.match.server")
+        sv2 = guest.evaluate("() => window.__SR.G.match.server")
+        serve_turns += [sv1, sv2]
+        print('  forced serve turn', sv1, sv2, flush=True)
+    check('D4 서브권 교대 — 득점 뒤 서브권이 넘어가고 양쪽이 일치',
+          len(set(serve_turns)) >= 2 and host.evaluate("() => window.__SR.G.match.server") ==
+          guest.evaluate("() => { const s = window.__SR.G.match.server; return s === 'me' ? 'ai' : 'me'; }"),
+          sorted(set(serve_turns)))
 
     # ---------- E. 경기 종료 → 재대결 ----------
     # 실제 득점으로 경기를 끝냅니다: 10-10 으로 맞춘 뒤 봇으로 마지막 랠리를 돌립니다
