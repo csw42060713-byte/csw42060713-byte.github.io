@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.0';
+import { COURT, DIFF, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX } from './config.js?v=1.25.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.25.0';
+} from './store.js?v=1.25.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.25.0';
-import { buildGym } from './court.js?v=1.25.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.0';
-import { Athlete } from './athlete.js?v=1.25.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.25.0';
-import { ShuttleView } from './shuttle.js?v=1.25.0';
-import { RestView } from './restview.js?v=1.25.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.0';
-import { Input } from './input.js?v=1.25.0';
-import { SwipeTrail } from './swipetrail.js?v=1.25.0';
-import { Match } from './rules.js?v=1.25.0';
-import { sfx } from './audio.js?v=1.25.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.0';
-import { OnlineNet } from './online.js?v=1.25.0';
-import { racketSpecText } from './card.js?v=1.25.0';
+} from './progress.js?v=1.25.1';
+import { buildGym } from './court.js?v=1.25.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.25.1';
+import { Athlete } from './athlete.js?v=1.25.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.25.1';
+import { ShuttleView } from './shuttle.js?v=1.25.1';
+import { RestView } from './restview.js?v=1.25.1';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.25.1';
+import { Input } from './input.js?v=1.25.1';
+import { SwipeTrail } from './swipetrail.js?v=1.25.1';
+import { Match } from './rules.js?v=1.25.1';
+import { sfx } from './audio.js?v=1.25.1';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.25.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.25.1';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.25.1';
+import { OnlineNet } from './online.js?v=1.25.1';
+import { racketSpecText } from './card.js?v=1.25.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -385,6 +385,24 @@ function placeForServe() {
   P.stamina = Math.min(P.maxStamina, P.stamina + 4);
 }
 
+/* v1.25.1 — 서브 준비 중에는 셔틀콕을 실제로 든 손(비라켓 손)에 붙여 둡니다.
+ *  v1.25까지는 손에서 20~40cm 떨어진 허공에 떠 있어 '손끝으로 쥐고 라켓면 앞에 댄다'로
+ *  보이지 않았습니다. 자세가 바뀌는 동안에도 매 프레임 손을 따라갑니다. */
+const _holdV = new THREE.Vector3();
+function handHoldPoint(body) {
+  _holdV.set(0, -0.055, 0.02);          // 손목에서 손끝 쪽으로
+  return body.armR.hand.localToWorld(_holdV);
+}
+function holdShuttleInHand() {
+  if (!G.sh || !G.sh.serveHold || !G.match) return;
+  const body = G.match.server === 'me' ? playerBody : (opponent && opponent.athlete);
+  if (!body || !body.armR || !body.armR.hand) return;
+  const v = handHoldPoint(body);
+  G.sh.x = v.x; G.sh.y = v.y; G.sh.z = v.z;
+  G.sh.vx = G.sh.vy = G.sh.vz = 0;
+  G.sh.serveHold = true;
+}
+
 function beginServe() {
   G.phase = 'serve';
   G.rally = 0;
@@ -419,7 +437,7 @@ function serve(type) {
   G.rallyShots = 0;
   launch(from, sol.vel, 'me', short ? '서브' : '롱서브', 'serve');
   rig.swing('serve', { onContact: null });
-  playerBody.swing('serve');
+  playerBody.swing(short ? 'serve' : 'lift');
   G.phase = 'rally';
   G.lastHit = 'me';
   G.sh.serve = true;
@@ -441,7 +459,8 @@ function aiServe() {
   };
   const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
   const sol = solveShot(from, target, short ? 'serveShort' : 'serveLong', {});
-  opponent.athlete.swing('serve');
+  /* v1.25.1 — AI도 나와 같은 백핸드 숏서브 궤적으로: 숏은 톡 밀어내고 롱은 언더로 띄움 */
+  opponent.athlete.swing(short ? 'serve' : 'lift');
   G.rallyShots = 0;
   launch(from, sol.vel, 'ai', '서브', 'serve');
   G.sh.serve = true;
@@ -2610,7 +2629,7 @@ function stepGame(rawDt) {
   }
 
   if (G.phase === 'menu') shuttleView.hide();
-  else if (G.phase === 'rally' || G.sh.serveHold) shuttleView.update(rawDt, G.sh);
+  else if (G.phase === 'rally' || G.sh.serveHold) { holdShuttleInHand(); shuttleView.update(rawDt, G.sh); }
   else shuttleView.update(rawDt, G.sh.landed ? G.sh : null);
   if (online.state !== 'idle') online.tick(rawDt, onlineSnap());
   rig.update(rawDt);

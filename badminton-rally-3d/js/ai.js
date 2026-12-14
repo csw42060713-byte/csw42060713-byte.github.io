@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.25.0';
-import { COURT, DIFF } from './config.js?v=1.25.0';
+import { Athlete } from './athlete.js?v=1.25.1';
+import { COURT, DIFF } from './config.js?v=1.25.1';
 
 export const AI_STYLES = {
   defender: {
@@ -266,13 +266,11 @@ export class Opponent {
     this.lunge = Math.max(0, this.lunge - dt * 2.2);
     this.crouch = this.phase === 'chase' ? 0.35 : 0.12;
 
-    // 서브 모션
+    // 서브 모션 — 자세는 공을 칠 때까지 유지하고, 스윙은 main.js aiServe()가
+    //  실제로 공을 보내는 순간 시작합니다(예전에는 0.3초에 먼저 스윙해
+    //  서브 자세가 보이지 않았고, 몸과 공의 타이밍도 어긌습니다).
     if (ctx.phase === 'serve' && ctx.serverIsAI) {
       this.serveAnim = Math.min(1, this.serveAnim + dt * 2);
-      if (this.serveAnim > 0.6 && !this.served) {
-        this.served = true;
-        this.athlete.swing('serve');
-      }
     } else {
       this.serveAnim = 0;
       this.served = false;
@@ -319,7 +317,9 @@ export class Opponent {
       defend,
       sideDef, sideDefDir,
       /* v1.19 — 상대 서브 자세: 셔틀을 들고 몸을 옆으로 돌린 실제 서브 스탠스 */
-      serveHold: ctx.phase === 'serve' && !!ctx.serverIsAI && !this.served && this.serveAnim < 0.62,
+      /* v1.25.1 — AI(및 온라인 상대)도 서브 차례에는 나와 같은 백핸드 숏서브
+       *  준비 자세로 공을 보낼 때까지 서 있습니다. */
+      serveHold: ctx.phase === 'serve' && !!ctx.serverIsAI,
       /* v1.25 — 내 서브를 받는 리시브 기본 자세(엇갈린 스탠스·낮은 무릎·라켓 전방) */
       recv: ctx.phase === 'serve' && !ctx.serverIsAI ? 1 : 0,
     });
