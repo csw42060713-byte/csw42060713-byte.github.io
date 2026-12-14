@@ -80,8 +80,8 @@ check('athlete — 서브 스윙이 준비 자세에서 시작(0.80 → 0.88 →
 check('athlete — 서브 손목 yaw(byw) 유지', 'byw = -0.45 - 0.10 * Math.sin(p * Math.PI)' in athjs, '')
 check('online — pos 메시지 hold 전달(원격 서브 자세) v1.25.2 수정',
       'hold: !!num(data.h, 0, 0, 1)' in onljs, '')
-check('main — 판정 일련번호(pointSeq) 순서 보호', 'G.online.pointSeq = (G.online.pointSeq || 0) + 1' in mainjs
-      and 'if (p.n <= (G.online.pointSeq || 0)) return;' in mainjs, '')
+check('main — 판정 일련번호(pointSeq) 순서 보호', 'online.pointSeq = (online.pointSeq || 0) + 1' in mainjs
+      and 'if (p.n <= (online.pointSeq || 0)) return;' in mainjs, '')
 
 EXT = ('supabase.co', 'google-analytics', 'googletag', 'fonts.g', 'jsdelivr')
 

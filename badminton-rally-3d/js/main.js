@@ -1738,9 +1738,9 @@ function sendPointState(who, reason, res) {
   const toHost = (v) => (v === 'me' ? 'host' : 'guest');
   /* v1.25.2 — 판정 메시지 순서 보호용 일련번호. 브로드캐스트가 순서를 바꿔 도착해도
    *  예전 판정(작은 번호)이 최신 점수를 덮어쓰지 않게 게스트가 무시합니다. */
-  G.online.pointSeq = (G.online.pointSeq || 0) + 1;
+  online.pointSeq = (online.pointSeq || 0) + 1;
   online.sendPoint({
-    n: G.online.pointSeq,
+    n: online.pointSeq,
     w: toHost(who),
     r: String(reason || '').slice(0, 12),
     p: [m.points.me, m.points.ai],
@@ -1767,8 +1767,8 @@ function applyPeerPoint(p, silent) {
   if (!Array.isArray(p.p) || p.p.length < 2) return;
   /* v1.25.2 — 늦게 도착한 예전 판정은 버립니다(순서 뒤바뀜 방지). */
   if (typeof p.n === 'number' && isFinite(p.n)) {
-    if (p.n <= (G.online.pointSeq || 0)) return;
-    G.online.pointSeq = p.n;
+    if (p.n <= (online.pointSeq || 0)) return;
+    online.pointSeq = p.n;
   }
   /* v1.13.1 — 방장 판정은 최종입니다. 내 화면이 아직 랠리 중(늦은 타구로 랠리가 살아난 경우 등)이어도
    *  그 판정을 그대로 받아 랠리를 끝냅니다. 예전에는 조용히 점수만 맞추고 랠리를 계속 둬서,

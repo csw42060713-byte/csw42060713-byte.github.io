@@ -245,11 +245,72 @@ with sync_playwright() as p:
     check('D3 득점 발생', (hosts['me'] + hosts['ai']) >= 1, hosts)
     check('D4 서브권 교대 발생', len(set(serve_turns)) >= 2, sorted(set(serve_turns)))
 
-    # ---------- E. 재대결 ----------
-    host.evaluate("() => { window.__SR.end(); }")
-    host.wait_for_timeout(700)
+    # ---------- E. 경기 종료 → 재대결 ----------
+    # 실제 득점으로 경기를 끝냅니다: 10-10 으로 맞춘 뒤 봇으로 마지막 랠리를 돌립니다
+    host.evaluate("() => { window.__SR.score(10, 10); window.__ONLINE.game.sendFullState('test-sync'); }")
+    for _ in range(6):
+        tick_both(10)
+        time.sleep(0.15)
+    over = False
+    for _ in range(120):
+        host.evaluate(BOT, 20)
+        guest.evaluate(BOT, 20)
+        time.sleep(0.03)
+        st = host.evaluate("() => window.__SR.G.phase")
+        gst = guest.evaluate("() => window.__SR.G.phase")
+        if st == 'over' and gst == 'over':
+            over = True
+            break
+    for _ in range(6):
+        tick_both(10)
+        time.sleep(0.15)
     st = host.evaluate("() => ({ ph: window.__SR.G.phase, onl: window.__ONLINE.state })")
-    print('  after end:', st, flush=True)
+    gst2 = guest.evaluate("() => ({ ph: window.__SR.G.phase, onl: window.__ONLINE.state })")
+    print('  match over host', st, 'guest', gst2, flush=True)
+    if not over:
+        host.evaluate("() => { window.__SR.end(); }")
+        for _ in range(8):
+            tick_both(10)
+            time.sleep(0.15)
+        st = host.evaluate("() => ({ ph: window.__SR.G.phase, onl: window.__ONLINE.state })")
+    check('E1 경기 종료 — 양쪽 결과 화면(over)', st['ph'] == 'over' and st['onl'] == 'over', st)
+
+    guest.evaluate("() => window.__ONLINE.requestRematch()")
+    host.wait_for_timeout(350)
+    host.evaluate("() => window.__ONLINE.requestRematch()")
+    ok = wait_until(lambda: host.evaluate("() => window.__ONLINE.state") in ('countdown', 'playing'), 20, 0.2)
+    for _ in range(420):
+        tick_both(1)
+        o = [host.evaluate("() => window.__ONLINE.state"), guest.evaluate("() => window.__ONLINE.state")]
+        if o[0] == 'playing' and o[1] == 'playing':
+            break
+    for _ in range(6):
+        tick_both(10)
+        time.sleep(0.12)
+    rs = host.evaluate("() => ({ onl: window.__ONLINE.state, ph: window.__SR.G.phase, me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+    rg = guest.evaluate("() => ({ onl: window.__ONLINE.state, ph: window.__SR.G.phase, me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+    print('  rematch host', rs, 'guest', rg, flush=True)
+    print('  guest log', json.dumps(guest.evaluate("() => (window.__SR.G.log||[]).slice(-4)"), ensure_ascii=False), flush=True)
+    print('  guest setHist', json.dumps(guest.evaluate("() => (window.__SR.G.match.setHistory||[])"), ensure_ascii=False), flush=True)
+    check('E2 재대결 — 양쪽 새 경기 시작(countdown/playing · serve/rally)',
+          ok and rs['onl'] == 'playing' and rg['onl'] == 'playing'
+          and rs['ph'] in ('serve', 'rally') and rg['ph'] in ('serve', 'rally'), [rs, rg])
+    check('E3 재대결 — 방장 기준 점수 리셋(0-0) · 랠리 0', rs['me'] == 0 and rs['ai'] == 0 and rs['r'] == 0,
+          [rs, rg])
+    # 새 경기가 실제로 굴러가는지: 양쪽 봇으로 15초쯤 플레이 후 점수 동기화 확인
+    for _ in range(60):
+        host.evaluate(BOT, 20)
+        guest.evaluate(BOT, 20)
+        time.sleep(0.03)
+    for _ in range(6):
+        tick_both(10)
+        time.sleep(0.2)
+    r2 = host.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+    g2 = guest.evaluate("() => ({ me: window.__SR.G.match.points.me, ai: window.__SR.G.match.points.ai, r: window.__SR.G.rallyShots })")
+    print('  rematch play host', r2, 'guest', g2, flush=True)
+    check('E4 재대결 후 새 경기 진행 — 랠리 발생 · 양쪽 점수 동기화',
+          (r2['r'] >= 1 or r2['me'] + r2['ai'] >= 1) and r2['me'] == g2['ai'] and r2['ai'] == g2['me'], [r2, g2])
+    host.screenshot(path=os.path.join(OUT, '%s-rematch.png' % PREFIX))
 
     # ---------- F. 오류/끊김 ----------
     errs = errors['host'] + errors['guest']
