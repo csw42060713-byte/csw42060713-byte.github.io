@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps } from './config.js?v=1.26.1';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.26.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.26.1';
+} from './store.js?v=1.26.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.26.1';
-import { buildGym } from './court.js?v=1.26.1';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.1';
-import { Athlete } from './athlete.js?v=1.26.1';
-import { Opponent, AI_STYLES } from './ai.js?v=1.26.1';
-import { ShuttleView } from './shuttle.js?v=1.26.1';
-import { RestView } from './restview.js?v=1.26.1';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.1';
-import { Input } from './input.js?v=1.26.1';
-import { SwipeTrail } from './swipetrail.js?v=1.26.1';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.1';
-import { sfx } from './audio.js?v=1.26.1';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.1';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.1';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.1';
-import { OnlineNet } from './online.js?v=1.26.1';
-import { racketSpecText } from './card.js?v=1.26.1';
+} from './progress.js?v=1.26.2';
+import { buildGym } from './court.js?v=1.26.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.2';
+import { Athlete } from './athlete.js?v=1.26.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.26.2';
+import { ShuttleView } from './shuttle.js?v=1.26.2';
+import { RestView } from './restview.js?v=1.26.2';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.2';
+import { Input } from './input.js?v=1.26.2';
+import { SwipeTrail } from './swipetrail.js?v=1.26.2';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.2';
+import { sfx } from './audio.js?v=1.26.2';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.2';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.2';
+import { OnlineNet } from './online.js?v=1.26.2';
+import { racketSpecText } from './card.js?v=1.26.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -194,6 +194,8 @@ const ui = new UI({
   onStatsChanged: () => { syncStats(); },
   isOnlineMatch: () => isOnline(),
   toMenu: () => { ui.hideResult(); ui.showTrainEnd(false); quitToMenu(); },
+  setCourtSkin: (id) => applyCourtSkinPersist(id),
+  courtSkin: () => (gym && gym.skin ? gym.skin() : 'gym'),
   trainingOpen: (key) => startTraining(key),
   trainingEnd: (why) => finishTraining(why || 'quit'),
   trainingAgain: () => {
@@ -305,8 +307,26 @@ function applyRankVisuals() {
   applyRacket();          // 급수 오라 → 스윙 잔상 굵기에도 반영
   return info;
 }
+
+/* v1.26.2 — 코트 스킨 전환 (실내 체육관 · 해변 · 나이트 네온)
+ *  배경·바닥·조명·안개가 즉시 바뀌고, 선택값은 save.settings.court 에 남아 다음에 열어도 유지됩니다. */
+function applyCourtSkin(id) {
+  const next = gym && gym.setSkin ? gym.setSkin(id) : 'gym';
+  save.settings.court = next;
+  if (shuttleView && shuttleView.setShadeBoost) {
+    shuttleView.setShadeBoost(gym && gym.shadeBoost ? gym.shadeBoost() : 1);
+  }
+  return next;
+}
+function applyCourtSkinPersist(id) {
+  const r = applyCourtSkin(id);
+  persist();
+  return r;
+}
 applyRacket();
 applyRankVisuals();
+/* v1.26.2 — 저장된 코트 스킨 복원 (실내 체육관 · 해변 · 나이트 네온) */
+applyCourtSkin(save.settings.court);
 syncStats();
 P.stamina = P.maxStamina;
 ui.syncMute();
@@ -3757,6 +3777,17 @@ window.__SR = {
     return applyRankVisuals();
   },
   stage: () => (gym && gym.stage ? gym.stage() : 'school'),
+  /* v1.26.2 — 코트 스킨 검증용 */
+  courtSkin: (id) => {
+    if (id === undefined) return { skin: gym.skin ? gym.skin() : 'gym', saved: save.settings.court, list: COURT_SKINS.map((s) => s.id) };
+    const r = applyCourtSkinPersist(id);
+    return { skin: r, saved: save.settings.court };
+  },
+  courtVis: () => (gym && gym.root ? gym.root.children.map((c) => {
+    let mesh = 0, inst = 0;
+    c.traverse((o) => { if (o.isInstancedMesh) inst++; else if (o.isMesh) mesh++; });
+    return { name: c.name, visible: c.visible, mesh, inst };
+  }) : []),
   /* v1.15 — 부드러움·업그레이드 시각화 검증용 */
   pace: () => ({
     dt: +dtSmooth.toFixed(4),

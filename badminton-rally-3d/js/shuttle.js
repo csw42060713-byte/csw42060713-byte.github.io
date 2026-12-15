@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.26.1';
+import { RacketTrail } from './racket.js?v=1.26.2';
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -84,6 +84,10 @@ export class ShuttleView {
     this.group.add(shade);
     this.shade = shade;
 
+    /* v1.26.2 — 해변처럼 배경이 아주 밝은 코트에서는 후광을 조금 더 진하게,
+     *  나이트 네온처럼 어두운 코트에서는 옅게 (court.js 의 shadeBoost 값) */
+    this._shadeBoost = 1;
+
     // 바닥 그림자
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.055, 20),
@@ -153,6 +157,14 @@ export class ShuttleView {
     this.vis = new THREE.Vector3();
     this.warpT = 0;
     this.warpDur = 0;
+  }
+
+  setShadeBoost(k) {
+    if (!this.shade) return;
+    const kk = Math.max(0.4, Math.min(2.2, k || 1));
+    this._shadeBoost = kk;
+    this.shade.material.opacity = Math.min(0.55, 0.30 * kk);
+    this.shade.scale.setScalar(0.155 * (0.94 + 0.26 * kk));
   }
 
   show(at, scale) {

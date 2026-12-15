@@ -292,8 +292,27 @@ export const RANKS = [
     perks: ['체전 결승 무대', '에메랄드 유니폼', '스탯 포인트 +1'],
   },
 ];
-/* 급수 승급 시 함께 오르는 '보이는' 것들 — 승급 미리보기에서 한 줄로 보여 줍니다 */
-export function rankUnlocks(next) {
+/* v1.26.2 — 코트 스킨(배경 테마). 사용자가 메뉴에서 바로 바꿔 끼우는 경기장입니다.
+ *  id: court.js 의 스킨 키 / swatch: 선택 칩 배경 그라데이션 / tag: 베타 표시 */
+export const COURT_SKINS = [
+  {
+    id: 'gym', name: '실내 체육관', short: '체육관', tag: '기본',
+    desc: '학교·리그·아레나 무대로 급수에 따라 바뀌는 실내 코트',
+    swatch: 'linear-gradient(160deg,#1d7d52,#8fc7dd)',
+  },
+  {
+    id: 'beach', name: '해변 코트', short: '해변', tag: 'NEW',
+    desc: '모래사장·바다·야자수 — 야외 햇살 아래 랠리',
+    swatch: 'linear-gradient(160deg,#2fa8b8,#f4e2b4)',
+  },
+  {
+    id: 'neon', name: '나이트 네온', short: '네온', tag: 'NEW',
+    desc: '야경 루프탑 — 네온 라인이 빛나는 어두운 코트',
+    swatch: 'linear-gradient(160deg,#0b1230,#7a3cff)',
+  },
+];
+export const COURT_SKIN_IDS = COURT_SKINS.map((s) => s.id);
+/* 급수 승급 시 함께 오르는 '보이는' 것들 — 승급 미리보기에서 한 줄로 보여 줍니다 */export function rankUnlocks(next) {
   if (!next) return [];
   return [
     { icon: '🏟', label: next.courtName || '새 무대', kind: '무대' },

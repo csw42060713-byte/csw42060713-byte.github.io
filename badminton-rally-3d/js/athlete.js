@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.26.1';
+import { buildRacketModel } from './racket.js?v=1.26.2';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -2387,13 +2387,44 @@ export class Athlete {
     let coilT = 0;              // 어깨선 비틀림(라켓 어깨 뒤로 = 음수)
     let sideBendT = 0;          // 척추 옆굽힘(+ = 라켓 쪽으로 기움)
     let pelvisCoil = 0;         // 골반은 어깨보다 덜/반대로
+    let smashArch = 0;          // v1.26.2 — 스매시 로딩에서 가슴을 열며 젖히는 척추각(음수 = 뒤로)
     if (this.swingState) {
       const st = this.swingState;
       const p = Math.min(1, st.t / st.dur);
       const ty = st.type;
       const over = ty === 'smash' || ty === 'jumpSmash' || ty === 'clear' || ty === 'drop'
         || ty === 'serveLong' || ty === 'crossDrop' || ty === 'jumpDrop' || ty === 'jumpCut';
-      if (over && !st.fake) {
+      /* v1.26.2 — 스매시·점프 스매시 로딩에서 어깨·상체를 더 뒤로 (사용자: "어깨가 더 뒤로 빠져서
+       *  스매시 때리면 좋을거 같아").
+       *  v1.26.1은 로딩 곡선이 p=0.40(임팩트)까지 계속 감기다가 그 자리에서 +0.34로 튀어,
+       *  로딩 최대 회전이 임팩트 순간에야 나왔고(실측 어깨선 -24°), 그 뒤 스프링이 따라가느라
+       *  되감기는 동작이 뭉개졌습니다. 이제  · 테이크백 끝(0.28~0.30)에서 최대로 감고
+       *  · 임팩트(0.40)까지 어깨선이 앞으로 감겨 들어오며 · 그 뒤로 부드럽게 풀립니다. */
+      const isSmash = ty === 'smash' || ty === 'jumpSmash';
+      if (isSmash && !st.fake) {
+        const loadEnd = ty === 'jumpSmash' ? 0.30 : 0.28;
+        const hitP = 0.40;
+        const A = ty === 'jumpSmash' ? 0.76 : 0.68;   // 로딩에서 어깨를 뒤로 감는 양(rad)
+        const B = 0.30;                                // 임팩트에서 앞으로 감기는 양(rad)
+        const e0 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+        const archK = ty === 'jumpSmash' ? 0.55 : 1;   // 점프 스매시는 공중 젖힘(jArch)이 이미 있어 덜 더합니다
+        if (p < loadEnd) {
+          const k = e0(p / loadEnd);
+          coilT = -A * k;
+          pelvisCoil = 0.26 * k;
+          smashArch = -0.24 * k * archK;
+        } else if (p < hitP) {
+          const k = e0((p - loadEnd) / (hitP - loadEnd));
+          coilT = -A + (A + B) * k;
+          pelvisCoil = 0.26 - 0.40 * k;
+          smashArch = (-0.24 + 0.42 * k) * archK;
+        } else {
+          const k = e0((p - hitP) / 0.42);
+          coilT = B * (1 - k);
+          pelvisCoil = -0.14 * (1 - k);
+          smashArch = 0.18 * (1 - k) * archK;
+        }
+      } else if (over && !st.fake) {
         const load = p < 0.40 ? Math.sin(Math.min(1, p / 0.40) * Math.PI * 0.5) : 0;
         const unwind = p >= 0.40 ? Math.max(0, 1 - (p - 0.40) / 0.45) : 0;
         coilT = -0.58 * load + 0.34 * unwind;
@@ -2430,7 +2461,15 @@ export class Athlete {
      *  이제 튜이스트는 스윙·수비스텝에서만 열고, 가만히 서 있는 준비자세는 네트 정면으로
      *  돌려 둡니다. (백핸드 리시브·숏서브·사이드 수비의 의도된 회전은 그대로 유지) */
     const swingTw = this.swingState ? (-this.armL.shoulder.rotation.x * 0.05 + this.armL.shoulder.rotation.z * 0.04) : 0;
-    const stillK = Math.max(0, Math.min(1, 1 - speed / 1.1)) * (1 - Math.min(1, Math.max(defK, sideDef, frontK, lg, serveK, recvK, prep * 0.55)));
+    /* v1.26.2 — 스매시·점프 스매시는 '가만히 서 있는 상태'로 취급하지 않습니다.
+     *  v1.26.1의 정지 억제(0.85)가 스매시에도 걸려, 서서 때리는 스매시에서는 어깨 회전이
+     *  15%로 줄어 있었습니다(실측 -28° → -7°). 이제 스매시 중에는 억제를 풀어
+     *  로딩에서 어깨가 실제로 뒤로 빠집니다. (준비·수비 자세 억제는 그대로 유지) */
+    const swType = this.swingState && this.swingState.type;
+    const smashSwing = swType === 'smash' || swType === 'jumpSmash';
+    const stillK = Math.max(0, Math.min(1, 1 - speed / 1.1))
+      * (1 - Math.min(1, Math.max(defK, sideDef, frontK, lg, serveK, recvK, prep * 0.55)))
+      * (smashSwing ? 0.12 : 1);
     let twistT = twistGait + swingTw - lg * 0.16 - 0.20 * wFwd + coilT;
     /* 가만히 기다리는 순간에는 어깨선을 정면으로 — 숨쉬는 0.4°만 남깁니다 */
     twistT = twistT * (1 - 0.85 * stillK) + Math.sin(this.idleT * 0.7) * 0.007 * stillK;
@@ -2446,6 +2485,7 @@ export class Athlete {
       + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.95 * jArch + 0.15 * wFwd
       - 0.06 * frontK + 0.06 * scW * scTl - 0.06 * scW * (1 - scTl) + 0.10 * rK2 + 0.30 * defK
       + 0.16 * recvK - 0.02 * serveK
+      + smashArch
       + this.lean * 0.55, 5.2, 0.8, dt);
     this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still + sideBendT;
     /* v1.19 — 시선. 이제까지 머리는 늘 정면을 봤습니다(인형 같음).

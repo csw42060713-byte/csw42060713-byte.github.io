@@ -5,18 +5,18 @@ import {
   BODIES, PARTS, SLOTS, SLOT_LABEL, STAT, STAT_INFO, RARITY, DIFF,
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
-  EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.26.1';
+  EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
+} from './config.js?v=1.26.2';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.26.1';
+} from './store.js?v=1.26.2';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.26.1';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.1';
-import { AI_STYLES } from './ai.js?v=1.26.1';
+} from './progress.js?v=1.26.2';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.2';
+import { AI_STYLES } from './ai.js?v=1.26.2';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -118,6 +118,23 @@ export class UI {
     // 경기 설정 시트
     const gear = $('#m-settings');
     if (gear) gear.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
+    /* v1.26.2 — 코트 스킨: 시작 화면 상단 칩 + 경기 설정 시트의 스킨 카드 */
+    const mCourt = $('#m-court');
+    if (mCourt) mCourt.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
+    const skinBox = $('#skin-group');
+    if (skinBox) {
+      skinBox.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-skin]');
+        if (!b) return;
+        const id = b.dataset.skin;
+        g.sfx.unlock(); g.sfx.ui();
+        const got = g.setCourtSkin ? g.setCourtSkin(id) : id;
+        this.refreshSkin();
+        if (got && got !== id) toast('코트를 바꾸지 못했어요');
+        else toast((COURT_SKINS.find((s) => s.id === id) || {}).name + ' 코트로 바꿨어요');
+      });
+    }
+    this.refreshSkin();
     const sc = $('#setup-close');
     if (sc) sc.addEventListener('click', () => { g.sfx.ui(); this.closeSetup(); });
     const setup = $('#setup');
@@ -282,6 +299,35 @@ export class UI {
   openSetup() { const s = $('#setup'); if (s) s.classList.remove('hidden'); }
   closeSetup() { const s = $('#setup'); if (s) s.classList.add('hidden'); }
 
+  /* v1.26.2 — 코트 스킨 카드 + 시작 화면 상단 칩 */
+  refreshSkin() {
+    const cur = (save.settings && save.settings.court) || 'gym';
+    const box = $('#skin-group');
+    if (box) {
+      box.innerHTML = '';
+      COURT_SKINS.forEach((sk) => {
+        const b = el('button', 'skin-opt' + (sk.id === cur ? ' on' : ''));
+        b.dataset.skin = sk.id;
+        b.type = 'button';
+        const sw = el('i', 'sk-sw');
+        sw.style.background = sk.swatch;
+        const nm = el('b');
+        nm.textContent = sk.name;
+        const tg = el('span');
+        tg.textContent = sk.tag || '';
+        b.append(sw, nm, tg);
+        box.append(b);
+      });
+    }
+    const desc = $('#skin-desc');
+    const picked = COURT_SKINS.find((k) => k.id === cur) || COURT_SKINS[0];
+    if (desc) desc.textContent = picked.desc;
+    const chipName = $('#m-court-name');
+    if (chipName) chipName.textContent = picked.short || picked.name;
+    const chipIco = $('#m-court-ico');
+    if (chipIco) chipIco.textContent = cur === 'beach' ? '🏖' : cur === 'neon' ? '🌃' : '🏟';
+  }
+
   refreshMenu() {
     const s = save;
     $$('#diff-group .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === s.settings.diff));
@@ -295,6 +341,7 @@ export class UI {
     }
 
     const d = DIFF[s.settings.diff];
+    this.refreshSkin();
     const modeTxt = s.settings.mode === 21 ? '3판 2승' : '단판';
     const sub = $('#start-sub');
     if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt + ' · ' + AI_STYLES[s.settings.style || 'attacker'].name + ' · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;

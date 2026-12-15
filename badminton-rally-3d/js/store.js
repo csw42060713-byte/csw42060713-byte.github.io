@@ -5,8 +5,8 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS,
-} from './config.js?v=1.26.1';
+  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS,
+} from './config.js?v=1.26.2';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -33,7 +33,7 @@ function defaultSave() {
     rating: 1000,
     flags: {},            // 첫 시합 · 온보딩 등
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0 },
-    settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false },
+    settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false, court: 'gym' },
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
     daily: { date: '', c: { smash: 0, rally: 0, win: 0, perfect: 0 }, claimed: [] },
@@ -165,6 +165,8 @@ export const save = (() => {
   s.settings.muted = !!s.settings.muted;
   s.settings.leftHand = !!s.settings.leftHand;
   s.settings.view3p = !!s.settings.view3p;
+  /* v1.26.2 — 코트 스킨 (실내 체육관·해변·나이트 네온) */
+  if (!COURT_SKINS.some((k) => k.id === s.settings.court)) s.settings.court = 'gym';
   s.rivals.current = Math.max(0, Math.min(5, Math.round(num(s.rivals.current, 0))));
   s.dna.count = Math.max(0, Math.round(num(s.dna.count, 0)));
   ['smash', 'rally', 'win', 'perfect'].forEach((k) => { s.daily.c[k] = Math.max(0, Math.round(num(s.daily.c[k], 0))); });
