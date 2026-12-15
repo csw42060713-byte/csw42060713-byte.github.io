@@ -2094,3 +2094,13 @@ body { background: #eef5fa; }
   .m-actions small { font-size: 7.5px; }
   .m-foot { padding-top: 4px; font-size: 8px; }
 }
+
+/* v1.26.1 — 성장 화면 능력치 버튼의 '골드 비용'이 어두운 카드 위에서 보이지 않던 문제.
+ *  (v1.26까지 .uc-btn span 색이 rgba(23,44,56,.24) — 어두운 카드와 같은 색이라 묻혔습니다) */
+.uc-btn span {
+  font-size: 10px; font-weight: 900; letter-spacing: .01em;
+  color: #d6f7a2; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+}
+.uc-btn b { color: #e8ffbe; }
+.uc-btn:disabled { opacity: .55; }
+.uc-btn:disabled span { color: #a9b9a0; text-shadow: none; }
