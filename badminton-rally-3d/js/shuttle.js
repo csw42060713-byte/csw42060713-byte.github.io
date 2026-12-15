@@ -72,6 +72,18 @@ export class ShuttleView {
     this.group.add(glow);
     this.glow = glow;
 
+    /* v1.26.1 — 시인성: 밝은 벽·천장을 배경으로 흰 셔틀콕이 묻히지 않게,
+     *  셔틀 뒤에 아주 옅은 어두운 후광을 깔아 윤곽을 잡아 줍니다.
+     *  (가산 합성인 glow 와 달리 일반 알파라 배경이 밝을수록 대비가 생깁니다) */
+    const shade = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowSprite(), color: 0x123040, transparent: true, opacity: 0.30,
+      depthWrite: false, depthTest: true,
+    }));
+    shade.scale.setScalar(0.155);
+    shade.position.z = -0.012;
+    this.group.add(shade);
+    this.shade = shade;
+
     // 바닥 그림자
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.055, 20),
