@@ -6,17 +6,17 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.26.0';
+} from './config.js?v=1.26.1';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.26.0';
+} from './store.js?v=1.26.1';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.26.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.0';
-import { AI_STYLES } from './ai.js?v=1.26.0';
+} from './progress.js?v=1.26.1';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.1';
+import { AI_STYLES } from './ai.js?v=1.26.1';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -332,6 +332,7 @@ export class UI {
     const rl = $('#record-line');
     if (rl) rl.textContent = '전적 ' + s.record.wins + '승 ' + s.record.losses + '패 · 최장 랠리 ' + (s.record.bestRally || 0) + '타';
     this._renderStatPanel($('[data-stat-panel]'));
+    this.renderQuickUp();
     const shopBtn = $('#shop-open');
     if (shopBtn) {
       const sc = shopBtn.querySelector('small');
@@ -371,6 +372,51 @@ export class UI {
     }
   }
 
+  /* v1.26.1 — 시작 화면 위쪽 빈칸의 스피드·파워·체력 강화 칸.
+   *  현재 레벨과 다음 강화에 드는 골드를 카드 안에 그대로 보여 주고,
+   *  골드가 모자라면 버튼을 흐리게(부족 표시) 해서 바로 알 수 있게 합니다.
+   *  누르면 성장 패널과 같은 upgradeStat() 을 그대로 호출합니다. */
+  renderQuickUp() {
+    const row = $('#qu-row');
+    if (!row) return;
+    const ICON = { speed: '⚡', power: '🔥', stamina: '🫀' };
+    const coinsEl = $('#qu-coins');
+    if (coinsEl) coinsEl.textContent = save.coins.toLocaleString();
+    row.innerHTML = '';
+    ['speed', 'power', 'stamina'].forEach((k) => {
+      const info = STAT_INFO[k];
+      const lv = save.stats[k] || STAT.BASE;
+      const max = lv >= STAT.MAX;
+      const cost = max ? 0 : statCost(lv);
+      const free = !max && (save.profile.tokens || 0) > 0;
+      const afford = max || free || save.coins >= cost;
+      const card = el('div', 'qu-card' + (max ? ' max' : '') + (afford ? '' : ' poor'));
+      card.dataset.stat = k;
+      card.style.setProperty('--sc', info.color);
+      card.innerHTML =
+        '<span class="qu-name"><i>' + (ICON[k] || '•') + '</i>' + info.name + '</span>' +
+        '<span class="qu-lv">Lv <b>' + lv + '</b><s>/' + STAT.MAX + '</s></span>' +
+        '<button class="qu-btn"' + (afford ? '' : ' disabled') + '>' +
+          (max ? '<b>MAX</b>' : (free ? '<b>+1</b><span class="qu-free">무료</span>'
+            : '<b>+1</b><span class="qu-cost"><i></i>' + cost + '</span>')) +
+        '</button>';
+      const btn = card.querySelector('.qu-btn');
+      btn.addEventListener('click', () => {
+        if (!afford) { toast(info.name + ' 강화에 ' + cost + '골드가 필요해요'); return; }
+        const r = upgradeStat(k);
+        if (r.ok) {
+          this.game.sfx.buy();
+          toast(info.name + ' +1 → Lv ' + r.level + (r.token ? '  (무료 강화)' : '  (-' + r.cost + ' 골드)'));
+          this.refreshMenu();
+          this._syncCoins();
+          this.renderGrowth();
+          if (this.game.onStatsChanged) this.game.onStatsChanged();
+        } else if (r.reason === 'coin') toast('골드가 부족해요 (' + r.cost + ' 필요)');
+      });
+      row.appendChild(card);
+    });
+  }
+
   /* ---------------- 성장 패널 ---------------- */
   renderProfile() {
     const el0 = $('#profile-strip');
@@ -378,9 +424,12 @@ export class UI {
     const x = expInfo();
     const g = this._grade || { gr: gradeOf(save.rating || 1000), nx: nextGrade(save.rating || 1000) };
     const rk = (this._rank || promoInfo()).rank;
+    /* v1.26.1 — 레벨 바를 짧게 줄이고 진행률(%)을 숫자로 같이 보여 줍니다. */
+    const pct = Math.round(x.frac * 100);
     el0.innerHTML = '<div class="id-row">' +
       '<span class="id-lv">LV ' + x.level + '</span>' +
-      '<span class="id-bar"><i style="width:' + Math.round(x.frac * 100) + '%"></i></span>' +
+      '<span class="id-bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="id-pct">' + pct + '%</span>' +
       '<span class="id-rank" style="color:' + (rk.color || '#9aa6b0') + '">' + rk.name + '</span>' +
       '<span class="id-grade" style="color:' + g.gr.color + '">' + Math.round(save.rating || 1000) + '</span>' +
       '<span class="id-coin">' + save.coins.toLocaleString() + '</span>' +

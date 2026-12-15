@@ -113,6 +113,13 @@ const STREAK_N = 6;
 const UP = new THREE.Vector3(0, 1, 0);
 const FWD = new THREE.Vector3(0, 0, 1);
 
+/* v1.26.1 — 이펙트 임시 버퍼(프레임마다 새로 만들지 않도록 재사용) */
+const _cMid = new THREE.Color();
+const _cHot = new THREE.Color();
+const _cDeep = new THREE.Color();
+const _cWhite = new THREE.Color(0xffffff);
+const _vDir = new THREE.Vector3();
+
 export class Effects {
   constructor(scene, camera) {
     this.scene = scene;
@@ -236,14 +243,16 @@ export class Effects {
   }
 
   _spawnParticles(pos, pal, power, shape, count) {
-    const mid = new THREE.Color(pal.mid);
-    const hot = new THREE.Color(pal.hot);
-    const deep = new THREE.Color(pal.deep);
+    /* v1.26.1 — 타격마다 Color 3개 + Vector3 를 새로 만들던 것을 재사용 버퍼로
+     *  (랠리가 길어질 때 GC 스파이크로 프레임이 튀는 원인 중 하나) */
+    const mid = _cMid.set(pal.mid);
+    const hot = _cHot.set(pal.hot);
+    const deep = _cDeep.set(pal.deep);
     const n = Math.min(PARTICLE_N, count || Math.round((shape === 'ember' || shape === 'fire') ? 96 : 78));
     for (let i = 0; i < PARTICLE_N; i++) {
       const p = this.parts[i];
       if (i >= n) { p.life = 0; continue; }
-      const dir = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
+      const dir = _vDir.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
       let speed = (2.4 + Math.random() * 5.0) * (0.7 + power * 0.55);
       let lift = 0.4;
       if (shape === 'fire' || shape === 'ember') {
@@ -269,7 +278,7 @@ export class Effects {
       p.life = (shape === 'petal' ? 0.45 : 0.24) + Math.random() * 0.42;
       p.max = p.life;
       p.col.copy(Math.random() < 0.42 ? hot : (Math.random() < 0.62 ? mid : deep));
-      if (shape === 'petal' && Math.random() < 0.3) p.col.copy(new THREE.Color('#ffffff'));
+      if (shape === 'petal' && Math.random() < 0.3) p.col.copy(_cWhite);
       p.grav = shape === 'petal' ? 2.2 : (shape === 'fire' || shape === 'ember' ? -1.2 : 7.5);
       p.swirl = shape === 'petal' ? 1.6 : (shape === 'wind' ? 2.4 : (shape === 'aurora' ? 1.1 : 0));
     }

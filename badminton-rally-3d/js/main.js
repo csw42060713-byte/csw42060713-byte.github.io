@@ -3,33 +3,35 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps } from './config.js?v=1.26.0';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps } from './config.js?v=1.26.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.26.0';
+} from './store.js?v=1.26.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.26.0';
-import { buildGym } from './court.js?v=1.26.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.0';
-import { Athlete } from './athlete.js?v=1.26.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.26.0';
-import { ShuttleView } from './shuttle.js?v=1.26.0';
-import { RestView } from './restview.js?v=1.26.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.0';
-import { Input } from './input.js?v=1.26.0';
-import { SwipeTrail } from './swipetrail.js?v=1.26.0';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.0';
-import { sfx } from './audio.js?v=1.26.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.0';
-import { OnlineNet } from './online.js?v=1.26.0';
-import { racketSpecText } from './card.js?v=1.26.0';
+} from './progress.js?v=1.26.1';
+import { buildGym } from './court.js?v=1.26.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.1';
+import { Athlete } from './athlete.js?v=1.26.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.26.1';
+import { ShuttleView } from './shuttle.js?v=1.26.1';
+import { RestView } from './restview.js?v=1.26.1';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.1';
+import { Input } from './input.js?v=1.26.1';
+import { SwipeTrail } from './swipetrail.js?v=1.26.1';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.1';
+import { sfx } from './audio.js?v=1.26.1';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.1';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.1';
+import { OnlineNet } from './online.js?v=1.26.1';
+import { racketSpecText } from './card.js?v=1.26.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+/* v1.26.1 — 카메라·시선 배율의 계단 현상(하이클리어 때 뚝 끊김)을 없애는 부드러운 경계 */
+const smoothstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 const activeDiff = () => DIFF[(G.training && G.training.aiDiff) || (G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
 // 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
 const fov1p = () => (window.innerWidth > window.innerHeight ? 64 : 74);
@@ -40,9 +42,11 @@ const QS = new URLSearchParams(location.search);
 const PERF = QS.has('perf');
 const TESTMODE = QS.has('test');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: TESTMODE });
-renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+/* v1.26.1 — 모바일 3x/4x 화면에서 필레이트 폭증 방지: 상한 2 → 1.5 */
+renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = !PERF;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1951,10 +1955,16 @@ function updateShuttle(dt) {
     if (s.landed) onBallLanded();
     return;
   }
-  const steps = 3;
-  const sdt = Math.min(0.02, dt) / steps;
-  for (let i = 0; i < steps; i++) {
-    const ev = advance(s, sdt);
+  /* v1.26.1 — 싱글도 고정 1/120 스텝. 예전에는 프레임 dt의 1/3로 3번 굴려서
+   *  프레임이 튀는 순간(긴 dt) 공 시간이 잘리고(0.02초 상한), 다음 프레임에
+   *  몰아서 진행돼 공이 '끊겨' 보였습니다. 이제 온라인과 같은 누적기로 돌립니다. */
+  G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt);
+  const STEP2 = 1 / 120;
+  let guard2 = 0;
+  while (G.shAcc >= STEP2 && guard2 < 30) {
+    guard2 += 1;
+    const ev = advance(s, STEP2);
+    G.shAcc -= STEP2;
     if (ev.tape) {
       sfx.tape();
       ui.callout('NET TAPE', 'late small', 520);
@@ -2657,7 +2667,7 @@ let acc = 0;
 let dtSmooth = 1 / 60;
 let frameMs = 16.7;
 let qCount = 0;
-const DPR_BASE = PERF ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+const DPR_BASE = PERF ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 let dprNow = DPR_BASE;
 
 function adaptQuality(raw) {
@@ -2667,7 +2677,7 @@ function adaptQuality(raw) {
   qCount++;
   if (qCount < 40) return;
   qCount = 0;
-  const base = Math.min(window.devicePixelRatio || 1, 2);
+  const base = Math.min(window.devicePixelRatio || 1, 1.5);
   if (frameMs > 21.5 && dprNow > 1.0) {
     dprNow = Math.max(1.0, dprNow - 0.25);
     renderer.setPixelRatio(dprNow);
@@ -2714,6 +2724,7 @@ function stepGame(rawDt) {
   updateCamera(rawDt);
 }
 
+let _frameNo = 0;
 function frame() {
   const raw = clock.getDelta();
   // v1.15 — 프레임 페이싱 (스파이크 억제 + 지터 스무딩)
@@ -2723,6 +2734,12 @@ function frame() {
   dtSmooth += (dt - dtSmooth) * (dt > 0.03 ? 0.55 : 0.16);
   dtSmooth = clamp(dtSmooth, 1 / 240, 1 / 30);
   stepGame(dtSmooth);
+  /* v1.26.1 — 모바일 렉 완화: 그림자 맵을 매 프레임 다시 그리지 않고 격프레임으로.
+   *  (움직이는 것은 선수·셔틀뿐이라 2프레임 지연은 눈에 띄지 않고, 그림자 패스 비용이 절반) */
+  if (!PERF && renderer.shadowMap.enabled !== false) {
+    _frameNo += 1;
+    renderer.shadowMap.autoUpdate = (_frameNo % 2) === 0;
+  }
   renderer.render(scene, camera);
   adaptQuality(raw);
 }
@@ -3260,8 +3277,12 @@ function updateCamera(dt) {
     //  v1.14 — 클리어 정점이 6~7m로 낮아진 만큼 고개를 덜 들어도 공이 잡힙니다.
     //  상대 선수과 공이 한 화면에 같이 남도록 시선 상한을 낮췄습니다.
     let track = clamp((sh.y - 1.50) / 2.30, 0, 1);
-    if (sh.z > 1.6) track *= 0.42;          // 상대 코트의 공은 살짝만
-    if (sh.landed || G.sh.serveHold) track *= 0.35;
+    /* v1.26.1 — 하이클리어 끊김 수정: 공이 네트(z=1.6)를 넘는 순간·착지 순간에
+     *  배율이 0.42/0.35로 '툭' 바뀌며 시선이 한 번 튀었습니다. 경계를 부드럽게
+     *  넘어가도록 smoothstep 으로 바꿉니다. */
+    track *= 1 - 0.58 * smoothstep(1.4, 2.6, sh.z);          // 상대 코트의 공은 살짝만
+    const landK = G.sh.landed || G.sh.serveHold ? 1 : 0;
+    track *= 1 - 0.65 * landK;
     // 공은 화면 위쪽 1/3에 두고 코트·상대도 함께 보이게 — 정점 7m에서도 화면 안
     let pitch = lerp(-0.12, clamp(shPitch - 0.34, -0.18, 0.40), track) - (P.restLean || 0) * 0.05;
     let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.38, 0.38) * track * 0.55;
@@ -3294,7 +3315,8 @@ function updateCamera(dt) {
     // 시선 상하 각도 제한 — 높은 공을 따라갈 땐 더 올려(정수리 위) 시야 밖으로 놓치지 않게
     const rel = _relT.set(G.camLook.x - camera.position.x, G.camLook.y + pitchShake - ey, G.camLook.z - camera.position.z);
     const horiz = Math.hypot(rel.x, rel.z) || 1;
-    const upLim = track > 0.3 ? 1.45 : 1.15;
+    /* v1.26.1 — 시선 상한도 track 이 0.3을 넘는 순간 1.15→1.45로 튀지 않게 연속으로 */
+    const upLim = lerp(1.15, 1.45, smoothstep(0.12, 0.52, track));
     if (rel.y / horiz > upLim) rel.y = horiz * upLim;
     if (rel.y / horiz < -0.4) rel.y = -horiz * 0.4;
     G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
@@ -3324,8 +3346,10 @@ function updateCamera(dt) {
     const hd3 = Math.max(2.5, Math.hypot(sh.x - cx, sh.z - cz));
     // 공이 높이 뜨면 완만하게 고개를 들되, 홈 포지션·코트가 화면에 남도록 제한
     let track3 = clamp((sh.y - 1.6) / 3.2, 0, 1);
-    if (sh.z > 1.5) track3 *= 0.7;
-    if (sh.landed || G.sh.serveHold) track3 *= 0.35;
+    /* v1.26.1 — 3인칭도 같은 이유로 경계(네트 넘김·착지)에서 시선 배율이 계단처럼
+     *  바뀌지 않게 smoothstep 으로 이어 줍니다. */
+    track3 *= 1 - 0.30 * smoothstep(1.2, 2.4, sh.z);
+    track3 *= 1 - 0.65 * (G.sh.landed || G.sh.serveHold ? 1 : 0);
     const shPitch3 = Math.atan2(sh.y - camY, hd3);
     // 시선은 '지면 쪽으로 내려다보는 각'을 유지합니다 — 높은 공에 카메라가 하늘로 솟지 않게
     let pitch3 = lerp(CT.pitch, clamp(shPitch3, -0.30, CT.pitch * 0.25), track3 * 0.6);
@@ -3400,11 +3424,13 @@ function updateShuttleIndicator() {
     const n = { x: _spv.z > 1 ? -_spv.x : _spv.x, y: _spv.z > 1 ? -_spv.y : _spv.y };
     if (_spv.z > 1) n.y = Math.max(n.y, 0.95);   // 등 뒤로 간 공은 위쪽 화살표로
     const p = edgePlace(n);
-    _siEl.style.left = p.x.toFixed(1) + 'px';
-    _siEl.style.top = p.y.toFixed(1) + 'px';
+    const lx = p.x.toFixed(1) + 'px', ly = p.y.toFixed(1) + 'px';
+    if (_siEl.style.left !== lx) _siEl.style.left = lx;
+    if (_siEl.style.top !== ly) _siEl.style.top = ly;
     if (_siArrow) _siArrow.style.transform = 'rotate(' + p.deg.toFixed(0) + 'deg)';
     const dist = Math.hypot(G.sh.x - camera.position.x, G.sh.y - camera.position.y, G.sh.z - camera.position.z);
-    if (_siAlt) _siAlt.textContent = dist.toFixed(1) + 'm';
+    /* v1.26.1 — 같은 값을 매 프레임 다시 쓰지 않게(레이아웃·리페인트 스래싱 방지) */
+    if (_siAlt) { const tx = dist.toFixed(1) + 'm'; if (_siAlt.textContent !== tx) _siAlt.textContent = tx; }
     _siEl.classList.add('show');
   } else {
     _siEl.classList.remove('show');
@@ -3419,11 +3445,15 @@ function updateShuttleIndicator() {
   if (ringVisible) { _liEl.classList.remove('show'); return; }
   const n2 = { x: _lpv.z > 1 ? -_lpv.x : _lpv.x, y: _lpv.z > 1 ? -_lpv.y : _lpv.y };
   const p2 = edgePlace(n2, 244);   // 조이스틱 '이동' 라벨 위로 — 겹치지 않게
-  _liEl.style.left = p2.x.toFixed(1) + 'px';
-  _liEl.style.top = p2.y.toFixed(1) + 'px';
+  const lx2 = p2.x.toFixed(1) + 'px', ly2 = p2.y.toFixed(1) + 'px';
+  if (_liEl.style.left !== lx2) _liEl.style.left = lx2;
+  if (_liEl.style.top !== ly2) _liEl.style.top = ly2;
   if (_liArrow) _liArrow.style.transform = 'rotate(' + p2.deg.toFixed(0) + 'deg)';
   const gd = Math.hypot(G.guide.x - P.x, G.guide.z - P.z);
-  if (_liAlt) _liAlt.textContent = (G.guide.in ? '착지 ' : '아웃 예상 ') + gd.toFixed(1) + 'm';
+  if (_liAlt) {
+    const tx2 = (G.guide.in ? '착지 ' : '아웃 예상 ') + gd.toFixed(1) + 'm';
+    if (_liAlt.textContent !== tx2) _liAlt.textContent = tx2;
+  }
   _liEl.classList.add('show');
 }
 

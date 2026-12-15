@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.26.0';
+import { COURT } from './config.js?v=1.26.1';
 
 const TAU = Math.PI * 2;
 
@@ -276,7 +276,30 @@ export function buildGym(scene, renderer) {
   group.add(netGroup);
 
   /* ---------- 벽 · 관중석 · 천장 ---------- */
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xdae8ee, roughness: 0.9, metalness: 0.02 });
+  /* v1.26.1 — 체육관 벽면을 '매끈한 흰 판'에서 패널 벽으로.
+   *  · 세로 이음매·가로 띠를 그린 회색 텍스처를 벽 재질에 입혀(색은 단계별로 tint)
+   *    드로우콜 추가 없이 벽면 패널 디테일을 냅니다.
+   *  · 코트 뒤(엔드)는 하단에 어두운 띠(다도)를 두어, 하얀 셔틀콕이 밝은 벽과 겹치지 않게
+   *    명암 대비를 만듭니다(실제 체육관 벽면도 하단이 어둡습니다). */
+  const wallPanelTex = canvasTex(512, 256, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, '#f2f7fa');
+    grd.addColorStop(0.55, '#e6eef3');
+    grd.addColorStop(1, '#dde7ed');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    // 세로 패널 이음매
+    g.strokeStyle = 'rgba(120,150,165,0.28)';
+    g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); g.stroke(); }
+    // 패널 안쪽 미세 음영
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let x = 0; x < w; x += 64) g.fillRect(x + 3, 3, 58, h - 6);
+    // 가로 띠 (벽 상단 라인)
+    g.fillStyle = 'rgba(120,150,165,0.22)';
+    g.fillRect(0, 52, w, 3);
+    noiseFill(g, w, h, 6);
+  }, { repeat: [6, 2] });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex, color: 0xdae8ee, roughness: 0.9, metalness: 0.02 });
   const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), wallMat);
   wallBack.position.set(0, 8, -13.6);
   group.add(wallBack);
@@ -292,6 +315,87 @@ export function buildGym(scene, renderer) {
   wallR.position.set(13.5, 6, 0);
   wallR.rotation.y = -Math.PI / 2;
   group.add(wallR);
+
+  /* v1.26.1 — 벽 하단 다도(어두운 띠) + 스커트. 코트 뒤 경기장 벽의 대비를 만듭니다. */
+  const dadoMat = new THREE.MeshStandardMaterial({ color: 0x2c6a5e, roughness: 0.85, metalness: 0.04 });
+  const dadoTopMat = new THREE.MeshBasicMaterial({ color: 0x9fd9c6, transparent: true, opacity: 0.28 });
+  [[-13.55, 0, 30], [13.55, Math.PI, 30]].forEach(([z, ry, w]) => {
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), dadoMat);
+    band.position.set(0, 1.1, z);
+    band.rotation.y = ry;
+    group.add(band);
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.05), dadoTopMat);
+    edge.position.set(0, 2.22, z + (z > 0 ? -0.005 : 0.005));
+    edge.rotation.y = ry;
+    group.add(edge);
+  });
+  [[-13.45, Math.PI / 2], [13.45, -Math.PI / 2]].forEach(([x, ry]) => {
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(28, 2.2), dadoMat);
+    band.position.set(x, 1.1, 0);
+    band.rotation.y = ry;
+    group.add(band);
+  });
+
+  /* v1.26.1 — 심판대(네트 옆 의자) · 코트 사이드 펜스 기둥 · 라인저지 의자 */
+  const equipMat = new THREE.MeshStandardMaterial({ color: 0x35505c, roughness: 0.55, metalness: 0.25 });
+  const equipLight = new THREE.MeshStandardMaterial({ color: 0xdfe9ee, roughness: 0.7, metalness: 0.05 });
+  {
+    const ump = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.35, 10), equipMat);
+    post.position.y = 0.675; ump.add(post);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.42), equipLight);
+    seat.position.y = 1.3; ump.add(seat);
+    const backr = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.4, 0.05), equipLight);
+    backr.position.set(0, 1.52, -0.19); ump.add(backr);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.06, 12), equipMat);
+    foot.position.y = 0.03; ump.add(foot);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.24), equipMat);
+    step.position.set(0, 0.45, 0.3); ump.add(step);
+    ump.position.set(COURT.POST_X + 0.55, 0, -1.15);
+    ump.rotation.y = -0.35;
+    group.add(ump);
+    // 반대쪽 라인저지 의자 2개(낮은 스툴)
+    [[-(COURT.POST_X + 0.7), 1.25], [COURT.POST_X + 0.7, 7.4]].forEach(([x, z]) => {
+      const stool = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.3), equipLight);
+      stool.position.set(x, 0.2, z);
+      group.add(stool);
+    });
+  }
+
+  /* v1.26.1 — 코트 사이드 펜스(낮은 광고판 울타리): 경기장 경계를 만듭니다.
+   *  같은 재질·기하를 인스턴싱해 드로우콜은 1개로 유지합니다. */
+  {
+    const fenceTex = canvasTex(512, 128, (g, w, h) => {
+      g.fillStyle = '#1d3f38'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(214,255,79,0.85)';
+      g.font = 'italic 900 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      g.textBaseline = 'middle';
+      g.fillText('SMASH RALLY 3D', 26, h * 0.38);
+      g.fillStyle = 'rgba(255,255,255,0.34)';
+      g.font = '700 20px -apple-system, sans-serif';
+      g.fillText('SHUTTLE LEAGUE', 30, h * 0.75);
+      g.fillStyle = 'rgba(214,255,79,0.16)';
+      g.fillRect(0, h - 10, w, 10);
+    }, { repeat: [3, 1] });
+    const fenceMat = new THREE.MeshStandardMaterial({ map: fenceTex, roughness: 0.75, metalness: 0.05, color: 0xffffff });
+    const fenceGeo = new THREE.BoxGeometry(0.06, 0.82, 3.4);
+    const spotsFence = [];
+    for (let i = -3; i <= 3; i++) spotsFence.push([-(COURT.DX + 1.5), 0.41, i * 3.5]);
+    for (let i = -3; i <= 3; i++) spotsFence.push([COURT.DX + 1.5, 0.41, i * 3.5]);
+    const fence = new THREE.InstancedMesh(fenceGeo, fenceMat, spotsFence.length);
+    const fm = new THREE.Matrix4();
+    const fq = new THREE.Quaternion();
+    const fs = new THREE.Vector3(1, 1, 1);
+    const fp = new THREE.Vector3();
+    spotsFence.forEach(([x, y, z], i) => {
+      fp.set(x, y, z);
+      fq.identity();
+      fm.compose(fp, fq, fs);
+      fence.setMatrixAt(i, fm);
+    });
+    fence.instanceMatrix.needsUpdate = true;
+    group.add(fence);
+  }
 
   // 벽 배너
   const bannerTex = canvasTex(1024, 256, (g, w, h) => {

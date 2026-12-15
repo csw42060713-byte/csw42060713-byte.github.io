@@ -82,22 +82,29 @@ export const DIFF_REWARD = {
  *  같은 타수를 일반 경기에서 버는 것보다 1.5배 이상 이득이 됩니다.
  *  NORMAL_PER_HIT: 일반 경기에서 타구 1회당 기대 수익(골드·EXP) — 1.5배 기준값.
  */
-export const NORMAL_PER_HIT = { coin: 8, exp: 6 };
+/* v1.26.1 — 골드 인플레이션 조정(사용자: "골드 너무 많이줘").
+ *  한 판(21점 3판 2승) 기대 수입을 초보 90 · 중수 126 · 고수 166 · 선수 210 정도로
+ *  낮추고, 스탯 1단계 비용을 90~510골드로 올려 '몇 판 모아서 한 칸' 리듬을 만듭니다.
+ *  NORMAL_PER_HIT: 일반 경기 타구 1회당 기대 수익(골드) — 훈련장 1.5배 기준값. */
+export const NORMAL_PER_HIT = { coin: 3, exp: 5 };
 export const TRAINING_MULT = 1.5;
+/* v1.26.1 — 코스별 순이익이 정확히 일반 경기의 1.5배가 되도록 맞췄습니다.
+ *  순이익 = 타수(30) × coin − fee + clearCoin = 135골드 (일반 30타 = 90골드의 1.5배).
+ *  코스가 높을수록 EXP가 커지고, 실패해도 입장료만 잃습니다. */
 export const TRAINING = [
   {
     key: 'rookie', name: '초보 코스', tag: '기본기', icon: '🌱', aiDiff: 'rookie',
-    fee: 120, target: 30, coin: 12, exp: 9, clearCoin: 150, clearExp: 40,
+    fee: 90, target: 30, coin: 5, exp: 6, clearCoin: 75, clearExp: 25,
     line: '클리어·리프트를 정확히 — 천천히 오는 공으로 타점을 잡습니다',
   },
   {
     key: 'mid', name: '중수 코스', tag: '랠리', icon: '🌿', aiDiff: 'mid',
-    fee: 240, target: 30, coin: 16, exp: 12, clearCoin: 240, clearExp: 60,
+    fee: 120, target: 30, coin: 6, exp: 9, clearCoin: 75, clearExp: 45,
     line: '좌우로 흔드는 랠리 — 풋워크로 자리를 잡고 각도 있게 되돌립니다',
   },
   {
     key: 'pro', name: '고수 코스', tag: '실전', icon: '🔥', aiDiff: 'pro',
-    fee: 420, target: 30, coin: 22, exp: 16, clearCoin: 360, clearExp: 90,
+    fee: 150, target: 30, coin: 7, exp: 12, clearCoin: 75, clearExp: 65,
     line: '스매시·드롭이 섞인 실전 템포 — 수비 자세와 리커버리까지',
   },
 ];
@@ -125,16 +132,17 @@ export const REACH = {
 export const LEVEL = {
   MAX: 30,
   expFor(level) { return 120 + (level - 1) * 60; },
-  coinsFor(level) { return 160 + level * 40; },
+  coinsFor(level) { return 50 + level * 15; },   // v1.26.1 — 레벨업 보너스도 한 판 보상과 비슷하게
   tokenEvery: 1,           // 레벨업마다 무료 스탯 포인트
 };
 
 /* 일일 미션 — 날마다 리셋 */
 export const MISSIONS = [
-  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 80, icon: '💥' },
-  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 70, icon: '🔁' },
-  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 100, icon: '🏆' },
-  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 90, icon: '🎯' },
+  /* v1.26.1 — 일일 미션 보상도 한 판 보상(90~210)보다 크지 않게 낮췄습니다(하루 4개 합계 150). */
+  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 35, icon: '💥' },
+  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 30, icon: '🔁' },
+  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 45, icon: '🏆' },
+  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 40, icon: '🎯' },
 ];
 
 /* 업적 — 한 번 달성하면 영구 */
@@ -150,12 +158,12 @@ export const ACHIEVEMENTS = [
 
 /* 도장깨기 라이벌 사다리 — 순서대로 격파하면 다음 상대 해금 */
 export const RIVALS = [
-  { id: 'r1', name: '망포 체육관 신입', tag: 'D조 · 입문', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 90, line: '클리어만 올려 주는 순한 상대' },
-  { id: 'r2', name: '철벽 수비수', tag: 'C조 · 수비', emoji: '🛡', style: 'defender', diff: 'mid', reward: 150, line: '코트를 넓게 쓰는 랠리형' },
-  { id: 'r3', name: '네트 앞 장인', tag: 'C조 · 속공', emoji: '🎯', style: 'netter', diff: 'mid', reward: 200, line: '헤어핀과 푸시로 앞쪽을 흔든다' },
-  { id: 'r4', name: '파워 스매셔', tag: 'B조 · 공격', emoji: '⚡', style: 'attacker', diff: 'mid', reward: 260, line: '높게 뜨면 반드시 내려친다' },
-  { id: 'r5', name: '올라운드 에이스', tag: 'A조 · 종합', emoji: '🏅', style: 'allround', diff: 'mid', reward: 320, line: '빈 곳만 정확히 찌른다' },
-  { id: 'r6', name: '체전급 챔피언', tag: '체전급 · 최종', emoji: '👑', style: 'allround', diff: 'pro', reward: 500, line: '이 게임의 마지막 관문' },
+  { id: 'r1', name: '망포 체육관 신입', tag: 'D조 · 입문', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 50, line: '클리어만 올려 주는 순한 상대' },
+  { id: 'r2', name: '철벽 수비수', tag: 'C조 · 수비', emoji: '🛡', style: 'defender', diff: 'mid', reward: 80, line: '코트를 넓게 쓰는 랠리형' },
+  { id: 'r3', name: '네트 앞 장인', tag: 'C조 · 속공', emoji: '🎯', style: 'netter', diff: 'mid', reward: 110, line: '헤어핀과 푸시로 앞쪽을 흔든다' },
+  { id: 'r4', name: '파워 스매셔', tag: 'B조 · 공격', emoji: '⚡', style: 'attacker', diff: 'mid', reward: 140, line: '높게 뜨면 반드시 내려친다' },
+  { id: 'r5', name: '올라운드 에이스', tag: 'A조 · 종합', emoji: '🏅', style: 'allround', diff: 'mid', reward: 170, line: '빈 곳만 정확히 찌른다' },
+  { id: 'r6', name: '체전급 챔피언', tag: '체전급 · 최종', emoji: '👑', style: 'allround', diff: 'pro', reward: 250, line: '이 게임의 마지막 관문' },
 ];
 
 /* 시그니처 기술 — 레벨/코인으로 해금, 경기 중 버튼·피버로 발동 */
@@ -317,9 +325,11 @@ export const STAT_INFO = {
   power: { name: '파워', sub: 'POWER', color: '#ff8a2f', desc: '스매시 속도 · 클리어 깊이 ↑' },
 };
 
+/* v1.26.1 — 스탯 강화 비용 상향(사용자: "골드 너무 많이줘" → 업그레이드가 너무 빨리 끝남).
+ *  5→6: 90, 6→7: 120 ... 19→20: 510.  한 스탯 만렙까지 4,500골드(이전 3,000),
+ *  세 스탯 합계 13,500골드 — 한 판 기대 수입(90~210)으로 2~4판에 한 칸씩 올라갑니다. */
 export function statCost(level) {
-  // 5→6: 60, 6→7: 80 ... 19→20: 340
-  return 60 + (level - STAT.MIN) * 20;
+  return 90 + (level - STAT.MIN) * 30;
 }
 
 export function fx(s) {
@@ -341,16 +351,19 @@ export function fx(s) {
 }
 
 /* 코인 보상 */
+/* v1.26.1 — 경기 보상 하향. 이전 값(rally 8 · point 5 · winner 18 · matchWin 150 …)은
+ *  21점 한 판에 500~700골드가 들어와 스탯이 두세 판 만에 만렙이 됐습니다.
+ *  이제 한 판(초보 기준) ≈ 90골드, 난이도 배율을 곱해도 90~210골드입니다. */
 export const REWARD = {
-  rally: 8,
-  point: 5,
-  perfect: 3,
-  winner: 18,
-  setWin: 50,
-  matchWin: 150,
-  matchLose: 70,
-  quit: 25,
-  start: 120, // 첫 시작 코인
+  rally: 2,
+  point: 2,
+  perfect: 1,
+  winner: 4,
+  setWin: 15,
+  matchWin: 50,
+  matchLose: 24,
+  quit: 10,
+  start: 150, // 첫 시작 코인 — 처음에 스탯 한 칸(90) + 라켓 파츠 여유
 };
 
 /* ---------------- 라켓 바디 (실제 규격 675mm) ---------------- */

@@ -1975,3 +1975,122 @@ body { background: #eef5fa; }
   .rm-node span { font-size: 7px; }
   .te-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ============================================================
+   v1.26.1 — 시작 화면 위쪽 능력치 강화 칸 + 컴팩트 레벨 바
+   ============================================================ */
+/* 레벨 바: 폭·높이를 줄이고 진행률 %를 바로 옆에 */
+.m-id { margin-top: 12px; }
+.m-id .id-row { gap: 7px; }
+.m-id .id-bar {
+  flex: 0 0 auto; width: 58px; height: 4px; border-radius: 3px;
+  background: rgba(23,44,56,.12);
+}
+.m-id .id-bar i { background: linear-gradient(90deg, #7ecb1e, #b6ee62); transition: width .3s ease; }
+.m-id .id-pct {
+  font-size: 9.5px; font-weight: 900; letter-spacing: .01em; color: #3f7a1e;
+  font-variant-numeric: tabular-nums; min-width: 26px;
+}
+.m-id .id-rank { margin-left: auto; }
+.m-id .id-sub { margin-top: 4px; }
+
+/* 강화 칸 */
+.q-up {
+  border: 1px solid rgba(23,44,56,.12);
+  background: linear-gradient(180deg, #ffffff 0%, #f3f9fd 100%);
+  border-radius: 16px; padding: 8px 9px 9px;
+  box-shadow: 0 6px 18px rgba(28,70,95,.08);
+}
+.qu-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px; }
+.qu-head b { font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #5d7482; }
+.qu-coins {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 900; color: #8a6400; font-variant-numeric: tabular-nums;
+}
+.qu-coins::before {
+  content: ''; width: 11px; height: 11px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe6a0, #dda52c 62%, #93660a);
+  box-shadow: inset 0 0 0 1px rgba(140,96,10,.35);
+}
+.qu-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.qu-card {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  padding: 7px 7px 6px; border-radius: 12px;
+  border: 1px solid rgba(23,44,56,.1);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(28,70,95,.05);
+  overflow: hidden;
+}
+.qu-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--sc, #4aa3ff); opacity: .85;
+}
+.qu-card.poor { background: #f7f9fb; }
+.qu-name { display: flex; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 900; color: #16242e; letter-spacing: .01em; }
+.qu-name i { font-style: normal; font-size: 10px; }
+.qu-lv { font-size: 8.5px; font-weight: 800; color: #6b8290; font-variant-numeric: tabular-nums; }
+.qu-lv b { font-size: 10px; color: #10202a; }
+.qu-lv s { text-decoration: none; color: #a9b9c2; font-size: 8px; }
+.qu-btn {
+  appearance: none; font-family: inherit; cursor: pointer; width: 100%;
+  margin-top: 3px; min-height: 27px; padding: 3px 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  border-radius: 8px; border: 1px solid rgba(126,203,30,.55);
+  background: linear-gradient(180deg, #f2ffd9, #d8f5b0);
+  color: #2c4d0a; font-size: 10px; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+.qu-btn b { font-size: 10px; font-weight: 900; }
+.qu-btn .qu-cost { display: inline-flex; align-items: center; gap: 2px; font-size: 9.5px; }
+.qu-btn .qu-cost i {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe6a0, #dda52c 62%, #93660a);
+}
+.qu-btn .qu-free { font-size: 9px; color: #1a7fa8; }
+.qu-btn:disabled { cursor: default; border-color: rgba(23,44,56,.12); background: #eef3f7; color: #8c9ea9; }
+.qu-btn:disabled .qu-cost i { background: #c7d2d9; }
+.qu-card.max .qu-btn { border-color: rgba(192,138,0,.45); background: #fff6dc; color: #8a6400; }
+.qu-btn:not(:disabled):active { transform: scale(.97); }
+
+@media (max-width: 380px) {
+  .m-id .id-bar { width: 42px; }
+  .qu-card { padding: 6px 5px 5px; }
+  .qu-name { font-size: 9px; }
+  .qu-name i { font-size: 9px; }
+  .qu-btn { min-height: 25px; font-size: 9.5px; }
+  .qu-btn .qu-cost { font-size: 9px; }
+}
+@media (max-height: 700px) {
+  .m-id { margin-top: 8px; }
+  .q-up { padding: 6px 8px 7px; border-radius: 14px; }
+  .qu-head { padding-bottom: 4px; }
+  .qu-card { padding: 5px 6px 5px; }
+  .qu-btn { min-height: 24px; margin-top: 2px; }
+}
+
+/* v1.26.1 — 강화 칸은 프로필 바로 아래(위쪽 빈칸)에 붙입니다 */
+#quick-up { margin-top: 10px; }
+@media (max-height: 700px) { #quick-up { margin-top: 7px; } }
+
+/* v1.26.1 — 320×568 같은 짧은 화면: 강화 칸까지 넣고도 상단 바·로드맵·버튼이 잘리지 않게 압축 */
+@media (max-height: 640px) {
+  .menu-wrap { padding-top: calc(10px + var(--sat)); padding-bottom: calc(6px + var(--sab)); }
+  .menu-pane { gap: 6px; }
+  .m-id { margin-top: 6px; }
+  #quick-up { margin-top: 5px; }
+  .q-up { padding: 5px 7px 6px; }
+  .qu-head { padding-bottom: 3px; }
+  .qu-name { font-size: 8.5px; }
+  .qu-lv { font-size: 8px; }
+  .qu-btn { min-height: 22px; font-size: 9px; }
+  .roadmap { padding: 7px 10px 8px; }
+  .rm-rail { margin: 5px 0 4px; }
+  .m-seg button { min-height: 42px; }
+  .m-opp-head { margin-bottom: 4px; }
+  .cta { min-height: 54px; padding: 8px 16px; }
+  .cta .pb-main { font-size: 18px; }
+  .cta .pb-sub { font-size: 10px; }
+  .m-actions button { min-height: 44px; }
+  .m-actions b { font-size: 11px; }
+  .m-actions small { font-size: 7.5px; }
+  .m-foot { padding-top: 4px; font-size: 8px; }
+}

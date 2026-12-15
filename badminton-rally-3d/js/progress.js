@@ -4,11 +4,11 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.26.0';
+} from './store.js?v=1.26.1';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.26.0';
+} from './config.js?v=1.26.1';
 
 export const todayKey = () => {
   const d = new Date();
@@ -326,7 +326,7 @@ export function settleMatch(res) {
     p.streak = 0;
   }
   out.streak = p.streak;
-  out.streakBonus = Math.round(Math.max(0, p.streak - 1) * 40 + (p.streak >= 3 ? 60 : 0));
+  out.streakBonus = Math.round(Math.max(0, p.streak - 1) * 15 + (p.streak >= 3 ? 25 : 0));   // v1.26.1 — 골드 인플레이션 조정
   if (out.streakBonus > 0) addCoins(out.streakBonus);
 
   // 누적 기록
