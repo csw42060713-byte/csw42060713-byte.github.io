@@ -1,0 +1,47 @@
+{
+ "longRally": {
+  "maxRally": 30,
+  "hostBest": 30,
+  "guestBest": 30,
+  "hostSets": [
+   1,
+   0
+  ],
+  "guestSets": [
+   0,
+   1
+  ],
+  "ticks": 17016,
+  "sync": true,
+  "hostWinner": "me",
+  "hostRes": true,
+  "guestRes": true
+ },
+ "leave": {
+  "stateBeforeLeave": "playing",
+  "bannerTimeline": [
+   [
+    0.03,
+    "상대 연결이 끊겼어요",
+    false
+   ],
+   [
+    0.07,
+    "선수99 님과 연결이 끊겼어요 · 다시 붙는 중…",
+    true
+   ],
+   [
+    3.26,
+    "선수99 님이 나갔어요",
+    true
+   ]
+  ],
+  "resultAtSec": 5.3,
+  "winner": "me",
+  "res": true,
+  "pts": [
+   2,
+   0
+  ]
+ }
+}

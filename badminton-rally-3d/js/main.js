@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.26.2';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.26.3';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.26.2';
+} from './store.js?v=1.26.3';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.26.2';
-import { buildGym } from './court.js?v=1.26.2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.2';
-import { Athlete } from './athlete.js?v=1.26.2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.26.2';
-import { ShuttleView } from './shuttle.js?v=1.26.2';
-import { RestView } from './restview.js?v=1.26.2';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.2';
-import { Input } from './input.js?v=1.26.2';
-import { SwipeTrail } from './swipetrail.js?v=1.26.2';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.2';
-import { sfx } from './audio.js?v=1.26.2';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.2';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.2';
-import { OnlineNet } from './online.js?v=1.26.2';
-import { racketSpecText } from './card.js?v=1.26.2';
+} from './progress.js?v=1.26.3';
+import { buildGym } from './court.js?v=1.26.3';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.3';
+import { Athlete } from './athlete.js?v=1.26.3';
+import { Opponent, AI_STYLES } from './ai.js?v=1.26.3';
+import { ShuttleView } from './shuttle.js?v=1.26.3';
+import { RestView } from './restview.js?v=1.26.3';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.3';
+import { Input } from './input.js?v=1.26.3';
+import { SwipeTrail } from './swipetrail.js?v=1.26.3';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.3';
+import { sfx } from './audio.js?v=1.26.3';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.3';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.3';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.3';
+import { OnlineNet } from './online.js?v=1.26.3';
+import { racketSpecText } from './card.js?v=1.26.3';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -237,6 +237,8 @@ const online = new OnlineNet({
     G.online.rtt = rtt;
   },
   sendFullState: (why) => sendFullState(why),
+  /* v1.26.3 — 상대가 새 판을 시작했을 때: 내 옛 판을 결과 화면 없이 접습니다 */
+  abandonRound: () => abandonRound(),
   phase: () => G.phase,
   hudOnline: (on) => { const h = document.getElementById('hud'); if (h) h.classList.toggle('online', !!on); },
 });
@@ -1597,6 +1599,24 @@ function cleanRacket(cfg) {
 
 function startOnline(cfg) {
   startMatch(null, cfg || {});
+}
+
+/* v1.26.3 — 상대가 새 판을 시작했는데 내 화면은 아직 옛 판을 하고 있을 때,
+ *  옛 판을 조용히 접습니다(결과 화면·기권 처리 없이). 바로 뒤에 카운트다운이 이어집니다. */
+function abandonRound() {
+  clearTimers();
+  G.endScheduled = false;
+  G.peerOver = false;
+  clearTimeout(G.peerOverT);
+  G.online = null;
+  G.phase = 'menu';
+  G.pause = false;
+  ui.hideResult();
+  ui.showSetBreak(false);
+  ui.showHud(false);
+  ui.showServe(false);
+  ui.showPause(false);
+  shuttleView.hide();
 }
 
 /* 상대 위치 스냅샷 받기 — 바로 그리지 않고 [보간 버퍼]에 쌓습니다 (v1.24) */

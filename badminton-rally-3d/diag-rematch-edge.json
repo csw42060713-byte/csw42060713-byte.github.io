@@ -1,0 +1,119 @@
+{
+ "scenarios": [
+  {
+   "name": "S1 동시 클릭",
+   "ok": true,
+   "detail": {
+    "clicks": {
+     "guest": "clicked",
+     "host": "clicked"
+    },
+    "roundBefore": 1,
+    "roundAfter": 2,
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "onl": [
+     "playing",
+     "playing"
+    ]
+   }
+  },
+  {
+   "name": "S2 한쪽만 클릭 → 상대가 나중에 응답",
+   "ok": true,
+   "detail": {
+    "clicks": {
+     "host": "clicked",
+     "guestAfter4s": "clicked"
+    },
+    "guestNote": "상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다",
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "onl": [
+     "playing",
+     "playing"
+    ]
+   }
+  },
+  {
+   "name": "S3 재대결 요청 1회 유실 → 재전송 회복",
+   "ok": true,
+   "detail": {
+    "clicks": {
+     "guest": "clicked",
+     "host": "clicked"
+    },
+    "hostNoteBeforeAnswer": "상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다",
+    "hostWp": true,
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "S4 start 유실 → 재요청 시 재전송으로 복구",
+   "ok": true,
+   "detail": {
+    "hostAfterLostStart": [
+     "countdown",
+     5
+    ],
+    "guestAfterLostStart": [
+     "over",
+     4,
+     true
+    ],
+    "clicks": {
+     "guest": "clicked",
+     "host": "clicked",
+     "guestRetry": "clicked"
+    },
+    "round": [
+     5,
+     5
+    ],
+    "onl": [
+     "playing",
+     "playing"
+    ],
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   }
+  }
+ ],
+ "errors": {
+  "host": [],
+  "guest": []
+ }
+}

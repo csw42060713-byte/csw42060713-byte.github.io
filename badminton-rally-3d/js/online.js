@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.2';
-import { drawRacket } from './card.js?v=1.26.2';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.3';
+import { drawRacket } from './card.js?v=1.26.3';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -39,6 +39,10 @@ export class OnlineNet {
     this._pingT = 0;
     this._pingAt = 0;
     this._countT = 0;
+    /* v1.26.3 — 판 번호. 재대결로 새 판을 시작할 때마다 1씩 올려 'start'·'rematch'에 실어 보냅니다.
+     *  상대가 아직 옛 판을 끝내지 못했거나 늦게 도착한 옛 메시지가 새 판을 망가뜨리지 않게 하는 기준값입니다. */
+    this._round = 0;
+    this._rematchT = null;
     this._banner = null;
     this._invite = null;      // { code, nick, racket } — 초대 링크로 들어온 정보
     this._bound = false;
@@ -461,6 +465,7 @@ export class OnlineNet {
     if (!this.peer || !this.ready.me || !this.ready.peer) return;
     if (this._started) return;
     this._started = true;
+    this._round = Math.max(1, this._round || 0);
     setTimeout(() => {
       if (!this.room) return;
       this._beginCountdown(1);
@@ -475,7 +480,7 @@ export class OnlineNet {
     let n = 0;
     const fire = () => {
       if (!this.room || this._peerStarted) return;
-      this.room.send('start', { mode: this.mode, firstServer: 1, nick: this.game.nick() });
+      this.room.send('start', { mode: this.mode, firstServer: 1, nick: this.game.nick(), round: this._round });
       n += 1;
       if (n >= 4) clearInterval(this._startRetry);
     };
@@ -486,7 +491,41 @@ export class OnlineNet {
 
   /* ---------------- 카운트다운 ---------------- */
   _ackStart() {
-    if (this.room) this.room.send('started', {});
+    if (this.room) this.room.send('started', { round: this._round });
+  }
+
+  /* v1.26.3 — 상대가 새 판을 시작했는데 내 화면은 아직 옛 판이 돌고 있을 때,
+   *  옛 판을 접고 새 판 카운트다운으로 넘어갑니다(예전엔 그냥 확인만 하고 멈춰 서로 다른 판을 하고 있었음). */
+  _abortRoundForRestart() {
+    this.state = 'over';
+    this._started = false;
+    this.willing = { me: false, peer: false };
+    this._stopRematchRetry();
+    if (this._goneT) { clearTimeout(this._goneT); this._goneT = null; }
+    this._bannerOff();
+    this._noteInResult('');
+    if (this.game.abandonRound) this.game.abandonRound();
+  }
+
+  /* v1.26.3 — 재대결 요청 재전송. 한 번 보낸 브로드캐스트가 유실되거나 상대가 아직 결과 화면을
+   *  띄우지 못해 요청을 놓치면 아무도 다음 판을 시작하지 못했습니다. 상대가 응답할 때까지 다시 보냅니다. */
+  _sendRematch() {
+    if (this.room) this.room.send('rematch', { r: this._round });
+    this._stopRematchRetry();
+    let n = 0;
+    const round = this._round;
+    this._rematchT = setInterval(() => {
+      n += 1;
+      if (n > 6 || this.state !== 'over' || this._round !== round || !this.willing.me) {
+        this._stopRematchRetry();
+        return;
+      }
+      if (this.room) this.room.send('rematch', { r: this._round });
+    }, 1300);
+  }
+
+  _stopRematchRetry() {
+    if (this._rematchT) { clearInterval(this._rematchT); this._rematchT = null; }
   }
 
   _beginCountdown(serverFirst) {
@@ -583,12 +622,23 @@ export class OnlineNet {
       case 'start': {
         this.mode = data.mode === 21 ? 21 : 11;
         if (this.isHost()) break;
-        if (this.state === 'countdown' || this.state === 'playing') { this._ackStart(); break; }
-        if (this.state === 'waiting' || this.state === 'over') this._beginCountdown(data.firstServer === 1 ? 1 : 0);
+        const round = num(data.round, 0, 0, 1e9);
+        // 옛 판의 start(늦게 도착)는 무시합니다
+        if (round && this._round && round < this._round) break;
+        const sameRound = !round || round === this._round;
+        if (this.state === 'countdown' || (this.state === 'playing' && sameRound)) { this._ackStart(); break; }
+        // 새 판인데 내 쪽은 아직 옛 판 중 — 옛 판을 접고 새 카운트다운으로 넘어갑니다
+        if (this.state === 'playing') this._abortRoundForRestart();
+        this._round = round || Math.max(1, (this._round || 0) + 1);
+        if (this.state === 'waiting' || this.state === 'over' || this.state === 'idle') {
+          this._beginCountdown(data.firstServer === 1 ? 1 : 0);
+        }
         this._ackStart();
         break;
       }
       case 'started': {
+        const r = num(data.round, 0, 0, 1e9);
+        if (r && this._round && r !== this._round) break;   // 옛 판의 확인은 새 판 재전송을 멈추지 않습니다
         this._peerStarted = true;
         clearInterval(this._startRetry);
         break;
@@ -661,6 +711,14 @@ export class OnlineNet {
         break;
       }
       case 'rematch': {
+        const round = num(data.r, 0, 0, 1e9);
+        if (this.state === 'countdown' || this.state === 'playing') {
+          /* v1.26.3 — 이미 다음 판이 진행 중인데 상대가 또 재대결을 누른 경우 = 상대가 'start'를
+           *  받지 못했을 가능성이 큽니다. 방장은 같은 판의 start 를 다시 알려 줍니다. */
+          if (this.isHost() && round && this._round && round <= this._round) this._sendStart();
+          break;
+        }
+        if (round && this._round && round < this._round) break;          // 지난 판의 요청
         this.willing.peer = true;
         if (this.isHost() && this.willing.me) this._restart();
         else this._showRematchNote();
@@ -756,9 +814,9 @@ export class OnlineNet {
   /* ---------------- 재대결 ---------------- */
   requestRematch() {
     this.willing.me = true;
-    if (this.room) this.room.send('rematch', {});
     this._showRematchNote();
-    if (this.isHost() && this.willing.peer) this._restart();
+    if (this.isHost() && this.willing.peer) { this._restart(); return; }
+    this._sendRematch();
   }
 
   _showRematchNote() {
@@ -775,7 +833,11 @@ export class OnlineNet {
   }
 
   _restart() {
+    if (this.state === 'countdown' || this.state === 'playing') return;   // 이미 다음 판이 시작됨
     this.willing = { me: false, peer: false };
+    this._stopRematchRetry();
+    /* v1.26.3 — 판 번호를 올려 새 판을 알립니다 */
+    this._round = Math.max(1, (this._round || 0) + 1);
     if (this.el.resNote) { this.el.resNote.textContent = ''; this.el.resNote.classList.remove('show'); }
     this._started = false;
     this.ready = { me: true, peer: true };
@@ -787,8 +849,13 @@ export class OnlineNet {
   matchEnded() {
     if (this.state === 'playing') this.state = 'over';
     this.game.hudOnline && this.game.hudOnline(false);
-    this._noteInResult('');
-    this.willing = { me: false, peer: false };
+    this._stopRematchRetry();
+    /* v1.26.3 — 상대가 내 결과 화면이 뜨기 전에 이미 재대결을 눌렀다면 그 뜻을 지웁니다.
+     *  v1.26.2까지는 여기서 willing.peer를 false로 되돌리고 안내까지 지워, 상대는 응답을
+     *  영원히 기다리고 나는 아무 안내도 못 본 채 결과 화면에 멈춰 있었습니다. */
+    this.willing.me = false;
+    if (this.willing.peer) this._showRematchNote();
+    else this._noteInResult('');
     if (this.el.rematchBtn) this.el.rematchBtn.textContent = '다시 한 판';
     if (this.el.toMenuBtn) this.el.toMenuBtn.textContent = '메뉴로';
   }
@@ -798,6 +865,7 @@ export class OnlineNet {
     const wasHost = this.isHost();
     clearTimeout(this._goneT);
     clearInterval(this._startRetry);
+    this._stopRematchRetry();
     if (this.state === 'playing' || this.state === 'over' || this.state === 'countdown') {
       this.game.hudOnline && this.game.hudOnline(false);
     }
@@ -924,6 +992,7 @@ export class OnlineNet {
   /* 결과 화면 — 다시 한 판에서 호출 */
   showResultNote() {
     if (this.willing.peer && !this.willing.me) this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다');
+    else if (this.willing.me && !this.willing.peer) this._noteInResult('상대 응답을 기다리는 중…');
     else this._noteInResult('');
   }
 }
