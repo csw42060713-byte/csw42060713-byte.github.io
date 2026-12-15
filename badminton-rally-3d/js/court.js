@@ -299,7 +299,7 @@ export function buildGym(scene, renderer) {
     g.fillRect(0, 52, w, 3);
     noiseFill(g, w, h, 6);
   }, { repeat: [6, 2] });
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex, color: 0xdae8ee, roughness: 0.9, metalness: 0.02 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex, color: 0xc3d7e0, roughness: 0.9, metalness: 0.02 });
   const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), wallMat);
   wallBack.position.set(0, 8, -13.6);
   group.add(wallBack);
@@ -319,6 +319,18 @@ export function buildGym(scene, renderer) {
   /* v1.26.1 — 벽 하단 다도(어두운 띠) + 스커트. 코트 뒤 경기장 벽의 대비를 만듭니다. */
   const dadoMat = new THREE.MeshStandardMaterial({ color: 0x2c6a5e, roughness: 0.85, metalness: 0.04 });
   const dadoTopMat = new THREE.MeshBasicMaterial({ color: 0x9fd9c6, transparent: true, opacity: 0.28 });
+  /* 벽면 위쪽으로 이어지는 그라데이션 — 셔틀이 뜨는 2.2~5m 구간의 대비를 만듭니다.
+   *  (흰 벽에 흰 셔틀콕이 묻히지 않게, 아래는 진하고 위로 갈수록 사라집니다) */
+  const fadeTex = canvasTex(64, 256, (g, w, h) => {
+    const grd = g.createLinearGradient(0, h, 0, 0);
+    grd.addColorStop(0, 'rgba(23,64,60,0.62)');
+    grd.addColorStop(0.35, 'rgba(30,74,70,0.40)');
+    grd.addColorStop(0.75, 'rgba(40,86,82,0.14)');
+    grd.addColorStop(1, 'rgba(40,86,82,0)');
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  });
+  const fadeMat = new THREE.MeshBasicMaterial({ map: fadeTex, transparent: true, depthWrite: false });
   [[-13.55, 0, 30], [13.55, Math.PI, 30]].forEach(([z, ry, w]) => {
     const band = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), dadoMat);
     band.position.set(0, 1.1, z);
@@ -328,6 +340,10 @@ export function buildGym(scene, renderer) {
     edge.position.set(0, 2.22, z + (z > 0 ? -0.005 : 0.005));
     edge.rotation.y = ry;
     group.add(edge);
+    const fade = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.8), fadeMat);
+    fade.position.set(0, 2.2 + 1.4, z + (z > 0 ? -0.01 : 0.01));
+    fade.rotation.y = ry;
+    group.add(fade);
   });
   [[-13.45, Math.PI / 2], [13.45, -Math.PI / 2]].forEach(([x, ry]) => {
     const band = new THREE.Mesh(new THREE.PlaneGeometry(28, 2.2), dadoMat);
@@ -1058,27 +1074,27 @@ export function buildGym(scene, renderer) {
   /* ---------- 무대 단계 적용 (v1.8: D조 → C조 → B조 → A조 → 체전급) ---------- */
   const STAGE_THEME = {
     school: {
-      mat: 0x1d7d52, wall: 0xdcebf1, line: 0xffffff, lineE: 0.1, seat: 0x9cc3d8,
+      mat: 0x1d7d52, wall: 0xc3d7e0, line: 0xffffff, lineE: 0.1, seat: 0x9cc3d8,
       crowd: 54, far: 28, led: 'school', ledOp: 0.34, key: 2.2, glow: 0xe8ffc8, glowI: 26,
       lamp: 0xfffaf0, lampI: 112, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.14,
     },
     local: {
-      mat: 0x1b7a50, wall: 0xd6e6f0, line: 0xffffff, lineE: 0.12, seat: 0x8fbad6,
+      mat: 0x1b7a50, wall: 0xbcd3de, line: 0xffffff, lineE: 0.12, seat: 0x8fbad6,
       crowd: 88, far: 44, led: 'local', ledOp: 0.44, key: 2.3, glow: 0xdfffc4, glowI: 27,
       lamp: 0xfffdf6, lampI: 116, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.18,
     },
     national: {
-      mat: 0x1f62a4, wall: 0xd4e3ef, line: 0xffffff, lineE: 0.16, seat: 0x8ab2d6,
+      mat: 0x1f62a4, wall: 0xb5cedb, line: 0xffffff, lineE: 0.16, seat: 0x8ab2d6,
       crowd: 116, far: 56, led: 'national', ledOp: 0.56, key: 2.38, glow: 0xcfeaff, glowI: 28,
       lamp: 0xf4fbff, lampI: 118, fog: 0xd2e2f0, spot: 0, gold: false, strip: 0.24,
     },
     arena: {
-      mat: 0x1f4f88, wall: 0xcfe0ee, line: 0xffffff, lineE: 0.18, seat: 0x7fa6c8,
+      mat: 0x1f4f88, wall: 0xaec7d8, line: 0xffffff, lineE: 0.18, seat: 0x7fa6c8,
       crowd: 150, far: 70, led: 'arena', ledOp: 0.66, key: 2.45, glow: 0xd8f0ff, glowI: 28,
       lamp: 0xf6fcff, lampI: 122, fog: 0xcfe0ee, spot: 0.1, gold: false, strip: 0.3,
     },
     champ: {
-      mat: 0x177063, wall: 0xd8ece6, line: 0xfff8de, lineE: 0.2, seat: 0x93c2b0,
+      mat: 0x177063, wall: 0xb8d3ca, line: 0xfff8de, lineE: 0.2, seat: 0x93c2b0,
       crowd: 150, far: 70, led: 'champ', ledOp: 0.72, key: 2.52, glow: 0xfff2c8, glowI: 30,
       lamp: 0xfffdf4, lampI: 126, fog: 0xd8eae4, spot: 0.14, gold: true, strip: 0.34,
     },
