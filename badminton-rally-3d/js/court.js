@@ -1423,7 +1423,7 @@ function buildBeachCourt(scene, root) {
   }, { repeat: [14, 10] });
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(320, 120),
-    new THREE.MeshStandardMaterial({ map: seaTex, color: 0x1c6f96, roughness: 0.44, metalness: 0.06 })
+    new THREE.MeshStandardMaterial({ map: seaTex, color: 0x14608c, roughness: 0.58, metalness: 0.03 })
   );
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(0, -0.14, 75.5);
@@ -1437,10 +1437,10 @@ function buildBeachCourt(scene, root) {
     c.fillStyle = grd; c.fillRect(0, 0, w, h);
   });
   const haze = new THREE.Mesh(
-    new THREE.PlaneGeometry(300, 9),
-    new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, depthWrite: false, fog: false })
+    new THREE.PlaneGeometry(300, 4.6),
+    new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })
   );
-  haze.position.set(0, 3.6, 128);
+  haze.position.set(0, 1.4, 128);
   g.add(haze);
 
   /* ---------- 코트 매트 · 라인 ---------- */
