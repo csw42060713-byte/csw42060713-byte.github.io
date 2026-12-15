@@ -27,11 +27,21 @@ VIEWS = {
 }
 
 CASES = [
-    ('smash-load', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.24))),
-    ('smash-mid', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.34))),
-    ('smash-hit', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.46))),
-    ('jsm-load', dict(ready=1, crouch=0.2, jump=0.42, jumpVy=0.4, swing=dict(type='jumpSmash', p=0.26), scHold=0.26 * 0.56)),
-    ('jsm-hit', dict(ready=1, crouch=0.2, jump=0.62, jumpVy=-0.6, swing=dict(type='jumpSmash', p=0.44), scHold=0.44 * 0.56)),
+    ('1-takeback', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.20), scHold=0.10)),
+    ('2-drop', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.28), scHold=0.14)),
+    ('3-impact', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.41), scHold=0.205)),
+    ('4-follow', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='smash', p=0.55), scHold=0.275)),
+    ('j1-takeback', dict(ready=1, crouch=0.2, jump=0.42, jumpVy=0.4, swing=dict(type='jumpSmash', p=0.22), scHold=0.22 * 0.56)),
+    ('j2-drop', dict(ready=1, crouch=0.2, jump=0.52, jumpVy=0.1, swing=dict(type='jumpSmash', p=0.29), scHold=0.29 * 0.56)),
+    ('j3-impact', dict(ready=1, crouch=0.2, jump=0.62, jumpVy=-0.6, swing=dict(type='jumpSmash', p=0.37), scHold=0.37 * 0.56)),
+    ('j4-follow', dict(ready=1, crouch=0.2, jump=0.7, jumpVy=-1.2, swing=dict(type='jumpSmash', p=0.55), scHold=0.55 * 0.56)),
+    ('c1-clear-load', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='clear', p=0.20), scHold=0.10)),
+    ('c2-clear-hit', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='clear', p=0.44), scHold=0.22)),
+    ('d1-drop-load', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='drop', p=0.28), scHold=0.14)),
+    ('d2-drop-hit', dict(ready=1, crouch=0.22, prep=1, swing=dict(type='drop', p=0.38), scHold=0.19)),
+    ('h1-hairpin', dict(ready=1, crouch=0.3, front=1, swing=dict(type='hairpin', p=0.55), scHold=0.28)),
+    ('u1-lift', dict(ready=1, crouch=0.3, front=1, swing=dict(type='lift', p=0.55), scHold=0.28)),
+    ('v1-drive', dict(ready=1, crouch=0.24, prep=1, swing=dict(type='drive', p=0.45), scHold=0.22)),
 ]
 
 rows = []

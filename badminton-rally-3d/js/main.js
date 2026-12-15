@@ -3783,6 +3783,8 @@ window.__SR = {
     const r = applyCourtSkinPersist(id);
     return { skin: r, saved: save.settings.court };
   },
+  /* v1.26.2 — 어느 다리가 라켓 쪽(오른발)인지 표식으로 확인 */
+  legDebug: (on) => playerBody.setLegDebug(on),
   courtVis: () => (gym && gym.root ? gym.root.children.map((c) => {
     let mesh = 0, inst = 0;
     c.traverse((o) => { if (o.isInstancedMesh) inst++; else if (o.isMesh) mesh++; });
