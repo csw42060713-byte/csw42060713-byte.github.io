@@ -488,12 +488,19 @@ function aiServe() {
   G.match.rules.served += 1;
   const sign = G.match.serveTargetSign();
   const short = Math.random() < 0.45;
+  /* v1.26.1 — 초보 AI는 서브도 앞쪽으로 살짝 짧게(받기 쉬운 위치) */
+  const svd = activeDiff().shuttle || 1;
+  const shortZ = svd < 1 ? 2.2 + Math.random() * 0.4 : 2.1 + Math.random() * 0.5;
+  const longZ = svd < 1 ? 3.7 + Math.random() * 0.6 : 4.9 + Math.random() * 0.6;
   const target = {
     x: sign * (short ? 0.8 : 1.3) + (Math.random() - 0.5) * 0.8,
-    z: -(short ? 2.1 + Math.random() * 0.5 : 4.9 + Math.random() * 0.6),
+    z: -(short ? shortZ : longZ),
   };
   const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
   const sol = solveShot(from, target, short ? 'serveShort' : 'serveLong', {});
+  /* v1.26.1 — 초보 난이도는 AI 서브도 같은 배율(0.78)로 느리게 — 첫 공부터 여유 있게 */
+  const svMul = activeDiff().shuttle || 1;
+  if (svMul < 1) { sol.vel.vx *= svMul; sol.vel.vz *= svMul; sol.vel.vy *= 0.6 + 0.4 * svMul; }
   /* v1.25.1 — AI도 나와 같은 백핸드 숏서브 궤적으로: 숏은 톡 밀어내고 롱은 언더로 띄움 */
   opponent.athlete.swing(short ? 'serve' : 'lift');
   G.rallyShots = 0;
@@ -808,7 +815,12 @@ function findContact(maxT) {
   for (let i = 0; i <= n; i++) {
     if (i > 0) advance(s, step);
     if (s.landed || s.caught) return null;
-    if (inRacketReach(s)) return { t: i * step, y: s.y, z: s.z, x: s.x, hd: reachInfo(s).hd };
+    if (inRacketReach(s)) {
+      /* v1.26.1 — 초보(tempo<1)에서는 셔틀이 느리게 흐르므로, 같은 궤적 위의 도달 시각도
+       *  같은 비율로 늘려 줍니다(안 하면 스윙이 공보다 먼저 나가 타구가 튀어 보입니다). */
+      const tp = isOnline() ? 1 : (activeDiff().tempo || 1);
+      return { t: (i * step) / tp, y: s.y, z: s.z, x: s.x, hd: reachInfo(s).hd };
+    }
   }
   return null;
 }
@@ -1514,9 +1526,14 @@ function aiReturn(hit) {
     const boost = (0.72 + diff.aiSpeed * 0.06) * qp * (diff.shuttle || 1);
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
-  // 초보 난이도는 상대 타구가 살짝 느리고 코트 가운데로 옵니다
+  /* v1.26.1 — 초보 난이도는 '높고 느린' 공.
+   *  예전에는 속도를 통째로(수직까지) 줄여서 클리어의 탄도가 납작해지고 오히려 빨리 떨어졌습니다.
+   *  이제 수평 성분만 줄이고(vx·vz) 수직은 조금만 줄여, 공은 높이 뜬 채 천천히 날아와
+   *  착지 지점도 앞쪽(중코트)이 됩니다. */
   if (diff.shuttle && diff.shuttle < 1) {
-    vel.vx *= diff.shuttle; vel.vy *= diff.shuttle; vel.vz *= diff.shuttle;
+    const sMul = diff.shuttle;
+    vel.vx *= sMul; vel.vz *= sMul;
+    vel.vy *= 0.5 + 0.5 * sMul;
     vel.vx += -contact.x * 0.06;
   }
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
@@ -1958,7 +1975,12 @@ function updateShuttle(dt) {
   /* v1.26.1 — 싱글도 고정 1/120 스텝. 예전에는 프레임 dt의 1/3로 3번 굴려서
    *  프레임이 튀는 순간(긴 dt) 공 시간이 잘리고(0.02초 상한), 다음 프레임에
    *  몰아서 진행돼 공이 '끊겨' 보였습니다. 이제 온라인과 같은 누적기로 돌립니다. */
-  G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt);
+  /* v1.26.1 — 초보 난이도는 셔틀 시간이 천천히 흐릅니다(tempo 0.82).
+   *  공의 궤적(어디로 떨어지나)은 그대로 두고 비행·낙하가 18% 느려져,
+   *  처음 하는 사람도 공을 보고 자리로 이동할 시간이 생깁니다.
+   *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
+  const tempo = isOnline() ? 1 : (activeDiff().tempo || 1);
+  G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo;
   const STEP2 = 1 / 120;
   let guard2 = 0;
   while (G.shAcc >= STEP2 && guard2 < 30) {

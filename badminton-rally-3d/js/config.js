@@ -30,13 +30,20 @@ export const PHYS = {
  * perfectR/goodR: 내 스윙 판정 반경(m) — 라켓 리치(REACH) 안에서만 의미가 있고, 초보일수록 넓게 잡습니다
  * shuttle: AI 타구 속도 배율 */
 export const DIFF = {
+  /* v1.26.1 — "너무빨라 공이" · "처음하는 사람도 할수있게" 피드백.
+   *  초보는 셔틀 시간을 0.82배로 늘려(tempo) 공 전체가 18% 느리게 흐르고,
+   *  AI 이동 4.15 → 3.85, 반응 0.30 → 0.45초, 스매시 12% → 3%, 네트 속공 0%,
+   *  목표 정확도 ↓(aimErr 0.88)로 처음 하는 사람도 공을 보고 이동해 받아넘길 수 있게 했습니다.
+   *  타구 속도 배율(shuttle)은 1.0 — 속도를 줄이면 AI의 착지 계산이 어긋나 아웃·네트가 늘어
+   *  가만히 있어도 점수를 얻는 이상한 경기가 됩니다. 그래서 궤적은 그대로 두고 시간만 늘립니다.
+   *  (중수·고수·선수는 tempo 1.0 — 단계적으로 빨라지는 구도 유지) */
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    aiSpeed: 4.15, aiAccel: 11.0, reaction: 0.3, reach: 1.66,
-    aimErr: 0.72, smashChance: 0.12, dropChance: 0.34, netAttack: 0.06,
-    stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.4,
-    aggr: 0.35, lineMargin: 1.0,
-    perfectR: 0.62, goodR: 1.12, shuttle: 0.94, aiErrMul: 1.0, netRescue: 0.95,
+    aiSpeed: 3.85, aiAccel: 10.0, reaction: 0.45, reach: 1.66,
+    aimErr: 0.88, smashChance: 0.03, dropChance: 0.42, netAttack: 0.0,
+    stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.45,
+    aggr: 0.25, lineMargin: 1.2,
+    perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 0.82, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
     key: 'mid', name: '중수', tag: 'B조', short: '중수',
@@ -44,7 +51,7 @@ export const DIFF = {
     aimErr: 0.58, smashChance: 0.22, dropChance: 0.32, netAttack: 0.18,
     stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
     aggr: 0.55, lineMargin: 0.8,
-    perfectR: 0.5, goodR: 0.96, shuttle: 0.96, aiErrMul: 1.0, netRescue: 0.92,
+    perfectR: 0.5, goodR: 0.96, shuttle: 0.96, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.92,
   },
   pro: {
     key: 'pro', name: '고수', tag: '체전급', short: '고수',
@@ -52,7 +59,7 @@ export const DIFF = {
     aimErr: 0.45, smashChance: 0.29, dropChance: 0.28, netAttack: 0.42,
     stamina: 1.15, staminaDrain: 0.85, guide: 0.28, assist: 0.0,
     aggr: 0.85, lineMargin: 0.5,
-    perfectR: 0.38, goodR: 0.8, shuttle: 1.04, aiErrMul: 0.9, netRescue: 0.85,
+    perfectR: 0.38, goodR: 0.8, shuttle: 1.04, tempo: 1.0, aiErrMul: 0.9, netRescue: 0.85,
   },
   /* v1.26 — 4단계 난이도 사다리의 마지막 칸. 전국 자강조(실업·전국대회 상위) 수준:
    *  반응 0.11초 · 코트 구석을 정확히 찌르고 · 높은 공은 거의 다 내려칩니다. */
@@ -62,7 +69,7 @@ export const DIFF = {
     aimErr: 0.32, smashChance: 0.36, dropChance: 0.24, netAttack: 0.56,
     stamina: 1.3, staminaDrain: 0.72, guide: 0.1, assist: 0.0,
     aggr: 0.95, lineMargin: 0.35,
-    perfectR: 0.32, goodR: 0.72, shuttle: 1.08, aiErrMul: 0.78, netRescue: 0.8,
+    perfectR: 0.32, goodR: 0.72, shuttle: 1.08, tempo: 1.0, aiErrMul: 0.78, netRescue: 0.8,
   },
 };
 
