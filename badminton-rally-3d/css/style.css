@@ -1113,6 +1113,13 @@ html, body {
   text-align: center;
 }
 .res-online.show { display: block; }
+/* v1.26.3 — 상대가 재대결을 원할 때: 결과 카드를 스크롤해 내려가지 않아도 하단 버튼 위에 붙어 보이게 */
+#result .res-online.show { position: sticky; bottom: 74px; z-index: 3; box-shadow: 0 6px 16px rgba(23, 44, 56, 0.12); }
+#result .res-online.show:empty { display: none; }
+#rematch-btn.want {
+  background: linear-gradient(180deg, #d6ff4f 0%, #a8e026 100%); color: #14212a;
+  box-shadow: 0 0 0 2px rgba(214, 255, 79, 0.35), 0 8px 22px rgba(126, 203, 30, 0.35);
+}
 
 /* 대기실 · 경기 방식 */
 .room-mode { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }

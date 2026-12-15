@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.3';
-import { drawRacket } from './card.js?v=1.26.3';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.4';
+import { drawRacket } from './card.js?v=1.26.4';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -505,6 +505,7 @@ export class OnlineNet {
     this._bannerOff();
     this._noteInResult('');
     if (this.game.abandonRound) this.game.abandonRound();
+    this._rematchHint(false);
   }
 
   /* v1.26.3 — 재대결 요청 재전송. 한 번 보낸 브로드캐스트가 유실되거나 상대가 아직 결과 화면을
@@ -820,9 +821,21 @@ export class OnlineNet {
   }
 
   _showRematchNote() {
-    if (this.willing.me && this.willing.peer) this._noteInResult('재대결 성사! 곧 시작합니다…');
-    else if (this.willing.me) this._noteInResult('상대 응답을 기다리는 중…');
-    else this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다');
+    if (this.willing.me && this.willing.peer) { this._noteInResult('재대결 성사! 곧 시작합니다…'); this._rematchHint(false); }
+    else if (this.willing.me) { this._noteInResult('상대 응답을 기다리는 중…'); this._rematchHint(false); }
+    else if (this.willing.peer) {
+      this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르세요');
+      this._rematchHint(true);
+    } else { this._noteInResult(''); this._rematchHint(false); }
+  }
+
+  /* v1.26.3 — 결과 카드가 스크롤되는 화면에서도 상대의 재대결 요청을 바로 알아볼 수 있게
+   *  「다시 한 판」 버튼 문구를 바꿔 줍니다(안내 문구는 카드 아래라 스크롤해야 보였음). */
+  _rematchHint(on) {
+    const b = this.el.rematchBtn;
+    if (!b) return;
+    b.textContent = on ? '다시 한 판!' : (this.willing.me ? '기다리는 중…' : '다시 한 판');
+    b.classList.toggle('want', !!on);
   }
 
   _noteInResult(txt) {
@@ -836,6 +849,7 @@ export class OnlineNet {
     if (this.state === 'countdown' || this.state === 'playing') return;   // 이미 다음 판이 시작됨
     this.willing = { me: false, peer: false };
     this._stopRematchRetry();
+    this._rematchHint(false);
     /* v1.26.3 — 판 번호를 올려 새 판을 알립니다 */
     this._round = Math.max(1, (this._round || 0) + 1);
     if (this.el.resNote) { this.el.resNote.textContent = ''; this.el.resNote.classList.remove('show'); }
@@ -854,10 +868,10 @@ export class OnlineNet {
      *  v1.26.2까지는 여기서 willing.peer를 false로 되돌리고 안내까지 지워, 상대는 응답을
      *  영원히 기다리고 나는 아무 안내도 못 본 채 결과 화면에 멈춰 있었습니다. */
     this.willing.me = false;
+    if (this.el.rematchBtn) { this.el.rematchBtn.textContent = '다시 한 판'; this.el.rematchBtn.classList.remove('want'); }
+    if (this.el.toMenuBtn) this.el.toMenuBtn.textContent = '메뉴로';
     if (this.willing.peer) this._showRematchNote();
     else this._noteInResult('');
-    if (this.el.rematchBtn) this.el.rematchBtn.textContent = '다시 한 판';
-    if (this.el.toMenuBtn) this.el.toMenuBtn.textContent = '메뉴로';
   }
 
   /* ---------------- 나가기 ---------------- */
@@ -991,7 +1005,7 @@ export class OnlineNet {
 
   /* 결과 화면 — 다시 한 판에서 호출 */
   showResultNote() {
-    if (this.willing.peer && !this.willing.me) this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다');
+    if (this.willing.peer && !this.willing.me) this._noteInResult('상대가 재대결을 원해요 · 「다시 한 판」을 누르세요');
     else if (this.willing.me && !this.willing.peer) this._noteInResult('상대 응답을 기다리는 중…');
     else this._noteInResult('');
   }

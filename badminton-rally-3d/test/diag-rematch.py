@@ -28,14 +28,18 @@ ap.add_argument('--speed', type=float, default=4.0)
 ap.add_argument('--batch', type=int, default=12)
 ap.add_argument('--cap', type=int, default=3)
 ap.add_argument('--seed', type=int, default=7)
+ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 random.seed(args.seed)
 
-socketserver.TCPServer.allow_reuse_address = True
-httpd = socketserver.TCPServer(('127.0.0.1', PORT),
-                               lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
-threading.Thread(target=httpd.serve_forever, daemon=True).start()
-BASE = 'http://127.0.0.1:%d/' % PORT
+if args.live:
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
+else:
+    socketserver.TCPServer.allow_reuse_address = True
+    httpd = socketserver.TCPServer(('127.0.0.1', PORT),
+                                   lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    BASE = 'http://127.0.0.1:%d/' % PORT
 
 BOT = open(os.path.join(ROOT, 'test', '_bot.js'), encoding='utf-8').read()
 

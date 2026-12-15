@@ -3,9 +3,9 @@
   {
    "cycle": 0,
    "mode": "guest_first",
-   "delay": 0.99,
+   "delay": 1.04,
    "prep": {
-    "ticks": 4160,
+    "ticks": 2420,
     "frozen": false,
     "host": {
      "ph": "over",
@@ -38,7 +38,7 @@
    "ok": true,
    "seq": [
     [
-     0.01,
+     0.02,
      "countdown",
      "over",
      "over",
@@ -92,7 +92,7 @@
      ""
     ],
     [
-     0.21,
+     0.22,
      "countdown",
      "countdown",
      "over",
@@ -146,7 +146,7 @@
      ""
     ],
     [
-     0.41,
+     0.42,
      "countdown",
      "countdown",
      "over",
@@ -164,7 +164,7 @@
      ""
     ],
     [
-     0.48,
+     0.49,
      "countdown",
      "countdown",
      "over",
@@ -272,7 +272,7 @@
      ""
     ],
     [
-     0.89,
+     0.88,
      "countdown",
      "countdown",
      "over",
@@ -308,7 +308,7 @@
      ""
     ],
     [
-     1.02,
+     1.01,
      "countdown",
      "countdown",
      "over",
@@ -344,7 +344,7 @@
      ""
     ],
     [
-     1.15,
+     1.14,
      "countdown",
      "countdown",
      "over",
@@ -380,7 +380,7 @@
      ""
     ],
     [
-     1.28,
+     1.27,
      "countdown",
      "countdown",
      "over",
@@ -398,7 +398,7 @@
      ""
     ],
     [
-     1.35,
+     1.33,
      "countdown",
      "countdown",
      "over",
@@ -416,7 +416,7 @@
      ""
     ],
     [
-     1.41,
+     1.4,
      "countdown",
      "countdown",
      "over",
@@ -434,7 +434,7 @@
      ""
     ],
     [
-     1.48,
+     1.46,
      "countdown",
      "countdown",
      "over",
@@ -452,7 +452,7 @@
      ""
     ],
     [
-     1.54,
+     1.52,
      "countdown",
      "countdown",
      "over",
@@ -492,9 +492,9 @@
   {
    "cycle": 1,
    "mode": "host_first",
-   "delay": 0.37,
+   "delay": 0.25,
    "prep": {
-    "ticks": 1920,
+    "ticks": 2300,
     "frozen": false,
     "host": {
      "ph": "over",
@@ -581,7 +581,7 @@
      ""
     ],
     [
-     0.21,
+     0.22,
      "countdown",
      "countdown",
      "over",
@@ -599,7 +599,7 @@
      ""
     ],
     [
-     0.28,
+     0.29,
      "countdown",
      "countdown",
      "over",
@@ -653,7 +653,7 @@
      ""
     ],
     [
-     0.48,
+     0.49,
      "countdown",
      "countdown",
      "over",
@@ -671,7 +671,7 @@
      ""
     ],
     [
-     0.54,
+     0.56,
      "countdown",
      "countdown",
      "over",
@@ -689,7 +689,7 @@
      ""
     ],
     [
-     0.61,
+     0.63,
      "countdown",
      "countdown",
      "over",
@@ -707,7 +707,7 @@
      ""
     ],
     [
-     0.67,
+     0.69,
      "countdown",
      "countdown",
      "over",
@@ -725,7 +725,7 @@
      ""
     ],
     [
-     0.74,
+     0.76,
      "countdown",
      "countdown",
      "over",
@@ -743,7 +743,7 @@
      ""
     ],
     [
-     0.8,
+     0.83,
      "countdown",
      "countdown",
      "over",
@@ -761,7 +761,7 @@
      ""
     ],
     [
-     0.87,
+     0.9,
      "countdown",
      "countdown",
      "over",
@@ -779,7 +779,7 @@
      ""
     ],
     [
-     0.94,
+     0.96,
      "countdown",
      "countdown",
      "over",
@@ -797,7 +797,7 @@
      ""
     ],
     [
-     1.01,
+     1.03,
      "countdown",
      "countdown",
      "over",
@@ -815,7 +815,7 @@
      ""
     ],
     [
-     1.07,
+     1.09,
      "countdown",
      "countdown",
      "over",
@@ -833,7 +833,7 @@
      ""
     ],
     [
-     1.14,
+     1.16,
      "countdown",
      "countdown",
      "over",
@@ -851,7 +851,7 @@
      ""
     ],
     [
-     1.21,
+     1.23,
      "countdown",
      "countdown",
      "over",
@@ -869,7 +869,7 @@
      ""
     ],
     [
-     1.27,
+     1.3,
      "countdown",
      "countdown",
      "over",
@@ -887,7 +887,7 @@
      ""
     ],
     [
-     1.34,
+     1.36,
      "countdown",
      "countdown",
      "over",
@@ -905,7 +905,7 @@
      ""
     ],
     [
-     1.4,
+     1.42,
      "countdown",
      "countdown",
      "over",
@@ -923,7 +923,7 @@
      ""
     ],
     [
-     1.47,
+     1.49,
      "countdown",
      "countdown",
      "over",
@@ -941,7 +941,7 @@
      ""
     ],
     [
-     1.54,
+     1.56,
      "countdown",
      "countdown",
      "over",
@@ -960,7 +960,7 @@
     ]
    ],
    "enter": [
-    2.62,
+    2.65,
     "playing",
     "playing",
     "serve",
@@ -981,9 +981,9 @@
   {
    "cycle": 2,
    "mode": "simul",
-   "delay": 0.8,
+   "delay": 0.31,
    "prep": {
-    "ticks": 2620,
+    "ticks": 4780,
     "frozen": false,
     "host": {
      "ph": "over",
@@ -1070,7 +1070,7 @@
      ""
     ],
     [
-     0.2,
+     0.21,
      "countdown",
      "countdown",
      "over",
@@ -1142,7 +1142,496 @@
      ""
     ],
     [
-     0.46,
+     0.47,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.54,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.6,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.67,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.73,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.79,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.86,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.92,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.99,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.06,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.12,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.19,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.25,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.32,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.39,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.45,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.53,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ]
+   ],
+   "enter": [
+    2.69,
+    "playing",
+    "playing",
+    "serve",
+    "serve",
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    false,
+    false,
+    ""
+   ]
+  },
+  {
+   "cycle": 3,
+   "mode": "guest_first",
+   "delay": 0.08,
+   "prep": {
+    "ticks": 5580,
+    "frozen": false,
+    "host": {
+     "ph": "over",
+     "onl": "over",
+     "res": true,
+     "pts": [
+      0,
+      0
+     ],
+     "wm": false,
+     "wp": false
+    },
+    "guest": {
+     "ph": "over",
+     "onl": "over",
+     "res": true,
+     "pts": [
+      0,
+      0
+     ],
+     "wm": false,
+     "wp": true
+    },
+    "resBoth": true
+   },
+   "clicks": {
+    "guest": "clicked",
+    "host": "clicked"
+   },
+   "ok": true,
+   "seq": [
+    [
+     0.01,
+     "countdown",
+     "over",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.08,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.15,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.21,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.28,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.34,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.4,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.47,
      "countdown",
      "countdown",
      "over",
@@ -1178,7 +1667,7 @@
      ""
     ],
     [
-     0.59,
+     0.6,
      "countdown",
      "countdown",
      "over",
@@ -1196,7 +1685,7 @@
      ""
     ],
     [
-     0.66,
+     0.67,
      "countdown",
      "countdown",
      "over",
@@ -1268,7 +1757,7 @@
      ""
     ],
     [
-     0.93,
+     0.92,
      "countdown",
      "countdown",
      "over",
@@ -1286,7 +1775,7 @@
      ""
     ],
     [
-     1.0,
+     0.99,
      "countdown",
      "countdown",
      "over",
@@ -1304,7 +1793,7 @@
      ""
     ],
     [
-     1.07,
+     1.05,
      "countdown",
      "countdown",
      "over",
@@ -1322,7 +1811,7 @@
      ""
     ],
     [
-     1.14,
+     1.13,
      "countdown",
      "countdown",
      "over",
@@ -1340,7 +1829,7 @@
      ""
     ],
     [
-     1.21,
+     1.2,
      "countdown",
      "countdown",
      "over",
@@ -1358,7 +1847,7 @@
      ""
     ],
     [
-     1.28,
+     1.27,
      "countdown",
      "countdown",
      "over",
@@ -1376,7 +1865,7 @@
      ""
     ],
     [
-     1.35,
+     1.33,
      "countdown",
      "countdown",
      "over",
@@ -1394,7 +1883,514 @@
      ""
     ],
     [
-     1.42,
+     1.4,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.47,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.53,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ]
+   ],
+   "enter": [
+    2.67,
+    "playing",
+    "playing",
+    "serve",
+    "serve",
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    false,
+    false,
+    ""
+   ]
+  },
+  {
+   "cycle": 4,
+   "mode": "host_first",
+   "delay": 0.18,
+   "prep": {
+    "ticks": 1980,
+    "frozen": false,
+    "host": {
+     "ph": "over",
+     "onl": "over",
+     "res": true,
+     "pts": [
+      0,
+      0
+     ],
+     "wm": false,
+     "wp": false
+    },
+    "guest": {
+     "ph": "over",
+     "onl": "over",
+     "res": true,
+     "pts": [
+      0,
+      0
+     ],
+     "wm": false,
+     "wp": true
+    },
+    "resBoth": true
+   },
+   "clicks": {
+    "host": "clicked",
+    "guest": "clicked"
+   },
+   "ok": true,
+   "seq": [
+    [
+     0.01,
+     "over",
+     "over",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     true,
+     false,
+     "상대 응답을 기다리는 중…"
+    ],
+    [
+     0.08,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.14,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.21,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.27,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.34,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.4,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.47,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.53,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.59,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.65,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.72,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.79,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.86,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.92,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     0.99,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.05,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.11,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.18,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.24,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.3,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.36,
+     "countdown",
+     "countdown",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     false,
+     false,
+     ""
+    ],
+    [
+     1.43,
      "countdown",
      "countdown",
      "over",
@@ -1428,28 +2424,10 @@
      false,
      false,
      ""
-    ],
-    [
-     1.56,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
     ]
    ],
    "enter": [
-    2.64,
+    2.54,
     "playing",
     "playing",
     "serve",
@@ -1468,11 +2446,11 @@
    ]
   },
   {
-   "cycle": 3,
-   "mode": "guest_first",
-   "delay": 1.07,
+   "cycle": 5,
+   "mode": "simul",
+   "delay": 0.06,
    "prep": {
-    "ticks": 1740,
+    "ticks": 2360,
     "frozen": false,
     "host": {
      "ph": "over",
@@ -1506,8 +2484,26 @@
    "seq": [
     [
      0.02,
-     "countdown",
      "over",
+     "over",
+     "over",
+     "over",
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     true,
+     false,
+     "상대 응답을 기다리는 중…"
+    ],
+    [
+     0.08,
+     "countdown",
+     "countdown",
      "over",
      "over",
      [
@@ -1523,25 +2519,7 @@
      ""
     ],
     [
-     0.09,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.16,
+     0.15,
      "countdown",
      "countdown",
      "over",
@@ -1649,7 +2627,7 @@
      ""
     ],
     [
-     0.56,
+     0.55,
      "countdown",
      "countdown",
      "over",
@@ -1667,7 +2645,7 @@
      ""
     ],
     [
-     0.63,
+     0.62,
      "countdown",
      "countdown",
      "over",
@@ -1685,7 +2663,7 @@
      ""
     ],
     [
-     0.69,
+     0.68,
      "countdown",
      "countdown",
      "over",
@@ -1703,7 +2681,7 @@
      ""
     ],
     [
-     0.76,
+     0.75,
      "countdown",
      "countdown",
      "over",
@@ -1793,7 +2771,7 @@
      ""
     ],
     [
-     1.08,
+     1.07,
      "countdown",
      "countdown",
      "over",
@@ -1829,7 +2807,7 @@
      ""
     ],
     [
-     1.21,
+     1.2,
      "countdown",
      "countdown",
      "over",
@@ -1883,7 +2861,7 @@
      ""
     ],
     [
-     1.4,
+     1.41,
      "countdown",
      "countdown",
      "over",
@@ -1901,7 +2879,7 @@
      ""
     ],
     [
-     1.47,
+     1.48,
      "countdown",
      "countdown",
      "over",
@@ -1919,496 +2897,7 @@
      ""
     ],
     [
-     1.54,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ]
-   ],
-   "enter": [
-    2.63,
-    "playing",
-    "playing",
-    "serve",
-    "serve",
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     0
-    ],
-    false,
-    false,
-    ""
-   ]
-  },
-  {
-   "cycle": 4,
-   "mode": "host_first",
-   "delay": 1.1,
-   "prep": {
-    "ticks": 2280,
-    "frozen": false,
-    "host": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": false
-    },
-    "guest": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": true
-    },
-    "resBoth": true
-   },
-   "clicks": {
-    "host": "clicked",
-    "guest": "clicked"
-   },
-   "ok": true,
-   "seq": [
-    [
-     0.01,
-     "over",
-     "over",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     true,
-     false,
-     "상대 응답을 기다리는 중…"
-    ],
-    [
-     0.08,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.14,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.21,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.27,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.34,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.4,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.46,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.52,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.59,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.65,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.72,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.78,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.84,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.91,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.97,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.03,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.1,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.16,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.23,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.29,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.36,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.42,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.49,
+     1.55,
      "countdown",
      "countdown",
      "over",
@@ -2427,496 +2916,7 @@
     ]
    ],
    "enter": [
-    2.57,
-    "playing",
-    "playing",
-    "serve",
-    "serve",
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     0
-    ],
-    false,
-    false,
-    ""
-   ]
-  },
-  {
-   "cycle": 5,
-   "mode": "simul",
-   "delay": 0.26,
-   "prep": {
-    "ticks": 2280,
-    "frozen": false,
-    "host": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": false
-    },
-    "guest": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": true
-    },
-    "resBoth": true
-   },
-   "clicks": {
-    "guest": "clicked",
-    "host": "clicked"
-   },
-   "ok": true,
-   "seq": [
-    [
-     0.01,
-     "over",
-     "over",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     true,
-     false,
-     "상대 응답을 기다리는 중…"
-    ],
-    [
-     0.08,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.14,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.2,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.26,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.32,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.38,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.44,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.51,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.57,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.63,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.7,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.76,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.82,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.88,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.95,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.01,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.07,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.13,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.2,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.26,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.32,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.38,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.44,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ]
-   ],
-   "enter": [
-    2.48,
+    2.71,
     "playing",
     "playing",
     "serve",
@@ -2937,496 +2937,7 @@
   {
    "cycle": 6,
    "mode": "guest_first",
-   "delay": 0.8,
-   "prep": {
-    "ticks": 2360,
-    "frozen": false,
-    "host": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": false
-    },
-    "guest": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": true
-    },
-    "resBoth": true
-   },
-   "clicks": {
-    "guest": "clicked",
-    "host": "clicked"
-   },
-   "ok": true,
-   "seq": [
-    [
-     0.01,
-     "countdown",
-     "over",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.08,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.14,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.2,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.27,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.34,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.41,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.47,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.54,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.61,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.69,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.75,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.82,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.88,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.95,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.02,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.09,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.16,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.22,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.29,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.35,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.42,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.49,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.56,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ]
-   ],
-   "enter": [
-    2.65,
-    "playing",
-    "playing",
-    "serve",
-    "serve",
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     0
-    ],
-    false,
-    false,
-    ""
-   ]
-  },
-  {
-   "cycle": 7,
-   "mode": "host_first",
-   "delay": 0.76,
+   "delay": 0.23,
    "prep": {
     "ticks": 2220,
     "frozen": false,
@@ -3455,14 +2966,14 @@
     "resBoth": true
    },
    "clicks": {
-    "host": "clicked",
-    "guest": "clicked"
+    "guest": "clicked",
+    "host": "clicked"
    },
    "ok": true,
    "seq": [
     [
-     0.02,
-     "over",
+     0.03,
+     "countdown",
      "over",
      "over",
      "over",
@@ -3474,9 +2985,9 @@
       0,
       0
      ],
-     true,
      false,
-     "상대 응답을 기다리는 중…"
+     false,
+     ""
     ],
     [
      0.1,
@@ -3551,7 +3062,7 @@
      ""
     ],
     [
-     0.36,
+     0.37,
      "countdown",
      "countdown",
      "over",
@@ -3569,7 +3080,7 @@
      ""
     ],
     [
-     0.42,
+     0.44,
      "countdown",
      "countdown",
      "over",
@@ -3587,7 +3098,7 @@
      ""
     ],
     [
-     0.49,
+     0.51,
      "countdown",
      "countdown",
      "over",
@@ -3605,7 +3116,7 @@
      ""
     ],
     [
-     0.56,
+     0.57,
      "countdown",
      "countdown",
      "over",
@@ -3623,7 +3134,7 @@
      ""
     ],
     [
-     0.63,
+     0.64,
      "countdown",
      "countdown",
      "over",
@@ -3641,7 +3152,7 @@
      ""
     ],
     [
-     0.7,
+     0.71,
      "countdown",
      "countdown",
      "over",
@@ -3659,7 +3170,7 @@
      ""
     ],
     [
-     0.77,
+     0.78,
      "countdown",
      "countdown",
      "over",
@@ -3677,7 +3188,7 @@
      ""
     ],
     [
-     0.83,
+     0.84,
      "countdown",
      "countdown",
      "over",
@@ -3731,7 +3242,7 @@
      ""
     ],
     [
-     1.05,
+     1.06,
      "countdown",
      "countdown",
      "over",
@@ -3767,7 +3278,7 @@
      ""
     ],
     [
-     1.18,
+     1.19,
      "countdown",
      "countdown",
      "over",
@@ -3785,7 +3296,7 @@
      ""
     ],
     [
-     1.25,
+     1.26,
      "countdown",
      "countdown",
      "over",
@@ -3803,7 +3314,7 @@
      ""
     ],
     [
-     1.32,
+     1.33,
      "countdown",
      "countdown",
      "over",
@@ -3821,7 +3332,7 @@
      ""
     ],
     [
-     1.38,
+     1.4,
      "countdown",
      "countdown",
      "over",
@@ -3839,7 +3350,7 @@
      ""
     ],
     [
-     1.45,
+     1.46,
      "countdown",
      "countdown",
      "over",
@@ -3857,7 +3368,7 @@
      ""
     ],
     [
-     1.52,
+     1.53,
      "countdown",
      "countdown",
      "over",
@@ -3875,7 +3386,7 @@
      ""
     ],
     [
-     1.59,
+     1.6,
      "countdown",
      "countdown",
      "over",
@@ -3894,7 +3405,7 @@
     ]
    ],
    "enter": [
-    2.69,
+    2.71,
     "playing",
     "playing",
     "serve",
@@ -3913,11 +3424,11 @@
    ]
   },
   {
-   "cycle": 8,
-   "mode": "simul",
-   "delay": 0.63,
+   "cycle": 7,
+   "mode": "host_first",
+   "delay": 0.64,
    "prep": {
-    "ticks": 2300,
+    "ticks": 4200,
     "frozen": false,
     "host": {
      "ph": "over",
@@ -3944,8 +3455,8 @@
     "resBoth": true
    },
    "clicks": {
-    "guest": "clicked",
-    "host": "clicked"
+    "host": "clicked",
+    "guest": "clicked"
    },
    "ok": true,
    "seq": [
@@ -4004,496 +3515,7 @@
      ""
     ],
     [
-     0.21,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.28,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.35,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.41,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.49,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.56,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.62,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.69,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.75,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.81,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.87,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.94,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.0,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.06,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.12,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.2,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.27,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.33,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.39,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.45,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     1.52,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ]
-   ],
-   "enter": [
-    2.61,
-    "playing",
-    "playing",
-    "serve",
-    "serve",
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     0
-    ],
-    false,
-    false,
-    ""
-   ]
-  },
-  {
-   "cycle": 9,
-   "mode": "guest_first",
-   "delay": 1.16,
-   "prep": {
-    "ticks": 1780,
-    "frozen": false,
-    "host": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": false
-    },
-    "guest": {
-     "ph": "over",
-     "onl": "over",
-     "res": true,
-     "pts": [
-      0,
-      0
-     ],
-     "wm": false,
-     "wp": true
-    },
-    "resBoth": true
-   },
-   "clicks": {
-    "guest": "clicked",
-    "host": "clicked"
-   },
-   "ok": true,
-   "seq": [
-    [
-     0.01,
-     "countdown",
-     "over",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.08,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.14,
-     "countdown",
-     "countdown",
-     "over",
-     "over",
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      0
-     ],
-     false,
-     false,
-     ""
-    ],
-    [
-     0.2,
+     0.22,
      "countdown",
      "countdown",
      "over",
@@ -4583,7 +3605,7 @@
      ""
     ],
     [
-     0.53,
+     0.54,
      "countdown",
      "countdown",
      "over",
@@ -4601,7 +3623,7 @@
      ""
     ],
     [
-     0.59,
+     0.6,
      "countdown",
      "countdown",
      "over",
@@ -4619,7 +3641,7 @@
      ""
     ],
     [
-     0.66,
+     0.67,
      "countdown",
      "countdown",
      "over",
@@ -4637,7 +3659,7 @@
      ""
     ],
     [
-     0.72,
+     0.73,
      "countdown",
      "countdown",
      "over",
@@ -4655,7 +3677,7 @@
      ""
     ],
     [
-     0.78,
+     0.8,
      "countdown",
      "countdown",
      "over",
@@ -4673,7 +3695,7 @@
      ""
     ],
     [
-     0.84,
+     0.87,
      "countdown",
      "countdown",
      "over",
@@ -4691,7 +3713,7 @@
      ""
     ],
     [
-     0.9,
+     0.93,
      "countdown",
      "countdown",
      "over",
@@ -4709,7 +3731,7 @@
      ""
     ],
     [
-     0.97,
+     1.0,
      "countdown",
      "countdown",
      "over",
@@ -4727,7 +3749,7 @@
      ""
     ],
     [
-     1.03,
+     1.06,
      "countdown",
      "countdown",
      "over",
@@ -4745,7 +3767,7 @@
      ""
     ],
     [
-     1.09,
+     1.13,
      "countdown",
      "countdown",
      "over",
@@ -4763,7 +3785,7 @@
      ""
     ],
     [
-     1.15,
+     1.19,
      "countdown",
      "countdown",
      "over",
@@ -4781,7 +3803,7 @@
      ""
     ],
     [
-     1.21,
+     1.25,
      "countdown",
      "countdown",
      "over",
@@ -4799,7 +3821,7 @@
      ""
     ],
     [
-     1.28,
+     1.32,
      "countdown",
      "countdown",
      "over",
@@ -4817,7 +3839,7 @@
      ""
     ],
     [
-     1.34,
+     1.39,
      "countdown",
      "countdown",
      "over",
@@ -4835,7 +3857,7 @@
      ""
     ],
     [
-     1.4,
+     1.45,
      "countdown",
      "countdown",
      "over",
@@ -4853,7 +3875,7 @@
      ""
     ],
     [
-     1.46,
+     1.52,
      "countdown",
      "countdown",
      "over",
@@ -4872,7 +3894,7 @@
     ]
    ],
    "enter": [
-    2.49,
+    2.61,
     "playing",
     "playing",
     "serve",

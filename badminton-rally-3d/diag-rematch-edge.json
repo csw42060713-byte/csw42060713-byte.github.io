@@ -34,7 +34,7 @@
      "host": "clicked",
      "guestAfter4s": "clicked"
     },
-    "guestNote": "상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다",
+    "guestNote": "상대가 재대결을 원해요 · 「다시 한 판」을 누르세요",
     "pts": [
      [
       0,
@@ -59,7 +59,7 @@
      "guest": "clicked",
      "host": "clicked"
     },
-    "hostNoteBeforeAnswer": "상대가 재대결을 원해요 · 「다시 한 판」을 누르면 바로 시작합니다",
+    "hostNoteBeforeAnswer": "상대가 재대결을 원해요 · 「다시 한 판」을 누르세요",
     "hostWp": true,
     "pts": [
      [
