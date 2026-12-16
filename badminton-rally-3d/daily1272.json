@@ -1,0 +1,701 @@
+{
+ "layout": {
+  "menu390": {
+   "sw": 390,
+   "cw": 390,
+   "bsw": 390,
+   "over": [],
+   "overlays": [],
+   "label": "menu-390",
+   "ok": true
+  },
+  "lobby390": {
+   "sw": 390,
+   "cw": 390,
+   "bsw": 390,
+   "over": [],
+   "overlays": [
+    "online"
+   ],
+   "label": "lobby-390",
+   "ok": true
+  },
+  "room390": {
+   "sw": 390,
+   "cw": 390,
+   "bsw": 390,
+   "over": [],
+   "overlays": [
+    "room"
+   ],
+   "label": "room-390",
+   "ok": true
+  },
+  "ingame390": {
+   "sw": 390,
+   "cw": 390,
+   "bsw": 390,
+   "over": [],
+   "overlays": [],
+   "label": "ingame-390",
+   "ok": true
+  },
+  "menu320": {
+   "sw": 320,
+   "cw": 320,
+   "bsw": 320,
+   "over": [],
+   "overlays": [],
+   "label": "menu-320",
+   "ok": true
+  },
+  "lobby320": {
+   "sw": 320,
+   "cw": 320,
+   "bsw": 320,
+   "over": [],
+   "overlays": [
+    "online"
+   ],
+   "label": "lobby-320",
+   "ok": true
+  },
+  "room320": {
+   "sw": 320,
+   "cw": 320,
+   "bsw": 320,
+   "over": [],
+   "overlays": [
+    "room"
+   ],
+   "label": "room-320",
+   "ok": true
+  },
+  "ingame320": {
+   "sw": 320,
+   "cw": 320,
+   "bsw": 320,
+   "over": [],
+   "overlays": [],
+   "label": "ingame-320",
+   "ok": true
+  }
+ },
+ "serves": [
+  {
+   "server": "me",
+   "land": [
+    0.76,
+    2.6
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.5,
+   "apex": 1.79
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.63,
+    2.75
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.45,
+   "apex": 1.77
+  },
+  {
+   "server": "me",
+   "land": [
+    0.72,
+    2.97
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.54,
+   "apex": 1.77
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.69,
+    2.61
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.51,
+   "apex": 1.71
+  },
+  {
+   "server": "me",
+   "land": [
+    1.03,
+    2.52
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.42,
+   "apex": 1.74
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.93,
+    2.45
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.35,
+   "apex": 1.77
+  },
+  {
+   "server": "me",
+   "land": [
+    0.6,
+    2.42
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.32,
+   "apex": 1.71
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.7,
+    2.96
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.52,
+   "apex": 1.77
+  },
+  {
+   "server": "me",
+   "land": [
+    0.75,
+    2.91
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.57,
+   "apex": 1.78
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.68,
+    2.46
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.36,
+   "apex": 1.73
+  },
+  {
+   "server": "me",
+   "land": [
+    0.96,
+    2.59
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.49,
+   "apex": 1.72
+  }
+ ],
+ "ping": {
+  "rtt": {
+   "min": 61,
+   "p50": 62,
+   "p95": 80,
+   "max": 80,
+   "n": 408
+  },
+  "jit": {
+   "min": 0,
+   "p50": 0.6,
+   "p95": 1.1,
+   "max": 1.4,
+   "n": 403
+  },
+  "interpDelayMs": {
+   "min": 75,
+   "p50": 75.7,
+   "p95": 76.3,
+   "max": 76.6,
+   "n": 408
+  },
+  "maxJump": 0.145,
+  "frames": 407
+ },
+ "checks": [
+  {
+   "name": "1.1 대기실 입장 — 메뉴 버튼·방 만들기·코드 입장(실제 클릭)",
+   "ok": true,
+   "detail": {
+    "lobbyOpen": true,
+    "room": true,
+    "guestRoom": true,
+    "code": "JMV4Y",
+    "peer": true,
+    "peerNames": [
+     "게스트",
+     "호스트"
+    ]
+   }
+  },
+  {
+   "name": "1.2 매칭 완료 — 양쪽 준비 → 카운트다운 → 경기 시작",
+   "ok": true,
+   "detail": {
+    "readyBtnDisabledBefore": {
+     "dis": false
+    },
+    "countdown": true,
+    "startSec": 9.3,
+    "host": {
+     "onl": "playing",
+     "ph": "serve",
+     "role": "host",
+     "round": 1,
+     "pts": [
+      0,
+      0
+     ]
+    },
+    "guest": {
+     "onl": "playing",
+     "ph": "serve",
+     "role": "guest",
+     "round": 1,
+     "pts": [
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "2.1 서브 — 실제 온라인 랠리의 서브가 유효 대각 서비스 박스에 착지",
+   "ok": true,
+   "detail": {
+    "serves": 11,
+    "ok": 11,
+    "samples": [
+     {
+      "server": "me",
+      "land": [
+       0.76,
+       2.6
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.5,
+      "apex": 1.79
+     },
+     {
+      "server": "me",
+      "land": [
+       -0.63,
+       2.75
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.45,
+      "apex": 1.77
+     },
+     {
+      "server": "me",
+      "land": [
+       0.72,
+       2.97
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.54,
+      "apex": 1.77
+     },
+     {
+      "server": "me",
+      "land": [
+       -0.69,
+       2.61
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.51,
+      "apex": 1.71
+     },
+     {
+      "server": "me",
+      "land": [
+       1.03,
+       2.52
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.42,
+      "apex": 1.74
+     },
+     {
+      "server": "me",
+      "land": [
+       -0.93,
+       2.45
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.35,
+      "apex": 1.77
+     }
+    ],
+    "servers": [
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me",
+     "me"
+    ],
+    "minMargin": 0.32
+   }
+  },
+  {
+   "name": "2.2 리시브 — 서브 이후 상대가 받아 넘겨 랠리가 이어짐(양쪽 타격 확인)",
+   "ok": true,
+   "detail": {
+    "lastHitSides": [
+     "ai",
+     "me"
+    ],
+    "maxRally": 10
+   }
+  },
+  {
+   "name": "2.3 랠리 10타 이상 유지",
+   "ok": true,
+   "detail": {
+    "maxRally": 10,
+    "hostBest": 10,
+    "guestBest": 10,
+    "ticks": 4362
+   }
+  },
+  {
+   "name": "2.5 최장 랠리 기록이 양쪽 동일(판정 직후 늦은 마지막 타구 반영)",
+   "ok": true,
+   "detail": {
+    "hostBest": 10,
+    "guestBest": 10,
+    "hostLateHits": 1,
+    "guestLateHits": 0
+   }
+  },
+  {
+   "name": "2.4 득점 동기화 — 양쪽 점수·세트·승자가 대칭 일치",
+   "ok": true,
+   "detail": {
+    "mismatch": [],
+    "rawTransient": {
+     "rt": 2,
+     "fast": 10
+    },
+    "host": {
+     "pts": [
+      0,
+      0
+     ],
+     "sets": [
+      1,
+      0
+     ],
+     "winner": "me",
+     "ended": true
+    },
+    "guest": {
+     "pts": [
+      0,
+      0
+     ],
+     "sets": [
+      0,
+      1
+     ],
+     "winner": "ai",
+     "ended": true
+    },
+    "endedSec": 35.4
+   }
+  },
+  {
+   "name": "5.1 핑·지터·보간 지연 수집(실시간 1x)",
+   "ok": true,
+   "detail": {
+    "rtt": {
+     "min": 61,
+     "p50": 62,
+     "p95": 80,
+     "max": 80,
+     "n": 408
+    },
+    "jit": {
+     "min": 0,
+     "p50": 0.6,
+     "p95": 1.1,
+     "max": 1.4,
+     "n": 403
+    },
+    "interpDelayMs": {
+     "min": 75,
+     "p50": 75.7,
+     "p95": 76.3,
+     "max": 76.6,
+     "n": 408
+    }
+   }
+  },
+  {
+   "name": "5.2 상대 아바타 프레임 점프 0.35m 초과 없음(보간 튐 · tick 단위 실측)",
+   "ok": true,
+   "detail": {
+    "frames": 407,
+    "maxJump": 0.145,
+    "over35cm": 0,
+    "sampledMaxJump": 0.145
+   }
+  },
+  {
+   "name": "3.1 재대결 — 양쪽 버튼 클릭 후 새 라운드(0:0) 시작",
+   "ok": true,
+   "detail": {
+    "clicks": {
+     "host": "ok",
+     "guest": "ok"
+    },
+    "roundBefore": 1,
+    "roundAfter": 2,
+    "enterSec": 3.02,
+    "seq": [
+     [
+      0.0,
+      "over",
+      "over",
+      "over",
+      [
+       0,
+       0
+      ],
+      1
+     ],
+     [
+      0.1,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      0.2,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      0.2,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      0.3,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      0.4,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ]
+    ],
+    "tail": [
+     [
+      2.7,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      2.8,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      2.9,
+      "playing",
+      "playing",
+      "serve",
+      [
+       0,
+       0
+      ],
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "name": "3.2 이탈 유예/기권 — 상대 이탈 안내 후 기권 처리(내 승)",
+   "ok": true,
+   "detail": {
+    "resultAtSec": 7.32,
+    "timeline": [
+     [
+      0.01,
+      "상대 연결이 끊겼어요",
+      false
+     ],
+     [
+      2.08,
+      "게스트 님과 연결이 끊겼어요 · 다시 붙는 중…",
+      false
+     ],
+     [
+      5.29,
+      "게스트 님이 나갔어요",
+      true
+     ]
+    ],
+    "winner": "me",
+    "pts": [
+     2,
+     0
+    ],
+    "res": true
+   }
+  },
+  {
+   "name": "4.1 390×844 가로 넘침 0(메뉴·로비·대기실·인게임)",
+   "ok": true,
+   "detail": {
+    "menu390": {
+     "sw": 390,
+     "cw": 390,
+     "bsw": 390,
+     "over": [],
+     "overlays": []
+    },
+    "lobby390": {
+     "sw": 390,
+     "cw": 390,
+     "bsw": 390,
+     "over": [],
+     "overlays": [
+      "online"
+     ]
+    },
+    "room390": {
+     "sw": 390,
+     "cw": 390,
+     "bsw": 390,
+     "over": [],
+     "overlays": [
+      "room"
+     ]
+    },
+    "ingame390": {
+     "sw": 390,
+     "cw": 390,
+     "bsw": 390,
+     "over": [],
+     "overlays": []
+    }
+   }
+  },
+  {
+   "name": "4.2 320×568 가로 넘침 0(메뉴·로비·대기실·인게임)",
+   "ok": true,
+   "detail": {
+    "menu320": {
+     "sw": 320,
+     "cw": 320,
+     "bsw": 320,
+     "over": [],
+     "overlays": []
+    },
+    "lobby320": {
+     "sw": 320,
+     "cw": 320,
+     "bsw": 320,
+     "over": [],
+     "overlays": [
+      "online"
+     ]
+    },
+    "room320": {
+     "sw": 320,
+     "cw": 320,
+     "bsw": 320,
+     "over": [],
+     "overlays": [
+      "room"
+     ]
+    },
+    "ingame320": {
+     "sw": 320,
+     "cw": 320,
+     "bsw": 320,
+     "over": [],
+     "overlays": []
+    }
+   }
+  },
+  {
+   "name": "4.3 콘솔·페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}
