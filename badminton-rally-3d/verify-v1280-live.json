@@ -1,0 +1,737 @@
+{
+ "live": true,
+ "at": "2026-12-16 22:59:48",
+ "pass": 35,
+ "fail": 0,
+ "total": 35,
+ "fails": [],
+ "checks": [
+  {
+   "name": "A1 index v1.28.0 + ?v=1.28.0",
+   "ok": true,
+   "detail": {
+    "v128": 1,
+    "files": 3
+   }
+  },
+  {
+   "name": "A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)",
+   "ok": true,
+   "detail": {
+    "level": 1,
+    "sp": 1,
+    "equipped": "gale_step",
+    "lvMap": {
+     "gale_step": 1,
+     "flame_smash": 0,
+     "iron_defense": 0,
+     "time_freeze": 0
+    }
+   }
+  },
+  {
+   "name": "A3 스킬 모달(실제 클릭): 4종 · Lv.1은 질풍스텝만 열림 · 잠긴 스킬 Lv.3/5/8 해금 배지",
+   "ok": true,
+   "detail": {
+    "gale_step": {
+     "cls": "sk-row learned equipped",
+     "tag": "장착 중",
+     "lvl": "Lv 1/5",
+     "up": "+1 강화1 SP",
+     "eq": "장착 중"
+    },
+    "flame_smash": {
+     "cls": "sk-row locked",
+     "tag": "🔒 Lv.3 해금",
+     "lvl": "Lv 0/5",
+     "up": "Lv.3 해금",
+     "eq": "잠김"
+    },
+    "iron_defense": {
+     "cls": "sk-row locked",
+     "tag": "🔒 Lv.5 해금",
+     "lvl": "Lv 0/5",
+     "up": "Lv.5 해금",
+     "eq": "잠김"
+    },
+    "time_freeze": {
+     "cls": "sk-row locked",
+     "tag": "🔒 Lv.8 해금",
+     "lvl": "Lv 0/5",
+     "up": "Lv.8 해금",
+     "eq": "잠김"
+    }
+   }
+  },
+  {
+   "name": "A4-1 SP 투자(실제 버튼): 질풍스텝 Lv.1→2 · SP 1→0 · SP 부족 비활성",
+   "ok": true,
+   "detail": {
+    "lvMap": {
+     "gale_step": 2,
+     "flame_smash": 0,
+     "iron_defense": 0,
+     "time_freeze": 0
+    },
+    "sp": 0,
+    "up": "SP 부족",
+    "dis": true
+   }
+  },
+  {
+   "name": "A4-2 Lv.5: 불꽃스매시·철벽수비 해금 가능 · 시간정지 Lv.8 잠김 유지",
+   "ok": true,
+   "detail": {
+    "flame_smash": {
+     "cls": "sk-row",
+     "tag": "해금 가능",
+     "up": "해금1 SP"
+    },
+    "iron_defense": {
+     "cls": "sk-row",
+     "tag": "해금 가능",
+     "up": "해금1 SP"
+    },
+    "time_freeze": {
+     "cls": "sk-row locked",
+     "tag": "🔒 Lv.8 해금",
+     "up": "Lv.8 해금"
+    }
+   }
+  },
+  {
+   "name": "A4-3 불꽃스매시 해금(1SP) + 장착 → 장착 1개 · 기존 질풍스텝 장착 해제",
+   "ok": true,
+   "detail": {
+    "lvMap": {
+     "gale_step": 2,
+     "flame_smash": 1,
+     "iron_defense": 0,
+     "time_freeze": 0
+    },
+    "sp": 4,
+    "equipped": [
+     "flame_smash"
+    ]
+   }
+  },
+  {
+   "name": "A4-4 불꽃스매시 Lv.5 MAX · SP 0 · 쿨타임 15→11초 · 버튼 MAX",
+   "ok": true,
+   "detail": {
+    "lv": 5,
+    "sp": 0,
+    "meta": "시전 0.50초 · 쿨 11.0초",
+    "up": "MAX"
+   }
+  },
+  {
+   "name": "A4-5 장착 토글: 질풍스텝 장착 시 불꽃스매시 자동 해제(항상 1개)",
+   "ok": true,
+   "detail": {
+    "equipped": [
+     "gale_step"
+    ]
+   }
+  },
+  {
+   "name": "A5 레벨 미달 스킬 투자 거부(Lv.3/5/8 해금 조건)",
+   "ok": true,
+   "detail": {
+    "flame_smash": {
+     "ok": false,
+     "reason": "level",
+     "level": 3
+    },
+    "iron_defense": {
+     "ok": false,
+     "reason": "level",
+     "level": 5
+    },
+    "time_freeze": {
+     "ok": false,
+     "reason": "level",
+     "level": 8
+    },
+    "sp": 10
+   }
+  },
+  {
+   "name": "A6 레벨업마다 SP +1 지급(누적 레벨업 2회 → SP +2)",
+   "ok": true,
+   "detail": {
+    "level": 3,
+    "sp": 3,
+    "ups": [
+     {
+      "level": 2,
+      "coin": 80,
+      "token": 1,
+      "sp": 1
+     },
+     {
+      "level": 3,
+      "coin": 95,
+      "token": 1,
+      "sp": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "A7 기존 저장본(Lv.10·스킬 없음) 소급 SP 10 지급 · 시간정지 즉시 해금/장착 가능",
+   "ok": true,
+   "detail": {
+    "before": {
+     "level": 10,
+     "sp": 10,
+     "equipped": "gale_step",
+     "lvMap": {
+      "gale_step": 1,
+      "flame_smash": 0,
+      "iron_defense": 0,
+      "time_freeze": 0
+     }
+    },
+    "tfRow": {
+     "cls": "sk-row",
+     "up": "해금1 SP",
+     "tag": "해금 가능"
+    },
+    "after": {
+     "sp": 9,
+     "equipped": "time_freeze",
+     "lvMap": {
+      "gale_step": 1,
+      "flame_smash": 0,
+      "iron_defense": 0,
+      "time_freeze": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "B1-1 390×844 인게임: 스킬 버튼·점프·스틱·특수버튼·점수판 등 겹침 0 · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "pairs": [],
+    "off": [],
+    "skillBtn": {
+     "x": 304,
+     "y": 756,
+     "w": 74,
+     "h": 74,
+     "r": 378,
+     "b": 830
+    },
+    "sw": 390
+   }
+  },
+  {
+   "name": "B2-1 스킬 버튼 클릭 → 즉시 발동 아님: 시전 시작(0.45초) · 상단 시전 게이지 · 충전 오라 · 버튼 시전 상태",
+   "ok": true,
+   "detail": {
+    "cast": {
+     "id": "gale_step",
+     "t": 0,
+     "dur": 0.45,
+     "frac": 0
+    },
+    "active": null,
+    "castBar": true,
+    "castBarText": "질풍스텝 시전 중...",
+    "auraMe": true,
+    "auraMeMode": "charge",
+    "auraMeColor": "#ffd166",
+    "btnClass": "skill-btn casting"
+   }
+  },
+  {
+   "name": "B2-2 시전 중: 게이지가 차오르고(약 44%) · 이동·스텝 가능(자세 유지) · 아직 발동 전",
+   "ok": true,
+   "detail": {
+    "frac": 0.44,
+    "styleW": "44%",
+    "fillPct": 44,
+    "moved": 0.22,
+    "steps": 1,
+    "stillCasting": true,
+    "castT": 0.383,
+    "legs": {
+     "hipL": -0.76,
+     "hipR": -0.65,
+     "kneeL": 1.16,
+     "kneeR": 0.44
+    }
+   }
+  },
+  {
+   "name": "B2-3 시전 종료 → 질풍스텝 발동: 3.5초 지속 · 쿨타임 12초 · 청록 활성 오라 · 버튼 active",
+   "ok": true,
+   "detail": {
+    "cast": null,
+    "active": {
+     "id": "gale_step",
+     "lv": 1,
+     "t": 3.27,
+     "dur": 3.5
+    },
+    "cd": 11.78,
+    "cdMax": 12,
+    "auraMeColor": "#1fa88c",
+    "auraMeMode": "active",
+    "btnClass": "skill-btn active",
+    "castBar": false
+   }
+  },
+  {
+   "name": "B2-4 쿨타임 중 재입력 차단(시전 안 됨 · 재사용 대기 안내)",
+   "ok": true,
+   "detail": {
+    "cd": 11.78,
+    "callout": "재사용 대기 12s"
+   }
+  },
+  {
+   "name": "B2-5 질풍스텝 이동 속도 ×1.35 실측 · 스텝 시간이 정상 범위(0.125~0.21초) · 발 끊김 없음",
+   "ok": true,
+   "detail": {
+    "base": 1.299,
+    "gale": 1.754,
+    "ratio": 1.35,
+    "baseSteps": 3,
+    "galeSteps": 3,
+    "minStepT": 0.188,
+    "maxStepT": 0.188
+   }
+  },
+  {
+   "name": "B3-1 불꽃스매시 시전(0.5초): 시전 게이지·충전 오라 → 발동(6초 유지 · 쿨 15초 · 주황 오라)",
+   "ok": true,
+   "detail": {
+    "cast": {
+     "id": "flame_smash",
+     "dur": 0.5,
+     "bar": true,
+     "text": "불꽃스매시 시전 중...",
+     "aura": true,
+     "mode": "charge"
+    },
+    "mid": {
+     "frac": 0.5,
+     "bar": true,
+     "aura": true
+    },
+    "active": {
+     "id": "flame_smash",
+     "lv": 1,
+     "t": 5.95,
+     "dur": 6
+    },
+    "cdMax": 15,
+    "auraColor": "#e0562f"
+   }
+  },
+  {
+   "name": "B3-2 불꽃스매시 타구: 기준 스매시보다 초고속(×1.28 이내 코트 안 보정) · 불꽃 궤적 · 1회 소모",
+   "ok": true,
+   "detail": {
+    "baseSpeed": 24.4,
+    "flameSpeed": 31.2,
+    "ratio": 1.279,
+    "k": 1.28,
+    "shFx": "flame",
+    "fuel": 1,
+    "activeAfter": null
+   }
+  },
+  {
+   "name": "B4-1 철벽수비 시전(0.5초): 게이지/충전 오라 → 발동(3.0초 · 쿨 16초 · 황금 방패 오라)",
+   "ok": true,
+   "detail": {
+    "cast": {
+     "id": "iron_defense",
+     "dur": 0.5,
+     "bar": true,
+     "text": "철벽수비 시전 중...",
+     "aura": true,
+     "mode": "charge"
+    },
+    "midFrac": 0.5,
+    "active": {
+     "id": "iron_defense",
+     "lv": 1,
+     "t": 2.95,
+     "dur": 3
+    },
+    "cdMax": 16,
+    "auraColor": "#d99b1a"
+   }
+  },
+  {
+   "name": "B4-2 철벽수비: 구석 공을 자동 추적·자동 리턴(힛 +1 · 미스 0 · 코트 안 리턴)",
+   "ok": true,
+   "detail": {
+    "saved": {
+     "hits": 1,
+     "save": 1,
+     "px": 1.13,
+     "pz": -3.56,
+     "q": "good",
+     "phase": "rally"
+    },
+    "info": {
+     "type": "lift",
+     "targetX": -0.02,
+     "targetZ": 6,
+     "q": "good",
+     "pow": 0.78,
+     "aim": 0,
+     "contactY": 1.24,
+     "kind": "lift",
+     "ang": 52,
+     "speed": 40.1
+    },
+    "missDelta": 0,
+    "moved": 1.48
+   }
+  },
+  {
+   "name": "B5-1 시간정지 시전(0.55초): 게이지/충전 오라 → 발동(2.2초 · 쿨 20초 · 청보라 오라 · 비네트)",
+   "ok": true,
+   "detail": {
+    "cast": {
+     "id": "time_freeze",
+     "dur": 0.55,
+     "bar": true,
+     "text": "시간정지 시전 중...",
+     "aura": true,
+     "mode": "charge"
+    },
+    "midFrac": 0.55,
+    "active": {
+     "id": "time_freeze",
+     "lv": 1,
+     "t": 2.03,
+     "dur": 2.2
+    },
+    "cdMax": 20,
+    "auraColor": "#5f6dff",
+    "vignette": 0.8
+   }
+  },
+  {
+   "name": "B5-2 시간정지 발동: 셔틀콕 0.35배 슬로우 모션 · AI 이동 0.35배 감속 실측",
+   "ok": true,
+   "detail": {
+    "baseD": 1.383,
+    "frzD": 0.532,
+    "shuttleRatio": 0.385,
+    "oppSlow": 0.33,
+    "oppFast": 0.94,
+    "oppRatio": 0.355,
+    "freezeShuttle": 1.53,
+    "freezeOpp": 1.53,
+    "slowMe": 0
+   }
+  },
+  {
+   "name": "B6 싱글 AI: 초보 스킬 없음 · 중수 불꽃스매시(Lv.2) · 고수 철벽수비(Lv.3) · 선수 시간정지(Lv.4)",
+   "ok": true,
+   "detail": {
+    "rookie": {
+     "a0": null,
+     "active": null,
+     "uses": null,
+     "slowMe": 0,
+     "vignette": 0,
+     "auraOppColor": null
+    },
+    "mid": {
+     "a0": {
+      "id": "flame_smash",
+      "lv": 2
+     },
+     "active": {
+      "id": "flame_smash",
+      "t": 6.28
+     },
+     "uses": 1,
+     "slowMe": 0,
+     "vignette": 0,
+     "auraOppColor": "#e0562f"
+    },
+    "pro": {
+     "a0": {
+      "id": "iron_defense",
+      "lv": 3
+     },
+     "active": {
+      "id": "iron_defense",
+      "t": 3.53
+     },
+     "uses": 1,
+     "slowMe": 0,
+     "vignette": 0,
+     "auraOppColor": "#d99b1a"
+    },
+    "elite": {
+     "a0": {
+      "id": "time_freeze",
+      "lv": 4
+     },
+     "active": {
+      "id": "time_freeze",
+      "t": 2.92
+     },
+     "uses": 1,
+     "slowMe": 2.92,
+     "vignette": 0.8,
+     "auraOppColor": "#5f6dff"
+    }
+   }
+  },
+  {
+   "name": "C1 320×568: 스킬 모달 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "sw": 288,
+    "cw": 288,
+    "h": 504
+   }
+  },
+  {
+   "name": "C2 320×568 인게임: 스킬 버튼·시전 게이지 겹침 0 · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "pairs": [],
+    "off": [],
+    "skillBtn": {
+     "x": 250,
+     "y": 496,
+     "w": 60,
+     "h": 60,
+     "r": 310,
+     "b": 556
+    },
+    "skillCast": {
+     "x": 76.8,
+     "y": 110,
+     "w": 166.4,
+     "h": 26,
+     "r": 243.2,
+     "b": 136
+    },
+    "sw": 320
+   }
+  },
+  {
+   "name": "D1 1:1 매칭(실제 클릭·방 코드·준비·카운트다운) 후 실제 랠리 진행 · 양쪽 장착 스킬 확인",
+   "ok": true,
+   "detail": {
+    "maxRally": 2,
+    "sides": [
+     "ai",
+     "me"
+    ],
+    "eqH": "flame_smash",
+    "eqG": "time_freeze"
+   }
+  },
+  {
+   "name": "D2-1 호스트 시전 시작: 호스트 시전 게이지/충전 오라 · 게스트 화면에 \"상대 불꽃스매시 시전 중...\" 게이지 + 충전 오라",
+   "ok": true,
+   "detail": {
+    "host": {
+     "cast": {
+      "id": "flame_smash",
+      "t": 0,
+      "dur": 0.5,
+      "frac": 0
+     },
+     "castBarText": "불꽃스매시 시전 중...",
+     "auraMeMode": "charge"
+    },
+    "guest": {
+     "remote": {
+      "id": "flame_smash",
+      "t": 0.03,
+      "dur": 0.5,
+      "frac": 0.07
+     },
+     "castBarText": "상대 불꽃스매시 시전 중...",
+     "castBarRemote": true,
+     "auraOppColor": "#ffd166",
+     "auraOppMode": "charge"
+    }
+   }
+  },
+  {
+   "name": "D2-2 시전 종료 → 호스트 발동(쿨 15초 · 주황 오라) · 게스트 화면에도 발동 배너/오라 반영",
+   "ok": true,
+   "detail": {
+    "host": {
+     "active": {
+      "id": "flame_smash",
+      "lv": 1,
+      "t": 5.93,
+      "dur": 6
+     },
+     "cd": 14.95,
+     "cdMax": 15,
+     "auraMeColor": "#e0562f",
+     "btnClass": "skill-btn active"
+    },
+    "guest": {
+     "remote": null,
+     "remoteActive": {
+      "id": "flame_smash",
+      "t": 5.97,
+      "dur": 6
+     },
+     "auraOppColor": "#e0562f",
+     "auraOppMode": "active",
+     "castBar": false
+    }
+   }
+  },
+  {
+   "name": "D3 불꽃스매시 타구 동기화: 호스트 초고속 불꽃 타구 → 게스트 화면에도 불꽃 궤적(fx) 표시",
+   "ok": true,
+   "detail": {
+    "tick": 3,
+    "host": {
+     "flameUsed": 1,
+     "shFx": "flame",
+     "lastFlameK": 1.28
+    },
+    "guest": {
+     "shFx": "flame",
+     "flameUsed": 0
+    }
+   }
+  },
+  {
+   "name": "D4-1 게스트(시간정지) 시전: 호스트 화면에 \"상대 시간정지 시전 중...\" 게이지 + 충전 오라",
+   "ok": true,
+   "detail": {
+    "guest": {
+     "cast": {
+      "id": "time_freeze",
+      "t": 0,
+      "dur": 0.55,
+      "frac": 0
+     },
+     "castBarText": "시간정지 시전 중...",
+     "auraMeMode": "charge"
+    },
+    "host": {
+     "remote": {
+      "id": "time_freeze",
+      "t": 0.03,
+      "dur": 0.55,
+      "frac": 0.06
+     },
+     "castBarText": "상대 시간정지 시전 중...",
+     "castBarRemote": true,
+     "auraOppColor": "#ffd166",
+     "auraOppMode": "charge"
+    }
+   }
+  },
+  {
+   "name": "D4-2 시간정지 발동 동기화: 호스트 감속·셔틀 감속·비네트 · 게스트(시전자)는 정상 이동 · 쿨 20초",
+   "ok": true,
+   "detail": {
+    "host": {
+     "slowMe": 2.15,
+     "freezeShuttle": 2.15,
+     "vignette": 0.8,
+     "remoteActive": {
+      "id": "time_freeze",
+      "t": 2.15,
+      "dur": 2.2
+     },
+     "auraOppColor": "#5f6dff"
+    },
+    "guest": {
+     "active": {
+      "id": "time_freeze",
+      "lv": 1,
+      "t": 2.13,
+      "dur": 2.2
+     },
+     "cd": 19.95,
+     "cdMax": 20,
+     "slowMe": 0,
+     "vignette": 0.8,
+     "auraMeColor": "#5f6dff"
+    }
+   }
+  },
+  {
+   "name": "D4-3 시간정지에 걸린 호스트 이동 속도 0.35배 실측",
+   "ok": true,
+   "detail": {
+    "slowD": 0.345,
+    "fastD": 0.99,
+    "slowMe": 0,
+    "ratio": 0.349
+   }
+  },
+  {
+   "name": "D5 재대결: 새 라운드 시작 · 양쪽 스킬 쿨타임/시전/발동/감속/원격 상태 전부 초기화 · 장착 유지 · 즉시 재시전 가능",
+   "ok": true,
+   "detail": {
+    "ended": true,
+    "clicks": {
+     "host": "ok",
+     "guest": "ok"
+    },
+    "roundBefore": 1,
+    "newRound": true,
+    "hostReset": {
+     "cd": 0,
+     "active": null,
+     "cast": null,
+     "slowMe": 0,
+     "freezeShuttle": 0,
+     "remote": null,
+     "remoteActive": null,
+     "equipped": "flame_smash",
+     "btnClass": "skill-btn ready"
+    },
+    "guestReset": {
+     "cd": 0,
+     "active": null,
+     "cast": null,
+     "slowMe": 0,
+     "freezeShuttle": 0,
+     "remote": null,
+     "remoteActive": null,
+     "equipped": "time_freeze",
+     "btnClass": "skill-btn ready"
+    },
+    "recast": true
+   }
+  },
+  {
+   "name": "D6 콘솔·페이지 예외 0 (전체 페이지)",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "screens": {
+  "modal_def": "/workspace/downloads/v1280-skill-modal-390.png",
+  "modal_unlocked": "/workspace/downloads/v1280-skill-modal-unlocked-390.png",
+  "ingame_cast": "/workspace/downloads/v1280-ingame-cast-390.png",
+  "ingame_gale": "/workspace/downloads/v1280-ingame-gale-390.png",
+  "ingame_gale_step": "/workspace/downloads/v1280-ingame-gale-step-390.png",
+  "ingame_flame_aura": "/workspace/downloads/v1280-ingame-flame-aura-390.png",
+  "ingame_flame": "/workspace/downloads/v1280-ingame-flame-390.png",
+  "ingame_iron": "/workspace/downloads/v1280-ingame-iron-390.png",
+  "ingame_iron_hit": "/workspace/downloads/v1280-ingame-iron-hit-390.png",
+  "ingame_freeze": "/workspace/downloads/v1280-ingame-freeze-390.png",
+  "online_guest_freeze": "/workspace/downloads/v1280-online-host-freeze-390.png"
+ }
+}
