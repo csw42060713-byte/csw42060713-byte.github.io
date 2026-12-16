@@ -2712,3 +2712,37 @@ body { background: #eef5fa; }
 /* v1.27 보정 5 — 타일 아래 작은 글씨가 타일 경계에 잘리지 않게 */
 .m-actions button { overflow: visible; padding-bottom: 6px; }
 .m-actions button::before { border-radius: 0 0 4px 4px; }
+
+/* ============================================================
+   v1.27 — 성장 화면의 어두운 카드도 같은 밝은 톤으로
+   (결과 화면 능력치 카드와 같은 재질: 흰 카드 · 라임 버튼)
+   ============================================================ */
+.menu-pane[data-pane="grow"] .uc-card {
+  border: 0; border-radius: 14px;
+  background: #fff; box-shadow: 0 2px 10px rgba(20, 60, 85, .07), inset 0 0 0 1px rgba(23, 44, 56, .05);
+}
+.menu-pane[data-pane="grow"] .uc-card:active { border: 0; box-shadow: 0 1px 6px rgba(20, 60, 85, .1); }
+.menu-pane[data-pane="grow"] .uc-ico {
+  border: 0; background: #f1f7fb; box-shadow: none;
+}
+.menu-pane[data-pane="grow"] .uc-top b { color: #12262f; }
+.menu-pane[data-pane="grow"] .uc-lv { color: #7d94a1; }
+.menu-pane[data-pane="grow"] .uc-lv i { color: #b7c6ce; }
+.menu-pane[data-pane="grow"] .uc-cmp b { color: #12262f; }
+.menu-pane[data-pane="grow"] .uc-cmp s { color: #9db1bc; }
+.menu-pane[data-pane="grow"] .uc-cmp em { color: #4c8a00; }
+.menu-pane[data-pane="grow"] .uc-cmp.tac-cmp b { color: #24414f; }
+.menu-pane[data-pane="grow"] .uc-cmp.tac-cmp em { color: #4c8a00; }
+.menu-pane[data-pane="grow"] .uc-unit { color: #93a7b3; }
+.menu-pane[data-pane="grow"] .uc-live { color: #5b89a3; }
+.menu-pane[data-pane="grow"] .uc-seg i { background: rgba(23, 44, 56, .1); }
+.menu-pane[data-pane="grow"] .uc-btn {
+  border: 0; border-radius: 11px;
+  background: linear-gradient(180deg, #eaffc0, #cdf37e); color: #2b5207;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.menu-pane[data-pane="grow"] .uc-btn b { color: #2b5207; font-size: 13px; }
+.menu-pane[data-pane="grow"] .uc-btn span { color: #4c7211; }
+.menu-pane[data-pane="grow"] .uc-btn:disabled { background: #eef3f7; color: #9db1bc; box-shadow: none; }
+.menu-pane[data-pane="grow"] .uc-btn:disabled b { color: #9db1bc; }
+.menu-pane[data-pane="grow"] .uc-btn:disabled span { color: #a9b9c2; }
