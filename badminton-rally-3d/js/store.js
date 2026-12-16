@@ -6,7 +6,7 @@
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS,
-} from './config.js?v=1.27.0';
+} from './config.js?v=1.27.1';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];

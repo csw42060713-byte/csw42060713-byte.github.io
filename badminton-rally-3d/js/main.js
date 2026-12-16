@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.0';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.27.0';
+} from './store.js?v=1.27.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.27.0';
-import { buildGym } from './court.js?v=1.27.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.0';
-import { Athlete } from './athlete.js?v=1.27.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.27.0';
-import { ShuttleView } from './shuttle.js?v=1.27.0';
-import { RestView } from './restview.js?v=1.27.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.0';
-import { Input } from './input.js?v=1.27.0';
-import { SwipeTrail } from './swipetrail.js?v=1.27.0';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.0';
-import { sfx } from './audio.js?v=1.27.0';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.0';
-import { OnlineNet } from './online.js?v=1.27.0';
-import { racketSpecText } from './card.js?v=1.27.0';
+} from './progress.js?v=1.27.1';
+import { buildGym } from './court.js?v=1.27.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.1';
+import { Athlete } from './athlete.js?v=1.27.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.27.1';
+import { ShuttleView } from './shuttle.js?v=1.27.1';
+import { RestView } from './restview.js?v=1.27.1';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.1';
+import { Input } from './input.js?v=1.27.1';
+import { SwipeTrail } from './swipetrail.js?v=1.27.1';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.1';
+import { sfx } from './audio.js?v=1.27.1';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.1';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.1';
+import { OnlineNet } from './online.js?v=1.27.1';
+import { racketSpecText } from './card.js?v=1.27.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -42,8 +42,9 @@ const QS = new URLSearchParams(location.search);
 const PERF = QS.has('perf');
 const TESTMODE = QS.has('test');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: TESTMODE });
-/* v1.26.1 — 모바일 3x/4x 화면에서 필레이트 폭증 방지: 상한 2 → 1.5 */
-renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+/* v1.26.1 — 모바일 3x/4x 화면에서 필레이트 폭증 방지: 상한 2 → 1.5
+ *  v1.27.1 — 저코어 기기는 상한 1.25 로 시작(적응형 품질이 더 낮춥니다) */
+renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.25 : 1.5));
 renderer.shadowMap.enabled = !PERF;
 /* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -348,26 +349,39 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 resize();
 
-/* ---------------- 코트 이동 경계 ---------------- */
+/* ---------------- 코트 이동 경계 ----------------
+ * v1.27.1 — 서브 대기 중에는 서버·리시버 모두 '자기 서비스 박스' 안에서만 이동합니다.
+ *  · 내가 서브할 때: 내 서비스 코트(짝/홀) 안 · 숏서비스라인 뒤
+ *  · 상대가 서브할 때(내가 리시브): 상대가 넣어야 하는 대각 서비스 박스 안
+ *  → 서브 착지점과 리시버 위치가 같은 박스 안에 있어, 유효 서브만 나오면 반드시 받을 수 있습니다. */
+function serveBoxLim() {
+  return {
+    xMin: 0.18,
+    xMax: LINE.SINGLES_SIDE - 0.14,          // 단식 사이드라인 안쪽 14cm
+    zMin: LINE.SHORT_SERVICE + 0.12,         // 숏서비스라인 너머 12cm
+    zMax: LINE.SINGLES_LONG - 0.14,          // 백바운더리 안쪽 14cm
+  };
+}
 function courtBounds() {
   let minX = -COURT.DX - 0.35, maxX = COURT.DX + 0.35;
   let minZ = -COURT.HALF_L - 0.25, maxZ = -0.42;
-  // 상대 서브 대기 중에는 대각선 리시브 서비스 코트 안에서만 움직일 수 있습니다 (반대편 이동 차단)
   if (G.phase === 'serve' && G.match && G.match.server === 'ai') {
     const sign = G.match.serveTargetSign();
-    if (sign > 0) minX = 0.18;
-    else maxX = -0.18;
-    maxZ = -COURT.SHORT_SERVICE - 0.15;
+    const lim = serveBoxLim();
+    if (sign > 0) { minX = lim.xMin; maxX = lim.xMax; }
+    else { minX = -lim.xMax; maxX = -lim.xMin; }
+    minZ = -lim.zMax; maxZ = -lim.zMin;
   }
   /* v1.26 — 내 서브 차례에는 내 서비스 코트 안(짝수=오른쪽 / 홀수=왼쪽)에서만 서게 합니다.
    *  실제 규정상 서버가 숏서비스라인 앞이나 반대 코트에서 치면 폴트이므로,
    *  서브 버튼을 누르기 전에 합법 위치로 묶어 두고 서브 높이·위치를 검사합니다. */
   if (G.phase === 'serve' && G.match && G.match.server === 'me') {
     const sign = G.match.serveCourtSign('me');
-    if (sign > 0) minX = Math.max(minX, 0.12);
-    else maxX = Math.min(maxX, -0.12);
-    minZ = Math.max(minZ, -COURT.HALF_L + 0.1);
-    maxZ = Math.min(maxZ, -COURT.SHORT_SERVICE - 0.06);
+    const lim = serveBoxLim();
+    if (sign > 0) { minX = Math.max(minX, lim.xMin); maxX = Math.min(maxX, lim.xMax); }
+    else { minX = Math.max(minX, -lim.xMax); maxX = Math.min(maxX, -lim.xMin); }
+    minZ = Math.max(minZ, -lim.zMax);
+    maxZ = Math.min(maxZ, -LINE.SHORT_SERVICE - 0.06);
   }
   return { minX, maxX, minZ, maxZ };
 }
@@ -462,6 +476,54 @@ function beginServe() {
 }
 
 /* ---------------- 서브 실행 ---------------- */
+/* v1.27.1 — 서브 착지 목표를 유효 대각 단식 서비스 박스 안으로 클램프하고,
+ *  실제 게임과 같은 고정 스텝(settleShot)으로 착지를 재현해 박스 안에 여유 있게
+ *  떨어지는 해가 나올 때까지 후보 목표를 바꿔가며 구합니다.
+ *  → 서브 버튼/스와이프로 넣는 정상 서브는 절대 폴트가 되지 않습니다. */
+function clampServeTarget(tx, tz, server) {
+  const lim = serveBoxLim();
+  const xSign = -G.match.serveCourtSign(server);
+  const zSign = server === 'me' ? 1 : -1;
+  return {
+    x: xSign * clamp(tx * xSign, lim.xMin, lim.xMax),
+    z: zSign * clamp(tz * zSign, lim.zMin, lim.zMax),
+  };
+}
+function serveTargetCheck(from, vel, server) {
+  const lim = serveBoxLim();
+  const xSign = -G.match.serveCourtSign(server);
+  const zSign = server === 'me' ? 1 : -1;
+  const r = settleShot(from, vel, { dt: 1 / 120, maxT: 6 });
+  const code = r.landed ? G.match.serveLandingFault(r.landX, r.landZ, server) : 'short';
+  const ax = r.landX * xSign, az = r.landZ * zSign;
+  const margin = Math.min(ax - lim.xMin, lim.xMax - ax, az - lim.zMin, lim.zMax - az);
+  return { r, code, margin, clean: r.landed && !r.hitNet && !r.tape && code === null && margin >= 0.05 };
+}
+function solveServeGuaranteed(from, server, short, preferred) {
+  const lim = serveBoxLim();
+  const xSign = -G.match.serveCourtSign(server);
+  const zSign = server === 'me' ? 1 : -1;
+  const cands = [];
+  if (preferred) cands.push(clampServeTarget(preferred.x, preferred.z, server));
+  // 박스 안 여러 지점을 순서대로 시도 — 첫 후보가 어쩌다 폴트 조건이면 다음 후보로
+  const xs = short ? [1.05, 1.45, 0.75, 1.85, 2.2] : [1.15, 1.55, 0.9, 1.95, 2.25];
+  const zs = short ? [lim.zMin + 0.24, lim.zMin + 0.5, lim.zMin + 0.8, lim.zMin + 1.15]
+    : [4.95, 5.35, 4.6, 5.8, 6.2];
+  for (const zz of zs) for (const xx of xs) {
+    cands.push({ x: xSign * clamp(xx, lim.xMin, lim.xMax), z: zSign * clamp(zz, lim.zMin, lim.zMax) });
+  }
+  let best = null;
+  for (const t of cands) {
+    const sol = solveShot(from, t, short ? 'serveShort' : 'serveLong', {});
+    const chk = serveTargetCheck(from, sol.vel, server);
+    const err = chk.r.landed ? Math.hypot(chk.r.landX - t.x, chk.r.landZ - t.z) : 99;
+    const score = (chk.clean ? 0 : 100) + (chk.code ? 10 : 0) + Math.max(0, 0.05 - chk.margin) * 40 + err;
+    const cand = { target: t, vel: sol.vel, landing: { x: chk.r.landX, z: chk.r.landZ }, code: chk.code, margin: chk.margin, clean: chk.clean, score, apex: sol.apex, err };
+    if (!best || score < best.score) best = cand;
+    if (chk.clean) return cand;
+  }
+  return best;
+}
 function serve(type) {
   if (G.phase !== 'serve' || G.match.server !== 'me') return;
   if (G.serveTaken) return;
@@ -482,16 +544,13 @@ function serve(type) {
   ui.showServe(false);
   const sign = G.match.serveTargetSign();
   const short = type === 'short';
-  const jitterX = (Math.random() - 0.5) * 0.5;
-  const jitterZ = (Math.random() - 0.5) * 0.5;
-  const target = {
-    x: sign * (short ? (0.55 + Math.random() * 0.55) : (1.0 + Math.random() * 0.9)) + jitterX,
-    z: short ? (2.08 + Math.random() * 0.5) : (4.75 + Math.random() * 0.75) + jitterZ,
-  };
+  /* v1.27.1 — 목표점을 박스 안에서만 고릅니다(예전처럼 지터를 나중에 더해 밖으로 나가지 않게) */
+  const wantX = short ? (0.55 + Math.random() * 0.6) : (0.9 + Math.random() * 1.1);
+  const wantZ = short ? (2.35 + Math.random() * 0.75) : (4.7 + Math.random() * 0.9);
   const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
-  const sol = solveShot(from, target, short ? 'serveShort' : 'serveLong', {});
+  const res = solveServeGuaranteed(from, 'me', short, { x: sign * wantX, z: wantZ });
   G.rallyShots = 0;
-  launch(from, sol.vel, 'me', short ? '서브' : '롱서브', 'serve');
+  launch(from, res.vel, 'me', short ? '서브' : '롱서브', 'serve');
   rig.swing('serve', { onContact: null });
   playerBody.swing(short ? 'serve' : 'lift');
   G.phase = 'rally';
@@ -510,29 +569,34 @@ function aiServe() {
   G.match.rules.served += 1;
   const sign = G.match.serveTargetSign();
   const short = Math.random() < 0.45;
-  /* v1.26.1 — 초보 AI는 서브도 앞쪽으로 살짝 짧게(받기 쉬운 위치) */
+  /* v1.26.1 — 초보 AI는 서브도 앞쪽으로 살짝 짧게(받기 쉬운 위치) — 다만 유효 서비스 박스 안에서만 */
   const svd = activeDiff().shuttle || 1;
-  const shortZ = svd < 1 ? 2.2 + Math.random() * 0.4 : 2.1 + Math.random() * 0.5;
-  const longZ = svd < 1 ? 3.7 + Math.random() * 0.6 : 4.9 + Math.random() * 0.6;
-  const target = {
-    x: sign * (short ? 0.8 : 1.3) + (Math.random() - 0.5) * 0.8,
-    z: -(short ? shortZ : longZ),
-  };
+  const shortZ = svd < 1 ? 2.32 + Math.random() * 0.38 : 2.25 + Math.random() * 0.55;
+  const longZ = svd < 1 ? 3.95 + Math.random() * 0.5 : 4.9 + Math.random() * 0.7;
+  const wantX = short ? (0.8 + Math.random() * 0.45) : (1.25 + Math.random() * 0.55);
+  const preferred = { x: sign * wantX, z: -(short ? shortZ : longZ) };
   const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
-  const sol = solveShot(from, target, short ? 'serveShort' : 'serveLong', {});
-  /* v1.26.1 — 초보 난이도는 AI 서브도 같은 배율(0.78)로 느리게 — 첫 공부터 여유 있게 */
+  const res = solveServeGuaranteed(from, 'ai', short, preferred);
+  let vel = res.vel;
+  /* v1.27.1 — 초보 감속 보정: 예전에는 해를 구한 뒤 속도를 곱해(0.78) 궤적을 망가뜨려
+   *  숏서비스라인 앞에 떨어지거나 박스 밖으로 나갔습니다. 이제는 감속한 속도로
+   *  실제 착지점을 다시 계산해, 박스 안에 충분한 여유(12cm 이상)로 들어갈 때만 적용합니다. */
   const svMul = activeDiff().shuttle || 1;
-  if (svMul < 1) { sol.vel.vx *= svMul; sol.vel.vz *= svMul; sol.vel.vy *= 0.6 + 0.4 * svMul; }
+  if (svMul < 1) {
+    const slow = { vx: vel.vx * svMul, vy: vel.vy * (0.6 + 0.4 * svMul), vz: vel.vz * svMul };
+    const chk = serveTargetCheck(from, slow, 'ai');
+    if (chk.clean && chk.margin >= 0.12) vel = slow;
+  }
   /* v1.25.1 — AI도 나와 같은 백핸드 숏서브 궤적으로: 숏은 톡 밀어내고 롱은 언더로 띄움 */
   opponent.athlete.swing(short ? 'serve' : 'lift');
   G.rallyShots = 0;
-  launch(from, sol.vel, 'ai', '서브', 'serve');
+  launch(from, vel, 'ai', '서브', 'serve');
   G.sh.serve = true;
   G.sh.serveTargetSign = sign;
   G.phase = 'rally';
   G.lastHit = 'ai';
   sfx.hit('serve', 0.9);
-  onAiHitPrediction(target);
+  onAiHitPrediction(res.target);
   ui.setRally(G.rallyShots);
 }
 
@@ -725,12 +789,25 @@ function updateSlide(dt) {
  *  조이스틱을 0.85 이상 끝까지 밀고, 그 방향이 공 쪽이며, 걸어서는 닿지 않을 때만
  *  몸을 던져 미끄러집니다. 가만히 있거나 천천히 움직일 때는 절대 발동하지 않습니다.
  */
-/* 지금 들어오는 공의 착지 예상점 — 가이드 UI 상태와 별개로 항상 계산합니다 */
+/* 지금 들어오는 공의 착지 예상점 — 가이드 UI 상태와 별개로 항상 계산합니다
+ *  v1.27.1 — 같은 프레임에 수비·사이드 수비 판단이 이 값을 두 번 불러 매번 전체 궤적을
+ *  재시뮬레이션했습니다. 40ms 캐시 + 재사용 객체로 바꿉니다(프레임당 simulate 2회 → 0.5회). */
+const _landOut = { x: 0, z: 0, t: 0, in: true };
+const _landCache = { at: -1e9, t: -1, ok: false };
 function incomingLanding() {
-  if (G.guide.on && G.guide.t != null) return { x: G.guide.x, z: G.guide.z, t: G.guide.t, in: G.guide.in };
-  if (!G.sh || G.sh.landed || G.sh.serveHold || G.phase !== 'rally') return null;
-  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
-  return { x: r.landX, z: r.landZ, t: r.t, in: Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L };
+  if (G.guide.on && G.guide.t != null) {
+    _landCache.ok = false;
+    _landOut.x = G.guide.x; _landOut.z = G.guide.z; _landOut.t = G.guide.t; _landOut.in = G.guide.in;
+    return _landOut;
+  }
+  const s = G.sh;
+  if (!s || s.landed || s.serveHold || G.phase !== 'rally') { _landCache.ok = false; return null; }
+  if (_landCache.ok && G.now - _landCache.at < 0.04 && s.t >= _landCache.t) return _landOut;
+  const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 60 });
+  _landOut.x = r.landX; _landOut.z = r.landZ; _landOut.t = r.t;
+  _landOut.in = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
+  _landCache.at = G.now; _landCache.t = s.t; _landCache.ok = true;
+  return _landOut;
 }
 
 function updateSlideIntent(dt, ix, iz, mag, maxSpeed) {
@@ -1701,24 +1778,26 @@ function samplePeer(now) {
 }
 
 /* 내 위치를 보낼 모양으로 */
+const _snapOut = { t: 0, x: 0, z: 0, yaw: 0, mv: 0, st: 0, jp: 0, hold: false, df: 0, sdf: 0, sdfd: 0, sl: 0, sll: 0 };
 function onlineSnap() {
   if (!isOnline()) return null;
   const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
-  return {
-    t: Date.now(),
-    x: P.x, z: P.z, yaw: G.bodyYaw || 0,
-    mv: live ? Math.min(9, P.speedNow || 0) : 0,
-    st: G.phase === 'rally' ? 0.3 : 0.12,
-    jp: Math.max(0, (P.bodyJump || 0) + (P.jy || 0)),
-    hold: !!(G.phase === 'serve' && G.match && G.match.server === 'me' && G.sh && G.sh.serveHold),
-    /* v1.20 — 상대 화면의 아바타도 수비·사이드 수비·슬라이딩 자세를 그대로 쓰도록
-     *  자세 상태를 함께 보냅니다(예전엔 기본 자세로 굳었습니다). */
-    df: +(P.defendTarget || 0).toFixed(2),
-    sdf: +(P.sideDefPose || 0).toFixed(2),
-    sdfd: P.sideDefDirPose | 0,
-    sl: P.slide ? 1 : 0,
-    sll: P.slideLead || 0,
-  };
+  /* v1.27.1 — 매 프레임 새 객체 대신 재사용(온라인 대전 GC 끊김 감소) */
+  const o = _snapOut;
+  o.t = Date.now();
+  o.x = P.x; o.z = P.z; o.yaw = G.bodyYaw || 0;
+  o.mv = live ? Math.min(9, P.speedNow || 0) : 0;
+  o.st = G.phase === 'rally' ? 0.3 : 0.12;
+  o.jp = Math.max(0, (P.bodyJump || 0) + (P.jy || 0));
+  o.hold = !!(G.phase === 'serve' && G.match && G.match.server === 'me' && G.sh && G.sh.serveHold);
+  /* v1.20 — 상대 화면의 아바타도 수비·사이드 수비·슬라이딩 자세를 그대로 쓰도록
+   *  자세 상태를 함께 보냅니다(예전엔 기본 자세로 굳었습니다). */
+  o.df = +(P.defendTarget || 0).toFixed(2);
+  o.sdf = +(P.sideDefPose || 0).toFixed(2);
+  o.sdfd = P.sideDefDirPose | 0;
+  o.sl = P.slide ? 1 : 0;
+  o.sll = P.slideLead || 0;
+  return o;
 }
 
 /* 상대 아바타 — 보간된 스냅샷 곡선을 따라갑니다 */
@@ -2728,27 +2807,48 @@ let acc = 0;
  *  ③ 평균 프레임이 21.5ms 를 넘으면 렌더 픽셀 비율을 한 단계씩 낮춰 60fps 를 지킵니다. */
 let dtSmooth = 1 / 60;
 let frameMs = 16.7;
-let qCount = 0;
-const DPR_BASE = PERF ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+let qCount = 0, qSlow = 0, qFast = 0, shadowOff = false;
+/* v1.27.1 — 코어 수가 적은 기기는 기본 픽셀비를 한 단계 낮춰 시작합니다(최대 1.25). */
+const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1,
+  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.25 : 1.5));
+let DPR_BASE = dprCap();
 let dprNow = DPR_BASE;
 
+/* v1.27.1 — 적응형 품질 3단계: ① 픽셀비 0.25씩 하향(1.0까지) → ② 그림자 끄기 →
+ *  ③ 픽셀비 0.85까지 추가 하향. 프레임이 다시 여유로우면 역순으로 조금씩 올립니다.
+ *  (한 번 나빴다고 바로 꺼버리지 않고 2구간 연속 느릴 때만 단계를 내립니다) */
 function adaptQuality(raw) {
   if (TESTMODE || PERF) return;
   const ms = Math.min(0.12, Math.max(0.001, raw)) * 1000;
   frameMs += (ms - frameMs) * 0.06;
   qCount++;
-  if (qCount < 40) return;
+  if (qCount < 30) return;
   qCount = 0;
-  const base = Math.min(window.devicePixelRatio || 1, 1.5);
-  if (frameMs > 21.5 && dprNow > 1.0) {
-    dprNow = Math.max(1.0, dprNow - 0.25);
-    renderer.setPixelRatio(dprNow);
-    G.dpr = dprNow;
-  } else if (frameMs < 14.2 && dprNow < base) {
-    dprNow = Math.min(base, dprNow + 0.25);
-    renderer.setPixelRatio(dprNow);
-    G.dpr = dprNow;
-  }
+  const base = dprCap();
+  if (frameMs > 21.5) {
+    qSlow++; qFast = 0;
+    if (qSlow < 2) return;
+    qSlow = 0;
+    if (dprNow > 1.0) {
+      dprNow = Math.max(1.0, dprNow - 0.25);
+      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
+    } else if (!shadowOff && renderer.shadowMap.enabled) {
+      shadowOff = true; renderer.shadowMap.enabled = false; G.shadowOff = true;
+    } else if (dprNow > 0.85) {
+      dprNow = Math.max(0.85, dprNow - 0.15);
+      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
+    }
+  } else if (frameMs < 14.2) {
+    qFast++; qSlow = 0;
+    if (qFast < 4) return;
+    qFast = 0;
+    if (dprNow < base) {
+      dprNow = Math.min(base, dprNow + 0.25);
+      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
+    } else if (shadowOff) {
+      shadowOff = false; renderer.shadowMap.enabled = true; G.shadowOff = false;
+    }
+  } else { qSlow = 0; qFast = 0; }
 }
 
 function stepGame(rawDt) {
@@ -3259,9 +3359,9 @@ function updateGame(dt) {
       playerX: P.x,
       phase: G.phase,
       serverIsAI: G.phase === 'serve' && G.match.server === 'ai',
-      // 내가 서브할 때 상대는 대각 리시브 자리로 복귀합니다(깊은 곳에 남아 서브 에이스가 나오지 않게)
+      // 내가 서브할 때 상대는 내 서브가 떨어지는 '대각' 서비스 박스 안으로 복귀합니다(v1.27.1 부호 수정)
       receiveSpot: G.phase === 'serve' && G.match.server === 'me'
-        ? { x: servicePos('me').x, z: 2.85 } : null,
+        ? { x: -servicePos('me').x, z: 2.85 } : null,
       // v1.17 — 상대의 수비 자세 판단에 내 마지막 구질을 넘깁니다
       shotKind: G.lastHit === 'me' ? G.lastShotType : null,
     });
@@ -3457,7 +3557,7 @@ let _siEl = null, _siAlt = null, _siArrow = null;
 let _liEl = null, _liAlt = null, _liArrow = null;
 
 /* NDC → 화면 가장자리 위치·바깥 방향 각도 */
-function edgePlace(ndc, mBIn) {
+function edgePlace(ndc, mBIn, out) {
   const w = window.innerWidth, h = window.innerHeight;
   const px = ((ndc.x + 1) / 2) * w;
   const py = ((1 - ndc.y) / 2) * h;
@@ -3467,9 +3567,15 @@ function edgePlace(ndc, mBIn) {
   let ang;
   if (Math.abs(px - cx) > 0.5 || Math.abs(py - cy) > 0.5) ang = Math.atan2(py - cy, px - cx);
   else ang = Math.atan2(py - h / 2, px - w / 2);   // 아주 가까이 벗어난 경우 화면 중심 기준
-  return { x: cx, y: cy, deg: (ang * 180) / Math.PI + 90 };  // ▲(위) 기준 회전
+  const o = out || { x: 0, y: 0, deg: 0 };
+  o.x = cx; o.y = cy; o.deg = (ang * 180) / Math.PI + 90;  // ▲(위) 기준 회전
+  return o;
 }
 
+/* v1.27.1 — 매 프레임 새 객체·불필요한 classList 변경을 피하는 재사용 버퍼 */
+const _siN = { x: 0, y: 0 };
+const _siP = { x: 0, y: 0, deg: 0 };
+const _siShow = { on: false, land: false };
 function updateShuttleIndicator() {
   if (!_siEl) {
     _siEl = document.getElementById('shuttle-ind');
@@ -3480,10 +3586,11 @@ function updateShuttleIndicator() {
     _liArrow = document.getElementById('land-arrow');
     if (!_siEl) return;
   }
+  const setSi = (on) => { if (_siShow.on !== on) { _siShow.on = on; _siEl.classList.toggle('show', on); } };
+  const setLi = (on) => { if (_liEl && _siShow.land !== on) { _siShow.land = on; _liEl.classList.toggle('show', on); } };
   const active = G.phase === 'rally' || G.phase === 'serve';
   if (!active || G.pause || G.camOrbit) {
-    _siEl.classList.remove('show');
-    if (_liEl) _liEl.classList.remove('show');
+    setSi(false); setLi(false);
     return;
   }
 
@@ -3491,40 +3598,40 @@ function updateShuttleIndicator() {
   _spv.set(G.sh.x, G.sh.y, G.sh.z).project(camera);
   const visible = _spv.z < 1 && Math.abs(_spv.x) < 0.9 && Math.abs(_spv.y) < 0.86 && !G.sh.landed;
   if (!visible) {
-    const n = { x: _spv.z > 1 ? -_spv.x : _spv.x, y: _spv.z > 1 ? -_spv.y : _spv.y };
-    if (_spv.z > 1) n.y = Math.max(n.y, 0.95);   // 등 뒤로 간 공은 위쪽 화살표로
-    const p = edgePlace(n);
+    _siN.x = _spv.z > 1 ? -_spv.x : _spv.x; _siN.y = _spv.z > 1 ? -_spv.y : _spv.y;
+    if (_spv.z > 1) _siN.y = Math.max(_siN.y, 0.95);   // 등 뒤로 간 공은 위쪽 화살표로
+    const p = edgePlace(_siN, 0, _siP);
     const lx = p.x.toFixed(1) + 'px', ly = p.y.toFixed(1) + 'px';
     if (_siEl.style.left !== lx) _siEl.style.left = lx;
     if (_siEl.style.top !== ly) _siEl.style.top = ly;
-    if (_siArrow) _siArrow.style.transform = 'rotate(' + p.deg.toFixed(0) + 'deg)';
+    if (_siArrow) { const tr = 'rotate(' + p.deg.toFixed(0) + 'deg)'; if (_siArrow.style.transform !== tr) _siArrow.style.transform = tr; }
     const dist = Math.hypot(G.sh.x - camera.position.x, G.sh.y - camera.position.y, G.sh.z - camera.position.z);
     /* v1.26.1 — 같은 값을 매 프레임 다시 쓰지 않게(레이아웃·리페인트 스래싱 방지) */
     if (_siAlt) { const tx = dist.toFixed(1) + 'm'; if (_siAlt.textContent !== tx) _siAlt.textContent = tx; }
-    _siEl.classList.add('show');
+    setSi(true);
   } else {
-    _siEl.classList.remove('show');
+    setSi(false);
   }
 
   // --- 착지 지점 인디케이터 ---
   if (!_liEl) return;
   const guideOn = G.guide.on && G.phase === 'rally' && !G.sh.landed && !G.sh.serveHold;
-  if (!guideOn) { _liEl.classList.remove('show'); return; }
+  if (!guideOn) { setLi(false); return; }
   _lpv.set(G.guide.x, 0.02, G.guide.z).project(camera);
   const ringVisible = _lpv.z < 1 && Math.abs(_lpv.x) < 0.92 && Math.abs(_lpv.y) < 0.9;
-  if (ringVisible) { _liEl.classList.remove('show'); return; }
-  const n2 = { x: _lpv.z > 1 ? -_lpv.x : _lpv.x, y: _lpv.z > 1 ? -_lpv.y : _lpv.y };
-  const p2 = edgePlace(n2, 244);   // 조이스틱 '이동' 라벨 위로 — 겹치지 않게
+  if (ringVisible) { setLi(false); return; }
+  _siN.x = _lpv.z > 1 ? -_lpv.x : _lpv.x; _siN.y = _lpv.z > 1 ? -_lpv.y : _lpv.y;
+  const p2 = edgePlace(_siN, 244, _siP);   // 조이스틱 '이동' 라벨 위로 — 겹치지 않게
   const lx2 = p2.x.toFixed(1) + 'px', ly2 = p2.y.toFixed(1) + 'px';
   if (_liEl.style.left !== lx2) _liEl.style.left = lx2;
   if (_liEl.style.top !== ly2) _liEl.style.top = ly2;
-  if (_liArrow) _liArrow.style.transform = 'rotate(' + p2.deg.toFixed(0) + 'deg)';
+  if (_liArrow) { const tr2 = 'rotate(' + p2.deg.toFixed(0) + 'deg)'; if (_liArrow.style.transform !== tr2) _liArrow.style.transform = tr2; }
   const gd = Math.hypot(G.guide.x - P.x, G.guide.z - P.z);
   if (_liAlt) {
     const tx2 = (G.guide.in ? '착지 ' : '아웃 예상 ') + gd.toFixed(1) + 'm';
     if (_liAlt.textContent !== tx2) _liAlt.textContent = tx2;
   }
-  _liEl.classList.add('show');
+  setLi(true);
 }
 
 /* ---------------- 트레일 ---------------- */
@@ -3823,6 +3930,7 @@ window.__SR = {
     dt: +dtSmooth.toFixed(4),
     frameMs: +frameMs.toFixed(2),
     dpr: dprNow,
+    shadowOff: !!shadowOff,
     stepK: +(G.stepK || 0).toFixed(3),
     powerK: +(G.powerK || 0).toFixed(3),
     trail: +(trail.widthScale || 1).toFixed(2),
@@ -3850,6 +3958,8 @@ window.__SR = {
   slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl, true),
   swing: onSwing,
   pos: (x, z) => { P.x = x; P.z = z; P.vx = 0; P.vz = 0; },
+  rigSwing: (t) => rig.swing(t || 'smash', {}),
+  rigUpdate: (dt) => { rig.update(dt || 1 / 60); renderer.render(scene, camera); },
   view: toggleView,
   applyView,
   applyRacket,
@@ -3961,10 +4071,13 @@ window.__SR = {
   guide: () => ({ x: G.guide.x, z: G.guide.z, on: G.guide.on, in: G.guide.in, t: G.incoming ? G.incoming.t : null }),
   log: () => G.log,
   ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted, dbg: opponent.dbg || null }),
+  opp: () => opponent,
   point: () => { G.phase = 'rally'; G.match.addPoint('me'); },
   score: (me, ai) => { G.match.points.me = me; G.match.points.ai = ai; ui.updateHud(G.match); return G.match.points; },
   sets: (me, ai) => { G.match.sets.me = me; G.match.sets.ai = ai; ui.updateHud(G.match); },
-  testServe: () => { G.match.server = 'me'; G.phase = 'serve'; G.serveTaken = false; beginServe(); return window.__SR.state(); },
+  testServe: (who) => { G.match.server = who === 'ai' ? 'ai' : 'me'; G.phase = 'serve'; G.serveTaken = false; beginServe(); return window.__SR.state(); },
+  bounds: () => courtBounds(),
+  serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
   cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
   ff: (sec) => {
@@ -4074,7 +4187,7 @@ window.__SR = {
   },
   orbit: (a, d, h, lookY, fov) => { G.camOrbit = a == null ? null : { a, d, h, lookY, fov }; },
   shotLabel: (t) => (SHOT[t] ? SHOT[t].label : t),
-  phys: { simulate, solveShot },
+  phys: { simulate, solveShot, settleShot },
   classify: (o) => {
     const t = classifyShot(o);
     return { type: t, label: shotLabel(t), zone: o.zone };

@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.27.0';
+import { COURT, PHYS } from './config.js?v=1.27.1';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -254,32 +254,112 @@ export function solveShot(from, target, kind, opt) {
 
 
 /**
- * 서브 전용 — 낮은 타점에서도 네트를 확실히 넘기도록 (각도 × 속도) 격자 탐색
+ * v1.27.1 — 실제 게임 루프와 똑같은 고정 스텝(advance)으로 착지점을 예측합니다.
+ *  solveServe · 서브 검증 · 초보 감속 보정이 모두 이 함수를 거치므로,
+ *  "솔버가 고른 착지점"과 "게임에서 실제로 떨어지는 곳"이 1cm도 어긋나지 않습니다.
  */
-export function solveServe(from, target, shortServe) {
+export function settleShot(from, vel, opt) {
+  opt = opt || {};
+  const dt = opt.dt || 1 / 120;
+  const maxT = opt.maxT || 8;
+  const s = makeShuttle();
+  s.x = from.x; s.y = from.y; s.z = from.z;
+  s.vx = vel.vx; s.vy = vel.vy; s.vz = vel.vz;
+  s.t = 0; s.landed = false; s.net = false; s.letCord = false; s.caught = false; s.ceiling = false;
+  let apex = s.y, hitNet = false, tape = false, n = 0;
+  const lim = Math.ceil(maxT / dt);
+  while (n < lim && s.t < maxT) {
+    n += 1;
+    const ev = advance(s, dt);
+    if (ev.hitNet) hitNet = true;
+    if (ev.tape) tape = true;
+    if (s.y > apex) apex = s.y;
+    if (ev.land || s.landed || s.caught) break;
+  }
+  return { landX: s.x, landZ: s.z, y: s.y, t: s.t, landed: !!s.landed, hitNet: hitNet || !!s.caught, tape, apex, timeout: !s.landed && !s.caught };
+}
+
+/**
+ * 서브 전용 — 낮은 타점에서도 네트를 확실히 넘기도록 각도별 속도 이분 탐색.
+ *  v1.27.1: 게임과 같은 1/120 고정 스텝(settleShot)으로 시뮬레이션하고,
+ *  네트에 걸리거나 테이프를 맞는 해는 아예 버립니다. 목표 지점에 최대한 정확히
+ *  떨어지는 해를 고르며, 어떤 목표 지점에서도 유효한 해를 찾을 때까지 넓게 탐색합니다.
+ */
+export function solveServe(from, target, shortServe, opt) {
+  opt = opt || {};
   const dx = target.x - from.x, dz = target.z - from.z;
   const dist = Math.max(0.3, Math.hypot(dx, dz));
   const ux = dx / dist, uz = dz / dist;
-  let best = null;
-  for (let degA = 8; degA <= 62; degA += 2) {
+  const dt = opt.dt || 1 / 120;
+  const apexCap = shortServe ? (opt.apexMax != null ? opt.apexMax : 2.35) : 99;
+  let best = null, fallback = null;
+
+  const test = (degA, sp) => {
     const a = (degA * Math.PI) / 180;
-    for (let sp = 4; sp <= 34; sp += 1.2) {
-      const v = { vx: ux * Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: uz * Math.cos(a) * sp };
-      const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 60, maxT: 12 });
-      if (r.hitNet) continue;
-      if (r.net && r.net.y < r.net.top + (shortServe ? 0.14 : 0.16)) continue;
-      // 짧은 서브는 네트를 살짝 넘는 낮은 궤적만 후보로 (높게 띄우면 상대 스매시밖에 없다)
-      if (shortServe && r.apex > 2.15) continue;
-      const lx = r.landX - target.x, lz = r.landZ - target.z;
-      const err = Math.hypot(lx, lz);
-      if (err > 0.5) continue;
-      // 짧은 서브는 네트를 살짝 넘는 낮은 궤적이 이상적 — 높은 해에 강한 감점
-      const score = err * (shortServe ? 1.8 : 1.0) + (shortServe ? r.apex * 0.2 : -r.apex * 0.02);
-      if (!best || score < best.score) best = { score, v, apex: r.apex, err };
+    const v = { vx: ux * Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: uz * Math.cos(a) * sp };
+    const r = settleShot(from, v, { dt, maxT: 6 });
+    if (!r.landed) return null;
+    const along = (r.landX - from.x) * ux + (r.landZ - from.z) * uz;
+    const err = Math.hypot(r.landX - target.x, r.landZ - target.z);
+    const clean = !r.hitNet && !r.tape;
+    return { v, r, along, err, clean, apex: r.apex };
+  };
+
+  /* v1.27.1 — 각도별로 '네트를 깨끗하게 넘는 최소 속도'(spMin)를 먼저 찾고,
+   *  그 위에서만 착지 거리를 이분 탐색합니다.
+   *  (예전에는 테이프에 맞아 뚝 떨어지는 느린 해와, 네트를 넘겨 멀리 날아가는
+   *   빠른 해 사이에 착지 거리가 불연속으로 튀어 이분 탐색이 엉뚱한 해를 골랐습니다) */
+  for (let degA = 6; degA <= 68; degA += 2) {
+    const top = test(degA, 44);
+    if (!top) continue;
+    let spMin = null;
+    if (top.clean) {
+      let lo = 2.0, hi = 44.0;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) / 2;
+        const e = test(degA, mid);
+        if (e && e.clean) hi = mid; else lo = mid;
+      }
+      spMin = hi;
+    } else {
+      // 44m/s 로도 깨끗하게 못 넘으면 이 각도는 버립니다(천장에 부딪히는 해 등)
+      continue;
+    }
+    // spMin 위에서 목표 거리에 가장 가까운 깨끗한 해를 이분 탐색
+    let a0 = spMin, a1 = 44, b = null;
+    const consider = (e) => { if (e && e.clean && (!b || Math.abs(e.along - dist) < Math.abs(b.along - dist))) b = e; };
+    consider(test(degA, spMin));
+    consider(test(degA, spMin + 0.05));
+    for (let i = 0; i < 11; i++) {
+      const mid = (a0 + a1) / 2;
+      const e = test(degA, mid);
+      consider(e);
+      if (!e || !e.clean) { a0 = mid; continue; }
+      if (Math.abs(e.along - dist) < 0.015) break;
+      if (e.along < dist) a0 = mid; else a1 = mid;
+    }
+    consider(test(degA, a0)); consider(test(degA, a1));
+    if (!b) continue;
+    const cand = { v: b.v, apex: b.apex, err: b.err, degA, r: b.r };
+    if (cand.apex <= apexCap) {
+      const score = cand.err * (shortServe ? 1.8 : 1.0) + (shortServe ? cand.apex * 0.2 : -cand.apex * 0.02);
+      if (!best || score < best.score) best = { ...cand, score };
+    }
+    if (!fallback || cand.err < fallback.err) fallback = cand;
+  }
+  if (best) return { vel: best.v, apex: best.apex, ok: true, err: best.err, landX: best.r.landX, landZ: best.r.landZ };
+  if (fallback) return { vel: fallback.v, apex: fallback.apex, ok: true, err: fallback.err, landX: fallback.r.landX, landZ: fallback.r.landZ };
+
+  // 최후 안전망 — 촘촘한 격자로 네트를 넘고 목표에 가장 가까운 해를 찾습니다
+  let last = null;
+  for (let degA = 8; degA <= 72; degA += 1) {
+    for (let sp = 4; sp <= 40; sp += 0.8) {
+      const e = test(degA, sp);
+      if (!e || !e.clean) continue;
+      if (!last || e.err < last.err) last = { v: e.v, apex: e.apex, err: e.err, landX: e.r.landX, landZ: e.r.landZ };
     }
   }
-  if (best) return { vel: best.v, apex: best.apex, ok: true };
-  // 최후: 안전하게 높게 띄워 목표 근처로
+  if (last) return { vel: last.v, apex: last.apex, ok: true, err: last.err, landX: last.landX, landZ: last.landZ };
   const a = (55 * Math.PI) / 180;
   const sp = shortServe ? 8.5 : 17;
   return { vel: { vx: ux * Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: uz * Math.cos(a) * sp }, apex: from.y, ok: false };

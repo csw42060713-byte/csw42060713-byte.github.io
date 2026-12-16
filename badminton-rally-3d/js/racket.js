@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.27.0';
-import { canvasTex } from './court.js?v=1.27.0';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.27.1';
+import { canvasTex } from './court.js?v=1.27.1';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -418,32 +418,35 @@ export function buildRacketModel(cfg) {
 const POSE = {
   rest: [[0.30, 0.02, -0.62]],
   smash: [
-    [0.0, 0.26, 0.30, -0.34],
-    [0.075, 0.16, 0.48, -0.18],
-    [0.16, 0.06, 0.10, -0.92],
-    [0.30, -0.02, -0.44, -0.52],
-    [0.42, 0.16, -0.30, -0.40],
+    /* v1.27.1 — 1인칭 스매시 궤적을 실제 5단계 리듬으로: 테이크백(오른뒤·위) → 라켓 드롭(어깨 뒤) →
+     *  임팩트(몸 앞·높게, 손목 회내 스냅) → 팔로우스루(왼쪽 아래로 감김) → 복귀 */
+    [0.0, 0.32, 0.16, -0.50],
+    [0.09, 0.30, 0.44, -0.28],
+    [0.13, 0.24, 0.28, -0.50],
+    [0.16, 0.06, 0.12, -0.98],
+    [0.30, -0.04, -0.42, -0.54],
+    [0.42, 0.18, -0.26, -0.42],
   ],
   clear: [
-    [0.0, 0.34, -0.28, -0.40],
-    [0.08, 0.24, 0.10, -0.62],
-    [0.18, 0.14, 0.46, -0.60],
-    [0.32, 0.08, 0.60, -0.30],
-    [0.44, 0.16, 0.42, -0.34],
+    [0.0, 0.32, 0.14, -0.50],
+    [0.10, 0.28, 0.40, -0.30],
+    [0.18, 0.10, 0.24, -0.96],
+    [0.32, 0.08, 0.52, -0.58],
+    [0.44, 0.20, 0.30, -0.44],
   ],
   drop: [
-    [0.0, 0.30, 0.10, -0.42],
-    [0.08, 0.22, 0.34, -0.50],
-    [0.17, 0.16, 0.40, -0.66],
-    [0.30, 0.16, 0.10, -0.70],
-    [0.42, 0.22, 0.06, -0.56],
+    [0.0, 0.32, 0.12, -0.50],
+    [0.09, 0.26, 0.36, -0.32],
+    [0.17, 0.14, 0.20, -0.94],
+    [0.30, 0.12, 0.00, -0.66],
+    [0.42, 0.22, 0.06, -0.52],
   ],
   drive: [
-    [0.0, 0.40, -0.18, -0.30],
-    [0.07, 0.30, -0.10, -0.52],
-    [0.15, 0.10, -0.04, -0.90],
-    [0.28, -0.04, 0.02, -0.72],
-    [0.40, 0.06, 0.04, -0.52],
+    [0.0, 0.34, 0.14, -0.46],
+    [0.08, 0.34, 0.22, -0.36],
+    [0.15, 0.08, 0.02, -1.00],
+    [0.28, -0.04, -0.02, -0.66],
+    [0.40, 0.10, 0.04, -0.52],
   ],
   under: [
     [0.0, 0.34, -0.52, -0.40],
@@ -508,6 +511,8 @@ export class RacketRig {
     this.setConfig(cfg);
     this._tmp = new THREE.Vector3();
     this._q = new THREE.Quaternion();
+    this._qRoll = new THREE.Quaternion();
+    this._reachLim = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this.shoulder = new THREE.Vector3(0.27, -0.43, -0.40);
     this.aim = { x: 0.20, y: 0.10, z: -1.2 };
@@ -615,7 +620,8 @@ export class RacketRig {
   applyAim() {
     this._dir.set(this.aimCur.x, this.aimCur.y, this.aimCur.z).sub(this.shoulder).normalize();
     this._q.setFromUnitVectors(UP, this._dir);
-    const roll = new THREE.Quaternion().setFromAxisAngle(this._dir, this.rollCur || 0);
+    /* v1.27.1 — 매 프레임 새 쿼터니언을 만들지 않고 재사용(GC 끊김 방지) */
+    const roll = this._qRoll.setFromAxisAngle(this._dir, this.rollCur || 0);
     this.root.position.copy(this.shoulder);
     this.root.quaternion.copy(this._q).multiply(roll);
     this.updateArm();
@@ -630,7 +636,7 @@ export class RacketRig {
     const KEY = { jumpSmash: 'smash', jumpCut: 'kill', jumpDrop: 'drop', crossDrop: 'drop', crossHairpin: 'hairpin', net: 'hairpin', serveLong: 'clear' };
     const key = POSE[type] ? type : (KEY[type] || 'clear');
     const frames = POSE[key].map((f) => ({ t: f[0], x: f[1], y: f[2], z: f[3] }));
-    this.contactAt = key === 'smash' ? 0.16 : (key === 'serve' ? 0.18 : (key === 'under' ? 0.16 : 0.18));
+    this.contactAt = key === 'smash' ? 0.16 : (key === 'serve' ? 0.18 : (key === 'under' ? 0.16 : (key === 'drive' ? 0.15 : (key === 'drop' ? 0.17 : 0.18))));
     const fake = opt && opt.fake ? { kind: opt.fake.kind || 'cross', side: opt.fake.side || 1 } : null;
     this.anim = { type: key, t: 0, dur: frames[frames.length - 1].t, frames, reach: null, fake, backhand: !!(opt && opt.backhand) };
     this.contacted = false;
@@ -708,8 +714,8 @@ export class RacketRig {
       this._tmp.copy(a.reach);
       this.camera.worldToLocal(this._tmp);
       const w = 1 - near / 0.10;
-      // 카메라 공간에서 너무 멀리 가지 않게 제한
-      const lim = new THREE.Vector3(
+      // 카메라 공간에서 너무 멀리 가지 않게 제한 (재사용 버퍼)
+      const lim = this._reachLim.set(
         THREE.MathUtils.clamp(this._tmp.x, -1.0, 1.0),
         THREE.MathUtils.clamp(this._tmp.y, -0.75, 0.95),
         THREE.MathUtils.clamp(this._tmp.z, -1.75, -0.25)
