@@ -1,10 +1,10 @@
-"""v1.27.1 라이브 검증 — GitHub Pages(?nocache=1271) 390×844 · 320×568
+"""v1.27.1 라이브 검증 — GitHub Pages(?nocache=1272) 390×844 · 320×568
   · 버전 v1.27.1 · 콘솔/페이지 오류 0 · 가로 넘침 0 · 서브 착지 유효 박스 · 캡처
 """
 import json, os
 from playwright.sync_api import sync_playwright
 
-BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1271&test=1'
+BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1272&test=1'
 EXE = '/workspace/tmp/chrome159/chrome-headless-shell-linux64/chrome-headless-shell'
 LIB = '/workspace/tmp/libroot/usr/lib/x86_64-linux-gnu:/workspace/tmp/syslibs/usr/lib/x86_64-linux-gnu:/workspace/tmp/deblibs2/usr/lib/x86_64-linux-gnu'
 OUT = '/workspace/downloads'
@@ -60,7 +60,7 @@ with open(os.path.join(OUT, 'v1271-live-report.json'), 'w') as f:
     json.dump(report, f, ensure_ascii=False, indent=1)
 ok = True
 for k, v in report.items():
-    good = (v['version'].strip() == 'v1.27.1' and v['errors'] == [] and v['menuOverflow']['sw'] == v['menuOverflow']['cw']
+    good = (v['version'].strip() == 'v1.27.2' and v['errors'] == [] and v['menuOverflow']['sw'] == v['menuOverflow']['cw']
             and v['ingameOverflow']['sw'] == v['ingameOverflow']['cw']
             and all(x['code'] is None and x['landed'] and not x['hitNet'] and not x['tape'] for x in v['serves']))
     print(('PASS ' if good else 'FAIL ') + k)

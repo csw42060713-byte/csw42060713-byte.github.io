@@ -6,17 +6,17 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
-} from './config.js?v=1.27.1';
+} from './config.js?v=1.27.2';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.27.1';
+} from './store.js?v=1.27.2';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.27.1';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.27.1';
-import { AI_STYLES } from './ai.js?v=1.27.1';
+} from './progress.js?v=1.27.2';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.27.2';
+import { AI_STYLES } from './ai.js?v=1.27.2';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },

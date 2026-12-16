@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.1';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.27.1';
+} from './store.js?v=1.27.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.27.1';
-import { buildGym } from './court.js?v=1.27.1';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.1';
-import { Athlete } from './athlete.js?v=1.27.1';
-import { Opponent, AI_STYLES } from './ai.js?v=1.27.1';
-import { ShuttleView } from './shuttle.js?v=1.27.1';
-import { RestView } from './restview.js?v=1.27.1';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.1';
-import { Input } from './input.js?v=1.27.1';
-import { SwipeTrail } from './swipetrail.js?v=1.27.1';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.1';
-import { sfx } from './audio.js?v=1.27.1';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.1';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.1';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.1';
-import { OnlineNet } from './online.js?v=1.27.1';
-import { racketSpecText } from './card.js?v=1.27.1';
+} from './progress.js?v=1.27.2';
+import { buildGym } from './court.js?v=1.27.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.2';
+import { Athlete } from './athlete.js?v=1.27.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.27.2';
+import { ShuttleView } from './shuttle.js?v=1.27.2';
+import { RestView } from './restview.js?v=1.27.2';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.2';
+import { Input } from './input.js?v=1.27.2';
+import { SwipeTrail } from './swipetrail.js?v=1.27.2';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.2';
+import { sfx } from './audio.js?v=1.27.2';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.2';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.2';
+import { OnlineNet } from './online.js?v=1.27.2';
+import { racketSpecText } from './card.js?v=1.27.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1836,6 +1836,14 @@ function applyPeerHit(hit) {
      *  판정 직후 도착한 '서브가 아닌' 타구는 이전 랠리의 잔여 타구입니다. */
     if (!hit.serve) {
       if (G.online) G.online.lateHits = (G.online.lateHits || 0) + 1;
+      /* v1.27.2 — 판정 직후에 도착한 '마지막 타구'(랠리 타수 = 방금 판정한 타수 + 1)는
+       *  점수에는 넣지 않되 최장 랠리 기록에는 반영합니다. 예전에는 그대로 버려서,
+       *  그 랠리가 최장이면 두 사람의 결과 화면 '최장 랠리'가 1타씩 달랐습니다. */
+      const lateRally = hit.rally | 0;
+      if (G.matchStats && lateRally === (G.judgedRally || 0) + 1) {
+        G.matchStats.rallyBest = Math.max(G.matchStats.rallyBest || 0, lateRally);
+        G.judgedRally = lateRally;
+      }
       return;
     }
     clearTimers();
