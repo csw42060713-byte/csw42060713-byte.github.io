@@ -2746,3 +2746,168 @@ body { background: #eef5fa; }
 .menu-pane[data-pane="grow"] .uc-btn:disabled { background: #eef3f7; color: #9db1bc; box-shadow: none; }
 .menu-pane[data-pane="grow"] .uc-btn:disabled b { color: #9db1bc; }
 .menu-pane[data-pane="grow"] .uc-btn:disabled span { color: #a9b9c2; }
+
+/* ============================================================
+   v1.28 — 액티브 스킬 시스템 (스킬 모달 · HUD 스킬 버튼 · 시전 게이지 · 비네트)
+   ============================================================ */
+
+/* 하단 5버튼 허브 (훈련장 · 스킬 · 1:1 대전 · 성장 · 라켓) */
+.m-actions { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#skill-open { --ac: #e0562f; }
+.m-actions #skill-open b { color: #16242e; }
+.m-actions button b { font-size: 12px; }
+.m-actions button small { font-size: 8px; }
+@media (max-width: 360px) {
+  .m-actions { gap: 5px; }
+  .m-actions button { padding-left: 2px; padding-right: 2px; }
+  .m-actions button b { font-size: 11px; letter-spacing: -.04em; }
+  .m-actions button small { font-size: 7px; }
+}
+
+/* 스킬 모달 — 밝은 스포츠 카드 */
+.skill-card { width: min(392px, 100%); text-align: left; padding: 16px 14px 14px; }
+.sk-head { text-align: center; margin-bottom: 8px; }
+.sk-kicker {
+  display: inline-block; font-size: 9.5px; font-weight: 900; letter-spacing: .02em;
+  color: #a33a15; background: rgba(224, 86, 47, .1); border-radius: 999px; padding: 3px 9px;
+}
+.skill-card h2 { margin: 7px 0 4px; font-size: 18px; font-weight: 900; color: #10202a; letter-spacing: -.03em; }
+.sk-sub { margin: 0; font-size: 10px; line-height: 1.5; color: #5d7482; }
+.sk-sub b { color: #c2441d; }
+.sk-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 4px 0 8px; padding: 6px 10px; border-radius: 12px; background: #f1f6fa;
+}
+.sk-lv { font-size: 11px; font-weight: 900; color: #10587a; }
+.sk-sp { font-size: 10.5px; font-weight: 800; color: #5d7482; }
+.sk-sp b {
+  display: inline-block; margin-left: 3px; font-size: 14px; font-weight: 900; color: #fff;
+  background: linear-gradient(180deg, #ff8b5c, #e0562f); border-radius: 999px; padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.sk-list { display: flex; flex-direction: column; gap: 7px; }
+.sk-row {
+  display: flex; align-items: center; gap: 8px; padding: 9px 8px; border-radius: 14px;
+  background: #fff; box-shadow: 0 2px 10px rgba(20, 60, 85, .07), inset 0 0 0 1px rgba(23, 44, 56, .07);
+  transition: box-shadow .16s, transform .1s;
+}
+.sk-row.equipped { box-shadow: 0 3px 14px rgba(224, 86, 47, .16), inset 0 0 0 1.5px var(--sc, #e0562f); }
+.sk-row.locked { background: #f4f7fa; }
+.sk-row.locked .sk-ico-wrap { filter: grayscale(1); opacity: .55; }
+.sk-row.locked .sk-title { color: #6d8290; }
+.sk-ico-wrap {
+  flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 19px; background: color-mix(in srgb, var(--sc, #e0562f) 14%, #ffffff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc, #e0562f) 24%, transparent);
+}
+.sk-main { flex: 1 1 auto; min-width: 0; }
+.sk-top-line { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sk-title { font-size: 12.5px; font-weight: 900; color: #10202a; letter-spacing: -.02em; }
+.sk-tag { font-size: 8px; font-weight: 800; border-radius: 999px; padding: 1px 5px; white-space: nowrap; }
+.sk-tag.eq { color: #fff; background: var(--sc, #e0562f); }
+.sk-tag.lock { color: #7a8b96; background: rgba(23, 44, 56, .08); }
+.sk-tag.ready { color: #10587a; background: rgba(26, 127, 168, .1); }
+.sk-tag.learn { color: #4c7211; background: rgba(126, 203, 30, .14); }
+.sk-lvl { margin-left: auto; font-size: 9px; font-weight: 800; color: #4b6a7c; white-space: nowrap; }
+.sk-lvl i { font-style: normal; color: #a9bcc6; font-weight: 700; }
+.sk-pips { display: flex; gap: 3px; margin: 4px 0 4px; }
+.sk-pips i { display: block; width: 16px; height: 4px; border-radius: 3px; background: rgba(23, 44, 56, .12); }
+.sk-pips i.on { background: var(--sc, #e0562f); box-shadow: 0 0 6px color-mix(in srgb, var(--sc, #e0562f) 55%, transparent); }
+.sk-cmp { font-size: 9px; line-height: 1.4; color: #4b6a7c; }
+.sk-cmp b { font-weight: 800; color: #24414f; }
+.sk-cmp s { margin: 0 3px; color: #9db1bc; }
+.sk-cmp em { font-style: normal; font-weight: 800; color: #4c8a00; }
+.sk-meta { margin-top: 2px; font-size: 8px; color: #7d94a1; }
+.sk-meta em { font-style: normal; font-weight: 800; color: #4c8a00; }
+.sk-btns { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; width: 62px; }
+.sk-btns button {
+  appearance: none; font-family: inherit; cursor: pointer; border: 0; border-radius: 10px;
+  min-height: 30px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  line-height: 1.15;
+}
+.sk-up { background: linear-gradient(180deg, #eaffc0, #cdf37e); color: #2b5207; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+.sk-up b { font-size: 9.5px; font-weight: 900; }
+.sk-up span { font-size: 8px; font-weight: 800; color: #4c7211; }
+.sk-up:disabled { background: #eef3f7; color: #8fa3ae; box-shadow: none; cursor: default; }
+.sk-up:disabled b { color: #8fa3ae; }
+.sk-eq { background: #f1f6fa; color: #43616f; box-shadow: inset 0 0 0 1px rgba(23, 44, 56, .08); font-size: 9.5px; font-weight: 900; min-height: 26px; }
+.sk-eq.on { background: var(--sc, #e0562f); color: #fff; box-shadow: none; }
+.sk-eq:disabled { color: #a9bcc6; cursor: default; }
+.sk-note { margin: 9px 0 0; font-size: 8.5px; line-height: 1.5; color: #6b8290; text-align: center; }
+.sk-note b { color: #c2441d; }
+#skills .ov-btns { margin-top: 8px; }
+#skills .ghost-btn { min-height: 40px; font-size: 12px; }
+@media (max-width: 360px) {
+  .skill-card { padding: 12px 10px 10px; }
+  .sk-row { padding: 7px 6px; gap: 6px; }
+  .sk-ico-wrap { flex-basis: 32px; width: 32px; height: 32px; font-size: 16px; border-radius: 10px; }
+  .sk-title { font-size: 11.5px; }
+  .sk-btns { width: 54px; }
+  .sk-cmp { font-size: 8.5px; }
+}
+
+/* HUD — 장착 스킬 1개 버튼 (오른쪽 아래 모서리 · 점프 버튼과 겹치지 않게) */
+#hud .skill-btn, #hud .skill-btn * { pointer-events: auto; }
+.skill-btn {
+  position: absolute; right: calc(12px + var(--sar)); bottom: calc(14px + var(--sab));
+  width: 74px; height: 74px; border-radius: 50%; appearance: none; cursor: pointer; font-family: inherit;
+  border: 1px solid rgba(23, 44, 56, .16); background: rgba(255, 255, 255, .94); color: #16242e;
+  box-shadow: 0 6px 16px rgba(20, 60, 85, .14); backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  z-index: 4; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .08s, box-shadow .16s, border-color .16s, background .16s;
+}
+.skill-btn .sk-ico { font-size: 21px; line-height: 1.05; margin-top: -4px; }
+.skill-btn .sk-name { font-size: 8.5px; font-weight: 900; letter-spacing: -.03em; color: #2b4250; margin-top: 1px; }
+.skill-btn .sk-cd {
+  position: absolute; top: 4px; right: 4px; display: none; font-size: 9.5px; font-weight: 900; color: #fff;
+  background: rgba(23, 44, 56, .72); border-radius: 8px; padding: 1px 4px; font-variant-numeric: tabular-nums;
+}
+.skill-btn .sk-bar {
+  position: absolute; left: 11px; right: 11px; bottom: 6px; height: 4px; border-radius: 3px;
+  background: rgba(23, 44, 56, .12); overflow: hidden;
+}
+.skill-btn .sk-bar i { display: block; height: 100%; width: 100%; border-radius: 3px; background: #e0562f; }
+.skill-btn.ready { border-color: rgba(224, 86, 47, .55); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 0 0 16px rgba(224, 86, 47, .32), 0 6px 16px rgba(20, 60, 85, .14); }
+.skill-btn.cool { opacity: .62; }
+.skill-btn.cool .sk-cd { display: block; }
+.skill-btn.casting { border-color: #c08a00; background: #fff8e6; box-shadow: 0 0 22px rgba(255, 180, 40, .55); }
+.skill-btn.active { border-color: #1a7fa8; background: #eaf6fd; box-shadow: 0 0 20px rgba(26, 127, 168, .4); }
+.skill-btn:active { transform: scale(.94); }
+@media (max-height: 700px), (max-width: 360px) {
+  .skill-btn { width: 60px; height: 60px; right: calc(10px + var(--sar)); bottom: calc(12px + var(--sab)); }
+  .skill-btn .sk-ico { font-size: 17px; }
+  .skill-btn .sk-name { font-size: 7.5px; }
+  .skill-btn .sk-bar { left: 9px; right: 9px; bottom: 5px; height: 3px; }
+}
+
+/* 시전 게이지 바 (화면 상단 중앙 · 점수판/우측 버튼과 겹치지 않게 그 아래) */
+.skill-cast {
+  position: absolute; left: 50%; top: calc(114px + var(--sat)); transform: translateX(-50%);
+  width: min(196px, 52vw); display: flex; align-items: center; gap: 6px;
+  padding: 5px 9px; border-radius: 12px; background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(192, 138, 0, .45); box-shadow: 0 6px 18px rgba(20, 60, 85, .18);
+  z-index: 6; color: #3a2a00; pointer-events: none;
+}
+.skill-cast.remote { border-color: rgba(207, 59, 59, .42); color: #7a1f1f; }
+.skill-cast .sc-ico { font-size: 14px; line-height: 1; flex: 0 0 auto; }
+.skill-cast .sc-txt { font-size: 9.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.skill-cast .sc-bar { flex: 1 1 40px; min-width: 34px; height: 5px; border-radius: 3px; background: rgba(23, 44, 56, .12); overflow: hidden; }
+.skill-cast .sc-bar i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #ffd166, #ff8a2f); }
+.skill-cast.remote .sc-bar i { background: linear-gradient(90deg, #9aa6ff, #5f6dff); }
+@media (max-height: 700px) {
+  .skill-cast { top: calc(110px + var(--sat)); }
+}
+
+/* 시간정지 — 푸른/보라 시계 비네트 */
+#skill-vignette {
+  position: absolute; inset: 0; z-index: 13; pointer-events: none; opacity: 0;
+}
+#skill-vignette.freeze {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(60, 80, 255, 0) 16%, rgba(70, 88, 255, .58) 42%, rgba(146, 86, 255, .94) 80%),
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(206, 214, 255, .55) 0deg 2deg, rgba(0, 0, 0, 0) 2deg 15deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 15%, #000 46%);
+  mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 15%, #000 46%);
+  box-shadow: inset 0 0 190px rgba(90, 110, 255, .95);
+}

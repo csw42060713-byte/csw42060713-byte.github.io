@@ -770,3 +770,75 @@ export class SkidMarks {
     for (const it of this.list) { it.m.visible = false; it.m.material.opacity = 0; it.life = 0; }
   }
 }
+
+/* ============================================================
+ * SkillAura — 액티브 스킬 시전(충전)·발동 오라 (v1.28)
+ *  · charge : 흰·금빛 고리가 안쪽으로 모이며 커집니다 (시전 중)
+ *  · active : 스킬 색(질풍=청록 · 불꽃=주황 · 철벽=황금 · 시간=청보라) 오라
+ *  플레이어와 상대(온라인 원격 · AI) 양쪽에 하나씩 붙습니다.
+ * ============================================================ */
+export class SkillAura {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    this.group.visible = false;
+    scene.add(this.group);
+    const mkMat = () => new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.6,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.ground = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.72, 48), mkMat());
+    this.ground.rotation.x = -Math.PI / 2;
+    this.ground.position.y = 0.036;
+    this.ground.renderOrder = 3;
+    this.group.add(this.ground);
+    this.ground2 = new THREE.Mesh(new THREE.RingGeometry(0.80, 0.88, 48), mkMat());
+    this.ground2.rotation.x = -Math.PI / 2;
+    this.ground2.position.y = 0.038;
+    this.ground2.renderOrder = 3;
+    this.group.add(this.ground2);
+    this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.028, 8, 44), mkMat());
+    this.halo.rotation.x = Math.PI / 2;
+    this.halo.position.y = 1.02;
+    this.halo.renderOrder = 4;
+    this.group.add(this.halo);
+    this.mode = null;
+  }
+
+  /** x,z 위치에 오라 표시. color: hex string/number, mode: 'charge'|'active' */
+  set(x, z, color, mode, frac, time) {
+    const c = new THREE.Color(color == null ? 0xffffff : color);
+    this.group.visible = true;
+    this.mode = mode;
+    this.group.position.set(x, 0, z);
+    this.ground.material.color.copy(c);
+    this.ground2.material.color.copy(c);
+    this.halo.material.color.copy(c);
+    if (mode === 'charge') {
+      const f = Math.max(0, Math.min(1, frac == null ? 0 : frac));
+      const pulse = Math.sin((time || 0) * 22) * 0.035;
+      this.ground.scale.setScalar(0.55 + f * 0.75 + pulse);
+      this.ground2.scale.setScalar(Math.max(0.25, 1.35 - f * 0.85));
+      this.halo.scale.setScalar(0.70 + f * 0.42);
+      this.ground.material.opacity = 0.34 + f * 0.55;
+      this.ground2.material.opacity = 0.22 + (1 - f) * 0.42;
+      this.halo.material.opacity = 0.28 + f * 0.58;
+      this.halo.rotation.z = (time || 0) * 8.5;
+      this.halo.position.y = 0.75 + f * 0.55;
+    } else {
+      const pulse = 0.88 + Math.sin((time || 0) * 5.2) * 0.10;
+      this.ground.scale.setScalar(pulse);
+      this.ground2.scale.setScalar(pulse * (1.12 + Math.sin((time || 0) * 3.4) * 0.06));
+      this.halo.scale.setScalar(pulse * 1.02);
+      this.ground.material.opacity = 0.62;
+      this.ground2.material.opacity = 0.42;
+      this.halo.material.opacity = 0.58;
+      this.halo.rotation.z = (time || 0) * 3.4;
+      this.halo.position.y = 1.02;
+    }
+  }
+
+  hide() {
+    this.group.visible = false;
+    this.mode = null;
+  }
+}

@@ -5,13 +5,14 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS,
-} from './config.js?v=1.27.2';
+  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX,
+} from './config.js?v=1.28.0';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
 const STYLE_KEYS = ['defender', 'attacker', 'netter', 'allround'];
 const TECH_IDS = TECHNIQUES.map((t) => t.id);
+const SKILL_IDS = SKILLS.map((s) => s.id);
 
 function defaultSave() {
   const owned = {};
@@ -47,6 +48,8 @@ function defaultSave() {
     promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→자강조) · 시합 포인트
     // ---- v1.26 훈련장 ----
     training: { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null },
+    // ---- v1.28 액티브 스킬 (SP 투자 · Lv.1~5 · 1개 장착) ----
+    skills: { sp: 1, lv: { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, equipped: 'gale_step', spent: 0 },
   };
 }
 
@@ -69,11 +72,13 @@ function mergeDeep(base, extra) {
 
 export const save = (() => {
   let s = defaultSave();
+  let hadSkills = false;
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object') {
+        hadSkills = !!(o.skills && typeof o.skills === 'object' && !Array.isArray(o.skills));
         s = mergeDeep(defaultSave(), o);
         s.stats = Object.assign({ stamina: 5, speed: 5, power: 5 }, o.stats || {});
         s.racket = Object.assign(clone(defaultSave().racket), o.racket || {});
@@ -142,6 +147,26 @@ export const save = (() => {
   ['runs', 'hits', 'coin', 'exp', 'best'].forEach((k) => {
     s.training[k] = Math.round(num(s.training[k], 0));
   });
+  // ---- v1.28 액티브 스킬: 레벨업마다 SP 1 (누적 SP = 플레이어 레벨) · 기존 저장본은 소급 지급 ----
+  if (!obj(s.skills)) s.skills = clone(base0.skills);
+  if (!obj(s.skills.lv)) s.skills.lv = clone(base0.skills.lv);
+  SKILL_IDS.forEach((id) => {
+    s.skills.lv[id] = Math.max(0, Math.min(SKILL_MAX, Math.round(num(s.skills.lv[id], id === 'gale_step' ? 1 : 0))));
+  });
+  if (s.skills.lv.gale_step < 1) s.skills.lv.gale_step = 1;   // 질풍스텝은 Lv.1 기본 해금
+  if (SKILL_IDS.indexOf(s.skills.equipped) < 0 || s.skills.lv[s.skills.equipped] < 1) s.skills.equipped = 'gale_step';
+  if (!hadSkills) {
+    /* v1.28 이전 저장본: 쌓인 레벨만큼 SP 를 소급 지급해 바로 원하는 스킬을 올릴 수 있게 합니다.
+     * (Lv.1 = 기본 1SP + 레벨업마다 1SP → 누적 SP = 플레이어 레벨) */
+    s.skills.sp = Math.max(1, s.profile.level);
+    SKILL_IDS.forEach((id) => { if (id !== 'gale_step') s.skills.lv[id] = 0; });
+    s.skills.lv.gale_step = 1;
+    s.skills.equipped = 'gale_step';
+    s.skills.spent = 0;
+  } else {
+    s.skills.sp = Math.max(0, Math.round(num(s.skills.sp, 0)));
+    s.skills.spent = Math.max(0, Math.round(num(s.skills.spent, 0)));
+  }
   if (!obj(s.owned)) s.owned = clone(base0.owned);
   if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));

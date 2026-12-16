@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.27.2';
-import { drawRacket } from './card.js?v=1.27.2';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.0';
+import { drawRacket } from './card.js?v=1.28.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -691,8 +691,24 @@ export class OnlineNet {
           targetSign: data.ts === -1 ? -1 : 1,
           /* v1.24 — 상대가 친 시각(상대 시계). 도착 지연만큼 셔틀을 미리 굴리는 데 씁니다 */
           t: num(data.t, 0, 1, 9e15),
+          /* v1.28 — 불꽃스매시 등 스킬이 실린 타구 표시 */
+          fx: str(data.fx, 8),
         });
         this._seenRally = num(data.r, this._seenRally, 0, 999);
+        break;
+      }
+      case 'skill': {
+        /* v1.28 — 액티브 스킬 시전(cast) → 발동(active) 동기화
+         * ※ 방 id 와 겹치지 않게 스킬 id 는 sid 로 싣습니다 (self broadcast 필터가 id 를 씁니다) */
+        if (this.state !== 'playing') return;
+        this.game.peerSkill && this.game.peerSkill({
+          n: num(data.n, 0, 0, 1e9) | 0,
+          id: str(data.sid, 16),
+          lv: num(data.lv, 1, 1, 5) | 0,
+          phase: data.ph === 'active' ? 'active' : 'cast',
+          cast: num(data.cs, 0.5, 0.1, 2),
+          dur: num(data.dur, 1, 0.2, 15),
+        });
         break;
       }
       case 'land': {
@@ -793,7 +809,19 @@ export class OnlineNet {
     this.room.send('hit', {
       sh: [+s.x.toFixed(3), +s.y.toFixed(3), +s.z.toFixed(3), +s.vx.toFixed(2), +s.vy.toFixed(2), +s.vz.toFixed(2)],
       k: p.kind, q: p.q, r: p.rally, sv: p.serve ? 1 : 0, ts: p.targetSign === -1 ? -1 : 1,
+      fx: p.fx || '',
       t: Date.now(),
+    }, { noref: true });
+  }
+
+  /* v1.28 — 액티브 스킬 시전/발동 패킷 (스킬 id 는 방 id 와 겹치지 않게 sid) */
+  sendSkill(p) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('skill', {
+      n: p.n | 0, sid: str(p.id, 16), lv: num(p.lv, 1, 1, 5) | 0,
+      ph: p.phase === 'active' ? 'active' : 'cast',
+      cs: +num(p.cast, 0.5, 0.1, 2).toFixed(2),
+      dur: +num(p.dur, 1, 0.2, 15).toFixed(2),
     }, { noref: true });
   }
 

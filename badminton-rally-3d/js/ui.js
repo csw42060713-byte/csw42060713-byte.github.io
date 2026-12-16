@@ -6,17 +6,19 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
-} from './config.js?v=1.27.2';
+  SKILLS, SKILL_MAX,
+} from './config.js?v=1.28.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.27.2';
+} from './store.js?v=1.28.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.27.2';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.27.2';
-import { AI_STYLES } from './ai.js?v=1.27.2';
+  skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill,
+} from './progress.js?v=1.28.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.0';
+import { AI_STYLES } from './ai.js?v=1.28.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -197,6 +199,154 @@ export class UI {
     if (teAgain) teAgain.addEventListener('click', () => { g.sfx.unlock(); if (g.trainingAgain) g.trainingAgain(); });
     const teMenu = $('#te-menu');
     if (teMenu) teMenu.addEventListener('click', () => { this.showTrainEnd(false); g.toMenu(); });
+
+    /* v1.28 — 액티브 스킬: 메뉴 '스킬' 버튼 · 모달 닫기 · HUD 스킬 버튼 */
+    const skOpen = $('#skill-open');
+    if (skOpen) skOpen.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openSkills(); });
+    const skClose = $('#sk-close');
+    if (skClose) skClose.addEventListener('click', () => { g.sfx.ui(); this.closeSkills(); });
+    const skBox = $('#skills');
+    if (skBox) skBox.addEventListener('click', (e) => { if (e.target === skBox) this.closeSkills(); });
+    const skBtn = $('#skill-btn');
+    if (skBtn) skBtn.addEventListener('click', (e) => {
+      if (e && e.cancelable) e.preventDefault();
+      g.sfx.unlock();
+      if (g.skill) g.skill();
+    });
+  }
+
+  /* ---------------- 액티브 스킬 모달 (v1.28) ---------------- */
+  openSkills() {
+    const box = $('#skills');
+    if (!box) return;
+    this.renderSkills();
+    box.classList.remove('hidden');
+  }
+  closeSkills() { const b = $('#skills'); if (b) b.classList.add('hidden'); }
+
+  renderSkills() {
+    const box = $('#skills');
+    if (!box) return;
+    const plv = save.profile.level || 1;
+    const sp = skillPoints();
+    const lvEl = $('#sk-lv'); if (lvEl) lvEl.textContent = 'LV ' + plv;
+    const spEl = $('#sk-sp'); if (spEl) spEl.textContent = String(sp);
+    const list = $('#sk-list');
+    if (!list) return;
+    list.innerHTML = '';
+    skillRows().forEach((s) => {
+      const row = el('div', 'sk-row' + (s.learned ? ' learned' : '') + (s.equipped ? ' equipped' : '') +
+        (s.locked ? ' locked' : '') + (s.max ? ' max' : ''));
+      row.dataset.skill = s.id;
+      row.style.setProperty('--sc', s.color);
+      let pips = '<div class="sk-pips">';
+      for (let i = 0; i < SKILL_MAX; i++) pips += '<i class="' + (i < s.level ? 'on' : '') + '"></i>';
+      pips += '</div>';
+      const statusTag = s.equipped ? '<span class="sk-tag eq">장착 중</span>'
+        : (s.locked && !s.learned ? '<span class="sk-tag lock">🔒 ' + s.lockLabel + '</span>'
+          : (s.learned ? '<span class="sk-tag learn">보유</span>'
+            : '<span class="sk-tag ready">해금 가능</span>'));
+      const cmp = s.nextEffect
+        ? '<div class="sk-cmp"><b>' + s.effect + '</b><s>→</s><em>' + s.nextEffect + '</em></div>'
+        : '<div class="sk-cmp"><b>' + s.effect + '</b></div>';
+      row.innerHTML =
+        '<div class="sk-ico-wrap">' + (s.learned ? s.icon : (s.locked ? '🔒' : s.icon)) + '</div>' +
+        '<div class="sk-main">' +
+          '<div class="sk-top-line"><b class="sk-title">' + s.name + '</b>' + statusTag +
+            '<span class="sk-lvl">Lv ' + s.level + '<i>/' + SKILL_MAX + '</i></span></div>' +
+          pips + cmp +
+          '<div class="sk-meta">시전 ' + s.cast.toFixed(2) + '초 · 쿨 ' + s.cdNow.toFixed(1) + '초' +
+            (s.nextEffect ? ' → <em>' + s.cdNext.toFixed(1) + '초</em>' : '') + '</div>' +
+        '</div>' +
+        '<div class="sk-btns">' +
+          '<button class="sk-up"' + (s.canUp || s.canUnlock ? '' : ' disabled') + '>' +
+            (s.locked && !s.learned ? '<b>' + s.lockLabel + '</b>'
+              : (s.max ? '<b>MAX</b>'
+                : (!s.learned ? '<b>해금</b><span>1 SP</span>'
+                  : (!s.tierOk ? '<b>' + s.lockLabel + '</b>'
+                    : (sp >= 1 ? '<b>+1 강화</b><span>1 SP</span>' : '<b>SP 부족</b>'))))) +
+          '</button>' +
+          '<button class="sk-eq' + (s.equipped ? ' on' : '') + '"' + (!s.learned ? ' disabled' : '') + '>' +
+            (s.equipped ? '장착 중' : (s.learned ? '장착' : '잠김')) +
+          '</button>' +
+        '</div>';
+      const upBtn = row.querySelector('.sk-up');
+      upBtn.addEventListener('click', () => {
+        const r = upgradeSkill(s.id);
+        if (r.ok) {
+          this.game.sfx.buy();
+          toast(s.name + (r.unlocked ? ' 해금!' : ' Lv.' + r.level + ' 강화!') + '  (-1 SP)');
+          this.renderSkills();
+          this.refreshMenu();
+        } else if (r.reason === 'level') toast(s.name + '은(는) 플레이어 Lv.' + r.level + '에 해금돼요');
+        else if (r.reason === 'sp') toast('스킬 포인트가 부족해요 · 레벨업으로 SP를 받아요');
+        else if (r.reason === 'max') toast(s.name + '은(는) 이미 최고 레벨이에요');
+      });
+      const eqBtn = row.querySelector('.sk-eq');
+      eqBtn.addEventListener('click', () => {
+        if (!s.learned) return;
+        const r = equipSkill(s.id);
+        if (r.ok) {
+          this.game.sfx.ui();
+          toast(s.name + ' 장착! 경기 중에는 이 스킬 1개만 사용해요');
+          this.renderSkills();
+          this.refreshMenu();
+        }
+      });
+      list.appendChild(row);
+    });
+  }
+
+  /* HUD 스킬 버튼 · 시전 게이지 · 비네트 */
+  setSkill(t) {
+    const b = $('#skill-btn');
+    if (!b || !t) return;
+    const key = t.id + '|' + t.icon + '|' + t.name + '|' + t.mode + '|' + t.cdText + '|' + t.fillPct + '|' + (t.ready ? 1 : 0);
+    if (this._skKey === key) return;
+    this._skKey = key;
+    const ico = $('#skill-ico'); if (ico) ico.textContent = t.icon || '🌪️';
+    const nm = $('#skill-name'); if (nm) nm.textContent = t.name || '';
+    const cd = $('#skill-cd'); if (cd) { cd.textContent = t.cdText || ''; cd.style.display = t.cdText ? 'block' : 'none'; }
+    const fill = $('#skill-fill');
+    if (fill) {
+      fill.style.width = t.fillPct + '%';
+      fill.style.background = t.mode === 'cool' ? 'rgba(23,44,56,.38)'
+        : (t.mode === 'cast' ? 'linear-gradient(90deg,#ffd166,#ff8a2f)' : (t.color || '#e0562f'));
+    }
+    b.classList.toggle('cool', t.mode === 'cool');
+    b.classList.toggle('casting', t.mode === 'cast');
+    b.classList.toggle('active', t.mode === 'active');
+    b.classList.toggle('ready', !!t.ready);
+    b.setAttribute('aria-label', (t.name || '스킬') + (t.mode === 'cast' ? ' 시전 중' : (t.mode === 'cool' ? ' 쿨타임 ' + Math.ceil(t.cd) + '초' : ' 발동')));
+  }
+
+  setSkillCast(s) {
+    const bar = $('#skill-cast');
+    if (!bar) return;
+    if (!s || !s.on) {
+      if (this._scOn) { this._scOn = false; bar.classList.add('hidden'); }
+      return;
+    }
+    if (!this._scOn) { this._scOn = true; bar.classList.remove('hidden'); }
+    bar.classList.toggle('remote', !!s.remote);
+    const key = (s.icon || '') + '|' + (s.text || '') + '|' + Math.round((s.frac || 0) * 100);
+    if (this._scKey === key) return;
+    this._scKey = key;
+    const ico = $('#skill-cast-ico'); if (ico) ico.textContent = s.icon || '⏳';
+    const txt = $('#skill-cast-txt'); if (txt) txt.textContent = s.text || '시전 중...';
+    const f = $('#skill-cast-fill'); if (f) f.style.width = Math.round(Math.max(0, Math.min(1, s.frac || 0)) * 100) + '%';
+  }
+
+  setVignette(kind, strength) {
+    const v = $('#skill-vignette');
+    if (!v) return;
+    const o = Math.max(0, Math.min(1, strength || 0));
+    const mode = o > 0.02 ? (kind || 'freeze') : '';
+    const key = mode + '|' + o.toFixed(2);
+    if (this._vgKey === key) return;
+    this._vgKey = key;
+    v.classList.toggle('freeze', mode === 'freeze');
+    v.style.opacity = String(o);
   }
 
   /* ---------------- 훈련장 (v1.26) ---------------- */
@@ -387,6 +537,13 @@ export class UI {
     }
     const gsub = $('#growth-sub');
     if (gsub) gsub.textContent = 'LV ' + (save.profile.level || 1);
+    /* v1.28 — 메뉴 스킬 타일: 투자할 SP가 있으면 먼저 알려 주고, 없으면 장착 스킬 이름 */
+    const sksub = $('#skill-sub');
+    if (sksub) {
+      const spN = skillPoints();
+      const eqs = equippedSkill();
+      sksub.textContent = spN > 0 ? 'SP ' + spN + ' 남음' : (eqs ? eqs.name : '질풍스텝');
+    }
     const gc = $('#g-coins');
     if (gc) gc.textContent = save.coins.toLocaleString();
 
@@ -1279,7 +1436,7 @@ export class UI {
       bits.push('LV <b>' + (data.level || 1) + '</b>');
       if (data.streak > 1) bits.push('<b>' + data.streak + '연승</b> 중');
       if (data.bonus) bits.push('보너스 <b>+' + data.bonus + ' 코인</b>');
-      if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스탯P +' + data.levelUps.length);
+      if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스탯P +' + data.levelUps.length + ' · 스킬P +' + data.levelUps.length);
       if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
       if (data.promoGain) bits.push('시합 포인트 <b>+' + data.promoGain + '</b>');
       if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);

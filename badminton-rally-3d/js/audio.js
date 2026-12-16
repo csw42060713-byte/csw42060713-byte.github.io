@@ -280,6 +280,59 @@ export class Sfx {
     this.tone('sine', 500, 300, 0.18, 0.14, t, 0.006);
     this.tone('sine', 380, 250, 0.3, 0.12, t + 0.12, 0.006);
   }
+
+  /* ---------------- v1.28 액티브 스킬 효과음 ----------------
+   * kind: cast(시전 차지) · castRemote(상대 시전) · active(발동) · activeRemote ·
+   *       burst(불꽃 폭발) · block(철벽수비 자동 수비) */
+  skill(id, kind) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    if (kind === 'cast' || kind === 'castRemote') {
+      const soft = kind === 'castRemote' ? 0.65 : 1;
+      // 차오르는 상승음 + 숨 고르는 노이즈
+      this.tone('sine', 240, 880, 0.42, 0.10 * soft, t, 0.16);
+      this.tone('triangle', 360, 1320, 0.46, 0.055 * soft, t + 0.04, 0.2);
+      this.noise(0.48, 'bandpass', 520, 1.4, 0.08 * soft, t, 2600);
+      return;
+    }
+    if (kind === 'burst') {
+      this.noise(0.32, 'lowpass', 1800, 0.7, 0.55, t, 180);
+      this.tone('sine', 130, 42, 0.34, 0.6, t, 0.005);
+      this.noise(0.16, 'highpass', 3200, 0.8, 0.33, t);
+      return;
+    }
+    if (kind === 'block') {
+      this.tone('triangle', 1480, 980, 0.12, 0.16, t, 0.003);
+      this.tone('sine', 880, 1180, 0.1, 0.12, t + 0.02, 0.004);
+      this.noise(0.08, 'bandpass', 2400, 1.4, 0.2, t);
+      return;
+    }
+    const remote = kind === 'activeRemote';
+    const g = remote ? 0.68 : 1;
+    if (id === 'time_freeze') {
+      // 유리처럼 내려앉는 시계 소리 + 낮은 웅웅거림
+      this.tone('sine', 1560, 620, 0.5, 0.13 * g, t, 0.02);
+      this.tone('triangle', 980, 420, 0.62, 0.10 * g, t + 0.05, 0.03);
+      this.tone('sine', 72, 54, 0.85, 0.22 * g, t, 0.05);
+      this.noise(0.6, 'bandpass', 2600, 2.2, 0.07 * g, t, 900);
+    } else if (id === 'flame_smash') {
+      this.noise(0.42, 'bandpass', 780, 0.6, 0.34 * g, t, 2200);
+      this.tone('triangle', 260, 620, 0.3, 0.12 * g, t, 0.04);
+      this.noise(0.2, 'highpass', 3600, 0.7, 0.14 * g, t + 0.08);
+    } else if (id === 'iron_defense') {
+      // 금속 방패가 울리는 소리
+      this.tone('triangle', 740, 740, 0.34, 0.15 * g, t, 0.004);
+      this.tone('sine', 1110, 1110, 0.42, 0.10 * g, t + 0.01, 0.004);
+      this.tone('sine', 1480, 1320, 0.3, 0.07 * g, t + 0.04, 0.006);
+      this.noise(0.12, 'bandpass', 3000, 1.2, 0.18 * g, t);
+    } else if (id === 'gale_step') {
+      // 바람이 휙 감기는 소리
+      this.noise(0.46, 'bandpass', 620, 0.8, 0.26 * g, t, 2400);
+      this.tone('sine', 520, 880, 0.26, 0.07 * g, t, 0.06);
+    } else {
+      this.tone('sine', 660, 990, 0.2, 0.12 * g, t, 0.01);
+    }
+  }
 }
 
 export const sfx = new Sfx();

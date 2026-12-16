@@ -46,12 +46,13 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.27.2" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
 <div id="app">
   <canvas id="scene"></canvas>
+  <div id="skill-vignette" aria-hidden="true"></div>
   <canvas id="swipe-trail-canvas" aria-hidden="true"></canvas>
   <div id="swipe-badge" class="swipe-badge" aria-hidden="true">
     <i class="swb-dot"></i><span class="swb-text"></span>
@@ -138,6 +139,10 @@
             <button id="train-open" class="m-train">
               <b>훈련장</b>
               <small>골드 연습</small>
+            </button>
+            <button id="skill-open" class="m-skill">
+              <b>스킬</b>
+              <small id="skill-sub">질풍스텝</small>
             </button>
             <button id="online-duel-btn">
               <b>1:1 대전</b>
@@ -249,7 +254,7 @@
       <footer class="m-foot">
         <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.27.2</span>
+        <span>v1.28.0</span>
       </footer>
     </div>
   </div>
@@ -316,6 +321,26 @@
         <p class="sg-cross"><i>↖</i><i>↗</i> 뒤에서 대각으로 살짝 내리면 <b>크로스 드롭</b> · 앞에서 대각으로 = <b>크로스 헤어핀</b></p>
         <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
       </section>
+    </div>
+  </div>
+
+  <!-- ================= SKILLS · 액티브 스킬 (v1.28) ================= -->
+  <div id="skills" class="overlay hidden">
+    <div class="overlay-card skill-card">
+      <div class="sk-head">
+        <div class="sk-kicker">액티브 스킬</div>
+        <h2>레벨업 SP로 스킬을 키워요</h2>
+        <p class="sk-sub">레벨업마다 <b>스킬 포인트(SP) 1</b> · 경기 중에는 <b>장착한 1개</b>만 사용할 수 있어요.</p>
+      </div>
+      <div class="sk-top">
+        <span class="sk-lv" id="sk-lv">LV 1</span>
+        <span class="sk-sp">보유 SP <b id="sk-sp">1</b></span>
+      </div>
+      <div class="sk-list" id="sk-list"></div>
+      <p class="sk-note">버튼을 누르면 <b>시전 시간</b> 뒤에 발동 · 1:1 대전에서도 상대에게 시전이 보여요</p>
+      <div class="ov-btns">
+        <button id="sk-close" class="ghost-btn">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -417,6 +442,19 @@
       <span class="jb-txt">점프</span>
       <span class="jb-cd" id="jump-cd"></span>
     </button>
+
+    <!-- v1.28 — 장착한 액티브 스킬 1개 버튼 + 시전 게이지 -->
+    <button id="skill-btn" class="skill-btn" aria-label="액티브 스킬">
+      <span class="sk-ico" id="skill-ico">🌪️</span>
+      <span class="sk-name" id="skill-name">질풍스텝</span>
+      <span class="sk-cd" id="skill-cd"></span>
+      <span class="sk-bar"><i id="skill-fill"></i></span>
+    </button>
+    <div id="skill-cast" class="skill-cast hidden" aria-live="polite">
+      <span class="sc-ico" id="skill-cast-ico">🌪️</span>
+      <span class="sc-txt" id="skill-cast-txt">시전 중...</span>
+      <span class="sc-bar"><i id="skill-cast-fill"></i></span>
+    </div>
 
     <div class="hint" id="hint"></div>
 
@@ -615,8 +653,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.27.2" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.27.2"></script>
+<script type="module" src="./js/main.js?v=1.28.0"></script>
 </body>
 </html>

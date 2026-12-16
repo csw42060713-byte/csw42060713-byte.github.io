@@ -4,11 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.27.2';
+} from './store.js?v=1.28.0';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-} from './config.js?v=1.27.2';
+  SKILLS, SKILL_MAX, skillDef,
+} from './config.js?v=1.28.0';
 
 export const todayKey = () => {
   const d = new Date();
@@ -70,8 +71,11 @@ export function addExp(n) {
     p.level = (p.level || 1) + 1;
     const coin = LEVEL.coinsFor(p.level);
     p.tokens = (p.tokens || 0) + LEVEL.tokenEvery;
+    /* v1.28 — 레벨업마다 액티브 스킬 포인트(SP) 1 지급 */
+    save.skills = save.skills || { sp: 0, lv: {}, equipped: 'gale_step', spent: 0 };
+    save.skills.sp = (save.skills.sp || 0) + 1;
     addCoins(coin);
-    levelUps.push({ level: p.level, coin, token: LEVEL.tokenEvery });
+    levelUps.push({ level: p.level, coin, token: LEVEL.tokenEvery, sp: 1 });
   }
   if ((p.level || 1) >= LEVEL.MAX) p.exp = Math.min(p.exp, LEVEL.expFor(LEVEL.MAX));
   persist();
@@ -195,6 +199,75 @@ export function dnaTitle(dna) {
   if (clear >= 0.45) return DNA_TITLES[2];
   if (drive >= 0.32) return DNA_TITLES[3];
   return DNA_TITLES[4];
+}
+
+/* ---------------- 액티브 스킬 (v1.28) ----------------
+ * 레벨업 SP 로 Lv.1~5 투자 · 티어(플레이어 레벨) 해금 · 1개만 장착 */
+export function skillPoints() {
+  return Math.max(0, (save.skills && save.skills.sp) || 0);
+}
+export function skillLevel(id) {
+  const lv = save.skills && save.skills.lv ? save.skills.lv[id] : 0;
+  return Math.max(0, Math.min(SKILL_MAX, lv | 0));
+}
+export function skillTierOk(id) {
+  const d = skillDef(id);
+  return !!d && (save.profile.level || 1) >= d.unlockLevel;
+}
+export function equippedSkill() {
+  const id = save.skills && save.skills.equipped;
+  const d = skillDef(id);
+  if (d && skillLevel(id) >= 1) return d;
+  const any = SKILLS.find((s) => skillLevel(s.id) >= 1) || SKILLS[0];
+  return any;
+}
+export function skillRows() {
+  const plv = save.profile.level || 1;
+  return SKILLS.map((d) => {
+    const lv = skillLevel(d.id);
+    const max = lv >= SKILL_MAX;
+    const tierOk = plv >= d.unlockLevel;
+    const learned = lv >= 1;
+    const equipped = !!save.skills && save.skills.equipped === d.id && learned;
+    const effLv = Math.max(1, lv);
+    return {
+      ...d,
+      level: lv, max, tierOk, learned, equipped, locked: !tierOk && !learned,
+      unlockLevel: d.unlockLevel,
+      canUnlock: !learned && tierOk && skillPoints() >= 1,
+      canUp: learned && !max && tierOk && skillPoints() >= 1,
+      spCost: 1,
+      effect: learned ? d.info(lv) : (tierOk ? '아직 배우지 않았어요' : '플레이어 Lv.' + d.unlockLevel + '에 해금'),
+      nextEffect: (learned && !max) ? d.info(lv + 1) : (tierOk && !learned ? d.info(1) : null),
+      durNow: d.dur(effLv), cdNow: d.cd(effLv),
+      cdNext: max ? d.cd(lv) : d.cd(Math.min(SKILL_MAX, lv + 1)),
+      lockLabel: 'Lv.' + d.unlockLevel + ' 해금',
+      cast: d.cast,
+    };
+  });
+}
+export function upgradeSkill(id) {
+  const d = skillDef(id);
+  if (!d) return { ok: false, reason: 'unknown' };
+  const plv = save.profile.level || 1;
+  if (plv < d.unlockLevel) return { ok: false, reason: 'level', level: d.unlockLevel };
+  const lv = skillLevel(id);
+  if (lv >= SKILL_MAX) return { ok: false, reason: 'max' };
+  if (skillPoints() < 1) return { ok: false, reason: 'sp' };
+  save.skills.sp -= 1;
+  save.skills.lv[id] = lv + 1;
+  save.skills.spent = (save.skills.spent || 0) + 1;
+  if (!save.skills.equipped || skillLevel(save.skills.equipped) < 1) save.skills.equipped = id;
+  persist();
+  return { ok: true, id, level: lv + 1, unlocked: lv === 0, sp: save.skills.sp, name: d.name };
+}
+export function equipSkill(id) {
+  const d = skillDef(id);
+  if (!d) return { ok: false, reason: 'unknown' };
+  if (skillLevel(id) < 1) return { ok: false, reason: 'locked' };
+  save.skills.equipped = id;
+  persist();
+  return { ok: true, id, name: d.name };
 }
 
 /* ---------------- 급수 · 승급전 (v1.8) ----------------
@@ -357,4 +430,4 @@ export function settleMatch(res) {
   return out;
 }
 
-export { MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, DNA_TITLES, RANKS, TACTICS, TACTIC_MAX };
+export { MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, DNA_TITLES, RANKS, TACTICS, TACTIC_MAX, SKILLS, SKILL_MAX };

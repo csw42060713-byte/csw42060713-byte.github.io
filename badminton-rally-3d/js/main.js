@@ -3,30 +3,31 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.2';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.27.2';
+} from './store.js?v=1.28.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.27.2';
-import { buildGym } from './court.js?v=1.27.2';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.2';
-import { Athlete } from './athlete.js?v=1.27.2';
-import { Opponent, AI_STYLES } from './ai.js?v=1.27.2';
-import { ShuttleView } from './shuttle.js?v=1.27.2';
-import { RestView } from './restview.js?v=1.27.2';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.2';
-import { Input } from './input.js?v=1.27.2';
-import { SwipeTrail } from './swipetrail.js?v=1.27.2';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.2';
-import { sfx } from './audio.js?v=1.27.2';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.2';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.2';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.2';
-import { OnlineNet } from './online.js?v=1.27.2';
-import { racketSpecText } from './card.js?v=1.27.2';
+  skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
+} from './progress.js?v=1.28.0';
+import { buildGym } from './court.js?v=1.28.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.0';
+import { Athlete } from './athlete.js?v=1.28.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.0';
+import { ShuttleView } from './shuttle.js?v=1.28.0';
+import { RestView } from './restview.js?v=1.28.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.0';
+import { Input } from './input.js?v=1.28.0';
+import { SwipeTrail } from './swipetrail.js?v=1.28.0';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.0';
+import { sfx } from './audio.js?v=1.28.0';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.0';
+import { OnlineNet } from './online.js?v=1.28.0';
+import { racketSpecText } from './card.js?v=1.28.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -64,6 +65,9 @@ const _dustV = new THREE.Vector3();   // v1.15 — 발밑 먼지 좌표 재사�
 const skid = new SkidMarks(scene, 12);
 /* v1.15 — 스피드 업그레이드가 경기 중에 눈에 보이는 대시 잔상 */
 const speedTrail = new SpeedTrail(scene, 9);
+/* v1.28 — 액티브 스킬 시전(충전)·발동 오라 (플레이어 / 상대) */
+const skillAuraMe = new SkillAura(scene);
+const skillAuraOpp = new SkillAura(scene);
 
 /* ---------------- 엔티티 ---------------- */
 let rig = new RacketRig(camera, racket(), save.settings.leftHand);
@@ -152,6 +156,9 @@ const G = {
   bodyYaw: 0,
   comboTier: 0,
   online: null,
+  /* v1.28 — 액티브 스킬 상태 (startMatch 에서 초기화) */
+  skill: null,
+  shFx: null,
 };
 
 /* 게임 시간 · 예약 작업 (브라우저 타이머 대신 프레임 기반 — 일시정지/재시작에 안전) */
@@ -183,6 +190,7 @@ const ui = new UI({
   rematch,
   fever: feverTap,
   tech: techTap,
+  skill: skillTap,
   diffKey: () => (G.rival && G.rival.diff) || save.settings.diff,
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
@@ -224,6 +232,7 @@ const online = new OnlineNet({
   peerPos: (s) => applyPeerPos(s),
   peerHit: (h) => applyPeerHit(h),
   peerSwing: (k) => applyPeerSwing(k),
+  peerSkill: (s) => applyPeerSkill(s),
   applyPeerPoint: (p) => applyPeerPoint(p),
   applyPeerState: (p) => applyPeerState(p),
   peerLeftMatch: () => onPeerLeftMatch(),
@@ -613,6 +622,7 @@ function launch(from, vel, who, label, sound) {
   s.vx = vel.vx; s.vy = vel.vy; s.vz = vel.vz;
   s.t = 0; s.landed = false; s.net = false; s.letCord = false; s.caught = false;
   s.serveHold = false; s.serve = false;
+  G.shFx = null;
   shuttleView.show(s, shScale());
   G.lastHit = who;
   G.lastHitAt = G.now;
@@ -1253,6 +1263,8 @@ function resolvePlayerHit(now) {
   const tacCrossErr = type === 'crossHairpin' ? 1 - tacticLevel('crossHairpin') * 0.08 : 1;
   let errBase = errBase0 * tacCrossErr;
   if (techUsed) errBase *= 0.55;
+  /* v1.28 — 철벽수비 자동 리턴은 실수가 거의 없이 안정적으로 안쪽으로 돌려놉니다 */
+  if (pend.iron) errBase *= 0.18;
   const fatigueErr = P.fatigue * 0.9;
   const overSwipe = pow > 0.85 ? (pow - 0.85) * (1.6 + (q === 'perfect' ? 0 : 1.2)) : 0;
   const err = (errBase + fatigueErr) * (0.7 + Math.random() * 0.6) + overSwipe;
@@ -1393,10 +1405,42 @@ function resolvePlayerHit(now) {
 
   if (G.lastShotInfo) G.lastShotInfo.speed = +Math.hypot(vel.vx, vel.vy, vel.vz).toFixed(1);
   const launchLabel = techUsed ? techUsed.name : shotLabel(type);
+  /* v1.28 — 불꽃스매시: 장전된 다음 공격 타구(스매시·드라이브 계열)가 초고속 불꽃 궤적으로 발사 */
+  let skillFlamed = false;
+  if (G.skill && G.skill.active && G.skill.active.id === 'flame_smash' &&
+      (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' || type === 'drive' || type === 'push')) {
+    const fdef = skillDef('flame_smash');
+    const fboost = fdef.power(G.skill.active.lv);
+    const base = { vx: vel.vx, vy: vel.vy, vz: vel.vz };
+    let chosen = null, chosenK = 1;
+    for (const k of [fboost, fboost * 0.92, fboost * 0.84, fboost * 0.76, fboost * 0.68, 1.0]) {
+      const cand = { vx: base.vx * k, vy: base.vy * k, vz: base.vz * k };
+      const rr = simulate(contact, cand, { dt: 1 / 120, maxT: 6 });
+      if (rr.hitNet) continue;
+      if (Math.abs(rr.landX) > COURT.SX - 0.08 || rr.landZ > COURT.HALF_L - 0.12 || rr.landZ < 0.45) continue;
+      chosen = cand; chosenK = k; break;
+    }
+    if (chosen) {
+      vel = chosen; skillFlamed = true; G.lastFlameK = +chosenK.toFixed(3);
+      const cp = new THREE.Vector3(contact.x, contact.y, contact.z);
+      const dv = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
+      fx.smash(cp, 'fire', 1.9 * (G.powerK || 1), dv, { evo: G.evo || 0, style: 'burst' });
+      screenFlash('#ff9a3c', 0.46);
+      ui.callout('🔥 불꽃 스매시!', 'perfect', 1000);
+      sfx.skill('flame_smash', 'burst');
+      G.shake = Math.max(G.shake || 0, 0.02 * Math.sqrt(G.powerK || 1));
+      G.matchStats.flame = (G.matchStats.flame || 0) + 1;
+      G.matchStats.skillUses = (G.matchStats.skillUses || 0) + 1;
+      G.skill.active = null;          // 장전된 불꽃 1회 소모
+    }
+  }
   // 타구음은 아래에서 판정(power=qp)에 맞춰 한 번만 냅니다 (이중 재생 방지)
+  if (G.lastShotInfo) G.lastShotInfo.speed = +Math.hypot(vel.vx, vel.vy, vel.vz).toFixed(1);
+  if (G.lastShotInfo && skillFlamed) G.lastShotInfo.flame = true;
   launch(contact, vel, 'me', launchLabel, 'none');
+  G.shFx = skillFlamed ? 'flame' : null;
   G.sh.hitQuality = q;
-  if (isOnline()) sendMyHit({ kind: type, q, serve: false });
+  if (isOnline()) sendMyHit({ kind: type, q, serve: false, fx: skillFlamed ? 'flame' : '' });
   G.lastHit = 'me';
   G.lastShotType = type;
   shuttleView.setShot(type);
@@ -1511,6 +1555,7 @@ function onMyHitPrediction() {
     kind: G.lastShotType || 'clear',
     corner: Math.abs(r.landX) > 1.85 || Math.abs(r.landZ) > 5.5,
     rally: G.rallyShots || 0,
+    iron: !!(G.skill && G.skill.ai && G.skill.ai.active && G.skill.ai.active.id === 'iron_defense'),
   });
   if (opponent.athlete) opponent.athlete.splitStep(0.9);
   // 찬스존: 상대가 늦게 도착할 것 같으면 열린 코트 표시
@@ -1606,7 +1651,15 @@ function aiReturn(hit) {
   tx = clamp(tx, -3.2, 3.2);
 
   // 받아내기 실패(난이도·피로·압박) — 네트에 걸리거나 아웃으로 흘립니다
-  if (hit && hit.err) {
+  /* v1.28 — AI 철벽수비 중에는 실패 없이 안쪽으로 안정적으로 돌려놉니다 */
+  const aiAct = (G.skill && G.skill.ai && G.skill.ai.active) || null;
+  const aiIron = !!(aiAct && aiAct.id === 'iron_defense');
+  const aiFlameOn = !!(aiAct && aiAct.id === 'flame_smash');
+  if (aiIron) {
+    tx = clamp(tx, -2.85, 2.85);
+    tz = clamp(tz, -6.1, -1.2);
+  }
+  if (hit && hit.err && !aiIron) {
     if (Math.random() < 0.58) { type = 'drop'; tz = 0.35; tx = tx * 0.35; }   // 네트 걸림
     else { type = 'clear'; tz = COURT.HALF_L + 0.7 + Math.random() * 1.1; }     // 백아웃
   }
@@ -1635,7 +1688,31 @@ function aiReturn(hit) {
     vel.vy *= 0.5 + 0.5 * sMul;
     vel.vx += -contact.x * 0.06;
   }
+  /* v1.28 — AI 불꽃스매시: 공격 타구가 초고속 불꽃 궤적으로 발사 (코트 안에 들어오는 선에서) */
+  let aiFlamed = false;
+  if (aiFlameOn && (type === 'smash' || type === 'drive')) {
+    const fdef = skillDef('flame_smash');
+    const fboost = fdef.power(aiAct.lv);
+    const base = { vx: vel.vx, vy: vel.vy, vz: vel.vz };
+    for (const k of [fboost, fboost * 0.9, fboost * 0.8, fboost * 0.7, 1.0]) {
+      const cand = { vx: base.vx * k, vy: base.vy * k, vz: base.vz * k };
+      const rr = simulate(contact, cand, { dt: 1 / 120, maxT: 6 });
+      if (rr.hitNet) continue;
+      if (Math.abs(rr.landX) > COURT.SX - 0.06 || rr.landZ < -(COURT.HALF_L - 0.1) || rr.landZ > -0.45) continue;
+      vel = cand; aiFlamed = true; break;
+    }
+    if (aiFlamed) {
+      const cp = new THREE.Vector3(contact.x, contact.y, contact.z);
+      const dv = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
+      fx.smash(cp, 'fire', 1.6, dv, { evo: 0, style: 'burst' });
+      screenFlash('#ff9a3c', 0.34);
+      ui.callout('상대 🔥 불꽃 스매시!', 'late', 950);
+      sfx.skill('flame_smash', 'burst');
+      if (G.skill.ai) G.skill.ai.active = null;
+    }
+  }
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
+  G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
   G.lastHit = 'ai';
   G.rally = G.rallyShots;
@@ -1865,6 +1942,13 @@ function applyPeerHit(hit) {
   s.t = 0; s.landed = false; s.net = false; s.letCord = false; s.caught = false; s.ceiling = false;
   s.serveHold = false;
   s.serve = !!hit.serve;
+  /* v1.28 — 상대 불꽃스매시 타구: 내 화면에서도 불꽃 궤적·폭발 연출 */
+  G.shFx = hit.fx === 'flame' ? 'flame' : null;
+  if (G.shFx === 'flame') {
+    fx.smash(new THREE.Vector3(s.x, s.y, s.z), 'fire', 1.5, new THREE.Vector3(s.vx, s.vy, s.vz).normalize(), { evo: 0, style: 'burst' });
+    screenFlash('#ff9a3c', 0.28);
+    sfx.skill('flame_smash', 'burst');
+  }
   // 서비스 코트 부호도 좌우가 뒤집힙니다 (상대 화면 기준 → 내 화면 기준)
   if (s.serve) s.serveTargetSign = hit.targetSign === -1 ? 1 : -1;
   G.shAcc = 0;
@@ -1919,6 +2003,7 @@ function sendMyHit(opts) {
     rally: G.rallyShots,
     serve: !!opts.serve,
     targetSign: s.serveTargetSign === -1 ? -1 : 1,
+    fx: opts.fx || '',
   });
 }
 
@@ -2083,10 +2168,12 @@ function updateShuttle(dt) {
   const s = G.sh;
   if (s.serveHold || G.phase !== 'rally') return;
   if (s.landed) return;
+  /* v1.28 — 시간정지: 셔틀콕 비행이 0.35배 슬로우 모션 (싱글·온라인 양쪽 같은 고정 스텝에 배율) */
+  const shSlow = (G.skill && G.skill.freezeShuttle > 0) ? SKILL_SLOW : 1;
   if (isOnline()) {
     // 온라인은 고정 1/120 스텝 — 양쪽 브라우저가 정확히 같은 궤적을 계산합니다
     const STEP = 1 / 120;
-    G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt);
+    G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * shSlow;
     let guard = 0;
     while (G.shAcc >= STEP && guard < 24) {
       guard += 1;
@@ -2107,7 +2194,7 @@ function updateShuttle(dt) {
    *  처음 하는 사람도 공을 보고 자리로 이동할 시간이 생깁니다.
    *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
   const tempo = isOnline() ? 1 : (activeDiff().tempo || 1);
-  G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo;
+  G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo * shSlow;
   const STEP2 = 1 / 120;
   let guard2 = 0;
   while (G.shAcc >= STEP2 && guard2 < 30) {
@@ -2133,6 +2220,13 @@ function updateShuttle(dt) {
 
 function onBallLanded() {
   if (G.phase !== 'rally') return;
+  /* v1.28 — 불꽃스매시 타구가 떨어지는 순간 불꽃 폭발 */
+  if (G.shFx === 'flame') {
+    G.shFx = null;
+    fx.smash(new THREE.Vector3(G.sh.x, Math.max(0.15, G.sh.y), G.sh.z), 'fire', 1.55 * (G.powerK || 1), new THREE.Vector3(0, 1, 0), { evo: G.evo || 0, style: 'burst' });
+    screenFlash('#ff9a3c', 0.28);
+    sfx.skill('flame_smash', 'burst');
+  }
   if (isOnline() && G.online.role === 'guest') {
     // 게스트는 스스로 점수를 확정하지 않습니다 — 방장에게 알리고 판정을 받습니다
     //  (양쪽이 동시에 세면 같은 랠리가 두 번 더해지는 문제를 막습니다)
@@ -2474,7 +2568,7 @@ function startMatch(rival, onlineCfg, training) {
   }
   G.matchStats = {
     hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0,
-    smashWinners: 0, smashCount: 0, fever: 0, dna: emptyDna(),
+    smashWinners: 0, smashCount: 0, fever: 0, flame: 0, ironSaves: 0, skillUses: 0, dna: emptyDna(),
   };
   G.coinsEarned = 0;
   G.log = [];
@@ -2483,6 +2577,12 @@ function startMatch(rival, onlineCfg, training) {
   G.combo = 0; G.comboBest = 0;
   G.comboTier = 0;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0;
+  /* v1.28 — 새 시합(재대결 포함): 스킬 쿨타임·시전·발동·감속 상태를 모두 초기화 */
+  G.skill = freshSkillState();
+  G.shFx = null; G.ironLand = null; G.lastFlameK = 0;
+  skillAuraMe.hide(); skillAuraOpp.hide();
+  ui.setSkillCast(null);
+  ui.setVignette('freeze', 0);
   G.openSpace = 0;
   ui.setOpenSpace(0, false);
   G.pause = false;
@@ -2727,6 +2827,10 @@ function goMenu() {
   G.rival = null;
   G.online = null;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0;
+  G.skill = null; G.shFx = null; G.ironLand = null;
+  skillAuraMe.hide(); skillAuraOpp.hide();
+  ui.setSkillCast(null);
+  ui.setVignette('freeze', 0);
   ui.setFever(0, false, false);
   ui.setCombo(0);
   ui.hideResult();
@@ -3103,6 +3207,8 @@ function lerpAngle(a, b, t) {
 function updateGame(dt) {
   const now = G.now;
   runTimers(dt);
+  /* v1.28 — 액티브 스킬: 쿨타임·시전·발동·감속 타이머 + 오라/UI */
+  updateSkills(dt);
 
   // 게스트 판정 대기 — 방장 응답이 늦으면 로컬 판정으로 넘어가 멈추지 않습니다
   if (G.phase === 'judging') {
@@ -3132,14 +3238,28 @@ function updateGame(dt) {
   const km = input.keyboardMove();
   let mx = input.move.x + km.x;
   let my = input.move.y + km.y;
-  const mm = Math.hypot(mx, my);
+  let mm = Math.hypot(mx, my);
   if (mm > 1) { mx /= mm; my /= mm; }
   const fatigueFactor = 1 - 0.3 * P.fatigue;
-  const maxSpeed = G.stats.moveSpeed * fatigueFactor;
+  /* v1.28 — 액티브 스킬 이동 보정: 질풍스텝(가속) · 철벽수비 자동 커버 · 시간정지 감속 */
+  let skillSpd = 1;
+  if (G.skill) {
+    if (G.skill.active && G.skill.active.id === 'gale_step') skillSpd *= skillDef('gale_step').speed(G.skill.active.lv);
+    if (G.skill.active && G.skill.active.id === 'iron_defense') skillSpd *= skillDef('iron_defense').speed(G.skill.active.lv);
+    if (G.skill.slowMe > 0) skillSpd *= SKILL_SLOW;
+  }
+  const maxSpeed = G.stats.moveSpeed * fatigueFactor * skillSpd;
   // 화면 기준: 오른쪽 드래그 = 화면 오른쪽 · 위쪽 드래그 = 네트 쪽 전진
   // (카메라가 +z 를 바라보므로 화면 오른쪽은 월드 -x 입니다)
   let inX = -mx, inZ = -my;
-  const inMag = Math.min(1, Math.hypot(inX, inZ));
+  let inMag = Math.min(1, Math.hypot(inX, inZ));
+  /* 철벽수비: 공이 떨어질 자리로 자동으로 발을 뻗어 이동합니다 (기존 풋워크 스텝 모델 그대로 사용) */
+  const ironDir = ironMoveDir();
+  if (ironDir) {
+    inX = ironDir.x; inZ = ironDir.z; inMag = 1;
+    mx = -inX; my = -inZ; mm = 1;
+    P.smx = inX; P.smz = inZ;
+  }
   // v1.7 — 입력 스무딩: 조이스틱 방향이 급하게 꺾이거나 손을 놓을 때 몸이 튀지 않게
   P.intentMag = inMag;                       // 슬라이딩 의도 판단에는 '실제' 입력 세기를 씁니다
   /* v1.20 — 손가락에 몸이 붙는 느낌: 누를 때는 조금 더 빨리 따라가고(24/s),
@@ -3200,7 +3320,7 @@ function updateGame(dt) {
       const lungeStep = inZ > 0.10 && fwdFrac > 0.32 && (nearBall || frontZone);
       const kind = hardTurn ? 'pivot'
         : (lungeStep ? 'lunge' : (lateral ? 'side' : (back ? 'back' : 'chase')));
-      let stepLen = (0.42 + 0.36 * spd) * (maxSpeed / 4.35) * (P.splitT > 0 ? 0.88 : 1);
+      let stepLen = (0.42 + 0.36 * spd) * Math.min(1.6, maxSpeed / 4.35) * (P.splitT > 0 ? 0.88 : 1);
       stepLen *= kind === 'lunge' ? 1.45 : (kind === 'side' ? 1.05 : (kind === 'back' ? 1.08 : 1.12));
       if (hardTurn) stepLen *= 0.65;          // 피벗은 발을 크게 내딛지 않고 몸만 돌립니다
       P.stepFromX = P.x; P.stepFromZ = P.z;
@@ -3209,7 +3329,10 @@ function updateGame(dt) {
       P.stepToZ = clamp(P.z + inZ * stepLen, b.minZ, b.maxZ);
       /* v1.23 — 한 걸음 보폭(0.65~0.85m)과 시간(0.16~0.20s)을 스탯 이동 속도(maxSpeed)에
        *  맞춰 경쾌하게 회복했습니다. (v1.22는 stepLen이 짧고 보간식이 0.89에서 끝나 느렸음) */
-      const targetSpd = Math.max(2.2, maxSpeed * (0.38 + 0.62 * spd));
+      /* v1.28 — 시간정지 감속 시엔 바닥 속도도 같이 낮춰(0.35배) 걸음이 쪼아지지 않고
+       *  천천히 무거운 스텝으로 이어지게 합니다. 평소 속도에는 영향 없음 */
+      const spFloor = 2.2 * Math.min(1, maxSpeed / 4.13);
+      const targetSpd = Math.max(spFloor, maxSpeed * (0.38 + 0.62 * spd));
       /* v1.25 — 런지 스텝은 더 긴 시간을 잡아 깊게 디뎝니다(실제 런지 청동).
        *  발이 코트에 심긴 채 몸이 그 위를 지나가므로(바로 미그러짐) 실루엣이 또렷해집니다. */
       P.stepDur = clamp(stepLen / targetSpd, 0.125, kind === 'lunge' ? 0.34 : 0.21);
@@ -3372,6 +3495,9 @@ function updateGame(dt) {
         ? { x: -servicePos('me').x, z: 2.85 } : null,
       // v1.17 — 상대의 수비 자세 판단에 내 마지막 구질을 넘깁니다
       shotKind: G.lastHit === 'me' ? G.lastShotType : null,
+      /* v1.28 — 시간정지 감속(상대 0.35배) · AI 불꽃스매시 준비 */
+      slow: (G.skill && G.skill.freezeOpp > 0) ? SKILL_SLOW : 1,
+      flame: !!(G.skill && G.skill.ai && G.skill.ai.active && G.skill.ai.active.id === 'flame_smash'),
     });
   }
 
@@ -3708,6 +3834,418 @@ function techTap() {
   if (G.techArmed) { ui.callout(t.name + ' 장전!', 'tech small', 900); sfx.ui(); }
 }
 
+/* ---------------- 액티브 스킬 시스템 (v1.28) ----------------
+ *  · 버튼을 누르면 즉시 발동이 아니라 시전 시간(0.45~0.55초) 동안 기를 모읍니다(충전 오라 + 시전 게이지).
+ *    시전 중에도 이동·스윙은 그대로 가능하고, 시전이 끝나면 실제 스킬 효과가 발동합니다.
+ *  · 1:1 온라인: 시전 시작(cast) → 발동(active) 패킷을 상대에게 보내 상대 화면에도 충전 오라·시전 게이지·
+ *    발동 배너·시간정지 감속이 공정하게 반영됩니다.
+ *  · 싱글 AI: 초보는 사용 안 함 · 중수=불꽃스매시 · 고수=철벽수비 · 선수=시간정지
+ */
+const SKILL_COLOR = { gale_step: '#1fa88c', flame_smash: '#e0562f', iron_defense: '#d99b1a', time_freeze: '#5f6dff' };
+const SKILL_CHARGE_COLOR = '#ffd166';
+const AI_SKILLS = { mid: { id: 'flame_smash', lv: 2 }, pro: { id: 'iron_defense', lv: 3 }, elite: { id: 'time_freeze', lv: 4 } };
+
+function freshSkillState() {
+  const eq = equippedSkill();
+  const lv = Math.max(1, skillLevel(eq.id));
+  const st = {
+    id: eq.id, lv,
+    cd: 0, cdMax: eq.cd(lv),
+    cast: null, active: null,
+    freezeOpp: 0, freezeShuttle: 0, slowMe: 0,
+    castSeq: 0,
+    remote: null, remoteActive: null, remoteLast: { n: 0, phase: '' },
+    ai: null, fxT: 0, trailT: 0, trailT2: 0, trailT3: 0,
+  };
+  if (!isOnline() && !G.training) {
+    const cfg = AI_SKILLS[activeDiff().key];
+    if (cfg) st.ai = { id: cfg.id, lv: cfg.lv, cd: 6 + Math.random() * 3, cast: null, active: null, uses: 0 };
+  }
+  return st;
+}
+
+function skillTap() {
+  if (G.pause) return false;
+  const sk = G.skill;
+  if (!sk) return false;
+  if (G.phase !== 'rally') {
+    if (G.phase === 'serve') ui.callout('랠리 중에 사용할 수 있어요', 'late small', 700);
+    return false;
+  }
+  if (sk.cast) return false;
+  const eq = equippedSkill();
+  const lv = Math.max(1, skillLevel(eq.id));
+  if (lv < 1) return false;
+  if (sk.cd > 0) { ui.callout('재사용 대기 ' + Math.ceil(sk.cd) + 's', 'late small', 700); return false; }
+  sk.id = eq.id; sk.lv = lv; sk.cdMax = eq.cd(lv);
+  const dur = eq.cast || 0.5;
+  sk.cast = { id: eq.id, lv, t: 0, dur };
+  sk.castSeq += 1;
+  ui.callout(eq.icon + ' ' + eq.name + ' 시전!', 'tech small', 700);
+  sfx.skill(eq.id, 'cast');
+  if (isOnline()) online.sendSkill({ n: sk.castSeq, id: eq.id, lv, phase: 'cast', cast: dur, dur: eq.dur(lv) });
+  updateSkillFx(0);
+  updateSkillHud();
+  return true;
+}
+
+function finishSkillCast() {
+  const sk = G.skill;
+  if (!sk || !sk.cast) return null;
+  const c = sk.cast;
+  const def = skillDef(c.id);
+  sk.cast = null;
+  if (!def) return null;
+  const lv = clamp(c.lv | 0, 1, SKILL_MAX);
+  const dur = def.dur(lv);
+  sk.cdMax = def.cd(lv);
+  sk.cd = sk.cdMax;
+  sk.active = { id: c.id, lv, t: dur, dur };
+  sk.fxT = 0; sk.trailT = 0;
+  if (c.id === 'time_freeze') {
+    if (!isOnline()) sk.freezeOpp = Math.max(sk.freezeOpp, dur);
+    sk.freezeShuttle = Math.max(sk.freezeShuttle, dur);
+  }
+  if (G.matchStats) G.matchStats.skillUses = (G.matchStats.skillUses || 0) + 1;
+  ui.callout(def.icon + ' ' + def.name + ' 발동!', 'perfect', 950);
+  sfx.skill(c.id, 'active');
+  screenFlash(def.flash, 0.3);
+  if (c.id === 'flame_smash' || c.id === 'iron_defense') {
+    fx.smash(new THREE.Vector3(P.x, 1.25, P.z + 0.2), c.id === 'flame_smash' ? 'fire' : 'goldbolt', 1.0,
+      new THREE.Vector3(0, 0.35, 1), { evo: G.evo || 0, style: 'arc' });
+  } else if (c.id === 'gale_step') {
+    fx.dust(_dustV.set(P.x, 0.05, P.z), '#9ffff0', 16);
+  } else if (c.id === 'time_freeze') {
+    fx.smash(new THREE.Vector3(P.x, 1.15, P.z + 0.2), 'ice', 0.9, new THREE.Vector3(0, 0.2, 1), { evo: 0, style: 'ring' });
+  }
+  if (isOnline()) {
+    const seq = sk.castSeq;
+    online.sendSkill({ n: seq, id: c.id, lv, phase: 'active', cast: def.cast, dur });
+    /* 브로드캐스트 유실 대비 0.4초 뒤 한 번 더 — 상대는 같은 n·phase 중복을 무시합니다 */
+    const skRef = sk;
+    after(0.4, () => {
+      if (isOnline() && G.skill === skRef && skRef.castSeq === seq && G.phase !== 'over') {
+        online.sendSkill({ n: seq, id: c.id, lv, phase: 'active', cast: def.cast, dur });
+      }
+    });
+  }
+  return def;
+}
+
+/* 온라인 상대의 스킬 패킷 수신 */
+function applyPeerSkill(s) {
+  if (!isOnline() || !G.skill || !s) return;
+  const def = skillDef(s.id);
+  if (!def) return;
+  if (G.phase === 'over' || G.phase === 'menu') return;
+  const sk = G.skill;
+  const lv = clamp(s.lv | 0, 1, SKILL_MAX);
+  const n = s.n | 0;
+  const last = sk.remoteLast || (sk.remoteLast = { n: 0, phase: '' });
+  if (n && n < last.n) return;
+  if (n && n === last.n && last.phase === s.phase) return;
+  if (n && n === last.n && last.phase === 'active' && s.phase === 'cast') return;
+  if (n) { last.n = Math.max(last.n, n); last.phase = s.phase; }
+  if (s.phase === 'cast') {
+    const cast = clamp(s.cast || def.cast, 0.2, 1.6);
+    sk.remote = { n, id: s.id, lv, t: 0, dur: cast };
+    ui.callout('상대 ' + def.icon + ' ' + def.name + ' 시전!', 'late small', 850);
+    sfx.skill(s.id, 'castRemote');
+    return;
+  }
+  sk.remote = null;
+  const dur = clamp(s.dur || def.dur(lv), 0.4, 12);
+  sk.remoteActive = { n, id: s.id, lv, t: dur, dur };
+  if (s.id === 'time_freeze') {
+    sk.slowMe = Math.max(sk.slowMe, dur);
+    sk.freezeShuttle = Math.max(sk.freezeShuttle, dur);
+    screenFlash(def.flash, 0.28);
+  }
+  ui.callout('상대 ' + def.icon + ' ' + def.name + '!', 'late', 1000);
+  sfx.skill(s.id, 'activeRemote');
+}
+
+function updateAiSkill(dt) {
+  const sk = G.skill;
+  if (!sk) return;
+  const ai = sk.ai;
+  if (!ai) return;
+  const def = skillDef(ai.id);
+  if (!def) return;
+  if (G.phase === 'over' || G.phase === 'menu') return;
+  if (ai.cd > 0) ai.cd = Math.max(0, ai.cd - dt);
+  if (ai.cast) {
+    if (G.phase === 'rally') {
+      ai.cast.t += dt;
+      if (ai.cast.t >= ai.cast.dur) {
+        ai.cast = null;
+        const dur = def.dur(ai.lv);
+        ai.active = { id: ai.id, lv: ai.lv, t: dur, dur };
+        ai.cd = def.cd(ai.lv);
+        ai.uses = (ai.uses || 0) + 1;
+        if (ai.id === 'time_freeze') {
+          sk.slowMe = Math.max(sk.slowMe, dur);
+          sk.freezeShuttle = Math.max(sk.freezeShuttle, dur);
+          screenFlash(def.flash, 0.26);
+        }
+        if (ai.id === 'iron_defense' && opponent) {
+          opponent.willMiss = false; opponent.skipBall = false;
+          if (opponent.predicted && G.sh && !G.sh.landed) {
+            const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+            opponent.predicted.x = r.landX; opponent.predicted.z = r.landZ;
+          }
+        }
+        ui.callout('상대 ' + def.icon + ' ' + def.name + ' 발동!', 'late', 950);
+        sfx.skill(ai.id, 'activeRemote');
+      }
+    } else if (G.phase !== 'serve') {
+      ai.cast = null;
+    }
+    return;
+  }
+  if (ai.active) {
+    ai.active.t -= dt;
+    if (ai.active.t <= 0) ai.active = null;
+    return;
+  }
+  if (ai.cd <= 0 && G.phase === 'rally' && G.lastHit === 'me' && (G.rallyShots || 0) >= 1) {
+    const rate = ai.id === 'iron_defense' ? 2.6 : 1.5;
+    if (Math.random() < Math.min(1, dt * rate)) {
+      ai.cast = { id: ai.id, lv: ai.lv, t: 0, dur: def.cast };
+      ui.callout('상대 ' + def.icon + ' ' + def.name + ' 시전!', 'late small', 800);
+      sfx.skill(ai.id, 'castRemote');
+    }
+  }
+}
+
+/* 철벽수비: 떨어질 자리로 자동으로 발을 뻗어 이동 (기존 풋워크 스텝 모델을 그대로 타므로 자세가 유지됩니다) */
+function ironMoveDir() {
+  const sk = G.skill;
+  if (!sk || !sk.active || sk.active.id !== 'iron_defense') return null;
+  if (G.phase !== 'rally' || G.lastHit !== 'ai' || !G.sh || G.sh.landed || G.sh.serveHold) return null;
+  const s = G.sh;
+  if (s.z > 0.35 || s.vz > -0.4 || s.y > 3.4) return null;
+  const now = G.now;
+  let L = G.ironLand;
+  if (!L || L.hitAt !== G.lastHitAt || now - L.at > 0.05) {
+    const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 60 });
+    L = G.ironLand = { x: r.landX, z: r.landZ, t: r.t, at: now, hitAt: G.lastHitAt };
+  }
+  const b = courtBounds();
+  const tx = clamp(L.x, b.minX, b.maxX), tz = clamp(L.z, b.minZ, b.maxZ);
+  const dx = tx - P.x, dz = tz - P.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.14) return null;
+  return { x: dx / d, z: dz / d };
+}
+
+function updateIronDefense() {
+  const sk = G.skill;
+  if (!sk || !sk.active || sk.active.id !== 'iron_defense') return;
+  if (G.phase !== 'rally' || G.lastHit !== 'ai' || !G.sh || G.sh.landed || G.sh.serveHold) return;
+  const s = G.sh;
+  if (s.z > 0.22 || s.y < 0.26 || s.y > 3.2) return;   // 내 코트 쪽으로 들어온 공만
+  if (P.pending || P.swingCool > 0) return;
+  const hd = Math.hypot(s.x - P.x, s.z - P.z);
+  if (hd > racketReach() + 1.1) return;
+  const contact = findContact(REACH.buffer + 0.14);
+  if (!contact) return;
+  const type = contact.y >= 1.5 ? 'clear' : 'lift';
+  P.pending = {
+    type, quality: 'good', aim: 0, power: 0.78,
+    at: G.now + Math.max(0.05, contact.t), contactY: contact.y,
+    tech: null, jump: 0, air: false, iron: true, badge: false,
+  };
+  P.swingCool = 0.24;
+  rig.swing(POSE_OF[type] || type, {});
+  playerBody.swing(type, {});
+  if (isOnline()) online.sendSwing(type);
+  G.sh.target = null;
+  G.matchStats.ironSaves = (G.matchStats.ironSaves || 0) + 1;
+  G.matchStats.skillUses = (G.matchStats.skillUses || 0) + 1;
+  ui.callout('🛡️ 철벽수비!', 'good small', 650);
+  sfx.skill('iron_defense', 'block');
+}
+
+function updateSkillFx(dt) {
+  const sk = G.skill;
+  if (!sk || G.phase === 'over') { skillAuraMe.hide(); skillAuraOpp.hide(); ui.setVignette('freeze', 0); return; }
+  const t = G.now;
+  /* --- 3D 오라: 시전 중 = 금빛 충전 고리 / 발동 중 = 스킬 색 오라 --- */
+  if (sk.cast) {
+    skillAuraMe.set(P.x, P.z, SKILL_CHARGE_COLOR, 'charge', Math.min(1, sk.cast.t / sk.cast.dur), t);
+  } else if (sk.active) {
+    skillAuraMe.set(P.x, P.z, SKILL_COLOR[sk.active.id] || '#ffffff', 'active', 1, t);
+  } else {
+    skillAuraMe.hide();
+  }
+  const ai = sk.ai;
+  if (isOnline()) {
+    if (sk.remote) skillAuraOpp.set(opponent.x, opponent.z, SKILL_CHARGE_COLOR, 'charge', Math.min(1, sk.remote.t / sk.remote.dur), t);
+    else if (sk.remoteActive) skillAuraOpp.set(opponent.x, opponent.z, SKILL_COLOR[sk.remoteActive.id] || '#ffffff', 'active', 1, t);
+    else skillAuraOpp.hide();
+  } else if (ai) {
+    if (ai.cast) skillAuraOpp.set(opponent.x, opponent.z, SKILL_CHARGE_COLOR, 'charge', Math.min(1, ai.cast.t / ai.cast.dur), t);
+    else if (ai.active) skillAuraOpp.set(opponent.x, opponent.z, SKILL_COLOR[ai.active.id] || '#ffffff', 'active', 1, t);
+    else skillAuraOpp.hide();
+  } else {
+    skillAuraOpp.hide();
+  }
+  /* --- 주기적 파티클 --- */
+  sk.fxT = (sk.fxT || 0) - dt;
+  const burst = sk.fxT <= 0;
+  if (burst) sk.fxT = 0.07;
+  if (burst && G.phase !== 'menu') {
+    if (sk.cast) fx.aura(new THREE.Vector3(P.x, 0.9, P.z), SKILL_CHARGE_COLOR, 0.75);
+    if (isOnline() && sk.remote) fx.aura(new THREE.Vector3(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
+    if (!isOnline() && ai && ai.cast) fx.aura(new THREE.Vector3(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
+    if (sk.active) {
+      if (sk.active.id === 'flame_smash') fx.aura(new THREE.Vector3(P.x, 1.35, P.z + 0.25), '#ff8a2f', 0.9);
+      else if (sk.active.id === 'iron_defense') fx.aura(new THREE.Vector3(P.x, 1.1, P.z), '#ffd24a', 0.85);
+      else if (sk.active.id === 'time_freeze') fx.aura(new THREE.Vector3(P.x, 1.2, P.z), '#8f9bff', 0.8);
+    }
+    if (sk.remoteActive) {
+      const col = SKILL_COLOR[sk.remoteActive.id] || '#ffffff';
+      fx.aura(new THREE.Vector3(opponent.x, 1.25, opponent.z), col, 0.8);
+    }
+    if (!isOnline() && ai && ai.active) {
+      const col = SKILL_COLOR[ai.active.id] || '#ffffff';
+      fx.aura(new THREE.Vector3(opponent.x, 1.25, opponent.z), col, 0.8);
+    }
+  }
+  /* --- 질풍스텝: 발밑 바람 잔상 --- */
+  if (sk.active && sk.active.id === 'gale_step' && G.phase === 'rally') {
+    sk.trailT = (sk.trailT || 0) - dt;
+    if (sk.trailT <= 0) {
+      sk.trailT = 0.07;
+      speedTrail.spawn(P.x, P.z, P.vx || 0, P.vz || 0, 0.9, 0x45e0b0);
+    }
+  }
+  /* --- 불꽃스매시 타구 불꽃 궤적 --- */
+  if (G.shFx === 'flame' && G.phase === 'rally' && !G.sh.landed) {
+    sk.trailT2 = (sk.trailT2 || 0) - dt;
+    if (sk.trailT2 <= 0) {
+      sk.trailT2 = 0.035;
+      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#ff8a2f', 0.95);
+      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#ffd24a', 0.65);
+    }
+  }
+  /* --- 시간정지: 셔틀콕 잔상 파티클 --- */
+  if (sk.freezeShuttle > 0 && G.phase === 'rally' && !G.sh.landed) {
+    sk.trailT3 = (sk.trailT3 || 0) - dt;
+    if (sk.trailT3 <= 0) {
+      sk.trailT3 = 0.055;
+      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#8f9bff', 0.85);
+    }
+  }
+  /* --- 시간정지 푸른/보라 시계 비네트 --- */
+  const frz = Math.max(sk.freezeShuttle || 0, sk.slowMe || 0, sk.freezeOpp || 0);
+  ui.setVignette('freeze', frz > 0 ? Math.min(1, 0.35 + Math.min(1, frz) * 0.45) : 0);
+}
+
+function updateSkillHud() {
+  const sk = G.skill;
+  if (!sk) { ui.setSkillCast(null); return; }
+  const eq = equippedSkill();
+  const lv = Math.max(1, skillLevel(eq.id));
+  const def = skillDef(eq.id) || eq;
+  const maxCd = sk.cdMax || def.cd(lv);
+  let mode = 'ready', fill = 100, cdText = '', ready = true;
+  if (sk.cast) {
+    mode = 'cast'; ready = false;
+    fill = Math.round(Math.min(1, sk.cast.t / sk.cast.dur) * 100);
+  } else if (sk.active) {
+    mode = 'active'; ready = false;
+    fill = Math.round(Math.max(0, Math.min(1, sk.active.t / sk.active.dur)) * 100);
+  } else if (sk.cd > 0) {
+    mode = 'cool'; ready = false;
+    cdText = String(Math.ceil(sk.cd));
+    fill = Math.round(Math.max(0, Math.min(1, 1 - sk.cd / Math.max(0.01, maxCd))) * 100);
+  }
+  ui.setSkill({ id: eq.id, name: eq.name, icon: eq.icon, color: SKILL_COLOR[eq.id] || '#e0562f',
+    mode, cd: sk.cd, cdText, fillPct: fill, ready });
+  if (sk.cast) {
+    ui.setSkillCast({ on: true, remote: false, icon: def.icon, frac: Math.min(1, sk.cast.t / sk.cast.dur), text: def.name + ' 시전 중...' });
+  } else if (sk.remote) {
+    const rd = skillDef(sk.remote.id) || {};
+    ui.setSkillCast({ on: true, remote: true, icon: rd.icon || '⏳', frac: Math.min(1, sk.remote.t / sk.remote.dur), text: '상대 ' + (rd.name || '스킬') + ' 시전 중...' });
+  } else if (!isOnline() && sk.ai && sk.ai.cast) {
+    const ad = skillDef(sk.ai.cast.id) || {};
+    ui.setSkillCast({ on: true, remote: true, icon: ad.icon || '⏳', frac: Math.min(1, sk.ai.cast.t / sk.ai.cast.dur), text: '상대 ' + (ad.name || '스킬') + ' 시전 중...' });
+  } else {
+    ui.setSkillCast(null);
+  }
+}
+
+function updateSkills(dt) {
+  const sk = G.skill;
+  if (!sk) { ui.setSkillCast(null); return; }
+  if (sk.cd > 0) sk.cd = Math.max(0, sk.cd - dt);
+  if (sk.cast) {
+    if (G.phase === 'rally') {
+      sk.cast.t += dt;
+      if (sk.cast.t >= sk.cast.dur) finishSkillCast();
+    } else if (G.phase !== 'serve') {
+      sk.cast = null;          // 랠리가 끝나면 시전 취소(쿨타임 소모 없음)
+    }
+  }
+  if (sk.active) {
+    sk.active.t -= dt;
+    if (sk.active.t <= 0) sk.active = null;
+  }
+  if (sk.freezeOpp > 0) sk.freezeOpp = Math.max(0, sk.freezeOpp - dt);
+  if (sk.freezeShuttle > 0) sk.freezeShuttle = Math.max(0, sk.freezeShuttle - dt);
+  if (sk.slowMe > 0) sk.slowMe = Math.max(0, sk.slowMe - dt);
+  if (sk.remote) {
+    sk.remote.t += dt;
+    if (sk.remote.t >= sk.remote.dur + 0.8) sk.remote = null;
+  }
+  if (sk.remoteActive) {
+    sk.remoteActive.t -= dt;
+    if (sk.remoteActive.t <= 0) sk.remoteActive = null;
+  }
+  updateAiSkill(dt);
+  if (G.phase === 'rally' && sk.active && sk.active.id === 'iron_defense') updateIronDefense();
+  updateSkillFx(dt);
+  updateSkillHud();
+}
+
+function skillDebugState() {
+  const sk = G.skill || {};
+  const skEl = document.getElementById('skill-btn');
+  const castEl = document.getElementById('skill-cast');
+  const vg = document.getElementById('skill-vignette');
+  return {
+    id: sk.id || null, lv: sk.lv || 0, cd: +(sk.cd || 0).toFixed(2), cdMax: +(sk.cdMax || 0).toFixed(2),
+    cast: sk.cast ? { id: sk.cast.id, t: +sk.cast.t.toFixed(3), dur: sk.cast.dur, frac: +(sk.cast.t / sk.cast.dur).toFixed(2) } : null,
+    active: sk.active ? { id: sk.active.id, lv: sk.active.lv, t: +sk.active.t.toFixed(2), dur: sk.active.dur } : null,
+    freezeOpp: +(sk.freezeOpp || 0).toFixed(2), freezeShuttle: +(sk.freezeShuttle || 0).toFixed(2), slowMe: +(sk.slowMe || 0).toFixed(2),
+    remote: sk.remote ? { id: sk.remote.id, t: +sk.remote.t.toFixed(2), dur: sk.remote.dur, frac: +Math.min(1, sk.remote.t / sk.remote.dur).toFixed(2) } : null,
+    remoteActive: sk.remoteActive ? { id: sk.remoteActive.id, t: +sk.remoteActive.t.toFixed(2), dur: sk.remoteActive.dur } : null,
+    ai: sk.ai ? { id: sk.ai.id, lv: sk.ai.lv, cd: +(sk.ai.cd || 0).toFixed(2),
+      cast: sk.ai.cast ? { t: +sk.ai.cast.t.toFixed(2), dur: sk.ai.cast.dur } : null,
+      active: sk.ai.active ? { id: sk.ai.active.id, t: +sk.ai.active.t.toFixed(2) } : null, uses: sk.ai.uses || 0 } : null,
+    auraMe: skillAuraMe.group.visible, auraOpp: skillAuraOpp.group.visible,
+    auraMeColor: skillAuraMe.group.visible ? '#' + skillAuraMe.ground.material.color.getHexString() : null,
+    auraOppColor: skillAuraOpp.group.visible ? '#' + skillAuraOpp.ground.material.color.getHexString() : null,
+    auraMeMode: skillAuraMe.mode, auraOppMode: skillAuraOpp.mode,
+    shFx: G.shFx || '', flameUsed: G.matchStats ? (G.matchStats.flame || 0) : 0,
+    ironSaves: G.matchStats ? (G.matchStats.ironSaves || 0) : 0,
+    skillUses: G.matchStats ? (G.matchStats.skillUses || 0) : 0,
+    lastFlameK: G.lastFlameK || 0,
+    castBar: !!(castEl && !castEl.classList.contains('hidden')),
+    castBarText: (document.getElementById('skill-cast-txt') || {}).textContent || '',
+    castBarRemote: !!(castEl && castEl.classList.contains('remote')),
+    vignette: +(parseFloat(vg && vg.style.opacity) || 0).toFixed(2),
+    btnClass: skEl ? skEl.className : '',
+    btnCd: (document.getElementById('skill-cd') || {}).textContent || '',
+    sp: save.skills ? save.skills.sp : 0,
+    level: save.profile.level || 1,
+    equipped: save.skills ? save.skills.equipped : '',
+    lvMap: save.skills ? Object.assign({}, save.skills.lv) : {},
+  };
+}
+
 /* v1.26 — 훈련장 모드
  *  골드 입장료를 내고 초보/중수/고수 코스에서 랠리를 돌리며,
  *  공을 칠 때마다 골드와 EXP를 받습니다. 목표 타수를 채우면 입장료를 돌려받고
@@ -3831,6 +4369,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'f') feverTap();
   if (k === 'g') techTap();
+  if (k === 'e' || k === 'q') skillTap();
 });
 
 /* input 연결 */
@@ -3887,7 +4426,19 @@ window.__SR = {
   body: () => playerBody,
   fever: feverTap, tech: techTap, rival: startRival, rematch,
   dna: () => dnaSummary(G.matchStats && G.matchStats.dna),
-  progress: { expInfo, missionRows, codexInfo, rivalRows, techRows },
+  progress: { expInfo, missionRows, codexInfo, rivalRows, techRows, skillRows, skillPoints, skillLevel, equippedSkill },
+  /* v1.28 — 액티브 스킬 검증용 */
+  skillTap,
+  skillState: () => skillDebugState(),
+  skills: {
+    rows: () => skillRows(),
+    up: (id) => upgradeSkill(id),
+    equip: (id) => equipSkill(id),
+    tap: () => skillTap(),
+    open: () => ui.openSkills(),
+    close: () => ui.closeSkills(),
+    state: () => skillDebugState(),
+  },
   head: () => { const v = new THREE.Vector3(); rig.headWorld(v); const p = v.clone().project(camera); return { x: p.x, y: p.y, z: p.z, world: v.toArray(), pos: rig.root.position.toArray(), quat: rig.root.quaternion.toArray(), scale: rig.root.scale.toArray() }; },
   start: (opts) => {
     if (opts) {

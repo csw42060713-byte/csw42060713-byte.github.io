@@ -60,7 +60,7 @@ with open(os.path.join(OUT, 'v1271-live-report.json'), 'w') as f:
     json.dump(report, f, ensure_ascii=False, indent=1)
 ok = True
 for k, v in report.items():
-    good = (v['version'].strip() == 'v1.27.2' and v['errors'] == [] and v['menuOverflow']['sw'] == v['menuOverflow']['cw']
+    good = (v['version'].strip() == 'v1.28.0' and v['errors'] == [] and v['menuOverflow']['sw'] == v['menuOverflow']['cw']
             and v['ingameOverflow']['sw'] == v['ingameOverflow']['cw']
             and all(x['code'] is None and x['landed'] and not x['hitNet'] and not x['tape'] for x in v['serves']))
     print(('PASS ' if good else 'FAIL ') + k)

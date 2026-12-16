@@ -193,6 +193,52 @@ export const TECHNIQUES = [
   },
 ];
 
+/* ---------------- 액티브 스킬 4종 (v1.28.0) ----------------
+ * 레벨업마다 스킬 포인트(SP) 1을 받아 Lv.1~5까지 투자하고, 경기 중에는 장착한 1개만 사용합니다.
+ * 티어(플레이어 레벨) 해금: 질풍스텝 Lv.1 → 불꽃스매시 Lv.3 → 철벽수비 Lv.5 → 시간정지 Lv.8
+ *  · cast: 버튼을 누른 뒤 실제 발동까지의 시전 시간(초) — 시전 중에도 이동은 그대로 가능합니다
+ *  · dur(lv): 효과 지속 시간(초) · cd(lv): 쿨타임(초) */
+export const SKILLS = [
+  {
+    id: 'gale_step', name: '질풍스텝', icon: '🌪️', unlockLevel: 1, color: '#1fa88c', flash: '#b8fff0',
+    cast: 0.45,
+    desc: '발밑에 바람이 솟아 이동 속도·가속이 크게 올라 코트를 빠르게 덮습니다',
+    dur: (lv) => 3.5 + (lv - 1) * 0.375,          // 3.5 → 5.0초
+    cd: (lv) => 12 - (lv - 1) * 0.75,              // 12 → 9초
+    speed: (lv) => 1.35 + (lv - 1) * 0.05,         // 이동 속도 ×1.35 → ×1.55
+    info: (lv) => '이동속도 ×' + (1.35 + (lv - 1) * 0.05).toFixed(2) + ' · ' + (3.5 + (lv - 1) * 0.375).toFixed(1) + '초',
+  },
+  {
+    id: 'flame_smash', name: '불꽃스매시', icon: '🔥', unlockLevel: 3, color: '#e0562f', flash: '#ffb37a',
+    cast: 0.5,
+    desc: '라켓에 불꽃이 붙어 다음 공격 타구(스매시·드라이브)가 초고속 불꽃 궤적과 폭발로 터집니다',
+    dur: (lv) => 6 + (lv - 1) * 0.5,               // 버프 유지 6.0 → 8.0초
+    cd: (lv) => 15 - (lv - 1) * 1.0,               // 15 → 11초
+    power: (lv) => 1.28 + (lv - 1) * 0.05,         // 타구 위력 ×1.28 → ×1.48
+    info: (lv) => '공격 타구 위력 ×' + (1.28 + (lv - 1) * 0.05).toFixed(2) + ' · ' + (6 + (lv - 1) * 0.5).toFixed(1) + '초 유지',
+  },
+  {
+    id: 'iron_defense', name: '철벽수비', icon: '🛡️', unlockLevel: 5, color: '#d99b1a', flash: '#ffe9a8',
+    cast: 0.5,
+    desc: '황금 방패 오라가 감싸며 강한 스매시·코트 구석 공도 자동으로 추적해 안정적으로 리턴합니다',
+    dur: (lv) => 3.0 + (lv - 1) * 0.375,           // 3.0 → 4.5초
+    cd: (lv) => 16 - (lv - 1) * 1.0,               // 16 → 12초
+    speed: (lv) => 1.16 + (lv - 1) * 0.02,         // 자동 커버 이동 배율
+    info: (lv) => '자동 수비 ' + (3.0 + (lv - 1) * 0.375).toFixed(1) + '초 · 강스매시·구석 공 커버',
+  },
+  {
+    id: 'time_freeze', name: '시간정지', icon: '⏱️', unlockLevel: 8, color: '#5f6dff', flash: '#b3bcff',
+    cast: 0.55,
+    desc: '상대 이동·반응과 셔틀콕 비행을 0.35배 슬로우 모션으로 늦춥니다 (내 이동은 정상)',
+    dur: (lv) => 2.2 + (lv - 1) * 0.3,             // 2.2 → 3.4초
+    cd: (lv) => 20 - (lv - 1) * 1.25,              // 20 → 15초
+    info: (lv) => '0.35배 감속 ' + (2.2 + (lv - 1) * 0.3).toFixed(1) + '초',
+  },
+];
+export const SKILL_MAX = 5;
+export const SKILL_SLOW = 0.35;   // 시간정지 슬로우 배율
+export function skillDef(id) { return SKILLS.find((s) => s.id === id) || null; }
+
 /* 내 배드민턴 DNA — 플레이 성향 칭호 */
 export const DNA_TITLES = [
   { id: 'bomber', name: '폭격기 스매셔', desc: '스매시 비율이 압도적인 공격 성향', color: '#ff8a2f' },

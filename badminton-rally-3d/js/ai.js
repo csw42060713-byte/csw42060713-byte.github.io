@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.27.2';
-import { COURT, DIFF } from './config.js?v=1.27.2';
+import { Athlete } from './athlete.js?v=1.28.0';
+import { COURT, DIFF } from './config.js?v=1.28.0';
 
 export const AI_STYLES = {
   defender: {
@@ -95,6 +95,15 @@ export class Opponent {
   onIncoming(landing, flightTime, diff, info) {
     this.predicted = { x: landing.x, z: landing.z, t: flightTime, at: 0 };
     this.dbg = this.dbg || { in: 0, swung: 0, missed: 0, lastGap: 0, lastSpd: 0 };
+    /* v1.28 — AI 철벽수비: 이번 공은 놓치지 않고 정확한 착지점으로 달려가 받아냅니다 */
+    if (info && info.iron) {
+      this.reactionT = diff.reaction * 0.25;
+      this.hitDone = false; this.swinging = false; this.phase = 'react';
+      this.willMiss = false; this.skipBall = false; this.recoverTimer = 0;
+      this.dbg.in++;
+      if (this.athlete) this.athlete.splitStep(1);
+      return;
+    }
     this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35);
     this.hitDone = false;
     this.swinging = false;
@@ -173,7 +182,10 @@ export class Opponent {
   update(dt, ctx) {
     const diff = DIFF[ctx.diff] || DIFF.mid;
     const st = this.style;
-    const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina));
+    /* v1.28 — 시간정지(상대 스킬)에 걸리면 AI 이동·반응·스윙 리듬이 0.35배로 느려집니다 */
+    const slowMul = ctx.slow != null ? Math.max(0.1, Math.min(1, ctx.slow)) : 1;
+    const flameOn = !!ctx.flame;
+    const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina)) * slowMul;
     const shuttle = ctx.shuttle;
 
     this.stamina = Math.min(this.maxStamina, this.stamina + dt * 5.0);
@@ -187,7 +199,7 @@ export class Opponent {
       target = { x: ctx.receiveSpot.x, z: ctx.receiveSpot.z };
     }
     if (this.phase === 'react' && this.predicted) {
-      this.reactionT -= dt;
+      this.reactionT -= dt * slowMul;
       if (this.reactionT <= 0) {
         const px = THREE.MathUtils.clamp(this.predicted.x, -COURT.DX + 0.2, COURT.DX - 0.2);
         const pz = THREE.MathUtils.clamp(this.predicted.z, 0.8, COURT.HALF_L + 0.4);
@@ -200,7 +212,7 @@ export class Opponent {
       target = this.chaseTarget(diff, st);
     }
     if (this.swinging) {
-      this.swingT += dt;
+      this.swingT += dt * slowMul;
       if (!this.hitDone && this.swingT >= (this.hitAt || 0.17)) {
         this.hitDone = true;
         if (this.onHit) this.onHit(this.pendingHit || null);
@@ -214,7 +226,7 @@ export class Opponent {
     const urgency = this.phase === 'chase' ? 1 : 0.6;
     const wantX = dist > 0.04 ? (dx / dist) * maxSpeed : 0;
     const wantZ = dist > 0.04 ? (dz / dist) * maxSpeed : 0;
-    const accel = diff.aiAccel * (this.offBalance > 0 ? 0.55 : 1);
+    const accel = diff.aiAccel * (this.offBalance > 0 ? 0.55 : 1) * slowMul;
     this.vx += THREE.MathUtils.clamp(wantX - this.vx, -accel * dt, accel * dt);
     this.vz += THREE.MathUtils.clamp(wantZ - this.vz, -accel * dt, accel * dt);
     if (dist < 0.06) { this.vx *= 0.7; this.vz *= 0.7; }
@@ -243,7 +255,7 @@ export class Opponent {
         // 이번 공은 못 건드립니다 — 한 발 늦게 지나갑니다
         if (shuttle.landed || shuttle.y < 0.3) this.skipBall = false;
       } else if (hd < reach * dig && hOk && descending && shuttle.z > 0.3) {
-        const kind = this.pickSwingKind(shuttle, ctx);
+        const kind = this.pickSwingKind(shuttle, Object.assign({ flame: flameOn }, ctx));
         this.pendingHit = {
           quality: hd < reach * 0.32 ? 'perfect' : (hd < reach * 0.55 ? 'good' : 'late'),
           height: shuttle.y,
@@ -463,6 +475,8 @@ export class Opponent {
     }
     // 뒤쪽 높은 공 — 강타 가능? (체전급은 뒤에서도 점프 스매시)
     const canJump = shuttle.z < 4.6 && shuttle.y > 2.6;
+    /* v1.28 — 불꽃스매시가 준비된 AI는 높은 공을 적극적으로 내려칩니다 */
+    if (ctx.flame && shuttle.y > 1.95) return 'smash';
     if (canJump && r < st.smash * 0.7) return 'smash';
     if (r < 0.5) return 'clear';
     if (r < 0.5 + st.drop) return 'drop';
