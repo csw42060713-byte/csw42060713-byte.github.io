@@ -207,7 +207,7 @@ export function renderResultCard(data) {
   g.fillStyle = '#5fa80c';
   g.fillRect(72, 76, 96, 8);
   g.font = '900 34px ' + FONT;
-  g.fillStyle = '#9fb3ab';
+  g.fillStyle = '#7d94a1';
   g.fillText('SMASH RALLY 3D', 72, 140);
   g.font = '700 26px ' + FONT;
   g.fillStyle = 'rgba(95,168,12,0.9)';
@@ -215,12 +215,12 @@ export function renderResultCard(data) {
 
   // 승/패
   const win = data.win;
-  g.font = '900 132px ' + FONT;
+  g.font = '900 120px ' + FONT;
   g.fillStyle = win ? '#3f8f10' : '#c93333';
-  g.fillText(win ? '승리' : '패배', 66, 330);
-  g.font = '800 36px ' + FONT;
+  g.fillText(win ? '승리' : '패배', 66, 320);
+  g.font = '800 32px ' + FONT;
   g.fillStyle = '#4e636e';
-  g.fillText(data.diff + ' 시합 · ' + data.date, 74, 386);
+  g.fillText(data.diff + ' 시합 · ' + data.date, 74, 374);
 
   // 급수 배지
   g.font = '800 30px ' + FONT;
@@ -366,9 +366,10 @@ export function renderResultCard(data) {
   g.fillText(data.date + '  ·  ' + data.url, 72, H - 56);
 
   // 비네트
-  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.85);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+  /* v1.27 — 밝은 카드에 맞춘 옅은 비네트(0.5 → 0.08). 예전 검은 비네트는 카드 전체를 회색으로 죽였습니다 */
+  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, 'rgba(24,44,36,0)');
+  vg.addColorStop(1, 'rgba(24,44,36,0.08)');
   g.fillStyle = vg;
   g.fillRect(0, 0, W, H);
 

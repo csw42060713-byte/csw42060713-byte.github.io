@@ -1,0 +1,1154 @@
+{
+ "menu-390": {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "docScrollH": 844,
+  "overflow": [],
+  "menu": {
+   "top": {
+    "x": 16,
+    "y": 10,
+    "w": 358,
+    "h": 38,
+    "bottom": 48,
+    "right": 374
+   },
+   "id": {
+    "x": 16,
+    "y": 58,
+    "w": 358,
+    "h": 48,
+    "bottom": 106,
+    "right": 374
+   },
+   "qu": {
+    "x": 16,
+    "y": 114,
+    "w": 358,
+    "h": 84,
+    "bottom": 198,
+    "right": 374
+   },
+   "rm": {
+    "x": 16,
+    "y": 422,
+    "w": 358,
+    "h": 139,
+    "bottom": 562,
+    "right": 374
+   },
+   "diff": {
+    "x": 16,
+    "y": 589,
+    "w": 358,
+    "h": 56,
+    "bottom": 645,
+    "right": 374
+   },
+   "cta": {
+    "x": 16,
+    "y": 670,
+    "w": 358,
+    "h": 62,
+    "bottom": 732,
+    "right": 374
+   },
+   "act": {
+    "x": 16,
+    "y": 742,
+    "w": 358,
+    "h": 54,
+    "bottom": 796,
+    "right": 374
+   },
+   "foot": {
+    "x": 0,
+    "y": 822,
+    "w": 390,
+    "h": 22,
+    "bottom": 844,
+    "right": 390
+   },
+   "body": {
+    "x": 0,
+    "y": 400,
+    "w": 390,
+    "h": 422,
+    "bottom": 822,
+    "right": 390
+   }
+  },
+  "menuVis": {
+   "cta": {
+    "top": 670,
+    "bottom": 732,
+    "inside": true
+   },
+   "act": {
+    "top": 742,
+    "bottom": 796,
+    "inside": true
+   },
+   "foot": {
+    "top": 822,
+    "bottom": 844,
+    "inside": true
+   },
+   "qu": {
+    "top": 114,
+    "bottom": 198,
+    "inside": true
+   },
+   "rm": {
+    "top": 422,
+    "bottom": 562,
+    "inside": true
+   }
+  },
+  "result": {
+   "card": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "hero": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "title": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "score": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "sets": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "dna": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "btns": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "online": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cardImg": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   }
+  },
+  "texts": [
+   {
+    "sel": "H1.",
+    "text": "SMASHRALLY3D",
+    "font": "Pretendard",
+    "size": "22px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "P.",
+    "text": "3D 배드민턴 랠리 시합",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.pb-main",
+    "text": "시합 시작",
+    "font": "Pretendard",
+    "size": "21px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#start-sub",
+    "text": "초보 · 21점 3판 2승 · 보상 ×1",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "P.m-tip",
+    "text": "점프 뒤 아래로 내리치면 점프 스매시 · 조이스틱 끝까지 밀면 런지 슬라이딩",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "FOOTER.m-foot",
+    "text": "SMASH RALLY 3D\n        ·\n        v1.27.0",
+    "font": "Pretendard",
+    "size": "8.5px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-kicker",
+    "text": "시합 승리",
+    "font": "Pretendard",
+    "size": "10.5px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-title",
+    "text": "승리",
+    "font": "Pretendard",
+    "size": "30px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-score",
+    "text": "11 : 7",
+    "font": "Pretendard",
+    "size": "29px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-sets",
+    "text": "",
+    "font": "Pretendard",
+    "size": "10px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.dna-kicker",
+    "text": "경기 분석",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "800",
+    "style": "normal"
+   },
+   {
+    "sel": "#dna-title",
+    "text": "올라운드 지휘관",
+    "font": "Pretendard",
+    "size": "13.5px",
+    "weight": "900",
+    "style": "normal"
+   }
+  ],
+  "errors": []
+ },
+ "result-390": {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "docScrollH": 844,
+  "overflow": [],
+  "menu": {
+   "top": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "id": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "qu": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "rm": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "diff": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cta": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "act": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "foot": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "body": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   }
+  },
+  "menuVis": {
+   "cta": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "act": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "foot": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "qu": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "rm": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   }
+  },
+  "result": {
+   "card": {
+    "x": 16,
+    "y": 32,
+    "w": 358,
+    "h": 780,
+    "bottom": 812,
+    "right": 374
+   },
+   "hero": {
+    "x": 16,
+    "y": 32,
+    "w": 358,
+    "h": 130,
+    "bottom": 162,
+    "right": 374
+   },
+   "title": {
+    "x": 34,
+    "y": 61,
+    "w": 57,
+    "h": 30,
+    "bottom": 91,
+    "right": 91
+   },
+   "score": {
+    "x": 287,
+    "y": 62,
+    "w": 69,
+    "h": 29,
+    "bottom": 91,
+    "right": 356
+   },
+   "sets": {
+    "x": 34,
+    "y": 97,
+    "w": 322,
+    "h": 11,
+    "bottom": 108,
+    "right": 356
+   },
+   "dna": {
+    "x": 32,
+    "y": 293,
+    "w": 326,
+    "h": 157,
+    "bottom": 449,
+    "right": 358
+   },
+   "btns": {
+    "x": 16,
+    "y": 746,
+    "w": 358,
+    "h": 66,
+    "bottom": 812,
+    "right": 374
+   },
+   "online": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cardImg": {
+    "x": 40,
+    "y": 738,
+    "w": 310,
+    "h": 186,
+    "bottom": 924,
+    "right": 350
+   }
+  },
+  "texts": [
+   {
+    "sel": "H1.",
+    "text": "SMASHRALLY3D",
+    "font": "Pretendard",
+    "size": "22px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "P.",
+    "text": "3D 배드민턴 랠리 시합",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.pb-main",
+    "text": "시합 시작",
+    "font": "Pretendard",
+    "size": "21px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#start-sub",
+    "text": "초보 · 21점 3판 2승 · 보상 ×1",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "P.m-tip",
+    "text": "점프 뒤 아래로 내리치면 점프 스매시 · 조이스틱 끝까지 밀면 런지 슬라이딩",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "FOOTER.m-foot",
+    "text": "SMASH RALLY 3D\n        ·\n        v1.27.0",
+    "font": "Pretendard",
+    "size": "8.5px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-kicker",
+    "text": "시합 승리",
+    "font": "Pretendard",
+    "size": "10.5px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-title",
+    "text": "승리",
+    "font": "Pretendard",
+    "size": "30px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-score",
+    "text": "11 : 9",
+    "font": "Pretendard",
+    "size": "29px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-sets",
+    "text": "1세트 11:7   ·   2세트 11:9",
+    "font": "Pretendard",
+    "size": "10px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.dna-kicker",
+    "text": "경기 분석",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "800",
+    "style": "normal"
+   },
+   {
+    "sel": "#dna-title",
+    "text": "올라운드 지휘관",
+    "font": "Pretendard",
+    "size": "13.5px",
+    "weight": "900",
+    "style": "normal"
+   }
+  ]
+ },
+ "rematch-390": {
+  "noteTop": 713,
+  "noteBottom": 744,
+  "btnsTop": 746,
+  "overlap": false,
+  "text": "상대가 재대결을 원해요 · 「다시 한 판」을 누르세요"
+ },
+ "trainend-390": {
+  "w": 358,
+  "h": 358,
+  "top": 243,
+  "vh": 844
+ },
+ "errors-390": [],
+ "frame-390": "animating",
+ "menu-320": {
+  "vw": 320,
+  "vh": 568,
+  "docScrollW": 320,
+  "docScrollH": 568,
+  "overflow": [],
+  "menu": {
+   "top": {
+    "x": 16,
+    "y": 10,
+    "w": 288,
+    "h": 34,
+    "bottom": 44,
+    "right": 304
+   },
+   "id": {
+    "x": 16,
+    "y": 51,
+    "w": 288,
+    "h": 40,
+    "bottom": 91,
+    "right": 304
+   },
+   "qu": {
+    "x": 16,
+    "y": 97,
+    "w": 288,
+    "h": 77,
+    "bottom": 174,
+    "right": 304
+   },
+   "rm": {
+    "x": 16,
+    "y": 259,
+    "w": 288,
+    "h": 102,
+    "bottom": 361,
+    "right": 304
+   },
+   "diff": {
+    "x": 16,
+    "y": 382,
+    "w": 288,
+    "h": 44,
+    "bottom": 426,
+    "right": 304
+   },
+   "cta": {
+    "x": 16,
+    "y": 446,
+    "w": 288,
+    "h": 52,
+    "bottom": 498,
+    "right": 304
+   },
+   "act": {
+    "x": 16,
+    "y": 504,
+    "w": 288,
+    "h": 50,
+    "bottom": 554,
+    "right": 304
+   },
+   "foot": {
+    "x": 0,
+    "y": 554,
+    "w": 320,
+    "h": 14,
+    "bottom": 568,
+    "right": 320
+   },
+   "body": {
+    "x": 0,
+    "y": 247,
+    "w": 320,
+    "h": 307,
+    "bottom": 554,
+    "right": 320
+   }
+  },
+  "menuVis": {
+   "cta": {
+    "top": 446,
+    "bottom": 498,
+    "inside": true
+   },
+   "act": {
+    "top": 504,
+    "bottom": 554,
+    "inside": true
+   },
+   "foot": {
+    "top": 554,
+    "bottom": 568,
+    "inside": true
+   },
+   "qu": {
+    "top": 97,
+    "bottom": 174,
+    "inside": true
+   },
+   "rm": {
+    "top": 259,
+    "bottom": 361,
+    "inside": true
+   }
+  },
+  "result": {
+   "card": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "hero": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "title": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "score": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "sets": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "dna": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "btns": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "online": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cardImg": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   }
+  },
+  "texts": [
+   {
+    "sel": "H1.",
+    "text": "SMASHRALLY3D",
+    "font": "Pretendard",
+    "size": "18px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "P.",
+    "text": "3D 배드민턴 랠리 시합",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.pb-main",
+    "text": "시합 시작",
+    "font": "Pretendard",
+    "size": "18px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#start-sub",
+    "text": "초보 · 21점 3판 2승 · 보상 ×1",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "P.m-tip",
+    "text": "점프 뒤 아래로 내리치면 점프 스매시 · 조이스틱 끝까지 밀면 런지 슬라이딩",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "FOOTER.m-foot",
+    "text": "SMASH RALLY 3D\n        ·\n        v1.27.0",
+    "font": "Pretendard",
+    "size": "7.5px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-kicker",
+    "text": "시합 승리",
+    "font": "Pretendard",
+    "size": "10.5px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-title",
+    "text": "승리",
+    "font": "Pretendard",
+    "size": "30px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-score",
+    "text": "11 : 7",
+    "font": "Pretendard",
+    "size": "29px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-sets",
+    "text": "",
+    "font": "Pretendard",
+    "size": "10px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.dna-kicker",
+    "text": "경기 분석",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "800",
+    "style": "normal"
+   },
+   {
+    "sel": "#dna-title",
+    "text": "올라운드 지휘관",
+    "font": "Pretendard",
+    "size": "13.5px",
+    "weight": "900",
+    "style": "normal"
+   }
+  ],
+  "errors": []
+ },
+ "result-320": {
+  "vw": 320,
+  "vh": 568,
+  "docScrollW": 320,
+  "docScrollH": 568,
+  "overflow": [],
+  "menu": {
+   "top": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "id": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "qu": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "rm": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "diff": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cta": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "act": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "foot": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "body": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   }
+  },
+  "menuVis": {
+   "cta": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "act": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "foot": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "qu": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   },
+   "rm": {
+    "top": 0,
+    "bottom": 0,
+    "inside": true
+   }
+  },
+  "result": {
+   "card": {
+    "x": 16,
+    "y": 32,
+    "w": 288,
+    "h": 504,
+    "bottom": 536,
+    "right": 304
+   },
+   "hero": {
+    "x": 16,
+    "y": 32,
+    "w": 288,
+    "h": 130,
+    "bottom": 162,
+    "right": 304
+   },
+   "title": {
+    "x": 34,
+    "y": 61,
+    "w": 57,
+    "h": 30,
+    "bottom": 91,
+    "right": 91
+   },
+   "score": {
+    "x": 217,
+    "y": 62,
+    "w": 69,
+    "h": 29,
+    "bottom": 91,
+    "right": 286
+   },
+   "sets": {
+    "x": 34,
+    "y": 97,
+    "w": 252,
+    "h": 11,
+    "bottom": 108,
+    "right": 286
+   },
+   "dna": {
+    "x": 32,
+    "y": 312,
+    "w": 256,
+    "h": 157,
+    "bottom": 469,
+    "right": 288
+   },
+   "btns": {
+    "x": 16,
+    "y": 470,
+    "w": 288,
+    "h": 66,
+    "bottom": 536,
+    "right": 304
+   },
+   "online": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "bottom": 0,
+    "right": 0
+   },
+   "cardImg": {
+    "x": 40,
+    "y": 758,
+    "w": 240,
+    "h": 125,
+    "bottom": 883,
+    "right": 280
+   }
+  },
+  "texts": [
+   {
+    "sel": "H1.",
+    "text": "SMASHRALLY3D",
+    "font": "Pretendard",
+    "size": "18px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "P.",
+    "text": "3D 배드민턴 랠리 시합",
+    "font": "Pretendard",
+    "size": "9.5px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.pb-main",
+    "text": "시합 시작",
+    "font": "Pretendard",
+    "size": "18px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#start-sub",
+    "text": "초보 · 21점 3판 2승 · 보상 ×1",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "P.m-tip",
+    "text": "점프 뒤 아래로 내리치면 점프 스매시 · 조이스틱 끝까지 밀면 런지 슬라이딩",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "FOOTER.m-foot",
+    "text": "SMASH RALLY 3D\n        ·\n        v1.27.0",
+    "font": "Pretendard",
+    "size": "7.5px",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-kicker",
+    "text": "시합 승리",
+    "font": "Pretendard",
+    "size": "10.5px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-title",
+    "text": "승리",
+    "font": "Pretendard",
+    "size": "30px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-score",
+    "text": "11 : 9",
+    "font": "Pretendard",
+    "size": "29px",
+    "weight": "900",
+    "style": "normal"
+   },
+   {
+    "sel": "#res-sets",
+    "text": "1세트 11:7   ·   2세트 11:9",
+    "font": "Pretendard",
+    "size": "10px",
+    "weight": "700",
+    "style": "normal"
+   },
+   {
+    "sel": "SPAN.dna-kicker",
+    "text": "경기 분석",
+    "font": "Pretendard",
+    "size": "9px",
+    "weight": "800",
+    "style": "normal"
+   },
+   {
+    "sel": "#dna-title",
+    "text": "올라운드 지휘관",
+    "font": "Pretendard",
+    "size": "13.5px",
+    "weight": "900",
+    "style": "normal"
+   }
+  ]
+ },
+ "rematch-320": {
+  "noteTop": 422,
+  "noteBottom": 468,
+  "btnsTop": 470,
+  "overlap": false,
+  "text": "상대가 재대결을 원해요 · 「다시 한 판」을 누르세요"
+ },
+ "trainend-320": {
+  "w": 288,
+  "h": 415,
+  "top": 76,
+  "vh": 568
+ },
+ "errors-320": [],
+ "frame-320": "animating"
+}
