@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.26.1 + ?v=1.26.1', 'v1.26.1' in html and '?v=1.26.1' in html, html.count('v=1.26.1'))
+    check('1.1 index.html v1.27.0 + ?v=1.27.0', 'v1.27.0' in html and '?v=1.27.0' in html, html.count('v=1.27.0'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -92,7 +92,8 @@ with sync_playwright() as p:
     }""")
     check('3.1 강화 칸 3종 + 비용 표시', len(menu['rows']) == 3 and all(x['cost'] for x in menu['rows']), menu['rows'])
     check('3.2 위쪽 빈칸 위치(상단 120px 이내)', menu['top'] <= 130, {'top': menu['top'], 'bottom': menu['bottom'], 'promoTop': menu['promoTop']})
-    check('3.3 레벨 바 축소 + 퍼센트 표시', menu['barW'] <= 60 and menu['pct'].endswith('%'), {'barW': menu['barW'], 'pct': menu['pct']})
+    #    v1.27 — 레벨 바를 플레이어 바 안의 가로 게이지로 넓히고 퍼센트를 같은 줄에 붙였습니다
+    check('3.3 레벨 바 + 퍼센트 표시', 100 <= menu['barW'] <= 240 and menu['pct'].endswith('%'), {'barW': menu['barW'], 'pct': menu['pct']})
 
     # 1탭 강화
     tap = page.evaluate("""() => {

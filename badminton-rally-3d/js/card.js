@@ -1,9 +1,10 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.26.4';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.27.0';
 
-const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+/* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
+const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
 
 /* 라켓을 2D 로 (상점 카드 · 결과 카드) */
 export function drawRacket(canvas, cfg, opt) {
@@ -214,12 +215,12 @@ export function renderResultCard(data) {
 
   // 승/패
   const win = data.win;
-  g.font = '900 148px ' + FONT;
+  g.font = '900 132px ' + FONT;
   g.fillStyle = win ? '#3f8f10' : '#c93333';
-  g.fillText(win ? 'WIN' : 'LOSE', 68, 330);
-  g.font = '800 40px ' + FONT;
-  g.fillStyle = '#14212a';
-  g.fillText(win ? '시합 승리' : '시합 패배', 74, 386);
+  g.fillText(win ? '승리' : '패배', 66, 330);
+  g.font = '800 36px ' + FONT;
+  g.fillStyle = '#4e636e';
+  g.fillText(data.diff + ' 시합 · ' + data.date, 74, 386);
 
   // 급수 배지
   g.font = '800 30px ' + FONT;
@@ -251,9 +252,9 @@ export function renderResultCard(data) {
 
   // 스탯 3종
   const cells = [
-    ['정타율', data.perfect + '%', 'PERFECT'],
-    ['최장 랠리', data.bestRally + '타', 'LONGEST'],
-    ['최고 시속', (data.dna ? data.dna.smashMax : 0) + 'km', 'TOP SPEED'],
+    ['정타율', data.perfect + '%', '정확도'],
+    ['최장 랠리', data.bestRally + '타', '꾸준함'],
+    ['최고 시속', (data.dna ? data.dna.smashMax : 0) + 'km', '파워'],
   ];
   cells.forEach((cell, i) => {
     const x = 72 + i * 320;
@@ -278,7 +279,7 @@ export function renderResultCard(data) {
 
   g.font = '800 20px ' + FONT;
   g.fillStyle = '#6b8290';
-  g.fillText('MY BADMINTON DNA', 84, 806);
+  g.fillText('경기 분석', 84, 806);
   g.font = '900 44px ' + FONT;
   g.fillStyle = dna.titleColor || '#3f8f10';
   g.fillText(dna.title || '올라운드 지휘관', 84, 858);

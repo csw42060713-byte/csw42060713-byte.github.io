@@ -6,17 +6,17 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
-} from './config.js?v=1.26.4';
+} from './config.js?v=1.27.0';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.26.4';
+} from './store.js?v=1.27.0';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
-} from './progress.js?v=1.26.4';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.26.4';
-import { AI_STYLES } from './ai.js?v=1.26.4';
+} from './progress.js?v=1.27.0';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.27.0';
+import { AI_STYLES } from './ai.js?v=1.27.0';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -262,7 +262,7 @@ export class UI {
     if (!on) { ov.classList.add('hidden'); return; }
     const d = data || {};
     const k = $('#te-kicker'), t = $('#te-title'), g = $('#te-grid'), n = $('#te-note');
-    if (k) k.textContent = d.reason === 'clear' ? 'TRAINING CLEAR · 완주' : 'TRAINING · 중도 종료';
+    if (k) k.textContent = d.reason === 'clear' ? '훈련 완주' : '훈련 중도 종료';
     if (t) t.textContent = (d.name || '') + ' · ' + d.hits + '/' + d.target + '타';
     if (g) {
       const cells = [
@@ -344,12 +344,12 @@ export class UI {
     this.refreshSkin();
     const modeTxt = s.settings.mode === 21 ? '3판 2승' : '단판';
     const sub = $('#start-sub');
-    if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 · ' + modeTxt + ' · ' + AI_STYLES[s.settings.style || 'attacker'].name + ' · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
+    if (sub) sub.textContent = d.name + ' · ' + s.settings.mode + '점 ' + modeTxt + ' · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
     // v1.26 — 직접 고른 난이도의 보상 배율을 한 줄로
     const dr = $('#m-diff-reward');
     if (dr) {
       const m = (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
-      dr.textContent = d.name + ' AI · 경기 보상 ×' + m + ' · EXP ×' + m + ' · 반응 ' + Math.round(d.reaction * 1000) + 'ms';
+      dr.textContent = d.name + ' AI · 경기 보상 ×' + m.toFixed(1) + ' · EXP ×' + m.toFixed(1) + ' · 반응 ' + Math.round(d.reaction * 1000) + 'ms';
     }
 
     // 급수 — 프로필 스트립에서 표시
@@ -465,23 +465,26 @@ export class UI {
   }
 
   /* ---------------- 성장 패널 ---------------- */
+  /* v1.27 — 플레이어 바: LV 배지 · 급수/칭호 · 경험치 · 코인을 한 줄 유리 바로 */
   renderProfile() {
     const el0 = $('#profile-strip');
     if (!el0) return;
     const x = expInfo();
     const g = this._grade || { gr: gradeOf(save.rating || 1000), nx: nextGrade(save.rating || 1000) };
     const rk = (this._rank || promoInfo()).rank;
-    /* v1.26.1 — 레벨 바를 짧게 줄이고 진행률(%)을 숫자로 같이 보여 줍니다. */
     const pct = Math.round(x.frac * 100);
-    el0.innerHTML = '<div class="id-row">' +
-      '<span class="id-lv">LV ' + x.level + '</span>' +
-      '<span class="id-bar"><i style="width:' + pct + '%"></i></span>' +
-      '<span class="id-pct">' + pct + '%</span>' +
-      '<span class="id-rank" style="color:' + (rk.color || '#9aa6b0') + '">' + rk.name + '</span>' +
-      '<span class="id-grade" style="color:' + g.gr.color + '">' + Math.round(save.rating || 1000) + '</span>' +
-      '<span class="id-coin">' + save.coins.toLocaleString() + '</span>' +
-      '</div>' +
-      '<div class="id-sub">' + (rk.title || '') + '</div>';
+    el0.innerHTML =
+      '<span class="id-badge"><small>LV</small><b>' + x.level + '</b></span>' +
+      '<span class="id-main">' +
+        '<span class="id-top">' +
+          '<b class="id-rank">' + rk.name + '</b>' +
+          '<span class="id-title">' + (rk.title || '') + '</span>' +
+          '<em class="id-rate">' + Math.round(save.rating || 1000) + '</em>' +
+        '</span>' +
+        '<span class="id-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="id-pct">' + pct + '%</span>' +
+      '</span>' +
+      '<span class="id-coin">' + save.coins.toLocaleString() + '</span>';
   }
 
   /* ---------------- 급수 · 승급전 (v1.8) ---------------- */
@@ -1131,19 +1134,37 @@ export class UI {
   showResult(data) {
     const ov = $('#result');
     ov.classList.remove('hidden');
+    ov.classList.toggle('win', !!data.win);
+    ov.classList.toggle('lose', !data.win);
     const sc = ov.querySelector('.overlay-card');
     if (sc) sc.scrollTop = 0;
-    $('#res-kicker').textContent = data.online ? (data.win ? '1:1 ONLINE · WIN' : '1:1 ONLINE · LOSE') : (data.win ? 'MATCH WON' : 'MATCH LOST');
-    $('#res-title').textContent = data.win ? '승리!' : '패배';
-    $('#res-title').style.color = data.win ? '#d6ff4f' : '#ff8b8b';
-    $('#res-sets').textContent = data.sets.map((s) => s.me + ' : ' + s.ai).join('   /   ') + '   ·   vs ' + data.opponent;
-    $('#res-xp').textContent = '+' + data.coins + ' 코인';
+    /* v1.27 — 영문 대시보드 문구 대신 한국어 스포츠 결과 톤 */
+    $('#res-kicker').textContent = data.online
+      ? (data.win ? '1:1 대전 · 승리' : '1:1 대전 · 패배')
+      : (data.win ? '시합 승리' : '시합 패배');
+    const title = $('#res-title');
+    if (title) title.textContent = data.win ? '승리' : '패배';
+    const sets = data.sets || [];
+    const last = sets[sets.length - 1] || { me: 0, ai: 0 };
+    const scoreEl = $('#res-score');
+    if (scoreEl) scoreEl.textContent = last.me + ' : ' + last.ai;
+    const oppEl = $('#res-opp');
+    if (oppEl) oppEl.textContent = 'vs ' + data.opponent;
+    const setsEl = $('#res-sets');
+    if (setsEl) {
+      setsEl.textContent = sets.length > 1
+        ? sets.map((s, i) => (i + 1) + '세트 ' + s.me + ':' + s.ai).join('   ·   ')
+        : '';
+    }
+    $('#res-xp').textContent = '+' + data.coins;
     const rk = $('#res-rank');
     if (rk) {
       const rr = (data.rank && data.rank.rank) || null;
-      rk.innerHTML = (rr ? '급수 <b style="color:' + (rr.color || '#9aa6b0') + '">' + rr.name + '</b> · 기량 ' : '기량 ') +
-        '<b style="color:' + data.grade.color + '">' + data.grade.name + '</b> ' +
-        '<span style="color:' + (data.ratingDelta >= 0 ? '#8fe36a' : '#ff8b8b') + '">(' + (data.ratingDelta >= 0 ? '+' : '') + data.ratingDelta + ')</span>';
+      const up = (data.ratingDelta || 0) >= 0;
+      rk.innerHTML =
+        (rr ? '<span class="res-chip">급수 <b>' + rr.name + '</b></span>' : '') +
+        '<span class="res-chip ' + (up ? 'up' : 'down') + '">기량 <b>' + (data.rating || '') + '</b><em>' + (up ? '+' : '') + data.ratingDelta + '</em></span>' +
+        '<span class="res-chip">정타율 <b>' + data.perfect + '%</b></span>';
     }
 
     // v1.15 — 승급 결과: 게이지 · 다음 보상 미리보기 · 승급전 가능 배너 · 승급 축하 카드
@@ -1162,7 +1183,7 @@ export class UI {
           celeb.className = 'promo-celeb';
           celeb.innerHTML =
             '<div class="pc-rays"></div>' +
-            '<div class="pc-kicker">PROMOTION · 승급</div>' +
+            '<div class="pc-kicker">승급</div>' +
             '<div class="pc-badge">' +
               '<span style="color:' + (b.color || '#9aa6b0') + '">' + (b.name || '') + '</span><i>→</i>' +
               '<b style="color:' + (a.color || '#f2c14e') + '">' + (a.name || '') + '</b>' +

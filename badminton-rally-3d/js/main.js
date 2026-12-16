@@ -3,30 +3,30 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.26.4';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS } from './config.js?v=1.27.0';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.26.4';
+} from './store.js?v=1.27.0';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-} from './progress.js?v=1.26.4';
-import { buildGym } from './court.js?v=1.26.4';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.26.4';
-import { Athlete } from './athlete.js?v=1.26.4';
-import { Opponent, AI_STYLES } from './ai.js?v=1.26.4';
-import { ShuttleView } from './shuttle.js?v=1.26.4';
-import { RestView } from './restview.js?v=1.26.4';
-import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.26.4';
-import { Input } from './input.js?v=1.26.4';
-import { SwipeTrail } from './swipetrail.js?v=1.26.4';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.26.4';
-import { sfx } from './audio.js?v=1.26.4';
-import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.26.4';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.26.4';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.26.4';
-import { OnlineNet } from './online.js?v=1.26.4';
-import { racketSpecText } from './card.js?v=1.26.4';
+} from './progress.js?v=1.27.0';
+import { buildGym } from './court.js?v=1.27.0';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.27.0';
+import { Athlete } from './athlete.js?v=1.27.0';
+import { Opponent, AI_STYLES } from './ai.js?v=1.27.0';
+import { ShuttleView } from './shuttle.js?v=1.27.0';
+import { RestView } from './restview.js?v=1.27.0';
+import { Effects, fxPalette, SkidMarks, SpeedTrail } from './effects.js?v=1.27.0';
+import { Input } from './input.js?v=1.27.0';
+import { SwipeTrail } from './swipetrail.js?v=1.27.0';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.27.0';
+import { sfx } from './audio.js?v=1.27.0';
+import { solveShot, simulate, advance, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.27.0';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.27.0';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.27.0';
+import { OnlineNet } from './online.js?v=1.27.0';
+import { racketSpecText } from './card.js?v=1.27.0';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -216,7 +216,7 @@ const online = new OnlineNet({
   sfx: () => sfx.ui(),
   sfxPeer: () => sfx.ui(),
   sfxCount: () => sfx.ui(),
-  sfxGo: () => { sfx.combo(2); ui.callout('START', 'perfect', 700); },
+  sfxGo: () => { sfx.combo(2); ui.callout('시합 시작!', 'perfect', 760); },
   toast: (m) => toast(m),
   toMenu: () => quitToMenu(),
   startOnline: (cfg) => startOnline(cfg),
@@ -2807,12 +2807,20 @@ function frame() {
 }
 
 function updateMenuCam(dt) {
-  // 코트를 살짝 비스듬히 내려다보는 느린 카메라 — 3D 코트가 배경으로 살아 숨쉽니다
+  /* v1.27 — 로비 카메라: 내 선수가 코트 위에 전신으로 서 있고, 그 너머로 상대와 경기장이 펼쳐집니다.
+   *  (v1.26까지는 카메라가 선수 등짝에 너무 붙어 허리·다리만 화면을 채웠습니다) */
   const t = G.menuT * 0.09;
-  camera.position.set(-2.0 + Math.sin(t) * 0.6, 2.95 + Math.sin(t * 1.2) * 0.08, -7.0 - Math.cos(t) * 0.45);
-  camera.lookAt(0.2, 0.0, 1.0);
-  playerBody.root.position.set(-1.4, 0, -3.4);
-  playerBody.root.rotation.y = Math.PI * 0.08;
+  const mc = window.__MC;
+  if (mc) {
+    camera.position.set(mc[0], mc[1], mc[2]);
+    camera.lookAt(mc[3], mc[4], mc[5]);
+  } else {
+    camera.position.set(-1.2 + Math.sin(t) * 0.28, 2.9 + Math.sin(t * 1.2) * 0.05, -10.6 - Math.cos(t) * 0.2);
+    camera.lookAt(0.3, 0.3, -1.6);
+  }
+  const mp = window.__MP;
+  playerBody.root.position.set(mp ? mp[0] : -1.5, 0, mp ? mp[1] : -6.0);
+  playerBody.root.rotation.y = mp ? mp[2] : 0.1;
   playerBody.update(dt, { speed: 0, faceYaw: 0.2 });
   opponent.athlete.root.position.set(1.2, 0, 3.2);
   opponent.x = 1.2; opponent.z = 3.2;

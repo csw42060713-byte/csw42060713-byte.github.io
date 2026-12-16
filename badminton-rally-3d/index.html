@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.26.4" />
+<link rel="stylesheet" href="./css/style.css?v=1.27.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -72,7 +72,7 @@
       <header class="m-top">
         <div class="m-brand">
           <h1>SMASH<span>RALLY</span><em>3D</em></h1>
-          <p>3D 배드민턴 랠리</p>
+          <p>3D 배드민턴 랠리 시합</p>
         </div>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
           <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
@@ -137,11 +137,11 @@
           <nav class="m-actions">
             <button id="train-open" class="m-train">
               <b>훈련장</b>
-              <small>골드로 연습 · 1.5배 이득</small>
+              <small>골드 연습</small>
             </button>
             <button id="online-duel-btn">
               <b>1:1 대전</b>
-              <small>친구와 실시간</small>
+              <small>실시간 대전</small>
             </button>
             <button id="growth-btn">
               <b>성장</b>
@@ -249,7 +249,7 @@
       <footer class="m-foot">
         <span>SMASH RALLY 3D</span>
         <span class="dot">·</span>
-        <span>v1.26.4</span>
+        <span>v1.27.0</span>
       </footer>
     </div>
   </div>
@@ -323,7 +323,7 @@
   <div id="train" class="overlay hidden">
     <div class="overlay-card train-card">
       <div class="tr-head">
-        <div class="tr-kicker">TRAINING · 훈련장</div>
+        <div class="tr-kicker">훈련장</div>
         <h2>골드로 실력을 늘려요</h2>
         <p class="tr-sub">입장하면 <b>공을 칠 때마다</b> 골드·EXP가 쌓입니다. 목표 타수를 채우면 <b>입장료 환급 + 완주 보너스</b>.</p>
       </div>
@@ -457,41 +457,51 @@
 
   <!-- ================= RESULT ================= -->
   <div id="result" class="overlay hidden">
-    <div class="overlay-card wide">
-      <div class="res-kicker" id="res-kicker">시합 종료</div>
-      <h2 id="res-title">승리</h2>
-      <div class="res-sets" id="res-sets"></div>
-      <div class="res-rank" id="res-rank"></div>
-      <div class="res-promo hidden" id="res-promo"></div>
-      <div class="promo-celeb hidden" id="promo-celeb"></div>
-      <div class="res-dna" id="res-dna">
-        <div class="dna-head">
-          <span class="dna-kicker">MY BADMINTON DNA</span>
-          <b id="dna-title">올라운드 지휘관</b>
+    <div class="overlay-card wide res-card">
+      <div class="res-hero" id="res-hero">
+        <div class="res-hero-top">
+          <span class="res-kicker" id="res-kicker">시합 승리</span>
+          <span class="res-opp" id="res-opp">vs 화력 공격형</span>
         </div>
-        <div class="dna-body">
-          <canvas id="dna-map" width="132" height="132" aria-label="코스 히트맵"></canvas>
-          <div class="dna-bars" id="dna-bars"></div>
+        <div class="res-hero-main">
+          <h2 id="res-title">승리</h2>
+          <b class="res-score" id="res-score">11 : 7</b>
         </div>
-        <div class="dna-note" id="dna-note"></div>
+        <div class="res-sets" id="res-sets"></div>
+        <div class="res-rank" id="res-rank"></div>
       </div>
-      <div class="res-progress" id="res-progress"></div>
-      <div class="res-report" id="res-report"></div>
-      <div class="res-reward">
-        <span>획득 코인</span>
-        <b id="res-xp">+0</b>
-      </div>
-      <div class="res-card-wrap">
-        <img id="res-card" alt="경기 결과 카드" />
-        <div class="res-card-btns">
-          <button id="card-save" class="ghost-btn">이미지 저장</button>
-          <button id="card-share" class="ghost-btn">공유</button>
+      <div class="res-body">
+        <div class="res-reward">
+          <span>획득 코인</span>
+          <b id="res-xp">+0</b>
+        </div>
+        <div class="res-promo hidden" id="res-promo"></div>
+        <div class="promo-celeb hidden" id="promo-celeb"></div>
+        <div class="res-dna" id="res-dna">
+          <div class="dna-head">
+            <span class="dna-kicker">경기 분석</span>
+            <b id="dna-title">올라운드 지휘관</b>
+          </div>
+          <div class="dna-body">
+            <canvas id="dna-map" width="132" height="132" aria-label="코스 히트맵"></canvas>
+            <div class="dna-bars" id="dna-bars"></div>
+          </div>
+          <div class="dna-note" id="dna-note"></div>
+        </div>
+        <div class="res-report" id="res-report"></div>
+        <div class="res-progress" id="res-progress"></div>
+        <div class="res-stat" data-stat-panel></div>
+        <div class="res-card-wrap">
+          <img id="res-card" alt="경기 결과 카드" />
+          <div class="res-card-btns">
+            <button id="card-save" class="ghost-btn">이미지 저장</button>
+            <button id="card-share" class="ghost-btn">공유</button>
+          </div>
         </div>
       </div>
-      <div class="res-stat" data-stat-panel></div>
       <div class="res-online" id="res-online"></div>
       <div class="ov-btns">
-        <button id="rematch-btn" class="primary-btn small">다시 시합</button>
+        <button id="rematch-btn" class="primary-btn small">다시 한 판</button>
         <button id="to-menu-btn" class="ghost-btn">메뉴로</button>
       </div>
     </div>
@@ -515,7 +525,7 @@
   <div id="online" class="overlay hidden">
     <div class="overlay-card online-card">
       <div class="oc-head">
-        <div class="oc-kicker">ONLINE DUEL · 1 : 1</div>
+        <div class="oc-kicker">1:1 대전</div>
         <h2>친구와 1:1 대전</h2>
         <p class="oc-sub">방 코드 하나면 바로 붙습니다 · 실시간</p>
       </div>
@@ -605,8 +615,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.26.4" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.27.0" } }
 </script>
-<script type="module" src="./js/main.js?v=1.26.4"></script>
+<script type="module" src="./js/main.js?v=1.27.0"></script>
 </body>
 </html>

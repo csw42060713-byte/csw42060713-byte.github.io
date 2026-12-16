@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.26.4';
+import { COURT } from './config.js?v=1.27.0';
 
 const TAU = Math.PI * 2;
 
@@ -391,11 +391,11 @@ export function buildGym(scene, renderer) {
     const fenceTex = canvasTex(512, 128, (g, w, h) => {
       g.fillStyle = '#1d3f38'; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(214,255,79,0.85)';
-      g.font = 'italic 900 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      g.font = '900 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
       g.textBaseline = 'middle';
       g.fillText('SMASH RALLY 3D', 26, h * 0.38);
       g.fillStyle = 'rgba(255,255,255,0.34)';
-      g.font = '700 20px -apple-system, sans-serif';
+      g.font = '700 20px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
       g.fillText('SHUTTLE LEAGUE', 30, h * 0.75);
       g.fillStyle = 'rgba(214,255,79,0.16)';
       g.fillRect(0, h - 10, w, 10);
@@ -424,7 +424,7 @@ export function buildGym(scene, renderer) {
   const bannerTex = canvasTex(1024, 256, (g, w, h) => {
     g.fillStyle = '#08120f'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d6ff4f';
-    g.font = 'italic 900 112px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '900 112px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('SMASH RALLY 3D', w / 2, h / 2 + 6);
     g.strokeStyle = 'rgba(214,255,79,.35)';
@@ -468,7 +468,7 @@ export function buildGym(scene, renderer) {
   const adTex = canvasTex(1024, 128, (g, w, h) => {
     g.fillStyle = '#0e2c22'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d6ff4f';
-    g.font = '800 58px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '800 58px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('SHUTTLE  ·  RALLY  ·  SMASH', w / 2, h / 2);
   });
@@ -489,7 +489,7 @@ export function buildGym(scene, renderer) {
   const sponsorTex = canvasTex(1024, 128, (g, w, h) => {
     g.fillStyle = '#0a1712'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#93b07a';
-    g.font = '700 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '700 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('SHUTTLE RALLY LEAGUE  ·  COURT A', w / 2, h / 2 + 2);
     g.strokeStyle = 'rgba(214,255,79,.22)';
@@ -911,7 +911,7 @@ export function buildGym(scene, renderer) {
     grd.addColorStop(0.16, 'rgba(214,255,79,0)');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(214,255,79,0.82)';
-    g.font = '800 46px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '800 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('SMASH RALLY 3D', w / 2, h / 2 + 2);
     g.strokeStyle = 'rgba(255,255,255,0.16)';
@@ -1026,11 +1026,11 @@ export function buildGym(scene, renderer) {
   const makeLed = (title, sub, accent) => canvasTex(1024, 256, (g, w, h) => {
     g.fillStyle = '#07110d'; g.fillRect(0, 0, w, h);
     g.fillStyle = accent || '#d6ff4f';
-    g.font = '900 112px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '900 112px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(title, w / 2, h * 0.40);
     g.fillStyle = '#9fb3ab';
-    g.font = '600 44px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    g.font = '600 44px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.fillText(sub, w / 2, h * 0.75);
   });
   ledTextures.school = makeLed('SMASH RALLY 3D', 'SCHOOL GYM · COURT A', '#d6ff4f');
@@ -1595,11 +1595,11 @@ function buildBeachCourt(scene, root) {
   const signTex = canvasTex(512, 160, (c, w, h) => {
     c.fillStyle = '#123d3a'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#d6ff4f';
-    c.font = 'italic 900 54px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    c.font = '900 54px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('SMASH RALLY 3D', w / 2, h * 0.42);
     c.fillStyle = 'rgba(255,255,255,0.72)';
-    c.font = '700 28px -apple-system, sans-serif';
+    c.font = '700 28px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.fillText('BEACH COURT', w / 2, h * 0.78);
   });
   const sign = new THREE.Mesh(
@@ -1884,13 +1884,13 @@ function buildNeonCourt(scene, root) {
   const neonSignTex = canvasTex(512, 128, (c, w, h) => {
     c.fillStyle = 'rgba(8,12,28,1)'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#ff4fd8';
-    c.font = 'italic 900 64px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    c.font = '900 64px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.shadowColor = '#ff4fd8'; c.shadowBlur = 24;
     c.fillText('SMASH RALLY 3D', w / 2, h * 0.44);
     c.shadowBlur = 12;
     c.fillStyle = '#4fe0ff';
-    c.font = '700 26px -apple-system, sans-serif';
+    c.font = '700 26px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.fillText('ROOFTOP NIGHT COURT', w / 2, h * 0.8);
   });
   const sign = new THREE.Mesh(

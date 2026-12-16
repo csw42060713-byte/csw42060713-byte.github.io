@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.26.4';
-import { drawRacket } from './card.js?v=1.26.4';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.27.0';
+import { drawRacket } from './card.js?v=1.27.0';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -547,7 +547,7 @@ export class OnlineNet {
     const B = this.el;
     if (!B.count) return;
     if (B.countNum) B.countNum.textContent = String(this._countStep);
-    if (B.countTxt) B.countTxt.textContent = this._countStep === 1 ? 'READY' : (this.isHost() ? 'HOST' : 'GUEST');
+    if (B.countTxt) B.countTxt.textContent = this._countStep === 1 ? '준비' : (this.isHost() ? '방장' : '도전자');
     // 애니메이션 재시작
     if (B.countNum) { B.countNum.style.animation = 'none'; void B.countNum.offsetWidth; B.countNum.style.animation = ''; }
   }
@@ -561,7 +561,7 @@ export class OnlineNet {
     if (this._countStep > 0) { this._paintCount(); this.game.sfxCount && this.game.sfxCount(); return; }
     // GO
     const B = this.el;
-    if (B.count) { B.count.classList.add('go'); if (B.countNum) B.countNum.textContent = 'GO!'; if (B.countTxt) B.countTxt.textContent = ''; }
+    if (B.count) { B.count.classList.add('go'); if (B.countNum) B.countNum.textContent = '시작!'; if (B.countTxt) B.countTxt.textContent = ''; }
     this.game.sfxGo && this.game.sfxGo();
     setTimeout(() => { if (B.count) B.count.classList.add('hidden'); }, 620);
     this._launchMatch();

@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.26.4';
-import { canvasTex } from './court.js?v=1.26.4';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.27.0';
+import { canvasTex } from './court.js?v=1.27.0';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -138,7 +138,7 @@ function gripTexture(cfg) {
       g.translate(w * 0.5, h * 0.12);
       g.rotate(-Math.PI / 2);
       g.fillStyle = 'rgba(255,255,255,0.92)';
-      g.font = '900 26px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      g.font = '900 26px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(String(cfg.initial).slice(0, 6), 0, 0);
