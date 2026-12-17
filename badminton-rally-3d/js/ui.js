@@ -6,19 +6,19 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
-  SKILLS, SKILL_MAX,
-} from './config.js?v=1.28.1';
+  SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
+} from './config.js?v=1.28.2';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.28.1';
+} from './store.js?v=1.28.2';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill,
-} from './progress.js?v=1.28.1';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.1';
-import { AI_STYLES } from './ai.js?v=1.28.1';
+} from './progress.js?v=1.28.2';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.2';
+import { AI_STYLES } from './ai.js?v=1.28.2';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -262,9 +262,9 @@ export class UI {
           '<button class="sk-up"' + (s.canUp || s.canUnlock ? '' : ' disabled') + '>' +
             (s.locked && !s.learned ? '<b>' + s.lockLabel + '</b>'
               : (s.max ? '<b>MAX</b>'
-                : (!s.learned ? '<b>해금</b><span>1 SP</span>'
+                : (!s.learned ? '<b>해금</b><span>' + s.spCost + ' SP</span>'
                   : (!s.tierOk ? '<b>' + s.lockLabel + '</b>'
-                    : (sp >= 1 ? '<b>+1 강화</b><span>1 SP</span>' : '<b>SP 부족</b>'))))) +
+                    : (sp >= s.spCost ? '<b>+1 강화</b><span>' + s.spCost + ' SP</span>' : '<b>SP 부족</b>'))))) +
           '</button>' +
           '<button class="sk-eq' + (s.equipped ? ' on' : '') + '"' + (!s.learned ? ' disabled' : '') + '>' +
             (s.equipped ? '장착 중' : (s.learned ? '장착' : '잠김')) +
@@ -275,7 +275,7 @@ export class UI {
         const r = upgradeSkill(s.id);
         if (r.ok) {
           this.game.sfx.buy();
-          toast(s.name + (r.unlocked ? ' 해금!' : ' Lv.' + r.level + ' 강화!') + '  (-1 SP)');
+          toast(s.name + (r.unlocked ? ' 해금!' : ' Lv.' + r.level + ' 강화!') + '  (-' + (r.cost || 1) + ' SP)');
           this.renderSkills();
           this.refreshMenu();
         } else if (r.reason === 'level') toast(s.name + '은(는) 플레이어 Lv.' + r.level + '에 해금돼요');
@@ -574,6 +574,25 @@ export class UI {
       const x = expInfo();
       lv.textContent = 'LV ' + x.level + ' · ' + Math.round(x.frac * 100) + '%';
     }
+    /* v1.28.2 — 성장 단계 칩 + 페이스 안내(1개월 초보 · 3개월 중수 · 6개월 고수 · 1년 고인물) */
+    const stg = $('#rm-stage');
+    if (stg) {
+      const x = expInfo();
+      const cur = growthStage(x.level);
+      stg.textContent = cur.name + ' · ' + (cur.days >= 365 ? '1년' : Math.round(cur.days / 30) + '개월');
+      stg.style.color = cur.color;
+      stg.style.background = cur.color + '22';
+    }
+    const gs = $('#ps-growth');
+    if (gs) {
+      const x = expInfo();
+      const i = GROWTH_STAGES.findIndex((s) => x.level >= s.from && x.level <= s.to);
+      const cur2 = growthStage(x.level);
+      const nx = GROWTH_STAGES[Math.min(GROWTH_STAGES.length - 1, i + 1)];
+      gs.textContent = (i < GROWTH_STAGES.length - 1 && nx !== cur2)
+        ? '성장 페이스 · ' + cur2.name + ' → ' + nx.name + '까지 Lv.' + nx.from + ' (약 ' + Math.round(nx.days / 30) + '개월 차)'
+        : '성장 페이스 · ' + cur2.name + ' 단계 (약 1년 커브 · 모든 스킬·스탯 풀업 구간)';
+    }
   }
 
   /* v1.26.1 — 시작 화면 위쪽 빈칸의 스피드·파워·체력 강화 칸.
@@ -583,7 +602,7 @@ export class UI {
   renderQuickUp() {
     const row = $('#qu-row');
     if (!row) return;
-    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.1 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
+    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.2 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
     const coinsEl = $('#qu-coins');
     if (coinsEl) coinsEl.textContent = save.coins.toLocaleString();
     row.innerHTML = '';
@@ -985,7 +1004,7 @@ export class UI {
     if (!root) return;
     const s = save;
     root.innerHTML = '';
-    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.1 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
+    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.2 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
     ['speed', 'power', 'stamina'].forEach((k) => {
       const info = STAT_INFO[k];
       const lv = s.stats[k] || STAT.BASE;

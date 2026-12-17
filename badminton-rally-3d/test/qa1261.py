@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.1 + ?v=1.28.1', 'v1.28.1' in html and '?v=1.28.1' in html, html.count('v=1.28.1'))
+    check('1.1 index.html v1.28.2 + ?v=1.28.2', 'v1.28.2' in html and '?v=1.28.2' in html, html.count('v=1.28.1'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         normal: C.NORMAL_PER_HIT, level2: C.LEVEL.coinsFor(2) };
     }""")
     check('2.1 경기 보상 하향', eco['reward']['matchWin'] == 50 and eco['reward']['point'] == 2 and eco['reward']['winner'] == 4, eco['reward'])
-    check('2.2 스탯 비용 상향', eco['statCost'] == [90, 120, 240, 510], eco['statCost'])
+    check('2.2 스탯 비용 상향', eco['statCost'] == [250, 350, 2750, 19850], eco['statCost'])
     net = [(t['coin'] * 30 - t['fee'] + t['clear']) for t in eco['training']]
     check('2.3 훈련장 순이익 = 일반의 1.5배(135)', all(abs(n - 135) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])

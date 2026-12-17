@@ -5,8 +5,8 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX,
-} from './config.js?v=1.28.1';
+  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
+} from './config.js?v=1.28.2';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -172,7 +172,7 @@ export const save = (() => {
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
   s.earned = Math.max(0, Math.round(num(s.earned, 0)));
   s.rating = Math.max(0, num(s.rating, 1000));
-  s.profile.level = Math.max(1, Math.min(30, Math.round(num(s.profile.level, 1))));
+  s.profile.level = Math.max(1, Math.min(LEVEL.MAX, Math.round(num(s.profile.level, 1))));   // v1.28.2 — 레벨 상한(50)까지 보존
   s.profile.exp = Math.max(0, Math.round(num(s.profile.exp, 0)));
   s.profile.totalExp = Math.max(0, Math.round(num(s.profile.totalExp, 0)));
   s.profile.tokens = Math.max(0, Math.round(num(s.profile.tokens, 0)));

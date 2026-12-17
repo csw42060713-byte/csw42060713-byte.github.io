@@ -1,4 +1,4 @@
-"""SMASH RALLY 3D v1.28.1 검증 — 액티브 스킬 시스템 (SP·해금·1개 장착·시전 시간·4종 스킬·AI·1:1 온라인 동기화·레이아웃)
+"""SMASH RALLY 3D v1.28.2 검증 — 액티브 스킬 시스템 (SP·해금·1개 장착·시전 시간·4종 스킬·AI·1:1 온라인 동기화·레이아웃)
 
   python3 test/verify-v1280.py [--live]
 
@@ -157,8 +157,8 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.1 + ?v=1.28.1', 'v1.28.1' in html and '?v=1.28.1' in html,
-          {'v1281': html.count('v1.28.1'), 'files': html.count('v=1.28.1')})
+    check('A1 index v1.28.2 + ?v=1.28.2', 'v1.28.2' in html and '?v=1.28.2' in html,
+          {'v1281': html.count('v1.28.2'), 'files': html.count('v=1.28.1')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)',
           st0['level'] == 1 and st0['equipped'] == 'gale_step' and st0['sp'] == 1
@@ -170,11 +170,11 @@ with sync_playwright() as p:
     md = pg.evaluate(MODAL)
     rows = {r['id']: r for r in md.get('rows', [])}
     ok_locked = (len(rows) == 4 and rows['gale_step']['cls'].find('equipped') >= 0 and rows['gale_step']['lvl'].startswith('Lv 1')
-                 and 'locked' in rows['flame_smash']['cls'] and 'Lv.3 해금' in rows['flame_smash']['tag'] and 'Lv.3 해금' in rows['flame_smash']['up']
-                 and 'locked' in rows['iron_defense']['cls'] and 'Lv.5 해금' in rows['iron_defense']['tag']
-                 and 'locked' in rows['time_freeze']['cls'] and 'Lv.8 해금' in rows['time_freeze']['tag']
+                 and 'locked' in rows['flame_smash']['cls'] and 'Lv.16 해금' in rows['flame_smash']['tag'] and 'Lv.16 해금' in rows['flame_smash']['up']
+                 and 'locked' in rows['iron_defense']['cls'] and 'Lv.30 해금' in rows['iron_defense']['tag']
+                 and 'locked' in rows['time_freeze']['cls'] and 'Lv.44 해금' in rows['time_freeze']['tag']
                  and all(rows[k]['eqDisabled'] for k in ('flame_smash', 'iron_defense', 'time_freeze')))
-    check('A3 스킬 모달(실제 클릭): 4종 · Lv.1은 질풍스텝만 열림 · 잠긴 스킬 Lv.3/5/8 해금 배지',
+    check('A3 스킬 모달(실제 클릭): 4종 · Lv.1은 질풍스텝만 열림 · 잠긴 스킬 Lv.16/30/44 해금 배지',
           md.get('open') and ok_locked, {k: {kk: rows[k][kk] for kk in ('cls', 'tag', 'lvl', 'up', 'eq')} for k in rows})
     screens['modal_def'] = os.path.join(OUT, 'v1280-skill-modal-390.png')
     snap(pg, screens['modal_def'])
@@ -190,14 +190,14 @@ with sync_playwright() as p:
           {'lvMap': a4['st']['lvMap'], 'sp': a4['st']['sp'], 'up': a4r['gale_step']['up'], 'dis': a4r['gale_step']['upDisabled']})
 
     # A4-2 Lv.5: 불꽃스매시 해금 티어 열림(철벽도), 시간정지는 Lv.8 잠김 유지
-    set_skill(pg, level=5, sp=5)
+    set_skill(pg, level=30, sp=11)
     pg.evaluate("() => window.__SR.ui.openSkills()")
     pg.wait_for_timeout(120)
     m5 = pg.evaluate(MODAL)
     r5 = {r['id']: r for r in m5['rows']}
-    check('A4-2 Lv.5: 불꽃스매시·철벽수비 해금 가능 · 시간정지 Lv.8 잠김 유지',
+    check('A4-2 Lv.30: 불꽃스매시·철벽수비 해금 가능 · 시간정지 Lv.44 잠김 유지',
           'locked' not in r5['flame_smash']['cls'] and '해금' in r5['flame_smash']['up']
-          and 'locked' not in r5['iron_defense']['cls'] and 'locked' in r5['time_freeze']['cls'] and 'Lv.8 해금' in r5['time_freeze']['tag'],
+          and 'locked' not in r5['iron_defense']['cls'] and 'locked' in r5['time_freeze']['cls'] and 'Lv.44 해금' in r5['time_freeze']['tag'],
           {k: {kk: r5[k][kk] for kk in ('cls', 'tag', 'up')} for k in ('flame_smash', 'iron_defense', 'time_freeze')})
 
     # 불꽃스매시 해금(1SP) → 장착 → 4번 강화(Lv.5) → CD 11.0초
@@ -207,7 +207,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(100)
     a4b = pg.evaluate("() => ({ st: window.__SR.skillState(), md: (" + MODAL + ")() })")
     check('A4-3 불꽃스매시 해금(1SP) + 장착 → 장착 1개 · 기존 질풍스텝 장착 해제',
-          a4b['st']['lvMap']['flame_smash'] == 1 and a4b['st']['sp'] == 4 and a4b['st']['equipped'] == 'flame_smash'
+          a4b['st']['lvMap']['flame_smash'] == 1 and a4b['st']['sp'] == 10 and a4b['st']['equipped'] == 'flame_smash'
           and a4b['md']['equipped'] == ['flame_smash'],
           {'lvMap': a4b['st']['lvMap'], 'sp': a4b['st']['sp'], 'equipped': a4b['md']['equipped']})
     for _ in range(4):
@@ -245,20 +245,20 @@ with sync_playwright() as p:
       out.sp = S.save.skills.sp;
       return out;
     }""")
-    check('A5 레벨 미달 스킬 투자 거부(Lv.3/5/8 해금 조건)',
+    check('A5 레벨 미달 스킬 투자 거부(Lv.16/30/44 해금 조건)',
           all(a5[k]['ok'] is False and a5[k]['reason'] == 'level' for k in ('flame_smash', 'iron_defense', 'time_freeze'))
-          and a5['sp'] == 10 and a5['flame_smash']['level'] == 3 and a5['iron_defense']['level'] == 5 and a5['time_freeze']['level'] == 8
+          and a5['sp'] == 10 and a5['flame_smash']['level'] == 16 and a5['iron_defense']['level'] == 30 and a5['time_freeze']['level'] == 44
           and all(r['locked'] for r in a5['rows'] if r['id'] != 'gale_step'),
           {k: a5[k] for k in ('flame_smash', 'iron_defense', 'time_freeze', 'sp')})
 
     # A6 레벨업마다 SP +1
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.1');
+      const P = await import('./js/progress.js?v=1.28.2');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.sp = 1;
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
-      const e = P.addExp(400);
+      const e = P.addExp(2810);
       return { level: S.save.profile.level, sp: S.save.skills.sp, ups: e.levelUps };
     }""")
     check('A6 레벨업마다 SP +1 지급(누적 레벨업 2회 → SP +2)',
@@ -267,7 +267,7 @@ with sync_playwright() as p:
 
     # A7 기존 저장본(스킬 필드 없음 · Lv.10) → 소급 SP 지급 + 해금 가능
     old_save = json.dumps({'v': 2, 'coins': 500,
-                           'profile': {'level': 10, 'exp': 0, 'totalExp': 0, 'tokens': 0},
+                           'profile': {'level': 46, 'exp': 0, 'totalExp': 0, 'tokens': 0},
                            'settings': {'diff': 'rookie', 'mode': 21, 'style': 'attacker'}})
     pg_old = mk(browser, 'Aold', 390, 844, errs=errs,
                 init_script="localStorage.setItem('smashrally3d.save.v1', %s);" % json.dumps(old_save))
@@ -281,11 +281,11 @@ with sync_playwright() as p:
     pg_old.click('#sk-list .sk-row[data-skill="time_freeze"] .sk-eq')
     pg_old.wait_for_timeout(100)
     st_old2 = pg_old.evaluate(ST)
-    check('A7 기존 저장본(Lv.10·스킬 없음) 소급 SP 10 지급 · 시간정지 즉시 해금/장착 가능',
-          st_old['level'] == 10 and st_old['sp'] == 10 and st_old['equipped'] == 'gale_step'
+    check('A7 기존 저장본(Lv.46·스킬 없음) 소급 SP 46 지급 · 시간정지 즉시 해금/장착 가능',
+          st_old['level'] == 46 and st_old['sp'] == 46 and st_old['equipped'] == 'gale_step'
           and st_old['lvMap'] == {'gale_step': 1, 'flame_smash': 0, 'iron_defense': 0, 'time_freeze': 0}
           and 'locked' not in rold['time_freeze']['cls'] and st_old2['lvMap']['time_freeze'] == 1
-          and st_old2['sp'] == 9 and st_old2['equipped'] == 'time_freeze',
+          and st_old2['sp'] == 45 and st_old2['equipped'] == 'time_freeze',
           {'before': {k: st_old[k] for k in ('level', 'sp', 'equipped', 'lvMap')},
            'tfRow': {kk: rold['time_freeze'][kk] for kk in ('cls', 'up', 'tag')},
            'after': {k: st_old2[k] for k in ('sp', 'equipped', 'lvMap')}})
@@ -305,7 +305,7 @@ with sync_playwright() as p:
     gale = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
-      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 10;
+      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 46;
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.2); S.ui.hint('');
       S.setupRally({ shots: 3, px: 0, pz: -2.6 }); G.phase = 'rally'; G.sh.serveHold = true; G.lastHit = 'ai';
       return S.skillState();
@@ -375,7 +375,7 @@ with sync_playwright() as p:
     move = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
       const run = (cast) => {
-        S.save.skills.lv.gale_step = 1; S.save.skills.equipped = 'gale_step'; S.save.profile.level = 10;
+        S.save.skills.lv.gale_step = 1; S.save.skills.equipped = 'gale_step'; S.save.profile.level = 46;
         S.start({ diff: 'rookie', view: '3p' }); S.step(0.15);
         S.setupRally({ shots: 3, px: 0, pz: -2.6 }); G.phase = 'rally'; G.sh.serveHold = true; G.lastHit = 'ai';
         if (cast) { S.skillTap(); S.step(0.5); }
@@ -399,7 +399,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
-      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 10;
+      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 46;
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.15); S.ui.hint('');
       S.setupRally({ shots: 3, px: 0, pz: -2.6 }); G.phase = 'rally'; G.sh.serveHold = true; G.lastHit = 'ai';
       S.skillTap(); S.step(0.5);
@@ -417,7 +417,7 @@ with sync_playwright() as p:
       const realR = Math.random;
       // 기준 스매시 (스킬 없음)
       S.save.skills.lv = { gale_step: 1, flame_smash: 1, iron_defense: 0, time_freeze: 0 };
-      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 10;
+      S.save.skills.equipped = 'gale_step'; S.save.profile.level = 46;
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.15);
       Math.random = () => 0.5;
       S.setupRally({ shots: 2, px: 0, pz: -2.6, x: 0, y: 2.35, z: -1.95, vx: 0, vy: -0.4, vz: 0, from: 'ai' });
@@ -480,7 +480,7 @@ with sync_playwright() as p:
     iron = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 1, time_freeze: 0 };
-      S.save.skills.equipped = 'iron_defense'; S.save.profile.level = 10;
+      S.save.skills.equipped = 'iron_defense'; S.save.profile.level = 46;
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.15); S.ui.hint('');
       S.setupRally({ shots: 2, px: 0, pz: -2.6 }); G.phase = 'rally'; G.sh.serveHold = true; G.lastHit = 'ai';
       S.skillTap();
@@ -527,7 +527,7 @@ with sync_playwright() as p:
     freeze = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 1 };
-      S.save.skills.equipped = 'time_freeze'; S.save.profile.level = 10;
+      S.save.skills.equipped = 'time_freeze'; S.save.profile.level = 46;
       // 기준 셔틀 비행 거리 (0.5초)
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.15);
       S.setupRally({ shots: 3, x: 0, y: 2.6, z: 1.0, vx: 0.5, vy: 2.0, vz: -4.0, from: 'ai' }); G.phase = 'rally'; G.lastHit = 'ai';
@@ -614,7 +614,7 @@ with sync_playwright() as p:
     pg_s.click('#sk-close')
     pg_s.evaluate("""() => {
       const S = window.__SR, G = S.G;
-      S.save.profile.level = 10; S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 1 };
+      S.save.profile.level = 46; S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 1 };
       S.save.skills.equipped = 'time_freeze';
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.2); S.ui.hint('');
       S.setupRally({ shots: 3, px: 0, pz: -2.6 }); G.phase = 'rally'; G.sh.serveHold = true; G.lastHit = 'ai';
@@ -638,7 +638,7 @@ with sync_playwright() as p:
     Gp = mk(browser, 'guest', 390, 844, errs=errs)
     for pgx, (sid, lv) in [(H, ('flame_smash', 1)), (Gp, ('time_freeze', 1))]:
         pgx.evaluate("""([sid, lv]) => {
-          const S = window.__SR; S.save.profile.level = 10; S.save.skills.sp = 5;
+          const S = window.__SR; S.save.profile.level = 46; S.save.skills.sp = 5;
           S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
           S.save.skills.lv[sid] = lv; S.save.skills.equipped = sid;
           localStorage.setItem('smashrally3d.save.v1', JSON.stringify(S.save));

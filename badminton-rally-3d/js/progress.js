@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.28.1';
+} from './store.js?v=1.28.2';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-  SKILLS, SKILL_MAX, skillDef,
-} from './config.js?v=1.28.1';
+  SKILLS, SKILL_MAX, skillDef, skillUpCost,
+} from './config.js?v=1.28.2';
 
 export const todayKey = () => {
   const d = new Date();
@@ -230,13 +230,15 @@ export function skillRows() {
     const learned = lv >= 1;
     const equipped = !!save.skills && save.skills.equipped === d.id && learned;
     const effLv = Math.max(1, lv);
+    /* v1.28.2 — 강화 1회 비용이 스킬 레벨과 함께 오름(1→2·1SP … 4→5·4SP, 총 10SP). */
+    const cost = skillUpCost(lv);
     return {
       ...d,
       level: lv, max, tierOk, learned, equipped, locked: !tierOk && !learned,
       unlockLevel: d.unlockLevel,
-      canUnlock: !learned && tierOk && skillPoints() >= 1,
-      canUp: learned && !max && tierOk && skillPoints() >= 1,
-      spCost: 1,
+      canUnlock: !learned && tierOk && skillPoints() >= cost,
+      canUp: learned && !max && tierOk && skillPoints() >= cost,
+      spCost: cost,
       effect: learned ? d.info(lv) : (tierOk ? '아직 배우지 않았어요' : '플레이어 Lv.' + d.unlockLevel + '에 해금'),
       nextEffect: (learned && !max) ? d.info(lv + 1) : (tierOk && !learned ? d.info(1) : null),
       durNow: d.dur(effLv), cdNow: d.cd(effLv),
@@ -253,13 +255,14 @@ export function upgradeSkill(id) {
   if (plv < d.unlockLevel) return { ok: false, reason: 'level', level: d.unlockLevel };
   const lv = skillLevel(id);
   if (lv >= SKILL_MAX) return { ok: false, reason: 'max' };
-  if (skillPoints() < 1) return { ok: false, reason: 'sp' };
-  save.skills.sp -= 1;
+  const cost = skillUpCost(lv);
+  if (skillPoints() < cost) return { ok: false, reason: 'sp', cost };
+  save.skills.sp -= cost;
   save.skills.lv[id] = lv + 1;
-  save.skills.spent = (save.skills.spent || 0) + 1;
+  save.skills.spent = (save.skills.spent || 0) + cost;
   if (!save.skills.equipped || skillLevel(save.skills.equipped) < 1) save.skills.equipped = id;
   persist();
-  return { ok: true, id, level: lv + 1, unlocked: lv === 0, sp: save.skills.sp, name: d.name };
+  return { ok: true, id, level: lv + 1, unlocked: lv === 0, sp: save.skills.sp, cost, name: d.name };
 }
 export function equipSkill(id) {
   const d = skillDef(id);

@@ -135,13 +135,31 @@ export const REACH = {
   buffer: 0.34,
 };
 
-/* ---------------- 성장 · 진행 ---------------- */
+/* ---------------- 성장 · 진행 ----------------
+ * v1.28.2 — 1년 커브 재설계(사용자: "1개월 초보 · 3개월 중수 · 6개월 고수 · 1년 고인물").
+ *  기준: 하루 5~10판(평균 7판, 판당 EXP 약 140) 꾸준히 —
+ *   · Lv.10 ≈ 25일(1개월 초보) · Lv.20 ≈ 80일(3개월 중수)
+ *   · Lv.34 ≈ 190일(6개월 고수) · Lv.50 ≈ 350일(1년 고인물 · 만렙)
+ *  expFor 는 거듭제곱 곡선(1120 × level^0.585)이라 초반은 빠르고 후반은 완만하게
+ *  늘어나, 레벨이 오를수록 '한 레벨'의 무게가 자연스럽게 커집니다. */
 export const LEVEL = {
-  MAX: 30,
-  expFor(level) { return 120 + (level - 1) * 60; },
-  coinsFor(level) { return 50 + level * 15; },   // v1.26.1 — 레벨업 보너스도 한 판 보상과 비슷하게
+  MAX: 50,
+  expFor(level) { return Math.round(1120 * Math.pow(Math.max(1, level), 0.585)); },
+  coinsFor(level) { return 50 + level * 15; },
   tokenEvery: 1,           // 레벨업마다 무료 스탯 포인트
 };
+
+/* 성장 단계 — 메뉴·로드맵에서 "지금 어느 단계인지 / 다음 단계까지" 감각을 보여 줍니다. */
+export const GROWTH_STAGES = [
+  { id: 'rookie', name: '초보', from: 1, to: 9, days: 30, line: '약 1개월 · 기본기를 익히는 시기', color: '#7ecb1e' },
+  { id: 'mid', name: '중수', from: 10, to: 23, days: 90, line: '약 3개월 · 랠리가 길어지고 스킬 2종', color: '#2fa8d6' },
+  { id: 'pro', name: '고수', from: 24, to: 39, days: 180, line: '약 6개월 · 스매시·수비 완성, 스킬 3종', color: '#d99b1a' },
+  { id: 'vet', name: '고인물', from: 40, to: 50, days: 365, line: '약 1년 · 모든 스킬·스탯 풀업', color: '#8a5bd6' },
+];
+export function growthStage(level) {
+  const lv = Math.max(1, level | 0);
+  return GROWTH_STAGES.find((s) => lv >= s.from && lv <= s.to) || GROWTH_STAGES[GROWTH_STAGES.length - 1];
+}
 
 /* 일일 미션 — 날마다 리셋 */
 export const MISSIONS = [
@@ -193,9 +211,11 @@ export const TECHNIQUES = [
   },
 ];
 
-/* ---------------- 액티브 스킬 4종 (v1.28.0) ----------------
- * 레벨업마다 스킬 포인트(SP) 1을 받아 Lv.1~5까지 투자하고, 경기 중에는 장착한 1개만 사용합니다.
- * 티어(플레이어 레벨) 해금: 질풍스텝 Lv.1 → 불꽃스매시 Lv.3 → 철벽수비 Lv.5 → 시간정지 Lv.8
+/* 여기서부터 v1.28.2 — 스킬 해금 티어를 1년 커브에 맞춰 다시 잡았습니다.
+ * 티어(플레이어 레벨) 해금: 질풍스텝 Lv.1 → 불꽃스매시 Lv.16 → 철벽수비 Lv.30 → 시간정지 Lv.44
+ *  · 3개월(Lv.20)에 2종, 6개월(Lv.34)에 3종, 1년(Lv.44~50)에 4종 해금 — 위 LEVEL 곡선 기준.
+ *  · SP 투자 비용도 레벨마다 올라(Lv.1→2: 1SP … Lv.4→5: 4SP, 스킬당 10SP) 네 스킬을 모두
+ *    만렙으로 올리려면 40SP — 대략 9~10개월치 레벨업이 필요합니다.
  *  · cast: 버튼을 누른 뒤 실제 발동까지의 시전 시간(초) — 시전 중에도 이동은 그대로 가능합니다
  *  · dur(lv): 효과 지속 시간(초) · cd(lv): 쿨타임(초) */
 export const SKILLS = [
@@ -209,7 +229,7 @@ export const SKILLS = [
     info: (lv) => '이동속도 ×' + (1.35 + (lv - 1) * 0.05).toFixed(2) + ' · ' + (3.5 + (lv - 1) * 0.375).toFixed(1) + '초',
   },
   {
-    id: 'flame_smash', name: '불꽃스매시', icon: '🔥', unlockLevel: 3, color: '#e0562f', flash: '#ffb37a',
+    id: 'flame_smash', name: '불꽃스매시', icon: '🔥', unlockLevel: 16, color: '#e0562f', flash: '#ffb37a',
     cast: 0.5,
     desc: '라켓에 불꽃이 붙어 다음 공격 타구(스매시·드라이브)가 초고속 불꽃 궤적과 폭발로 터집니다',
     dur: (lv) => 6 + (lv - 1) * 0.5,               // 버프 유지 6.0 → 8.0초
@@ -218,7 +238,7 @@ export const SKILLS = [
     info: (lv) => '공격 타구 위력 ×' + (1.28 + (lv - 1) * 0.05).toFixed(2) + ' · ' + (6 + (lv - 1) * 0.5).toFixed(1) + '초 유지',
   },
   {
-    id: 'iron_defense', name: '철벽수비', icon: '🛡️', unlockLevel: 5, color: '#d99b1a', flash: '#ffe9a8',
+    id: 'iron_defense', name: '철벽수비', icon: '🛡️', unlockLevel: 30, color: '#d99b1a', flash: '#ffe9a8',
     cast: 0.5,
     desc: '황금 방패 오라가 감싸며 강한 스매시·코트 구석 공도 자동으로 추적해 안정적으로 리턴합니다',
     dur: (lv) => 3.0 + (lv - 1) * 0.375,           // 3.0 → 4.5초
@@ -227,7 +247,7 @@ export const SKILLS = [
     info: (lv) => '자동 수비 ' + (3.0 + (lv - 1) * 0.375).toFixed(1) + '초 · 강스매시·구석 공 커버',
   },
   {
-    id: 'time_freeze', name: '시간정지', icon: '⏱️', unlockLevel: 8, color: '#5f6dff', flash: '#b3bcff',
+    id: 'time_freeze', name: '시간정지', icon: '⏱️', unlockLevel: 44, color: '#5f6dff', flash: '#b3bcff',
     cast: 0.55,
     desc: '상대 이동·반응과 셔틀콕 비행을 0.35배 슬로우 모션으로 늦춥니다 (내 이동은 정상)',
     dur: (lv) => 2.2 + (lv - 1) * 0.3,             // 2.2 → 3.4초
@@ -237,6 +257,8 @@ export const SKILLS = [
 ];
 export const SKILL_MAX = 5;
 export const SKILL_SLOW = 0.35;   // 시간정지 슬로우 배율
+/* v1.28.2 — 스킬 강화 1회 비용(SP) = 현재 스킬 레벨 (1·2·3·4 → 스킬당 10SP). */
+export function skillUpCost(lv) { return Math.max(1, Math.min(4, lv | 0)); }
 export function skillDef(id) { return SKILLS.find((s) => s.id === id) || null; }
 
 /* 내 배드민턴 DNA — 플레이 성향 칭호 */
@@ -397,11 +419,13 @@ export const STAT_INFO = {
   power: { name: '파워', sub: 'POWER', color: '#ff8a2f', desc: '스매시 속도 · 클리어 깊이 ↑' },
 };
 
-/* v1.26.1 — 스탯 강화 비용 상향(사용자: "골드 너무 많이줘" → 업그레이드가 너무 빨리 끝남).
- *  5→6: 90, 6→7: 120 ... 19→20: 510.  한 스탯 만렙까지 4,500골드(이전 3,000),
- *  세 스탯 합계 13,500골드 — 한 판 기대 수입(90~210)으로 2~4판에 한 칸씩 올라갑니다. */
+/* v1.28.2 — 스탯 강화 비용을 1년 커브에 맞춰 재설계(사용자: "1년 정도 열심히 해야 모든 걸 다").
+ *  비용 = 250 + 100×n² (n = 현재 레벨 − 5).  한 스탯 만렙(5→20)까지 약 10.7만 골드,
+ *  세 스탯 합계 약 32만 골드 — 하루 7판(≈1,000골드) 기준 1년차에 세 스탯을 거의 다 채웁니다.
+ *  초반엔 250골드(두 판)라 손맛이 있고, 뒤로 갈수록 한 칸의 무게가 커집니다. */
 export function statCost(level) {
-  return 90 + (level - STAT.MIN) * 30;
+  const n = Math.max(0, level - STAT.MIN);
+  return 250 + 100 * n * n;
 }
 
 export function fx(s) {
@@ -435,7 +459,7 @@ export const REWARD = {
   matchWin: 50,
   matchLose: 24,
   quit: 10,
-  start: 150, // 첫 시작 코인 — 처음에 스탯 한 칸(90) + 라켓 파츠 여유
+  start: 420, // 첫 시작 코인 — v1.28.2 스탯 1칸(250) + 라켓 파츠 여유
 };
 
 /* ---------------- 라켓 바디 (실제 규격 675mm) ---------------- */

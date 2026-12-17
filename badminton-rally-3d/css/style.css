@@ -1752,9 +1752,13 @@ body { background: #eef5fa; }
 }
 .roadmap:active { transform: scale(.99); }
 .roadmap.ready { border-color: rgba(192,138,0,.45); box-shadow: 0 6px 22px rgba(192,138,0,.16); }
-.rm-head { display: flex; align-items: center; justify-content: space-between; }
+.rm-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rm-head .rm-title { margin-right: auto; }
 .rm-title { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #5d7482; }
 .rm-lv { font-size: 9.5px; font-weight: 900; color: #3f7a1e; background: rgba(126,203,30,.16); border-radius: 999px; padding: 2px 8px; }
+/* v1.28.2 — 성장 단계 칩(초보/중수/고수/고인물) + 페이스 안내 */
+.rm-stage { font-size: 9px; font-weight: 900; color: #3f7a1e; background: rgba(126,203,30,.10); border-radius: 999px; padding: 2px 7px; letter-spacing: -.01em; }
+.ps-growth { margin-top: 5px; font-size: 8.5px; font-weight: 700; color: rgba(23, 40, 51, .62); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rm-rail { display: grid; grid-template-columns: repeat(5, 1fr); margin: 8px 0 6px; }
 .rm-node { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rm-node::before {
@@ -2588,7 +2592,11 @@ body { background: #eef5fa; }
 #result .ov-btns {
   position: sticky; bottom: 0; z-index: 2; flex-direction: row; gap: 8px;
   margin: 8px 0 0; padding: 8px 16px calc(10px + var(--sab));
-  background: linear-gradient(180deg, rgba(255, 255, 255, .9), #fff 40%);
+  /* v1.28.2 — 반투명 그라데이션이라 스크롤 중인 결과 포스터 상단이 버튼 바 위로
+   *  비쳤습니다(실측: scrollTop 0~30 구간에서 포스터 색이 비침). 바탕을 불투명 흰색으로
+   *  바꾸고 위쪽에 얇은 그림자만 남겨 내용이 비치지 않게 합니다. */
+  background: #ffffff;
+  box-shadow: 0 -8px 12px -6px rgba(20, 60, 85, .16);
 }
 #result .ov-btns > * { flex: 1 1 0; min-width: 0; height: 48px; border-radius: 14px; font-size: 14.5px; font-weight: 900; }
 #result #rematch-btn {

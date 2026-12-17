@@ -2,9 +2,9 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.1';
+import { RacketTrail } from './racket.js?v=1.28.2';
 
-/* v1.28.1 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
+/* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
  *  어떤 배경에서도 윤곽이 남게 합니다(셔틀 자체 색은 그대로). */
 function rimSprite() {
@@ -103,7 +103,7 @@ export class ShuttleView {
     this.group.add(shade);
     this.shade = shade;
 
-    /* v1.28.1 — 어두운 '테두리 링' 한 겹 더 (흰 배경에서도 윤곽 유지) */
+    /* v1.28.2 — 어두운 '테두리 링' 한 겹 더 (흰 배경에서도 윤곽 유지) */
     const rimRing = new THREE.Sprite(new THREE.SpriteMaterial({
       map: rimSprite(), color: 0xffffff, transparent: true, opacity: 0.62,
       depthWrite: false, depthTest: true,
@@ -125,22 +125,35 @@ export class ShuttleView {
     this.shadow.rotation.x = -Math.PI / 2;
     scene.add(this.shadow);
 
-    this.trail = new RacketTrail(scene, '#d8f2ff');
+    this.trail = new RacketTrail(scene, '#ffd24a');
     this.trail.maxAge = 0.34;
     this.trail.N = 26;
-    this.trail.widthScale = 3.1;
-    this.trail.mat.opacity = 0.62;
+    this.trail.widthScale = 3.4;
+    this.trail.mat.opacity = 0.78;
+    /* v1.28.2 — 궤적 꼬리를 가산(빛) 합성에서 일반 합성으로 바꿉니다.
+     *  가산은 밝은 천장·맨 벽을 지날 때 배경과 함께 날아가 궤적이 사라졌습니다
+     *  (기준 영상의 노란 궤적처럼 항상 또렷하게 남도록 호박색·일반 합성·굵기 상향). */
+    this.trail.mat.blending = THREE.NormalBlending;
+    this.trail.mat.needsUpdate = true;
     scene.add(this.group);
     this.group.visible = false;
 
-    // 착지 예측 링
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xd6ff4f, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.455, 0.505, 56), this.ringMat);
+  /* v1.28.2 — 착지 링 시인성: 가산(빛) 합성 라임은 초록 코트 위에서 배경과 섞여
+   *  거의 보이지 않았습니다(특히 해변 스킨의 밝은 모래). 이제 호박색 불투명 링 +
+   *  어두운 윤곽 링을 겹쳐 어떤 코트에서도 한눈에 읽히게 합니다(기준 영상의 오렌지 링). */
+  this.ringMat = new THREE.MeshBasicMaterial({ color: 0xffc12e, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.445, 0.525, 56), this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.012;
     this.ring.visible = false;
     scene.add(this.ring);
-    this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), this.ringMat.clone());
+    this.ringEdgeMat = new THREE.MeshBasicMaterial({ color: 0x10222e, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+    this.ringEdge = new THREE.Mesh(new THREE.RingGeometry(0.532, 0.578, 56), this.ringEdgeMat);
+    this.ringEdge.rotation.x = -Math.PI / 2;
+    this.ringEdge.position.y = 0.0118;
+    this.ringEdge.visible = false;
+    scene.add(this.ringEdge);
+    this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), this.ringMat.clone());
     this.dot.rotation.x = -Math.PI / 2;
     this.dot.visible = false;
     scene.add(this.dot);
@@ -233,15 +246,17 @@ export class ShuttleView {
     const hard = kind === 'smash' || kind === 'jumpSmash' || kind === 'jumpCut' || kind === 'kill';
     const soft = kind === 'drop' || kind === 'net' || kind === 'hairpin' || kind === 'crossDrop'
       || kind === 'crossHairpin' || kind === 'jumpDrop';
-    this.trail.setColor(hard ? '#ffe3b8' : (soft ? '#c8ecff' : '#e2f5ff'));
-    this.trail.widthScale = hard ? 4.3 : (soft ? 2.9 : 3.3);
-    this.trail.mat.opacity = hard ? 0.84 : 0.64;
+    /* v1.28.2 — 궤적 색을 호박색 계열로 올려 밝은 경기장에서도 대비가 남게 합니다. */
+    this.trail.setColor(hard ? '#ffab1f' : (soft ? '#ffd873' : '#ffc63a'));
+    this.trail.widthScale = hard ? 4.6 : (soft ? 3.2 : 3.6);
+    this.trail.mat.opacity = hard ? 0.92 : 0.78;
   }
   hide() {
     this.group.visible = false;
     this.ring.visible = false;
     this.dot.visible = false;
     this.inner.visible = false;
+    if (this.ringEdge) this.ringEdge.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
     this.trail.reset();
@@ -325,6 +340,7 @@ export class ShuttleView {
       this.ring.visible = false;
       this.dot.visible = false;
       this.inner.visible = false;
+      this.ringEdge.visible = false;
       this.timing.visible = false;
       this.beam.visible = false;
       return;
@@ -332,19 +348,23 @@ export class ShuttleView {
     this.ring.visible = true;
     this.dot.visible = true;
     this.inner.visible = true;
+    this.ringEdge.visible = true;
     this.ring.position.set(x, 0.012, z);
     this.dot.position.set(x, 0.011, z);
     this.inner.position.set(x, 0.0115, z);
-    const c = inCourt ? 0xd6ff4f : 0xff5f5f;
+    this.ringEdge.position.set(x, 0.0118, z);
+    const c = inCourt ? 0xffc12e : 0xff5f5f;
     this.ringMat.color.setHex(c);
     this.dot.material.color.setHex(c);
     this.innerMat.color.setHex(c);
     const pulse = 1 + Math.sin(this.t * 6) * 0.045;
     this.ring.scale.setScalar(pulse);
     this.inner.scale.setScalar(2 - pulse);
-    this.ringMat.opacity = 0.72 * alpha;
-    this.innerMat.opacity = 0.30 * alpha;
-    this.dot.material.opacity = 0.75 * alpha;
+    this.ringEdge.scale.setScalar(pulse);
+    this.ringMat.opacity = 0.90 * alpha;
+    this.innerMat.opacity = 0.46 * alpha;
+    this.dot.material.opacity = 0.88 * alpha;
+    this.ringEdgeMat.opacity = 0.38 * alpha;
 
     // 타이밍 링 — 남은 시간이 줄수록 바깥에서 안으로 조여듭니다
     const t = Math.max(0, Math.min(2.6, timeLeft == null ? 1.2 : timeLeft));

@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.1';
-import { canvasTex } from './court.js?v=1.28.1';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.2';
+import { canvasTex } from './court.js?v=1.28.2';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -793,23 +793,31 @@ export class RacketTrail {
     this._camPos = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._side = new THREE.Vector3();
+    /* v1.28.2 — 매 타구 프레임마다 점 객체·Vector3 를 새로 만들면 GC 스파이크가
+     *  10~20ms 프레임 끊김으로 나타납니다. 점 슬롯을 재사용(풀)합니다. */
+    this._pool = [];
   }
 
   setColor(c) { if (c) this.color.set(c); }
 
-  reset() { this.pts.length = 0; this.geo.setDrawRange(0, 0); }
+  reset() {
+    while (this.pts.length) this._pool.push(this.pts.shift());
+    this.geo.setDrawRange(0, 0);
+  }
 
   push(p, now, strength) {
     if (p.distanceTo(this.last) < 0.035) return;
-    if (this.last.lengthSq() < 1e8 && p.distanceTo(this.last) > 0.55) { this.pts.length = 0; }
+    if (this.last.lengthSq() < 1e8 && p.distanceTo(this.last) > 0.55) this.reset();
     this.last.copy(p);
-    this.pts.push({ p: p.clone(), t: now, s: strength == null ? 1 : strength });
-    if (this.pts.length > this.N) this.pts.shift();
+    const it = this._pool.pop() || { p: new THREE.Vector3(), t: 0, s: 1 };
+    it.p.copy(p); it.t = now; it.s = strength == null ? 1 : strength;
+    this.pts.push(it);
+    while (this.pts.length > this.N) this._pool.push(this.pts.shift());
   }
 
   update(now) {
     const pts = this.pts;
-    while (pts.length && now - pts[0].t > this.maxAge) pts.shift();
+    while (pts.length && now - pts[0].t > this.maxAge) this._pool.push(pts.shift());
     const n = pts.length;
     if (n < 2) { this.geo.setDrawRange(0, 0); return; }
     const camPos = this._camPos;

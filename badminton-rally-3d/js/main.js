@@ -3,31 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.1';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.2';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.1';
+} from './store.js?v=1.28.2';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.1';
-import { buildGym } from './court.js?v=1.28.1';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.1';
-import { Athlete } from './athlete.js?v=1.28.1';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.1';
-import { ShuttleView } from './shuttle.js?v=1.28.1';
-import { RestView } from './restview.js?v=1.28.1';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.1';
-import { Input } from './input.js?v=1.28.1';
-import { SwipeTrail } from './swipetrail.js?v=1.28.1';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.1';
-import { sfx } from './audio.js?v=1.28.1';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.1';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.1';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.1';
-import { OnlineNet } from './online.js?v=1.28.1';
-import { racketSpecText } from './card.js?v=1.28.1';
+} from './progress.js?v=1.28.2';
+import { buildGym } from './court.js?v=1.28.2';
+import { mergeStaticScene } from './merge.js?v=1.28.2';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.2';
+import { Athlete } from './athlete.js?v=1.28.2';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.2';
+import { ShuttleView } from './shuttle.js?v=1.28.2';
+import { RestView } from './restview.js?v=1.28.2';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.2';
+import { Input } from './input.js?v=1.28.2';
+import { SwipeTrail } from './swipetrail.js?v=1.28.2';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.2';
+import { sfx } from './audio.js?v=1.28.2';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.2';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.2';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.2';
+import { OnlineNet } from './online.js?v=1.28.2';
+import { racketSpecText } from './card.js?v=1.28.2';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -60,6 +61,9 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 scene.add(camera);
 
 const gym = buildGym(scene, renderer);
+/* v1.28.2 — 정적 배경(관중석·벽·구조물)을 머티리얼별로 병합해 드로우콜을 줄입니다(모바일 CPU 절감). */
+const _mergeOff = /[?&]nomerge=1/.test(location.search);
+const _mergedCount = _mergeOff ? 0 : mergeStaticScene(gym.root);
 const fx = new Effects(scene, camera);
 const _dustV = new THREE.Vector3();   // v1.15 — 발밑 먼지 좌표 재사용 버퍼
 const skid = new SkidMarks(scene, 12);
@@ -471,7 +475,7 @@ function holdShuttleInHand() {
 
 function beginServe() {
   G.phase = 'serve';
-  if (G.online) G.online.grace = null;   // v1.28.1 — 지난 랠리 유예가 남지 않게
+  if (G.online) G.online.grace = null;   // v1.28.2 — 지난 랠리 유예가 남지 않게
   G.rally = 0;
   G.rallyShots = 0;
   G.incoming = null;
@@ -1933,7 +1937,7 @@ function applyPeerHit(hit) {
     // 판정 대기 중에 상대 타구가 먼저 도착(양쪽 타이밍 차) — 반 박자 늦은 타구는 이어받습니다
     clearTimers();
     G.phase = 'rally';
-    if (G.online) { G.online.grace = null; G.online.earlyPoint = null; }   // v1.28.1 — 유예 취소
+    if (G.online) { G.online.grace = null; G.online.earlyPoint = null; }   // v1.28.2 — 유예 취소
     G.rallyShots = 0;
     ui.showServe(false);
     ui.showSetBreak(false);
@@ -1958,7 +1962,7 @@ function applyPeerHit(hit) {
    *  미리 굴려 둡니다. 예전에는 도착한 순간부터 궤적이 시작돼, 늦게 도착한 만큼
    *  공이 뒤에 있거나(반 박자 늦은 타구) 다음 타구 때 튀었습니다.
    *  두 브라우저 시계 차이를 믿지 않고, 측정한 왕복 지연의 절반(한쪽 지연)을 씁니다. */
-  /* v1.28.1 — 실제 1:1에서 게스트 화면 셔틀이 호스트보다 0.15~0.2초 뒤처져,
+  /* v1.28.2 — 실제 1:1에서 게스트 화면 셔틀이 호스트보다 0.15~0.2초 뒤처져,
    *  방장이 이미 '서브 에이스'로 판정한 뒤에야 공이 도착해 리턴이 불가능했습니다.
    *  이제 핑 교환으로 재 둔 두 기기 시계 오프셋(clockOff = 상대시계 - 내시계)과
    *  패킷의 상대 시각(hit.t)을 함께 써서 '상대가 친 뒤 실제로 흐른 시간'을
@@ -2318,7 +2322,7 @@ function judgeLocal() {
     if (G.lastShotType === 'smash' || G.lastShotType === 'kill') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
     addCoinsLater(REWARD.winner);
   }
-  /* v1.28.1 — 1:1 방장: 상대가 못 받아 내 타구가 상대 코트에 떨어진 경우(서브 에이스·IN)는
+  /* v1.28.2 — 1:1 방장: 상대가 못 받아 내 타구가 상대 코트에 떨어진 경우(서브 에이스·IN)는
    *  즉시 확정하지 않고 짧게 유예합니다. 상대의 리턴 패킷이 늦게 도착하는 만큼(실측 0.15~0.2초)
    *  기다려 주지 않으면 실제로 칠 수 있는 공도 매번 에이스가 됩니다. */
   if (isOnline() && G.online && G.online.role === 'host' && pointTo === last && !G.netFault
@@ -3231,7 +3235,7 @@ function lerpAngle(a, b, t) {
 function updateGame(dt) {
   const now = G.now;
   runTimers(dt);
-  /* v1.28.1 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
+  /* v1.28.2 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
    *  않고 170ms(실시간) 기다립니다. 네트워크로 늦게 도착하는 리턴(hit)이 그 안에 오면
    *  랠리를 이어가고, 오지 않을 때만 득점을 확정합니다. */
   if (isOnline() && G.online && G.online.grace) {
@@ -4514,6 +4518,25 @@ window.__SR = {
   },
   /* v1.26.2 — 어느 다리가 라켓 쪽(오른발)인지 표식으로 확인 */
   legDebug: (on) => playerBody.setLegDebug(on),
+  /* v1.28.2 — 드로우콜 절감 대상 찾기: 머티리얼별 메시 수·정점 수 통계(검증용) */
+  sceneStats: () => {
+    const by = new Map();
+    let meshes = 0, verts = 0, inst = 0;
+    scene.traverse((o) => {
+      if (o.isInstancedMesh) { inst++; return; }
+      if (!o.isMesh || !o.geometry) return;
+      meshes++;
+      const g = o.geometry;
+      const v = g.attributes && g.attributes.position ? g.attributes.position.count : 0;
+      verts += v;
+      const m = o.material;
+      const key = (Array.isArray(m) ? 'multi' : (m.type + '|' + m.color.getHexString() + '|' + (m.map ? 'map' : '') + '|' + (m.vertexColors ? 'vc' : '')));
+      const e = by.get(key) || { key, n: 0, v: 0 };
+      e.n++; e.v += v;
+      by.set(key, e);
+    });
+    return { meshes, inst, verts, groups: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 14) };
+  },
   courtVis: () => (gym && gym.root ? gym.root.children.map((c) => {
     let mesh = 0, inst = 0;
     c.traverse((o) => { if (o.isInstancedMesh) inst++; else if (o.isMesh) mesh++; });

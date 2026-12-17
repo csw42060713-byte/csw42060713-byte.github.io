@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.1';
+import { buildRacketModel } from './racket.js?v=1.28.2';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -734,6 +734,9 @@ export class Athlete {
       type, t: 0, dur,
       contact: type === 'smash' ? 0.19 : 0.2,
       hit: false, fake, backhand: !!opt.backhand,
+      /* v1.28.2 — 크로스 샷(크로스 드롭·크로스 헤어핀)은 같은 구질이라도 몸을 더 비틀고
+       *  라켓 면을 대각으로 열어 반대 코트로 보냅니다. */
+      cross: !!(opt.cross || type === 'crossDrop' || type === 'crossHairpin'),
     };
     this.swingAfter = 0.34;      // 팔로우스루 → 낮고 넓은 준비 자세로 흘러내리는 시간
     /* v1.16 — 오버헤드 스매시는 가위차기, 클리어·드롭은 짧은 스텝스루
@@ -790,6 +793,8 @@ export class Athlete {
   _swingPose(key, p, o, out) {
     o = o || {};
     const res = out || {};
+    /* v1.28.2 — 크로스 여부를 키 재매핑 전에 기억합니다(아래에서 면·손목 편향에 사용). */
+    const crossSwing = !!o.cross;
     /* ============================================================
      * v1.27.1 — 오버헤드(스매시·점프 스매시·클리어·드롭) 5단계 실제 경기 궤적
      *  ① 테이크백 (0~t1): 어깨를 뒤로 크게 열고(몸통 코일) 라켓 어깨를 들며
@@ -833,6 +838,16 @@ export class Athlete {
       else if (p < cfg.fEnd) byw = L(-0.05, -0.18, e0((p - cfg.hit) / (cfg.fEnd - cfg.hit)));
       else byw = L(-0.18, -0.35, e0((p - cfg.fEnd) / (1 - cfg.fEnd)));
       if (o.backhand) { sz = -sz * 0.85; ex -= 0.18; sx -= 0.09; roll = -roll; sy = -sy; byw = -byw; }
+      /* v1.28.2 — 크로스 드롭: 임팩트에서 손목을 대각으로 열어(byw·roll) 라켓 면이
+       *  크로스 코트를 향하고, 팔이 몸 반대쪽으로 살짝 건네지며 마무리됩니다.
+       *  일반 드롭(같은 방향)과 자세만 봐도 구분됩니다. */
+      if (crossSwing) {
+        const cw = Math.min(1, p / 0.62) * (p < 0.74 ? 1 : Math.max(0, 1 - (p - 0.74) / 0.26));
+        byw -= 0.34 * cw;
+        roll += 0.18 * cw;
+        sz += 0.12 * cw;
+        sy += 0.10 * cw;
+      }
       res.sx = sx; res.sz = sz; res.ex = ex; res.wr = wr; res.roll = roll; res.sy = sy; res.byw = byw;
       return res;
     }
@@ -929,6 +944,15 @@ export class Athlete {
     /* v1.26.0 — 백핸드 숏서브는 어깨를 안쪽으로 돌린 채(손목이 배 앞) 면을 아래로 내립니다.
      *  스윙 내내 sy 를 준비 자세 값으로 고정해 면 방향이 흔들리지 않게 합니다. */
     else if (key === 'serve') sy = -0.30;
+    /* ---- v1.28.2 크로스 헤어핀: 라켓 면을 대각으로 돌려(byw) 공을 옆으로 긋고,
+     *  임팩트 뒤에 손목이 크로스 쪽으로 풀립니다. 같은 방향 헤어핀과 손목·면이 다릅니다. ---- */
+    if (crossSwing && key === 'hairpin') {
+      const cw = Math.min(1, p / 0.46) * (p < 0.62 ? 1 : Math.max(0, 1 - (p - 0.62) / 0.38));
+      roll -= 0.15 * cw;
+      sz -= 0.06 * cw;
+      sy -= 0.14 * cw;
+      byw = -0.18 - 0.42 * cw;
+    }
     /* ---- 실전 페이크 — 초반 0.12~0.16초는 fakeSide로 치는 척 ---- */
     if (o.fake) {
       const side = o.fake.side || 1;
@@ -970,7 +994,9 @@ export class Athlete {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const W = (lx, lz) => ({ x: rootX + lx * cy + lz * sy, z: rootZ - lx * sy + lz * cy });
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    const baseHalf = 0.195 + 0.105 * clamp01(s.defend || 0) + 0.035 * clamp01(s.sideDef || 0)
+    /* v1.28.2 — 준비·수비 스탠스를 실제 선수처럼 발 간격을 어깨보다 조금 넓게(0.39 → 0.45m).
+     *  기준 영상의 선수는 두 발을 어깨 밖으로 벌리고 무게중심을 낮게 깔고 기다립니다. */
+    const baseHalf = 0.225 + 0.105 * clamp01(s.defend || 0) + 0.045 * clamp01(s.sideDef || 0)
       + 0.05 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0);
     const serveK = clamp01(this.serveK || 0);
     /* v1.25 — 리시브 스탠스: 비라켓 발(R) 앞 0.18m · 라켓 발(L) 뒤 -0.24m로 엇갈려 섭니다. */
@@ -1189,8 +1215,16 @@ export class Athlete {
     solve('L'); solve('R');
     // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 사이드 샤세·스텝에서 살짝 가라앉습니다.
     const chasseDrop = latK > 0.62 ? 0.032 * Math.min(1, speed / 2.0) * latK : 0;
-    const hipT = Math.max(0.76, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
+    /* v1.28.2 — 준비·수비에서 골반을 실제로 앉힙니다(무게중심 하강).
+     *  v1.28.2까지는 두 발이 닿는 최대 높이에 골반을 두어 다리가 거의 펴진 채였고
+     *  (실측 hipY 0.935 · 무릎 0.37rad) 선수가 '곧게 서 있는' 것처럼 보였습니다.
+     *  이제 준비자세에서 골반을 4cm 더 낮춰 무릎이 자연히 굽고(관절 IK가 계산),
+     *  기다리는 동안 호흡에 맞춘 1.4cm 바운스로 탄력이 생깁니다(발은 코트에 심은 채). */
+    const standReady = clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
+    const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0));
+    const hipT = Math.max(0.74, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
       - 0.055 * clamp01(this.recvK || 0) - 0.07 * lgK
+      - 0.042 * standReady - 0.014 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 5.0))
       - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
     st.hipY = hipT;
 
@@ -1362,10 +1396,10 @@ export class Athlete {
       }
     }
     const aT = (0.30 + 0.30 * crouchIn + 0.34 * lg + 0.12 * landK + 0.10 * sp + 0.10 * windIn
-      + 0.16 * frontK + 0.22 * readyK * (1 - defK) + dA * defK + 0.14 * loadT - 0.16 * extT)
+      + 0.16 * frontK + 0.26 * readyK * (1 - defK) + dA * defK + 0.14 * loadT - 0.16 * extT)
       * (0.72 + 0.28 * readyIn) + 0.10 * readyIn;
     const bT = (0.10 + 0.16 * crouchIn + 0.26 * lg + 0.16 * landK + 0.06 * sp + 0.06 * windIn
-      + 0.12 * frontK + 0.18 * readyK * (1 - defK) + dB * defK + 0.08 * loadT - 0.08 * extT)
+      + 0.12 * frontK + 0.22 * readyK * (1 - defK) + dB * defK + 0.08 * loadT - 0.08 * extT)
       * (0.72 + 0.28 * readyIn);
     this._a0 = this._spr('a0', aT, 4.2, 0.72, dt);
     this._b0 = this._spr('b0', bT, 4.2, 0.72, dt);
@@ -1743,10 +1777,13 @@ export class Athlete {
         /* 공중 가위 — 로딩: 오른발 뒤로 뻗고 왼무릎 앞으로 들어올림
          *          교차: 허공에서 두 다리가 지나가고(무릎 접어 부딪히지 않게)
          *          착지: 오른발이 앞에 먼저 내려앉고 왼발은 뒤로 끌림 */
-        const aHipL = 0.58 - 1.62 * scTl;
-        const aKneeL = 0.62 - 0.12 * scTl;
-        const aHipR = -0.98 + 1.66 * scTl;
-        const aKneeR = 0.96 - 0.34 * scTl;
+        /* v1.28.2 — 공중 가위차기를 실제 폭으로: v1.28.2은 착지 순간 두 발이 1.35m
+         *  벌어져 '공중 다리찢기'처럼 보였습니다. 고관절 회전을 줄이고 무릎을 더 접어
+         *  실제 점프 스매시처럼 라켓발 앞·반대발 뒤로 0.75m 안쪽에서 교차하게 합니다. */
+        const aHipL = 0.52 - 1.24 * scTl;
+        const aKneeL = 0.68 - 0.06 * scTl;
+        const aHipR = -0.86 + 1.24 * scTl;
+        const aKneeR = 0.98 - 0.16 * scTl;
         const aSpreadL = 0.20 + 0.02 * scTl;
         const aSpreadR = -0.24 - 0.02 * scTl;
         tHipL = tHipL * (1 - airSc) + aHipL * airSc;
@@ -2020,6 +2057,11 @@ export class Athlete {
     }
     heelL += 0.18 * Math.max(0, scCross) * scW;             // 교차 중 양발
     heelR += 0.18 * Math.max(0, scCross) * scW;
+    /* v1.28.2 — 준비자세 탄력: 실제 선수는 뒤꿈치를 살짝 띄우고 앞꿈치에 체중을 두고
+     *  기다립니다(발목이 풀린 채). 완전히 평평하게 붙어 있으면 인형처럼 보입니다. */
+    const heelStand = Math.max(0, 1 - speed / 1.6) * readyK * (1 - airK) * (1 - 0.55 * defK);
+    heelL += 0.085 * heelStand;
+    heelR += 0.085 * heelStand;
     this.heelL += (Math.min(0.62, heelL) - this.heelL) * (1 - Math.exp(-16 * dt));
     this.heelR += (Math.min(0.62, heelR) - this.heelR) * (1 - Math.exp(-16 * dt));
     /* v1.19 — 슬라이딩에서도 발목을 살립니다(예전엔 (1-sd)로 0이 되어 끌리는 발이
@@ -2143,7 +2185,7 @@ export class Athlete {
       rsx = -0.75; rsz = -0.50; rex = -0.75;
     } else if (!this.swingState) {
       // 준비자세: 어깨에서 살짝 앞으로, 팔꿈치 20~25°만 굽힘
-      /* v1.28.1 — 직접 플레이해 보니 준비 자세에서 비라켓(왼)팔이 허리 높이로
+      /* v1.28.2 — 직접 플레이해 보니 준비 자세에서 비라켓(왼)팔이 허리 높이로
        *  늘어져 '서 있는' 자세처럼 보였습니다. 실제 준비 자세처럼 팔을 조금 더
        *  들고(손 높이 1.07→1.18m) 앞으로 내밀어 어깨선을 엽니다. */
       const rK = readyK * (1 - defK);
@@ -2389,7 +2431,7 @@ export class Athlete {
       const st = this.swingState;
       st.t += dt;
       const p = Math.min(1, st.t / st.dur);
-      const po = { backhand: st.backhand, fake: st.fake };
+      const po = { backhand: st.backhand, fake: st.fake, cross: !!st.cross };
       // 키네마틱 체인 — v1.27.1: 팔꿈치가 먼저 앞으로 나오고(elbow leads) 손목은 반 박자 늦게
       // 따라와 채찍처럼 풀립니다.
       const pose = this._swingPose(st.type, p, po, this._swPose);
@@ -2539,6 +2581,15 @@ export class Athlete {
       } else if (ty === 'hairpin' || ty === 'net' || ty === 'crossHairpin') {
         coilT = -0.14 * Math.sin(Math.min(1, p / 0.6) * Math.PI);
       }
+      /* v1.28.2 — 크로스 샷은 몸통을 더 비틉니다.
+       *  임팩트까지 어깨선이 크로스 쪽으로 더 열리고(coilT +), 척추가 옆으로 기울며
+       *  골반도 따라 돕니다. 같은 구질의 직선 샷과 자세만 봐도 구분됩니다. */
+      if ((ty === 'crossDrop' || ty === 'crossHairpin') && !st.fake) {
+        const cw = Math.min(1, p / 0.62) * (p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28));
+        coilT += 0.22 * cw;
+        sideBendT += 0.15 * cw;
+        pelvisCoil += 0.11 * cw;
+      }
     }
     if (sideDef > 0.01) {
       const d = sDir >= 0 ? 1 : -1;
@@ -2600,7 +2651,9 @@ export class Athlete {
      *  모두 더해져 임팩트에서 몸이 30° 이상 꺾이고, 활처럼 젖히다가 급히 돌아서
      *  중심이 무너져 보였습니다. 이제 · 테이크백 살짝 젖힘 → 임팩트 거의 곧게 →
      *  팔로우스루에서만 앞으로 숙임 → 준비자세로 복귀. */
-    let spineT = 0.09 + 0.14 * readyIn + 0.10 * runK + 0.20 * lg
+    /* v1.28.2 — 준비자세 상체 전경을 실제 선수처럼(약 22°): 허리·골반에서 숙여
+     *  무게중심이 앞발 쪽에 실리고, 라켓 팔이 앞에 떠 있게 됩니다. */
+    let spineT = 0.09 + 0.20 * readyIn + 0.10 * runK + 0.20 * lg
       + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.82 * jArch + 0.06 * wFwd
       - 0.06 * frontK + 0.06 * scW * scTl - 0.06 * scW * (1 - scTl) + 0.10 * rK2 + 0.30 * defK
       + 0.16 * recvK - 0.02 * serveK
@@ -2613,7 +2666,7 @@ export class Athlete {
     if (ovSw) {
       const sp3 = Math.min(1, this.swingState.t / this.swingState.dur);
       const es = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-      const readySpine = 0.09 + 0.14 * readyIn + 0.10 * rK2;   // 준비자세 기준값(≈19°)
+      const readySpine = 0.09 + 0.20 * readyIn + 0.10 * rK2;   // 준비자세 기준값(≈22°)
       const BASE_OV = 0.21;                                     // 스윙 중 기본 척추각(≈12°)
       let sv;
       if (sp3 < 0.30) sv = -0.13 * es(sp3 / 0.30);                       // 테이크백: 살짝 젖힘
