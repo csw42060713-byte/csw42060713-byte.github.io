@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.0 + ?v=1.28.0', 'v1.28.0' in html and '?v=1.28.0' in html, html.count('v=1.28.0'))
+    check('1.1 index.html v1.28.1 + ?v=1.28.1', 'v1.28.1' in html and '?v=1.28.1' in html, html.count('v=1.28.1'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------

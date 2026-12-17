@@ -7,18 +7,18 @@ import {
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
   SKILLS, SKILL_MAX,
-} from './config.js?v=1.28.0';
+} from './config.js?v=1.28.1';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
-} from './store.js?v=1.28.0';
+} from './store.js?v=1.28.1';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill,
-} from './progress.js?v=1.28.0';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.0';
-import { AI_STYLES } from './ai.js?v=1.28.0';
+} from './progress.js?v=1.28.1';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.1';
+import { AI_STYLES } from './ai.js?v=1.28.1';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -583,7 +583,7 @@ export class UI {
   renderQuickUp() {
     const row = $('#qu-row');
     if (!row) return;
-    const ICON = { speed: '⚡', power: '🔥', stamina: '🫀' };
+    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.1 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
     const coinsEl = $('#qu-coins');
     if (coinsEl) coinsEl.textContent = save.coins.toLocaleString();
     row.innerHTML = '';
@@ -985,7 +985,7 @@ export class UI {
     if (!root) return;
     const s = save;
     root.innerHTML = '';
-    const ICON = { speed: '⚡', power: '🔥', stamina: '🫀' };
+    const ICON = { speed: '⚡️', power: '🔥', stamina: '🫀' };  // v1.28.1 — VS16를 붙여 이모지 폭으로(5px로 찌그러져 잘리던 문제)
     ['speed', 'power', 'stamina'].forEach((k) => {
       const info = STAT_INFO[k];
       const lv = s.stats[k] || STAT.BASE;

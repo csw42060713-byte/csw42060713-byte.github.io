@@ -2,7 +2,26 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.0';
+import { RacketTrail } from './racket.js?v=1.28.1';
+
+/* v1.28.1 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
+ *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
+ *  어떤 배경에서도 윤곽이 남게 합니다(셔틀 자체 색은 그대로). */
+function rimSprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 10, 32, 32, 31);
+  grd.addColorStop(0, 'rgba(20,40,55,0)');
+  grd.addColorStop(0.62, 'rgba(20,40,55,0)');
+  grd.addColorStop(0.82, 'rgba(16,34,48,0.85)');
+  grd.addColorStop(1, 'rgba(16,34,48,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function glowSprite() {
   const c = document.createElement('canvas');
@@ -84,6 +103,16 @@ export class ShuttleView {
     this.group.add(shade);
     this.shade = shade;
 
+    /* v1.28.1 — 어두운 '테두리 링' 한 겹 더 (흰 배경에서도 윤곽 유지) */
+    const rimRing = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: rimSprite(), color: 0xffffff, transparent: true, opacity: 0.62,
+      depthWrite: false, depthTest: true,
+    }));
+    rimRing.scale.setScalar(0.115);
+    rimRing.position.z = -0.014;
+    this.group.add(rimRing);
+    this.rimRing = rimRing;
+
     /* v1.26.2 — 해변처럼 배경이 아주 밝은 코트에서는 후광을 조금 더 진하게,
      *  나이트 네온처럼 어두운 코트에서는 옅게 (court.js 의 shadeBoost 값) */
     this._shadeBoost = 1;
@@ -163,8 +192,9 @@ export class ShuttleView {
     if (!this.shade) return;
     const kk = Math.max(0.4, Math.min(2.2, k || 1));
     this._shadeBoost = kk;
-    this.shade.material.opacity = Math.min(0.55, 0.30 * kk);
-    this.shade.scale.setScalar(0.155 * (0.94 + 0.26 * kk));
+    this.shade.material.opacity = Math.min(0.62, 0.38 * kk);
+    this.shade.scale.setScalar(0.168 * (0.94 + 0.26 * kk));
+    if (this.rimRing) this.rimRing.material.opacity = Math.min(0.85, 0.62 * (0.9 + 0.14 * kk));
   }
 
   show(at, scale) {

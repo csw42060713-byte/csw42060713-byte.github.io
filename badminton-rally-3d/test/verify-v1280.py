@@ -1,4 +1,4 @@
-"""SMASH RALLY 3D v1.28.0 검증 — 액티브 스킬 시스템 (SP·해금·1개 장착·시전 시간·4종 스킬·AI·1:1 온라인 동기화·레이아웃)
+"""SMASH RALLY 3D v1.28.1 검증 — 액티브 스킬 시스템 (SP·해금·1개 장착·시전 시간·4종 스킬·AI·1:1 온라인 동기화·레이아웃)
 
   python3 test/verify-v1280.py [--live]
 
@@ -157,8 +157,8 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.0 + ?v=1.28.0', 'v1.28.0' in html and '?v=1.28.0' in html,
-          {'v128': html.count('v1.28.0'), 'files': html.count('v=1.28.0')})
+    check('A1 index v1.28.1 + ?v=1.28.1', 'v1.28.1' in html and '?v=1.28.1' in html,
+          {'v1281': html.count('v1.28.1'), 'files': html.count('v=1.28.1')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)',
           st0['level'] == 1 and st0['equipped'] == 'gale_step' and st0['sp'] == 1
@@ -253,7 +253,7 @@ with sync_playwright() as p:
 
     # A6 레벨업마다 SP +1
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.0');
+      const P = await import('./js/progress.js?v=1.28.1');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.sp = 1;

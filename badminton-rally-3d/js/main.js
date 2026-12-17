@@ -3,31 +3,31 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.0';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.1';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.0';
+} from './store.js?v=1.28.1';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.0';
-import { buildGym } from './court.js?v=1.28.0';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.0';
-import { Athlete } from './athlete.js?v=1.28.0';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.0';
-import { ShuttleView } from './shuttle.js?v=1.28.0';
-import { RestView } from './restview.js?v=1.28.0';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.0';
-import { Input } from './input.js?v=1.28.0';
-import { SwipeTrail } from './swipetrail.js?v=1.28.0';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.0';
-import { sfx } from './audio.js?v=1.28.0';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.0';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.0';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.0';
-import { OnlineNet } from './online.js?v=1.28.0';
-import { racketSpecText } from './card.js?v=1.28.0';
+} from './progress.js?v=1.28.1';
+import { buildGym } from './court.js?v=1.28.1';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.1';
+import { Athlete } from './athlete.js?v=1.28.1';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.1';
+import { ShuttleView } from './shuttle.js?v=1.28.1';
+import { RestView } from './restview.js?v=1.28.1';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.1';
+import { Input } from './input.js?v=1.28.1';
+import { SwipeTrail } from './swipetrail.js?v=1.28.1';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.1';
+import { sfx } from './audio.js?v=1.28.1';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.1';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.1';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.1';
+import { OnlineNet } from './online.js?v=1.28.1';
+import { racketSpecText } from './card.js?v=1.28.1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -471,6 +471,7 @@ function holdShuttleInHand() {
 
 function beginServe() {
   G.phase = 'serve';
+  if (G.online) G.online.grace = null;   // v1.28.1 — 지난 랠리 유예가 남지 않게
   G.rally = 0;
   G.rallyShots = 0;
   G.incoming = null;
@@ -1932,6 +1933,7 @@ function applyPeerHit(hit) {
     // 판정 대기 중에 상대 타구가 먼저 도착(양쪽 타이밍 차) — 반 박자 늦은 타구는 이어받습니다
     clearTimers();
     G.phase = 'rally';
+    if (G.online) { G.online.grace = null; G.online.earlyPoint = null; }   // v1.28.1 — 유예 취소
     G.rallyShots = 0;
     ui.showServe(false);
     ui.showSetBreak(false);
@@ -1956,8 +1958,20 @@ function applyPeerHit(hit) {
    *  미리 굴려 둡니다. 예전에는 도착한 순간부터 궤적이 시작돼, 늦게 도착한 만큼
    *  공이 뒤에 있거나(반 박자 늦은 타구) 다음 타구 때 튀었습니다.
    *  두 브라우저 시계 차이를 믿지 않고, 측정한 왕복 지연의 절반(한쪽 지연)을 씁니다. */
+  /* v1.28.1 — 실제 1:1에서 게스트 화면 셔틀이 호스트보다 0.15~0.2초 뒤처져,
+   *  방장이 이미 '서브 에이스'로 판정한 뒤에야 공이 도착해 리턴이 불가능했습니다.
+   *  이제 핑 교환으로 재 둔 두 기기 시계 오프셋(clockOff = 상대시계 - 내시계)과
+   *  패킷의 상대 시각(hit.t)을 함께 써서 '상대가 친 뒤 실제로 흐른 시간'을
+   *  계산합니다. 오프셋이 아직 없으면 기존 rtt/2 로 물러갑니다. */
   const rttMs = (G.online && G.online.rtt) || 60;
-  const lag = Math.max(0, Math.min(0.25, rttMs / 2000));
+  const offMs = (G.online && isFinite(G.online.clockOff)) ? G.online.clockOff : null;
+  let lagSec = rttMs / 2000;
+  if (offMs != null && hit.t) {
+    const elapsed = (Date.now() + offMs - hit.t) / 1000;
+    if (isFinite(elapsed) && elapsed > -0.2 && elapsed < 1.2) lagSec = elapsed;
+  }
+  /* 도착~적용 사이 한 프레임(약 16ms)과 틱 뭉침을 감안해 20ms 더 굴립니다. */
+  const lag = Math.max(0, Math.min(0.32, lagSec + 0.02));
   if (lag > 0.001) {
     const STP = 1 / 120;
     let acc = lag, guard = 0;
@@ -2303,6 +2317,16 @@ function judgeLocal() {
     G.winnerTypes[wt] = (G.winnerTypes[wt] || 0) + 1;
     if (G.lastShotType === 'smash' || G.lastShotType === 'kill') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
     addCoinsLater(REWARD.winner);
+  }
+  /* v1.28.1 — 1:1 방장: 상대가 못 받아 내 타구가 상대 코트에 떨어진 경우(서브 에이스·IN)는
+   *  즉시 확정하지 않고 짧게 유예합니다. 상대의 리턴 패킷이 늦게 도착하는 만큼(실측 0.15~0.2초)
+   *  기다려 주지 않으면 실제로 칠 수 있는 공도 매번 에이스가 됩니다. */
+  if (isOnline() && G.online && G.online.role === 'host' && pointTo === last && !G.netFault
+      && (reason === '서브 에이스' || reason === 'IN')) {
+    G.online.grace = { who: pointTo, reason, rally: G.rallyShots || 0, at: performance.now(), ms: 200 };
+    G.phase = 'judging';
+    G.judgeAt = G.now + 3;
+    return;
   }
   awardPoint(pointTo, reason);
 }
@@ -3207,6 +3231,17 @@ function lerpAngle(a, b, t) {
 function updateGame(dt) {
   const now = G.now;
   runTimers(dt);
+  /* v1.28.1 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
+   *  않고 170ms(실시간) 기다립니다. 네트워크로 늦게 도착하는 리턴(hit)이 그 안에 오면
+   *  랠리를 이어가고, 오지 않을 때만 득점을 확정합니다. */
+  if (isOnline() && G.online && G.online.grace) {
+    const g = G.online.grace;
+    if (performance.now() - g.at >= g.ms) {
+      G.online.grace = null;
+      awardPoint(g.who, g.reason);
+      return;
+    }
+  }
   /* v1.28 — 액티브 스킬: 쿨타임·시전·발동·감속 타이머 + 오라/UI */
   updateSkills(dt);
 

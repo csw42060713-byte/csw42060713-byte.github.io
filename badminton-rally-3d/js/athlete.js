@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.0';
+import { buildRacketModel } from './racket.js?v=1.28.1';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -2143,8 +2143,11 @@ export class Athlete {
       rsx = -0.75; rsz = -0.50; rex = -0.75;
     } else if (!this.swingState) {
       // 준비자세: 어깨에서 살짝 앞으로, 팔꿈치 20~25°만 굽힘
+      /* v1.28.1 — 직접 플레이해 보니 준비 자세에서 비라켓(왼)팔이 허리 높이로
+       *  늘어져 '서 있는' 자세처럼 보였습니다. 실제 준비 자세처럼 팔을 조금 더
+       *  들고(손 높이 1.07→1.18m) 앞으로 내밀어 어깨선을 엽니다. */
       const rK = readyK * (1 - defK);
-      rsx = L(rsx, -0.28, rK); rsz = L(rsz, 0.26, rK); rex = L(rex, -0.38, rK);
+      rsx = L(rsx, -0.38, rK); rsz = L(rsz, 0.34, rK); rex = L(rex, -0.52, rK);
       // 수비자세: 앞·바깥으로 열어 균형, 손은 배꼽 높이
       rsx = L(rsx, -0.62, defK); rsz = L(rsz, 0.62, defK); rex = L(rex, -0.55, defK);
     }
