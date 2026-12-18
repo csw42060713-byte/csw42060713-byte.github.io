@@ -157,8 +157,8 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.2 + ?v=1.28.2', 'v1.28.2' in html and '?v=1.28.2' in html,
-          {'v1281': html.count('v1.28.2'), 'files': html.count('v=1.28.1')})
+    check('A1 index v1.28.3 + ?v=1.28.3', 'v1.28.3' in html and '?v=1.28.3' in html,
+          {'v1283': html.count('v1.28.3'), 'files': html.count('v=1.28.2')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)',
           st0['level'] == 1 and st0['equipped'] == 'gale_step' and st0['sp'] == 1
@@ -253,7 +253,7 @@ with sync_playwright() as p:
 
     # A6 레벨업마다 SP +1
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.2');
+      const P = await import('./js/progress.js?v=1.28.3');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.sp = 1;
