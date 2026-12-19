@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.4';
+import { COURT } from './config.js?v=1.28.5';
 
 const TAU = Math.PI * 2;
 
@@ -1230,7 +1230,7 @@ export function buildGym(scene, renderer) {
     skin: () => skinId,
     /* 스킨별로 셔틀콕 대비(어두운 후광)를 조금 더 줘야 하는지 — main.js가 셔틀에 적용 */
     shadeBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'neon' ? 0.8 : 1),
-    /* v1.28.4 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
+    /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
     ringBoost: () => (skinId === 'beach' ? 1.55 : 1),
   };
 }

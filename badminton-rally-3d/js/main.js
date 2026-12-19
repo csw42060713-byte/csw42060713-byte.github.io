@@ -3,32 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.4';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.5';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.4';
+} from './store.js?v=1.28.5';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.4';
-import { buildGym } from './court.js?v=1.28.4';
-import { mergeStaticScene } from './merge.js?v=1.28.4';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.4';
-import { Athlete } from './athlete.js?v=1.28.4';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.4';
-import { ShuttleView } from './shuttle.js?v=1.28.4';
-import { RestView } from './restview.js?v=1.28.4';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.4';
-import { Input } from './input.js?v=1.28.4';
-import { SwipeTrail } from './swipetrail.js?v=1.28.4';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.4';
-import { sfx } from './audio.js?v=1.28.4';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.4';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.4';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.4';
-import { OnlineNet } from './online.js?v=1.28.4';
-import { racketSpecText } from './card.js?v=1.28.4';
+} from './progress.js?v=1.28.5';
+import { buildGym } from './court.js?v=1.28.5';
+import { mergeStaticScene } from './merge.js?v=1.28.5';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.5';
+import { Athlete } from './athlete.js?v=1.28.5';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.5';
+import { ShuttleView } from './shuttle.js?v=1.28.5';
+import { RestView } from './restview.js?v=1.28.5';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.5';
+import { Input } from './input.js?v=1.28.5';
+import { SwipeTrail } from './swipetrail.js?v=1.28.5';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.5';
+import { sfx } from './audio.js?v=1.28.5';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.5';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.5';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.5';
+import { OnlineNet } from './online.js?v=1.28.5';
+import { racketSpecText } from './card.js?v=1.28.5';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.4';
+import { buildRacketModel } from './racket.js?v=1.28.5';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -838,7 +838,7 @@ export class Athlete {
       else if (p < cfg.fEnd) byw = L(-0.05, -0.18, e0((p - cfg.hit) / (cfg.fEnd - cfg.hit)));
       else byw = L(-0.18, -0.35, e0((p - cfg.fEnd) / (1 - cfg.fEnd)));
       if (o.backhand) {
-        /* v1.28.4 — 백핸드 오버헤드: 엄지 받침(손목 roll·yaw 반전)에 더해 팔꿈치를 과하게
+        /* v1.28.5 — 백핸드 오버헤드: 엄지 받침(손목 roll·yaw 반전)에 더해 팔꿈치를 과하게
          *  접지 않습니다(최대 93°). 라켓 면이 엄지 쪽을 향하도록 byw 를 살짝 더 엽니다. */
         sz = -sz * 0.85;
         ex = Math.max(-1.62, ex * 0.86 - 0.04);
@@ -920,7 +920,7 @@ export class Athlete {
       else { const k = ease((p - 0.62) / 0.38); sx = S(0.25, 0.21, k); sz = S(0.60, 0.59, k); ex = S(-1.82, -1.68, k); wr = S(1.40, 1.34, k); roll = S(-1.88, -1.84, k); }
       byw = -0.45 - 0.10 * Math.sin(p * Math.PI);
     } else if (key === 'under' || key === 'lift') {
-      /* v1.28.4 — 언더/리프트: 낮게 내린 라켓 헤드가 뒤에서 앞·위로 떠받치고,
+      /* v1.28.5 — 언더/리프트: 낮게 내린 라켓 헤드가 뒤에서 앞·위로 떠받치고,
        *  팔꿈치가 먼저 올라온 뒤 손목이 반 박자 늦게 풀려 팔로우스루에서 높이 마무리됩니다.
        *  ① 0~0.38 뒤로 빼며 손목을 젖힘 ② 0.38~0.58 팔꿈치→손목 차례로 펴 임팩트
        *  ③ 0.58~0.84 팔꿈치가 위로 이어지고 손목이 회외하며 라켓이 앞·위로 솟음
@@ -985,7 +985,7 @@ export class Athlete {
       sx -= 0.09;
       roll = -roll;
       sy = -sy - 0.15;
-      /* v1.28.4 — 백핸드 언더/리프트: 엄지 받침은 손목을 바깥으로 세워(roll·byw) 라켓의
+      /* v1.28.5 — 백핸드 언더/리프트: 엄지 받침은 손목을 바깥으로 세워(roll·byw) 라켓의
        *  엄지 쪽 면이 셔틀을 향하게 합니다. 팔꿈치는 과하게 접지 않습니다. */
       if (key === 'under' || key === 'lift') {
         ex = Math.max(-1.45, ex);
@@ -1023,7 +1023,7 @@ export class Athlete {
      *  기본 자리 자체를 런지 모양으로 옮깁니다: 라켓 발(L) 앞 0.34m · 반대 발(R) 뒤 -0.30m.
      *  (자세 각도로만 만들면 몸이 움질 때 발이 몸에 붙어 미끄러집니다) */
     const lgK = clamp01((s.lunge || 0) * 1.15) * (1 - clamp01(s.slide || 0) * 2);
-    /* v1.28.4 — 언더클리어/리프트: 낮게 쪼그려 앉는 런지. 라켓발(L)을 앞으로 내딛고
+    /* v1.28.5 — 언더클리어/리프트: 낮게 쪼그려 앉는 런지. 라켓발(L)을 앞으로 내딛고
      *  반대발(R)은 뒤로 빼 체중을 앞발에 싣습니다(가중치는 update 가 스윙 위상으로 계산). */
     const underK = clamp01(this._undK || 0);
     const stag = 0.05 * clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
@@ -1081,7 +1081,7 @@ export class Athlete {
       f.dur = Math.max(0.08, opt.dur || 0.14);
       f.lift = opt.lift == null ? 0.05 : opt.lift;
       f.ankY = opt.ankY == null ? f.ankY : opt.ankY;
-      /* v1.28.4 — hold: 발이 목표 자리에 닿아 바닥에 심기는 시점(스윙 시간 비율).
+      /* v1.28.5 — hold: 발이 목표 자리에 닿아 바닥에 심기는 시점(스윙 시간 비율).
        *  나머지 구간은 발을 땅에 붙인 채 몸만 지나가 '딛는 순간'이 보이게 합니다. */
       f.hold = opt.hold == null ? 0.84 : opt.hold;
       f.swing = 1;
@@ -1116,7 +1116,7 @@ export class Athlete {
           // 따라발은 리드발을 절대 넘지 않고, 리드발 안쪽 0.30~0.38m 위치까지만 붙는다
           const hTrail = homeOf(trailKey);
           const maxProg = ((leadF.x - hTrail.x) * dx + (leadF.z - hTrail.z) * dz) - 0.28;
-          /* v1.28.4 — 샤세 보폭을 줄여(0.50→0.40) 무릎 굽힘을 유지하고, 발이 먼저
+          /* v1.28.5 — 샤세 보폭을 줄여(0.50→0.40) 무릎 굽힘을 유지하고, 발이 먼저
            *  자리에 닿아(hold 0.72) 딛는 구간이 28% 남게 합니다. */
           const wantProg = Math.min(0.40, Math.max(0.10, spdS * dur * 1.02));
           const prog = Math.max(0.05, Math.min(wantProg, maxProg));
@@ -1195,7 +1195,7 @@ export class Athlete {
       }
     }
 
-    // 발 스윙 진행 — 들었다 놓는 호(arc). v1.28.4: hold 구간 뒤에는 발을 땅에 심고 몸만 지나갑니다.
+    // 발 스윙 진행 — 들었다 놓는 호(arc). v1.28.5: hold 구간 뒤에는 발을 땅에 심고 몸만 지나갑니다.
     for (const key of ['L', 'R']) {
       const f = st[key];
       if (f.swing > 0) {
@@ -1209,7 +1209,7 @@ export class Athlete {
         f.y = 0.10 + (p < hold ? Math.sin(Math.PI * pm) * f.lift : 0);
         if (f.swing <= 0) {
           f.x = f.tx; f.z = f.tz; f.y = 0.10; f.swing = 0;
-          st.landPulse = 1;                     // v1.28.4 — 딛는 순간의 살짝 가라앉는 충격
+          st.landPulse = 1;                     // v1.28.5 — 딛는 순간의 살짝 가라앉는 충격
         }
       } else f.y = 0.10;
     }
@@ -1246,7 +1246,7 @@ export class Athlete {
     };
     solve('L'); solve('R');
     // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 사이드 샤세·스텝에서 살짝 가라앉습니다.
-    /* v1.28.4 — 샤세에서 골반을 더 앉혀(0.032→0.058) 무릎 굽힘이 펴지지 않게 하고,
+    /* v1.28.5 — 샤세에서 골반을 더 앉혀(0.032→0.058) 무릎 굽힘이 펴지지 않게 하고,
      *  발이 디딜 때마다 짧게 가라앉는 충격(landPulse)을 더합니다. */
     st.landPulse = Math.max(0, (st.landPulse || 0) - dt / 0.13);
     const chasseDrop = latK > 0.62 ? 0.048 * Math.min(1, speed / 2.0) * latK : 0;
@@ -1342,7 +1342,7 @@ export class Athlete {
      *  걸음 애니메이션이 도는 동안 연속 보폭 위상을 눌러 두지 않으면
      *  다리가 한 걸음에 두 번 흔들려 통통 튀는 것처럼 보입니다. */
     const foot = s.foot || null;
-    /* v1.28.4 — 언더클리어/리프트 가중치(0→1→0). _feet 보다 먼저 계산해
+    /* v1.28.5 — 언더클리어/리프트 가중치(0→1→0). _feet 보다 먼저 계산해
      *  낮게 쪼그려 앉는 런지 스탠스와 골반 높이를 발 자리에 반영합니다. */
     let undK = 0;
     if (this.swingState && !this.swingState.fake) {
@@ -1473,7 +1473,7 @@ export class Athlete {
       }
     }
     const wFwd = Math.max(0, wShift), wBack = Math.max(0, -wShift);
-    /* v1.28.4 — 하이클리어: 임팩트(0.62) 이후 오른발(라켓발)에서 왼발(앞발)로 체중이
+    /* v1.28.5 — 하이클리어: 임팩트(0.62) 이후 오른발(라켓발)에서 왼발(앞발)로 체중이
      *  실리며 몸이 앞으로 한 걸음 따라 들어갑니다(0.56~0.80 상승, 0.80~1.0 복귀). */
     let wFollow = 0;
     if (this.swingState && this.swingState.type === 'clear' && !this.swingState.fake) {
@@ -1818,7 +1818,7 @@ export class Athlete {
       kneeL += 0.04 * wFwd;
       liftR = liftR * (1 - 0.85 * wFwd);
     }
-    /* v1.28.4 — 하이클리어 임팩트 후 체중 전방 이동(오른발→왼발): 앞발(왼발, legR)에
+    /* v1.28.5 — 하이클리어 임팩트 후 체중 전방 이동(오른발→왼발): 앞발(왼발, legR)에
      *  무게가 실리며 무릎이 받아 주고, 오른발(legL)은 뒤꿈치가 들려 따라 들어옵니다. */
     if (wFollow > 0.01) {
       hipR += -0.12 * wFollow;
@@ -2130,7 +2130,7 @@ export class Athlete {
     const heelStand = Math.max(0, 1 - speed / 1.6) * readyK * (1 - airK) * (1 - 0.55 * defK);
     heelL += 0.085 * heelStand;
     heelR += 0.085 * heelStand;
-    /* v1.28.4 — 사이드 샤세: 한 발이 들려 옮겨지는 동안 지지하는 반대발 뒤꿈치가 들려
+    /* v1.28.5 — 사이드 샤세: 한 발이 들려 옮겨지는 동안 지지하는 반대발 뒤꿈치가 들려
      *  발끝으로 밀고, 발이 땅에 닿을 때 함께 내려옵니다(발이 스케이트처럼 미끄러지지 않게). */
     const chK = Math.max(0, Math.min(1, (Math.abs(gait.ldx || 0) - 0.55) / 0.35))
       * Math.min(1, speed / 1.6) * (1 - airK);
@@ -2146,7 +2146,7 @@ export class Athlete {
         if (leadR) heelR += 0.12 * chK; else heelL += 0.12 * chK;
       }
     }
-    heelL += 0.18 * wFollow;                               // v1.28.4 — 하이클리어 후 오른발 뒤꿈치 들림
+    heelL += 0.18 * wFollow;                               // v1.28.5 — 하이클리어 후 오른발 뒤꿈치 들림
     this.heelL += (Math.min(0.62, heelL) - this.heelL) * (1 - Math.exp(-16 * dt));
     this.heelR += (Math.min(0.62, heelR) - this.heelR) * (1 - Math.exp(-16 * dt));
     /* v1.19 — 슬라이딩에서도 발목을 살립니다(예전엔 (1-sd)로 0이 되어 끌리는 발이
@@ -2328,7 +2328,7 @@ export class Athlete {
       const bw = Math.max(0, Math.min(1, balK));
       /* v1.18 — 균형 팔은 수평(1.3rad)까지 들지 않습니다. 실제 선수는 팔을
        *  35~50°로 열고 팔꿈치를 살짝 굽혀 손을 몸 앞·옆에 둡니다.
-       *  v1.28.4 — 사이드 샤세에서는 팔을 옆으로 더 활짝 펴(sideK 0.7 → 46°)
+       *  v1.28.5 — 사이드 샤세에서는 팔을 옆으로 더 활짝 펴(sideK 0.7 → 46°)
        *  반대쪽으로 쏠리는 무게중심을 잡습니다("팔을 벌려 균형"). */
       const tShx = -0.34 - this.sideK * 0.24 - defK * 0.24 - Math.max(0, sideDef) * 0.10;
       const tShz = 0.30 + this.sideK * 0.95 + defK * 0.12 + Math.max(0, sideDef) * 0.16;
@@ -2337,7 +2337,7 @@ export class Athlete {
       this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - bw) + tShz * bw;
       this.armR.elbow.rotation.x = this.armR.elbow.rotation.x * (1 - bw) + tEl * bw;
     }
-    /* v1.28.4 — 언더클리어/리프트: 비라켓(왼)팔을 뒤·바깥으로 펼쳐 무게중심을 잡습니다.
+    /* v1.28.5 — 언더클리어/리프트: 비라켓(왼)팔을 뒤·바깥으로 펼쳐 무게중심을 잡습니다.
      *  상체가 앞으로 쏠리므로 왼손은 허리 뒤·옆에 두고 팔꿈치를 살짝 굽힙니다. */
     if (undK > 0.02) {
       const uw = Math.min(1, undK);
@@ -2630,7 +2630,7 @@ export class Athlete {
       const isSmash = ty === 'smash' || ty === 'jumpSmash';
       const e0c = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
       if (st.backhand && !st.fake && (over || ty === 'under' || ty === 'lift')) {
-        /* v1.28.4 — 백핸드: 테이크백에서 몸통을 백핸드 쪽으로 돌려(등이 네트 쪽을 살짝 향함)
+        /* v1.28.5 — 백핸드: 테이크백에서 몸통을 백핸드 쪽으로 돌려(등이 네트 쪽을 살짝 향함)
          *  임팩트에서 풀어 주며 어깨선이 정면을 지나 살짝 포핸드 쪽으로 감깁니다. */
         if (ty === 'under' || ty === 'lift') {
           const hitP = 0.58, A = 0.40, B = 0.16;
@@ -2682,7 +2682,7 @@ export class Athlete {
           smashArch = 0.06 * archK * (1 - k) + 0.08 * Math.sin(k * Math.PI) * archK;
         }
       } else if (over && !st.fake) {
-        /* 클리어·드롭도 같은 5단계 리듬 — v1.28.4: 하이클리어는 어깨를 더 크게 감았다가
+        /* 클리어·드롭도 같은 5단계 리듬 — v1.28.5: 하이클리어는 어깨를 더 크게 감았다가
          *  가슴을 열며 임팩트로 풀립니다(테이크백 어깨 외회전·가슴 열림 강화). */
         const t1 = ty === 'drop' ? 0.28 : 0.30;
         const hitP = ty === 'drop' ? 0.60 : 0.62;

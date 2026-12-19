@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.4';
+import { RacketTrail } from './racket.js?v=1.28.5';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -141,7 +141,7 @@ export class ShuttleView {
   /* v1.28.2 — 착지 링 시인성: 가산(빛) 합성 라임은 초록 코트 위에서 배경과 섞여
    *  거의 보이지 않았습니다(특히 해변 스킨의 밝은 모래). 이제 호박색 불투명 링 +
    *  어두운 윤곽 링을 겹쳐 어떤 코트에서도 한눈에 읽히게 합니다(기준 영상의 오렌지 링).
-   *  v1.28.4 — 해변 스킨 모래·청록 매트에서도 한눈에 구분되도록 이중 윤곽(바깥·안쪽
+   *  v1.28.5 — 해변 스킨 모래·청록 매트에서도 한눈에 구분되도록 이중 윤곽(바깥·안쪽
    *  짙은 테두리)을 두르고, 톤매핑을 끄고(toneMapped:false), 해변에서는 링 색을 더 진한
    *  주황으로 올리며 내부 링·점 펄스 대비를 강화합니다. */
   this._ringBoost = 1;
@@ -157,7 +157,7 @@ export class ShuttleView {
     this.ringEdge.position.y = 0.0118;
     this.ringEdge.visible = false;
     scene.add(this.ringEdge);
-    /* v1.28.4 — 안쪽 어두운 윤곽: 밝은 링 안쪽과 섬유 사이를 갈라 이중 윤곽을 만듭니다 */
+    /* v1.28.5 — 안쪽 어두운 윤곽: 밝은 링 안쪽과 섬유 사이를 갈라 이중 윤곽을 만듭니다 */
     this.ringEdgeInMat = new THREE.MeshBasicMaterial({ color: 0x0b1a24, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.ringEdgeIn = new THREE.Mesh(new THREE.RingGeometry(0.404, 0.448, 56), this.ringEdgeInMat);
     this.ringEdgeIn.rotation.x = -Math.PI / 2;
@@ -222,7 +222,7 @@ export class ShuttleView {
     if (this.rimRing) this.rimRing.material.opacity = Math.min(0.85, 0.62 * (0.9 + 0.14 * kk));
   }
 
-  /* v1.28.4 — 스킨별 낙하지점 링 대비(해변 1.55 · 체육관/네온 1) */
+  /* v1.28.5 — 스킨별 낙하지점 링 대비(해변 1.55 · 체육관/네온 1) */
   setRingBoost(k) {
     this._ringBoost = Math.max(1, Math.min(1.8, k || 1));
   }
@@ -374,7 +374,7 @@ export class ShuttleView {
     this.inner.position.set(x, 0.0115, z);
     this.ringEdge.position.set(x, 0.0118, z);
     this.ringEdgeIn.position.set(x, 0.0117, z);
-    /* v1.28.4 — 밝은 해변 스킨(모래·청록 매트)에서는 링을 더 진한 주황으로,
+    /* v1.28.5 — 밝은 해변 스킨(모래·청록 매트)에서는 링을 더 진한 주황으로,
      *  이중 윤곽과 내부 펄스를 더 강하게 해 한눈에 구분되게 합니다. */
     const eb = Math.max(0, Math.min(1, ((this._ringBoost || 1) - 1) / 0.55));
     const c = inCourt ? (eb > 0.5 ? 0xff6a12 : 0xffc12e) : (eb > 0.5 ? 0xff2626 : 0xff5f5f);
