@@ -85,50 +85,50 @@
   {
    "server": "me",
    "land": [
-    0.74,
-    2.83
+    0.72,
+    2.39
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.56,
-   "apex": 1.79
+   "margin": 0.29,
+   "apex": 1.75
   },
   {
    "server": "me",
    "land": [
-    -0.94,
-    2.79
+    -0.8,
+    2.91
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.69,
-   "apex": 1.74
+   "margin": 0.62,
+   "apex": 1.76
   }
  ],
  "ping": {
   "rtt": {
    "min": 61,
-   "p50": 62,
-   "p95": 74,
-   "max": 74,
-   "n": 376
+   "p50": 61,
+   "p95": 61,
+   "max": 61,
+   "n": 370
   },
   "jit": {
-   "min": 0.1,
+   "min": 0,
    "p50": 0.6,
-   "p95": 1,
-   "max": 1.4,
-   "n": 371
+   "p95": 1.2,
+   "max": 1.8,
+   "n": 366
   },
   "interpDelayMs": {
    "min": 75,
-   "p50": 75.6,
-   "p95": 76.2,
-   "max": 76.6,
-   "n": 376
+   "p50": 75.7,
+   "p95": 76.4,
+   "max": 77.1,
+   "n": 370
   },
-  "maxJump": 0.134,
-  "frames": 375
+  "maxJump": 0.14,
+  "frames": 369
  },
  "checks": [
   {
@@ -138,7 +138,7 @@
     "lobbyOpen": true,
     "room": true,
     "guestRoom": true,
-    "code": "2HYBK",
+    "code": "K8YA6",
     "peer": true,
     "peerNames": [
      "게스트",
@@ -154,7 +154,7 @@
      "dis": false
     },
     "countdown": true,
-    "startSec": 8.94,
+    "startSec": 8.2,
     "host": {
      "onl": "playing",
      "ph": "serve",
@@ -187,31 +187,31 @@
      {
       "server": "me",
       "land": [
-       0.74,
-       2.83
+       0.72,
+       2.39
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.56,
-      "apex": 1.79
+      "margin": 0.29,
+      "apex": 1.75
      },
      {
       "server": "me",
       "land": [
-       -0.94,
-       2.79
+       -0.8,
+       2.91
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.69,
-      "apex": 1.74
+      "margin": 0.62,
+      "apex": 1.76
      }
     ],
     "servers": [
      "me",
      "me"
     ],
-    "minMargin": 0.56
+    "minMargin": 0.29
    }
   },
   {
@@ -232,7 +232,7 @@
     "maxRally": 10,
     "hostBest": 10,
     "guestBest": 10,
-    "ticks": 3738
+    "ticks": 4038
    }
   },
   {
@@ -252,7 +252,7 @@
     "mismatch": [],
     "rawTransient": {
      "rt": 1,
-     "fast": 1
+     "fast": 0
     },
     "host": {
      "pts": [
@@ -278,7 +278,7 @@
      "winner": "me",
      "ended": true
     },
-    "endedSec": 32.4
+    "endedSec": 34.5
    }
   },
   {
@@ -287,24 +287,24 @@
    "detail": {
     "rtt": {
      "min": 61,
-     "p50": 62,
-     "p95": 74,
-     "max": 74,
-     "n": 376
+     "p50": 61,
+     "p95": 61,
+     "max": 61,
+     "n": 370
     },
     "jit": {
-     "min": 0.1,
+     "min": 0,
      "p50": 0.6,
-     "p95": 1,
-     "max": 1.4,
-     "n": 371
+     "p95": 1.2,
+     "max": 1.8,
+     "n": 366
     },
     "interpDelayMs": {
      "min": 75,
-     "p50": 75.6,
-     "p95": 76.2,
-     "max": 76.6,
-     "n": 376
+     "p50": 75.7,
+     "p95": 76.4,
+     "max": 77.1,
+     "n": 370
     }
    }
   },
@@ -312,10 +312,10 @@
    "name": "5.2 상대 아바타 프레임 점프 0.35m 초과 없음(보간 튐 · tick 단위 실측)",
    "ok": true,
    "detail": {
-    "frames": 375,
-    "maxJump": 0.134,
+    "frames": 369,
+    "maxJump": 0.141,
     "over35cm": 0,
-    "sampledMaxJump": 0.134
+    "sampledMaxJump": 0.14
    }
   },
   {
@@ -328,7 +328,7 @@
     },
     "roundBefore": 1,
     "roundAfter": 2,
-    "enterSec": 3.23,
+    "enterSec": 3.17,
     "seq": [
      [
       0.0,
@@ -364,7 +364,7 @@
       2
      ],
      [
-      0.2,
+      0.3,
       "countdown",
       "countdown",
       "over",
@@ -399,7 +399,7 @@
     ],
     "tail": [
      [
-      3.0,
+      2.9,
       "countdown",
       "countdown",
       "over",
@@ -438,7 +438,7 @@
    "name": "3.2 이탈 유예/기권 — 상대 이탈 안내 후 기권 처리(내 승)",
    "ok": true,
    "detail": {
-    "resultAtSec": 6.66,
+    "resultAtSec": 7.94,
     "timeline": [
      [
       0.01,
@@ -446,12 +446,12 @@
       false
      ],
      [
-      1.45,
+      2.72,
       "게스트 님과 연결이 끊겼어요 · 다시 붙는 중…",
-      false
+      true
      ],
      [
-      4.64,
+      5.92,
       "게스트 님이 나갔어요",
       true
      ]
