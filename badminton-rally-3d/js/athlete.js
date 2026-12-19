@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.5';
+import { buildRacketModel } from './racket.js?v=1.28.6';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -827,6 +827,12 @@ export class Athlete {
       else { a = cfg.F; b = R0; k = e0((p - cfg.fEnd) / (1 - cfg.fEnd)); }
       let sx = L(a.sx, b.sx, k), sz = L(a.sz, b.sz, k), ex = L(a.ex, b.ex, k);
       let wr = L(a.wr, b.wr, k), roll = L(a.roll, b.roll, k), sy = L(a.sy, b.sy, k);
+      /* v1.28.6 — 백핸드 스매시 팔꿈치 스냅: 드롭(D)→임팩트(H) 구간에서 팔꿈치를 늦게까지
+       *  접어 두었다가 가속 구간 끝에 빠르게 펴칩니다(e0^1.6 — 스냅이 또렷해집니다). */
+      if (o.backhand && key === 'smash' && p >= cfg.t2 && p < cfg.hit) {
+        const kk = e0((p - cfg.t2) / (cfg.hit - cfg.t2));
+        ex = L(cfg.D.ex, cfg.H.ex, Math.pow(kk, 1.6));
+      }
       /* 손목 yaw(라켓 면 방향) — 테이크백에서 면을 열고, 드롭에서 최대로 젖혔다가
        *  임팩트에서 회내로 닿히며, 팔로우스루·리커버리에서 준비 자세 쪽으로 돌아옵니다. */
       const byA = 0.30;
@@ -856,6 +862,21 @@ export class Athlete {
         roll += 0.18 * cw;
         sz += 0.12 * cw;
         sy += 0.10 * cw;
+      }
+      /* v1.28.6 — 백핸드 드롭: ① 손목 젖힘을 완화해 부드럽게 감속(스냅 과함 방지)
+       *  ② 임팩트 구간에서 라켓 면(roll·byw)을 미리 세워 흔들림 없이 유지
+       *  ③ 팔로우스루는 손목을 풀어 라켓 헤드를 더 낮게 내립니다. (모두 연속 가중치) */
+      if (o.backhand && key === 'drop' && !o.fake) {
+        const wSet = Math.min(1, Math.max(0, (p - 0.10) / 0.34))
+          * (p < 0.70 ? 1 : Math.max(0, 1 - (p - 0.70) / 0.22));
+        wr = wr * (1 - 0.16 * wSet) - 0.08 * wSet;
+        roll = roll * (1 - 0.22 * wSet) + 0.30 * 0.22 * wSet;
+        byw += 0.05 * wSet;
+        const wFol = Math.max(0, Math.min(1, (p - 0.60) / 0.14))
+          * (p < 0.84 ? 1 : Math.max(0, 1 - (p - 0.84) / 0.16));
+        wr += 0.24 * wFol;
+        ex -= 0.12 * wFol;
+        sx += 0.24 * wFol;
       }
       res.sx = sx; res.sz = sz; res.ex = ex; res.wr = wr; res.roll = roll; res.sy = sy; res.byw = byw;
       return res;
@@ -1023,6 +1044,14 @@ export class Athlete {
      *  기본 자리 자체를 런지 모양으로 옮깁니다: 라켓 발(L) 앞 0.34m · 반대 발(R) 뒤 -0.30m.
      *  (자세 각도로만 만들면 몸이 움질 때 발이 몸에 붙어 미끄러집니다) */
     const lgK = clamp01((s.lunge || 0) * 1.15) * (1 - clamp01(s.slide || 0) * 2);
+    /* v1.28.6 — 대각 런지: 마지막 이동 방향의 좌우 성분만큼 런지 스탠스를 돌려
+     *  앞발이 순수 정면이 아니라 셔틀 쪽 대각(전방+측면)으로 나가게 합니다. */
+    const _lDirX = st.dirX || 0, _lDirZ = st.dirZ || 0;
+    const _lldx0 = _lDirX * cy - _lDirZ * sy, _lldz0 = _lDirX * sy + _lDirZ * cy;
+    const _lungeTurnRaw = (lgK > 0.02 && _lldz0 > 0.10)
+      ? Math.max(-0.55, Math.min(0.55, Math.atan2(_lldx0, Math.max(0.30, _lldz0)) * 0.80)) : 0;
+    st.lungeTurn = (st.lungeTurn || 0) + (_lungeTurnRaw - (st.lungeTurn || 0)) * (1 - Math.exp(-6 * dt));
+    const lungeTurn = st.lungeTurn;
     /* v1.28.5 — 언더클리어/리프트: 낮게 쪼그려 앉는 런지. 라켓발(L)을 앞으로 내딛고
      *  반대발(R)은 뒤로 빼 체중을 앞발에 싣습니다(가중치는 update 가 스윙 위상으로 계산). */
     const underK = clamp01(this._undK || 0);
@@ -1031,10 +1060,11 @@ export class Athlete {
       const side = key === 'L' ? -1 : 1;
       /* v1.25.1 — 백핸드 숏서브 스탠스: 라켓발(L)을 살짝 앞, 비라켓발(R)을 뒤로.
        *  (v1.25까지는 포핸드 서브처럼 비라켓발이 앞이었습니다) */
+      const lf = lgK * (key === 'L' ? 0.40 : -0.34);
       const fwd = stag + serveK * (key === 'L' ? 0.21 : -0.19) + recvK * (key === 'L' ? -0.24 : 0.18)
-        + lgK * (key === 'L' ? 0.40 : -0.34)
+        + lf * Math.cos(lungeTurn)
         + underK * (key === 'L' ? 0.30 : -0.26);
-      return W(side * (baseHalf + 0.02 * recvK + 0.02 * lgK + 0.015 * underK), fwd);
+      return W(side * (baseHalf + 0.02 * recvK + 0.02 * lgK + 0.015 * underK) + lf * Math.sin(lungeTurn), fwd);
     };
     const initFeet = () => {
       const hl = homeOf('L'), hr = homeOf('R');
@@ -1087,7 +1117,14 @@ export class Athlete {
       f.swing = 1;
       st.last = key;
     };
-    const swinging = st.L.swing > 0 || st.R.swing > 0;
+    /* v1.28.6 — 사이드 샤세는 한 발이 땅에 닿는 순간(hold 구간)부터 다음 발을 바로
+     *  띄웁니다. 예전에는 swing 타이머가 0 이 될 때까지(Hold 구간 포함) 다른 발을
+     *  못 띄워, 4~4.5m/s 이동에서 따라발이 몸 뒤로 0.5m 이상 끌려가다 무리였고
+     *  무릎이 펴졌습니다(실측 21°). 공중에 있는 발이 있을 때만 막습니다. */
+    const footAir = (f) => f.swing > 0 && (1 - f.swing) < (f.hold || 1);
+    const swinging = (latK > 0.62 && speed > 0.35)
+      ? (footAir(st.L) || footAir(st.R))
+      : (st.L.swing > 0 || st.R.swing > 0);
 
     // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
     if (!swinging) {
@@ -1108,35 +1145,50 @@ export class Athlete {
         // 진행 방향 기준 두 발 사이의 거리(양수면 리드발이 진행 방향 앞)
         const leadGap = (leadF.x - trailF.x) * dx + (leadF.z - trailF.z) * dz;
         const dLead = distHome(leadKey), dTrail = distHome(trailKey);
-        const dur = Math.max(0.095, 0.145 - 0.045 * Math.min(1, spdS / 5.5));
+        const dur = Math.max(0.085, 0.125 - 0.030 * Math.min(1, spdS / 5.5));
 
-        // 리드발이 충분히 멀리 있고 따라발이 뒤처졌으면 따라발 당기기, 아니면 리드발 열기
-        const pickTrail = (st.last === leadKey && dTrail > 0.20) || dTrail > 0.72 || leadGap > 0.64;
-        if (pickTrail && dTrail > 0.16) {
-          // 따라발은 리드발을 절대 넘지 않고, 리드발 안쪽 0.30~0.38m 위치까지만 붙는다
+        // 리드발 → 따라발 → 리드발 … 교대(한 발이 땅에 닿는 순간 다음 발을 띄웁니다)
+        /* v1.28.6 — 속도 4~4.5m/s 샤세에서 따라발이 몸 뒤로 끌려가며 무릎이 펴지던
+         *  문제(21°)를 막기 위해 리드/따라 순서를 흔들리지 않게 잡고, 두 발 모두
+         *  몸 앞쪽에 일찍 착지시킵니다. */
+        const wantTrail = st.last === leadKey;
+        let chSt = '';
+        if (wantTrail) {
+          // 따라발은 리드발을 절대 넘지 않고, 리드발 안쪽 0.26~0.38m 위치까지만 붙는다
           const hTrail = homeOf(trailKey);
-          const maxProg = ((leadF.x - hTrail.x) * dx + (leadF.z - hTrail.z) * dz) - 0.28;
+          const maxProg = ((leadF.x - hTrail.x) * dx + (leadF.z - hTrail.z) * dz) - 0.26;
           /* v1.28.5 — 샤세 보폭을 줄여(0.50→0.40) 무릎 굽힘을 유지하고, 발이 먼저
-           *  자리에 닿아(hold 0.72) 딛는 구간이 28% 남게 합니다. */
-          const wantProg = Math.min(0.40, Math.max(0.10, spdS * dur * 1.02));
-          const prog = Math.max(0.05, Math.min(wantProg, maxProg));
-          const tgt = { x: hTrail.x + dx * prog, z: hTrail.z + dz * prog };
-          startSwing(trailKey, tgt, {
-            dur: dur * 0.92, hold: 0.72,
-            lift: 0.040 + 0.016 * Math.min(1, speed / 4.5),
-            ankY: trailSide * 0.16,
-          });
-        } else if (dLead > 0.14 || speed > 0.8) {
+           *  자리에 닿아(hold 0.72) 딛는 구간이 28% 남게 합니다.
+           *  v1.28.6 — 이동 속도만큼 앞쪽으로 당겨 따라발이 몸 뒤로 끌리지 않게 합니다. */
+          const wantProg = Math.min(0.56, Math.max(0.16, spdS * dur * 1.45));
+          const prog = Math.min(wantProg, maxProg);
+          if (prog > 0.05) {
+            const tgt = { x: hTrail.x + dx * prog, z: hTrail.z + dz * prog };
+            startSwing(trailKey, tgt, {
+              /* v1.28.6 — 따라발을 빠르게 당겨(0.60배 시간, hold 0.48) 몸이 앞서가기 전에 심음. */
+              dur: Math.max(0.06, dur * 0.60), hold: 0.48,
+              lift: 0.040 + 0.016 * Math.min(1, speed / 4.5),
+              ankY: trailSide * 0.16,
+            });
+            chSt = 'T';
+          }
+        }
+        /* 따라발이 리드발에 너무 붙어 설 자리가 없으면(걸음 전환 순간) 리드발을 엽니다. */
+        if (!chSt && (dLead > 0.14 || speed > 0.8)) {
           const catchUp = Math.max(0, Math.min(0.35, dLead - 0.26)) * 0.45;
-          const ahead = Math.min(0.54, 0.18 + spdS * dur * 0.95 + catchUp * 0.55);
+          /* v1.28.6 — 리드발을 속도에 맞춰 앞쪽에 디디되, 기본 옆 간격(0.225m)까지
+           *  더해지므로 앞 오프셋을 0.54로 묶어 다리가 닿지 않게 펴지지 않도록 합니다. */
+          const ahead = Math.min(0.54, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
           const base = W(leadSide * baseHalf, 0);
           const tgt = { x: base.x + dx * ahead, z: base.z + dz * ahead };
           startSwing(leadKey, tgt, {
-            dur, hold: 0.72,
+            dur, hold: spdS < 2.4 ? 0.52 : 0.68,
             lift: 0.050 + 0.020 * Math.min(1, speed / 4.5),
             ankY: Math.max(-0.62, Math.min(0.62, Math.atan2(ldx, ldz) * 0.48 + leadSide * 0.10)),
           });
+          chSt = 'L';
         }
+        st.chSt = chSt; st.leadKey = leadKey;
       } else {
         /* 급방향 전환·가속으로 발이 0.88m 이상 뒤처졌을 때만 즉시 몸 밑으로 당김 */
         const farKey = dL > 0.88 ? 'L' : (dR > 0.88 ? 'R' : null);
@@ -1188,7 +1240,10 @@ export class Athlete {
           const f = st[key], h = homeOf(key);
           if (Math.hypot(f.x - h.x, f.z - h.z) > 0.135) {
             st.idleT = 0;
-            startSwing(key, h, { dur: 0.13, lift: 0.022, ankY: (key === 'L' ? -1 : 1) * 0.10 });
+            /* v1.28.6 — 런지 중 발을 되돌릴 때도 대각 방향으로 발끝을 맞춥니다. */
+            let aIdle = (key === 'L' ? -1 : 1) * 0.10;
+            if (lgK > 0.05) aIdle = key === 'L' ? (lungeTurn * 1.12 - 0.05) : (lungeTurn * 0.55 + 0.30);
+            startSwing(key, h, { dur: 0.13, lift: 0.022, ankY: aIdle });
             break;
           }
         }
@@ -1228,6 +1283,7 @@ export class Athlete {
       const lx = tx * cy - tz * sy, lz = tx * sy + tz * cy;
       const ty = Math.max(0.12, hipYw - f.y);
       const h = Math.hypot(lx, lz);
+      f.h = h;                                   // v1.28.6 — 샤세 최소 무릎 굽힘 캡 계산용
       if (h > maxH) maxH = h;
       let d = Math.hypot(lx, lz, ty);
       if (!isFinite(d) || d < 0.2) d = 0.2;
@@ -1245,11 +1301,38 @@ export class Athlete {
       return f;
     };
     solve('L'); solve('R');
+    /* v1.28.6 — 사이드 샤세 최대 보폭 순간에도 양 무릎이 펴지지 않게(최소 굽힘 유지).
+     *  다리 IK 는 목표 발이 멀어지면 무릎을 펴 거리를 맞춥니다(d→REACH 0.845 에서 굽힘 ≈21°).
+     *  발 자리는 그대로 두고, 수평 거리 h 에 대해 KMIN 굽힘을 지키는 골반 높이 상한(chasseCap)을
+     *  계산해 그만큼 골반을 더 앉힙니다. 발은 IK 목표(y 0.10) 그대로라 코트 관통은 없습니다. */
+    const isChasseNow = latK > 0.62 && (speed > 0.35
+      || Math.hypot(st.L.x - homeOf('L').x, st.L.z - homeOf('L').z) > 0.18
+      || Math.hypot(st.R.x - homeOf('R').x, st.R.z - homeOf('R').z) > 0.18);
+    if (isChasseNow) {
+      const KMIN = 0.60;                         // 최소 무릎 굽힘 ≈34.4°
+      const dLim2 = L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(KMIN);
+      let capNow = 0.998;
+      for (const key of ['L', 'R']) {
+        const hh = st[key].h || 0;
+        const cap = 0.10 + Math.sqrt(Math.max(0.04, dLim2 - hh * hh));
+        if (cap < capNow) capNow = cap;
+      }
+      /* 상한은 즉시 내려가되 하강 속도를 제한(1.9m/s — 무릎이 따라 굽지 못해
+       *  발이 코트를 잠깐 파고드는 것 방지)하고, 풀릴 때는 천천히(0.9 m/s) 올립니다. */
+      const prevCap = this._chCap == null ? capNow : this._chCap;
+      this._chCap = capNow < prevCap
+        ? Math.max(capNow, prevCap - 1.9 * dt)
+        : Math.min(capNow, prevCap + 0.9 * dt);
+    } else {
+      this._chCap = 0.998;
+    }
+    st.cap = isChasseNow ? this._chCap : 0;
+    st.chasse = isChasseNow ? 1 : 0;
     // 골반 높이 — 두 발이 모두 닿는 높이(가장 먼 발 기준). 사이드 샤세·스텝에서 살짝 가라앉습니다.
     /* v1.28.5 — 샤세에서 골반을 더 앉혀(0.032→0.058) 무릎 굽힘이 펴지지 않게 하고,
      *  발이 디딜 때마다 짧게 가라앉는 충격(landPulse)을 더합니다. */
     st.landPulse = Math.max(0, (st.landPulse || 0) - dt / 0.13);
-    const chasseDrop = latK > 0.62 ? 0.048 * Math.min(1, speed / 2.0) * latK : 0;
+    const chasseDrop = latK > 0.62 ? 0.060 * Math.min(1, speed / 2.0) * latK : 0;
     /* v1.28.2 — 준비·수비에서 골반을 실제로 앉힙니다(무게중심 하강).
      *  v1.28.2까지는 두 발이 닿는 최대 높이에 골반을 두어 다리가 거의 펴진 채였고
      *  (실측 hipY 0.935 · 무릎 0.37rad) 선수가 '곧게 서 있는' 것처럼 보였습니다.
@@ -1263,7 +1346,7 @@ export class Athlete {
       - 0.012 * (st.landPulse || 0)
       - 0.088 * underK
       - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
-    st.hipY = hipT;
+    st.hipY = isChasseNow ? Math.max(0.62, Math.min(hipT, this._chCap)) : hipT;
 
     // 자세 가중치 — 슬라이딩·점프·가위차기·깊은 런지에서는 기존 포즈를 우선합니다
     let w = 1;
@@ -1374,6 +1457,16 @@ export class Athlete {
     const lungeTarget = Math.max(0, Math.min(1, s.lunge != null ? s.lunge : 0));
     this.lunge += (lungeTarget - this.lunge) * (1 - Math.exp(-(lungeTarget > this.lunge ? 17 : 5.5) * dt));
     const lg = this.lunge;
+    /* v1.28.6 — 런지 진입 훅: 런지가 빠르게 차오르는 순간 앞발은 뒤꿈치부터 닿아(발끝 들림)
+     *  곧 발바닥을 롤처럼 펼쳐 내립니다. */
+    {
+      const r0 = this._lgPrev == null ? lg : this._lgPrev;
+      const lgRate = dt > 0 ? (lg - r0) / dt : 0;
+      this._lgPrev = lg;
+      const hsT = lgRate > 0.2 ? Math.min(0.18, lgRate * 0.035) : 0;
+      const h0 = this._heelRoll || 0;
+      this._heelRoll = h0 + (hsT - h0) * (1 - Math.exp(-(hsT > h0 ? 30 : 7.5) * dt));
+    }
     const slideTarget = Math.max(0, Math.min(1, s.slide || 0));
     /* v1.20 — 진입 16/s: 다리가 골반보다 먼저 접혀 발이 코트를 6cm 파고들던 구간을 없앴습니다 */
     this.slide += (slideTarget - this.slide) * (1 - Math.exp(-(slideTarget > this.slide ? 16 : 12) * dt));
@@ -1878,6 +1971,13 @@ export class Athlete {
       const crossK = scCross * w * (1 + airSc * 0.85);
       kneeL += crossK * 0.22;
       kneeR += crossK * 0.28;
+      /* v1.28.6 — 백핸드 스매시 착지 균형: 착지하며 무릎으로 충격을 받아 주고(더 앉음)
+       *  스탠스를 살짝 넓혀 몸이 한쪽으로 쏠리지 않게 합니다. */
+      if (this.swingState && this.swingState.backhand
+        && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash')) {
+        kneeL += 0.12 * scTl * w; kneeR += 0.09 * scTl * w;
+        spreadL += 0.05 * scTl * w; spreadR -= 0.05 * scTl * w;
+      }
     }
 
 
@@ -1996,7 +2096,10 @@ export class Athlete {
       }
     }
     const ps = this._pose;
-    const pk = 1 - Math.exp(-17 * dt);
+    /* v1.28.6 — 샤세 IK 중에는 다리 관절 스무딩을 빠르게(17→26/s) 해
+     *  골반을 내리는 순간 무릎이 늦게 굽어 발이 코트를 파고들며 접지 보정이
+     *  골반을 다시 밀어 올리는 현상을 줄입니다. */
+    const pk = 1 - Math.exp(-((gait && gait.chasse) ? 26 : 17) * dt);
     ps.hl += (hipL - ps.hl) * pk;
     ps.hr += (hipR - ps.hr) * pk;
     ps.kl += (kneeL - ps.kl) * pk;
@@ -2004,6 +2107,13 @@ export class Athlete {
     ps.sl += (spreadL - ps.sl) * pk;
     ps.sr += (spreadR - ps.sr) * pk;
 
+    /* v1.28.6 — IK 가 지배하는 순간(걸음·샤세)에는 다리 회전 순서를 ZYX 로 두어
+     *  옆벌림(z) → 앞뒤 굽힘(x) 순서가 IK 해석과 일치하게 합니다. 기존 XYZ 에서는
+     *  두 회전이 섞여 발이 IK 목표에서 최대 4~7cm 밀려 미끄러졌습니다(샤세 실측).
+     *  자세(포즈) 위주 동작은 기존 XYZ 그대로여서 교정된 자세는 유지됩니다. */
+    const hipOrder = (ikW > 0.9 && !s.legTest2) ? 'ZYX' : 'XYZ';
+    this.legL.hip.rotation.order = hipOrder;
+    this.legR.hip.rotation.order = hipOrder;
     this.legL.hip.rotation.x = ps.hl;
     this.legR.hip.rotation.x = ps.hr;
     const klL = ps.kl, klR = ps.kr;
@@ -2070,7 +2180,7 @@ export class Athlete {
     hipY += sinkFix * (1 - Math.min(1, airK));
     // v1.22 — IK가 켜져 있으면 두 발이 닿는 높이로 골반을 앉힙니다(걸음마다 살짝 가라앉음)
     if (ikW > 0.002) hipY = hipY * (1 - ikW) + (gait.hipY + (0.10 - 0.10)) * ikW;
-    this._hipY = this._spr('hipY', hipY, 9, 1.0, dt);   // v1.21 — 임계감쇠(골반 상하 출렁임 제거)
+    this._hipY = this._spr('hipY', hipY, (gait && gait.chasse) ? 13 : 9, 1.0, dt);   // v1.21 — 임계감쇠(골반 상하 출렁임 제거)
     if (this._hipYOverride != null) this._hipY = this._hipYOverride;
     this.hips.position.y = this._hipY;
     // 런지 때 골반만 앞발 쪽으로 살짝 이동 — 발이 미끄러지지 않게 어깨까지 같이 갑니다
@@ -2151,7 +2261,8 @@ export class Athlete {
     this.heelR += (Math.min(0.62, heelR) - this.heelR) * (1 - Math.exp(-16 * dt));
     /* v1.19 — 슬라이딩에서도 발목을 살립니다(예전엔 (1-sd)로 0이 되어 끌리는 발이
      *  평평한 채 공중에 떠 있었습니다). */
-    this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankL + this.heelL)) * (1 - 0.55 * sd);
+    const heelRollL = (this._heelRoll || 0) * Math.min(1, lg * 1.4) * (1 - airK);
+    this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankL + this.heelL - heelRollL)) * (1 - 0.55 * sd);
     this.legR.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankR + this.heelR)) * (1 - 0.55 * sd);
     // 발목 롤 — 다리를 벌려도 밑창이 바닥에 평평하게 닿도록 반대로 돌립니다
     this.legL.ankle.rotation.z = -this.legL.hip.rotation.z * 0.70 * (1 - 0.35 * sd);
@@ -2300,8 +2411,9 @@ export class Athlete {
        *  가속~임팩트(0.40~0.60)에서 아래로 당겨져 몸통 회전을 완성합니다(BWF: front arm pulls in). */
       const holdA = this.swingState.type === 'drop' ? 0.36 : 0.40;
       const upA = spA < holdA ? Math.sin(Math.min(1, spA / holdA) * Math.PI * 0.5) : Math.max(0, 1 - (spA - holdA) / 0.20);
-      const tSx = -1.42 * upA + 0.30 * (1 - upA);
-      const tSz = 0.52 * upA + 0.55 * (1 - upA);
+      const bhL = !!(this.swingState.backhand && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash'));
+      const tSx = -1.42 * upA + (bhL ? 0.24 : 0.30) * (1 - upA);
+      const tSz = 0.52 * upA + (bhL ? 0.78 : 0.55) * (1 - upA);
       const tEx = -0.72 * upA - 1.05 * (1 - upA);
       this.armR.shoulder.rotation.x = this.armR.shoulder.rotation.x * (1 - aw) + tSx * aw;
       this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - aw) + tSz * aw;
@@ -2336,6 +2448,13 @@ export class Athlete {
       this.armR.shoulder.rotation.x = this.armR.shoulder.rotation.x * (1 - bw) + tShx * bw;
       this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - bw) + tShz * bw;
       this.armR.elbow.rotation.x = this.armR.elbow.rotation.x * (1 - bw) + tEl * bw;
+    }
+    /* v1.28.6 — 런지: 비라켓(왼)팔을 뒤·바깥으로 펼쳐 앞으로 쏠리는 무게중심을 잡습니다. */
+    if (lg > 0.02) {
+      const lw = Math.min(1, lg * 1.15) * (rxA ? 1 - rxA.w : 1);
+      this.armR.shoulder.rotation.x = this.armR.shoulder.rotation.x * (1 - lw) + 0.46 * lw;
+      this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - lw) + 0.42 * lw;
+      this.armR.elbow.rotation.x = this.armR.elbow.rotation.x * (1 - lw) + (-0.46) * lw;
     }
     /* v1.28.5 — 언더클리어/리프트: 비라켓(왼)팔을 뒤·바깥으로 펼쳐 무게중심을 잡습니다.
      *  상체가 앞으로 쏠리므로 왼손은 허리 뒤·옆에 두고 팔꿈치를 살짝 굽힙니다. */
@@ -2530,8 +2649,11 @@ export class Athlete {
       // 키네마틱 체인 — v1.27.1: 팔꿈치가 먼저 앞으로 나오고(elbow leads) 손목은 반 박자 늦게
       // 따라와 채찍처럼 풀립니다.
       const pose = this._swingPose(st.type, p, po, this._swPose);
-      const elbowPose = this._swingPose(st.type, p + 0.022, po, this._swElb);
-      const wristPose = this._swingPose(st.type, p - 0.022, po, this._swWri);
+      /* v1.28.6 — 백핸드 드롭은 손목·팔꿈치 시차를 줄여(0.022→0.012) 채찍질 대신
+       *  부드럽게 감속해 떨어뜨립니다. */
+      const lagK = (st.type === 'drop' && st.backhand && !st.fake) ? 0.012 : 0.022;
+      const elbowPose = this._swingPose(st.type, p + lagK, po, this._swElb);
+      const wristPose = this._swingPose(st.type, p - lagK, po, this._swWri);
       sx = pose.sx; sz = pose.sz;
       ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll; yawT = (pose.byw == null ? 0 : pose.byw);
       if (pose.sy != null) syA = pose.sy;
@@ -2651,10 +2773,13 @@ export class Athlete {
             coilT = A * k; pelvisCoil = -0.22 * k; smashArch = -0.10 * k;
           } else if (p < hitP) {
             const k = e0c((p - t1) / (hitP - t1));
-            coilT = A - (A + B) * k; pelvisCoil = -0.22 + 0.38 * k; smashArch = -0.10 + 0.16 * k;
+            /* v1.28.6 — 백핸드 스매시 언코일: 골반이 어깨보다 먼저 풀려 회전을 이끕니다. */
+            const kp = isSmash ? e0c(Math.min(1, (p - t1) / (hitP - t1) * 1.24)) : k;
+            coilT = A - (A + B) * k; pelvisCoil = -0.22 + 0.38 * kp; smashArch = -0.10 + 0.16 * k;
           } else {
             const k = e0c((p - hitP) / 0.38);
-            coilT = -B * (1 - k); pelvisCoil = 0.16 * (1 - k); smashArch = 0.06 * (1 - k);
+            const kp = isSmash ? e0c(Math.min(1, (p - hitP) / 0.38 * 1.18)) : k;
+            coilT = -B * (1 - k); pelvisCoil = 0.16 * (1 - kp); smashArch = 0.06 * (1 - k);
           }
         }
       } else if (isSmash && !st.fake) {
@@ -2863,7 +2988,7 @@ export class Athlete {
       const fix = 0.100 - Math.min(yL, yR);
       /* 코트를 파고드는 쪽(양수 fix)은 바로 고치고, 살짝 뜬 쪽은 45ms 동안 부드럽게 내립니다.
        *  (한 프레임에 골반이 2cm씩 튀면 걷는 느낌 대신 깡총처럼 보입니다) */
-      const kFix = 1 - Math.exp(-(fix > 0 ? 40 : 22) * dt);
+      const kFix = 1 - Math.exp(-(fix > 0 ? 70 : 22) * dt);
       this._plant += (fix - this._plant) * kFix;
       this.hips.position.y += Math.max(-0.10, Math.min(0.16, this._plant));
     }
