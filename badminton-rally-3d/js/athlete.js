@@ -9,11 +9,15 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.7';
+import { buildRacketModel } from './racket.js?v=1.28.8';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
 const _ankW = new THREE.Vector3();
+/* v1.28.8 — 최종 발 고정(IK 핀)용 임시 벡터·쿼터니언(매 프레임 재사용) */
+const _pinHip = new THREE.Vector3();
+const _pinD = new THREE.Vector3();
+const _pinQ = new THREE.Quaternion();
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
@@ -1178,7 +1182,10 @@ export class Athlete {
           const catchUp = Math.max(0, Math.min(0.35, dLead - 0.26)) * 0.45;
           /* v1.28.6 — 리드발을 속도에 맞춰 앞쪽에 디디되, 기본 옆 간격(0.225m)까지
            *  더해지므로 앞 오프셋을 0.54로 묶어 다리가 닿지 않게 펴지지 않도록 합니다. */
-          const ahead = Math.min(0.54, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
+          /* v1.28.8 — 발이 IK 목표에 정확히 닿게 되면서(최종 발 고정 패스) 리드발 목표를
+           *  조금 줄입니다. 0.54m 는 발이 목표에 못 미치던 시절의 보정값이라
+           *  정확히 닿으면 최대 보폭이 0.88m·스윙 중 무릎이 펴졌습니다(0.40 → 0.78~0.84m). */
+          const ahead = Math.min(0.40, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
           const base = W(leadSide * baseHalf, 0);
           const tgt = { x: base.x + dx * ahead, z: base.z + dz * ahead };
           startSwing(leadKey, tgt, {
@@ -1297,7 +1304,10 @@ export class Athlete {
       const sAng = Math.atan2(lz - kneeZ, Math.max(0.01, ypl - kneeY));
       f.hip = -t;
       f.knee = Math.max(0, Math.min(2.2, t - sAng));
-      f.spread = Math.atan2(lx, ypl);          // hip.rotation.z (음수 = 로컬 -x)
+      /* v1.28.8 — 옆벌림 각의 정확한 역해: Rz(z)·Rx(x) 에서 z = atan2(lx, 수직성분).
+       *  기존 atan2(lx, ypl) 은 ypl(좌우+수직 길이)을 밑변으로 쓴 근사라,
+       *  다리를 옆으로 크게 벌린 샤세에서 발이 목표 옆으로 2~3cm 밀렸습니다. */
+      f.spread = Math.atan2(lx, ty);          // hip.rotation.z (음수 = 로컬 -x)
       return f;
     };
     solve('L'); solve('R');
@@ -1364,6 +1374,90 @@ export class Athlete {
     st.ldx = ldx; st.ldz = ldz; st.speed = speed;
     st.underK = underK;
     return st;
+  }
+
+  /* v1.28.8 — 최종 발 고정(IK 핀). 몸통 기울기·골반 회전·고관절 z 오프셋·접지 보정이
+   *  모두 끝난 뒤 실제 고관절 세계 위치에서 IK 를 다시 풀어 발목을 목표 발 자리에
+   *  정확히 맞춥니다. 고관절 회전은 ZYX(Rz·Ry·Rx)이므로 Ry=0(비틀림은 정강이 쪽)일 때
+   *  Rz(옆벌림)·Rx(앞뒤 굽힘)의 평면 2관절 해석이 정확히 맞습니다. */
+  _pinFeet(dt, sd) {
+    const st = this.ik;
+    if (!st || !st.init) return;
+    this.hips.updateWorldMatrix(true, true);
+    this.hips.getWorldQuaternion(_pinQ).invert();
+    const rootY = this.root.position.y || 0;
+    const L1 = 0.44;
+    /* v1.28.8 — 실제 고관절–발 거리로 샤세 무릎 굽힘 하한(KMIN)을 보장합니다.
+     *  발이 목표에 정확히 닿게 되면서 발이 골반에서 더 멀어져
+     *  (기존 캡은 어긋난 기준점의 h 로 계산) 무릎이 펴질 수 있어,
+     *  필요한 만큼만 골반을 더 앉힙니다(하강 6.0m/s · 상승 0.9m/s). */
+    let drop = 0;
+    if (st.chasse) {
+      const KMIN = 0.60;
+      for (const key of ['L', 'R']) {
+        const f = st[key];
+        const leg = key === 'L' ? this.legL : this.legR;
+        const L2 = 0.42 - Math.max(0, Math.min(0.12, f.y - 0.10));
+        const dLim2 = L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(KMIN);
+        leg.hip.getWorldPosition(_pinHip);
+        const dx = f.x - _pinHip.x, dy = rootY + f.y - _pinHip.y, dz = f.z - _pinHip.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > dLim2) {
+          const disc = dy * dy - (d2 - dLim2);
+          if (disc > 0) {
+            const need = -dy - Math.sqrt(disc);
+            if (need > drop) drop = need;
+          }
+        }
+      }
+      drop = Math.min(0.16, drop);
+    }
+    const prevDrop = this._pinDrop || 0;
+    this._pinDrop = drop > prevDrop ? Math.min(drop, prevDrop + 6.0 * dt) : Math.max(drop, prevDrop - 0.9 * dt);
+    if (this._pinDrop > 1e-4) {
+      this.hips.position.y -= this._pinDrop;
+      this.hips.updateWorldMatrix(true, true);
+    }
+    for (const key of ['L', 'R']) {
+      const f = st[key];
+      const leg = key === 'L' ? this.legL : this.legR;
+      const lift = Math.max(0, Math.min(0.12, f.y - 0.10));
+      const L2 = 0.42 - lift;                    // 공중 발은 발목 오프셋만큼 정강이가 짧습니다
+      leg.hip.getWorldPosition(_pinHip);
+      _pinD.set(f.x, rootY + f.y, f.z).sub(_pinHip).applyQuaternion(_pinQ);
+      const lx = _pinD.x, ty = -_pinD.y, lz = _pinD.z;
+      let d = Math.hypot(lx, ty, lz);
+      if (!isFinite(d) || d < 0.2) d = 0.2;
+      /* _feet IK 와 같은 최대 길이(REACH 0.845) — 닿지 않는 목표에서는 다리를
+       *  완전히 페지 않고 기존처럼 무릎을 살짝 남깁니다(기존 0.36rad 이상). */
+      d = Math.min(0.845, L1 + L2 - 0.004, d);
+      const ypl = Math.hypot(lx, ty);
+      const alpha = Math.atan2(lz, ypl);
+      const cosB = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+      const beta = Math.acos(cosB);
+      const t = alpha + beta;
+      const kneeZ = L1 * Math.sin(t), kneeY = L1 * Math.cos(t);
+      const sAng = Math.atan2(lz - kneeZ, Math.max(0.01, ypl - kneeY));
+      const hip = -t;
+      const knee = Math.max(0, Math.min(2.2, t - sAng));
+      const spread = Math.atan2(lx, ty);
+      const oldSum = leg.hip.rotation.x + leg.knee.rotation.x;
+      leg.hip.rotation.order = 'ZYX';
+      leg.hip.rotation.x = hip;
+      leg.hip.rotation.y = 0;
+      leg.hip.rotation.z = spread;
+      leg.knee.rotation.x = knee;
+      const ps = this._pose;
+      if (key === 'L') { ps.hl = hip; ps.kl = knee; ps.sl = -spread; }
+      else { ps.hr = hip; ps.kr = knee; ps.sr = -spread; }
+      if (this._shearSleeve) this._shearSleeve(leg.shortSleeve, leg.hip);
+      const raw = this['_ankRaw' + key];
+      if (raw != null) {
+        const raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hip + knee) - oldSum) * 0.92));
+        leg.ankle.rotation.x = raw2 * (1 - 0.55 * (sd || 0));
+      }
+      leg.ankle.rotation.z = -leg.hip.rotation.z * 0.70 * (1 - 0.35 * (sd || 0));
+    }
   }
 
   update(dt, s) {
@@ -2124,21 +2218,6 @@ export class Athlete {
     // v1.10 — 바깥으로 벌어지는 방향: 왼쪽(-x) 다리는 음수 z 회전이 바깥입니다
     this.legL.hip.rotation.z = -ps.sl;
     this.legR.hip.rotation.z = -ps.sr;
-    // 반바지 통 — 다리 뼈대가 기울기를 따라 밑단을 밀어 주는 전단(shear)
-    //  (단면은 수평 그대로라 밑단 선이 비스듬히 잘리지 않습니다)
-    const shear = (grp, hipRot) => {
-      /* v1.17 — 반바지 통을 다리와 함께(82%) 돌립니다.
-       *  예전 전단(shear) 방식은 허벅지를 50° 이상 들면 통 앞쪽으로 살이 빠져나와
-       *  수비 자세에서 살색 구멍이 보였습니다. 실제 반바지도 깊게 앉으면 통이
-       *  허벅지를 따라 비스듬히 올라가므로, 다리 회전을 대부분 따라가게 하고
-       *  통을 5% 길게 잡아 항상 허벅지를 덮습니다. */
-      grp.matrixAutoUpdate = true;
-      grp.rotation.set(hipRot.x, 0, hipRot.z);
-      grp.scale.set(1, 1.08 + 0.10 * Math.min(1, Math.abs(hipRot.x) ), 1);
-    };
-    shear(this.legL.shortSleeve, this.legL.hip.rotation);
-    shear(this.legR.shortSleeve, this.legR.hip.rotation);
-
     /* v1.16 — 가위차기 교차 순간에는 오른다리가 왼다리 앞을 지나갑니다.
      *  옆에서 보면 두 다리가 겹쳐 보이므로 골반 기준 앞뒤로 살짝 밀어 교차를 만듭니다. */
     const hipZ = scCross * scW * 0.085;
@@ -2153,6 +2232,31 @@ export class Athlete {
     const lungeStag = 0.11 * lg * (1 - airK) * (1 - Math.min(1, defK));
     this.legL.hip.position.z = hipZ - stagZ + frontZ + lungeStag;
     this.legR.hip.position.z = -hipZ * 0.35 + stagZ - frontZ * 0.45 - lungeStag * 1.4;
+
+    // 반바지 통 — 다리 뼈대가 기울기를 따라 밑단을 밀어 주는 전단(shear)
+    //  (단면은 수평 그대로라 밑단 선이 비스듬히 잘리지 않습니다)
+    const shear = (grp, hip) => {
+      const hipRot = hip.rotation;
+      /* v1.17 — 반바지 통을 다리와 함께(82%) 돌립니다.
+       *  예전 전단(shear) 방식은 허벅지를 50° 이상 들면 통 앞쪽으로 살이 빠져나와
+       *  수비 자세에서 살색 구멍이 보였습니다. 실제 반바지도 깊게 앉으면 통이
+       *  허벅지를 따라 비스듬히 올라가므로, 다리 회전을 대부분 따라가게 하고
+       *  통을 5% 길게 잡아 항상 허벅지를 덮습니다. */
+      grp.matrixAutoUpdate = true;
+      /* v1.28.8 — 반바지 통의 회전 순서를 다리(고관절)와 똑같이 맞춥니다.
+       *  샤세 IK 는 ZYX(옆벌림 z → 앞뒤 굽힘 x)인데 통은 기본 XYZ 로 돌아
+       *  최대 보폭에서 통이 허벅지에서 ~20° 어긋나 허벅지가 밖으로 비어 나왔습니다. */
+      grp.rotation.order = hipRot.order;
+      grp.rotation.set(hipRot.x, 0, hipRot.z);
+      /* v1.28.8 — 통의 중심도 고관절 위치를 그대로 따라갑니다. (전위 자세·런지에서
+       *  고관절이 앞뒤로 밀린 만큼(sync 3~15cm) 통이 제자리에 있으면 허벅지가
+       *  통 앞면으로 2cm 정도 비어 나왔습니다.) */
+      grp.position.set(hip.position.x, hip.position.y, hip.position.z);
+      grp.scale.set(1, 1.08 + 0.10 * Math.min(1, Math.abs(hipRot.x) ), 1);
+    };
+    shear(this.legL.shortSleeve, this.legL.hip);
+    shear(this.legR.shortSleeve, this.legR.hip);
+    this._shearSleeve = shear;
 
     // ---- 골반 높이: 실제 다리 신장에서 역산 (발이 땅에 붙습니다) ----
     //  v1.10 — 다리를 옆으로 벌린 만큼 수직 신장이 줄어드는 것도 반영해 발이 뜨거나 묻히지 않게
@@ -2262,8 +2366,10 @@ export class Athlete {
     /* v1.19 — 슬라이딩에서도 발목을 살립니다(예전엔 (1-sd)로 0이 되어 끌리는 발이
      *  평평한 채 공중에 떠 있었습니다). */
     const heelRollL = (this._heelRoll || 0) * Math.min(1, lg * 1.4) * (1 - airK);
-    this.legL.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankL + this.heelL - heelRollL)) * (1 - 0.55 * sd);
-    this.legR.ankle.rotation.x = Math.max(-0.85, Math.min(0.85, ankR + this.heelR)) * (1 - 0.55 * sd);
+    this._ankRawL = Math.max(-0.85, Math.min(0.85, ankL + this.heelL - heelRollL));
+    this._ankRawR = Math.max(-0.85, Math.min(0.85, ankR + this.heelR));
+    this.legL.ankle.rotation.x = this._ankRawL * (1 - 0.55 * sd);
+    this.legR.ankle.rotation.x = this._ankRawR * (1 - 0.55 * sd);
     // 발목 롤 — 다리를 벌려도 밑창이 바닥에 평평하게 닿도록 반대로 돌립니다
     this.legL.ankle.rotation.z = -this.legL.hip.rotation.z * 0.70 * (1 - 0.35 * sd);
     this.legR.ankle.rotation.z = -this.legR.hip.rotation.z * 0.70 * (1 - 0.35 * sd);
@@ -2302,13 +2408,16 @@ export class Athlete {
     }
     turnR += 0.26 * lg * (1 - airK);                 // 런지 뒷발 엉덩이 열림
     turnR += 0.20 * scW * scTl * (1 - airK);
-    const kneeYT = 0.34;
     this.turnL += (turnL - this.turnL) * (1 - Math.exp(-12 * dt));
     this.turnR += (turnR - this.turnR) * (1 - Math.exp(-12 * dt));
-    this.legL.hip.rotation.y = -this.turnL;
-    this.legR.hip.rotation.y = this.turnR;
-    this.legL.knee.rotation.y = this.turnL * kneeYT;
-    this.legR.knee.rotation.y = -this.turnR * kneeYT;
+    /* v1.28.8 — 고관절 바깥돌림(다리 축 비틀림)을 고관절 y 회전에서 정강이 비틀림으로
+     *  옮깁니다. 고관절 y 회전은 Euler ZYX(Rz·Ry·Rx) 안에서 다리를 옆으로 휘게 만들어
+     *  IK 해석(굽힘 x·옆벌림 z)과 어긋났고, 그만큼 발이 목표에서 밀려 미끄러졌습니다.
+     *  정강이 비틀림(knee.rotation.y)은 다리 축 둘레 회전이라 발 위치를 바꾸지 않습니다. */
+    this.legL.hip.rotation.y = 0;
+    this.legR.hip.rotation.y = 0;
+    this.legL.knee.rotation.y = this.turnL;
+    this.legR.knee.rotation.y = -this.turnR;
     /* 무릎 굽힘 평면은 발끝과 수직을 유지합니다(정강이가 안쪽으로 꺾이지 않게) */
     this.legL.ankle.rotation.order = 'YXZ';
     this.legR.ankle.rotation.order = 'YXZ';
@@ -2991,6 +3100,15 @@ export class Athlete {
       const kFix = 1 - Math.exp(-(fix > 0 ? 70 : 22) * dt);
       this._plant += (fix - this._plant) * kFix;
       this.hips.position.y += Math.max(-0.10, Math.min(0.16, this._plant));
+    }
+    /* v1.28.8 — 최종 발 고정 패스. 위 모든 보정(골반 높이·몸통 기울기·골반 회전·접지
+     *  보정)이 끝난 실제 고관절 세계 위치에서 두 다리 IK 를 한 번 더 풉니다.
+     *  기존 _feet IK 는 몸통 기울기·골반 회전을 기준점에 넣지 않아, 디딘 발이 목표에서
+     *  최대 10cm 어긋난 채 몸이 지나가며 프레임당 4~5cm 미끄러졌습니다. */
+    if (ikW >= 0.9 && this.jumpY < 0.04 && this._hipYOverride == null) {
+      this._pinFeet(dt, sd);
+    } else {
+      this._pinDrop = (this._pinDrop || 0) * (1 - Math.min(1, 12 * dt));
     }
 
     // ---- 발소리: 실제 딛는 박자에 맞춰 ----

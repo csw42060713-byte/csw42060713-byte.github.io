@@ -34,7 +34,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1287&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1288&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT),
@@ -157,8 +157,8 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.7 + ?v=1.28.7', 'v1.28.7' in html and '?v=1.28.7' in html,
-          {'v1284': html.count('v1.28.7'), 'files': html.count('v=1.28.3')})
+    check('A1 index v1.28.8 + ?v=1.28.8', 'v1.28.8' in html and '?v=1.28.8' in html,
+          {'v1284': html.count('v1.28.8'), 'files': html.count('v=1.28.3')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)',
           st0['level'] == 1 and st0['equipped'] == 'gale_step' and st0['sp'] == 1
@@ -253,7 +253,7 @@ with sync_playwright() as p:
 
     # A6 레벨업마다 SP +1
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.7');
+      const P = await import('./js/progress.js?v=1.28.8');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.sp = 1;
