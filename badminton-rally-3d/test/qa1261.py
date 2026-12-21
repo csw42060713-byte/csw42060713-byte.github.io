@@ -24,7 +24,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1288&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=1289&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=1261' % PORT
     socketserver.TCPServer.allow_reuse_address = True
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.8 + ?v=1.28.8', 'v1.28.8' in html and '?v=1.28.8' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.9 + ?v=1.28.9', 'v1.28.9' in html and '?v=1.28.9' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
