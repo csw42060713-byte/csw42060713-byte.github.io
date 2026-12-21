@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.28.9';
+} from './store.js?v=1.28.10';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost,
-} from './config.js?v=1.28.9';
+} from './config.js?v=1.28.10';
 
 export const todayKey = () => {
   const d = new Date();

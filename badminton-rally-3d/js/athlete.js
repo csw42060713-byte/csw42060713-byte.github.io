@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.9';
+import { buildRacketModel } from './racket.js?v=1.28.10';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -18,6 +18,9 @@ const _ankW = new THREE.Vector3();
 const _pinHip = new THREE.Vector3();
 const _pinD = new THREE.Vector3();
 const _pinQ = new THREE.Quaternion();
+/* v1.28.10 — 신발 밑창 실제 접지 보정용 임시 쿼터니언·벡터(매 프레임 재사용) */
+const _soleQ = new THREE.Quaternion();
+const _soleDir = new THREE.Vector3();
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
@@ -450,6 +453,10 @@ export class Athlete {
     /* v1.22 — 실제 풋워크(IK) 상태: 두 발을 코트에 심고 다리를 2관절 IK로 풉니다. */
     const mkFoot = () => ({ x: 0, z: 0, y: 0.10, swing: 0, fx: 0, fz: 0, tx: 0, tz: 0, lift: 0, dur: 0.14, ankY: 0, hip: 0, knee: 0, spread: 0 });
     this.ik = { init: false, px: 0, pz: 0, phase: 0, last: '', dirX: 0, dirZ: 1, w: 0, hipY: 0.96, L: mkFoot(), R: mkFoot() };
+    /* v1.28.10 — 자세(포즈)↔IK 전환 블렌딩 가중치(1 = IK). 점프·가위차기·런지 뒤 복귀 스텝이
+     *  시작되는 순간 IK 가중치(w)가 한 컷에 뛰어 무릎이 24~36° 꺾이던 끊김을 부드럽게 잇습니다. */
+    this.ikMix = 1;
+    this._solePts = null;      // v1.28.10 — 신발 밑창 후보 정점(발목 로컬, 지연 생성)
 
     // 그림자는 각 파츠가 스스로 켭니다(머리·머리카락은 얼굴에 그늘이 지지 않게 끔)
     this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
@@ -620,11 +627,14 @@ export class Athlete {
     shortSleeve.position.set(side * 0.096, 0, 0);
     shortSleeve.matrixAutoUpdate = false;
     shortSleeve.matrix.makeTranslation(side * 0.096, 0, 0);
+    /* v1.28.10 — 밑단 실루엣 점검: 26각 → 40각(밑단 말림 림까지 매끈하게).
+     *  드로우콜 변화 0 · 렌더 삼각형 84,578 → 85,586(+1,008, +1.2%, 섀도 패스 포함).
+     *  근접 캡처에서 보이던 밑단 림의 각진 톱니를 완화(원거리 인게임 카메라 차이 없음). */
     const legShort = lathe([
       [0.068, -0.246], [0.077, -0.252], [0.084, -0.247],   // 밑단을 살짝 말아 올린 천 두께
       [0.086, -0.236], [0.088, -0.198], [0.089, -0.158],
       [0.090, -0.118], [0.091, -0.070], [0.092, -0.020], [0.094, 0.028],
-    ], this.shortsMat, 26, 0.95);
+    ], this.shortsMat, 40, 0.95);
     shortSleeve.add(legShort);
     this.hips.add(shortSleeve);
 
@@ -1376,6 +1386,59 @@ export class Athlete {
     return st;
   }
 
+  /* v1.28.10 — 신발 밑창 후보 정점(발목 로컬). 발목 아래(y<-0.03) 권역의 정점만 모아
+   *  매 프레임 이 점들 중 월드 최저 y 를 구합니다(신발 메시 전체 순회는 한 번만). */
+  _soleCandidates() {
+    if (this._solePts) return this._solePts;
+    const collect = (leg) => {
+      const pts = [];
+      for (const c of leg.ankle.children) {
+        if (!c.isMesh || !c.geometry || !c.geometry.attributes.position) continue;
+        c.updateMatrix();
+        const pa = c.geometry.attributes.position;
+        for (let i = 0; i < pa.count; i++) {
+          const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+          // c.matrix 적용(위치·회전·스케일)
+          const e = c.matrix.elements;
+          const wy = e[1] * x + e[5] * y + e[9] * z + e[13];
+          if (wy < -0.030) {
+            pts.push(e[0] * x + e[4] * y + e[8] * z + e[12], wy, e[2] * x + e[6] * y + e[10] * z + e[14]);
+          }
+        }
+      }
+      return pts;
+    };
+    this._solePts = { L: collect(this.legL), R: collect(this.legR) };
+    return this._solePts;
+  }
+
+  /* v1.28.10 — 신발이 코트(y=0)를 파고들면 그 발목만 수직으로 올려 밑창 최저점을 코트에
+   *  맞춥니다. 발목은 정강이(무릎 그룹) 자식이므로, 무릎 회전의 역방향으로 월드 +Y 를
+   *  옮긴 방향으로 ankle.position 을 이동해 정확히 수직 이동시킵니다. */
+  _groundSoles() {
+    const pts = this._soleCandidates();
+    const ry = this.root.position.y || 0;
+    for (const key of ['L', 'R']) {
+      const leg = key === 'L' ? this.legL : this.legR;
+      leg.ankle.updateWorldMatrix(true, false);
+      const em = leg.ankle.matrixWorld.elements;
+      const arr = pts[key];
+      let low = 1e9;
+      for (let i = 0; i < arr.length; i += 3) {
+        const y = em[1] * arr[i] + em[5] * arr[i + 1] + em[9] * arr[i + 2] + em[13];
+        if (y < low) low = y;
+      }
+      low -= ry;
+      if (low < -0.0005) {
+        leg.knee.getWorldQuaternion(_soleQ).invert();
+        _soleDir.set(0, 1, 0).applyQuaternion(_soleQ);
+        const l2 = _soleDir.lengthSq() || 1;
+        leg.ankle.position.addScaledVector(_soleDir, (-low) / l2);
+        leg.ankle.updateWorldMatrix(false, false);
+      }
+    }
+  }
+
   /* v1.28.8 — 최종 발 고정(IK 핀). 몸통 기울기·골반 회전·고관절 z 오프셋·접지 보정이
    *  모두 끝난 뒤 실제 고관절 세계 위치에서 IK 를 다시 풀어 발목을 목표 발 자리에
    *  정확히 맞춥니다. 고관절 회전은 ZYX(Rz·Ry·Rx)이므로 Ry=0(비틀림은 정강이 쪽)일 때
@@ -1534,6 +1597,13 @@ export class Athlete {
     this._undK = undK;
     const gait = this._feet(dt, s, speed);
     const ikW = gait ? gait.w : 0;
+    /* v1.28.10 — IK 로 '돌아오는' 전환만 부드럽게: 포즈 주도 구간(ikW<0.9: 런지·가위차기·점프)이
+     *  끝나고 복귀 스텝이 시작될 때 ikW 가 한 컷에 0.1→0.88 로 뛰어 무릎이 24~36° 꺾이던 끊김을
+     *  ~0.1초에 걸쳐 이어 줍니다. 반대로 동작 시작(ikW 하강: 1→0.02)은 기존처럼 즉시 전환해
+     *  런지·가위차기 동작 타이밍은 그대로입니다. */
+    if (ikW <= this.ikMix) this.ikMix = ikW;
+    else this.ikMix += (ikW - this.ikMix) * (1 - Math.exp(-24 * dt));
+    const ikM = Math.max(0, Math.min(1, this.ikMix));
     const footMag = foot && foot.kind !== 'idle' ? Math.max(0.35, Math.min(1, foot.mag == null ? 1 : foot.mag)) : 0;
     this.footAct += (footMag - this.footAct) * (1 - Math.exp(-18 * dt));
     const footAct = this.footAct;
@@ -2147,8 +2217,8 @@ export class Athlete {
     /* v1.18 검증용 — 다리 관절값을 직접 고정해 실측(poseLab legTest2). 게임 동작에는 영향 없음. */
     /* v1.22 — 실제 풋워크: 월드에 심은 두 발에서 역산한 다리 각도로 덮어씁니다.
      *  (디딘 발은 고정 → 몸이 지나가며 다리가 뻗고, 반대발이 들려 앞으로 나갑니다) */
-    if (ikW > 0.002) {
-      const w = ikW;
+    if (ikM > 0.002) {
+      const w = ikM;
       const mix = (a, b) => a * (1 - w) + b * w;
       hipL = mix(hipL, gait.L.hip); kneeL = mix(kneeL, gait.L.knee); spreadL = mix(spreadL, -gait.L.spread);
       hipR = mix(hipR, gait.R.hip); kneeR = mix(kneeR, gait.R.knee); spreadR = mix(spreadR, -gait.R.spread);
@@ -2171,7 +2241,7 @@ export class Athlete {
      *  모두 코트에 붙습니다. (v1.20까지는 짧은 쪽 발을 ankle 오프셋으로 끌어
      *  내렸는데, 정강이와 신발 사이가 벌어지고 발이 10~25cm 떠 깡총 뛰는 것처럼 보였습니다)
      *  목표값 단계에서 맞추고(관절 스무딩이 부드럽게 이어 줌) 급한 전환은 막습니다. */
-    if (!s.legTest2 && ikW < 0.5) {
+    if (!s.legTest2 && ikM < 0.5) {
       const exOf = (h, k, sp2) => (0.44 * Math.cos(h) + 0.42 * Math.cos(h + k)) * Math.cos(sp2 * 0.92);
       const e0L = exOf(hipL, kneeL, spreadL), e0R = exOf(hipR, kneeR, spreadR);
       if (Math.abs(e0L - e0R) > 0.03) {
@@ -2205,7 +2275,7 @@ export class Athlete {
      *  옆벌림(z) → 앞뒤 굽힘(x) 순서가 IK 해석과 일치하게 합니다. 기존 XYZ 에서는
      *  두 회전이 섞여 발이 IK 목표에서 최대 4~7cm 밀려 미끄러졌습니다(샤세 실측).
      *  자세(포즈) 위주 동작은 기존 XYZ 그대로여서 교정된 자세는 유지됩니다. */
-    const hipOrder = (ikW > 0.9 && !s.legTest2) ? 'ZYX' : 'XYZ';
+    const hipOrder = (ikW > 0.9 && ikM > 0.9 && !s.legTest2) ? 'ZYX' : 'XYZ';
     this.legL.hip.rotation.order = hipOrder;
     this.legR.hip.rotation.order = hipOrder;
     this.legL.hip.rotation.x = ps.hl;
@@ -2283,7 +2353,7 @@ export class Athlete {
       + 0.015 * wFwd + 0.045 * scDip;
     hipY += sinkFix * (1 - Math.min(1, airK));
     // v1.22 — IK가 켜져 있으면 두 발이 닿는 높이로 골반을 앉힙니다(걸음마다 살짝 가라앉음)
-    if (ikW > 0.002) hipY = hipY * (1 - ikW) + (gait.hipY + (0.10 - 0.10)) * ikW;
+    if (ikM > 0.002) hipY = hipY * (1 - ikM) + (gait.hipY + (0.10 - 0.10)) * ikM;
     this._hipY = this._spr('hipY', hipY, (gait && gait.chasse) ? 13 : 9, 1.0, dt);   // v1.21 — 임계감쇠(골반 상하 출렁임 제거)
     if (this._hipYOverride != null) this._hipY = this._hipYOverride;
     this.hips.position.y = this._hipY;
@@ -2312,11 +2382,15 @@ export class Athlete {
     const transLift = Math.min(0.095, sdRate * 0.0105) * (1 - airK);
     const liftCrouch = crouchPose * (1 - airK) + transLift;
     // v1.17 — 짧아진 다리를 내려 보정하되, 발바닥이 코트 아래로 묻히지 않게 폭을 제한합니다
+    /* v1.28.10 — 밑창 접지 보정(_groundSoles)이 발목을 수직 이동시키며 ankle.position 의 x·z 도
+     *  함께 옮기므로, 매 프레임 발목 로컬 x·z 를 0 으로 되돌립니다(누적 방지). */
+    this.legL.ankle.position.x = 0; this.legL.ankle.position.z = 0;
+    this.legR.ankle.position.x = 0; this.legR.ankle.position.z = 0;
     this.legL.ankle.position.y = this._legBase.l + liftL * 0.9 - dropOf(extL) + liftCrouch;
     this.legR.ankle.position.y = this._legBase.r + liftR * 0.9 - dropOf(extR) + liftCrouch;
     /* v1.22 — IK 발: 발목 높이를 IK 목표(코트 + 들림)에 맞춥니다 */
-    if (ikW > 0.002) {
-      const w = ikW;
+    if (ikM > 0.002) {
+      const w = ikM;
       this.legL.ankle.position.y = this.legL.ankle.position.y * (1 - w) + (this._legBase.l + (gait.L.y - 0.10)) * w;
       this.legR.ankle.position.y = this.legR.ankle.position.y * (1 - w) + (this._legBase.r + (gait.R.y - 0.10)) * w;
     }
@@ -2378,10 +2452,10 @@ export class Athlete {
     const ak = 1 - Math.exp(-14 * dt);
     this.ankYL += (ankYL - this.ankYL) * ak;
     this.ankYR += (ankYR - this.ankYR) * ak;
-    if (ikW > 0.002 && this.ikAnkL != null) {
+    if (ikM > 0.002 && this.ikAnkL != null) {
       // v1.22 — 딛는 발끝을 진행 방향으로 (기존 자세 값과 부드럽게 섞습니다)
-      this.ankYL += (this.ikAnkL - this.ankYL) * ak * ikW;
-      this.ankYR += (this.ikAnkR - this.ankYR) * ak * ikW;
+      this.ankYL += (this.ikAnkL - this.ankYL) * ak * ikM;
+      this.ankYR += (this.ikAnkR - this.ankYR) * ak * ikM;
     }
     this.legL.ankle.rotation.y = this.ankYL;
     this.legR.ankle.rotation.y = this.ankYR;
@@ -3105,11 +3179,16 @@ export class Athlete {
      *  보정)이 끝난 실제 고관절 세계 위치에서 두 다리 IK 를 한 번 더 풉니다.
      *  기존 _feet IK 는 몸통 기울기·골반 회전을 기준점에 넣지 않아, 디딘 발이 목표에서
      *  최대 10cm 어긋난 채 몸이 지나가며 프레임당 4~5cm 미끄러졌습니다. */
-    if (ikW >= 0.9 && this.jumpY < 0.04 && this._hipYOverride == null) {
+    if (ikW >= 0.9 && ikM >= 0.9 && this.jumpY < 0.04 && this._hipYOverride == null) {
       this._pinFeet(dt, sd);
     } else {
       this._pinDrop = (this._pinDrop || 0) * (1 - Math.min(1, 12 * dt));
     }
+    /* v1.28.10 — 신발 밑창 실제 접지 보정(가위차기 착지·런지 뒷발·점프 착지).
+     *  발목 높이(0.100m)가 같아도 발목이 기울면 신발 앞코/뒤꿈치가 코트를 최대 2.9cm
+     *  파고들었습니다. 렌더되는 신발 최저 정점을 재서 코트 아래로 내려간 만큼 그 발목만
+     *  수직으로 올립니다(공중의 발을 끌어내리지는 않습니다). */
+    if (this._hipYOverride == null) this._groundSoles();
 
     // ---- 발소리: 실제 딛는 박자에 맞춰 ----
     if (runK > 0.20 && this.onFootstep) {
