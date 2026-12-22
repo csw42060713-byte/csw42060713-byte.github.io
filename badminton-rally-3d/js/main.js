@@ -3,32 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.11';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.12';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.11';
+} from './store.js?v=1.28.12';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.11';
-import { buildGym } from './court.js?v=1.28.11';
-import { mergeStaticScene } from './merge.js?v=1.28.11';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.11';
-import { Athlete } from './athlete.js?v=1.28.11';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.11';
-import { ShuttleView } from './shuttle.js?v=1.28.11';
-import { RestView } from './restview.js?v=1.28.11';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.11';
-import { Input } from './input.js?v=1.28.11';
-import { SwipeTrail } from './swipetrail.js?v=1.28.11';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.11';
-import { sfx } from './audio.js?v=1.28.11';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.11';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.11';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.11';
-import { OnlineNet } from './online.js?v=1.28.11';
-import { racketSpecText } from './card.js?v=1.28.11';
+} from './progress.js?v=1.28.12';
+import { buildGym } from './court.js?v=1.28.12';
+import { mergeStaticScene } from './merge.js?v=1.28.12';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.12';
+import { Athlete } from './athlete.js?v=1.28.12';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.12';
+import { ShuttleView } from './shuttle.js?v=1.28.12';
+import { RestView } from './restview.js?v=1.28.12';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.12';
+import { Input } from './input.js?v=1.28.12';
+import { SwipeTrail } from './swipetrail.js?v=1.28.12';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.12';
+import { sfx } from './audio.js?v=1.28.12';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.12';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.12';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.12';
+import { OnlineNet } from './online.js?v=1.28.12';
+import { racketSpecText } from './card.js?v=1.28.12';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -111,7 +111,7 @@ const P = {
   x: 0, z: -2.6, vx: 0, vz: 0,
   stamina: 100, maxStamina: 100,
   speedNow: 0, swingT: 0, pending: null, swingCool: 0,
-  bobPhase: 0, fatigue: 0, breathe: 0, lunge: 0, bodyJump: 0, recoverT: 0,
+  bobPhase: 0, fatigue: 0, breathe: 0, lunge: 0, bodyJump: 0, bjT: 0, bjH: 0, recoverT: 0,
   // --- v1.6 점프 · 슬라이딩 ---
   jy: 0, jvy: 0, air: false, jumpCd: 0, land: 0, jumps: 0, lastJumpAt: -9,
   slide: null, slideCd: 0, slidePose: 0, slideLead: 1, slideN: 0, slideT: 0,
@@ -1346,7 +1346,7 @@ function resolvePlayerHit(now) {
     G.fever = 0;
     ui.setFever(0, false, false);
     vel.vx *= 1.32; vel.vy *= 1.32; vel.vz *= 1.32;
-    P.bodyJump = 0.32;
+    startBodyHop(0.32);
     playerBody.lungeTo(0.5);
     addCoinsLater(14);
   }
@@ -1467,7 +1467,7 @@ function resolvePlayerHit(now) {
   // 풋워크 연출 — 앞발 런지 + (스매시면) 점프
   P.lunge = (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 1 : 0.85;
   P.recoverT = 0.75;
-  if ((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') && !isFever && !pend.air) P.bodyJump = 0.22;
+  if ((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') && !isFever && !pend.air) startBodyHop(0.22);
   // 피버 게이지 — 정확한 타구를 이어가면 차오릅니다
   G.feverDecay = 0;
   if (q === 'perfect') G.fever = Math.min(100, G.fever + 24);
@@ -3071,6 +3071,29 @@ function updateMenuCam(dt) {
   playerBody.root.visible = true;
 }
 
+/* v1.28.12 — 가위차기(지상 스매시) 몸 홉 궤적.
+ *  기존 지수 감쇠(0.02^dt)는 0.22m 홉이 0.04m 아래로 내려가도 0.4초 넘게 꼬리를 끌어,
+ *  임팩트 45~50f 뒤에도 양발이 13~14cm 떠 있었습니다. 이제 임팩트 직후 정점(0.22m)에서
+ *  0.42초 포물선(일정 중력)으로 묵직하게 내려와 제때 착지합니다. 최대 높이에 비례해
+ *  체공 시간이 조금 늘어납니다(0.32m 피버 홉 ≈ 0.51초). */
+const BODY_HOP_T = 0.42;              // 0.22m 홉의 지면 도달 시간(s)
+function startBodyHop(h) {
+  P.bodyJump = h;
+  P.bjH = h;
+  P.bjT = 0;
+}
+function updateBodyHop(dt) {
+  const bj = P.bodyJump || 0;
+  if (!(bj > 0)) { P.bodyJump = 0; P.bjT = 0; P.bjH = 0; return; }
+  /* 테스트·외부에서 P.bodyJump 를 직접 넣은 경우에도 같은 포물선을 씁니다. */
+  if (!(P.bjH > 0)) { P.bjH = bj; P.bjT = 0; }
+  P.bjT = (P.bjT || 0) + dt;
+  const T = BODY_HOP_T * Math.sqrt(P.bjH / 0.22);
+  const u = Math.min(1, P.bjT / T);
+  P.bodyJump = u >= 1 ? 0 : P.bjH * (1 - u * u);
+  if (u >= 1) { P.bjT = 0; P.bjH = 0; }
+}
+
 function updatePlayerBody(dt, speed) {
   playerBody.root.position.set(P.x, 0, P.z);
   const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
@@ -3082,7 +3105,7 @@ function updatePlayerBody(dt, speed) {
   const yawT = Math.atan2(vx, Math.abs(vz) * 0.9 + 0.85) * 0.72;
   const wantYaw = moving > 0.30 ? clamp(yawT, -0.62, 0.62) : 0;
   G.bodyYaw = lerpAngle(G.bodyYaw || 0, wantYaw, 1 - Math.exp(-6 * dt));
-  P.bodyJump = (P.bodyJump || 0) * Math.pow(0.02, dt);
+  updateBodyHop(dt);
   // 발이 땅에 닿는 순간의 충격 — 한 걸음마다 몸이 살짝 가라앉았다 올라옵니다
   const footPhase = P.stepT > 0 ? P.footPhase : 1;
   const plant = P.stepT > 0 ? Math.max(0, 1 - footPhase * 2.2) : 0;

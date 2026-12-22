@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.11';
+import { buildRacketModel } from './racket.js?v=1.28.12';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1227,7 +1227,13 @@ export class Athlete {
             const side = key === 'L' ? -1 : 1;
             const dur = Math.max(0.095, 0.15 - 0.045 * Math.min(1, spdS / 5.5));
             const catchUp = Math.max(0, Math.min(0.35, d - 0.30)) * 0.45;
-            const ahead = Math.min(0.84, 0.16 + spdS * dur * 1.30 + catchUp);
+            /* v1.28.12 — 홈 리커버리 스텝(recover)은 고정된 홈으로 돌아가며 멈추므로
+             *  이동 방향으로 0.84m 까지 앞서 디디던 기본 보폭을 쓰면 마지막 스텝이
+             *  몸 뒤에 너무 멀리 착지해 무릎이 펴집니다(11°). 리커버리에서는 짧게 디딥니다. */
+            const recov = !!(s.foot && s.foot.kind === 'recover');
+            const ahead = recov
+              ? Math.min(0.34, 0.16 + spdS * dur * 0.85 + catchUp * 0.5)
+              : Math.min(0.84, 0.16 + spdS * dur * 1.30 + catchUp);
             const half = baseHalf * 0.84;
             const cross = backK > 0.5 ? -0.06 * side : 0;   // 뒤로 갈 때 살짝 크로스
             const base = W(side * half + cross, 0);
@@ -1521,6 +1527,25 @@ export class Athlete {
       }
       leg.ankle.rotation.z = -leg.hip.rotation.z * 0.70 * (1 - 0.35 * (sd || 0));
     }
+  }
+
+  /* v1.28.12 — 포즈 구간(런지·가위차기)의 IK 목표를 실제 렌더된 발 위치로 추적합니다.
+   *  포즈가 주도하는 동안 걸음 IK 목표(st.L/st.R)는 따로 놀아 실제 발과 18~23cm 어긋났고,
+   *  복귀 진입 때 ikM 이 0→1 로 차오르며 발이 목표로 끌려가면서 양발이 4~7cm 동시에 떴습니다.
+   *  IK 가 아직 지배적이지 않은 접지 프레임에서 목표를 현재 발목의 세계 좌표·높이로 맞춰 두면
+   *  전환 순간 발이 제자리에서 자연스럽게 IK 로 이어집니다(이후 한 발씩 교대 스텝). */
+  _syncIKFeet() {
+    const st = this.ik;
+    if (!st || !st.init) return;
+    for (const key of ['L', 'R']) {
+      const leg = key === 'L' ? this.legL : this.legR;
+      leg.ankle.getWorldPosition(_ankW);
+      const f = st[key];
+      f.x = _ankW.x; f.z = _ankW.z; f.y = _ankW.y;
+      f.fx = f.x; f.fz = f.z; f.tx = f.x; f.tz = f.z;
+      f.swing = 0;
+    }
+    st.px = this.root.position.x; st.pz = this.root.position.z;
   }
 
   update(dt, s) {
@@ -3189,6 +3214,13 @@ export class Athlete {
      *  파고들었습니다. 렌더되는 신발 최저 정점을 재서 코트 아래로 내려간 만큼 그 발목만
      *  수직으로 올립니다(공중의 발을 끌어내리지는 않습니다). */
     if (this._hipYOverride == null) this._groundSoles();
+    /* v1.28.12 — IK 가 아직 지배적이지 않은 포즈 순간(런지·가위차기)에는 IK 발 목표를
+     *  실제 렌더된 발목 위치로 추적하고, IK 비중이 커지는 순간(ikW ≥ 0.5)부터는 현재
+     *  발 자리에서 그대로 걸음 IK 를 이어받습니다(발이 뜨지 않고 한 발씩 교대 스텝). */
+    if (this._hipYOverride == null && ikW < 0.5
+      && this.jumpY < 0.04 && airK < 0.04 && sd < 0.05 && !s.legTest2) {
+      this._syncIKFeet();
+    }
 
     // ---- 발소리: 실제 딛는 박자에 맞춰 ----
     if (runK > 0.20 && this.onFootstep) {
