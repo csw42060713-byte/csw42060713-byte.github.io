@@ -3,32 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.13';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.14';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.13';
+} from './store.js?v=1.28.14';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.13';
-import { buildGym } from './court.js?v=1.28.13';
-import { mergeStaticScene } from './merge.js?v=1.28.13';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.13';
-import { Athlete } from './athlete.js?v=1.28.13';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.13';
-import { ShuttleView } from './shuttle.js?v=1.28.13';
-import { RestView } from './restview.js?v=1.28.13';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.13';
-import { Input } from './input.js?v=1.28.13';
-import { SwipeTrail } from './swipetrail.js?v=1.28.13';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.13';
-import { sfx } from './audio.js?v=1.28.13';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.13';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.13';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.13';
-import { OnlineNet } from './online.js?v=1.28.13';
-import { racketSpecText } from './card.js?v=1.28.13';
+} from './progress.js?v=1.28.14';
+import { buildGym } from './court.js?v=1.28.14';
+import { mergeStaticScene } from './merge.js?v=1.28.14';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.14';
+import { Athlete } from './athlete.js?v=1.28.14';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.14';
+import { ShuttleView } from './shuttle.js?v=1.28.14';
+import { RestView } from './restview.js?v=1.28.14';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.14';
+import { Input } from './input.js?v=1.28.14';
+import { SwipeTrail } from './swipetrail.js?v=1.28.14';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.14';
+import { sfx } from './audio.js?v=1.28.14';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.14';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.14';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.14';
+import { OnlineNet } from './online.js?v=1.28.14';
+import { racketSpecText } from './card.js?v=1.28.14';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -506,6 +506,12 @@ function clampServeTarget(tx, tz, server) {
     z: zSign * clamp(tz * zSign, lim.zMin, lim.zMax),
   };
 }
+/* v1.28.14 — 온라인 sendMyHit 은 위치 3자리·속도 2자리로 반올림한 값을 양쪽 시뮬레이션에
+ *  다시 앉힙니다. 서브 해 검증을 반올림 전 값으로 하면, 네트 테이프를 간신히 넘는 경계 해가
+ *  반올림 후 테이프에 맞아 숏폴트(또는 반대로 되돌아옴)로 바뀔 수 있었습니다.
+ *  검증과 발사를 모두 전송 반올림 값 그대로 맞춰 "유효 서브 보장"을 지켜 냅니다. */
+const qServeFrom = (p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3) });
+const qServeVel = (v) => ({ vx: +v.vx.toFixed(2), vy: +v.vy.toFixed(2), vz: +v.vz.toFixed(2) });
 function serveTargetCheck(from, vel, server) {
   const lim = serveBoxLim();
   const xSign = -G.match.serveCourtSign(server);
@@ -532,10 +538,11 @@ function solveServeGuaranteed(from, server, short, preferred) {
   let best = null;
   for (const t of cands) {
     const sol = solveShot(from, t, short ? 'serveShort' : 'serveLong', {});
-    const chk = serveTargetCheck(from, sol.vel, server);
+    const vel = qServeVel(sol.vel);
+    const chk = serveTargetCheck(from, vel, server);
     const err = chk.r.landed ? Math.hypot(chk.r.landX - t.x, chk.r.landZ - t.z) : 99;
     const score = (chk.clean ? 0 : 100) + (chk.code ? 10 : 0) + Math.max(0, 0.05 - chk.margin) * 40 + err;
-    const cand = { target: t, vel: sol.vel, landing: { x: chk.r.landX, z: chk.r.landZ }, code: chk.code, margin: chk.margin, clean: chk.clean, score, apex: sol.apex, err };
+    const cand = { target: t, vel, landing: { x: chk.r.landX, z: chk.r.landZ }, code: chk.code, margin: chk.margin, clean: chk.clean, score, apex: sol.apex, err };
     if (!best || score < best.score) best = cand;
     if (chk.clean) return cand;
   }
@@ -564,7 +571,7 @@ function serve(type) {
   /* v1.27.1 — 목표점을 박스 안에서만 고릅니다(예전처럼 지터를 나중에 더해 밖으로 나가지 않게) */
   const wantX = short ? (0.55 + Math.random() * 0.6) : (0.9 + Math.random() * 1.1);
   const wantZ = short ? (2.35 + Math.random() * 0.75) : (4.7 + Math.random() * 0.9);
-  const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
+  const from = qServeFrom({ x: G.sh.x, y: G.sh.y, z: G.sh.z });
   const res = solveServeGuaranteed(from, 'me', short, { x: sign * wantX, z: wantZ });
   G.rallyShots = 0;
   launch(from, res.vel, 'me', short ? '서브' : '롱서브', 'serve');
@@ -592,7 +599,7 @@ function aiServe() {
   const longZ = svd < 1 ? 3.95 + Math.random() * 0.5 : 4.9 + Math.random() * 0.7;
   const wantX = short ? (0.8 + Math.random() * 0.45) : (1.25 + Math.random() * 0.55);
   const preferred = { x: sign * wantX, z: -(short ? shortZ : longZ) };
-  const from = { x: G.sh.x, y: G.sh.y, z: G.sh.z };
+  const from = qServeFrom({ x: G.sh.x, y: G.sh.y, z: G.sh.z });
   const res = solveServeGuaranteed(from, 'ai', short, preferred);
   let vel = res.vel;
   /* v1.27.1 — 초보 감속 보정: 예전에는 해를 구한 뒤 속도를 곱해(0.78) 궤적을 망가뜨려
@@ -600,7 +607,7 @@ function aiServe() {
    *  실제 착지점을 다시 계산해, 박스 안에 충분한 여유(12cm 이상)로 들어갈 때만 적용합니다. */
   const svMul = activeDiff().shuttle || 1;
   if (svMul < 1) {
-    const slow = { vx: vel.vx * svMul, vy: vel.vy * (0.6 + 0.4 * svMul), vz: vel.vz * svMul };
+    const slow = qServeVel({ vx: vel.vx * svMul, vy: vel.vy * (0.6 + 0.4 * svMul), vz: vel.vz * svMul });
     const chk = serveTargetCheck(from, slow, 'ai');
     if (chk.clean && chk.margin >= 0.12) vel = slow;
   }
@@ -3071,7 +3078,7 @@ function updateMenuCam(dt) {
   playerBody.root.visible = true;
 }
 
-/* v1.28.13 — 가위차기(지상 스매시) 몸 홉 궤적.
+/* v1.28.14 — 가위차기(지상 스매시) 몸 홉 궤적.
  *  기존 지수 감쇠(0.02^dt)는 0.22m 홉이 0.04m 아래로 내려가도 0.4초 넘게 꼬리를 끌어,
  *  임팩트 45~50f 뒤에도 양발이 13~14cm 떠 있었습니다. 이제 임팩트 직후 정점(0.22m)에서
  *  0.42초 포물선(일정 중력)으로 묵직하게 내려와 제때 착지합니다. 최대 높이에 비례해
@@ -3285,6 +3292,18 @@ function updateGame(dt) {
         // 방장 판정은 이미 반영됨 — 연출만 건너뛰고 다음 서브로 넘어갑니다
         G.phase = 'point';
         after(0.8, () => { if (G.phase === 'point') beginServe(); });
+      } else if (isOnline() && G.online && G.online.role === 'guest') {
+        /* v1.28.14 — 게스트는 스스로 점수를 더하지 않습니다(방장 권위).
+         *  방장의 point 패킷이 유실·지연되면 예전엔 2.2초 뒤 로컬 judgeLocal 이 게스트
+         *  점수판에 임의로 1점을 더해, 주기 상태가 도착할 때까지 양쪽 점수가 서로
+         *  반대 방향으로 어긋났습니다(daily1272 2.4 실패: host [7,1] / guest [1,8]).
+         *  이제는 착지 정보만 다시 알리고, 방장의 판정(또는 2초 주기 상태)을 기다립니다. */
+        G.judgeAt = now + 0.5;
+        if (!G.online.landRetryAt || now - G.online.landRetryAt > 1.0) {
+          G.online.landRetryAt = now;
+          ui.callout('판정 확인 중', 'late small', 600);
+          online.sendLand({ x: G.sh.x, z: G.sh.z, net: !!G.netFault, rally: G.rallyShots || 0 });
+        }
       } else {
         ui.callout('판정 지연', 'late small', 700);
         G.phase = 'rally';

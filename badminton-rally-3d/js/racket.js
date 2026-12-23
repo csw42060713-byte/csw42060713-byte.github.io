@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.13';
-import { canvasTex } from './court.js?v=1.28.13';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.14';
+import { canvasTex } from './court.js?v=1.28.14';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -120,7 +120,7 @@ function gripTexture(cfg) {
       g.restore();
     } else if (cfg.grip === 'towel' || cfg.grip === 'white' || cfg.grip === 'mintcushion' || cfg.grip === 'cobalt_towel' || cfg.grip === 'crimson_towel') {
       /* 민트 쿠션(셔틀릭스 bm-v1.164.0)은 타월 결 — 말랑한 논슬립 오버그립으로 보이게.
-       * 코발트 타월(bm-v1.192.0) · 크림슨 타월(v1.28.13 · bm-v1.218.0)도 같은 보풀 결입니다. */
+       * 코발트 타월(bm-v1.192.0) · 크림슨 타월(v1.28.14 · bm-v1.218.0)도 같은 보풀 결입니다. */
       g.globalAlpha = 0.1;
       g.fillStyle = '#000';
       for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
