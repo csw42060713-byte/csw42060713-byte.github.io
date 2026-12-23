@@ -203,7 +203,7 @@ with sync_playwright() as p:
       slot: window.__SR.chests.slots()[3].empty,
       open: document.querySelector('.chest-card').className,
     })""")
-    pgc.screenshot(path=os.path.join(OUT, 'v12816-chest-open-390.png'))
+    pgc.screenshot(path=os.path.join(OUT, 'v12816-verify-chest-open-390.png'))
     pgc.click('#chest-ok'); pgc.wait_for_timeout(150)
     closed = pgc.evaluate("() => document.getElementById('chestopen').classList.contains('hidden')")
     check('3.5 잠금 완료 → 탭해서 열기: 흔들→폭발 연출 클래스 + 코인·조각·파츠 보상 모달 → 확인 닫기',
@@ -261,7 +261,7 @@ with sync_playwright() as p:
           sk2['lv'] == 2 and sk2['shards'] == 0 and sk2['coins'] == 180 and '×1.40' in sk2['eff']
           and '조각 부족' in sk2['btn'], sk2)
     if True:
-        pg.screenshot(path=os.path.join(OUT, 'v12816-upgrade-390.png'))
+        pg.screenshot(path=os.path.join(OUT, 'v12816-verify-upgrade-390.png'))
     pg.click('#grow-back'); pg.wait_for_timeout(150)
 
     # ---------- 5. 스킨 등급 보너스 ----------
@@ -346,7 +346,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(120)
     pg.click('#train-open'); pg.wait_for_timeout(200)
     shots_ui = pg.evaluate("() => [...document.querySelectorAll('#tr-list .tr-shot')].map(b => ({ key: b.dataset.shot, txt: b.textContent.replace(/\\s+/g, ' ').trim() }))")
-    pg.screenshot(path=os.path.join(OUT, 'v12816-train-modal-390.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v12816-verify-train-modal-390.png'))
     check('7.1 훈련장 모달: 6구질 카드(드롭·스매시·언더·헤어핀·드라이브·푸시) 클릭 → 발사기 시작',
           [s['key'] for s in shots_ui] == ['drop', 'smash', 'under', 'hairpin', 'drive', 'push']
           and all(any(n in s['txt'] for s in shots_ui) for n in ['드롭', '스매시', '언더', '헤어핀', '드라이브', '푸시']), shots_ui)
@@ -438,14 +438,14 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__SR.toMenu(); window.__SR.ui.showTrainEnd(false); window.__SR.setTrophy(0); }")
     pg.wait_for_timeout(500)
     lay390 = pg.evaluate(OVER)
-    pg.screenshot(path=os.path.join(OUT, 'v12816-start-390.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v12816-verify-start-390.png'))
     check('8.1 시작 화면 390×844 가로 넘침 0', not lay390['off'] and lay390['sw'] <= lay390['cw'], lay390)
     # 발사기 실행 화면 캡처 (드롭 · 발사 직후)
     pg.evaluate("""() => { const S = window.__SR; S.feeder.start('drop'); S.step(0.2);
       for (let i = 0; i < 200 && S.feeder.state() && S.feeder.state().launches < 1; i++) S.step(1/60);
       S.step(0.25); S.ui.hint(''); }""")
     pg.wait_for_timeout(200)
-    pg.screenshot(path=os.path.join(OUT, 'v12816-feeder-390.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v12816-verify-feeder-390.png'))
     lay = pg.evaluate(OVER)
     check('8.2 발사기 실행 화면(390×844) 가로 넘침 0 · 머신 보임', not lay['off'] and lay['sw'] <= lay['cw'], lay)
     pg.evaluate("() => { window.__SR.feeder.end('quit'); window.__SR.toMenu(); window.__SR.ui.showFeederEnd(false); }")
@@ -454,12 +454,12 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__SR.setTrophy(440); }")
     rw = win_match(pg, 11)
     pg.wait_for_timeout(300)
-    pg.screenshot(path=os.path.join(OUT, 'v12816-result-390.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v12816-verify-result-390.png'))
     lay = pg.evaluate(OVER)
     res_lay = {'over': lay['off'], 'sw': lay['sw'], 'cw': lay['cw']}
     pg.click('#res-detail-toggle'); pg.wait_for_timeout(200)
     lay2 = pg.evaluate(OVER)
-    pg.screenshot(path=os.path.join(OUT, 'v12816-result-detail-390.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v12816-verify-result-detail-390.png'))
     check('8.3 결과 화면(390×844): 기본은 승패·점수·트로피·상자·코인만 · 상세 보기 접힘 → 펼침 넘침 0',
           rw['shown'] and not res_lay['over'] and not lay2['off'] and lay2['sw'] <= lay2['cw']
           and '상자' in (rw['chest'] or '') and 'C조' in rw['arena'], {'res': rw, 'lay': res_lay, 'detail': lay2['off']})
