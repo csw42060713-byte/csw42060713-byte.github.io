@@ -3,32 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.14';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.15';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.14';
+} from './store.js?v=1.28.15';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.14';
-import { buildGym } from './court.js?v=1.28.14';
-import { mergeStaticScene } from './merge.js?v=1.28.14';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.14';
-import { Athlete } from './athlete.js?v=1.28.14';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.14';
-import { ShuttleView } from './shuttle.js?v=1.28.14';
-import { RestView } from './restview.js?v=1.28.14';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.14';
-import { Input } from './input.js?v=1.28.14';
-import { SwipeTrail } from './swipetrail.js?v=1.28.14';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.14';
-import { sfx } from './audio.js?v=1.28.14';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.14';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.14';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.14';
-import { OnlineNet } from './online.js?v=1.28.14';
-import { racketSpecText } from './card.js?v=1.28.14';
+} from './progress.js?v=1.28.15';
+import { buildGym } from './court.js?v=1.28.15';
+import { mergeStaticScene } from './merge.js?v=1.28.15';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.15';
+import { Athlete } from './athlete.js?v=1.28.15';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.15';
+import { ShuttleView } from './shuttle.js?v=1.28.15';
+import { RestView } from './restview.js?v=1.28.15';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.15';
+import { Input } from './input.js?v=1.28.15';
+import { SwipeTrail } from './swipetrail.js?v=1.28.15';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.15';
+import { sfx } from './audio.js?v=1.28.15';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.15';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.15';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.15';
+import { OnlineNet } from './online.js?v=1.28.15';
+import { racketSpecText } from './card.js?v=1.28.15';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -4151,6 +4151,7 @@ function updateIronDefense() {
   sfx.skill('iron_defense', 'block');
 }
 
+const _fxAuraV = new THREE.Vector3();   // v1.28.15 — 스킬 오라 좌표 재사용 버퍼(GC 방지)
 function updateSkillFx(dt) {
   const sk = G.skill;
   if (!sk || G.phase === 'over') { skillAuraMe.hide(); skillAuraOpp.hide(); ui.setVignette('freeze', 0); return; }
@@ -4176,25 +4177,27 @@ function updateSkillFx(dt) {
     skillAuraOpp.hide();
   }
   /* --- 주기적 파티클 --- */
+  /* v1.28.15 — 스킬 지속 중 매 틱(0.07s)마다 Vector3 를 새로 만들던 GC 부담 제거:
+   *  재사용 버퍼(_fxAuraV) 하나를 좌표만 바꿔 씁니다(fx.aura 는 값을 복사). */
   sk.fxT = (sk.fxT || 0) - dt;
   const burst = sk.fxT <= 0;
   if (burst) sk.fxT = 0.07;
   if (burst && G.phase !== 'menu') {
-    if (sk.cast) fx.aura(new THREE.Vector3(P.x, 0.9, P.z), SKILL_CHARGE_COLOR, 0.75);
-    if (isOnline() && sk.remote) fx.aura(new THREE.Vector3(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
-    if (!isOnline() && ai && ai.cast) fx.aura(new THREE.Vector3(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
+    if (sk.cast) fx.aura(_fxAuraV.set(P.x, 0.9, P.z), SKILL_CHARGE_COLOR, 0.75);
+    if (isOnline() && sk.remote) fx.aura(_fxAuraV.set(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
+    if (!isOnline() && ai && ai.cast) fx.aura(_fxAuraV.set(opponent.x, 0.9, opponent.z), SKILL_CHARGE_COLOR, 0.7);
     if (sk.active) {
-      if (sk.active.id === 'flame_smash') fx.aura(new THREE.Vector3(P.x, 1.35, P.z + 0.25), '#ff8a2f', 0.9);
-      else if (sk.active.id === 'iron_defense') fx.aura(new THREE.Vector3(P.x, 1.1, P.z), '#ffd24a', 0.85);
-      else if (sk.active.id === 'time_freeze') fx.aura(new THREE.Vector3(P.x, 1.2, P.z), '#8f9bff', 0.8);
+      if (sk.active.id === 'flame_smash') fx.aura(_fxAuraV.set(P.x, 1.35, P.z + 0.25), '#ff8a2f', 0.9);
+      else if (sk.active.id === 'iron_defense') fx.aura(_fxAuraV.set(P.x, 1.1, P.z), '#ffd24a', 0.85);
+      else if (sk.active.id === 'time_freeze') fx.aura(_fxAuraV.set(P.x, 1.2, P.z), '#8f9bff', 0.8);
     }
     if (sk.remoteActive) {
       const col = SKILL_COLOR[sk.remoteActive.id] || '#ffffff';
-      fx.aura(new THREE.Vector3(opponent.x, 1.25, opponent.z), col, 0.8);
+      fx.aura(_fxAuraV.set(opponent.x, 1.25, opponent.z), col, 0.8);
     }
     if (!isOnline() && ai && ai.active) {
       const col = SKILL_COLOR[ai.active.id] || '#ffffff';
-      fx.aura(new THREE.Vector3(opponent.x, 1.25, opponent.z), col, 0.8);
+      fx.aura(_fxAuraV.set(opponent.x, 1.25, opponent.z), col, 0.8);
     }
   }
   /* --- 질풍스텝: 발밑 바람 잔상 --- */
@@ -4210,8 +4213,9 @@ function updateSkillFx(dt) {
     sk.trailT2 = (sk.trailT2 || 0) - dt;
     if (sk.trailT2 <= 0) {
       sk.trailT2 = 0.035;
-      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#ff8a2f', 0.95);
-      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#ffd24a', 0.65);
+      _fxAuraV.set(G.sh.x, G.sh.y, G.sh.z);
+      fx.aura(_fxAuraV, '#ff8a2f', 0.95);
+      fx.aura(_fxAuraV, '#ffd24a', 0.65);
     }
   }
   /* --- 시간정지: 셔틀콕 잔상 파티클 --- */
@@ -4219,7 +4223,7 @@ function updateSkillFx(dt) {
     sk.trailT3 = (sk.trailT3 || 0) - dt;
     if (sk.trailT3 <= 0) {
       sk.trailT3 = 0.055;
-      fx.aura(new THREE.Vector3(G.sh.x, G.sh.y, G.sh.z), '#8f9bff', 0.85);
+      fx.aura(_fxAuraV.set(G.sh.x, G.sh.y, G.sh.z), '#8f9bff', 0.85);
     }
   }
   /* --- 시간정지 푸른/보라 시계 비네트 --- */

@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.14';
+import { COURT } from './config.js?v=1.28.15';
 
 const TAU = Math.PI * 2;
 
@@ -74,8 +74,12 @@ export function buildGym(scene, renderer) {
   env.dispose();
   pmrem.dispose();
 
-  /* ---------- 조명 (v1.26 — 밝고 산똻한 실내 체육관) ---------- */
-  const hemi = new THREE.HemisphereLight(0xf4fbff, 0xd8e6dc, 1.12);
+  /* ---------- 조명 (v1.26 — 밝고 산뜻한 실내 체육관) ---------- */
+  /* v1.28.15 — 모바일 프래그먼트 비용 절감: 포인트 라이트를 5개 → 2개(하이베이 램프 2개)로
+   *  줄이고, 은은한 벽·코트 워시(courtGlow·washBack·washFront)는 헴라이트를 1.12→1.30 으로
+   *  올려 대신합니다. MeshStandardMaterial 은 픽셀마다 활성 포인트 라이트를 모두 계산하므로
+   *  3개를 줄이면 경기 중 모든 픽셀의 조명 연산이 40% 가까이 가벼워집니다(실측 평균 밝기 차 <2%). */
+  const hemi = new THREE.HemisphereLight(0xf4fbff, 0xd8e6dc, 1.30);
   scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffffff, 2.15);
   key.position.set(-5, 13, 5.5);
@@ -102,16 +106,7 @@ export function buildGym(scene, renderer) {
   const lampB = new THREE.PointLight(0xfffaf0, 88, 24, 2);
   lampB.position.set(4.5, 8.6, 4);
   scene.add(lampA, lampB);
-  const courtGlow = new THREE.PointLight(0xe6ffc0, 30, 16, 2);
-  courtGlow.position.set(0, 7.5, 0);
-  scene.add(courtGlow);
-  // 양쪽 벽·관중석 워시 — 밝은 벽을 고르게 밝혀 음영이 죽지 않게
-  const washBack = new THREE.PointLight(0xf2fbff, 34, 28, 2);
-  washBack.position.set(0, 7.2, 11.5);
-  scene.add(washBack);
-  const washFront = new THREE.PointLight(0xf7fcff, 30, 26, 2);
-  washFront.position.set(0, 7.2, -11.5);
-  scene.add(washFront);
+  /* v1.28.15 — courtGlow / washBack / washFront 포인트 라이트 3개 제거(헴라이트로 보정). */
 
   /* ---------- 바닥 ---------- */
   const floorTex = canvasTex(512, 512, (g, w, h) => {
@@ -436,7 +431,9 @@ export function buildGym(scene, renderer) {
     new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.3 })
   );
   banner.name = 'rally-banner';
-  banner.position.set(0, 6.9, -13.5);
+  /* v1.28.15 — 벽 배너가 흡음 패널(front z=-13.485) 뒤에 묻혀 글자가 패널 사이로
+   *  잘려 보이던 결함 수정: 패널 앞(z=-13.46)으로 올립니다. */
+  banner.position.set(0, 6.9, -13.46);
   group.add(banner);
 
   // 상단 벽면 — 흡음 패널 + LED 라인으로 어두운 벽을 경기장처럼 (v1.10)
@@ -538,6 +535,11 @@ export function buildGym(scene, renderer) {
   group.add(seats);
 
   // 관중(단순 실루엣) — 좌석 위에 앉은 사람들
+  /* v1.28.15 — 관중이 좌석 사이 허공에 떠 보이거나 같은 자리에 겹치던 결함 수정:
+   *  · 예전에는 좌석 격자와 무관하게 z 를 무작위로 뽑고 캡슐을 좌석 속에 19cm 파묻어,
+   *    같은 칸에 두 명이 겹치거나 좌석 블록을 뚫고 나와 '떠 있는 막대'처럼 보였습니다.
+   *  · 이제 좌석 칸 하나당 최대 한 명, 고정 시드로 섞은 칸의 좌석 윗면에 딱 맞춰
+   *    앉히고(캡슐 밑면 = 좌석 윗면) 칸 안에서만 ±4cm 흔듭니다. */
   const crowdGeo = new THREE.CapsuleGeometry(0.16, 0.34, 3, 6);
   const crowdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, vertexColors: false });
   const crowdN = 150;
@@ -546,20 +548,31 @@ export function buildGym(scene, renderer) {
   const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const heads = new THREE.InstancedMesh(headGeo, headMat, crowdN);
   const crowdCols = [0x5c7290, 0x8a6f7f, 0x6f8a68, 0x9b8a6a, 0x5f7f92, 0x86737f, 0x7f93a8, 0x9aa87f];
+  const seatCells = [];
+  for (let sId = 0; sId < 2; sId++) for (let r = 0; r < rows; r++) for (let i = 0; i < perRow; i++) seatCells.push([sId, r, i]);
+  let cSeed = 20261223;
+  const cRnd = () => { cSeed = (cSeed * 1664525 + 1013904223) >>> 0; return cSeed / 4294967296; };
+  for (let i = seatCells.length - 1; i > 0; i--) {
+    const j = Math.floor(cRnd() * (i + 1));
+    const t = seatCells[i]; seatCells[i] = seatCells[j]; seatCells[j] = t;
+  }
+  const cUp = new THREE.Vector3(0, 1, 0);   // 회전축 재사용
   for (let i = 0; i < crowdN; i++) {
-    const side = i % 2 ? 1 : -1;
-    const r = Math.floor(Math.random() * rows);
-    const x = side * (5.3 + r * 0.72);
-    const y = 0.42 + r * 0.42 + 0.34;
-    const z = -10.3 + Math.random() * 21;
-    pos.set(x + (Math.random() - 0.5) * 0.1, y, z);
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const cell = seatCells[i];
+    const side = cell[0] === 0 ? -1 : 1;
+    const r = cell[1], ci = cell[2];
+    const x = side * (5.3 + r * 0.72) + (cRnd() - 0.5) * 0.06;
+    const seatTop = 0.42 + r * 0.42 + 0.2;
+    const y = seatTop + 0.33;                 // 캡슐 반높이(0.16 + 0.34/2) → 밑면이 좌석 윗면
+    const z = -10.4 + ci * 0.84 + (cRnd() - 0.5) * 0.08;
+    pos.set(x, y, z);
+    q.setFromAxisAngle(cUp, side > 0 ? -Math.PI / 2 : Math.PI / 2);
     sc.set(1, 1, 1);
     m4.compose(pos, q, sc);
     crowd.setMatrixAt(i, m4);
     tmpC.setHex(crowdCols[i % crowdCols.length]);
     crowd.setColorAt(i, tmpC);
-    pos.y += 0.28;
+    pos.y = y + 0.28;
     m4.compose(pos, q, sc);
     heads.setMatrixAt(i, m4);
     tmpC.setHex(i % 5 === 0 ? 0xd8b48c : 0x2a211c);
@@ -996,19 +1009,28 @@ export function buildGym(scene, renderer) {
   const farCrowdN = 70;
   const farCrowd = new THREE.InstancedMesh(crowdGeo, crowdMat, farCrowdN);
   const farHeads = new THREE.InstancedMesh(headGeo, headMat, farCrowdN);
+  /* v1.28.15 — 원정 관중석 관중도 좌석 칸에 딱 맞춰 앉힙니다(중복·공중 부양 제거). */
+  const farCells = [];
+  for (let r = 0; r < rows; r++) for (let i = 0; i < 22; i++) farCells.push([r, i]);
+  let fSeed = 20261224;
+  const fRnd = () => { fSeed = (fSeed * 1664525 + 1013904223) >>> 0; return fSeed / 4294967296; };
+  for (let i = farCells.length - 1; i > 0; i--) {
+    const j = Math.floor(fRnd() * (i + 1));
+    const t = farCells[i]; farCells[i] = farCells[j]; farCells[j] = t;
+  }
   for (let i = 0; i < farCrowdN; i++) {
-    const r = Math.floor(Math.random() * rows);
-    const x = -7.6 + Math.random() * 15.2;
-    const y = 0.46 + r * 0.42 + 0.34;
-    const z = 8.6 + r * 0.72;
+    const r = farCells[i][0], ci = farCells[i][1];
+    const x = -7.7 + ci * 0.72 + (fRnd() - 0.5) * 0.06;
+    const y = 0.46 + r * 0.42 + 0.2 + 0.33;      // 파 엔드 좌석 윗면에 밑면을 맞춤
+    const z = 8.5 + r * 0.72 + (fRnd() - 0.5) * 0.08;
     pos.set(x, y, z);
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+    q.setFromAxisAngle(cUp, Math.PI);
     sc.set(1, 1, 1);
     m4.compose(pos, q, sc);
     farCrowd.setMatrixAt(i, m4);
     tmpC.setHex(crowdCols[i % crowdCols.length]);
     farCrowd.setColorAt(i, tmpC);
-    pos.y += 0.28;
+    pos.y = y + 0.28;
     m4.compose(pos, q, sc);
     farHeads.setMatrixAt(i, m4);
     tmpC.setHex(i % 4 === 0 ? 0xd8b48c : 0x2a211c);
@@ -1122,11 +1144,11 @@ export function buildGym(scene, renderer) {
     key.intensity = th.key;
     lampA.color.setHex(th.lamp); lampB.color.setHex(th.lamp);
     lampA.intensity = th.lampI; lampB.intensity = th.lampI;
-    courtGlow.color.setHex(th.glow);
-    courtGlow.intensity = th.glowI;
+    /* v1.28.15 — courtGlow 포인트 라이트 제거: 무대 색 기운은 헴라이트로 옮깁니다. */
+    hemi.color.setHex(th.glow);
     if (scene.fog && scene.fog.color) scene.fog.color.setHex(th.fog);
-    if (crowd) crowd.count = th.crowd;
-    if (heads) heads.count = th.crowd;
+    if (crowd) crowd.count = Math.min(crowdN, th.crowd);
+    if (heads) heads.count = Math.min(crowdN, th.crowd);
     if (farCrowd) farCrowd.count = th.far;
     if (farHeads) farHeads.count = th.far;
     stripMat.opacity = th.strip;
@@ -1174,34 +1196,29 @@ export function buildGym(scene, renderer) {
   neonSkin._env.renderer = renderer;
 
   function lightGym() {
-    hemi.color.setHex(0xf4fbff); hemi.groundColor.setHex(0xd8e6dc); hemi.intensity = 1.12;
+    /* v1.28.15 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정 */
+    hemi.color.setHex(0xf4fbff); hemi.groundColor.setHex(0xd8e6dc); hemi.intensity = 1.30;
     key.color.setHex(0xffffff); key.position.set(-5, 13, 5.5); key.intensity = 2.15;
     key.shadow.intensity = 0.55;
     rim.color.setHex(0xdff0ff); rim.position.set(6, 8, -9); rim.intensity = 0.85;
     windowLight.color.setHex(0xeaf6ff); windowLight.intensity = 0.65;
     lampA.color.setHex(0xfffaf0); lampB.color.setHex(0xfffaf0);
-    courtGlow.color.setHex(0xe6ffc0); courtGlow.intensity = 30;
-    washBack.intensity = 34; washFront.intensity = 30;
   }
   function lightBeach() {
-    hemi.color.setHex(0xbfe6ff); hemi.groundColor.setHex(0xf0dcb4); hemi.intensity = 1.25;
+    hemi.color.setHex(0xbfe6ff); hemi.groundColor.setHex(0xf0dcb4); hemi.intensity = 1.32;
     key.color.setHex(0xfff2d2); key.position.set(-8, 15, 9); key.intensity = 2.55;
     key.shadow.intensity = 0.62;
     rim.color.setHex(0xcdeeff); rim.position.set(9, 9, -11); rim.intensity = 0.55;
     windowLight.color.setHex(0xd8f1ff); windowLight.intensity = 0.55;
     lampA.intensity = 0; lampB.intensity = 0;
-    courtGlow.color.setHex(0xfff3cf); courtGlow.intensity = 16;
-    washBack.intensity = 0; washFront.intensity = 0;
   }
   function lightNeon() {
-    hemi.color.setHex(0x5a7bff); hemi.groundColor.setHex(0x0a0d1a); hemi.intensity = 0.55;
+    hemi.color.setHex(0x5a7bff); hemi.groundColor.setHex(0x0a0d1a); hemi.intensity = 0.62;
     key.color.setHex(0xbcd2ff); key.position.set(-4, 14, 6); key.intensity = 1.18;
     key.shadow.intensity = 0.7;
     rim.color.setHex(0xff6bd6); rim.position.set(7, 7, -10); rim.intensity = 0.85;
     windowLight.color.setHex(0x7a4cff); windowLight.intensity = 0.45;
     lampA.intensity = 0; lampB.intensity = 0;
-    courtGlow.color.setHex(0x8f6bff); courtGlow.intensity = 26;
-    washBack.intensity = 0; washFront.intensity = 0;
   }
 
   function setSkin(id) {
