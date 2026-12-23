@@ -3,32 +3,32 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.12';
+import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef } from './config.js?v=1.28.13';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-} from './store.js?v=1.28.12';
+} from './store.js?v=1.28.13';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints,
-} from './progress.js?v=1.28.12';
-import { buildGym } from './court.js?v=1.28.12';
-import { mergeStaticScene } from './merge.js?v=1.28.12';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.12';
-import { Athlete } from './athlete.js?v=1.28.12';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.12';
-import { ShuttleView } from './shuttle.js?v=1.28.12';
-import { RestView } from './restview.js?v=1.28.12';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.12';
-import { Input } from './input.js?v=1.28.12';
-import { SwipeTrail } from './swipetrail.js?v=1.28.12';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.12';
-import { sfx } from './audio.js?v=1.28.12';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.12';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.12';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.12';
-import { OnlineNet } from './online.js?v=1.28.12';
-import { racketSpecText } from './card.js?v=1.28.12';
+} from './progress.js?v=1.28.13';
+import { buildGym } from './court.js?v=1.28.13';
+import { mergeStaticScene } from './merge.js?v=1.28.13';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.13';
+import { Athlete } from './athlete.js?v=1.28.13';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.13';
+import { ShuttleView } from './shuttle.js?v=1.28.13';
+import { RestView } from './restview.js?v=1.28.13';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.13';
+import { Input } from './input.js?v=1.28.13';
+import { SwipeTrail } from './swipetrail.js?v=1.28.13';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.13';
+import { sfx } from './audio.js?v=1.28.13';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.13';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.13';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.13';
+import { OnlineNet } from './online.js?v=1.28.13';
+import { racketSpecText } from './card.js?v=1.28.13';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -3071,7 +3071,7 @@ function updateMenuCam(dt) {
   playerBody.root.visible = true;
 }
 
-/* v1.28.12 — 가위차기(지상 스매시) 몸 홉 궤적.
+/* v1.28.13 — 가위차기(지상 스매시) 몸 홉 궤적.
  *  기존 지수 감쇠(0.02^dt)는 0.22m 홉이 0.04m 아래로 내려가도 0.4초 넘게 꼬리를 끌어,
  *  임팩트 45~50f 뒤에도 양발이 13~14cm 떠 있었습니다. 이제 임팩트 직후 정점(0.22m)에서
  *  0.42초 포물선(일정 중력)으로 묵직하게 내려와 제때 착지합니다. 최대 높이에 비례해
