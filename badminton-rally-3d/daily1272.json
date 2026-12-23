@@ -85,61 +85,83 @@
   {
    "server": "me",
    "land": [
-    0.98,
-    2.84
+    1.12,
+    3.06
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.74,
-   "apex": 1.8
+   "margin": 0.94,
+   "apex": 1.87
   },
   {
    "server": "me",
    "land": [
-    -0.73,
-    2.43
+    -1.04,
+    2.86
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.33,
-   "apex": 1.73
+   "margin": 0.76,
+   "apex": 1.84
   },
   {
    "server": "me",
    "land": [
-    1.02,
-    2.53
+    0.63,
+    3
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.43,
-   "apex": 1.73
+   "margin": 0.45,
+   "apex": 1.9
+  },
+  {
+   "server": "me",
+   "land": [
+    -0.66,
+    3.09
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.48,
+   "apex": 1.9
+  },
+  {
+   "server": "me",
+   "land": [
+    0.6,
+    2.39
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.29,
+   "apex": 1.87
   }
  ],
  "ping": {
   "rtt": {
-   "min": 64,
-   "p50": 65,
-   "p95": 69,
-   "max": 69,
-   "n": 361
+   "min": 62,
+   "p50": 63,
+   "p95": 64,
+   "max": 64,
+   "n": 385
   },
   "jit": {
-   "min": 0.2,
-   "p50": 1,
-   "p95": 3.1,
-   "max": 4.9,
-   "n": 356
+   "min": 0.1,
+   "p50": 0.9,
+   "p95": 2.1,
+   "max": 3.5,
+   "n": 381
   },
   "interpDelayMs": {
    "min": 75,
-   "p50": 76.1,
-   "p95": 78.1,
-   "max": 80.6,
-   "n": 361
+   "p50": 76,
+   "p95": 77.4,
+   "max": 79.1,
+   "n": 385
   },
-  "maxJump": 0.143,
-  "frames": 360
+  "maxJump": 0.139,
+  "frames": 384
  },
  "checks": [
   {
@@ -149,7 +171,7 @@
     "lobbyOpen": true,
     "room": true,
     "guestRoom": true,
-    "code": "74L3W",
+    "code": "DR29C",
     "peer": true,
     "peerNames": [
      "게스트",
@@ -165,7 +187,7 @@
      "dis": false
     },
     "countdown": true,
-    "startSec": 10.04,
+    "startSec": 9.46,
     "host": {
      "onl": "playing",
      "ph": "serve",
@@ -192,49 +214,73 @@
    "name": "2.1 서브 — 실제 온라인 랠리의 서브가 유효 대각 서비스 박스에 착지",
    "ok": true,
    "detail": {
-    "serves": 3,
-    "ok": 3,
+    "serves": 5,
+    "ok": 5,
     "samples": [
      {
       "server": "me",
       "land": [
-       0.98,
-       2.84
+       1.12,
+       3.06
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.74,
-      "apex": 1.8
+      "margin": 0.94,
+      "apex": 1.87
      },
      {
       "server": "me",
       "land": [
-       -0.73,
-       2.43
+       -1.04,
+       2.86
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.33,
-      "apex": 1.73
+      "margin": 0.76,
+      "apex": 1.84
      },
      {
       "server": "me",
       "land": [
-       1.02,
-       2.53
+       0.63,
+       3
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.43,
-      "apex": 1.73
+      "margin": 0.45,
+      "apex": 1.9
+     },
+     {
+      "server": "me",
+      "land": [
+       -0.66,
+       3.09
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.48,
+      "apex": 1.9
+     },
+     {
+      "server": "me",
+      "land": [
+       0.6,
+       2.39
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.29,
+      "apex": 1.87
      }
     ],
     "servers": [
      "me",
      "me",
+     "me",
+     "me",
      "me"
     ],
-    "minMargin": 0.33
+    "minMargin": 0.29
    }
   },
   {
@@ -255,7 +301,7 @@
     "maxRally": 10,
     "hostBest": 10,
     "guestBest": 10,
-    "ticks": 3600
+    "ticks": 3954
    }
   },
   {
@@ -274,8 +320,8 @@
    "detail": {
     "mismatch": [],
     "rawTransient": {
-     "rt": 3,
-     "fast": 1
+     "rt": 0,
+     "fast": 5
     },
     "host": {
      "pts": [
@@ -301,7 +347,7 @@
      "winner": "me",
      "ended": true
     },
-    "endedSec": 35.7
+    "endedSec": 34.1
    }
   },
   {
@@ -309,25 +355,25 @@
    "ok": true,
    "detail": {
     "rtt": {
-     "min": 64,
-     "p50": 65,
-     "p95": 69,
-     "max": 69,
-     "n": 361
+     "min": 62,
+     "p50": 63,
+     "p95": 64,
+     "max": 64,
+     "n": 385
     },
     "jit": {
-     "min": 0.2,
-     "p50": 1,
-     "p95": 3.1,
-     "max": 4.9,
-     "n": 356
+     "min": 0.1,
+     "p50": 0.9,
+     "p95": 2.1,
+     "max": 3.5,
+     "n": 381
     },
     "interpDelayMs": {
      "min": 75,
-     "p50": 76.1,
-     "p95": 78.1,
-     "max": 80.6,
-     "n": 361
+     "p50": 76,
+     "p95": 77.4,
+     "max": 79.1,
+     "n": 385
     }
    }
   },
@@ -335,10 +381,10 @@
    "name": "5.2 상대 아바타 프레임 점프 0.35m 초과 없음(보간 튐 · tick 단위 실측)",
    "ok": true,
    "detail": {
-    "frames": 360,
-    "maxJump": 0.143,
+    "frames": 384,
+    "maxJump": 0.139,
     "over35cm": 0,
-    "sampledMaxJump": 0.143
+    "sampledMaxJump": 0.139
    }
   },
   {
@@ -351,7 +397,7 @@
     },
     "roundBefore": 1,
     "roundAfter": 2,
-    "enterSec": 3.28,
+    "enterSec": 3.06,
     "seq": [
      [
       0.0,
@@ -366,6 +412,17 @@
      ],
      [
       0.1,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      0.2,
       "countdown",
       "countdown",
       "over",
@@ -407,44 +464,33 @@
        0
       ],
       2
-     ],
-     [
-      0.4,
-      "countdown",
-      "countdown",
-      "over",
-      [
-       0,
-       0
-      ],
-      2
      ]
     ],
     "tail": [
      [
+      2.8,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
+      2.9,
+      "countdown",
+      "countdown",
+      "over",
+      [
+       0,
+       0
+      ],
+      2
+     ],
+     [
       3.0,
-      "countdown",
-      "countdown",
-      "over",
-      [
-       0,
-       0
-      ],
-      2
-     ],
-     [
-      3.1,
-      "countdown",
-      "countdown",
-      "over",
-      [
-       0,
-       0
-      ],
-      2
-     ],
-     [
-      3.2,
       "playing",
       "playing",
       "serve",
@@ -461,20 +507,20 @@
    "name": "3.2 이탈 유예/기권 — 상대 이탈 안내 후 기권 처리(내 승)",
    "ok": true,
    "detail": {
-    "resultAtSec": 6.99,
+    "resultAtSec": 8.07,
     "timeline": [
      [
-      0.02,
+      0.0,
       "상대 연결이 끊겼어요",
       false
      ],
      [
-      1.73,
+      2.84,
       "게스트 님과 연결이 끊겼어요 · 다시 붙는 중…",
-      false
+      true
      ],
      [
-      4.95,
+      6.04,
       "게스트 님이 나갔어요",
       true
      ]
