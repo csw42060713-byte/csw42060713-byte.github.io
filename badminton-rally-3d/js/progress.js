@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.28.17';
+} from './store.js?v=1.28.18';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost,
-} from './config.js?v=1.28.17';
+} from './config.js?v=1.28.18';
 
 export const todayKey = () => {
   const d = new Date();
@@ -71,7 +71,7 @@ export function addExp(n) {
     p.level = (p.level || 1) + 1;
     const coin = LEVEL.coinsFor(p.level);
     p.tokens = 0;
-    /* v1.28.17 — 레벨업마다 스킬 조각 1장 지급 (SP 화폐 제거 · 조각은 상자에서도 나옵니다) */
+    /* v1.28.18 — 레벨업마다 스킬 조각 1장 지급 (SP 화폐 제거 · 조각은 상자에서도 나옵니다) */
     save.skills = save.skills || { lv: {}, shards: {}, equipped: 'gale_step' };
     save.skills.shards = save.skills.shards || {};
     const shId = SKILLS[(p.level + (p.totalExp || 0)) % SKILLS.length].id;
@@ -203,7 +203,7 @@ export function dnaTitle(dna) {
   return DNA_TITLES[4];
 }
 
-/* ---------------- 액티브 스킬 (v1.28 → v1.28.17: 스킬 조각 + 코인) ----------------
+/* ---------------- 액티브 스킬 (v1.28 → v1.28.18: 스킬 조각 + 코인) ----------------
  * 상자·레벨업에서 모은 스킬 조각과 코인으로 Lv.1~5 · 티어(플레이어 레벨) 해금 · 1개만 장착 */
 export function skillShards(id) {
   return Math.max(0, (save.skills && save.skills.shards && save.skills.shards[id]) || 0);
