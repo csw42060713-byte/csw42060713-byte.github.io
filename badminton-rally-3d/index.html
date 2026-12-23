@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.15" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.16" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -67,14 +67,16 @@
     </div>
   </div>
 
-  <!-- ================= MENU ================= -->
+  <!-- ================= MENU (v1.28.16 — 클래시 로얄식 단순화) ================= -->
   <div id="menu" class="screen hidden">
     <div class="menu-wrap">
-      <header class="m-top">
-        <div class="m-brand">
-          <h1>SMASH<span>RALLY</span><em>3D</em></h1>
-          <p>3D 배드민턴 랠리 시합</p>
-        </div>
+      <header class="sb-top">
+        <button id="tier-chip" class="tier-chip" aria-label="트로피 등급">
+          <i id="tier-ico">🥉</i>
+          <b id="tier-name">D조</b>
+          <span class="tier-trophy">🏆 <b id="tier-trophy">0</b></span>
+        </button>
+        <span class="top-coins"><i></i><b id="top-coins">420</b></span>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
           <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
         </button>
@@ -83,181 +85,84 @@
         </button>
       </header>
 
-      <div id="profile-strip" class="m-id"></div>
-
-      <!-- v1.26.1 — 첫 화면 위쪽 빈칸: 스피드·파워·체력 바로 강화 (1탭) -->
-      <section id="quick-up" class="q-up" aria-label="스피드·파워·체력 강화">
-        <div class="qu-head">
-          <b>능력치 강화</b>
-          <span class="qu-coins" id="qu-coins">0</span>
-        </div>
-        <div class="qu-row" id="qu-row"></div>
-      </section>
-
-
-      <div class="m-body">
-        <!-- PLAY -->
-        <div class="menu-pane" data-pane="play">
-          <!-- v1.26 — 한눈에 보이는 승급 로드맵: D조 → C조 → B조 → A조 → 전국 자강조 -->
-          <button id="promo-strip" class="roadmap" aria-label="승급 로드맵 · 급수 현황">
-            <div class="rm-head">
-              <span class="rm-title">승급 로드맵</span>
-              <b class="rm-stage" id="rm-stage">초보 · 1개월</b>
-              <b class="rm-lv" id="rm-lv">LV 1</b>
-            </div>
-            <div class="rm-rail" id="rm-rail"></div>
-            <div class="rm-info">
-              <span class="ps-cur" id="ps-cur">D조</span>
-              <i class="ps-arrow">→</i>
-              <span class="ps-next" id="ps-next">C조</span>
-              <b class="ps-pts" id="ps-pts">0 / 9</b>
-            </div>
-            <div class="ps-bar"><i id="ps-fill"></i></div>
-            <div class="ps-growth" id="ps-growth">성장 페이스 · 초보(1개월) → 중수(3개월) → 고수(6개월) → 고인물(1년)</div>
-            <div class="ps-unlocks" id="ps-unlocks"></div>
-            <div class="ps-cta" id="ps-cta">시합 승리 +3점 · 패 +1점</div>
-          </button>
-
-          <div class="m-opp">
-            <div class="m-opp-head">
-              <span>상대 실력 · 직접 선택</span>
-              <b id="m-diff-rec">추천 · 초보</b>
-            </div>
-            <div class="m-seg four" id="diff-group">
-              <button data-diff="rookie" class="active"><b>초보</b><span>동호인 D</span><em>×1.0</em></button>
-              <button data-diff="mid"><b>중수</b><span>B조</span><em>×1.4</em></button>
-              <button data-diff="pro"><b>고수</b><span>체전급</span><em>×1.85</em></button>
-              <button data-diff="elite"><b>선수</b><span>자강조</span><em>×2.35</em></button>
-            </div>
-            <div class="m-diff-reward" id="m-diff-reward">초보 · 경기 보상 ×1.0 · EXP ×1.0</div>
-          </div>
-
-          <button id="start-btn" class="cta">
-            <span class="pb-main">시합 시작</span>
-            <span class="pb-sub" id="start-sub">초보 · 21점 · 3판 2승</span>
-          </button>
-
-          <nav class="m-actions">
-            <button id="train-open" class="m-train">
-              <b>훈련장</b>
-              <small>골드 연습</small>
-            </button>
-            <button id="skill-open" class="m-skill">
-              <b>스킬</b>
-              <small id="skill-sub">질풍스텝</small>
-            </button>
-            <button id="online-duel-btn">
-              <b>1:1 대전</b>
-              <small>실시간 대전</small>
-            </button>
-            <button id="growth-btn">
-              <b>성장</b>
-              <small id="growth-sub">LV 1</small>
-            </button>
-            <button id="shop-open">
-              <b>라켓</b>
-              <small id="menu-racket-name">파워 77</small>
-            </button>
-          </nav>
-
-          <p class="m-tip"><b>점프</b> 뒤 아래로 내리치면 점프 스매시 · 조이스틱 끝까지 밀면 런지 슬라이딩</p>
-        </div>
-
-        <!-- GROWTH -->
-        <div class="menu-pane hidden" data-pane="grow">
-          <div class="g-head">
-            <button id="grow-back" class="g-back" aria-label="시합 화면으로">‹</button>
-            <span class="g-title">성장</span>
-            <span class="g-coins"><i></i><b id="g-coins">0</b></span>
-          </div>
-
-          <section class="g-lv">
-            <div class="g-lv-top">
-              <b id="lv-badge">LV 1</b>
-              <span id="g-grade">B조 1000</span>
-            </div>
-            <div class="g-xp"><i id="lv-fill"></i></div>
-            <div class="g-lv-meta">
-              <span id="lv-meta">EXP 0 / 120</span>
-              <span id="lv-streak">연승 0</span>
-            </div>
-          </section>
-
-          <section class="g-promo" id="promo-box">
-            <div class="gp-banner" id="gp-banner">🔥 승급전 가능!</div>
-            <div class="gp-head">
-              <span>급수 · 승급전</span>
-              <b id="g-rank">D조</b>
-            </div>
-            <div class="gp-bar"><i id="gp-fill"></i></div>
-            <div class="gp-meta">
-              <span id="gp-pts">시합 포인트 0 / 9</span>
-              <span id="gp-next">다음 급수 C조</span>
-            </div>
-            <div class="gp-unlocks" id="gp-unlocks"></div>
-            <button id="promo-btn" class="gp-btn" disabled>포인트 9점 더 필요</button>
-          </section>
-
-          <!-- v1.15 — 라켓 진화 + 실제 코트에서 보이는 변화 미리보기 -->
-          <section class="g-up g-evo">
-            <div class="g-up-head">
-              <span>라켓 진화 · 업그레이드</span>
-              <small>코트에서 이렇게 보여요</small>
-            </div>
-            <div data-evo-panel></div>
-          </section>
-
-          <section class="g-up">
-            <div class="g-up-head">
-              <span>능력치</span>
-              <small>코인으로 바로 강화</small>
-            </div>
-            <div data-stat-panel></div>
-          </section>
-
-          <section class="g-up g-tac">
-            <div class="g-up-head">
-              <span>전술 스킬</span>
-              <small>1~5레벨 · 원탭 강화</small>
-            </div>
-            <div data-tactics-panel></div>
-          </section>
-
-          <section class="g-more">
-            <details class="g-acc" id="acc-mission">
-              <summary>일일 미션<b id="m-count"></b></summary>
-              <div class="g-acc-body" id="mission-list"></div>
-            </details>
-            <details class="g-acc" id="acc-ach">
-              <summary>업적<b id="ach-count"></b></summary>
-              <div class="g-acc-body" id="ach-list"></div>
-            </details>
-            <details class="g-acc" id="acc-tech">
-              <summary>시그니처 기술<b id="tech-count"></b></summary>
-              <div class="g-acc-body" id="tech-list"></div>
-            </details>
-            <details class="g-acc" id="acc-rival">
-              <summary>도장깨기<b id="rival-count">0 / 6</b></summary>
-              <div class="g-acc-body" id="rival-list"></div>
-            </details>
-            <details class="g-acc" id="acc-codex">
-              <summary>수집 도감<b id="codex-pct">0%</b></summary>
-              <div class="g-acc-body">
-                <div class="codex-bar"><i id="codex-fill"></i></div>
-                <div class="codex-slots" id="codex-slots"></div>
-              </div>
-            </details>
-          </section>
-
-          <p class="g-foot" id="record-line">전적 0승 0패</p>
+      <div class="menu-center">
+        <div class="tier-progress">
+          <div class="tp-bar"><i id="tp-fill"></i></div>
+          <span id="tp-next">다음 등급까지</span>
         </div>
       </div>
 
-      <footer class="m-foot">
-        <span>SMASH RALLY 3D</span>
-        <span class="dot">·</span>
-        <span>v1.28.15</span>
-      </footer>
+      <div class="m-body">
+        <section id="chest-row" class="chest-row" aria-label="보물상자 4칸"></section>
+
+        <div class="m-opp">
+          <div class="m-seg four" id="diff-group">
+            <button data-diff="rookie" class="active"><b>초보</b><span>×1.0</span></button>
+            <button data-diff="mid"><b>중수</b><span>×1.4</span></button>
+            <button data-diff="pro"><b>고수</b><span>×1.85</span></button>
+            <button data-diff="elite"><b>선수</b><span>×2.35</span></button>
+          </div>
+        </div>
+
+        <button id="start-btn" class="cta">
+          <span class="pb-main">시합 시작</span>
+          <span class="pb-sub" id="start-sub">초보 · 21점 · 3판 2승</span>
+        </button>
+
+        <nav class="m-tabs">
+          <button id="growth-btn" class="m-tab"><i>⚡</i><b>강화</b><small id="growth-sub">Lv 1</small></button>
+          <button id="train-open" class="m-tab"><i>🎯</i><b>훈련장</b><small>6구질 발사기</small></button>
+          <button id="shop-open" class="m-tab"><i>🏸</i><b>라켓</b><small id="menu-racket-name">파워 77</small></button>
+          <button id="online-duel-btn" class="m-tab"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
+        </nav>
+        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.16</span></footer>
+      </div>
+
+      <!-- ============ 강화 화면 (v1.28.16 단순화) ============ -->
+      <div class="menu-pane hidden" data-pane="grow">
+        <div class="g-head">
+          <button id="grow-back" class="g-back" aria-label="시합 화면으로">‹</button>
+          <span class="g-title">강화</span>
+          <span class="g-coins"><i></i><b id="g-coins">0</b></span>
+        </div>
+
+        <div class="up-hero">
+          <div class="up-hero-top"><b id="lv-badge">LV 1</b><span id="g-grade">D조 · 0🏆</span></div>
+          <div class="g-xp"><i id="lv-fill"></i></div>
+          <div class="up-hero-meta"><span id="lv-meta">EXP 0 / 120</span><span id="lv-streak">연승 0</span></div>
+        </div>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>능력치</span><small>코인으로 바로 강화</small></div>
+          <div id="up-stats" class="up-stats" data-stat-panel></div>
+        </section>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>스킬</span><button id="skill-open" class="up-more">스킬 카드 관리 ▸</button></div>
+          <div id="up-skills" class="up-skills"></div>
+        </section>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>라켓 스킨</span><small id="up-skin-bonus">등급 보너스</small></div>
+          <div id="up-skins" class="up-skins"></div>
+          <button id="up-shop-btn" class="up-shop">라켓 랩에서 스킨 바꾸기 ▸</button>
+        </section>
+
+        <details class="g-acc" id="acc-more">
+          <summary>오늘의 미션 <b id="m-count"></b></summary>
+          <div class="g-acc-body" id="mission-list"></div>
+        </details>
+        <details class="g-acc" id="acc-more2">
+          <summary>도감 · 도장깨기 <b id="codex-pct">0%</b></summary>
+          <div class="g-acc-body">
+            <div class="codex-bar"><i id="codex-fill"></i></div>
+            <div class="codex-slots" id="codex-slots"></div>
+            <div id="rival-list"></div>
+          </div>
+        </details>
+
+        <p class="g-foot" id="record-line">전적 0승 0패</p>
+      </div>
     </div>
   </div>
 
@@ -330,13 +235,13 @@
   <div id="skills" class="overlay hidden">
     <div class="overlay-card skill-card">
       <div class="sk-head">
-        <div class="sk-kicker">액티브 스킬</div>
-        <h2>레벨업 SP로 스킬을 키워요</h2>
-        <p class="sk-sub">레벨업마다 <b>스킬 포인트(SP) 1</b> · 경기 중에는 <b>장착한 1개</b>만 사용할 수 있어요.</p>
+        <div class="sk-kicker">스킬 카드</div>
+        <h2>조각과 코인으로 스킬을 키워요</h2>
+        <p class="sk-sub">상자에서 <b>스킬 조각</b>을 모아 레벨업 · 경기 중에는 <b>장착한 1개</b>만 사용할 수 있어요.</p>
       </div>
       <div class="sk-top">
         <span class="sk-lv" id="sk-lv">LV 1</span>
-        <span class="sk-sp">보유 SP <b id="sk-sp">1</b></span>
+        <span class="sk-sp">보유 조각 <b id="sk-sp">2</b></span>
       </div>
       <div class="sk-list" id="sk-list"></div>
       <p class="sk-note">버튼을 누르면 <b>시전 시간</b> 뒤에 발동 · 1:1 대전에서도 상대에게 시전이 보여요</p>
@@ -346,17 +251,15 @@
     </div>
   </div>
 
-  <!-- ================= TRAINING · 훈련장 (v1.26) ================= -->
+  <!-- ================= TRAINING · 훈련장 6구질 3D 발사기 (v1.28.16) ================= -->
   <div id="train" class="overlay hidden">
     <div class="overlay-card train-card">
       <div class="tr-head">
         <div class="tr-kicker">훈련장</div>
-        <h2>골드로 실력을 늘려요</h2>
-        <p class="tr-sub">입장하면 <b>공을 칠 때마다</b> 골드·EXP가 쌓입니다. 목표 타수를 채우면 <b>입장료 환급 + 완주 보너스</b>.</p>
+        <h2>6구질 3D 발사기</h2>
+        <p class="tr-sub">구질을 고르면 반대편 <b>피딩 머신</b>이 그 공만 반복 발사합니다 · 연속 성공할수록 빨라지고 성공할 때마다 <b>코인</b>이 쌓입니다 (목숨 3)</p>
       </div>
-      <div class="tr-coins">내 골드 <b id="tr-coins">0</b></div>
       <div class="tr-list" id="tr-list"></div>
-      <p class="tr-note" id="tr-note">일반 경기 타구당 기대 수익(골드 8 · EXP 6)보다 1.5배 이상 이득</p>
       <div class="ov-btns">
         <button id="tr-close" class="ghost-btn">닫기</button>
       </div>
@@ -461,12 +364,14 @@
     <div class="hint" id="hint"></div>
 
     <!-- v1.26 — 훈련장 HUD (타수 · 획득 골드/EXP) -->
+    <div class="combo-burst" id="combo-burst" aria-hidden="true"></div>
+
     <div class="train-hud hidden" id="train-hud">
-      <div class="th-top"><b id="th-name">초보 코스</b><span id="th-hits">0 / 30타</span></div>
+      <div class="th-top"><b id="th-name">훈련 코스</b><span id="th-hits">0 / 30타</span></div>
       <div class="th-bar"><i id="th-fill"></i></div>
       <div class="th-row">
         <span class="th-pill">🪙 <b id="th-coin">0</b></span>
-        <span class="th-pill">⭐ <b id="th-exp">0</b></span>
+        <span class="th-pill th-lives" id="th-lives">❤️❤️❤️</span>
         <button id="th-end" class="th-end">훈련 종료</button>
       </div>
     </div>
@@ -495,7 +400,7 @@
     </div>
   </div>
 
-  <!-- ================= RESULT ================= -->
+  <!-- ================= RESULT (v1.28.16 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ================= -->
   <div id="result" class="overlay hidden">
     <div class="overlay-card wide res-card">
       <div class="res-hero" id="res-hero">
@@ -508,13 +413,27 @@
           <b class="res-score" id="res-score">11 : 7</b>
         </div>
         <div class="res-sets" id="res-sets"></div>
-        <div class="res-rank" id="res-rank"></div>
       </div>
-      <div class="res-body">
-        <div class="res-reward">
-          <span>획득 코인</span>
-          <b id="res-xp">+0</b>
+
+      <div class="res-big">
+        <div class="res-trophy" id="res-trophy">
+          <span class="rt-ico">🏆</span>
+          <b id="res-trophy-delta">+0</b>
+          <span class="rt-total"><em id="res-trophy-total">0</em> · <i id="res-arena">D조</i></span>
         </div>
+        <div class="res-chest" id="res-chest"></div>
+        <div class="res-coins-big"><span>🪙</span><b id="res-xp">+0</b></div>
+      </div>
+
+      <div class="ov-btns res-main-btns">
+        <button id="rematch-btn" class="primary-btn small">다시 하기</button>
+        <button id="to-menu-btn" class="ghost-btn">메뉴</button>
+      </div>
+
+      <button id="res-detail-toggle" class="res-detail-toggle" aria-expanded="false">상세 보기 ▾</button>
+
+      <div class="res-detail" id="res-detail">
+        <div class="res-rank" id="res-rank"></div>
         <div class="res-promo hidden" id="res-promo"></div>
         <div class="promo-celeb hidden" id="promo-celeb"></div>
         <div class="res-dna" id="res-dna">
@@ -540,10 +459,19 @@
         </div>
       </div>
       <div class="res-online" id="res-online"></div>
-      <div class="ov-btns">
-        <button id="rematch-btn" class="primary-btn small">다시 한 판</button>
-        <button id="to-menu-btn" class="ghost-btn">메뉴로</button>
+    </div>
+  </div>
+
+  <!-- ================= CHEST OPEN · 상자 열기 (v1.28.16) ================= -->
+  <div id="chestopen" class="overlay hidden">
+    <div class="chest-card">
+      <div class="chest-stage" id="chest-stage">
+        <div class="chest-art" id="chest-art"><span id="chest-emoji">🎁</span></div>
+        <div class="chest-burst" id="chest-burst"></div>
       </div>
+      <h2 id="chest-title">나무 상자</h2>
+      <div class="chest-rewards" id="chest-rewards"></div>
+      <button id="chest-ok" class="primary-btn small">확인</button>
     </div>
   </div>
 
@@ -655,8 +583,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.15" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.16" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.15"></script>
+<script type="module" src="./js/main.js?v=1.28.16"></script>
 </body>
 </html>

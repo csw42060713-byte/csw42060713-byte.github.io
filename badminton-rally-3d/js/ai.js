@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.15';
-import { COURT, DIFF } from './config.js?v=1.28.15';
+import { Athlete } from './athlete.js?v=1.28.16';
+import { COURT, DIFF } from './config.js?v=1.28.16';
 
 export const AI_STYLES = {
   defender: {
@@ -46,7 +46,7 @@ export class Opponent {
     this.athlete.root.rotation.y = Math.PI;
     this.athlete.root.position.set(0, 0, BASE_Z);
     scene.add(this.athlete.root);
-    /* v1.28.15 — 예전에는 상대 선수의 모든 메시(117개)에 castShadow 를 다시 켜서,
+    /* v1.28.16 — 예전에는 상대 선수의 모든 메시(117개)에 castShadow 를 다시 켜서,
      *  Athlete 가 꺼 둔 머리·얼굴·밴드·끈 같은 작은 부품까지 그림자 맵에 그려졌습니다.
      *  이제 Athlete 가 정한 castShadow 를 그대로 씁니다(그림자 드로우콜 절감). */
     this.athlete.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });

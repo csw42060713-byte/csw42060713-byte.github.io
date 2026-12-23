@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins,
-} from './store.js?v=1.28.15';
+} from './store.js?v=1.28.16';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-  SKILLS, SKILL_MAX, skillDef, skillUpCost,
-} from './config.js?v=1.28.15';
+  SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost,
+} from './config.js?v=1.28.16';
 
 export const todayKey = () => {
   const d = new Date();
@@ -70,12 +70,14 @@ export function addExp(n) {
     p.exp -= LEVEL.expFor(p.level || 1);
     p.level = (p.level || 1) + 1;
     const coin = LEVEL.coinsFor(p.level);
-    p.tokens = (p.tokens || 0) + LEVEL.tokenEvery;
-    /* v1.28 — 레벨업마다 액티브 스킬 포인트(SP) 1 지급 */
-    save.skills = save.skills || { sp: 0, lv: {}, equipped: 'gale_step', spent: 0 };
-    save.skills.sp = (save.skills.sp || 0) + 1;
+    p.tokens = 0;
+    /* v1.28.16 — 레벨업마다 스킬 조각 1장 지급 (SP 화폐 제거 · 조각은 상자에서도 나옵니다) */
+    save.skills = save.skills || { lv: {}, shards: {}, equipped: 'gale_step' };
+    save.skills.shards = save.skills.shards || {};
+    const shId = SKILLS[(p.level + (p.totalExp || 0)) % SKILLS.length].id;
+    save.skills.shards[shId] = (save.skills.shards[shId] || 0) + 1;
     addCoins(coin);
-    levelUps.push({ level: p.level, coin, token: LEVEL.tokenEvery, sp: 1 });
+    levelUps.push({ level: p.level, coin, shard: shId, sp: 0 });
   }
   if ((p.level || 1) >= LEVEL.MAX) p.exp = Math.min(p.exp, LEVEL.expFor(LEVEL.MAX));
   persist();
@@ -201,10 +203,14 @@ export function dnaTitle(dna) {
   return DNA_TITLES[4];
 }
 
-/* ---------------- 액티브 스킬 (v1.28) ----------------
- * 레벨업 SP 로 Lv.1~5 투자 · 티어(플레이어 레벨) 해금 · 1개만 장착 */
+/* ---------------- 액티브 스킬 (v1.28 → v1.28.16: 스킬 조각 + 코인) ----------------
+ * 상자·레벨업에서 모은 스킬 조각과 코인으로 Lv.1~5 · 티어(플레이어 레벨) 해금 · 1개만 장착 */
+export function skillShards(id) {
+  return Math.max(0, (save.skills && save.skills.shards && save.skills.shards[id]) || 0);
+}
 export function skillPoints() {
-  return Math.max(0, (save.skills && save.skills.sp) || 0);
+  /* 레거시 이름 유지 — 이제 '가진 스킬 조각 총합' */
+  return SKILLS.reduce((a, s) => a + skillShards(s.id), 0);
 }
 export function skillLevel(id) {
   const lv = save.skills && save.skills.lv ? save.skills.lv[id] : 0;
@@ -230,16 +236,20 @@ export function skillRows() {
     const learned = lv >= 1;
     const equipped = !!save.skills && save.skills.equipped === d.id && learned;
     const effLv = Math.max(1, lv);
-    /* v1.28.2 — 강화 1회 비용이 스킬 레벨과 함께 오름(1→2·1SP … 4→5·4SP, 총 10SP). */
-    const cost = skillUpCost(lv);
+    const need = max ? 0 : skillShardNeed(lv);
+    const coinCost = max ? 0 : skillCoinCost(lv);
+    const have = skillShards(d.id);
+    const shardOk = have >= need;
+    const coinOk = save.coins >= coinCost;
     return {
       ...d,
       level: lv, max, tierOk, learned, equipped, locked: !tierOk && !learned,
       unlockLevel: d.unlockLevel,
-      canUnlock: !learned && tierOk && skillPoints() >= cost,
-      canUp: learned && !max && tierOk && skillPoints() >= cost,
-      spCost: cost,
-      effect: learned ? d.info(lv) : (tierOk ? '아직 배우지 않았어요' : '플레이어 Lv.' + d.unlockLevel + '에 해금'),
+      shards: have, need, coinCost, shardOk, coinOk,
+      canUnlock: !learned && tierOk && shardOk && coinOk,
+      canUp: learned && !max && tierOk && shardOk && coinOk,
+      spCost: coinCost,
+      effect: d.info(effLv),
       nextEffect: (learned && !max) ? d.info(lv + 1) : (tierOk && !learned ? d.info(1) : null),
       durNow: d.dur(effLv), cdNow: d.cd(effLv),
       cdNext: max ? d.cd(lv) : d.cd(Math.min(SKILL_MAX, lv + 1)),
@@ -255,14 +265,18 @@ export function upgradeSkill(id) {
   if (plv < d.unlockLevel) return { ok: false, reason: 'level', level: d.unlockLevel };
   const lv = skillLevel(id);
   if (lv >= SKILL_MAX) return { ok: false, reason: 'max' };
-  const cost = skillUpCost(lv);
-  if (skillPoints() < cost) return { ok: false, reason: 'sp', cost };
-  save.skills.sp -= cost;
+  const need = skillShardNeed(lv);
+  const cost = skillCoinCost(lv);
+  const have = skillShards(id);
+  if (have < need) return { ok: false, reason: 'shard', need: need - have, needTotal: need, shards: have };
+  if (save.coins < cost) return { ok: false, reason: 'coin', cost };
+  save.skills.shards = save.skills.shards || {};
+  save.skills.shards[id] = have - need;
+  save.coins -= cost;
   save.skills.lv[id] = lv + 1;
-  save.skills.spent = (save.skills.spent || 0) + cost;
   if (!save.skills.equipped || skillLevel(save.skills.equipped) < 1) save.skills.equipped = id;
   persist();
-  return { ok: true, id, level: lv + 1, unlocked: lv === 0, sp: save.skills.sp, cost, name: d.name };
+  return { ok: true, id, level: lv + 1, unlocked: lv === 0, cost, shards: save.skills.shards[id], need, name: d.name };
 }
 export function equipSkill(id) {
   const d = skillDef(id);

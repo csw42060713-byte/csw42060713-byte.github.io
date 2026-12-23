@@ -24,7 +24,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12815&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12816&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=1261' % PORT
     socketserver.TCPServer.allow_reuse_address = True
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.15 + ?v=1.28.15', 'v1.28.15' in html and '?v=1.28.15' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.16 + ?v=1.28.16', 'v1.28.16' in html and '?v=1.28.16' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -76,33 +76,68 @@ with sync_playwright() as p:
     check('2.3 훈련장 순이익 = 일반의 1.5배(135)', all(abs(n - 135) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])
 
-    # ---------- 3. 메뉴 강화 칸 ----------
+    # ---------- 3. 시작 화면 단순화 (v1.28.16 — 상단 1줄 · 상자 4칸 · 난이도 · 시작 · 하단 탭 4) ----------
     menu = page.evaluate("""() => {
-      const rows = [...document.querySelectorAll('#qu-row .qu-card')].map(c => ({
-        stat: c.dataset.stat,
-        lv: c.querySelector('.qu-lv').textContent.replace(/\\s+/g, ''),
-        cost: (c.querySelector('.qu-cost') || {}).textContent || null,
-        disabled: c.querySelector('.qu-btn').disabled,
-      }));
-      const b = document.querySelector('#quick-up').getBoundingClientRect();
-      const r = document.querySelector('#promo-strip').getBoundingClientRect();
-      return { rows, top: Math.round(b.top), bottom: Math.round(b.bottom), promoTop: Math.round(r.top),
-        pct: (document.querySelector('.id-pct') || {}).textContent,
-        barW: Math.round(document.querySelector('.id-bar').getBoundingClientRect().width) };
+      const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const top = document.querySelector('.sb-top');
+      const tier = document.getElementById('tier-chip');
+      const coins = document.getElementById('top-coins');
+      const slots = [...document.querySelectorAll('#chest-row .chest-slot')];
+      const diffs = [...document.querySelectorAll('#diff-group button[data-diff]')];
+      const tabs = [...document.querySelectorAll('.m-tabs .m-tab')].map((b) => b.id);
+      const start = document.getElementById('start-btn');
+      return {
+        topH: top ? Math.round(top.getBoundingClientRect().height) : -1,
+        tier: (document.getElementById('tier-name') || {}).textContent,
+        trophy: (document.getElementById('tier-trophy') || {}).textContent,
+        coins: coins ? coins.textContent : '', totalCoins: window.__SR.save.coins,
+        slots: slots.length, slotStates: slots.map((s) => s.dataset.state),
+        diffs: diffs.length, tabs, start: vis(start),
+        startText: start ? start.textContent.replace(/\s+/g, ' ').trim() : '',
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      };
     }""")
-    check('3.1 강화 칸 3종 + 비용 표시', len(menu['rows']) == 3 and all(x['cost'] for x in menu['rows']), menu['rows'])
-    check('3.2 위쪽 빈칸 위치(상단 120px 이내)', menu['top'] <= 130, {'top': menu['top'], 'bottom': menu['bottom'], 'promoTop': menu['promoTop']})
-    #    v1.27 — 레벨 바를 플레이어 바 안의 가로 게이지로 넓히고 퍼센트를 같은 줄에 붙였습니다
-    check('3.3 레벨 바 + 퍼센트 표시', 100 <= menu['barW'] <= 240 and menu['pct'].endswith('%'), {'barW': menu['barW'], 'pct': menu['pct']})
+    check('3.1 시작 화면 상단 1줄(트로피·등급·코인)', menu['tier'] == 'D조' and menu['trophy'] == '0'
+          and menu['coins'].replace(',', '') == str(menu['totalCoins']) and 0 < menu['topH'] <= 64,
+          {k: menu[k] for k in ('topH', 'tier', 'trophy', 'coins', 'totalCoins')})
+    check('3.2 상자 4칸 · 난이도 4개 · 시작 버튼 · 하단 탭 4개(강화·훈련장·라켓·1:1) · 가로 넘침 0',
+          menu['slots'] == 4 and menu['slotStates'][0] == 'locked' and menu['diffs'] == 4 and menu['start']
+          and menu['tabs'] == ['growth-btn', 'train-open', 'shop-open', 'online-duel-btn'] and not menu['overflow'],
+          {k: menu[k] for k in ('slots', 'slotStates', 'diffs', 'tabs', 'start', 'overflow')})
+    check('3.3 시작 버튼에 난이도·점수·보상 표시', '초보' in menu['startText'] and '21점' in menu['startText'] and '보상' in menu['startText'], menu['startText'])
 
-    # 1탭 강화
+    # 강화 화면(성장) — 굵은 숫자 · 아이콘 · 게이지 · 코인 강화 1탭
+    page.click('#growth-btn')
+    page.wait_for_timeout(150)
+    up = page.evaluate("""() => {
+      const cards = [...document.querySelectorAll('#up-stats .uc-card')].map((c) => ({
+        stat: c.dataset.stat,
+        lv: (c.querySelector('.uc-lv') || {}).textContent || '',
+        btn: (c.querySelector('.uc-btn') || {}).textContent || '',
+        disabled: !!(c.querySelector('.uc-btn') || {}).disabled,
+      }));
+      const sk = [...document.querySelectorAll('#up-skills .us-card')].map((c) => ({
+        id: c.dataset.skill, name: (c.querySelector('.us-name') || {}).textContent || '',
+        eff: (c.querySelector('.us-eff') || {}).textContent || '',
+        btn: (c.querySelector('.us-btn') || {}).textContent || '',
+      }));
+      const skins = document.querySelectorAll('#up-skins .uskin').length;
+      return { cards, sk, skins, bonus: (document.getElementById('up-skin-bonus') || {}).textContent || '' };
+    }""")
+    check('3.4 강화 화면: 능력치 3칸(코인 비용) · 스킬 4칸(1줄 효과) · 스킨 6부위 등급 보너스',
+          len(up['cards']) == 3 and all('🪙' in c['btn'] or 'MAX' in c['btn'] for c in up['cards'])
+          and len(up['sk']) == 4 and all(len(x['eff']) > 5 for x in up['sk'])
+          and up['skins'] == 6 and '이속' in up['bonus'],
+          {'cards': up['cards'], 'sk0': up['sk'][0], 'skins': up['skins'], 'bonus': up['bonus']})
+    # 1탭 강화 (코인 차감)
     tap = page.evaluate("""() => {
       const S = window.__SR; const before = { spd: S.save.stats.speed, coins: S.save.coins };
-      document.querySelector('#qu-row .qu-card[data-stat="speed"] .qu-btn').click();
-      return { before, after: { spd: S.save.stats.speed, coins: S.save.coins },
-        cost: document.querySelector('#qu-row .qu-card[data-stat="speed"] .qu-cost').textContent };
+      document.querySelector('#up-stats .uc-card[data-stat="speed"] .uc-btn').click();
+      return { before, after: { spd: S.save.stats.speed, coins: S.save.coins } };
     }""")
-    check('3.4 1탭 강화 동작', tap['after']['spd'] == tap['before']['spd'] + 1 and tap['after']['coins'] < tap['before']['coins'], tap)
+    check('3.5 1탭 강화 동작(코인 차감 · 스탯 +1)', tap['after']['spd'] == tap['before']['spd'] + 1 and tap['after']['coins'] == tap['before']['coins'] - 250, tap)
+    page.click('#grow-back')
+    page.wait_for_timeout(120)
 
     # ---------- 4. 자세 (준비자세 비틀림 · 점프 스매시) ----------
     page.evaluate("() => { window.__SR.start({ diff: 'mid', view: '3p' }); window.__SR.step(0.4); }")

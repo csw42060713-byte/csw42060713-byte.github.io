@@ -34,7 +34,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12815&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12816&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT),
@@ -134,14 +134,17 @@ def snap(pg, path):
     pg.screenshot(path=path)
 
 
-def set_skill(pg, level=10, sp=0, lv=None, equipped=None):
-    pg.evaluate("""([level, sp, lv, eq]) => {
+def set_skill(pg, level=10, sp=0, lv=None, equipped=None, shards=None, coins=None):
+    # v1.28.16 — 스킬은 조각 + 코인으로 강화 (SP 화폐 제거). sp 인자는 옛 호출 호환용으로 무시.
+    pg.evaluate("""([level, lv, eq, shards, coins]) => {
       const S = window.__SR;
-      S.save.profile.level = level; S.save.skills.sp = sp;
+      S.save.profile.level = level;
+      if (shards) { for (const k of Object.keys(shards)) S.save.skills.shards[k] = shards[k]; }
+      if (coins != null) S.save.coins = coins;
       if (lv) { for (const k of Object.keys(lv)) S.save.skills.lv[k] = lv[k]; }
       if (eq) S.save.skills.equipped = eq;
       if (S.ui && S.ui.refreshMenu) S.ui.refreshMenu();
-    }""", [level, sp, lv or {}, equipped])
+    }""", [level, lv or {}, equipped, shards or {}, coins])
 
 
 errs = []
@@ -157,14 +160,17 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.15 + ?v=1.28.15', 'v1.28.15' in html and '?v=1.28.15' in html,
-          {'v1284': html.count('v1.28.15'), 'files': html.count('v=1.28.3')})
+    check('A1 index v1.28.16 + ?v=1.28.16', 'v1.28.16' in html and '?v=1.28.16' in html,
+          {'v1284': html.count('v1.28.16'), 'files': html.count('v=1.28.3')})
     st0 = pg.evaluate(ST)
-    check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · SP 1 · 나머지 0(잠김)',
-          st0['level'] == 1 and st0['equipped'] == 'gale_step' and st0['sp'] == 1
+    check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · 질풍스텝 조각 2 · 나머지 0(잠김)',
+          st0['level'] == 1 and st0['equipped'] == 'gale_step'
+          and st0['shards'] == {'gale_step': 2, 'flame_smash': 0, 'iron_defense': 0, 'time_freeze': 0}
           and st0['lvMap'] == {'gale_step': 1, 'flame_smash': 0, 'iron_defense': 0, 'time_freeze': 0},
-          {k: st0[k] for k in ('level', 'sp', 'equipped', 'lvMap')})
+          {k: st0[k] for k in ('level', 'shards', 'equipped', 'lvMap')})
 
+    pg.click('#growth-btn')
+    pg.wait_for_timeout(150)
     pg.click('#skill-open')
     pg.wait_for_timeout(180)
     md = pg.evaluate(MODAL)
@@ -179,18 +185,20 @@ with sync_playwright() as p:
     screens['modal_def'] = os.path.join(OUT, 'v1280-skill-modal-390.png')
     snap(pg, screens['modal_def'])
 
-    # A4 SP 투자: gale +1 (SP 1 → 0)
+    # A4 조각+코인 강화: 질풍스텝 Lv.1→2 (조각 2 → 0 · 코인 420 → 180)
     pg.click('#sk-list .sk-row[data-skill="gale_step"] .sk-up')
     pg.wait_for_timeout(120)
     a4 = pg.evaluate("() => ({ st: window.__SR.skillState(), md: (" + MODAL + ")() })")
     a4r = {r['id']: r for r in a4['md']['rows']}
-    check('A4-1 SP 투자(실제 버튼): 질풍스텝 Lv.1→2 · SP 1→0 · SP 부족 비활성',
-          a4['st']['lvMap']['gale_step'] == 2 and a4['st']['sp'] == 0 and a4r['gale_step']['pips'] == 2
-          and a4r['gale_step']['upDisabled'] and 'SP 부족' in a4r['gale_step']['up'],
-          {'lvMap': a4['st']['lvMap'], 'sp': a4['st']['sp'], 'up': a4r['gale_step']['up'], 'dis': a4r['gale_step']['upDisabled']})
+    check('A4-1 조각+코인 강화(실제 버튼): 질풍스텝 Lv.1→2 · 조각 2→0 · 코인 -240 · 조각 부족 비활성',
+          a4['st']['lvMap']['gale_step'] == 2 and a4['st']['shards']['gale_step'] == 0
+          and a4['st']['coins'] == 180 and a4r['gale_step']['pips'] == 2
+          and a4r['gale_step']['upDisabled'] and '조각 부족' in a4r['gale_step']['up'],
+          {'lvMap': a4['st']['lvMap'], 'shards': a4['st']['shards'], 'coins': a4['st']['coins'],
+           'up': a4r['gale_step']['up'], 'dis': a4r['gale_step']['upDisabled']})
 
-    # A4-2 Lv.5: 불꽃스매시 해금 티어 열림(철벽도), 시간정지는 Lv.8 잠김 유지
-    set_skill(pg, level=30, sp=11)
+    # A4-2 Lv.30: 불꽃스매시·철벽수비 해금 가능(조각+코인) · 시간정지는 Lv.44 잠김 유지
+    set_skill(pg, level=30, shards={'gale_step': 0, 'flame_smash': 1, 'iron_defense': 1, 'time_freeze': 0}, coins=5000)
     pg.evaluate("() => window.__SR.ui.openSkills()")
     pg.wait_for_timeout(120)
     m5 = pg.evaluate(MODAL)
@@ -200,26 +208,30 @@ with sync_playwright() as p:
           and 'locked' not in r5['iron_defense']['cls'] and 'locked' in r5['time_freeze']['cls'] and 'Lv.44 해금' in r5['time_freeze']['tag'],
           {k: {kk: r5[k][kk] for kk in ('cls', 'tag', 'up')} for k in ('flame_smash', 'iron_defense', 'time_freeze')})
 
-    # 불꽃스매시 해금(1SP) → 장착 → 4번 강화(Lv.5) → CD 11.0초
+    # 불꽃스매시 해금(조각1+코인240) → 장착
     pg.click('#sk-list .sk-row[data-skill="flame_smash"] .sk-up')
     pg.wait_for_timeout(100)
     pg.click('#sk-list .sk-row[data-skill="flame_smash"] .sk-eq')
     pg.wait_for_timeout(100)
     a4b = pg.evaluate("() => ({ st: window.__SR.skillState(), md: (" + MODAL + ")() })")
-    check('A4-3 불꽃스매시 해금(1SP) + 장착 → 장착 1개 · 기존 질풍스텝 장착 해제',
-          a4b['st']['lvMap']['flame_smash'] == 1 and a4b['st']['sp'] == 10 and a4b['st']['equipped'] == 'flame_smash'
+    check('A4-3 불꽃스매시 해금(조각1+🪙120) + 장착 → 장착 1개 · 기존 질풍스텝 장착 해제',
+          a4b['st']['lvMap']['flame_smash'] == 1 and a4b['st']['shards']['flame_smash'] == 0
+          and a4b['st']['coins'] == 4880 and a4b['st']['equipped'] == 'flame_smash'
           and a4b['md']['equipped'] == ['flame_smash'],
-          {'lvMap': a4b['st']['lvMap'], 'sp': a4b['st']['sp'], 'equipped': a4b['md']['equipped']})
+          {'lvMap': a4b['st']['lvMap'], 'shards': a4b['st']['shards'], 'coins': a4b['st']['coins'], 'equipped': a4b['md']['equipped']})
+    # Lv.2~5 강화에 필요한 조각(2+4+8+14=28)과 코인을 채우고 4번 강화 → Lv.5 MAX · CD 11초
+    pg.evaluate("() => { const S = window.__SR; S.save.skills.shards.flame_smash = 28; S.save.coins = 10000; S.ui.openSkills(); }")
+    pg.wait_for_timeout(80)
     for _ in range(4):
         pg.click('#sk-list .sk-row[data-skill="flame_smash"] .sk-up')
         pg.wait_for_timeout(70)
     a4c = pg.evaluate("() => ({ st: window.__SR.skillState(), md: (" + MODAL + ")() })")
     r4c = {r['id']: r for r in a4c['md']['rows']}
-    check('A4-4 불꽃스매시 Lv.5 MAX · SP 0 · 쿨타임 15→11초 · 버튼 MAX',
-          a4c['st']['lvMap']['flame_smash'] == 5 and a4c['st']['sp'] == 0 and r4c['flame_smash']['pips'] == 5
+    check('A4-4 불꽃스매시 Lv.5 MAX · 조각 28→0 · 쿨타임 15→11초 · 버튼 MAX',
+          a4c['st']['lvMap']['flame_smash'] == 5 and a4c['st']['shards']['flame_smash'] == 0 and r4c['flame_smash']['pips'] == 5
           and 'MAX' in r4c['flame_smash']['up'] and '쿨 11.0초' in r4c['flame_smash']['meta']
           and 'max' in r4c['flame_smash']['cls'],
-          {'lv': a4c['st']['lvMap']['flame_smash'], 'sp': a4c['st']['sp'], 'meta': r4c['flame_smash']['meta'], 'up': r4c['flame_smash']['up']})
+          {'lv': a4c['st']['lvMap']['flame_smash'], 'shards': a4c['st']['shards']['flame_smash'], 'meta': r4c['flame_smash']['meta'], 'up': r4c['flame_smash']['up']})
     pg.evaluate("() => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); }")
     pg.wait_for_timeout(60)
     screens['modal_unlocked'] = os.path.join(OUT, 'v1280-skill-modal-unlocked-390.png')
@@ -232,46 +244,53 @@ with sync_playwright() as p:
           a4d['equipped'] == ['gale_step'], {'equipped': a4d['equipped']})
     pg.click('#sk-close')
     pg.wait_for_timeout(100)
+    pg.click('#grow-back')
+    pg.wait_for_timeout(100)
 
     # A5 레벨 미달 해금 거부
     a5 = pg.evaluate("""() => {
       const S = window.__SR;
-      S.save.profile.level = 1; S.save.skills.sp = 10;
+      S.save.profile.level = 1; S.save.coins = 9999;
+      S.save.skills.shards = { gale_step: 5, flame_smash: 5, iron_defense: 5, time_freeze: 5 };
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
       S.save.skills.equipped = 'gale_step';
       const out = {};
       for (const id of ['flame_smash', 'iron_defense', 'time_freeze']) out[id] = S.skills.up(id);
       out.rows = S.skills.rows().map((r) => ({ id: r.id, locked: r.locked, canUnlock: r.canUnlock, lockLabel: r.lockLabel, lv: r.level }));
-      out.sp = S.save.skills.sp;
+      out.shards = Object.assign({}, S.save.skills.shards);
       return out;
     }""")
     check('A5 레벨 미달 스킬 투자 거부(Lv.16/30/44 해금 조건)',
           all(a5[k]['ok'] is False and a5[k]['reason'] == 'level' for k in ('flame_smash', 'iron_defense', 'time_freeze'))
-          and a5['sp'] == 10 and a5['flame_smash']['level'] == 16 and a5['iron_defense']['level'] == 30 and a5['time_freeze']['level'] == 44
+          and a5['shards']['flame_smash'] == 5 and a5['shards']['time_freeze'] == 5
+          and a5['flame_smash']['level'] == 16 and a5['iron_defense']['level'] == 30 and a5['time_freeze']['level'] == 44
           and all(r['locked'] for r in a5['rows'] if r['id'] != 'gale_step'),
-          {k: a5[k] for k in ('flame_smash', 'iron_defense', 'time_freeze', 'sp')})
+          {k: a5[k] for k in ('flame_smash', 'iron_defense', 'time_freeze', 'shards')})
 
-    # A6 레벨업마다 SP +1
+    # A6 레벨업마다 스킬 조각 +1 (v1.28.16 — SP 화폐 제거)
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.15');
+      const P = await import('./js/progress.js?v=1.28.16');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
-      S.save.skills.sp = 1;
+      S.save.skills.shards = { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
       S.save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
       const e = P.addExp(2810);
-      return { level: S.save.profile.level, sp: S.save.skills.sp, ups: e.levelUps };
+      const tot = Object.values(S.save.skills.shards).reduce((a, b) => a + b, 0);
+      return { level: S.save.profile.level, total: tot, shards: S.save.skills.shards, sp: S.save.skills.sp, ups: e.levelUps };
     }""")
-    check('A6 레벨업마다 SP +1 지급(누적 레벨업 2회 → SP +2)',
-          a6['level'] == 3 and a6['sp'] == 3 and len(a6['ups']) == 2 and all(u.get('sp') == 1 for u in a6['ups']),
+    check('A6 레벨업마다 스킬 조각 +1 지급(누적 레벨업 2회 → 조각 +2 · SP 화폐 없음)',
+          a6['level'] == 3 and a6['total'] == 2 and a6['sp'] == 0 and len(a6['ups']) == 2 and all(u.get('shard') for u in a6['ups']),
           a6)
 
-    # A7 기존 저장본(스킬 필드 없음 · Lv.10) → 소급 SP 지급 + 해금 가능
+    # A7 기존 저장본(스킬·상자 필드 없음 · Lv.46) → 소급: SP 46 → 조각 92(4종 균등 23) · 기존 rating 1000 → 트로피 100 · 상자 1칸
     old_save = json.dumps({'v': 2, 'coins': 500,
                            'profile': {'level': 46, 'exp': 0, 'totalExp': 0, 'tokens': 0},
                            'settings': {'diff': 'rookie', 'mode': 21, 'style': 'attacker'}})
     pg_old = mk(browser, 'Aold', 390, 844, errs=errs,
                 init_script="localStorage.setItem('smashrally3d.save.v1', %s);" % json.dumps(old_save))
     st_old = pg_old.evaluate(ST)
+    pg_old.click('#growth-btn')
+    pg_old.wait_for_timeout(150)
     pg_old.click('#skill-open')
     pg_old.wait_for_timeout(150)
     md_old = pg_old.evaluate(MODAL)
@@ -281,14 +300,17 @@ with sync_playwright() as p:
     pg_old.click('#sk-list .sk-row[data-skill="time_freeze"] .sk-eq')
     pg_old.wait_for_timeout(100)
     st_old2 = pg_old.evaluate(ST)
-    check('A7 기존 저장본(Lv.46·스킬 없음) 소급 SP 46 지급 · 시간정지 즉시 해금/장착 가능',
-          st_old['level'] == 46 and st_old['sp'] == 46 and st_old['equipped'] == 'gale_step'
+    mig = pg_old.evaluate("() => ({ trophy: window.__SR.save.trophy, chests: window.__SR.save.chests.slots.map(c => c ? c.type : null), coins: window.__SR.save.coins })")
+    check('A7 기존 저장본(Lv.46·스킬/상자 없음) 마이그레이션: SP→조각 92 균등 배분 · 트로피 100 · 나무상자 1칸 · 시간정지 즉시 해금/장착',
+          st_old['level'] == 46 and st_old['shards'] == {'gale_step': 23, 'flame_smash': 23, 'iron_defense': 23, 'time_freeze': 23}
+          and st_old['equipped'] == 'gale_step'
           and st_old['lvMap'] == {'gale_step': 1, 'flame_smash': 0, 'iron_defense': 0, 'time_freeze': 0}
           and 'locked' not in rold['time_freeze']['cls'] and st_old2['lvMap']['time_freeze'] == 1
-          and st_old2['sp'] == 45 and st_old2['equipped'] == 'time_freeze',
-          {'before': {k: st_old[k] for k in ('level', 'sp', 'equipped', 'lvMap')},
+          and st_old2['shards']['time_freeze'] == 22 and st_old2['coins'] == 380 and st_old2['equipped'] == 'time_freeze'
+          and mig['trophy'] == 100 and mig['chests'] == ['wood', None, None, None],
+          {'before': {k: st_old[k] for k in ('level', 'shards', 'equipped', 'lvMap')},
            'tfRow': {kk: rold['time_freeze'][kk] for kk in ('cls', 'up', 'tag')},
-           'after': {k: st_old2[k] for k in ('sp', 'equipped', 'lvMap')}})
+           'after': {k: st_old2[k] for k in ('shards', 'coins', 'equipped', 'lvMap')}, 'mig': mig})
     pg_old.context.close()
 
     # ================= B. 인게임 스킬 =================
@@ -607,6 +629,8 @@ with sync_playwright() as p:
 
     # ================= C. 320×568 레이아웃 =================
     pg_s = mk(browser, 'C', 320, 568, errs=errs)
+    pg_s.click('#growth-btn')
+    pg_s.wait_for_timeout(150)
     pg_s.click('#skill-open')
     pg_s.wait_for_timeout(150)
     md320 = pg_s.evaluate(MODAL)

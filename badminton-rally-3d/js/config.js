@@ -663,3 +663,123 @@ export const PRESETS = [
   { name: '네온 스트라이커', c: { body: 'aero', frame: 'onyx', string: 'lime', grip: 'neon2tone', stencil: 'bolt', charm: 'none', effect: 'wind', initial: 'SW' } },
   { name: '챔피언 골드', c: { body: 'control', frame: 'gold', string: 'gold', grip: 'gold', stencil: 'star', charm: 'medal', effect: 'prism', initial: 'ACE' } },
 ];
+
+/* ============================================================
+ * v1.28.16 — 클래시 로얄식 트로피 · 아레나(등급) · 상자 4칸 · 스킬 조각 · 스킨 등급 보너스
+ *   · 콤보 발동 효과 · 훈련장 6구질 3D 발사기
+ * ============================================================ */
+
+/* ---------------- 아레나 (트로피 구간 · 등급) ----------------
+ *  0~299 D조(브론즈) · 300~699 C조(실버) · 700~1199 B~A조(골드)
+ *  1200~1799 자강조(마스터) · 1800+ '선수'(최상위)
+ *  chests: 이 구간 승리 상자에서 나오는 상자 종류의 가중치
+ *  partMax: 이 구간 상자에서 나올 수 있는 최고 파츠 등급 (c < r < e < l)
+ *  unlockText: 상자 화면에 보여 줄 해금 안내 */
+export const ARENAS = [
+  { id: 'd', name: 'D조', sub: '브론즈', icon: '🥉', min: 0, max: 299, color: '#c07a3e',
+    chests: { wood: 70, rare: 30 }, partMax: 'r', unlockText: '일반 · 레어 상자' },
+  { id: 'c', name: 'C조', sub: '실버', icon: '🥈', min: 300, max: 699, color: '#8fa7bb',
+    chests: { wood: 55, rare: 33, epic: 12 }, partMax: 'e', unlockText: '에픽 상자 · 스킨 해금' },
+  { id: 'b', name: 'B~A조', sub: '골드', icon: '🥇', min: 700, max: 1199, color: '#d9a21c',
+    chests: { wood: 45, rare: 35, epic: 20 }, partMax: 'l', unlockText: '전설 스킨 해금' },
+  { id: 'm', name: '자강조', sub: '마스터', icon: '🏆', min: 1200, max: 1799, color: '#d17fa4',
+    chests: { wood: 25, rare: 35, epic: 28, master: 12 }, partMax: 'l', unlockText: '마스터 상자 등장' },
+  { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
+    chests: { wood: 15, rare: 30, epic: 32, master: 18, pro: 5 }, partMax: 'l', unlockText: '선수 상자 등장' },
+];
+export const TROPHY_MAX = 99999;
+export function arenaIndex(trophy) {
+  const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
+  let idx = 0;
+  for (let i = 0; i < ARENAS.length; i++) if (t >= ARENAS[i].min) idx = i;
+  return idx;
+}
+export function arenaOf(trophy) { return ARENAS[arenaIndex(trophy)]; }
+export function arenaInfo(trophy) {
+  const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
+  const idx = arenaIndex(t);
+  const arena = ARENAS[idx];
+  const next = ARENAS[idx + 1] || null;
+  const span = next ? (next.min - arena.min) : 1;
+  const into = t - arena.min;
+  return {
+    trophy: t, index: idx, arena, next,
+    into, span,
+    pct: next ? Math.max(0, Math.min(1, into / span)) : 1,
+    toNext: next ? Math.max(0, next.min - t) : 0,
+  };
+}
+/* 시합 결과 트로피 증감 — 승리 +, 패배 소폭 -. 패배해도 현재 아레나 아래로는 떨어지지 않음 */
+export const TROPHY_GAIN = { rookie: 24, mid: 32, pro: 40, elite: 48 };
+export const TROPHY_LOSS = { rookie: 10, mid: 12, pro: 14, elite: 16 };
+export const TROPHY_STYLE_BONUS = { defender: 0, attacker: 2, netter: 2, allround: 4 };
+
+/* ---------------- 상자 (최대 4칸 · 1개씩 잠금 해제) ---------------- */
+export const CHEST_SLOTS = 4;
+export const CHEST_TYPES = {
+  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 10,  instantCost: 30,  coin: [30, 60],   shard: [1, 2],  part: { r: 0.25 } },
+  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 60,  instantCost: 90,  coin: [70, 120],  shard: [2, 3],  part: { r: 0.45, e: 0.05 } },
+  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 180, instantCost: 240, coin: [140, 220], shard: [3, 5],  part: { e: 0.50, r: 0.30 } },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 420, instantCost: 520, coin: [260, 380], shard: [5, 7],  part: { l: 0.30, e: 0.45 } },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 900, instantCost: 900, coin: [420, 600], shard: [7, 10], part: { l: 0.60, e: 0.40 } },
+};
+export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro'];
+export const PART_RARITY_ORDER = ['c', 'r', 'e', 'l'];
+export function rarityAllowed(rarity, arenaIdx) {
+  const max = (ARENAS[arenaIdx] || ARENAS[0]).partMax;
+  return PART_RARITY_ORDER.indexOf(rarity) <= PART_RARITY_ORDER.indexOf(max);
+}
+
+/* ---------------- 스킬 조각 (카드) 레벨업 비용 ----------------
+ *  lv 0→1: 조각 1 + 코인 120 …  lv 4→5: 조각 14 + 코인 1600 */
+export const SKILL_SHARD_NEED = [1, 2, 4, 8, 14];
+export const SKILL_COIN_COST = [120, 240, 480, 900, 1600];
+export function skillShardNeed(lv) { return SKILL_SHARD_NEED[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
+export function skillCoinCost(lv) { return SKILL_COIN_COST[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
+
+/* ---------------- 라켓 스킨 등급 보너스 ----------------
+ *  일반 0 · 레어 주옵션 +3% · 에픽 주+보조 +5% · 전설 주+보조+나머지 +8%
+ *  장착 파츠 전체를 합산하되 능력치별 상한 +10% (밸런스 붕괴 방지) */
+export const SLOT_BONUS_STATS = {
+  frame: ['speed', 'smash'], string: ['smash', 'speed'], grip: ['stamina', 'speed'],
+  stencil: ['smash', 'stamina'], charm: ['stamina', 'smash'], effect: ['smash', 'speed'],
+};
+export const RARITY_PCT = { c: 0, r: 0.03, e: 0.05, l: 0.08 };
+export const RACKET_BONUS_CAP = 0.10;
+export const BONUS_STAT_NAME = { speed: '이속', smash: '스매시', stamina: '체력' };
+export function partBonusList(slot, rarity) {
+  const pct = RARITY_PCT[rarity] || 0;
+  if (!pct) return [];
+  const pair = SLOT_BONUS_STATS[slot] || ['speed', 'smash'];
+  if (rarity === 'r') return [{ stat: pair[0], pct }];
+  if (rarity === 'e') return [{ stat: pair[0], pct }, { stat: pair[1], pct }];
+  return [{ stat: 'speed', pct }, { stat: 'smash', pct }, { stat: 'stamina', pct }];
+}
+export function partBonusText(slot, rarity) {
+  const list = partBonusList(slot, rarity);
+  if (!list.length) return '능력치 보너스 없음';
+  return list.map((b) => BONUS_STAT_NAME[b.stat] + ' +' + Math.round(b.pct * 100) + '%').join(' · ');
+}
+
+/* ---------------- 콤보 발동 (3 · 5 · 10) ----------------
+ *  시각·타격 효과 + 코인 보너스 + 짧은 리듬 버프(이동·스매시) */
+export const COMBO_STEPS = [3, 5, 10];
+export const COMBO_COINS = { 3: 4, 5: 10, 10: 25 };
+export const COMBO_BUFF = { 3: 0.02, 5: 0.04, 10: 0.07 };
+export const COMBO_COLORS = { c: '#c6f24e', r: '#4aa3ff', e: '#a678ff', l: '#ffd24a' };
+
+/* ---------------- 훈련장 6구질 3D 발사기 ---------------- */
+export const TRAINING_SHOTS = [
+  { key: 'drop',    name: '드롭',    icon: '🪶', kind: 'drop',  angle: 14,  z: -2.0, spread: 0.6,  desc: '네트 앞으로 살짝 떨어지는 공' },
+  { key: 'smash',   name: '스매시',  icon: '💥', kind: 'smash', angle: -18, z: -2.7, spread: 0.5,  desc: '높은 타점에서 내려꽂는 강타' },
+  { key: 'under',   name: '언더',    icon: '🌈', kind: 'clear', angle: 50,  z: -4.0, spread: 0.8,  desc: '깊게 높이 띄우는 수비 리프트' },
+  { key: 'hairpin', name: '헤어핀',  icon: '🪡', kind: 'net',   angle: 12,  z: -1.4, spread: 0.3,  desc: '네트에 바짝 붙여 흘리는 공' },
+  { key: 'drive',   name: '드라이브', icon: '➡️', kind: 'drive', angle: 5,   z: -3.2, spread: 0.7,  desc: '낮고 빠른 플랫 드라이브' },
+  { key: 'push',    name: '푸시',    icon: '⚡', kind: 'drive', angle: 2,   z: -1.9, spread: 0.45, desc: '네트 앞으로 밀어 넣는 속공' },
+];
+export function feederShot(key) { return TRAINING_SHOTS.find((s) => s.key === key) || TRAINING_SHOTS[0]; }
+export const FEEDER = {
+  lives: 3, coin: 5, perfectBonus: 6, comboCoin: 1,
+  maxSpeedLv: 8, speedStep: 0.05, baseDelay: 1.35, minDelay: 0.7,
+  every: 2,            // 연속 성공 2회마다 발사 속도 1단계 상승
+};

@@ -6,7 +6,9 @@
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
-} from './config.js?v=1.28.15';
+  ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
+  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP,
+} from './config.js?v=1.28.16';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -48,8 +50,11 @@ function defaultSave() {
     promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→자강조) · 시합 포인트
     // ---- v1.26 훈련장 ----
     training: { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null },
-    // ---- v1.28 액티브 스킬 (SP 투자 · Lv.1~5 · 1개 장착) ----
-    skills: { sp: 1, lv: { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, equipped: 'gale_step', spent: 0 },
+    // ---- v1.28 액티브 스킬 (v1.28.16: 스킬 조각 + 코인으로 레벨업 · Lv.1~5 · 1개 장착) ----
+    skills: { sp: 1, lv: { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, shards: { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, equipped: 'gale_step', spent: 0 },
+    // ---- v1.28.16 트로피 · 상자 4칸 ----
+    trophy: 0,
+    chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0 },
   };
 }
 
@@ -73,12 +78,18 @@ function mergeDeep(base, extra) {
 export const save = (() => {
   let s = defaultSave();
   let hadSkills = false;
+  let hadRaw = false;
+  let hadTrophy = false;
+  let hadChests = false;
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object') {
+        hadRaw = true;
         hadSkills = !!(o.skills && typeof o.skills === 'object' && !Array.isArray(o.skills));
+        hadTrophy = typeof o.trophy === 'number' && isFinite(o.trophy);
+        hadChests = !!(o.chests && typeof o.chests === 'object' && Array.isArray(o.chests.slots));
         s = mergeDeep(defaultSave(), o);
         s.stats = Object.assign({ stamina: 5, speed: 5, power: 5 }, o.stats || {});
         s.racket = Object.assign(clone(defaultSave().racket), o.racket || {});
@@ -167,6 +178,42 @@ export const save = (() => {
     s.skills.sp = Math.max(0, Math.round(num(s.skills.sp, 0)));
     s.skills.spent = Math.max(0, Math.round(num(s.skills.spent, 0)));
   }
+  /* ---- v1.28.16: 트로피 · 상자 · 스킬 조각 — 예전 저장본 안전 마이그레이션 ----
+   *  · 예전 기량(rating, 1000 기준) → 트로피 구간으로 환산 (1000→100 D조, 1300→700 B~A조 …)
+   *  · 스탯 토큰 → 코인으로 환산 (1개 = 250 코인 · 토큰 화폐 제거)
+   *  · 남은 SP → 스킬 조각으로 환산 (1 SP = 2조각 · SP 화폐 제거) */
+  if (!hadTrophy) {
+    s.trophy = hadRaw ? Math.max(0, Math.min(3000, Math.round(((num(s.rating, 1000) - 950) * 2)))) : 0;
+  }
+  s.trophy = Math.max(0, Math.min(99999, Math.round(num(s.trophy, 0))));
+  if (!obj(s.skills.shards)) s.skills.shards = clone(base0.skills.shards);
+  SKILL_IDS.forEach((id) => {
+    s.skills.shards[id] = Math.max(0, Math.round(num(s.skills.shards[id], 0)));
+  });
+  if (!hadChests) {
+    s.chests = clone(base0.chests);
+    const tok = Math.max(0, Math.round(num(s.profile.tokens, 0)));
+    if (tok > 0) { s.coins = Math.max(0, Math.round(num(s.coins, 0))) + tok * 250; s.profile.tokens = 0; }
+    const sp = Math.max(0, Math.round(num(s.skills.sp, 0)));
+    if (sp > 0) {
+      const total = sp * 2;
+      const each = Math.floor(total / SKILL_IDS.length);
+      SKILL_IDS.forEach((id) => { s.skills.shards[id] += each; });
+      s.skills.shards.gale_step += total - each * SKILL_IDS.length;
+    }
+  }
+  s.skills.sp = 0;            // v1.28.16 — SP 화폐 제거 (조각으로 환산 완료)
+  if (!obj(s.chests)) s.chests = clone(base0.chests);
+  if (!Array.isArray(s.chests.slots)) s.chests.slots = [];
+  s.chests.slots = s.chests.slots.slice(0, CHEST_SLOTS);
+  while (s.chests.slots.length < CHEST_SLOTS) s.chests.slots.push(null);
+  s.chests.slots = s.chests.slots.map((c) => {
+    if (!c || typeof c !== 'object' || !CHEST_TYPES[c.type]) return null;
+    const st = (c.state === 'unlocking' || c.state === 'ready' || c.state === 'locked') ? c.state : 'locked';
+    return { type: c.type, state: st, endsAt: Math.max(0, Math.round(num(c.endsAt, 0))) };
+  });
+  s.chests.unlocking = s.chests.slots.findIndex((c) => c && c.state === 'unlocking');
+  s.chests.opened = Math.max(0, Math.round(num(s.chests.opened, 0)));
   if (!obj(s.owned)) s.owned = clone(base0.owned);
   if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
@@ -240,16 +287,10 @@ export function spend(n) {
 
 /* ---------------- 스탯 ---------------- */
 export function statUpCost(stat) { return statCost(save.stats[stat] || STAT.BASE); }
+/* v1.28.16 — 재화는 코인 하나로 통일 (스탯 토큰 제거) */
 export function upgradeStat(stat) {
   const lv = save.stats[stat] || STAT.BASE;
   if (lv >= STAT.MAX) return { ok: false, reason: 'max' };
-  // 레벨업으로 받은 무료 스탯 포인트를 먼저 씁니다
-  if ((save.profile.tokens || 0) > 0) {
-    save.profile.tokens -= 1;
-    save.stats[stat] = lv + 1;
-    persist();
-    return { ok: true, cost: 0, token: true, level: lv + 1 };
-  }
   const cost = statCost(lv);
   if (save.coins < cost) return { ok: false, reason: 'coin', cost };
   save.coins -= cost;
@@ -457,3 +498,205 @@ export function partLabel(slot, id) {
   return partName(slot, id);
 }
 export { partPrice, partRow };
+
+/* ============================================================
+ * v1.28.16 — 스킬 조각 · 상자 4칸 · 트로피 · 라켓 스킨 등급 보너스
+ * ============================================================ */
+
+/* ---------------- 스킬 조각 ---------------- */
+export function addShards(id, n) {
+  n = Math.max(0, Math.round(n));
+  if (!n || !save.skills.shards) return 0;
+  save.skills.shards[id] = (save.skills.shards[id] || 0) + n;
+  persist();
+  return save.skills.shards[id];
+}
+export function shardsOf(id) { return Math.max(0, (save.skills && save.skills.shards && save.skills.shards[id]) || 0); }
+export function spendShards(id, n) {
+  if (shardsOf(id) < n) return false;
+  save.skills.shards[id] -= n;
+  persist();
+  return true;
+}
+
+/* ---------------- 트로피 ---------------- */
+export function addTrophy(delta) {
+  const before = save.trophy || 0;
+  const after = Math.max(0, Math.min(99999, Math.round(before + (delta || 0))));
+  save.trophy = after;
+  persist();
+  return { before, after, delta: after - before, arenaBefore: arenaIndex(before), arenaAfter: arenaIndex(after) };
+}
+
+/* ---------------- 상자 ---------------- */
+function randInt(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+function pickWeighted(map) {
+  const keys = Object.keys(map || {});
+  let total = 0;
+  keys.forEach((k) => { total += map[k]; });
+  if (!keys.length || total <= 0) return 'wood';
+  let roll = Math.random() * total;
+  for (const k of keys) { roll -= map[k]; if (roll < 0) return k; }
+  return keys[keys.length - 1];
+}
+
+/** 현재 아레나(트로피 구간) 기준으로 승리 상자 종류를 뽑습니다 */
+export function rollChestForArena(idx) {
+  const ar = ARENAS[Math.max(0, Math.min(ARENAS.length - 1, idx == null ? arenaIndex(save.trophy || 0) : idx | 0))] || ARENAS[0];
+  return pickWeighted(ar.chests);
+}
+
+/** 빈 칸(최대 4칸)에 상자 지급 — 꽉 차 있으면 { ok:false, reason:'full' } */
+export function grantChest(type) {
+  if (!CHEST_TYPES[type]) return { ok: false, reason: 'type' };
+  const idx = save.chests.slots.findIndex((c) => !c);
+  if (idx < 0) return { ok: false, reason: 'full' };
+  save.chests.slots[idx] = { type, state: 'locked', endsAt: 0 };
+  persist();
+  return { ok: true, slot: idx, type, def: CHEST_TYPES[type] };
+}
+
+/** 잠금 해제 타이머 확인 — 끝난 상자는 'ready' 로 */
+export function chestsTick(now) {
+  now = now || Date.now();
+  let changed = false;
+  save.chests.slots.forEach((c, i) => {
+    if (c && c.state === 'unlocking' && now >= c.endsAt) {
+      c.state = 'ready';
+      if (save.chests.unlocking === i) save.chests.unlocking = -1;
+      changed = true;
+    }
+  });
+  if (changed) persist();
+  return changed;
+}
+
+export function chestSlots(now) {
+  now = now || Date.now();
+  chestsTick(now);
+  return save.chests.slots.map((c, i) => {
+    if (!c) return { index: i, empty: true };
+    const t = CHEST_TYPES[c.type];
+    const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
+    return {
+      index: i, empty: false, type: c.type, def: t, state: c.state, endsAt: c.endsAt, remain,
+      pct: c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - remain / Math.max(1, t.unlockSec))) : (c.state === 'ready' ? 1 : 0),
+      instantCost: t.instantCost,
+    };
+  });
+}
+
+/** 상자 잠금 해제 시작 — 한 번에 1개만 */
+export function startChestUnlock(i) {
+  chestsTick();
+  const c = save.chests.slots[i];
+  if (!c) return { ok: false, reason: 'empty' };
+  if (c.state !== 'locked') return { ok: false, reason: c.state };
+  if (save.chests.unlocking >= 0 && save.chests.unlocking !== i) return { ok: false, reason: 'busy', index: save.chests.unlocking };
+  const t = CHEST_TYPES[c.type];
+  c.state = 'unlocking';
+  c.endsAt = Date.now() + t.unlockSec * 1000;
+  save.chests.unlocking = i;
+  persist();
+  return { ok: true, index: i, type: c.type, unlockSec: t.unlockSec, endsAt: c.endsAt };
+}
+
+function rollPartReward(def, arenaIdx) {
+  const table = def.part || {};
+  const keys = Object.keys(table).filter((r) => table[r] > 0 && rarityAllowed(r, arenaIdx));
+  if (!keys.length) return null;
+  let roll = Math.random();
+  let rarity = null;
+  for (const r of keys) { if (roll < table[r]) { rarity = r; break; } roll -= table[r]; }
+  if (!rarity) return null;
+  const maxIdx = PART_RARITY_ORDER.indexOf(rarity);
+  const order = PART_RARITY_ORDER.filter((r) => r !== 'c' && PART_RARITY_ORDER.indexOf(r) <= maxIdx && rarityAllowed(r, arenaIdx)).reverse();
+  for (const rr of order) {
+    const pool = [];
+    SLOTS.forEach((slot) => {
+      (PARTS[slot] || []).forEach((row) => {
+        if (row[5] === rr && !owns(slot, row[0])) pool.push({ slot, id: row[0], name: row[1], rarity: rr });
+      });
+    });
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return null;
+}
+
+/** 잠금 해제된 상자 열기 (opt.instant 면 잠금 해제 중이어도 코인으로 즉시 열기) */
+export function openChestSlot(i, opt) {
+  opt = opt || {};
+  chestsTick();
+  const c = save.chests.slots[i];
+  if (!c) return { ok: false, reason: 'empty' };
+  const def = CHEST_TYPES[c.type];
+  let paidInstant = 0;
+  if (c.state !== 'ready') {
+    if (opt.instant && c.state === 'unlocking') {
+      if (save.coins < def.instantCost) return { ok: false, reason: 'coin', cost: def.instantCost };
+      save.coins -= def.instantCost;
+      paidInstant = def.instantCost;
+    } else return { ok: false, reason: c.state };
+  }
+  const arenaIdx = arenaIndex(save.trophy || 0);
+  const coinDef = def.coin || [20, 40];
+  const coin = randInt(coinDef[0], coinDef[1]);
+  addCoins(coin);
+  const shDef = def.shard || [1, 1];
+  const nSh = randInt(shDef[0], shDef[1]);
+  const shId = SKILL_IDS[Math.floor(Math.random() * SKILL_IDS.length)];
+  save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
+  const part = rollPartReward(def, arenaIdx);
+  let bonusCoin = 0;
+  if (part) {
+    if (part.slot === 'body') { if (save.bodies.indexOf(part.id) < 0) save.bodies.push(part.id); }
+    else {
+      save.owned[part.slot] = save.owned[part.slot] || [];
+      if (save.owned[part.slot].indexOf(part.id) < 0) save.owned[part.slot].push(part.id);
+    }
+  } else if (Object.keys(def.part || {}).length) {
+    bonusCoin = def.tier * 15 + 10;
+    addCoins(bonusCoin);
+  }
+  save.chests.slots[i] = null;
+  if (save.chests.unlocking === i) save.chests.unlocking = -1;
+  save.chests.opened = (save.chests.opened || 0) + 1;
+  persist();
+  const sk = SKILLS.find((s) => s.id === shId) || {};
+  return {
+    ok: true, index: i, type: c.type, def, coins: coin + bonusCoin, baseCoin: coin, bonusCoin,
+    shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' }, part, instant: paidInstant > 0, cost: paidInstant,
+  };
+}
+
+/* ---------------- 라켓 스킨 등급 보너스 ---------------- */
+export function racketBonus() {
+  const r = save.racket || {};
+  const totals = { speed: 0, smash: 0, stamina: 0 };
+  const per = [];
+  SLOTS.forEach((slot) => {
+    const row = partRow(slot, r[slot]);
+    if (!row) return;
+    const list = partBonusList(slot, row[5]);
+    list.forEach((b) => { totals[b.stat] += b.pct; });
+    if (list.length) per.push({ slot, id: row[0], name: row[1], rarity: row[5], list });
+  });
+  const out = {};
+  let any = false;
+  ['speed', 'smash', 'stamina'].forEach((k) => {
+    const v = Math.min(RACKET_BONUS_CAP, +totals[k].toFixed(4));
+    out[k] = v;
+    if (v > 0) any = true;
+  });
+  return { speed: out.speed, smash: out.smash, stamina: out.stamina, any, per };
+}
+
+/** 장착 파츠 중 가장 높은 등급 (콤보 이펙트 색 연동) */
+export function racketGrade() {
+  let best = 0;
+  SLOTS.forEach((slot) => {
+    const row = partRow(slot, (save.racket || {})[slot]);
+    if (row) best = Math.max(best, PART_RARITY_ORDER.indexOf(row[5]));
+  });
+  return PART_RARITY_ORDER[Math.max(0, best)] || 'c';
+}
