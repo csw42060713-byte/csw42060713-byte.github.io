@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.16';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.17';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -439,6 +439,143 @@ function roundRect(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r);
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
+}
+
+/* ---------- v1.28.17 — 9:16 인스타 스토리 공유 카드 (1080×1920) ----------
+ *  시속(km/h) · 구질 · 최고 콤보 · 티어(아레나) · 트로피 · 내 라켓 이미지를 담은 1탭 공유 카드.
+ *  중국풍·과한 장식 없이 밝은 스포츠 포스터 톤. */
+export function renderShareCard(data) {
+  const W = 1080, H = 1920;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const d = data || {};
+
+  // 배경 — 밝은 민트-화이트
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#f7fcff');
+  bg.addColorStop(0.52, '#eaf6f0');
+  bg.addColorStop(1, '#ffffff');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  // 코트 라인 모티프
+  g.save();
+  g.translate(W / 2, H * 0.65);
+  g.rotate(-0.12);
+  g.strokeStyle = 'rgba(95,168,12,0.10)';
+  g.lineWidth = 8;
+  g.strokeRect(-430, -680, 860, 1360);
+  g.beginPath(); g.moveTo(-430, 0); g.lineTo(430, 0); g.stroke();
+  g.beginPath(); g.moveTo(0, -680); g.lineTo(0, 0); g.stroke();
+  g.beginPath(); g.moveTo(-430, -520); g.lineTo(430, -520); g.stroke();
+  g.restore();
+
+  // 상단 헤더
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#5fa80c';
+  g.fillRect(72, 82, 112, 9);
+  g.font = '900 36px ' + FONT;
+  g.fillStyle = '#7d94a1';
+  g.fillText('SMASH RALLY 3D', 72, 150);
+  g.font = '800 27px ' + FONT;
+  g.fillStyle = 'rgba(95,168,12,0.95)';
+  g.fillText('인생 스매시 · 시속 전광판', 72, 196);
+
+  // 우측 상단 티어 배지
+  const tierTxt = (d.arenaName || 'D조') + '  ·  ' + (d.trophy != null ? d.trophy : 0) + ' 트로피';
+  g.font = '800 28px ' + FONT;
+  const tw = g.measureText(tierTxt).width + 54;
+  g.fillStyle = 'rgba(126,203,30,0.16)';
+  g.strokeStyle = 'rgba(95,168,12,0.45)';
+  g.lineWidth = 3;
+  roundRect(g, W - 72 - tw, 118, tw, 62, 31);
+  g.fill(); g.stroke();
+  g.fillStyle = '#3f7f10';
+  g.textAlign = 'center';
+  g.fillText(tierTxt, W - 72 - tw / 2, 160);
+  g.textAlign = 'left';
+
+  // 시속 대형 숫자
+  const kmh = Math.max(0, Math.round(d.kmh || 0));
+  g.textAlign = 'center';
+  g.font = '900 58px ' + FONT;
+  g.fillStyle = '#3f7f10';
+  g.fillText('인생 스매시', W / 2, 338);
+  g.font = '900 300px ' + FONT;
+  g.fillStyle = '#14212a';
+  g.fillText(String(kmh), W / 2, 648);
+  g.font = '900 84px ' + FONT;
+  g.fillStyle = '#5fa80c';
+  g.fillText('km/h', W / 2, 746);
+
+  // 구질 배지
+  const shotTxt = d.shotLabel || '스매시';
+  g.font = '900 38px ' + FONT;
+  const sw = g.measureText(shotTxt).width + 84;
+  g.fillStyle = 'rgba(126,203,30,0.18)';
+  roundRect(g, W / 2 - sw / 2, 786, sw, 72, 36);
+  g.fill();
+  g.fillStyle = '#3f7f10';
+  g.fillText(shotTxt, W / 2, 836);
+
+  // 스탯 3칸 — 최고 콤보 · 티어 · 시합 결과
+  const cells = [
+    ['최고 콤보', (d.comboMax || 0) + '콤보', '콤보'],
+    ['티어', d.arenaName || 'D조', '등급'],
+    ['시합 결과', (d.win == null ? '연습' : (d.win ? '승리' : '패배')) + (d.score ? ' ' + d.score : ''), '결과'],
+  ];
+  const cw = 296, cg = 24;
+  const x0 = (W - (cw * 3 + cg * 2)) / 2;
+  cells.forEach((cell, i) => {
+    const x = x0 + i * (cw + cg);
+    g.fillStyle = 'rgba(255,255,255,0.86)';
+    g.strokeStyle = 'rgba(23,44,56,0.12)';
+    g.lineWidth = 3;
+    roundRect(g, x, 900, cw, 156, 26);
+    g.fill(); g.stroke();
+    g.textAlign = 'center';
+    g.font = '800 24px ' + FONT;
+    g.fillStyle = '#6b8290';
+    g.fillText(cell[2], x + cw / 2, 946);
+    g.font = '900 44px ' + FONT;
+    g.fillStyle = i === 1 ? '#3f7f10' : '#14212a';
+    g.fillText(cell[1], x + cw / 2, 1012);
+  });
+  g.textAlign = 'center';
+
+  // 내 라켓 (글로우 + 큰 라켓 이미지)
+  const rx = W / 2, ry = 1430;
+  const halo = g.createRadialGradient(rx, ry, 20, rx, ry, 300);
+  halo.addColorStop(0, 'rgba(126,203,30,0.28)');
+  halo.addColorStop(1, 'rgba(126,203,30,0)');
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(rx, ry, 300, 0, Math.PI * 2); g.fill();
+  const rc = document.createElement('canvas');
+  rc.width = 460; rc.height = 520;
+  drawRacket(rc, d.racket || {}, { tilt: 0.08, w: 460, h: 520 });
+  g.drawImage(rc, rx - 230, ry - 262, 460, 520);
+  g.font = '900 40px ' + FONT;
+  g.fillStyle = '#14212a';
+  g.fillText(d.racketName || '내 라켓', rx, 1764);
+  g.font = '700 25px ' + FONT;
+  g.fillStyle = '#6b8290';
+  g.fillText('내 커스텀 라켓' + (d.level ? '  ·  LV ' + d.level : ''), rx, 1806);
+
+  // 구분선 · 푸터
+  g.strokeStyle = 'rgba(23,44,56,0.12)';
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(72, 1834); g.lineTo(W - 72, 1834); g.stroke();
+  g.font = '700 23px ' + FONT;
+  g.fillStyle = '#5f736c';
+  g.textAlign = 'left';
+  g.fillText(d.date || '', 72, 1876);
+  g.textAlign = 'right';
+  g.fillText(d.url || 'csw42060713-byte.github.io/badminton-rally-3d', W - 72, 1876);
+  g.textAlign = 'left';
+
+  return c;
 }
 
 export function racketSpecText(cfg) {

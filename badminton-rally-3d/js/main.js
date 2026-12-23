@@ -6,33 +6,34 @@ import * as THREE from 'three';
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
-} from './config.js?v=1.28.16';
+  SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
+} from './config.js?v=1.28.17';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.16';
+} from './store.js?v=1.28.17';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
-  skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards,
-} from './progress.js?v=1.28.16';
-import { buildGym } from './court.js?v=1.28.16';
-import { mergeStaticScene } from './merge.js?v=1.28.16';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.16';
-import { Athlete } from './athlete.js?v=1.28.16';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.16';
-import { ShuttleView } from './shuttle.js?v=1.28.16';
-import { RestView } from './restview.js?v=1.28.16';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.16';
-import { Input } from './input.js?v=1.28.16';
-import { SwipeTrail } from './swipetrail.js?v=1.28.16';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.16';
-import { sfx } from './audio.js?v=1.28.16';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.16';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.16';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.16';
-import { OnlineNet } from './online.js?v=1.28.16';
-import { racketSpecText } from './card.js?v=1.28.16';
+  skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
+} from './progress.js?v=1.28.17';
+import { buildGym } from './court.js?v=1.28.17';
+import { mergeStaticScene } from './merge.js?v=1.28.17';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.17';
+import { Athlete } from './athlete.js?v=1.28.17';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.17';
+import { ShuttleView } from './shuttle.js?v=1.28.17';
+import { RestView } from './restview.js?v=1.28.17';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.17';
+import { Input } from './input.js?v=1.28.17';
+import { SwipeTrail } from './swipetrail.js?v=1.28.17';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.17';
+import { sfx } from './audio.js?v=1.28.17';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.17';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.17';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.17';
+import { OnlineNet } from './online.js?v=1.28.17';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.17';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -106,7 +107,7 @@ rankRing.visible = false;
 rankRing.renderOrder = 2;
 scene.add(rankRing);
 
-/* v1.28.16 — 훈련장 6구질 3D 피딩 머신 (코트 반대편에서 선택 구질만 반복 발사) */
+/* v1.28.17 — 훈련장 6구질 3D 피딩 머신 (코트 반대편에서 선택 구질만 반복 발사) */
 const machine = (() => {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2a33, roughness: 0.55, metalness: 0.45 });
@@ -191,9 +192,14 @@ const G = {
   /* v1.28 — 액티브 스킬 상태 (startMatch 에서 초기화) */
   skill: null,
   shFx: null,
-  /* v1.28.16 — 콤보 버프 · 훈련장 발사기 */
+  /* v1.28.17 — 콤보 버프 · 훈련장 발사기 */
   comboBuff: 0,
   feeder: null,
+  /* v1.28.17 — 시속 전광판 · 인생 스매시 리플레이 · 실전 전술 챌린지 */
+  replay: null,
+  replayPending: null,
+  rallyTrack: null,
+  lastAiShotType: null,
 };
 
 /* 게임 시간 · 예약 작업 (브라우저 타이머 대신 프레임 기반 — 일시정지/재시작에 안전) */
@@ -249,6 +255,11 @@ const ui = new UI({
     if (last && last.feeder) startFeeder(last.type);
     else startTraining(last ? last.key : 'rookie');
   },
+  /* v1.28.17 — 인생 스매시 리플레이 · 9:16 공유 카드 · 전술 챌린지 */
+  replayBest: () => playBestSmashReplay(),
+  skipReplay: () => skipReplay(),
+  openShareCard: () => openShareCard(),
+  challengeState: () => challengeState(),
 });
 
 /* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */
@@ -292,7 +303,7 @@ const online = new OnlineNet({
 
 function syncStats() {
   const base = statFx(save.stats);
-  /* v1.28.16 — 라켓 스킨 등급 보너스(이동·스매시·체력 · 능력치별 상한 +10%) 합산 */
+  /* v1.28.17 — 라켓 스킨 등급 보너스(이동·스매시·체력 · 능력치별 상한 +10%) 합산 */
   const rb = racketBonus();
   G.racketBonus = rb;
   G.stats = Object.assign({}, base, {
@@ -347,12 +358,12 @@ function applyRacket() {
   trail.widthScale = 1 + cfg.evo * 0.22 + tier * 0.06;
   G.racketCfg = cfg;
   G.evo = cfg.evo;
-  /* v1.28.16 — 장착 스킨이 바뀌면 등급 보너스(이동·스매시·체력)를 즉시 반영 */
+  /* v1.28.17 — 장착 스킨이 바뀌면 등급 보너스(이동·스매시·체력)를 즉시 반영 */
   if (G.stats) syncStats();
 }
 
 /* v1.8 — 급수(경기장 무대 · 유니폼 · 칭호)를 현재 저장 상태에 맞춰 적용
- *  v1.28.16 — 아레나(트로피 구간)가 등급을 결정: D조 → C조 → B~A조 → 자강조 → '선수' */
+ *  v1.28.17 — 아레나(트로피 구간)가 등급을 결정: D조 → C조 → B~A조 → 자강조 → '선수' */
 function arenaRank(tierIdx) {
   const i = Math.max(0, Math.min(4, tierIdx | 0));
   const base = RANKS[Math.min(RANKS.length - 1, i)] || RANKS[0];
@@ -539,6 +550,7 @@ function beginServe() {
   if (G.online) G.online.grace = null;   // v1.28.2 — 지난 랠리 유예가 남지 않게
   G.rally = 0;
   G.rallyShots = 0;
+  G.rallyTrack = freshRallyTrack();       // v1.28.17 — 랠리별 전술 미션 추적 초기화
   G.incoming = null;
   G.guide.on = false;
   ui.setRally(0);
@@ -633,6 +645,8 @@ function serve(type) {
   const res = solveServeGuaranteed(from, 'me', short, { x: sign * wantX, z: wantZ });
   G.rallyShots = 0;
   launch(from, res.vel, 'me', short ? '서브' : '롱서브', 'serve');
+  G.rallyTrack = freshRallyTrack();
+  G.rallyTrack.serveMe = true;
   rig.swing('serve', { onContact: null });
   playerBody.swing(short ? 'serve' : 'lift');
   G.phase = 'rally';
@@ -689,7 +703,7 @@ function addCoinsLater(n) {
   if (G.matchStats) G.matchStats.coins = (G.matchStats.coins || 0) + n;
 }
 
-/* v1.28.16 — 콤보 3·5·10 도달: 바닥 링·스파크 버스트 + 화면 번쩍임 + 타격음 상승 + 코인 보너스
+/* v1.28.17 — 콤보 3·5·10 도달: 바닥 링·스파크 버스트 + 화면 번쩍임 + 타격음 상승 + 코인 보너스
  *  콤보 유지 중에는 이동·스매시 리듬 버프(2/4/7%)가 붙고, 이펙트 색은 장착 스킨 최고 등급을 따릅니다. */
 function comboReach(tier, pos, vel) {
   const color = COMBO_COLORS[racketGrade()] || '#c6f24e';
@@ -708,6 +722,391 @@ function comboReach(tier, pos, vel) {
   if (G.matchStats) G.matchStats.comboMax = Math.max(G.matchStats.comboMax || 0, tier);
 }
 function comboBuffPct() { return G.comboBuff ? (COMBO_BUFF[G.comboBuff] || 0) : 0; }
+
+/* ============================================================
+ * v1.28.17 — 시그니처 2종
+ *  A. 시속 전광판(km/h) · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
+ *  B. 실전 전술 챌린지 (일일 3개 · 아레나 티어별 도전 단계)
+ * ============================================================ */
+
+/* ---------------- A1. 시속 전광판 + 인생 스매시 리플레이 녹화 ---------------- */
+const REPLAY_CFG = { pre: 30, post: 60, stride: 24, cap: 180, slow: 0.35 };
+const replayRing = new Float32Array(REPLAY_CFG.cap * REPLAY_CFG.stride);
+let replayHead = 0;
+let replayCount = 0;
+
+function initReplayForMatch() {
+  replayHead = 0; replayCount = 0;
+  G.replayPending = null;
+  G.replay = { best: null, keep: null, playing: null, buf: null };
+}
+
+/* 매 프레임 가벼운 좌표·회전 스냅샷만 링버퍼에 기록 (새 객체 할당 없음 · GC 방지) */
+function recordReplayFrame() {
+  const s = G.sh;
+  const o = replayHead * REPLAY_CFG.stride;
+  replayRing[o] = s.x; replayRing[o + 1] = s.y; replayRing[o + 2] = s.z;
+  replayRing[o + 3] = s.vx; replayRing[o + 4] = s.vy; replayRing[o + 5] = s.vz;
+  replayRing[o + 6] = s.landed ? 1 : 0;
+  replayRing[o + 7] = P.x; replayRing[o + 8] = P.z; replayRing[o + 9] = P.jy || 0; replayRing[o + 10] = G.bodyYaw || 0;
+  replayRing[o + 11] = opponent.x || 0; replayRing[o + 12] = opponent.z || 0;
+  replayRing[o + 13] = camera.position.x; replayRing[o + 14] = camera.position.y; replayRing[o + 15] = camera.position.z;
+  replayRing[o + 16] = G.camLook.x; replayRing[o + 17] = G.camLook.y; replayRing[o + 18] = G.camLook.z;
+  replayRing[o + 19] = P.air ? 1 : 0;
+  replayHead = (replayHead + 1) % REPLAY_CFG.cap;
+  if (replayCount < REPLAY_CFG.cap) replayCount += 1;
+
+  const rp = G.replay;
+  if (!rp) return;
+  if (G.replayPending) {
+    startReplayCapture(G.replayPending);
+    G.replayPending = null;
+  } else if (rp.keep && rp.keep.n < rp.keep.total) {
+    appendReplayCapture();
+  }
+}
+
+function startReplayCapture(info) {
+  const rp = G.replay;
+  if (!rp) return;
+  const pre = REPLAY_CFG.pre, post = REPLAY_CFG.post, stride = REPLAY_CFG.stride, cap = REPLAY_CFG.cap;
+  const total = pre + 1 + post;
+  if (!rp.buf) rp.buf = new Float32Array(total * stride);
+  const buf = rp.buf;
+  // 바로 앞 pre 프레임 + 현재(히트) 프레임을 복사
+  const avail = Math.min(pre + 1, replayCount || 1);
+  for (let j = 0; j < avail; j++) {
+    const srcIdx = (replayHead - avail + j + cap * 2) % cap;
+    const so = srcIdx * stride, dOff = j * stride;
+    for (let k = 0; k < stride; k++) buf[dOff + k] = replayRing[so + k];
+  }
+  const hitIndex = avail - 1;
+  rp.keep = { info, buf, n: avail, hitIndex, total: hitIndex + 1 + post };
+  rp.best = Object.assign({}, info, { buf, n: avail, hitIndex });
+}
+
+function appendReplayCapture() {
+  const rp = G.replay;
+  const keep = rp && rp.keep;
+  if (!keep) return;
+  const stride = REPLAY_CFG.stride;
+  const srcIdx = (replayHead - 1 + REPLAY_CFG.cap) % REPLAY_CFG.cap;
+  const so = srcIdx * stride, dOff = keep.n * stride;
+  for (let k = 0; k < stride; k++) keep.buf[dOff + k] = replayRing[so + k];
+  keep.n += 1;
+  rp.best = Object.assign({}, keep.info, { buf: keep.buf, n: keep.n, hitIndex: keep.hitIndex });
+  if (keep.n >= keep.total) rp.keep = null;
+}
+
+function finalizeReplayCapture() {
+  const rp = G.replay;
+  if (!rp) return;
+  if (rp.keep && rp.keep.n > rp.keep.hitIndex + 2) {
+    rp.best = Object.assign({}, rp.keep.info, { buf: rp.keep.buf, n: rp.keep.n, hitIndex: rp.keep.hitIndex });
+  }
+  rp.keep = null;
+}
+
+function replayInfo() {
+  const rp = G.replay;
+  if (!rp || !rp.best) return null;
+  const b = rp.best;
+  return { kmh: b.kmh, type: b.type, label: b.label, n: b.n, hitIndex: b.hitIndex, dur: +(b.n / 60 / REPLAY_CFG.slow).toFixed(2) };
+}
+
+/* 내 스매시 계열 타격 — 물리 속도 × 3.6 = km/h · 전광판 배지 · 개인 기록 갱신 */
+function speedBoardOnHit(type, kmh, contact, vel, targetX, targetZ) {
+  if (kmh <= 0) return;
+  const smash = SPEED_BADGE.smashShots.indexOf(type) >= 0;
+  const prev = save.record.bestSpeedKmh || 0;
+  const isRecord = kmh > prev;
+  if (isRecord) {
+    save.record.bestSpeedKmh = kmh;
+    if (smash) save.record.bestSmashKmh = Math.max(save.record.bestSmashKmh || 0, kmh);
+    persist();
+  }
+  ui.speedBadge(kmh, shotLabel(type), isRecord);
+  G.speedBadgeUntil = (G.now || 0) + 1.5;   // 게임 시간 기준 1.5초 뒤 숨김
+  if (!smash) return;
+  // 경기 최고 스매시 1샷 → 리플레이 저장 트리거
+  const ms = G.matchStats || (G.matchStats = {});
+  if (kmh > (ms.bestSmashKmh || 0)) {
+    ms.bestSmashKmh = kmh;
+    ms.bestSmash = { kmh, type, label: shotLabel(type), q: G.sh.hitQuality || '', contact: { x: contact.x, y: contact.y, z: contact.z }, vel: { vx: vel.vx, vy: vel.vy, vz: vel.vz }, targetX, targetZ };
+    G.replayPending = { kmh, type, label: shotLabel(type), combo: G.combo || 0 };
+  }
+}
+
+/* ---------------- A2. 슬로모션 3D 리플레이 재생 ---------------- */
+function playBestSmashReplay() {
+  const rp = G.replay;
+  if (!rp || !rp.best || !rp.best.buf || rp.best.n < 8) { toast('아직 인생 스매시 기록이 없어요'); return false; }
+  finalizeReplayCapture();
+  const b = rp.best;
+  rp.playing = { t: 0, n: b.n, hitIndex: b.hitIndex, info: b, shownHit: false };
+  ui.hideResult();
+  ui.showHud(false);
+  ui.showTacticHud(false);
+  ui.hint('');
+  ui.clearCallout();
+  shuttleView.setLanding(0, 0, true, 0);
+  ui.showReplay(true, { kmh: b.kmh, label: b.label, sub: b.label + (G.matchStats && G.matchStats.comboMax ? ' · 최고 콤보 ' + G.matchStats.comboMax : '') });
+  // 리플레이에서는 내 선수가 화면에 보이도록 (1인칭 시점이어도)
+  rig.setVisible(false);
+  playerBody.root.visible = true;
+  return true;
+}
+
+function skipReplay() {
+  if (G.replay && G.replay.playing) stopReplay();
+}
+
+function stopReplay() {
+  const rp = G.replay;
+  if (!rp || !rp.playing) return;
+  rp.playing = null;
+  ui.showReplay(false);
+  applyView();                        // 원래 시점·아바타 보이기 복원
+  if (G.phase === 'over') ui.reopenResult();
+}
+
+const _rpSh = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, landed: false, letCord: false };
+const _rpCam = new THREE.Vector3();
+const _rpLook = new THREE.Vector3();
+function updateReplay(rawDt) {
+  const rp = G.replay;
+  const pl = rp && rp.playing;
+  if (!pl) return;
+  const stride = REPLAY_CFG.stride;
+  const b = pl.info;
+  const buf = b.buf;
+  pl.t += rawDt * REPLAY_CFG.slow;          // 슬로모션 배속 (0.35× — 천천히 재생)
+  const f = Math.min(b.n - 1, pl.t * 60);
+  const i0 = Math.floor(f), i1 = Math.min(b.n - 1, i0 + 1), fr = f - i0;
+  const o0 = i0 * stride, o1 = i1 * stride;
+  const L = (k) => buf[o0 + k] + (buf[o1 + k] - buf[o0 + k]) * fr;
+
+  // 셔틀콕
+  _rpSh.x = L(0); _rpSh.y = L(1); _rpSh.z = L(2);
+  _rpSh.vx = L(3); _rpSh.vy = L(4); _rpSh.vz = L(5);
+  _rpSh.landed = buf[o0 + 6] > 0.5;
+  _rpSh.letCord = false;
+  shuttleView.update(rawDt * REPLAY_CFG.slow, _rpSh);
+
+  // 선수 · 상대
+  playerBody.root.position.set(L(7), L(9), L(8));
+  playerBody.root.rotation.y = L(10);
+  playerBody.update(rawDt * REPLAY_CFG.slow, { speed: 0, faceYaw: L(10), ready: 1, crouch: 0.34, jump: Math.max(0, L(9)) });
+  opponent.athlete.root.position.set(L(11), 0, L(12));
+  opponent.athlete.root.visible = true;
+
+  // 히트 순간 — 스윙 자세 + 임팩트 연출 + km/h 등장
+  if (!pl.shownHit && i0 >= b.hitIndex) {
+    pl.shownHit = true;
+    const poseType = b.type === 'jumpSmash' || b.type === 'jumpCut' ? 'jumpSmash' : (b.type === 'kill' ? 'kill' : 'smash');
+    playerBody.swing(poseType);
+    ui.replayHit({ kmh: b.kmh, label: b.label });
+    try { sfx.hit('smash', 1.1); } catch (e) { /* 무음 */ }
+    screenFlash('#ffd24a', 0.22);
+  }
+
+  // 시네마틱 카메라 — 방송 리플레이풍 옆 시점: 타점 옆에서 셔틀 궤적을 따라 상대 코트로 팬
+  const h0 = b.hitIndex * stride;
+  const cx = buf[h0], cy = buf[h0 + 1], cz = buf[h0 + 2];
+  const prog = Math.min(1, f / Math.max(1, b.n - 1));
+  const sideX = cx > 0.4 ? -1 : 1;
+  _rpCam.set(cx + sideX * (0.85 - prog * 0.2), 2.6 + prog * 0.1, cz - 5.0 + prog * 0.9);
+  _rpLook.set(cx * 0.5 + _rpSh.x * 0.18, 1.65 + prog * 0.1, cz + 3.0);
+  camera.position.copy(_rpCam);
+  camera.lookAt(_rpLook);
+  camera.fov = 60 - prog * 4;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+
+  ui.setReplayProgress(Math.min(1, f / Math.max(1, b.n - 1)));
+  if (f >= b.n - 1) stopReplay();
+}
+
+/* ---------------- A3. 9:16 공유 카드 ---------------- */
+function shareCardData() {
+  const ms = G.matchStats || {};
+  const best = ms.bestSmash || null;
+  const m = G.match;
+  const win = m && m.winner ? m.winner === 'me' : null;
+  const sets = m && m.points ? (m.points.me + ' : ' + m.points.ai) : '';
+  const arena = arenaOf(save.trophy || 0);
+  return {
+    kmh: best ? best.kmh : (save.record.bestSmashKmh || 0),
+    shotLabel: best ? best.label : '스매시',
+    comboMax: ms.comboMax || G.comboBest || 0,
+    arenaName: arena.name,
+    trophy: save.trophy || 0,
+    win,
+    score: sets,
+    racket: racket(),
+    racketName: (BODIES[racket().body] || {}).name || '내 라켓',
+    level: (save.profile && save.profile.level) || 1,
+    date: new Date().toLocaleDateString('ko-KR'),
+    url: 'csw42060713-byte.github.io/badminton-rally-3d',
+  };
+}
+
+function openShareCard() {
+  const data = shareCardData();
+  const canvas = renderShareCard(data);
+  canvas.id = 'sharecard-canvas';
+  ui.openShareCard(canvas, data);
+  return { ok: true, w: canvas.width, h: canvas.height, data };
+}
+
+/* ---------------- B. 실전 전술 챌린지 (일일 3개 · 아레나 티어별) ---------------- */
+function freshRallyTrack() {
+  return { serveMe: false, shots: [], defendedSmash: 0, oppLastType: null };
+}
+
+function ensureTacticChallenges() {
+  const c = save.challenge || (save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } });
+  const date = todayKey();
+  const okIds = Array.isArray(c.ids) && c.ids.length >= 1 && c.ids.length <= 3 && c.ids.every((id) => !!tacticChallenge(id));
+  if (c.date !== date || !okIds) {
+    const sameDay = c.date === date;
+    const prevProg = (sameDay && c.progress && typeof c.progress === 'object') ? c.progress : {};
+    const ids = dailyTacticIds(date, arenaIndex(save.trophy || 0));
+    const progress = {};
+    const cleared = [];
+    ids.forEach((id) => {
+      const def = tacticChallenge(id);
+      const p = sameDay ? Math.min(def.goal, Math.max(0, Math.round(prevProg[id] || 0))) : 0;
+      progress[id] = p;
+      if (p >= def.goal) cleared.push(id);
+    });
+    const meta = (sameDay && c.meta) ? c.meta : { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 };
+    if (!meta.smash_course) meta.smash_course = { straight: 0, cross: 0 };
+    save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids, progress, cleared, meta };
+    persist();
+  }
+  return save.challenge;
+}
+
+function challengeState() {
+  const c = ensureTacticChallenges();
+  const list = c.ids.map((id) => {
+    const def = tacticChallenge(id);
+    let p = Math.min(def.goal, Math.max(0, c.progress[id] || 0));
+    if (id === 'smash_course') {
+      const sc = c.meta.smash_course || {};
+      p = (sc.straight > 0 ? 1 : 0) + (sc.cross > 0 ? 1 : 0);
+    }
+    const done = c.cleared.indexOf(id) >= 0 || p >= def.goal;
+    return { id, name: def.name, icon: def.icon, desc: def.desc, goal: def.goal, coin: def.coin, tier: def.tier, progress: p, done };
+  });
+  const active = list.find((x) => !x.done) || null;
+  const doneCount = list.filter((x) => x.done).length;
+  return { date: c.date, ids: c.ids.slice(), cleared: c.cleared.slice(), list, active, doneCount, total: list.length, allDone: doneCount >= list.length };
+}
+
+function refreshTacticHud() {
+  const st = challengeState();
+  if (G.match && G.phase !== 'menu' && !G.training && !G.feeder && !isOnline()) {
+    ui.showTacticHud(true);
+    ui.setTacticHud(st);
+  } else {
+    ui.showTacticHud(false);
+  }
+  ui.renderTacticStrip(st);
+  return st;
+}
+
+/* 내 타격을 랠리 기록에 남김 — 모든 미션 판정의 근거 */
+function trackMyHit(type, targetX, targetZ, contact) {
+  if (G.training || !G.match) return;
+  const t = G.rallyTrack || (G.rallyTrack = freshRallyTrack());
+  if (t.oppLastType && SPEED_BADGE.smashShots.indexOf(t.oppLastType) >= 0) t.defendedSmash += 1;
+  t.oppLastType = null;
+  t.shots.push({ type, tx: targetX, tz: targetZ, cx: contact.x });
+  if (t.shots.length > 24) t.shots.shift();
+}
+
+/* 한 랠리가 끝나 득점이 확정된 순간 미션 진행률 판정 */
+function tacticOnPoint(who, reason) {
+  if (!G.match || G.training || isOnline()) return;
+  const c = ensureTacticChallenges();
+  const t = G.rallyTrack || freshRallyTrack();
+  const shots = t.shots || [];
+  const last = shots.length ? shots[shots.length - 1] : null;
+  const lastType = (G.lastHit === 'me' && G.lastShotType) ? G.lastShotType : (last ? last.type : null);
+  const won = who === 'me';
+  const cleanWin = won && (reason === 'IN' || reason === '서브 에이스');
+  const smashWin = cleanWin && lastType && SPEED_BADGE.smashShots.indexOf(lastType) >= 0;
+
+  // 무범실 연속 득점 스트릭 (실점하면 리셋 · 날짜가 바뀌면 ensure 에서 새로 시작)
+  const streak = won ? ((c.meta.cleanStreak || 0) + 1) : 0;
+  c.meta.cleanStreak = streak;
+
+  const hit = (id) => {
+    const def = tacticChallenge(id);
+    if (!def || c.cleared.indexOf(id) >= 0) return;
+    let done = false;
+    if (id === 'three_pressure') {
+      if (cleanWin && t.serveMe && (G.rallyShots || 0) <= 3 && lastType && ['push', 'drive', 'smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(lastType) >= 0) done = true;
+    } else if (id === 'clean_three') {
+      if (streak >= def.goal) done = true;
+    } else if (id === 'corner_shake') {
+      if (cleanWin && shots.length >= 3) {
+        const prev = shots.slice(0, -1);
+        const corners = {};
+        prev.forEach((s) => { if (Math.abs(s.tx) >= 0.75) corners[(s.tx >= 0 ? 'L' : 'R') + (s.tz < 2.9 ? 'F' : 'B')] = 1; });
+        const before = shots[shots.length - 2];
+        const diag = lastType === 'crossDrop' || lastType === 'crossHairpin' || lastType === 'jumpCut'
+          || (SPEED_BADGE.smashShots.indexOf(lastType) >= 0 && before && Math.sign(last.tx) !== Math.sign(before.tx) && Math.abs(last.tx) >= 1.1);
+        if (Object.keys(corners).length >= 2 && diag) done = true;
+      }
+    } else if (id === 'smash_course') {
+      const sc = c.meta.smash_course || (c.meta.smash_course = { straight: 0, cross: 0 });
+      if (smashWin && last) {
+        const cross = Math.abs(last.cx) > 0.45 ? (Math.sign(last.tx) !== Math.sign(last.cx)) : (Math.abs(last.tx) >= 1.0);
+        if (cross) { if (!sc.cross) sc.cross = 1; } else if (!sc.straight) { sc.straight = 1; }
+        if (sc.straight > 0 && sc.cross > 0) done = true;
+      }
+    } else if (id === 'net_dominate') {
+      if (cleanWin && shots.length >= 2) {
+        const a = shots[shots.length - 2], b = shots[shots.length - 1];
+        const hairpin = ['hairpin', 'crossHairpin', 'net'].indexOf(a.type) >= 0;
+        const smash = SPEED_BADGE.smashShots.indexOf(b.type) >= 0;
+        if (hairpin && smash && (G.lastShotType || '') === b.type) done = true;
+      }
+    } else if (id === 'defend_counter') {
+      if (cleanWin && (t.defendedSmash || 0) >= 2 && lastType && ['clear', 'drive', 'push', 'smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(lastType) >= 0) done = true;
+    }
+    // 진행률 갱신
+    if (id === 'smash_course') {
+      const sc = c.meta.smash_course || {};
+      c.progress[id] = Math.min(def.goal, (sc.straight > 0 ? 1 : 0) + (sc.cross > 0 ? 1 : 0));
+    } else if (id === 'clean_three') {
+      c.progress[id] = Math.min(def.goal, streak);
+    } else if (done) {
+      c.progress[id] = def.goal;
+    }
+    if (done && c.cleared.indexOf(id) < 0) {
+      c.cleared.push(id);
+      c.progress[id] = def.goal;
+      const coin = def.coin || 0;
+      if (coin) addCoins(coin);
+      if (G.matchStats) {
+        G.matchStats.tacticCoins = (G.matchStats.tacticCoins || 0) + coin;
+        (G.matchStats.tacticCleared || (G.matchStats.tacticCleared = [])).push({ id, name: def.name, icon: def.icon, coin });
+      }
+      ui.tacticClear(def);
+      G.tacticClearUntil = (G.now || 0) + 1.8;
+      screenFlash('#ffd24a', 0.26);
+      try { sfx.combo(5); if (sfx.clap) sfx.clap(0.6); } catch (e) { /* 무음 */ }
+    }
+  };
+  // 오늘의 3개에 대해서만 진행
+  (c.ids || []).forEach((id) => hit(id));
+  persist();
+  refreshTacticHud();
+}
 
 function launch(from, vel, who, label, sound) {
   const s = G.sh;
@@ -1421,7 +1820,7 @@ function resolvePlayerHit(now) {
     if (type === 'jumpSmash' || type === 'jumpCut') boost *= 1.18;   // 체공 타구는 구속이 더 붙습니다
     boost *= evoT.speed;                                            // 라켓 진화 — 단계별 구속 상승
     if (type === 'jumpSmash' || type === 'jumpCut') boost *= 1 + tacJump * 0.012;  // 전술 — 점프 스매시 강화
-    boost *= 1 + comboBuffPct() * 0.6;                              // v1.28.16 — 콤보 리듬 버프(스매시)
+    boost *= 1 + comboBuffPct() * 0.6;                              // v1.28.17 — 콤보 리듬 버프(스매시)
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
 
@@ -1531,12 +1930,18 @@ function resolvePlayerHit(now) {
   // 타구음은 아래에서 판정(power=qp)에 맞춰 한 번만 냅니다 (이중 재생 방지)
   if (G.lastShotInfo) G.lastShotInfo.speed = +Math.hypot(vel.vx, vel.vy, vel.vz).toFixed(1);
   if (G.lastShotInfo && skillFlamed) G.lastShotInfo.flame = true;
+  /* v1.28.17 — 시속 전광판(km/h) + 인생 스매시 리플레이 저장 트리거 */
+  if (SPEED_BADGE.shots.indexOf(type) >= 0) {
+    const kmh = Math.round(Math.hypot(vel.vx, vel.vy, vel.vz) * 3.6);
+    speedBoardOnHit(type, kmh, contact, vel, targetX, targetZ);
+  }
   launch(contact, vel, 'me', launchLabel, 'none');
   G.shFx = skillFlamed ? 'flame' : null;
   G.sh.hitQuality = q;
   if (isOnline()) sendMyHit({ kind: type, q, serve: false, fx: skillFlamed ? 'flame' : '' });
   G.lastHit = 'me';
   G.lastShotType = type;
+  trackMyHit(type, targetX, targetZ, contact);   // v1.28.17 — 전술 챌린지 랠리 기록
   shuttleView.setShot(type);
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
@@ -1573,7 +1978,7 @@ function resolvePlayerHit(now) {
     G.kick = 0.12;
     addCoinsLater(REWARD.perfect);
     sfx.combo(G.combo);
-    /* v1.28.16 — 3·5·10 콤보 도달: 시각·타격 효과 + 코인 보너스 + 리듬 버프 */
+    /* v1.28.17 — 3·5·10 콤보 도달: 시각·타격 효과 + 코인 보너스 + 리듬 버프 */
     if (COMBO_COINS[G.combo]) comboReach(G.combo, contact, vel);
   } else if (q === 'good') {
     G.matchStats.good += 1;
@@ -1640,7 +2045,7 @@ function resolvePlayerHit(now) {
 function onMyHitPrediction() {
   const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
-  if (G.feeder) return;          // v1.28.16 — 발사기 훈련: 상대 AI 가 받아치지 않습니다
+  if (G.feeder) return;          // v1.28.17 — 발사기 훈련: 상대 AI 가 받아치지 않습니다
   if (isOnline()) {
     // 온라인에서는 상대를 AI 가 움직이지 않습니다 — 네트워크 위치를 그대로 씁니다
     if (opponent.athlete) opponent.athlete.splitStep(0.55);
@@ -1682,7 +2087,7 @@ function onAiHitPrediction(target) {
 opponent.onHit = (hit) => {
   if (G.phase !== 'rally' || G.lastHit !== 'me') return;
   if (!hit) return;
-  if (G.feeder) return;           // v1.28.16 — 발사기 훈련 중에는 상대가 치지 않습니다
+  if (G.feeder) return;           // v1.28.17 — 발사기 훈련 중에는 상대가 치지 않습니다
   aiReturn(hit);
 };
 
@@ -1812,6 +2217,8 @@ function aiReturn(hit) {
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
   G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
+  G.lastAiShotType = type;
+  if (G.rallyTrack) G.rallyTrack.oppLastType = type;   // v1.28.17 — 수비→역습 미션 추적
   G.lastHit = 'ai';
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
@@ -2449,6 +2856,8 @@ function awardPoint(who, reason, opt) {
   const res = remote ? (opt.res || {}) : m.addPoint(who);
   // 방장이 최종 판정 — 득점할 때마다 권위 있는 상태를 함께 보냅니다
   if (!remote && isOnline() && G.online.role === 'host') sendPointState(who, reason, res);
+  /* v1.28.17 — 실전 전술 챌린지 판정 (득점 확정 순간 · 랠리 기록은 아직 남아 있음) */
+  if (!remote && !G.training && !isOnline()) tacticOnPoint(who, reason);
   ui.updateHud(m);
   ui.setRally(G.rallyShots || 0);
   ui.callout(win ? 'POINT' : '실점', win ? 'point' : 'lose', 1000);
@@ -2631,7 +3040,7 @@ function setDots() {
 function startMatch(rival, onlineCfg, training) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
-  /* v1.28.16 — 발사기 훈련 상태 정리 */
+  /* v1.28.17 — 발사기 훈련 상태 정리 */
   G.feeder = null;
   if (machine) machine.group.visible = false;
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = true;
@@ -2694,6 +3103,8 @@ function startMatch(rival, onlineCfg, training) {
   G.matchStats = {
     hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0,
     smashWinners: 0, smashCount: 0, fever: 0, flame: 0, ironSaves: 0, skillUses: 0, dna: emptyDna(),
+    /* v1.28.17 — 인생 스매시 · 전술 챌린지 */
+    bestSmashKmh: 0, bestSmash: null, tacticCoins: 0, tacticCleared: [],
   };
   G.coinsEarned = 0;
   G.log = [];
@@ -2706,6 +3117,12 @@ function startMatch(rival, onlineCfg, training) {
   /* v1.28 — 새 시합(재대결 포함): 스킬 쿨타임·시전·발동·감속 상태를 모두 초기화 */
   G.skill = freshSkillState();
   G.shFx = null; G.ironLand = null; G.lastFlameK = 0;
+  G.speedBadgeUntil = 0; G.tacticClearUntil = 0;
+  ui.hideSpeedBadge(); ui.hideTacticClear();
+  /* v1.28.17 — 리플레이 녹화 버퍼 · 랠리 전술 추적 초기화 */
+  initReplayForMatch();
+  G.rallyTrack = freshRallyTrack();
+  G.lastAiShotType = null;
   skillAuraMe.hide(); skillAuraOpp.hide();
   ui.setSkillCast(null);
   ui.setVignette('freeze', 0);
@@ -2724,6 +3141,9 @@ function startMatch(rival, onlineCfg, training) {
   ui.updateHud(G.match);
   ui.showServe(false);
   ui.showPause(false);
+  /* v1.28.17 — 오늘의 전술 챌린지 준비 + 상단 미션 배지 (싱글 시합에서만) */
+  ensureTacticChallenges();
+  refreshTacticHud();
 
   // 첫 시합엔 상대 서브로 시작해 바로 랠리를 느끼게 (온라인은 방장이 서브권을 정합니다)
   if (!onlineCfg && (!save.flags || !save.flags.played)) {
@@ -2793,7 +3213,7 @@ function endMatch() {
   delta = Math.round(clamp(delta, -50, 70));
   if (onl) delta = 0;
   else save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
-  /* v1.28.16 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음) */
+  /* v1.28.17 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음) */
   let trophyRes;
   if (!onl) {
     const curAr = arenaOf(save.trophy || 0);
@@ -2808,7 +3228,7 @@ function endMatch() {
     const t0 = save.trophy || 0;
     trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
   }
-  /* v1.28.16 — 승리 시 빈 상자 칸(최대 4칸)에 상자 1개 지급. 꽉 차면 '상자 슬롯 가득 참' */
+  /* v1.28.17 — 승리 시 빈 상자 칸(최대 4칸)에 상자 1개 지급. 꽉 차면 '상자 슬롯 가득 참' */
   let chestDrop = null;
   if (win && !onl) {
     const ctype = rollChestForArena(arenaIndex(save.trophy || 0));
@@ -2865,7 +3285,9 @@ function endMatch() {
   // 결과 화면에는 이번 시합으로 실제 들어온 코인 총액(연승·도장·레벨업 포함)을 보여 줍니다
   const levelCoins = prog.levelUps.reduce((a, x) => a + (x.coin || 0), 0);
   const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins
-    + (promoRes && promoRes.ok && promoRes.reward ? promoRes.reward : 0);
+    + (promoRes && promoRes.ok && promoRes.reward ? promoRes.reward : 0) + (G.matchStats.tacticCoins || 0);
+  /* v1.28.17 — 인생 스매시 리플레이 캡처 마무리 (리플레이 가능 여부 확정) */
+  finalizeReplayCapture();
   const data = {
     win,
     online: onl,
@@ -2902,7 +3324,7 @@ function endMatch() {
     promoOpen: !!(promoGain && promoGain.opened),
     promoGain: promoGain ? promoGain.gain : 0,
     rank: promoInfo(),
-    /* v1.28.16 — 트로피·아레나·상자·콤보 */
+    /* v1.28.17 — 트로피·아레나·상자·콤보 */
     trophy: trophyRes,
     arena: arenaInfo(save.trophy || 0),
     arenaBefore: ARENAS[trophyRes.arenaBefore],
@@ -2911,9 +3333,25 @@ function endMatch() {
     chest: chestDrop,
     comboMax: G.matchStats.comboMax || 0,
     comboBonus: G.matchStats.comboBonus || 0,
+    /* v1.28.17 — 인생 스매시 · 전술 챌린지 */
+    smash: (() => {
+      const b = G.matchStats.bestSmash;
+      const kmh = (b && b.kmh) || save.record.bestSmashKmh || 0;
+      const hasReplay = !!(G.replay && G.replay.best && G.replay.best.n >= 8);
+      return { kmh, matchBest: (b && b.kmh) || 0, label: b ? b.label : '내 최고 기록', type: b ? b.type : '', comboMax: G.matchStats.comboMax || 0, hasReplay };
+    })(),
+    tactics: {
+      cleared: (G.matchStats.tacticCleared || []).slice(),
+      coins: G.matchStats.tacticCoins || 0,
+      doneToday: challengeState().doneCount,
+      total: 3,
+    },
   };
   ui.showResult(data);
   ui.showHud(false);
+  ui.showTacticHud(false);
+  ui.hideSpeedBadge(); ui.hideTacticClear();
+  ui.renderTacticStrip(challengeState());
   sfx.crowd(win ? 1 : 0.2);
   if (onl) online.matchEnded();
 }
@@ -2988,6 +3426,13 @@ function goMenu() {
   G.online = null;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0; G.comboBuff = 0;
   G.skill = null; G.shFx = null; G.ironLand = null;
+  /* v1.28.17 — 리플레이·전술 배지·공유 카드 정리 */
+  if (G.replay && G.replay.playing) { G.replay.playing = null; ui.showReplay(false); }
+  G.replayPending = null; G.rallyTrack = null;
+  G.speedBadgeUntil = 0; G.tacticClearUntil = 0;
+  ui.showTacticHud(false);
+  ui.hideSpeedBadge(); ui.hideTacticClear();
+  ui.closeShareCard();
   if (G.feeder) { G.feeder = null; G.training = null; }
   if (machine) machine.group.visible = false;
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = true;
@@ -3138,10 +3583,23 @@ function stepGame(rawDt) {
 
   if (G.phase === 'menu') {
     updateMenuCam(rawDt);
-    ui.tickMenu(rawDt);            // v1.28.16 — 상자 잠금 해제 타이머 갱신
+    ui.tickMenu(rawDt);            // v1.28.17 — 상자 잠금 해제 타이머 갱신
     updatePlayerBody(rawDt, 0);
     opponent.update(rawDt * 0.6, { diff: 'mid', shuttle: null, playerX: 0, phase: 'menu' });
     shuttleView.hide();
+  } else if (G.replay && G.replay.playing) {
+    /* v1.28.17 — 인생 스매시 슬로모션 3D 리플레이 (기록된 스냅샷만 재생) */
+    updateReplay(rawDt);
+    rig.update(rawDt);
+    fx.update(rawDt);
+    if (gym && gym.updateStage) gym.updateStage(rawDt);
+    skid.update(rawDt);
+    speedTrail.update(rawDt);
+    if (G.replay && G.replay.playing) {
+      updateTrail(rawDt);
+      if (G.shake > 0) G.shake *= Math.pow(0.01, rawDt);
+    }
+    return;
   } else if (!G.pause) {
     updateGame(dt);
   } else {
@@ -3161,6 +3619,8 @@ function stepGame(rawDt) {
   updateTrail(rawDt);
   updateRest(rawDt);
   updateCamera(rawDt);
+  /* v1.28.17 — 경기 중 스냅샷 링버퍼 기록 (리플레이용 · 새 객체 할당 없음) */
+  if (G.match && !G.training && G.phase !== 'menu' && G.phase !== 'over') recordReplayFrame();
 }
 
 let _frameNo = 0;
@@ -3394,6 +3854,9 @@ function lerpAngle(a, b, t) {
 
 function updateGame(dt) {
   const now = G.now;
+  /* v1.28.17 — 시속 전광판 배지·전술 클리어 배너 수명 (게임 시간 기준) */
+  if (G.speedBadgeUntil && now >= G.speedBadgeUntil) { G.speedBadgeUntil = 0; ui.hideSpeedBadge(); }
+  if (G.tacticClearUntil && now >= G.tacticClearUntil) { G.tacticClearUntil = 0; ui.hideTacticClear(); }
   runTimers(dt);
   /* v1.28.2 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
    *  않고 170ms(실시간) 기다립니다. 네트워크로 늦게 도착하는 리턴(hit)이 그 안에 오면
@@ -4278,7 +4741,7 @@ function updateIronDefense() {
   sfx.skill('iron_defense', 'block');
 }
 
-const _fxAuraV = new THREE.Vector3();   // v1.28.16 — 스킬 오라 좌표 재사용 버퍼(GC 방지)
+const _fxAuraV = new THREE.Vector3();   // v1.28.17 — 스킬 오라 좌표 재사용 버퍼(GC 방지)
 function updateSkillFx(dt) {
   const sk = G.skill;
   if (!sk || G.phase === 'over') { skillAuraMe.hide(); skillAuraOpp.hide(); ui.setVignette('freeze', 0); return; }
@@ -4304,7 +4767,7 @@ function updateSkillFx(dt) {
     skillAuraOpp.hide();
   }
   /* --- 주기적 파티클 --- */
-  /* v1.28.16 — 스킬 지속 중 매 틱(0.07s)마다 Vector3 를 새로 만들던 GC 부담 제거:
+  /* v1.28.17 — 스킬 지속 중 매 틱(0.07s)마다 Vector3 를 새로 만들던 GC 부담 제거:
    *  재사용 버퍼(_fxAuraV) 하나를 좌표만 바꿔 씁니다(fx.aura 는 값을 복사). */
   sk.fxT = (sk.fxT || 0) - dt;
   const burst = sk.fxT <= 0;
@@ -4463,7 +4926,7 @@ function skillDebugState() {
   };
 }
 
-/* ---------------- v1.28.16 — 훈련장 6구질 3D 발사기 ----------------
+/* ---------------- v1.28.17 — 훈련장 6구질 3D 발사기 ----------------
  *  · 코트 반대편 피딩 머신이 고른 구질(드롭/스매시/언더/헤어핀/드라이브/푸시)만 반복 발사
  *  · 연속 성공할수록 구속·발사 속도가 단계적으로 상승 (최대 speedLv 8) — 놓치면 콤보·속도 리셋
  *  · 성공할 때마다 코인 즉시 적립 (+ PERFECT 타깃 링 정타 보너스 · 3/5/10 콤보 보너스)
@@ -4878,7 +5341,7 @@ window.__SR = {
     const idx = Math.max(0, Math.min(ARENAS.length - 1, i | 0));
     save.promo.tier = idx;
     save.promo.pts = 0;
-    save.trophy = ARENAS[idx].min;   // v1.28.16 — 아레나 구간 시작 트로피
+    save.trophy = ARENAS[idx].min;   // v1.28.17 — 아레나 구간 시작 트로피
     persist();
     return applyRankVisuals();
   },
@@ -5243,7 +5706,7 @@ window.__SR = {
   toMenu: goMenu,
   coin: (n) => addCoins(n),
   errors: () => (window.__SR_ERR || []).slice(),
-  /* ============ v1.28.16 검증용 — 트로피·아레나 · 상자 · 스킬 조각 · 스킨 보너스 · 콤보 · 발사기 ============ */
+  /* ============ v1.28.17 검증용 — 트로피·아레나 · 상자 · 스킬 조각 · 스킨 보너스 · 콤보 · 발사기 ============ */
   trophy: () => ({
     trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0),
     list: ARENAS.map((a) => ({ id: a.id, name: a.name, sub: a.sub, min: a.min, max: a.max, chests: a.chests, partMax: a.partMax })),
@@ -5280,5 +5743,49 @@ window.__SR = {
     } : null),
   },
   racketBonus: () => Object.assign({}, racketBonus(), { grade: racketGrade() }),
+  /* ============ v1.28.17 검증용 — 시속 전광판 · 인생 스매시 리플레이 · 9:16 공유 카드 · 전술 챌린지 ============ */
+  speedBoard: () => ({
+    bestSpeedKmh: save.record.bestSpeedKmh || 0,
+    bestSmashKmh: save.record.bestSmashKmh || 0,
+    matchBest: (G.matchStats && G.matchStats.bestSmashKmh) || 0,
+    bestSmash: (G.matchStats && G.matchStats.bestSmash) || null,
+    badge: (() => {
+      const b = document.getElementById('speed-badge');
+      return b ? { show: b.classList.contains('show'), record: b.classList.contains('record'), val: (document.getElementById('speed-val') || {}).textContent || '', shot: (document.getElementById('speed-shot') || {}).textContent || '', rec: (document.getElementById('speed-rec') || {}).textContent || '' } : null;
+    })(),
+  }),
+  replay: {
+    best: () => replayInfo(),
+    play: () => playBestSmashReplay(),
+    skip: () => skipReplay(),
+    state: () => (G.replay && G.replay.playing ? {
+      playing: true, t: +G.replay.playing.t.toFixed(2), n: G.replay.playing.n, hitIndex: G.replay.playing.hitIndex, shownHit: !!G.replay.playing.shownHit,
+      ui: !document.getElementById('replay-ui').classList.contains('hidden'),
+      kmh: (document.getElementById('rp-kmh') || {}).textContent || '',
+      progress: +parseFloat((document.getElementById('rp-fill') || {}).style.width || '0').toFixed(1) || 0,
+    } : { playing: false, ui: !document.getElementById('replay-ui').classList.contains('hidden') }),
+  },
+  shareCard: () => openShareCard(),
+  challenge: {
+    state: () => challengeState(),
+    ensure: () => ensureTacticChallenges(),
+    evalPoint: (who, reason) => { tacticOnPoint(who || 'me', reason || 'IN'); return challengeState(); },
+    pool: (i) => tacticPool(i).map((c) => c.id),
+    daily: (d, i) => dailyTacticIds(d, i),
+    force: (ids) => {
+      const date = todayKey();
+      const list = (ids || []).filter((id) => !!tacticChallenge(id)).slice(0, 3);
+      const progress = {};
+      list.forEach((id) => { progress[id] = 0; });
+      save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids: list, progress, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } };
+      persist(); refreshTacticHud();
+      return challengeState();
+    },
+    reset: () => {
+      save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } };
+      persist(); ensureTacticChallenges(); refreshTacticHud();
+      return challengeState();
+    },
+  },
   ui,
 };

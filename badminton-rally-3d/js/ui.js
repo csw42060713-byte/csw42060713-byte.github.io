@@ -9,19 +9,19 @@ import {
   SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
-} from './config.js?v=1.28.16';
+} from './config.js?v=1.28.17';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.16';
+} from './store.js?v=1.28.17';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.16';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.16';
-import { AI_STYLES } from './ai.js?v=1.28.16';
+} from './progress.js?v=1.28.17';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.17';
+import { AI_STYLES } from './ai.js?v=1.28.17';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -47,7 +47,7 @@ export function nextGrade(rating) {
   return null;
 }
 
-/* v1.28.16 — 트로피 구간 아레나(등급) — D조 → C조 → B~A조 → 자강조 → 선수 */
+/* v1.28.17 — 트로피 구간 아레나(등급) — D조 → C조 → B~A조 → 자강조 → 선수 */
 export function arenaOfTrophy(trophy) { return arenaInfo(trophy || 0); }
 export function fmtTime(sec) {
   sec = Math.max(0, Math.round(sec || 0));
@@ -225,7 +225,7 @@ export class UI {
       if (g.skill) g.skill();
     });
 
-    /* v1.28.16 — 상자 4칸 · 결과 상세 접기 · 상자 열기 모달 · 강화 화면의 라켓 랩 버튼 */
+    /* v1.28.17 — 상자 4칸 · 결과 상세 접기 · 상자 열기 모달 · 강화 화면의 라켓 랩 버튼 */
     const chestRow = $('#chest-row');
     if (chestRow) chestRow.addEventListener('click', (e) => {
       const b = e.target.closest('.chest-slot');
@@ -253,6 +253,22 @@ export class UI {
       const ti = arenaInfo(save.trophy || 0);
       toast(ti.next ? (ti.arena.name + ' · 🏆 ' + ti.trophy + ' — ' + ti.next.name + '까지 ' + ti.toNext + '트로피') : ('최상위 티어 · ' + ti.arena.name + ' · 🏆 ' + ti.trophy));
     });
+
+    /* v1.28.17 — 인생 스매시 리플레이 · 9:16 공유 카드 · 건너뛰기 */
+    const replayBtn = $('#res-replay-btn');
+    if (replayBtn) replayBtn.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.replayBest) g.replayBest(); });
+    const resShareBtn = $('#res-share-btn');
+    if (resShareBtn) resShareBtn.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.openShareCard) g.openShareCard(); });
+    const rpSkip = $('#rp-skip');
+    if (rpSkip) rpSkip.addEventListener('click', () => { g.sfx.ui(); if (g.skipReplay) g.skipReplay(); });
+    const scClose = $('#sharecard-close');
+    if (scClose) scClose.addEventListener('click', () => { g.sfx.ui(); this.closeShareCard(); });
+    const scBox = $('#sharecard');
+    if (scBox) scBox.addEventListener('click', (e) => { if (e.target === scBox) this.closeShareCard(); });
+    const scSave = $('#sharecard-save');
+    if (scSave) scSave.addEventListener('click', () => { g.sfx.ui(); this._downloadShareCard(); });
+    const scShare = $('#sharecard-share');
+    if (scShare) scShare.addEventListener('click', () => { g.sfx.ui(); this._shareShareCard(); });
   }
 
   /* ---------------- 액티브 스킬 모달 (v1.28) ---------------- */
@@ -289,7 +305,7 @@ export class UI {
       const cmp = s.nextEffect
         ? '<div class="sk-cmp"><b>' + s.effect + '</b><s>→</s><em>' + s.nextEffect + '</em></div>'
         : '<div class="sk-cmp"><b>' + s.effect + '</b></div>';
-      /* v1.28.16 — 조각 게이지 (보유 / 필요) */
+      /* v1.28.17 — 조각 게이지 (보유 / 필요) */
       const shardBar = s.max ? '<div class="sk-shards max"><b>MAX</b></div>'
         : '<div class="sk-shards"><span class="sh-bar"><i style="width:' + Math.round(Math.min(1, s.shards / Math.max(1, s.need)) * 100) + '%"></i></span><b>🧩 ' + s.shards + ' / ' + s.need + '</b></div>';
       let upInner;
@@ -397,7 +413,7 @@ export class UI {
     v.style.opacity = String(o);
   }
 
-  /* ---------------- 훈련장 6구질 3D 발사기 (v1.28.16) ---------------- */
+  /* ---------------- 훈련장 6구질 3D 발사기 (v1.28.17) ---------------- */
   openTrain() {
     const box = $('#train');
     if (!box) return;
@@ -437,7 +453,7 @@ export class UI {
   }
   showTrainHud(on) { const h = $('#train-hud'); if (h) h.classList.toggle('hidden', !on); }
 
-  /* v1.28.16 — 발사기 훈련 HUD: 구질 · 성공/콤보 · 속도 게이지 · 누적 코인 · 목숨 */
+  /* v1.28.17 — 발사기 훈련 HUD: 구질 · 성공/콤보 · 속도 게이지 · 누적 코인 · 목숨 */
   setFeederHud(t) {
     if (!t) return;
     const sh = t.shot || feederShot('drop');
@@ -455,7 +471,7 @@ export class UI {
   }
   clearCallout() { const c = $('#callout'); if (c) c.classList.remove('show'); }
 
-  /* v1.28.16 — 발사기 훈련 결과 1장 (성공 수 · 최다 콤보 · 최고 속도 · 획득 코인) */
+  /* v1.28.17 — 발사기 훈련 결과 1장 (성공 수 · 최다 콤보 · 최고 속도 · 획득 코인) */
   showFeederEnd(on, data) {
     const ov = $('#trainend');
     if (!ov) return;
@@ -550,7 +566,7 @@ export class UI {
     if (chipIco) chipIco.textContent = cur === 'beach' ? '🏖' : cur === 'neon' ? '🌃' : '🏟';
   }
 
-  /* ---------------- 시작 화면 (v1.28.16 — 한눈에 들어오는 단순화) ---------------- */
+  /* ---------------- 시작 화면 (v1.28.17 — 한눈에 들어오는 단순화) ---------------- */
   _updateTopBar() {
     const ti = arenaInfo(save.trophy || 0);
     const a = ti.arena;
@@ -582,7 +598,7 @@ export class UI {
     }
   }
 
-  /* v1.28.16 — 상자 4칸 렌더 */
+  /* v1.28.17 — 상자 4칸 렌더 */
   renderChests() {
     const row = $('#chest-row');
     if (!row) return;
@@ -681,7 +697,7 @@ export class UI {
     this.refreshMenu();
   }
 
-  /* v1.28.16 — 콤보 3/5/10 버스트 연출 */
+  /* v1.28.17 — 콤보 3/5/10 버스트 연출 */
   comboBurst(tier, color) {
     const b = $('#combo-burst');
     if (!b) return;
@@ -727,6 +743,8 @@ export class UI {
 
     this._updateTopBar();
     this.renderChests();
+    /* v1.28.17 — 오늘의 실전 전술 도전 3개 스트립 */
+    if (this.game.challengeState) this.renderTacticStrip(this.game.challengeState());
 
     const rl = $('#record-line');
     if (rl) rl.textContent = '전적 ' + s.record.wins + '승 ' + s.record.losses + '패 · 최장 랠리 ' + (s.record.bestRally || 0) + '타';
@@ -907,7 +925,7 @@ export class UI {
     });
   }
 
-  /* v1.28.16 — 강화 화면: 능력치 · 스킬(조각/코인) · 라켓 스킨 등급 보너스 */
+  /* v1.28.17 — 강화 화면: 능력치 · 스킬(조각/코인) · 라켓 스킨 등급 보너스 */
   renderGrowth() {
     const x = expInfo();
     const badge = $('#lv-badge');
@@ -1377,6 +1395,145 @@ export class UI {
       label.style.left = pct + '%';
     }
   }
+
+  /* ---------------- v1.28.17 — 시속 전광판 · 실전 전술 챌린지 HUD ---------------- */
+  speedBadge(kmh, label, isRecord) {
+    const b = $('#speed-badge');
+    if (!b) return;
+    const v = $('#speed-val'); if (v) v.textContent = String(kmh);
+    const s = $('#speed-shot'); if (s) s.textContent = label || '스매시';
+    b.classList.toggle('record', !!isRecord);
+    b.classList.remove('show');
+    void b.offsetWidth;
+    b.classList.add('show');
+  }
+  hideSpeedBadge() {
+    const b = $('#speed-badge');
+    if (b) b.classList.remove('show');
+  }
+  showTacticHud(on) {
+    const h = $('#tactic-hud');
+    if (h) h.classList.toggle('hidden', !on);
+    if (!on) this.hideTacticClear();
+  }
+  setTacticHud(st) {
+    const h = $('#tactic-hud');
+    if (!h || !st) return;
+    const ico = $('#tactic-hud-ico'), name = $('#tactic-hud-name'), prog = $('#tactic-hud-prog');
+    h.classList.remove('cleared');
+    if (st.allDone) {
+      h.classList.add('all-done');
+      if (ico) ico.textContent = '🏅';
+      if (name) name.textContent = '오늘의 전술 미션 완료!';
+      if (prog) prog.textContent = '✓';
+    } else if (st.active) {
+      h.classList.remove('all-done');
+      if (ico) ico.textContent = st.active.icon;
+      if (name) name.textContent = st.active.name;
+      if (prog) prog.textContent = (st.active.progress || 0) + '/' + st.active.goal;
+    }
+  }
+  tacticClear(def) {
+    if (!def) return;
+    const c = $('#tactic-clear');
+    if (c) {
+      c.innerHTML = '✓ ' + (def.icon || '🎯') + ' ' + def.name + ' 클리어! <b>+' + (def.coin || 0) + ' 코인</b>';
+      c.classList.remove('show');
+      void c.offsetWidth;
+      c.classList.add('show');
+    }
+    const h = $('#tactic-hud');
+    if (h) {
+      h.classList.remove('all-done');
+      h.classList.add('cleared');
+      const ico = $('#tactic-hud-ico'), name = $('#tactic-hud-name'), prog = $('#tactic-hud-prog');
+      if (ico) ico.textContent = '✅';
+      if (name) name.textContent = def.name;
+      if (prog) prog.textContent = '✓';
+    }
+  }
+  hideTacticClear() {
+    const c = $('#tactic-clear');
+    if (c) c.classList.remove('show');
+  }
+  renderTacticStrip(st) {
+    const box = $('#tactic-strip');
+    if (!box || !st) return;
+    const chips = st.list.map((x) => '<span class="ts-chip' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : (x.icon || '•') + ' ') + x.name + '</span>').join('');
+    box.classList.toggle('all-done', !!st.allDone);
+    box.innerHTML = '<b class="ts-label">🎯 오늘의 전술 도전 <em>' + st.doneCount + '/' + st.total + '</em></b><div class="ts-chips">' + chips + '</div>';
+  }
+
+  /* ---------------- v1.28.17 — 슬로모션 리플레이 UI · 9:16 공유 카드 ---------------- */
+  showReplay(on, info) {
+    const el2 = $('#replay-ui');
+    if (!el2) return;
+    el2.classList.toggle('hidden', !on);
+    if (on) {
+      const k = $('#rp-kmh'); if (k) k.textContent = String((info && info.kmh) || 0);
+      const s = $('#rp-sub'); if (s) s.textContent = (info && info.sub) || '';
+      const box = $('#rp-kmh-box'); if (box) { box.classList.remove('hit', 'show'); }
+      const f = $('#rp-fill'); if (f) f.style.width = '0%';
+    }
+  }
+  replayHit(info) {
+    const box = $('#rp-kmh-box');
+    if (box) { box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit', 'show'); }
+    const k = $('#rp-kmh'); if (k && info) k.textContent = String(info.kmh);
+  }
+  setReplayProgress(frac) {
+    const f = $('#rp-fill');
+    if (f) f.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+  }
+  reopenResult() {
+    const ov = $('#result');
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    const sc = ov.querySelector('.overlay-card');
+    if (sc) sc.scrollTop = 0;
+  }
+  openShareCard(canvas, data) {
+    const box = $('#sharecard');
+    const prev = $('#sharecard-preview');
+    if (!box || !prev) return;
+    this._shareCanvas = canvas;
+    this._shareData = data || {};
+    prev.innerHTML = '';
+    prev.appendChild(canvas);
+    box.classList.remove('hidden');
+  }
+  closeShareCard() {
+    const box = $('#sharecard');
+    if (box) box.classList.add('hidden');
+  }
+  _downloadShareCard() {
+    const canvas = this._shareCanvas;
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smash-rally-story-' + Date.now() + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('9:16 공유 카드를 저장했어요');
+    }, 'image/png');
+  }
+  async _shareShareCard() {
+    const canvas = this._shareCanvas;
+    if (!canvas) return;
+    const d = this._shareData || {};
+    try {
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const file = new File([blob], 'smash-rally-story.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'SMASH RALLY 3D', text: (d.kmh || 0) + ' km/h 인생 스매시 · 스매시 랠리 3D' });
+      } else {
+        this._downloadShareCard();
+      }
+    } catch (e) { toast('공유를 취소했어요'); }
+  }
   hint(text, dur) {
     const h = $('#hint');
     if (!text) { h.classList.remove('show'); return; }
@@ -1400,9 +1557,10 @@ export class UI {
     $('#sb-dots').innerHTML = info.dots;
   }
 
-  /* ---------------- 결과 (v1.28.16 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ---------------- */
+  /* ---------------- 결과 (v1.28.17 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ---------------- */
   showResult(data) {
     const ov = $('#result');
+    this._lastResultData = data;
     ov.classList.remove('hidden');
     ov.classList.remove('detail-on');
     ov.classList.toggle('win', !!data.win);
@@ -1465,6 +1623,22 @@ export class UI {
       }
     }
     $('#res-xp').textContent = '+' + (data.coins || 0);
+
+    /* v1.28.17 — 인생 스매시(시속) · 슬로모션 리플레이 · 9:16 공유 카드 */
+    const sm = data.smash || null;
+    const smBox = $('#res-smash');
+    if (smBox) {
+      if (sm && sm.kmh > 0) {
+        smBox.classList.remove('hidden');
+        const sk = $('#res-smash-kmh'); if (sk) sk.textContent = String(sm.kmh);
+        const ss = $('#res-smash-sub');
+        if (ss) ss.textContent = (sm.label || '스매시') + (sm.comboMax ? ' · 최고 콤보 ' + sm.comboMax : '') + (sm.matchBest ? '' : ' · 개인 최고');
+        const rb = $('#res-replay-btn');
+        if (rb) { rb.disabled = !sm.hasReplay; rb.textContent = sm.hasReplay ? '▶ 리플레이' : '리플레이 없음'; }
+      } else {
+        smBox.classList.add('hidden');
+      }
+    }
 
     /* ---- 상세 보기 접힘 안쪽: 기존 리포트 전부 ---- */
     const rk = $('#res-rank');
@@ -1556,6 +1730,7 @@ export class UI {
       if (data.bonus) bits.push('보너스 <b>+' + data.bonus + ' 코인</b>');
       if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스킬 조각 +' + data.levelUps.length);
       if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
+      if (data.tactics && data.tactics.coins) bits.push('🎯 전술 미션 <b>' + (data.tactics.cleared.length) + '개 · +' + data.tactics.coins + ' 코인</b>');
       if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);
       pr.innerHTML = bits.map((b) => '<span>' + b + '</span>').join('');
     }
@@ -1766,7 +1941,7 @@ export class UI {
     });
     card.appendChild(el('div', 'si-name', name));
     card.appendChild(el('div', 'si-note', (RARITY[rarity] || {}).name + (id === 'none' ? '' : ' · ' + SLOT_LABEL[slot])));
-    /* v1.28.16 — 등급별 능력치 보너스 1줄 배지 */
+    /* v1.28.17 — 등급별 능력치 보너스 1줄 배지 */
     card.appendChild(el('div', 'si-bonus' + (RARITY_PCT[rarity] ? '' : ' none'), RARITY_PCT[rarity] ? partBonusText(slot, rarity) : '보너스 없음'));
     const r = el('div', 'si-row');
     r.appendChild(el('span', 'si-price', price ? '🪙 ' + price : '무료'));

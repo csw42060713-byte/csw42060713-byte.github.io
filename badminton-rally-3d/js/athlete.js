@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.16';
+import { buildRacketModel } from './racket.js?v=1.28.17';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -106,7 +106,7 @@ function jerseyNumber(n) {
 }
 
 const OH_POSE = {
-  /* v1.28.16 — 스매시 자세 전면 교정(실제 오버헤드 스매시 4단계 실루엣):
+  /* v1.28.17 — 스매시 자세 전면 교정(실제 오버헤드 스매시 4단계 실루엣):
    *  A 테이크백(트로피): 어깨를 옆으로 크게 열고 팔꿈치를 어깨 높이로 뒤에 당김
    *    (예전에는 팔을 몸 앞 위로만 들어 '거수경례'처럼 보였습니다)
    *  D 라켓 드롭: 팔꿈치가 앞·위로 나오고(elbow leads) 라켓 헤드는 등 뒤로 깊게 떨어짐
@@ -469,7 +469,7 @@ export class Athlete {
     this._solePts = null;      // v1.28.10 — 신발 밑창 후보 정점(발목 로컬, 지연 생성)
 
     // 그림자는 각 파츠가 스스로 켭니다(머리·머리카락은 얼굴에 그늘이 지지 않게 끔)
-    /* v1.28.16 — 그림자 패스 경량화: 그림자 맵은 1024² 한 장이고, castShadow 메시 하나가
+    /* v1.28.17 — 그림자 패스 경량화: 그림자 맵은 1024² 한 장이고, castShadow 메시 하나가
      *  곧 그림자 드로우콜 하나입니다. 머리·얼굴·머리카락·귀·눈·머리띠처럼 실루엣에
      *  영향이 없는 작은 부품은 castShadow 를 끕니다(두 선수 합쳐 그림자 드로우콜 절반 이하). */
     this.head.traverse((o) => { if (o.isMesh) o.castShadow = false; });
@@ -867,7 +867,7 @@ export class Athlete {
       else if (p < cfg.t2) { a = cfg.A; b = cfg.D; k = e0((p - cfg.t1) / (cfg.t2 - cfg.t1)); }
       else if (p < cfg.hit) {
         a = cfg.D; b = cfg.H;
-        /* v1.28.16 — 스매시 다운스윙은 처음엔 라켓을 뒤에 두고 끝에서 폭발적으로 감아 올림(채찍)
+        /* v1.28.17 — 스매시 다운스윙은 처음엔 라켓을 뒤에 두고 끝에서 폭발적으로 감아 올림(채찍)
          *  e0^1.5 곡선으로 가속도가 커지고, 엘보·손목 시차(smWhip)와 함께 채찍질이 보입니다. */
         const tk = (p - cfg.t2) / (cfg.hit - cfg.t2);
         k = (key === 'smash' || key === 'jumpSmash') ? Math.pow(e0(tk), 1.5) : e0(tk);
@@ -2653,7 +2653,7 @@ export class Athlete {
       /* v1.27.1 — 비라켓 팔: 테이크백에서 셔틀을 가리키며 위로 들어 어깨선을 열고(균형),
        *  가속~임팩트(0.40~0.60)에서 아래로 당겨져 몸통 회전을 완성합니다(BWF: front arm pulls in). */
       const bhL = !!(this.swingState.backhand && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash'));
-      /* v1.28.16 — 스매시 비라켓(왼)팔: 로드에서 셔틀 쪽 위·앞으로 뻗어 조준(어깨선 열기) →
+      /* v1.28.17 — 스매시 비라켓(왼)팔: 로드에서 셔틀 쪽 위·앞으로 뻗어 조준(어깨선 열기) →
        *  가속 구간에서 가슴 앞·왼 옆구리로 강하게 당겨 몸통 회전을 가속(투구 동작의 반대팔).
        *  예전에는 로드에서 수평으로만 들어 '손을 내민' 모양이었습니다. */
       const smL = (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash') && !bhL;
@@ -2662,7 +2662,7 @@ export class Athlete {
       const tSx = smL ? (-2.55 * upA + 0.05 * (1 - upA)) : (-1.42 * upA + (bhL ? 0.24 : 0.30) * (1 - upA));
       const tSz = smL ? (0.34 * upA + 0.16 * (1 - upA)) : (0.52 * upA + (bhL ? 0.78 : 0.55) * (1 - upA));
       const tEx = smL ? (-0.44 * upA - 2.45 * (1 - upA)) : (-0.72 * upA - 1.05 * (1 - upA));
-      /* v1.28.16 — 스매시 팔로스루 후반(0.62→0.82)에는 왼팔을 몸 앞에서 풀어내어
+      /* v1.28.17 — 스매시 팔로스루 후반(0.62→0.82)에는 왼팔을 몸 앞에서 풀어내어
        *  몸 옆·뒤로 흘려보냅니다(라켓 팔과 겹쳐 두 손으로 쥔 것처럼 보이지 않게). */
       const relA = smL ? Math.max(0, Math.min(1, (spA - 0.62) / 0.20)) : 0;
       const aSx = tSx * (1 - relA) + 0.58 * relA;
@@ -2904,7 +2904,7 @@ export class Athlete {
       const pose = this._swingPose(st.type, p, po, this._swPose);
       /* v1.28.6 — 백핸드 드롭은 손목·팔꿈치 시차를 줄여(0.022→0.012) 채찍질 대신
        *  부드럽게 감속해 떨어뜨립니다. */
-      /* v1.28.16 — 스매시 채찍(whip): 가속 구간에서 팔꿈치가 어깨보다 먼저 앞으로 나오고
+      /* v1.28.17 — 스매시 채찍(whip): 가속 구간에서 팔꿈치가 어깨보다 먼저 앞으로 나오고
        *  손목은 한 박자 뒤따라와 정타 직전에 폭발적으로 풀립니다(엘보 +0.026 · 손목 -0.030). */
       const smWhip = (st.type === 'smash' || st.type === 'jumpSmash') && !st.backhand && !st.fake;
       const lagK = (st.type === 'drop' && st.backhand && !st.fake) ? 0.012 : 0.022;
@@ -3041,7 +3041,7 @@ export class Athlete {
       } else if (isSmash && !st.fake) {
         /* v1.27.1 — 스윙 리듬에 맞춘 어깨 코일링: 테이크백 끝(0.30)에서 가장 크게 열리고,
          *  가속하며 몸통이 먼저 풀리고(힙턴), 임팩트(0.60)에서 어깨가 앞으로 감깁니다. */
-        /* v1.28.16 — 어깨 코일(X-factor)과 팔로스루 몸통 회전:
+        /* v1.28.17 — 어깨 코일(X-factor)과 팔로스루 몸통 회전:
          *  · 0~0.30 테이크백: 어깨를 오른쪽으로 49~53° 감고 골반은 반대로 → 가슴이 활시위처럼 당겨짐
          *  · 0.30~0.62 가속: 골반이 먼저 풀리고(힙턴) 어깨가 임팩트에서 정면을 지나 왼쪽으로 17~20°
          *  · 0.62~0.78 팔로스루: 어깨가 왼쪽으로 35°까지 더 감기며 몸통이 공을 따라 돌아감
@@ -3121,7 +3121,7 @@ export class Athlete {
       coilT += -0.16 * frontK * (0.4 + 0.6 * Math.min(1, lg));
       sideBendT += 0.10 * frontK * (1 - 0.5 * lg);
     }
-    /* v1.28.16 — 스매시·점프 스매시는 위 코일 곡선이 체중 이동 회전까지 포함하므로
+    /* v1.28.17 — 스매시·점프 스매시는 위 코일 곡선이 체중 이동 회전까지 포함하므로
      *  일반 오버헤드용 보정(-0.18·wFwd)을 더하지 않습니다(예전엔 임팩트에서 어깨 회전이
      *  +0.11rad로 깎여 4.5°밖에 열리지 않았습니다). */
     const _smCoil = this.swingState && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash')
@@ -3191,7 +3191,7 @@ export class Athlete {
       const readySpine = 0.09 + 0.20 * readyIn + 0.10 * rK2;   // 준비자세 기준값(≈22°)
       const BASE_OV = 0.21;                                     // 스윙 중 기본 척추각(≈12°)
       let sv;
-      /* v1.28.16 — 스매시 척추각: 로드에서 가슴을 열며 5° 젖힘 → 가속하며 일어나
+      /* v1.28.17 — 스매시 척추각: 로드에서 가슴을 열며 5° 젖힘 → 가속하며 일어나
        *  정타에서 21° 앞으로 숙임 → 팔로우스루 27° (문헌상 오버헤드 정타 15~25° 구간). */
       const _ovT = this.swingState.type;
       if ((_ovT === 'smash' || _ovT === 'jumpSmash') && !this.swingState.backhand) {

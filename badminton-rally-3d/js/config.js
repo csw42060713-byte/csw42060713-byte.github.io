@@ -665,7 +665,7 @@ export const PRESETS = [
 ];
 
 /* ============================================================
- * v1.28.16 — 클래시 로얄식 트로피 · 아레나(등급) · 상자 4칸 · 스킬 조각 · 스킨 등급 보너스
+ * v1.28.17 — 클래시 로얄식 트로피 · 아레나(등급) · 상자 4칸 · 스킬 조각 · 스킨 등급 보너스
  *   · 콤보 발동 효과 · 훈련장 6구질 3D 발사기
  * ============================================================ */
 
@@ -783,3 +783,54 @@ export const FEEDER = {
   maxSpeedLv: 8, speedStep: 0.05, baseDelay: 1.35, minDelay: 0.7,
   every: 2,            // 연속 성공 2회마다 발사 속도 1단계 상승
 };
+
+/* ============================================================
+ * v1.28.17 — 시그니처 2종
+ *   A. 시속 전광판(km/h) · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
+ *   B. 실전 전술 챌린지 (일일 3개 · 아레나 티어별 도전 단계)
+ * ============================================================ */
+
+/* 시속 전광판을 띄우는 구질 — 스매시 계열 + 드라이브 (물리 속도 × 3.6 = km/h) */
+export const SPEED_BADGE = {
+  shots: ['smash', 'jumpSmash', 'jumpCut', 'kill', 'drive'],
+  smashShots: ['smash', 'jumpSmash', 'jumpCut', 'kill'],
+  holdMs: 1500,
+};
+
+/* 실전 전술 챌린지 — 실제 배드민턴 전술 미션 (일반 전술 용어만 · 실존 선수 이름 없음)
+ *  tier: 이 아레나 단계부터 오늘의 도전 풀에 들어옵니다 (0 D조 → 4 선수)
+ *  goal: 클리어에 필요한 달성 횟수 (smash_course 는 직선 1 + 대각 1 = 2) */
+export const TACTIC_CHALLENGES = [
+  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 30, tier: 0, desc: '내 서브 후 3구 이내 득점' },
+  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 40, tier: 0, desc: '범실 없이 연속 3득점' },
+  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 45, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
+  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 50, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
+  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 55, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
+  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 60, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
+];
+export function tacticChallenge(id) { return TACTIC_CHALLENGES.find((c) => c.id === id) || null; }
+/* 아레나 단계별 오늘의 도전 풀 — D조 3개 · C조 4개 · B~A조 5개 · 자강조 이상 6개 */
+export function tacticPool(arenaIdx) {
+  const idx = Math.max(0, Math.min(ARENAS.length - 1, arenaIdx | 0));
+  const all = TACTIC_CHALLENGES.slice().sort((a, b) => (a.tier - b.tier) || (TACTIC_CHALLENGES.indexOf(a) - TACTIC_CHALLENGES.indexOf(b)));
+  const allowed = all.filter((c) => c.tier <= idx);
+  const fill = all.filter((c) => c.tier > idx);
+  const take = Math.min(all.length, Math.max(3, idx + 3));
+  return allowed.concat(fill).slice(0, take);
+}
+function dayHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+/* 날짜·아레나 단계로 정해지는 오늘의 전술 도전 3개 (같은 날 같은 단계면 항상 같은 3개) */
+export function dailyTacticIds(dateStr, arenaIdx) {
+  const pool = tacticPool(arenaIdx);
+  const n = pool.length;
+  const start = dayHash(String(dateStr || '')) % n;
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    const c = pool[(start + i) % n];
+    if (ids.indexOf(c.id) < 0) ids.push(c.id);
+  }
+  return ids;
+}
+
+/* 9:16 인스타 스토리 공유 카드 */
+export const SHARE_CARD = { w: 1080, h: 1920 }; 

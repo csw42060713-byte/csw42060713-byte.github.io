@@ -8,7 +8,7 @@ import {
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP,
-} from './config.js?v=1.28.16';
+} from './config.js?v=1.28.17';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -35,7 +35,7 @@ function defaultSave() {
     imported: null,       // { at, name, missing[] }
     rating: 1000,
     flags: {},            // 첫 시합 · 온보딩 등
-    record: { wins: 0, losses: 0, matches: 0, bestRally: 0 },
+    record: { wins: 0, losses: 0, matches: 0, bestRally: 0, bestSpeedKmh: 0, bestSmashKmh: 0 },
     settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false, court: 'gym' },
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
@@ -50,11 +50,16 @@ function defaultSave() {
     promo: { tier: 0, pts: 0, wins: 0, losses: 0, cleared: [] },  // 급수(D→C→B→A→자강조) · 시합 포인트
     // ---- v1.26 훈련장 ----
     training: { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null },
-    // ---- v1.28 액티브 스킬 (v1.28.16: 스킬 조각 + 코인으로 레벨업 · Lv.1~5 · 1개 장착) ----
+    // ---- v1.28 액티브 스킬 (v1.28.17: 스킬 조각 + 코인으로 레벨업 · Lv.1~5 · 1개 장착) ----
     skills: { sp: 1, lv: { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, shards: { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, equipped: 'gale_step', spent: 0 },
-    // ---- v1.28.16 트로피 · 상자 4칸 ----
+    // ---- v1.28.17 트로피 · 상자 4칸 ----
     trophy: 0,
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0 },
+    // ---- v1.28.17 실전 전술 챌린지 (일일 3개) ----
+    challenge: {
+      date: '', arena: -1, ids: [], progress: {}, cleared: [],
+      meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 },
+    },
   };
 }
 
@@ -178,7 +183,7 @@ export const save = (() => {
     s.skills.sp = Math.max(0, Math.round(num(s.skills.sp, 0)));
     s.skills.spent = Math.max(0, Math.round(num(s.skills.spent, 0)));
   }
-  /* ---- v1.28.16: 트로피 · 상자 · 스킬 조각 — 예전 저장본 안전 마이그레이션 ----
+  /* ---- v1.28.17: 트로피 · 상자 · 스킬 조각 — 예전 저장본 안전 마이그레이션 ----
    *  · 예전 기량(rating, 1000 기준) → 트로피 구간으로 환산 (1000→100 D조, 1300→700 B~A조 …)
    *  · 스탯 토큰 → 코인으로 환산 (1개 = 250 코인 · 토큰 화폐 제거)
    *  · 남은 SP → 스킬 조각으로 환산 (1 SP = 2조각 · SP 화폐 제거) */
@@ -202,7 +207,7 @@ export const save = (() => {
       s.skills.shards.gale_step += total - each * SKILL_IDS.length;
     }
   }
-  s.skills.sp = 0;            // v1.28.16 — SP 화폐 제거 (조각으로 환산 완료)
+  s.skills.sp = 0;            // v1.28.17 — SP 화폐 제거 (조각으로 환산 완료)
   if (!obj(s.chests)) s.chests = clone(base0.chests);
   if (!Array.isArray(s.chests.slots)) s.chests.slots = [];
   s.chests.slots = s.chests.slots.slice(0, CHEST_SLOTS);
@@ -231,6 +236,21 @@ export const save = (() => {
   s.record.losses = Math.max(0, Math.round(num(s.record.losses, 0)));
   s.record.matches = Math.max(0, Math.round(num(s.record.matches, 0)));
   s.record.bestRally = Math.max(0, Math.round(num(s.record.bestRally, 0)));
+  /* v1.28.17 — 시속 개인 최고 기록 (전광판 NEW RECORD · 인생 스매시 공유 카드) */
+  s.record.bestSpeedKmh = Math.max(0, Math.round(num(s.record.bestSpeedKmh, 0)));
+  s.record.bestSmashKmh = Math.max(0, Math.round(num(s.record.bestSmashKmh, 0)));
+  /* v1.28.17 — 실전 전술 챌린지 저장 상태 (일일 3개 · 진행률 · 클리어) */
+  if (!obj(s.challenge)) s.challenge = clone(base0.challenge);
+  if (typeof s.challenge.date !== 'string') s.challenge.date = '';
+  if (typeof s.challenge.arena !== 'number' || !isFinite(s.challenge.arena)) s.challenge.arena = -1;
+  if (!Array.isArray(s.challenge.ids)) s.challenge.ids = [];
+  if (!obj(s.challenge.progress)) s.challenge.progress = {};
+  if (!Array.isArray(s.challenge.cleared)) s.challenge.cleared = [];
+  if (!obj(s.challenge.meta)) s.challenge.meta = clone(base0.challenge.meta);
+  if (!obj(s.challenge.meta.smash_course)) s.challenge.meta.smash_course = { straight: 0, cross: 0 };
+  s.challenge.meta.smash_course.straight = Math.max(0, Math.round(num(s.challenge.meta.smash_course.straight, 0)));
+  s.challenge.meta.smash_course.cross = Math.max(0, Math.round(num(s.challenge.meta.smash_course.cross, 0)));
+  s.challenge.meta.cleanStreak = Math.max(0, Math.round(num(s.challenge.meta.cleanStreak, 0)));
   if (!DIFF_KEYS.includes(s.settings.diff)) s.settings.diff = 'rookie';
   if (s.settings.mode !== 11 && s.settings.mode !== 21) s.settings.mode = 21;
   if (!STYLE_KEYS.includes(s.settings.style)) s.settings.style = 'attacker';
@@ -287,7 +307,7 @@ export function spend(n) {
 
 /* ---------------- 스탯 ---------------- */
 export function statUpCost(stat) { return statCost(save.stats[stat] || STAT.BASE); }
-/* v1.28.16 — 재화는 코인 하나로 통일 (스탯 토큰 제거) */
+/* v1.28.17 — 재화는 코인 하나로 통일 (스탯 토큰 제거) */
 export function upgradeStat(stat) {
   const lv = save.stats[stat] || STAT.BASE;
   if (lv >= STAT.MAX) return { ok: false, reason: 'max' };
@@ -500,7 +520,7 @@ export function partLabel(slot, id) {
 export { partPrice, partRow };
 
 /* ============================================================
- * v1.28.16 — 스킬 조각 · 상자 4칸 · 트로피 · 라켓 스킨 등급 보너스
+ * v1.28.17 — 스킬 조각 · 상자 4칸 · 트로피 · 라켓 스킨 등급 보너스
  * ============================================================ */
 
 /* ---------------- 스킬 조각 ---------------- */

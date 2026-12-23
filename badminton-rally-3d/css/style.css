@@ -3257,3 +3257,198 @@ body { background: #eef5fa; }
 /* v1.28.16 — 발사기 훈련 중에는 점수판 숨김 (구질·목숨 HUD 만) */
 #hud.feeder-on .scoreboard { display: none; }
 #hud.feeder-on .train-hud { top: calc(118px + var(--sat)); }
+
+/* ============================================================
+   v1.28.17 — 시그니처 2종
+   A. 시속 전광판 · 인생 스매시 리플레이 · 9:16 공유 카드
+   B. 실전 전술 챌린지 (일일 3개 · 메뉴 스트립 · 경기 중 배지)
+   ============================================================ */
+
+/* --- 훈련장(발사기) HUD 정리: 경기용 원형 0%/타겟 배지(특수 스택)를 깔끔히 숨김 --- */
+#hud.feeder-on .special-stack { display: none; }
+#hud.feeder-on .tactic-hud { display: none !important; }
+#hud.feeder-on .hint { top: calc(206px + var(--sat)); }
+
+/* --- 경기 중 전술 미션 배지 (상단 1줄) --- */
+.tactic-hud {
+  position: absolute; left: 50%; top: calc(114px + var(--sat)); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: calc(100% - 150px); padding: 5px 12px 5px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94); border: 1.5px solid rgba(23, 44, 56, 0.14);
+  box-shadow: 0 5px 16px rgba(20, 60, 85, 0.16);
+  font-size: 11px; font-weight: 900; color: #14212a; white-space: nowrap;
+  pointer-events: none; z-index: 4;
+}
+.tactic-hud .tch-ico { font-style: normal; font-size: 12px; line-height: 1; }
+.tactic-hud .tch-name { overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.tactic-hud .tch-prog {
+  font-size: 10px; font-weight: 900; color: #3f7f10; background: rgba(126, 203, 30, 0.18);
+  border-radius: 999px; padding: 2px 7px; font-variant-numeric: tabular-nums;
+}
+.tactic-hud.cleared { border-color: #d9a21c; background: linear-gradient(180deg, #fffbe6, #fff1bf); box-shadow: 0 0 0 3px rgba(255, 210, 74, 0.28), 0 6px 16px rgba(160, 110, 0, 0.25); }
+.tactic-hud.cleared .tch-prog { color: #6b4400; background: #ffd24a; }
+.tactic-hud.all-done { border-color: #d9a21c; background: linear-gradient(180deg, #fffbe6, #ffe680); }
+.tactic-hud.all-done .tch-name { color: #6b4400; }
+.tactic-hud.all-done .tch-prog { color: #6b4400; background: #ffd24a; }
+
+/* --- 시속 전광판(km/h) 배지 --- */
+.speed-badge {
+  position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 7px 20px 9px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.95); border: 2px solid rgba(126, 203, 30, 0.75);
+  box-shadow: 0 10px 26px rgba(20, 60, 85, 0.22), 0 0 0 3px rgba(198, 242, 78, 0.22);
+  opacity: 0; visibility: hidden; pointer-events: none; z-index: 5; white-space: nowrap;
+}
+.speed-badge.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); animation: speedPop 1.5s cubic-bezier(.2, 1.25, .3, 1); }
+@keyframes speedPop {
+  0% { transform: translate(-50%, -50%) scale(.82); }
+  14% { transform: translate(-50%, -50%) scale(1.08); }
+  28% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+.speed-badge .spb-rec {
+  display: none; font-size: 10px; font-weight: 900; letter-spacing: .14em;
+  color: #6b4400; background: linear-gradient(180deg, #ffe680, #ffc93c);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 2px;
+}
+.speed-badge.record {
+  border-color: #e0a100; background: linear-gradient(180deg, rgba(255, 250, 230, 0.98), rgba(255, 238, 190, 0.96));
+  box-shadow: 0 12px 28px rgba(160, 110, 0, 0.30), 0 0 0 3px rgba(255, 210, 74, 0.38);
+}
+.speed-badge.record .spb-rec { display: block; }
+.speed-badge .spb-main { display: flex; align-items: baseline; gap: 3px; line-height: 1; }
+.speed-badge .spb-main b { font-size: 36px; font-weight: 900; letter-spacing: -.02em; color: #14212a; font-variant-numeric: tabular-nums; }
+.speed-badge .spb-main em { font-style: normal; font-size: 13px; font-weight: 900; color: #5d7482; }
+.speed-badge .spb-shot { margin-top: 2px; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: #3f7f10; }
+.speed-badge.record .spb-main b { color: #7a4f00; }
+.speed-badge.record .spb-shot { color: #8a6200; }
+@media (max-height: 700px) {
+  .speed-badge { top: 42%; }
+  .speed-badge .spb-main b { font-size: 31px; }
+}
+
+/* --- 전술 미션 클리어 팡파르 --- */
+.tactic-clear {
+  position: absolute; left: 50%; top: 21%; transform: translate(-50%, -50%) scale(.94);
+  padding: 9px 18px; border-radius: 14px; white-space: nowrap;
+  background: linear-gradient(180deg, #fffbe6, #ffe680); border: 2px solid #e0a100;
+  color: #5a3a00; font-size: 14px; font-weight: 900; letter-spacing: -.01em;
+  box-shadow: 0 10px 26px rgba(160, 110, 0, 0.32); opacity: 0; visibility: hidden; pointer-events: none; z-index: 6;
+}
+.tactic-clear b { color: #8a4f00; }
+.tactic-clear.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); animation: tacticBurst 1.8s cubic-bezier(.2, 1.3, .3, 1); }
+@keyframes tacticBurst {
+  0% { transform: translate(-50%, -50%) scale(.84); }
+  14% { transform: translate(-50%, -50%) scale(1.06); }
+  28% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* --- 메뉴: 오늘의 실전 전술 도전 스트립 --- */
+.tactic-strip {
+  margin-top: 6px; width: min(340px, 92%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  pointer-events: none;
+}
+.tactic-strip .ts-label {
+  font-size: 9px; font-weight: 800; letter-spacing: .01em; color: rgba(23, 40, 51, 0.68);
+  background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(23, 44, 56, 0.08);
+  border-radius: 999px; padding: 2px 9px;
+}
+.tactic-strip .ts-label em { font-style: normal; font-weight: 900; color: #3f7f10; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.tactic-strip .ts-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.tactic-strip .ts-chip {
+  font-size: 8.5px; font-weight: 800; color: #24363f; background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(23, 44, 56, 0.1); border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+}
+.tactic-strip .ts-chip.done { color: #3f7f10; background: rgba(214, 255, 79, 0.45); border-color: rgba(126, 203, 30, 0.55); }
+.tactic-strip.all-done .ts-label { color: #6b4400; background: linear-gradient(180deg, #fffbe6, #ffe680); border-color: #e0a100; }
+
+/* --- 결과 화면: 인생 스매시 + 버튼 2개 --- */
+.res-smash {
+  display: flex; flex-direction: column; gap: 7px; margin: 6px 0 2px;
+  padding: 9px 10px; border-radius: 14px; background: #f4f8fb; border: 1px solid rgba(23, 44, 56, 0.1);
+}
+.res-smash.hidden { display: none; }
+.res-smash .rs-info { display: flex; align-items: baseline; gap: 7px; padding: 0 2px; }
+.res-smash .rs-k { font-size: 10px; font-weight: 800; color: #6b8290; letter-spacing: .01em; }
+.res-smash .rs-kmh { font-size: 24px; font-weight: 900; color: #14212a; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.res-smash .rs-kmh i { font-style: normal; font-size: 10px; font-weight: 800; color: #5d7482; margin-left: 2px; }
+.res-smash .rs-sub { margin-left: auto; font-size: 9.5px; font-weight: 800; color: #3f7f10; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-smash .rs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.res-smash .rs-btn {
+  appearance: none; font-family: inherit; cursor: pointer; min-height: 36px; padding: 6px 8px;
+  border-radius: 10px; font-size: 11.5px; font-weight: 900; letter-spacing: -.01em;
+  border: 1px solid rgba(23, 44, 56, 0.14); background: #fff; color: #14212a;
+}
+.res-smash .rs-btn:active { transform: translateY(1px); }
+.res-smash .rs-btn.gold { background: linear-gradient(180deg, #ffe680, #ffc93c); border-color: #d9a21c; color: #5a3d00; }
+.res-smash .rs-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* --- 슬로모션 3D 리플레이 오버레이 --- */
+.replay-ui {
+  position: absolute; inset: 0; z-index: 44; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: calc(14px + var(--sat)) 14px calc(14px + var(--sab));
+  background: radial-gradient(ellipse at center, rgba(4, 10, 14, 0) 46%, rgba(4, 10, 14, 0.46) 100%);
+}
+.replay-ui.hidden { display: none !important; }
+.rp-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-radius: 12px; background: rgba(8, 16, 22, 0.74); color: #fff;
+  font-size: 12px; font-weight: 900; letter-spacing: .03em;
+}
+.rp-top em { font-style: normal; font-size: 10px; font-weight: 900; color: #ffd24a; letter-spacing: .1em; }
+.rp-center { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.rp-kmh { display: flex; align-items: baseline; gap: 5px; visibility: hidden; transform: scale(1); }
+.rp-kmh.show { visibility: visible; }
+.rp-kmh.hit { animation: rpHit .5s cubic-bezier(.2, 1.4, .3, 1); }
+@keyframes rpHit { 0% { transform: scale(.6); } 55% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.rp-kmh b { font-size: 58px; font-weight: 900; letter-spacing: -.03em; color: #fff; text-shadow: 0 4px 22px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 210, 74, 0.55); font-variant-numeric: tabular-nums; }
+.rp-kmh i { font-style: normal; font-size: 17px; font-weight: 900; color: #ffd24a; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.rp-sub { font-size: 12.5px; font-weight: 800; color: #eaf6ff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65); }
+.rp-bottom { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rp-prog { width: min(300px, 78%); height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+.rp-prog i { display: block; height: 100%; width: 0%; background: #c6f24e; transition: width .08s linear; }
+.rp-skip {
+  pointer-events: auto; appearance: none; font-family: inherit; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(8, 16, 22, 0.62); color: #fff;
+  border-radius: 999px; padding: 6px 14px; font-size: 11px; font-weight: 800;
+}
+
+/* --- 9:16 공유 카드 미리보기 모달 --- */
+.share-card-box {
+  width: min(360px, 100%); max-height: calc(100% - 24px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 10px 12px 12px; border-radius: 20px; background: #fff;
+  box-shadow: 0 20px 60px rgba(23, 44, 56, 0.3);
+}
+.sc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 900; color: #14212a; }
+.sc-close {
+  appearance: none; font-family: inherit; cursor: pointer; width: 28px; height: 28px; border-radius: 999px;
+  border: 0; background: #eef4f8; color: #3c5058; font-size: 12px; font-weight: 900;
+}
+.sc-preview { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sc-preview canvas { display: block; height: min(60vh, 540px); max-width: 100%; width: auto; border-radius: 14px; box-shadow: 0 8px 24px rgba(20, 60, 85, 0.25); }
+.sc-actions { width: 100%; display: flex; gap: 8px; }
+.sc-actions button { flex: 1 1 0; }
+@media (max-height: 700px) {
+  .sc-preview canvas { height: min(56vh, 380px); }
+  .share-card-box { padding: 8px 10px 10px; gap: 6px; }
+  .res-smash .rs-kmh { font-size: 21px; }
+}
+
+/* --- v1.28.17 공통: 경기 중 힌트는 전술 배지 아래로 --- */
+#hint { top: calc(150px + var(--sat)); }
+
+/* v1.28.17 — 리플레이 km/h 가독성: 방송 하단 배너풍 어두운 알약 */
+.replay-ui .rp-kmh {
+  padding: 4px 20px 6px; border-radius: 18px;
+  background: rgba(8, 16, 22, 0.58); border: 1.5px solid rgba(255, 210, 74, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+.replay-ui .rp-sub { margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(8, 16, 22, 0.5); }
+
+/* v1.28.17 — 경기 중 힌트는 전술 배지 아래·우측 특수 버튼과 겹치지 않는 폭으로 */
+#hint { top: calc(150px + var(--sat)); max-width: calc(100% - 160px); }
