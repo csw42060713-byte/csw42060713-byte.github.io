@@ -1,9 +1,9 @@
-"""SMASH RALLY 3D v1.28.19 검증 — 런지 진입 밑창 접지(20~24f) · 포즈/IK 무릎 굽힘 하한(0.35rad) · 접지 발 미끄러짐 완화.
+"""SMASH RALLY 3D v1.28.20 검증 — 런지 진입 밑창 접지(20~24f) · 포즈/IK 무릎 굽힘 하한(0.35rad) · 접지 발 미끄러짐 완화.
 
-  python3 test/verify-v12819.py            # 로컬
-  python3 test/verify-v12819.py --live     # 라이브 (nocache=12819)
+  python3 test/verify-v12820.py            # 로컬
+  python3 test/verify-v12820.py --live     # 라이브 (nocache=12820)
 
-같은 tick 시나리오(_pose12810.py)로 60Hz 연속 프레임을 기록해 v1.28.19 수치를 검사합니다.
+같은 tick 시나리오(_pose12810.py)로 60Hz 연속 프레임을 기록해 v1.28.20 수치를 검사합니다.
 """
 import argparse
 import json
@@ -24,9 +24,9 @@ args = ap.parse_args()
 PORT = 9351
 OUT = '/workspace/downloads'
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12819&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12820&test=1'
 else:
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12819' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12820' % PORT
     P.serve(PORT)
 
 fails = []
@@ -283,10 +283,10 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     if args.live:
-        html = pg.evaluate("() => fetch('index.html?nc=12819').then(r => r.text())")
+        html = pg.evaluate("() => fetch('index.html?nc=12820').then(r => r.text())")
     else:
-        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12819' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.19 + ?v=1.28.19', 'v1.28.19' in html and '?v=1.28.19' in html, {'count': html.count('1.28.19')})
+        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
+    check('1.1 index v1.28.20 + ?v=1.28.20', 'v1.28.20' in html and '?v=1.28.20' in html, {'count': html.count('1.28.20')})
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5); }")
     pg.evaluate("() => { " + PROBE_JS + " window.__SNAP = " + SNAP_JS + "; }")
     res = {}
@@ -336,14 +336,14 @@ with sync_playwright() as p:
     check('7.1 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
     rep = {
-        'version': 'v1.28.19', 'live': bool(args.live), 'pass': 15 - len(fails), 'fail': len(fails), 'fails': fails,
+        'version': 'v1.28.20', 'live': bool(args.live), 'pass': 15 - len(fails), 'fail': len(fails), 'fails': fails,
         'entry': {k: round(v, 4) for k, v in ent.items()},
         'knee_min': {k: round(v, 3) for k, v in km.items()},
         'knee_snap_deg': snaps, 'low_min': {k: round(v, 4) for k, v in lmin.items()},
         'slide': sl, 'pen_frames': pen, 'scissor_float': sc_fl,
         'entry_frames': {k: [{'i': f['i'], 'lowL': round(f['lowL'], 4), 'lowR': round(f['lowR'], 4)} for f in res[k] if (18 <= f['i'] <= 26 if k != 'frontLunge' else f['i'] <= 14)] for k in ('diagFwdR', 'diagFwdL', 'frontLunge')},
     }
-    fn = 'v12819-verify-live.json' if args.live else 'v12819-verify.json'
+    fn = 'v12818-verify-live.json' if args.live else 'v12818-verify.json'
     json.dump(rep, open(os.path.join(OUT, fn), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(json.dumps({'pass': rep['pass'], 'fail': rep['fail'], 'fails': fails, 'report': os.path.join(OUT, fn)}, ensure_ascii=False))
     br.close()

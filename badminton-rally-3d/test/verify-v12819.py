@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.19 — 셔틀릭스 '에메랄드 윙(emerald_wing)' 참 1:1 동기화 검증 + 근접 캡처
+"""v1.28.20 — 셔틀릭스 '에메랄드 윙(emerald_wing)' 참 1:1 동기화 검증 + 근접 캡처
 
   · 셔틀릭스 bm-v1.221.0 에메랄드 세트(frame:emerald · string:emerald · grip:emerald ·
     stencil:emerald_crest · charm:emerald_wing)를 입고 오는 길(?c=)로 게임에 들어가,
@@ -7,8 +7,8 @@
   · 3D 라켓의 참(에메랄드 태그 #1e7f5c + 화이트 깃털 #e9fff6)이 크게 보이도록
     검증용 고정 카메라(__SR_FREECAM)로 참 앞에 바짝 붙여 캡처합니다.
   실행:
-    python3 test/verify-v12819.py          → 로컬 캡처 (downloads/v12819-emerald-wing.png)
-    python3 test/verify-v12819.py live     → 라이브 캡처 (downloads/v12819-live-emerald-wing.png)
+    python3 test/verify-v12820.py          → 로컬 캡처 (downloads/v12820-emerald-wing.png)
+    python3 test/verify-v12820.py live     → 라이브 캡처 (downloads/v12820-live-emerald-wing.png)
 """
 import base64
 import json
@@ -30,10 +30,10 @@ code = base64.b64encode(json.dumps(cfg).encode()).decode().replace('+', '-').rep
 PORT = 9392
 httpd = None
 if LIVE:
-    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12819&test=1&c=' + code
+    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12820&test=1&c=' + code
 else:
     httpd = P.serve(PORT)
-    url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=emeraldwing12819' % (PORT, code)
+    url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=emeraldwing12820' % (PORT, code)
 
 fails = []
 def check(name, ok, detail=None):
@@ -57,10 +57,10 @@ with P.sync_playwright() as p:
           and applied.get('missing') == [] and applied.get('racket', {}).get('frame') == 'emerald'
           and applied.get('racket', {}).get('grip') == 'emerald' and applied.get('racket', {}).get('stencil') == 'emerald_crest',
           {'racket': applied.get('racket'), 'missing': applied.get('missing')})
-    check('A 푸터 v1.28.19', 'v1.28.19' in applied.get('footer', ''), applied.get('footer'))
+    check('A 푸터 v1.28.20', 'v1.28.20' in applied.get('footer', ''), applied.get('footer'))
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.19');
+      const C = await import('./js/config.js?v=1.28.20');
       const charm = C.PARTS.charm;
       const counts = {}; Object.keys(C.PARTS).forEach(k => { counts[k] = C.PARTS[k].length; });
       return {
@@ -83,7 +83,7 @@ with P.sync_playwright() as p:
     # 1) 셔틀릭스 스킨 탭 — 가져온 상태
     pg.evaluate("() => window.__SR.ui && window.__SR.ui.openShop ? window.__SR.ui.openShop('import') : null")
     pg.wait_for_timeout(700)
-    pg.screenshot(path=OUT + ('/v12819-live-emerald-wing-import.png' if LIVE else '/v12819-emerald-wing-import.png'))
+    pg.screenshot(path=OUT + ('/v12820-live-emerald-wing-import.png' if LIVE else '/v12820-emerald-wing-import.png'))
 
     # 2) 참 탭 — 에메랄드 윙 카드가 목록에 서고 착용 표시
     pg.evaluate("() => window.__SR.ui.openShop('charm')")
@@ -97,7 +97,7 @@ with P.sync_playwright() as p:
     }""")
     print('charm_tab', json.dumps(charm_tab, ensure_ascii=False), flush=True)
     check('C 참 탭에 에메랄드 윙 카드 · 착용 표시', charm_tab.get('has') is True and charm_tab.get('equipped') is True, charm_tab)
-    pg.screenshot(path=OUT + ('/v12819-live-emerald-wing-charm-tab.png' if LIVE else '/v12819-emerald-wing-charm-tab.png'))
+    pg.screenshot(path=OUT + ('/v12820-live-emerald-wing-charm-tab.png' if LIVE else '/v12820-emerald-wing-charm-tab.png'))
 
     # 3) 인게임 3D 라켓 — 장착한 참(에메랄드 태그 + 화이트 깃털) 메시 확인
     pg.evaluate("() => { try { window.__SR.ui.closeShop(); } catch (e) {} }")
@@ -105,7 +105,7 @@ with P.sync_playwright() as p:
     pg.evaluate("() => window.__SR.start({ diff: 'mid', mode: 'single', style: 'balanced' })")
     pg.wait_for_timeout(2600)
     pg.wait_for_timeout(700)   # 서브 준비 자세가 자리 잡은 뒤(참이 손잡이 아래에 안정적으로 선 자리)
-    pg.screenshot(path=OUT + ('/v12819-live-emerald-wing-ingame.png' if LIVE else '/v12819-emerald-wing-ingame.png'))
+    pg.screenshot(path=OUT + ('/v12820-live-emerald-wing-ingame.png' if LIVE else '/v12820-emerald-wing-ingame.png'))
 
     in3d = pg.evaluate("""() => {
       const bd = window.__SR.body();
@@ -160,7 +160,7 @@ with P.sync_playwright() as p:
     pg.wait_for_timeout(60)
     # 390x844 — 가운데 300×300 클립(참이 화면 가운데의 약 1/3)
     clip = {'x': 55, 'y': 300, 'width': 280, 'height': 280}
-    shot_path = OUT + ('/v12819-live-emerald-wing.png' if LIVE else '/v12819-emerald-wing.png')
+    shot_path = OUT + ('/v12820-live-emerald-wing.png' if LIVE else '/v12820-emerald-wing.png')
     pg.screenshot(path=shot_path, clip=clip)
     print('shown', shot_path, flush=True)
     # 픽셀 확인 — 근접 화면에 에메랄드(#1e7f5c 계열)와 화이트 깃털(#e9fff6 계열)이 실제로 있다

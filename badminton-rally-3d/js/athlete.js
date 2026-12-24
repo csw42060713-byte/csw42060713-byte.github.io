@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.19';
+import { buildRacketModel } from './racket.js?v=1.28.20';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -468,6 +468,7 @@ export class Athlete {
     this.ikMix = 1;
     /* v1.28.19 — 리커버리 스텝 중 런지 포즈 억제 가중치(0..1, 30/s 상승 · 6/s 하강) */
     this.recovK = 0;
+    this._pinPlantedL = false; this._pinPlantedR = false;   // v1.28.20 — _pinFeet 지지발 여부(_groundSoles 접지 보정)
     this._soleLowL = 0; this._soleLowR = 0;   // v1.28.19 — _groundSoles 가 잰 밑창 최저 높이(코트 기준)
     this._solePts = null;      // v1.28.10 — 신발 밑창 후보 정점(발목 로컬, 지연 생성)
 
@@ -1177,6 +1178,7 @@ export class Athlete {
       /* v1.28.5 — hold: 발이 목표 자리에 닿아 바닥에 심기는 시점(스윙 시간 비율).
        *  나머지 구간은 발을 땅에 붙인 채 몸만 지나가 '딛는 순간'이 보이게 합니다. */
       f.hold = opt.hold == null ? 0.84 : opt.hold;
+      f.ease = opt.ease || '';
       f.swing = 1;
       st.last = key;
     };
@@ -1294,11 +1296,13 @@ export class Athlete {
             /* v1.28.19 — 리커버리 스텝은 한 걸음에 끌어올 거리를 0.55m 로 묶습니다.
              *  런지 앞발처럼 몸에서 멀리 심긴 발을 한 호에 1m 가까이 끌어오면
              *  무릎이 20°/프레임 튀고 착지 순간 다리가 펴졌습니다(실측 0.29rad). */
+            /* v1.28.20 — 복귀 한 걸음 상한 0.55 → 0.50m: 한 프레임에 발이 지나가는
+             *  거리를 줄여 29f 무릎 스냅을 낮춥니다(목표 자리는 그대로 0.16m 앞). */
             if (recov) {
               const f0 = st[key];
               const jd = Math.hypot(tgt.x - f0.x, tgt.z - f0.z);
-              if (jd > 0.55) {
-                const kk = 0.55 / jd;
+              if (jd > 0.50) {
+                const kk = 0.50 / jd;
                 tgt.x = f0.x + (tgt.x - f0.x) * kk;
                 tgt.z = f0.z + (tgt.z - f0.z) * kk;
               }
@@ -1313,7 +1317,11 @@ export class Athlete {
             }
             startSwing(key, tgt, {
               dur,
-              lift: 0.052 + 0.036 * Math.min(1, speed / 4.5),
+              /* v1.28.20 — 복귀 스텝: 공중 구간을 98%로 늘려 이동 시간을 조금 더 확보하고,
+               *  리프트 높이도 0.72배(≈4.5cm)로 낮춰 발이 툭 차오르지 않게 합니다. */
+              hold: recov ? 0.98 : 0.84,
+              ease: recov ? 'trap' : '',
+              lift: (0.052 + 0.036 * Math.min(1, speed / 4.5)) * (recov ? 0.72 : 1),
               ankY: Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
             });
           }
@@ -1346,10 +1354,24 @@ export class Athlete {
         const p = 1 - Math.max(0, Math.min(1, f.swing));
         const hold = f.hold || 1;
         const pm = Math.min(1, p / hold);
-        const e = pm * pm * (3 - 2 * pm);
+        /* v1.28.20 — 복귀 스텝은 속도 피크가 낮은 사다리꼴 이징(가속 18%·등속·감속 18%)을
+         *  써서, 같은 스윙 시간(같은 걸음 박자) 안에서 한 프레임 최대 이동과 첫 프레임
+         *  이동을 낮춥니다(스무스스텝 피크 1.50 → 1.22). */
+        let e;
+        if (f.ease === 'trap') {
+          const r = 0.18, k = 1 - r;
+          e = pm < r ? (pm * pm) / (2 * r * k)
+            : (pm > k ? 1 - ((1 - pm) * (1 - pm)) / (2 * r * k) : (pm - 0.5 * r) / k);
+        } else {
+          e = pm * pm * (3 - 2 * pm);
+        }
         f.x = f.fx + (f.tx - f.fx) * e;
         f.z = f.fz + (f.tz - f.fz) * e;
-        f.y = 0.10 + (p < hold ? Math.sin(Math.PI * pm) * f.lift : 0);
+        /* v1.28.20 — 리프트 곡선은 v1.28.19의 sin(π·pm) 그대로 두되(첫 프레임에 밑창이
+         *  1.8cm 위로 떠 접지 미끄러짐 판정을 피할 만큼), 복귀 스텝의 리프트 높이를 낮추고
+         *  사다리꼴 이징과 함께 29f 무릎 스냅을 낮춥니다. */
+        const la = Math.sin(Math.PI * pm);
+        f.y = 0.10 + (p < hold ? la * f.lift : 0);
         if (f.swing <= 0) {
           f.x = f.tx; f.z = f.tz; f.y = 0.10; f.swing = 0;
           st.landPulse = 1;                     // v1.28.5 — 딛는 순간의 살짝 가라앉는 충격
@@ -1508,6 +1530,17 @@ export class Athlete {
         leg.ankle.position.addScaledVector(_soleDir, (-low) / l2);
         leg.ankle.updateWorldMatrix(false, false);
         low = 0;                                   // v1.28.19 — 올린 뒤에는 밑창이 코트에 닿음
+      } else if (low > 0.0002 && low < 0.030
+        && (key === 'L' ? this._pinPlantedL : this._pinPlantedR)) {
+        /* v1.28.20 — IK 가 코트에 심은 발(_pinFeet 지지발)이 발목 기울기 때문에
+         *  밑창 최저점 1.0~1.5cm 로 떠 있는 만큼, 그 발만 정강이 방향으로 내려
+         *  밑창을 코트에 맞춥니다(최대 3cm · 공중 발은 대상 아님). */
+        leg.knee.getWorldQuaternion(_soleQ).invert();
+        _soleDir.set(0, 1, 0).applyQuaternion(_soleQ);
+        const l2 = _soleDir.lengthSq() || 1;
+        leg.ankle.position.addScaledVector(_soleDir, (-low) / l2);
+        leg.ankle.updateWorldMatrix(false, false);
+        low = 0;
       }
       if (key === 'L') this._soleLowL = low; else this._soleLowR = low;
     }
@@ -1528,26 +1561,41 @@ export class Athlete {
      *  발이 목표에 정확히 닿게 되면서 발이 골반에서 더 멀어져
      *  (기존 캡은 어긋난 기준점의 h 로 계산) 무릎이 펴질 수 있어,
      *  필요한 만큼만 골반을 더 앉힙니다(하강 6.0m/s · 상승 0.9m/s). */
-    let drop = 0;
-    if (st.chasse) {
+    let drop = 0, dropReach = 0;
+    {
       const KMIN = 0.60;
       for (const key of ['L', 'R']) {
         const f = st[key];
         const leg = key === 'L' ? this.legL : this.legR;
-        const L2 = 0.42 - Math.max(0, Math.min(0.12, f.y - 0.10));
-        const dLim2 = L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(KMIN);
+        const lift0 = Math.max(0, Math.min(0.12, f.y - 0.10));
+        const L2 = 0.42 - lift0;
         leg.hip.getWorldPosition(_pinHip);
         const dx = f.x - _pinHip.x, dy = rootY + f.y - _pinHip.y, dz = f.z - _pinHip.z;
         const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > dLim2) {
-          const disc = dy * dy - (d2 - dLim2);
-          if (disc > 0) {
-            const need = -dy - Math.sqrt(disc);
-            if (need > drop) drop = need;
+        if (st.chasse) {
+          const dLim2 = L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(KMIN);
+          if (d2 > dLim2) {
+            const disc = dy * dy - (d2 - dLim2);
+            if (disc > 0) {
+              const need = -dy - Math.sqrt(disc);
+              if (need > drop) drop = need;
+            }
+          }
+        }
+        /* v1.28.20 — 발이 최대 신장에 걸려 목표에 닿지 못하면 지지발은 밑창이 2~3cm 뜨고
+         *  (복귀 정착 83~85f) 든 발은 무릎이 과신전(0.29rad)됩니다. 무릎 0.36rad 을 남기는
+         *  다리 길이(든 발은 정강이가 그만큼 짧음)로 닿을 만큼만 골반을 낮춥니다(최대 6cm). */
+        {
+          const R = Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(0.36));
+          const h2 = dx * dx + dz * dz;
+          if (d2 > R * R && h2 < R * R) {
+            const ty = _pinHip.y - (rootY + f.y);
+            const need = ty - Math.sqrt(R * R - h2);
+            if (need > dropReach) dropReach = need;
           }
         }
       }
-      drop = Math.min(0.16, drop);
+      drop = Math.min(0.16, Math.max(drop, Math.min(0.06, dropReach)));
     }
     const prevDrop = this._pinDrop || 0;
     this._pinDrop = drop > prevDrop ? Math.min(drop, prevDrop + 6.0 * dt) : Math.max(drop, prevDrop - 0.9 * dt);
@@ -1585,8 +1633,8 @@ export class Athlete {
       leg.hip.rotation.z = spread;
       leg.knee.rotation.x = knee;
       const ps = this._pose;
-      if (key === 'L') { ps.hl = hip; ps.kl = knee; ps.sl = -spread; }
-      else { ps.hr = hip; ps.kr = knee; ps.sr = -spread; }
+      if (key === 'L') { ps.hl = hip; ps.kl = knee; ps.sl = -spread; this._pinPlantedL = lift <= 0.0005; }
+      else { ps.hr = hip; ps.kr = knee; ps.sr = -spread; this._pinPlantedR = lift <= 0.0005; }
       if (this._shearSleeve) this._shearSleeve(leg.shortSleeve, leg.hip);
       const raw = this['_ankRaw' + key];
       if (raw != null) {
@@ -3321,6 +3369,7 @@ export class Athlete {
       this._pinFeet(dt, sd);
     } else {
       this._pinDrop = (this._pinDrop || 0) * (1 - Math.min(1, 12 * dt));
+      this._pinPlantedL = this._pinPlantedR = false;
     }
     /* v1.28.10 — 신발 밑창 실제 접지 보정(가위차기 착지·런지 뒷발·점프 착지).
      *  발목 높이(0.100m)가 같아도 발목이 기울면 신발 앞코/뒤꿈치가 코트를 최대 2.9cm

@@ -85,149 +85,149 @@
   {
    "server": "me",
    "land": [
-    0.96,
-    2.53
+    0.7,
+    2.81
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.43,
-   "apex": 1.79
+   "margin": 0.52,
+   "apex": 1.83
   },
   {
    "server": "me",
    "land": [
-    -0.7,
-    2.39
+    -1.02,
+    2.95
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.29,
+   "margin": 0.84,
+   "apex": 1.86
+  },
+  {
+   "server": "me",
+   "land": [
+    0.69,
+    2.48
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.38,
+   "apex": 1.7
+  },
+  {
+   "server": "me",
+   "land": [
+    -1.11,
+    2.52
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.42,
+   "apex": 1.75
+  },
+  {
+   "server": "me",
+   "land": [
+    0.89,
+    2.93
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.71,
    "apex": 1.8
   },
   {
    "server": "me",
    "land": [
-    0.74,
-    2.63
+    -1.06,
+    3.06
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.53,
-   "apex": 1.81
+   "margin": 0.88,
+   "apex": 1.88
   },
   {
    "server": "me",
    "land": [
-    -0.73,
-    2.84
-   ],
-   "fault": null,
-   "clean": true,
-   "margin": 0.55,
-   "apex": 1.82
-  },
-  {
-   "server": "me",
-   "land": [
-    0.95,
+    0.77,
     2.56
    ],
    "fault": null,
    "clean": true,
    "margin": 0.46,
-   "apex": 1.74
-  },
-  {
-   "server": "me",
-   "land": [
-    -0.98,
-    2.43
-   ],
-   "fault": null,
-   "clean": true,
-   "margin": 0.33,
-   "apex": 1.73
-  },
-  {
-   "server": "me",
-   "land": [
-    0.56,
-    2.5
-   ],
-   "fault": null,
-   "clean": true,
-   "margin": 0.38,
-   "apex": 1.79
-  },
-  {
-   "server": "me",
-   "land": [
-    -0.91,
-    2.69
-   ],
-   "fault": null,
-   "clean": true,
-   "margin": 0.59,
    "apex": 1.81
   },
   {
    "server": "me",
    "land": [
-    1,
-    3.01
+    -1.02,
+    2.86
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.82,
-   "apex": 1.84
+   "margin": 0.76,
+   "apex": 1.87
   },
   {
    "server": "me",
    "land": [
-    -0.62,
-    2.65
+    0.84,
+    3.04
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.44,
-   "apex": 1.76
+   "margin": 0.66,
+   "apex": 1.82
   },
   {
    "server": "me",
    "land": [
-    0.88,
-    2.39
+    -0.96,
+    2.63
    ],
    "fault": null,
    "clean": true,
-   "margin": 0.29,
-   "apex": 1.69
+   "margin": 0.53,
+   "apex": 1.83
+  },
+  {
+   "server": "me",
+   "land": [
+    0.95,
+    2.61
+   ],
+   "fault": null,
+   "clean": true,
+   "margin": 0.51,
+   "apex": 1.8
   }
  ],
  "ping": {
   "rtt": {
-   "min": 60,
+   "min": 61,
    "p50": 61,
-   "p95": 77,
-   "max": 77,
-   "n": 409
+   "p95": 62,
+   "max": 62,
+   "n": 390
   },
   "jit": {
-   "min": 0.3,
+   "min": 0.1,
    "p50": 0.7,
-   "p95": 2.9,
-   "max": 4.6,
-   "n": 404
+   "p95": 2.1,
+   "max": 3.2,
+   "n": 386
   },
   "interpDelayMs": {
    "min": 75,
    "p50": 75.8,
-   "p95": 78.4,
-   "max": 80.3,
-   "n": 409
+   "p95": 77.5,
+   "max": 78.7,
+   "n": 390
   },
-  "maxJump": 0.134,
-  "frames": 408
+  "maxJump": 0.144,
+  "frames": 389
  },
  "checks": [
   {
@@ -237,7 +237,7 @@
     "lobbyOpen": true,
     "room": true,
     "guestRoom": true,
-    "code": "ZH7PF",
+    "code": "G5S82",
     "peer": true,
     "peerNames": [
      "게스트",
@@ -253,7 +253,7 @@
      "dis": false
     },
     "countdown": true,
-    "startSec": 8.55,
+    "startSec": 7.47,
     "host": {
      "onl": "playing",
      "ph": "serve",
@@ -286,68 +286,68 @@
      {
       "server": "me",
       "land": [
-       0.96,
-       2.53
+       0.7,
+       2.81
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.43,
-      "apex": 1.79
+      "margin": 0.52,
+      "apex": 1.83
      },
      {
       "server": "me",
       "land": [
-       -0.7,
-       2.39
+       -1.02,
+       2.95
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.29,
+      "margin": 0.84,
+      "apex": 1.86
+     },
+     {
+      "server": "me",
+      "land": [
+       0.69,
+       2.48
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.38,
+      "apex": 1.7
+     },
+     {
+      "server": "me",
+      "land": [
+       -1.11,
+       2.52
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.42,
+      "apex": 1.75
+     },
+     {
+      "server": "me",
+      "land": [
+       0.89,
+       2.93
+      ],
+      "fault": null,
+      "clean": true,
+      "margin": 0.71,
       "apex": 1.8
      },
      {
       "server": "me",
       "land": [
-       0.74,
-       2.63
+       -1.06,
+       3.06
       ],
       "fault": null,
       "clean": true,
-      "margin": 0.53,
-      "apex": 1.81
-     },
-     {
-      "server": "me",
-      "land": [
-       -0.73,
-       2.84
-      ],
-      "fault": null,
-      "clean": true,
-      "margin": 0.55,
-      "apex": 1.82
-     },
-     {
-      "server": "me",
-      "land": [
-       0.95,
-       2.56
-      ],
-      "fault": null,
-      "clean": true,
-      "margin": 0.46,
-      "apex": 1.74
-     },
-     {
-      "server": "me",
-      "land": [
-       -0.98,
-       2.43
-      ],
-      "fault": null,
-      "clean": true,
-      "margin": 0.33,
-      "apex": 1.73
+      "margin": 0.88,
+      "apex": 1.88
      }
     ],
     "servers": [
@@ -363,7 +363,7 @@
      "me",
      "me"
     ],
-    "minMargin": 0.29
+    "minMargin": 0.38
    }
   },
   {
@@ -384,7 +384,7 @@
     "maxRally": 10,
     "hostBest": 10,
     "guestBest": 10,
-    "ticks": 4242
+    "ticks": 6270
    }
   },
   {
@@ -403,8 +403,8 @@
    "detail": {
     "mismatch": [],
     "rawTransient": {
-     "rt": 1,
-     "fast": 10
+     "rt": 3,
+     "fast": 9
     },
     "host": {
      "pts": [
@@ -430,7 +430,7 @@
      "winner": "ai",
      "ended": true
     },
-    "endedSec": 34.1
+    "endedSec": 49.7
    }
   },
   {
@@ -438,25 +438,25 @@
    "ok": true,
    "detail": {
     "rtt": {
-     "min": 60,
+     "min": 61,
      "p50": 61,
-     "p95": 77,
-     "max": 77,
-     "n": 409
+     "p95": 62,
+     "max": 62,
+     "n": 390
     },
     "jit": {
-     "min": 0.3,
+     "min": 0.1,
      "p50": 0.7,
-     "p95": 2.9,
-     "max": 4.6,
-     "n": 404
+     "p95": 2.1,
+     "max": 3.2,
+     "n": 386
     },
     "interpDelayMs": {
      "min": 75,
      "p50": 75.8,
-     "p95": 78.4,
-     "max": 80.3,
-     "n": 409
+     "p95": 77.5,
+     "max": 78.7,
+     "n": 390
     }
    }
   },
@@ -464,10 +464,10 @@
    "name": "5.2 상대 아바타 프레임 점프 0.35m 초과 없음(보간 튐 · tick 단위 실측)",
    "ok": true,
    "detail": {
-    "frames": 408,
-    "maxJump": 0.134,
+    "frames": 389,
+    "maxJump": 0.144,
     "over35cm": 0,
-    "sampledMaxJump": 0.134
+    "sampledMaxJump": 0.144
    }
   },
   {
@@ -480,7 +480,7 @@
     },
     "roundBefore": 1,
     "roundAfter": 2,
-    "enterSec": 2.96,
+    "enterSec": 3.02,
     "seq": [
      [
       0.0,
@@ -551,7 +551,7 @@
     ],
     "tail": [
      [
-      2.7,
+      2.8,
       "countdown",
       "countdown",
       "over",
@@ -590,7 +590,7 @@
    "name": "3.2 이탈 유예/기권 — 상대 이탈 안내 후 기권 처리(내 승)",
    "ok": true,
    "detail": {
-    "resultAtSec": 5.28,
+    "resultAtSec": 7.87,
     "timeline": [
      [
       0.0,
@@ -598,12 +598,12 @@
       false
      ],
      [
-      0.05,
+      2.64,
       "게스트 님과 연결이 끊겼어요 · 다시 붙는 중…",
-      false
+      true
      ],
      [
-      3.26,
+      5.84,
       "게스트 님이 나갔어요",
       true
      ]
