@@ -1,0 +1,6 @@
+{
+  "method": "test/_gcalloc12830.py — TICKBENCH 랠리·스윙 1200프레임, CDP Runtime.getHeapUsage 를 4프레임마다 샘플, 힙 하락(>250KB)=작은 GC 1회로 셈",
+  "before_v12829": { "frames": 1200, "gcs": 23, "framesPerGc": 52.2, "growKBPerGcAvg": 22.1 },
+  "after_v12830": { "frames": 1200, "gcs": 19, "framesPerGc": 63.2, "growKBPerGcAvg": 26.3 },
+  "note": "스택 기반 HeapProfiler 샘플링은 이 Chromium 에서 시간 분포가 섞여 KB/frame 을 할당량으로 쓸 수 없음(순수 Math.sin 루프에도 KB 잡힘 확인) → GC 횟수 기준으로 실측"
+}

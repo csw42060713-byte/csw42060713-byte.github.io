@@ -7,33 +7,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.29';
+} from './config.js?v=1.28.30';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.29';
+} from './store.js?v=1.28.30';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.29';
-import { buildGym } from './court.js?v=1.28.29';
-import { mergeStaticScene } from './merge.js?v=1.28.29';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.29';
-import { Athlete } from './athlete.js?v=1.28.29';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.29';
-import { ShuttleView } from './shuttle.js?v=1.28.29';
-import { RestView } from './restview.js?v=1.28.29';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.29';
-import { Input } from './input.js?v=1.28.29';
-import { SwipeTrail } from './swipetrail.js?v=1.28.29';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.29';
-import { sfx } from './audio.js?v=1.28.29';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.29';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.29';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.29';
-import { OnlineNet } from './online.js?v=1.28.29';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.29';
+} from './progress.js?v=1.28.30';
+import { buildGym } from './court.js?v=1.28.30';
+import { mergeStaticScene } from './merge.js?v=1.28.30';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.30';
+import { Athlete } from './athlete.js?v=1.28.30';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.30';
+import { ShuttleView } from './shuttle.js?v=1.28.30';
+import { RestView } from './restview.js?v=1.28.30';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.30';
+import { Input } from './input.js?v=1.28.30';
+import { SwipeTrail } from './swipetrail.js?v=1.28.30';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.30';
+import { sfx } from './audio.js?v=1.28.30';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.30';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.30';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.30';
+import { OnlineNet } from './online.js?v=1.28.30';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.30';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -3690,6 +3690,11 @@ function updateBodyHop(dt) {
 
 /* v1.28.23 — athlete.update 로 넘기는 상태 버퍼(매 프레임 재사용) */
 const _bodyGaze = { yaw: 0, pitch: 0 };
+/* v1.28.30 — 수비 자세 가중치 표(매 프레임 객체 리터럴 생성 제거) */
+const _DEFEND_W = {
+  smash: 1, jumpSmash: 1, kill: 1, jumpCut: 1, drive: 0.9,
+  drop: 0.75, crossDrop: 0.75, jumpDrop: 0.75, clear: 0.45,
+};
 const _bodyS = { foot: { kind: 'idle', phase: 1, dx: 0, dz: 0, alt: 0, mag: 0, plant: 0 }, gaze: null };
 function updatePlayerBody(dt, speed) {
   playerBody.root.position.set(P.x, 0, P.z);
@@ -3724,10 +3729,7 @@ function updatePlayerBody(dt, speed) {
   let defend = 0;
   P.defendTarget = 0;                    // v1.17 검증용 — 목표 수비 강도
   if (live && !G.pause && G.lastHit === 'ai' && !G.sh.landed && !G.sh.serveHold && G.sh.z < 1.4) {
-    const kindW = {
-      smash: 1, jumpSmash: 1, kill: 1, jumpCut: 1, drive: 0.9,
-      drop: 0.75, crossDrop: 0.75, jumpDrop: 0.75, clear: 0.45,
-    }[G.lastShotType] || 0;
+    const kindW = _DEFEND_W[G.lastShotType] || 0;
     const shSpd = Math.hypot(G.sh.vx || 0, G.sh.vy || 0, G.sh.vz || 0);
     const fast = Math.max(0, Math.min(1, (shSpd - 8) / 16));
     const land = incomingLanding();
