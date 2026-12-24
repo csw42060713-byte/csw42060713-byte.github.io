@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.25';
+import { buildRacketModel } from './racket.js?v=1.28.26';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -21,6 +21,8 @@ const _pinQ = new THREE.Quaternion();
 /* v1.28.10 — 신발 밑창 실제 접지 보정용 임시 쿼터니언·벡터(매 프레임 재사용) */
 const _soleQ = new THREE.Quaternion();
 const _soleDir = new THREE.Vector3();
+/* v1.28.26 — _swingPose 옵션 버퍼(매 프레임 재사용) */
+const _swPo = { backhand: false, fake: null, cross: false };
 /* v1.28.23 — 매 호출마다 만들던 보간·이징 클로저를 모듈 상수로 옮김(프레임당 GC 할당 감소) */
 const _e0a = (t) => t * t * (3 - 2 * t);
 const _e0c01 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -3059,7 +3061,8 @@ export class Athlete {
       const st = this.swingState;
       st.t += dt;
       const p = Math.min(1, st.t / st.dur);
-      const po = { backhand: st.backhand, fake: st.fake, cross: !!st.cross };
+      /* v1.28.26 — 스윙 옵션 객체 매 프레임 할당 → 모듈 버퍼 재사용 */
+      const po = _swPo; po.backhand = st.backhand; po.fake = st.fake; po.cross = !!st.cross;
       // 키네마틱 체인 — v1.27.1: 팔꿈치가 먼저 앞으로 나오고(elbow leads) 손목은 반 박자 늦게
       // 따라와 채찍처럼 풀립니다.
       const pose = this._swingPose(st.type, p, po, this._swPose);

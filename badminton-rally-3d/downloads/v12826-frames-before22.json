@@ -1,0 +1,30 @@
+{
+ "root": "/workspace/tmp/wt12822/badminton-rally-3d",
+ "tag": "before22",
+ "rows": {
+  "cpu1": {
+   "n": 16,
+   "p50": 325.9,
+   "p95": 352.8,
+   "p99": 352.8,
+   "max": 352.8,
+   "mean": 326.2,
+   "gt20": 16,
+   "gt33": 16,
+   "gt50": 16,
+   "layoutCount": 1,
+   "layoutDur_ms": 0.9,
+   "recalcStyle": 19,
+   "scriptDur_ms": 83.7,
+   "taskDur_ms": 6254.5,
+   "jsHeapKB": 16640.0,
+   "pace": {
+    "dpr": null,
+    "shadowOff": false,
+    "view": "3p",
+    "phase": "serve"
+   },
+   "errs": []
+  }
+ }
+}

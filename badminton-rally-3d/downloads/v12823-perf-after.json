@@ -1,0 +1,184 @@
+{
+ "tick_cpu_1x": {
+  "n": 420,
+  "p50": 0.2,
+  "p95": 0.3,
+  "p99": 0.5,
+  "max": 1.2,
+  "mean": 0.17,
+  "over16": 0,
+  "over33": 0
+ },
+ "tick_render_1x": {
+  "n": 120,
+  "p50": 0.2,
+  "p95": 0.4,
+  "p99": 0.4,
+  "max": 0.5,
+  "mean": 0.211,
+  "over16": 0,
+  "over33": 0
+ },
+ "render_1x": {
+  "n": 120,
+  "p50": 2.6,
+  "p95": 8.9,
+  "p99": 13.6,
+  "max": 15.2,
+  "mean": 3.737,
+  "over16": 0,
+  "over33": 0
+ },
+ "tick_cpu_4x": {
+  "n": 420,
+  "p50": 0.1,
+  "p95": 0.8,
+  "p99": 1.9,
+  "max": 19,
+  "mean": 0.335,
+  "over16": 1,
+  "over33": 0
+ },
+ "tick_render_4x": {
+  "n": 120,
+  "p50": 1,
+  "p95": 1.9,
+  "p99": 2.9,
+  "max": 3.2,
+  "mean": 1.029,
+  "over16": 0,
+  "over33": 0
+ },
+ "render_4x": {
+  "n": 120,
+  "p50": 11,
+  "p95": 30.9,
+  "p99": 55.8,
+  "max": 60.4,
+  "mean": 14.117,
+  "over16": 26,
+  "over33": 5
+ },
+ "alloc_top": [
+  [
+   "_feet @ athlete.js:1097",
+   930.2,
+   40.9
+  ],
+  [
+   "state @ main.js:5421",
+   167.9,
+   7.4
+  ],
+  [
+   "update @ athlete.js:1682",
+   122.6,
+   5.4
+  ],
+  [
+   "update @ racket.js:666",
+   100.3,
+   4.4
+  ],
+  [
+   "hypot @ :0",
+   98.3,
+   4.3
+  ],
+  [
+   "_swingPose @ athlete.js:855",
+   84.2,
+   3.7
+  ],
+  [
+   "_pinFeet @ athlete.js:1568",
+   80.5,
+   3.5
+  ],
+  [
+   "update @ ai.js:185",
+   64.0,
+   2.8
+  ],
+  [
+   "_spr @ athlete.js:823",
+   52.2,
+   2.3
+  ],
+  [
+   "setupRally @ main.js:5475",
+   51.4,
+   2.3
+  ],
+  [
+   "next @ :0",
+   48.2,
+   2.1
+  ],
+  [
+   "updateCamera @ main.js:4232",
+   36.5,
+   1.6
+  ],
+  [
+   "updateSkillHud @ main.js:4822",
+   36.3,
+   1.6
+  ],
+  [
+   "updateGame @ main.js:3853",
+   26.3,
+   1.2
+  ],
+  [
+   "courtBounds @ main.js:450",
+   22.4,
+   1.0
+  ],
+  [
+   "max @ :0",
+   22.1,
+   1.0
+  ],
+  [
+   "applyFov @ main.js:4224",
+   22.1,
+   1.0
+  ],
+  [
+   "distHome @ athlete.js:1211",
+   22.1,
+   1.0
+  ],
+  [
+   "runTimers @ main.js:209",
+   18.1,
+   0.8
+  ],
+  [
+   "solve @ athlete.js:1403",
+   18.1,
+   0.8
+  ],
+  [
+   "_syncIKFeet @ athlete.js:1668",
+   16.1,
+   0.7
+  ],
+  [
+   "assign @ :0",
+   16.1,
+   0.7
+  ]
+ ],
+ "alloc_kb_total": 2276.0,
+ "alloc_kb_per_frame": 9.48,
+ "alloc_dur_ms": 0.0,
+ "perf": {
+  "calls": 340,
+  "tris": 85386,
+  "geoms": 269,
+  "tex": 26
+ },
+ "errs": []
+}
