@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.24';
+import { buildRacketModel } from './racket.js?v=1.28.25';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1315,8 +1315,10 @@ export class Athlete {
              *  기존 0.34m 는 포즈가 주도하던 시절 값이라 IK 로 발을 심으면 한 발이
              *  디딘 채 몸이 0.5m 넘게 멀어져 다음 발걸음 순간 다리가 닿지 못하고
              *  무릎이 펴졌습니다(실측 0.19rad). */
+            /* v1.28.25 — 복귀 스텝은 몸 바로 밑(0.08m 앞)에 디뎌 한 걸음 이동 거리를 줄입니다
+             *  (0.16 → 0.08: 첫 복귀 걸음 무릎 스냅 완화 시도, 부작용 확인 후 채택 여부 결정). */
             const ahead = recov
-              ? Math.min(0.16, 0.08 + spdS * dur * 0.45 + catchUp * 0.25)
+              ? Math.min(0.08, 0.04 + spdS * dur * 0.22 + catchUp * 0.12)
               : Math.min(0.84, 0.16 + spdS * dur * 1.30 + catchUp);
             const half = baseHalf * 0.84;
             const cross = backK > 0.5 ? -0.06 * side : 0;   // 뒤로 갈 때 살짝 크로스
@@ -3118,13 +3120,18 @@ export class Athlete {
       this.armL.hand.rotation.z = rollT;
       this.racketYaw = yawT; this.armL.hand.rotation.y = yawT;
     }
-    const kSh = 1 - Math.exp(-(this.swingState ? 26 : 15) * dt);
-    const kEl = 1 - Math.exp(-(this.swingState ? 20 : 11) * dt);
-    const kWr = 1 - Math.exp(-(this.swingState ? 30 : 9) * dt);
+    /* v1.28.25 — 스윙 종료 직후 팔 스무딩 속도를 한 컷에 떨어뜨리지 않고(~9/s) 약 0.17초에 걸쳐
+     *  서서히 낮춥니다(종료 순간 팔·손목 속도가 14.9→2.9°/f 로 뚝 끊기던 것 완화). */
+    if (this.swingState) this.aftK = 1;
+    else this.aftK = (this.aftK || 0) * Math.exp(-6 * dt);
+    const aK = this.aftK;
+    const kSh = 1 - Math.exp(-(15 + 11 * aK) * dt);
+    const kEl = 1 - Math.exp(-(11 + 9 * aK) * dt);
+    const kWr = 1 - Math.exp(-(9 + 21 * aK) * dt);
     this.armL.shoulder.rotation.x += (sx - this.armL.shoulder.rotation.x) * kSh;
     this.armL.shoulder.rotation.z += (-sz - this.armL.shoulder.rotation.z) * kSh;
     /* v1.19 — 어깨 수평돌림은 어깨(x/z)보다 조금 늦게(끈적함 없이) 따라옵니다 */
-    const kSy = 1 - Math.exp(-(this.swingState ? 20 : 11) * dt);
+    const kSy = 1 - Math.exp(-(11 + 9 * aK) * dt);
     this.armYaw += (syA - this.armYaw) * kSy;
     this.armL.shoulder.rotation.y = this.armYaw;
     this.armL.elbow.rotation.x += (ex - this.armL.elbow.rotation.x) * kEl;
