@@ -1,10 +1,10 @@
-"""SMASH RALLY 3D v1.28.27 검증 — 야간 8차: 복귀 첫 걸음(29f) 무릎 스냅 완화 · IK 걷기 지지발 밑창 접지(1.0~1.5cm 부양 제거) · 복귀 정착(73~90f) 부양 제거.
+"""SMASH RALLY 3D v1.28.28 검증 — 야간 8차: 복귀 첫 걸음(29f) 무릎 스냅 완화 · IK 걷기 지지발 밑창 접지(1.0~1.5cm 부양 제거) · 복귀 정착(73~90f) 부양 제거.
   + v1.28.18 회귀: 런지 진입 밑창 접지(20~24f) · 무릎 굽힘 하한(0.35rad) · 접지 발 미끄러짐 · 관통/과신전 0.
 
   python3 test/verify-v12820.py            # 로컬
-  python3 test/verify-v12820.py --live     # 라이브 (nocache=12827)
+  python3 test/verify-v12820.py --live     # 라이브 (nocache=12828)
 
-같은 tick 시나리오(_pose12810.py)로 60Hz 연속 프레임을 기록해 v1.28.27 수치를 검사합니다.
+같은 tick 시나리오(_pose12810.py)로 60Hz 연속 프레임을 기록해 v1.28.28 수치를 검사합니다.
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ args = ap.parse_args()
 PORT = 9351
 OUT = '/workspace/downloads'
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12827&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12828&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=12820' % PORT
     P.serve(PORT)
@@ -287,7 +287,7 @@ with sync_playwright() as p:
         html = pg.evaluate("() => fetch('index.html?nc=12820').then(r => r.text())")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.27 + ?v=1.28.27', 'v1.28.27' in html and '?v=1.28.27' in html, {'count': html.count('1.28.27')})
+    check('1.1 index v1.28.28 + ?v=1.28.28', 'v1.28.28' in html and '?v=1.28.28' in html, {'count': html.count('1.28.28')})
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5); }")
     pg.evaluate("() => { " + PROBE_JS + " window.__SNAP = " + SNAP_JS + "; }")
     res = {}
@@ -319,7 +319,7 @@ with sync_playwright() as p:
     snaps = {k: round(knee_snap(v) * 57.2958, 1) for k, v in res.items()}
     check('4.5 무릎 스냅 최대 ≤ 18°/프레임 (전 시나리오)', all(v <= 18.0 for v in snaps.values()), snaps)
 
-    # 4.6 v1.28.27 — 복귀 첫 걸음(28~33f) 무릎 스냅 완화 (v1.28.19: diagFwdR 14.21 · diagFwdL 15.24°/f)
+    # 4.6 v1.28.28 — 복귀 첫 걸음(28~33f) 무릎 스냅 완화 (v1.28.19: diagFwdR 14.21 · diagFwdL 15.24°/f)
     def snap_range(fr, lo, hi):
         m = 0.0
         for a, b in zip(fr, fr[1:]):
@@ -343,7 +343,7 @@ with sync_playwright() as p:
     sc_fl = sum(1 for f in res['scissor'] if (not f['air']) and f['jumpY'] < 0.04 and min(f['lowL'], f['lowR']) > 0.03)
     check('6.2 가위차기 착지 후 양발 3cm↑ 부양 0프레임 (v1.28.12 보존)', sc_fl == 0, {'frames': sc_fl})
 
-    # 8. v1.28.27 — IK 걷기 지지발 밑창 접지·복귀 정착 부양 제거
+    # 8. v1.28.28 — IK 걷기 지지발 밑창 접지·복귀 정착 부양 제거
     ikg = ('diagFwdR', 'diagFwdL', 'frontLunge')
     both08 = {k: sum(1 for f in res[k] if f['jumpY'] < 0.04 and f['lowL'] > 0.008 and f['lowR'] > 0.008) for k in ikg}
     check('8.1 IK 걷기 양발 밑창 0.8cm↑ 프레임 0 (v1.28.19: 9·20·27)', all(v == 0 for v in both08.values()), both08)
@@ -356,7 +356,7 @@ with sync_playwright() as p:
     check('7.1 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
     rep = {
-        'version': 'v1.28.27', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
+        'version': 'v1.28.28', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
         'recover_snap_28_33': rsnap, 'both_sole_08': both08, 'micro_float': micro, 'settle_73_90': settle,
         'entry': {k: round(v, 4) for k, v in ent.items()},
         'knee_min': {k: round(v, 3) for k, v in km.items()},
