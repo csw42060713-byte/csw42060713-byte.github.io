@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.21';
+import { buildRacketModel } from './racket.js?v=1.28.22';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1897,7 +1897,9 @@ export class Athlete {
        *  두 다리가 허공에서 교차 → 임팩트 직후(0.40~0.66) 오른발 앞 착지로 이어집니다. */
       if (k < 0.34) {
         // 로딩 — 오른발(라켓 쪽) 뒤, 왼발 앞, 체중은 뒤로
-        scSig = 1; scAmp = Math.min(1, k / 0.16);
+        /* v1.28.22 — 가위차기 로딩 가중치를 smoothstep 으로(0.16→0.24): 스윙 첫 프레임에
+         *  고관절이 16.6°/f 로 튀던 것을 부드럽게 이어 올립니다. */
+        scSig = 1; scAmp = e2(Math.min(1, k / 0.24));
       } else if (k < 0.38) {
         // 테이크백 유지 — 라켓 드롭 동안 체중이 뒤에 남습니다
         scSig = 1; scAmp = 1;
@@ -2309,7 +2311,10 @@ export class Athlete {
        *  살짝만 얹습니다. (v1.26까지는 여기서 다리 목표를 통째로 덮어써 가위차기가
        *  보이지 않았습니다 — 사용자: "발바꾸면서 때리게") */
       const tuckJ = (airK * (1 - Math.min(1, sp2 * 1.15)) * 1.0 + airK * 0.35) * 0.78;
-      const tuckW = Math.min(1, tuckJ * 1.25) * (1 - Math.min(1, scW * 1.15));
+      /* v1.28.22 — 스윙 시작 직후(첫 16%)에는 웅크림 자세를 부드럽게 켭니다: 예전엔 스윙 첫
+       *  프레임에 다리 목표가 1.35rad 튀어 고관절이 16.6°/f 로 꺾였습니다. */
+      const tuckIn = Math.min(1, sp2 / 0.16);
+      const tuckW = Math.min(1, tuckJ * 1.25) * (1 - Math.min(1, scW * 1.15)) * (tuckIn * tuckIn * (3 - 2 * tuckIn));
       if (tuckW > 0.002) {
         hipL = hipL * (1 - tuckW) + 0.62 * tuckW;
         kneeL = kneeL * (1 - tuckW) + 0.42 * tuckW;
@@ -2758,18 +2763,28 @@ export class Athlete {
       const fhOv = !this.swingState.backhand && (smL || this.swingState.type === 'clear'
         || this.swingState.type === 'drop' || this.swingState.type === 'serveLong');
       const holdA = fhOv ? (smL ? 0.34 : (this.swingState.type === 'drop' ? 0.36 : 0.40)) : (this.swingState.type === 'drop' ? 0.36 : 0.40);
-      const upA = spA < holdA ? Math.sin(Math.min(1, spA / holdA) * Math.PI * 0.5) : Math.max(0, 1 - (spA - holdA) / (0.20 + (smL ? 0.02 : 0)));
-      let tSx, tSz, tEx;
+      let ldSx, ldSz, ldEx, dcSx, dcSz, dcEx;
       if (fhOv) {
-        const ldSx = smL ? -2.85 : (this.swingState.type === 'drop' ? -2.80 : -2.90);
-        const ldSz = smL ? 0.85 : (this.swingState.type === 'drop' ? 0.45 : 0.62);
-        tSx = ldSx * upA + 0.05 * (1 - upA);
-        tSz = ldSz * upA + 0.16 * (1 - upA);
-        tEx = -0.42 * upA - 2.45 * (1 - upA);
+        ldSx = smL ? -2.85 : (this.swingState.type === 'drop' ? -2.80 : -2.90);
+        ldSz = smL ? 0.85 : (this.swingState.type === 'drop' ? 0.45 : 0.62);
+        ldEx = -0.42;
+        dcSx = 0.05; dcSz = 0.16; dcEx = -2.45;        // 가속~임팩트: 가슴 앞으로 당김
       } else {
-        tSx = -1.42 * upA + (bhL ? 0.24 : 0.30) * (1 - upA);
-        tSz = 0.52 * upA + (bhL ? 0.78 : 0.55) * (1 - upA);
-        tEx = -0.72 * upA - 1.05 * (1 - upA);
+        ldSx = -1.42; ldSz = 0.52; ldEx = -0.72;
+        dcSx = bhL ? 0.24 : 0.30; dcSz = bhL ? 0.78 : 0.55; dcEx = -1.05;
+      }
+      /* v1.28.21 — 스윙 시작(준비자세 비라켓 팔 -0.38/0.34/-0.52)에서 로드까지 이어 올리고,
+       *  그 뒤 가속~임팩트에서 당김(tuck)으로 smoothstep. 예전엔 스윙 첫 프레임에 목표가
+       *  가속용 값 (0.05, 0.16, -2.45) 으로 튀어, 왼팔꿈치가 한 프레임에 26~75° 꺾였습니다. */
+      const R0x = -0.38, R0z = 0.34, R0e = -0.52;
+      let tSx, tSz, tEx;
+      if (spA < holdA) {
+        const k = Math.sin(Math.min(1, spA / holdA) * Math.PI * 0.5);
+        tSx = ldSx * k + R0x * (1 - k); tSz = ldSz * k + R0z * (1 - k); tEx = ldEx * k + R0e * (1 - k);
+      } else {
+        const kk = Math.min(1, (spA - holdA) / (0.20 + (smL ? 0.02 : 0)));
+        const k = kk * kk * (3 - 2 * kk);
+        tSx = ldSx * (1 - k) + dcSx * k; tSz = ldSz * (1 - k) + dcSz * k; tEx = ldEx * (1 - k) + dcEx * k;
       }
       /* v1.28.19 — 스매시 팔로스루 후반(0.62→0.82)에는 왼팔을 몸 앞에서 풀어내어
        *  몸 옆·뒤로 흘려보냅니다(라켓 팔과 겹쳐 두 손으로 쥔 것처럼 보이지 않게). */
@@ -2777,9 +2792,11 @@ export class Athlete {
       const aSx = tSx * (1 - relA) + 0.58 * relA;
       const aSz = tSz * (1 - relA) + 0.62 * relA;
       const aEx = tEx * (1 - relA) - 0.30 * relA;
-      this.armR.shoulder.rotation.x = this.armR.shoulder.rotation.x * (1 - aw) + aSx * aw;
-      this.armR.shoulder.rotation.z = this.armR.shoulder.rotation.z * (1 - aw) + aSz * aw;
-      this.armR.elbow.rotation.x = this.armR.elbow.rotation.x * (1 - aw) + aEx * aw;
+      /* v1.28.21 — 하드 대입 → 지수 접근(개시 26/s): 스윙 시작·전환에서 비라켓 팔이 한 컷에 튀지 않습니다. */
+      const kRA = 1 - Math.exp(-26 * dt);
+      this.armR.shoulder.rotation.x += ((this.armR.shoulder.rotation.x * (1 - aw) + aSx * aw) - this.armR.shoulder.rotation.x) * kRA;
+      this.armR.shoulder.rotation.z += ((this.armR.shoulder.rotation.z * (1 - aw) + aSz * aw) - this.armR.shoulder.rotation.z) * kRA;
+      this.armR.elbow.rotation.x += ((this.armR.elbow.rotation.x * (1 - aw) + aEx * aw) - this.armR.elbow.rotation.x) * kRA;
     }
     if (rxA) {                                   // 리액션 — 균형 팔
       rsx = rsx * (1 - rxA.w) + rxA.rx * rxA.w;
