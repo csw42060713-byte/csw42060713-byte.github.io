@@ -3,10 +3,12 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.22';
-import { canvasTex } from './court.js?v=1.28.22';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.23';
+import { canvasTex } from './court.js?v=1.28.23';
 
 const UP = new THREE.Vector3(0, 1, 0);
+/* v1.28.23 — 1인칭 팔 갱신용 재사용 버퍼 */
+const _uaElbow = new THREE.Vector3(), _uaMid = new THREE.Vector3(), _uaDir = new THREE.Vector3(), _uaSlv = new THREE.Vector3();
 
 /* ---------- 텍스처 ---------- */
 function stringTexture(cfg) {
@@ -554,16 +556,17 @@ export class RacketRig {
     if (!this.handMesh) return;
     const sx = this.leftHand ? -1 : 1;
     const handPos = this.root.position;
-    const elbow = new THREE.Vector3(0.46 * sx, -0.76, -0.02);
+    /* v1.28.23 — 매 프레임 new Vector3/clone 4개 제거(재사용 버퍼) */
+    const elbow = _uaElbow.set(0.46 * sx, -0.76, -0.02);
     this.handMesh.position.copy(handPos);
     this.handMesh.position.x += 0.02 * sx;
-    const mid = elbow.clone().lerp(handPos, 0.52);
+    const mid = _uaMid.copy(elbow).lerp(handPos, 0.52);
     const len = elbow.distanceTo(handPos);
-    const dir = handPos.clone().sub(elbow).normalize();
+    const dir = _uaDir.copy(handPos).sub(elbow).normalize();
     this.foreMesh.position.copy(mid);
     this.foreMesh.scale.set(1, len * 0.92, 1);
     this.foreMesh.quaternion.setFromUnitVectors(UP, dir);
-    const slvPos = elbow.clone().lerp(handPos, 0.16);
+    const slvPos = _uaSlv.copy(elbow).lerp(handPos, 0.16);
     this.sleeveMesh.position.copy(slvPos);
     this.sleeveMesh.scale.set(1, len * 0.34, 1);
     this.sleeveMesh.quaternion.setFromUnitVectors(UP, dir);
@@ -679,7 +682,8 @@ export class RacketRig {
         this.model.aura.rotation.z = this.t * 0.6;
       }
       if (this.model.auraExtra) {
-        for (const r of this.model.auraExtra) r.rotation.z = this.t * (r.userData.spin || 0.6);
+        const ax = this.model.auraExtra;
+        for (let i = 0; i < ax.length; i++) ax[i].rotation.z = this.t * (ax[i].userData.spin || 0.6);
       }
       if (this.model.evoBits) this.model.evoBits.rotation.z = this.t * 0.9;
       return;
@@ -742,17 +746,17 @@ export class RacketRig {
     }
     if (this.model.auraExtra) {
       const boost2 = a.type === 'smash' ? 1 + Math.sin(p * Math.PI) * 0.6 : 1;
-      for (const r of this.model.auraExtra) {
+      const ax = this.model.auraExtra;
+      for (let ai = 0; ai < ax.length; ai++) {
+        const r = ax[ai];
         r.rotation.z = this.t * (r.userData.spin || 0.6);
         r.material.opacity = Math.min(0.5, 0.2 * boost2);
       }
     }
     if (this.model.evoBits) {
       this.model.evoBits.rotation.z = this.t * 0.9;
-      this.model.evoBits.children.forEach((b, i) => {
-        b.rotation.x = this.t * 2 + i;
-        b.rotation.y = this.t * 1.6 + i;
-      });
+      const eb = this.model.evoBits.children;
+      for (let i = 0; i < eb.length; i++) { eb[i].rotation.x = this.t * 2 + i; eb[i].rotation.y = this.t * 1.6 + i; }
     }
 
     if (!this.contacted && a.t >= this.contactAt + 0.005) {

@@ -7,33 +7,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.22';
+} from './config.js?v=1.28.23';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.22';
+} from './store.js?v=1.28.23';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.22';
-import { buildGym } from './court.js?v=1.28.22';
-import { mergeStaticScene } from './merge.js?v=1.28.22';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.22';
-import { Athlete } from './athlete.js?v=1.28.22';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.22';
-import { ShuttleView } from './shuttle.js?v=1.28.22';
-import { RestView } from './restview.js?v=1.28.22';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.22';
-import { Input } from './input.js?v=1.28.22';
-import { SwipeTrail } from './swipetrail.js?v=1.28.22';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.22';
-import { sfx } from './audio.js?v=1.28.22';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.22';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.22';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.22';
-import { OnlineNet } from './online.js?v=1.28.22';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.22';
+} from './progress.js?v=1.28.23';
+import { buildGym } from './court.js?v=1.28.23';
+import { mergeStaticScene } from './merge.js?v=1.28.23';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.23';
+import { Athlete } from './athlete.js?v=1.28.23';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.23';
+import { ShuttleView } from './shuttle.js?v=1.28.23';
+import { RestView } from './restview.js?v=1.28.23';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.23';
+import { Input } from './input.js?v=1.28.23';
+import { SwipeTrail } from './swipetrail.js?v=1.28.23';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.23';
+import { sfx } from './audio.js?v=1.28.23';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.23';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.23';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.23';
+import { OnlineNet } from './online.js?v=1.28.23';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.23';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -3688,6 +3688,9 @@ function updateBodyHop(dt) {
   if (u >= 1) { P.bjT = 0; P.bjH = 0; }
 }
 
+/* v1.28.23 — athlete.update 로 넘기는 상태 버퍼(매 프레임 재사용) */
+const _bodyGaze = { yaw: 0, pitch: 0 };
+const _bodyS = { foot: { kind: 'idle', phase: 1, dx: 0, dz: 0, alt: 0, mag: 0, plant: 0 }, gaze: null };
 function updatePlayerBody(dt, speed) {
   playerBody.root.position.set(P.x, 0, P.z);
   const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
@@ -3757,51 +3760,46 @@ function updatePlayerBody(dt, speed) {
   P.sideDefPose = sideDef;
   P.sideDefDirPose = sideDefDir;
   /* v1.19 — 시선: 셔틀을 몸 기준 좌우/상하 각도로 넘깁니다 */
-  let gaze = null;
+  /* v1.28.23 — 매 프레임 상태 객체·gaze·foot 리터럴 3개를 새로 만들던 것을 재사용 버퍼로 */
+  const bs = _bodyS;
+  bs.speed = spd;
+  bs.vx = vx; bs.vz = vz;
+  bs.faceYaw = G.bodyYaw;
+  bs.prep = prep;
+  bs.ready = G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35;
+  // v1.16 — 전위(네트 앞)에서는 더 앉기고 라켓을 앞에 세웁니다(푸시·헤어핀 준비)
+  //  v1.22 — z 부호가 반대로 들어가 후위(깊은 코트)에서 전위 자세가 나오던 것을 바로잡았습니다.
+  bs.front = live ? clamp((P.z + 2.0) / 1.5, 0, 1) : 0;
+  bs.defend = defend;
+  bs.sideDef = sideDef; bs.sideDefDir = sideDefDir;
+  bs.crouch = (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0);
+  bs.lunge = Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.75 : 0);
+  bs.jump = P.bodyJump + P.jy;
+  bs.jumpVy = P.jvy || 0;
+  bs.jumpWind = P.jumpWind || 0;
+  bs.land = P.land;
+  bs.slide = P.slide ? 1 : 0;
+  bs.slideLead = P.slideLead;
+  bs.serveHold = G.phase === 'serve' && G.match && G.match.server === 'me' && !!G.sh.serveHold;
+  bs.recv = G.phase === 'serve' && G.match && G.match.server === 'ai' ? 1 : 0;
+  bs.restLean = P.restLean || 0;
+  const bf = bs.foot;
+  bf.kind = P.stepT > 0 ? P.stepKind : 'idle';
+  bf.phase = P.stepT > 0 ? P.footPhase : 1;
+  bf.dx = P.stepDirX || 0; bf.dz = P.stepDirZ || 0;
+  bf.alt = (P.stepIndex || 0) & 1;     // v1.21 — 걸음마다 앞으로 나가는 발이 바뀜
+  bf.mag = Math.min(1, spd / 3.4);
+  bf.plant = plant;
   if (G.sh && !G.sh.landed) {
     const gdx = G.sh.x - P.x, gdz = G.sh.z - P.z;
     const gd = Math.max(0.35, Math.hypot(gdx, gdz));
-    gaze = {
-      yaw: Math.atan2(gdx, gdz) - (G.bodyYaw || 0),
-      pitch: Math.atan2((G.sh.y || 0) - 1.42, gd),
-    };
+    _bodyGaze.yaw = Math.atan2(gdx, gdz) - (G.bodyYaw || 0);
+    _bodyGaze.pitch = Math.atan2((G.sh.y || 0) - 1.42, gd);
+    bs.gaze = _bodyGaze;
+  } else {
+    bs.gaze = null;
   }
-  playerBody.update(dt, {
-    speed: spd,
-    gaze,
-    vx, vz,
-    faceYaw: G.bodyYaw,
-    prep,
-    ready: G.phase === 'rally' || G.phase === 'serve' ? 1 : 0.35,
-    // v1.16 — 전위(네트 앞)에서는 더 앉기고 라켓을 앞에 세웁니다(푸시·헤어핀 준비)
-    //  v1.22 — z 부호가 반대로 들어가 후위(깊은 코트)에서 전위 자세가 나오던 것을 바로잡았습니다.
-    front: live ? clamp((P.z + 2.0) / 1.5, 0, 1) : 0,
-    // v1.17 — 단식 수비 자세(넓고 낮게, 라켓을 몸 앞에)
-    defend,
-    // v1.18 — 사이드 수비(좌우로 벌려 앉는 수비)
-    sideDef, sideDefDir,
-    crouch: (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0),
-    lunge: Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.75 : 0),
-    jump: P.bodyJump + P.jy,
-    jumpVy: P.jvy || 0,
-    jumpWind: P.jumpWind || 0,
-    land: P.land,
-    slide: P.slide ? 1 : 0,
-    slideLead: P.slideLead,
-    serveHold: G.phase === 'serve' && G.match && G.match.server === 'me' && !!G.sh.serveHold,
-    /* v1.25 — 상대 서브를 받을 때의 리시브 기본 자세(엇갈린 스탠스·낮은 무릎·라켓 전방) */
-    recv: G.phase === 'serve' && G.match && G.match.server === 'ai' ? 1 : 0,
-    foot: {
-      kind: P.stepT > 0 ? P.stepKind : 'idle',
-      phase: P.stepT > 0 ? P.footPhase : 1,
-      dx: P.stepDirX || 0,
-      dz: P.stepDirZ || 0,
-      alt: (P.stepIndex || 0) & 1,     // v1.21 — 걸음마다 앞으로 나가는 발이 바뀜
-      mag: Math.min(1, spd / 3.4),
-      plant,
-    },
-    restLean: P.restLean || 0,
-  });
+  playerBody.update(dt, bs);
   /* v1.25 — 런지 2단 리커버리.
    *  1단: 딛은 자리에서 곰을 유지하다가 체중을 빠르게 올립니다(앞무릎이 펴지기 시작).
    *  2단: 남은 굽힘은 리커버리 스텝과 함께 천천히 정착합니다.
@@ -5282,12 +5280,18 @@ window.__SR_BOOTED = true;
 
 goMenu();
 ui.showBoot(false);
+/* v1.28.23 — 셰이더 웜업: 첫 스매시·첫 이펙트 순간에 새 재질의 셰이더를 즉석 컴파일하며
+ *  생기던 한두 프레임 끊김을 막기 위해, 로딩(메뉴) 때 씬 전체 재질을 미리 컴파일해 둡니다. */
+function warmShaders() {
+  try { renderer.compile(scene, camera); } catch (e) { /* 일부 구형 환경 무시 */ }
+}
 if (TESTMODE) {
   // 헤드리스 검증용 — rAF 프레임이 오지 않는 환경에서도 고정 스텝으로 검증
   renderer.render(scene, camera);
 } else {
   // 첫 프레임을 즉시 그려 두고 rAF 루프 시작 (검은 화면 깜빡임 방지)
   renderer.render(scene, camera);
+  warmShaders();
   const raf = () => { requestAnimationFrame(raf); frame(); };
   requestAnimationFrame(raf);
 }

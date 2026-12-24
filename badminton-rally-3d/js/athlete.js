@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.22';
+import { buildRacketModel } from './racket.js?v=1.28.23';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -21,6 +21,21 @@ const _pinQ = new THREE.Quaternion();
 /* v1.28.10 — 신발 밑창 실제 접지 보정용 임시 쿼터니언·벡터(매 프레임 재사용) */
 const _soleQ = new THREE.Quaternion();
 const _soleDir = new THREE.Vector3();
+/* v1.28.23 — 매 호출마다 만들던 보간·이징 클로저를 모듈 상수로 옮김(프레임당 GC 할당 감소) */
+const _e0a = (t) => t * t * (3 - 2 * t);
+const _e0c01 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const _lrp = (a, b, k) => a + (b - a) * k;
+const _c01 = (v) => Math.max(0, Math.min(1, v));
+/* 발 좌표 변환 풀: _feet 안에서 W(lx,lz) 대신 재사용 객체를 돌려쓴다(호출 수 < 32, 보관 < 8회) */
+const _wPool = [];
+let _wPoolI = 0;
+function _footW(lx, lz, rx, rz, cy, sy) {
+  let o = _wPool[_wPoolI];
+  if (!o) o = _wPool[_wPoolI] = { x: 0, z: 0 };
+  _wPoolI = (_wPoolI + 1) & 31;
+  o.x = rx + lx * cy + lz * sy; o.z = rz - lx * sy + lz * cy;
+  return o;
+}
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
@@ -859,8 +874,8 @@ export class Athlete {
     else if (key === 'serveLong') key = 'clear';
     if (OH_POSE[key]) {
       const cfg = OH_POSE[key];
-      const e0 = (t) => t * t * (3 - 2 * t);
-      const L = (a, b, k) => a + (b - a) * k;
+      const e0 = _e0a;
+      const L = _lrp;
       p = Math.max(0, Math.min(1, p));
       /* v1.27.1 — 시작·종료를 실제 준비자세(ready) 값과 같게 두어 스윙 시작·직후 복귀에
        *  관절이 튀지 않고 끊김 없이 이어집니다. (상수는 모듈 스코프로 옮겨 매 프레임 할당 제거) */
@@ -938,8 +953,8 @@ export class Athlete {
      *  수평 스윙 임팩트(몸 앞·허리 위, 손목 평면) → 왼쪽으로 감는 팔로우스루 → 준비자세 복귀.
      *  예전에는 테이크백에서 라켓 헤드가 얼굴 앞을 지나 시야를 가렸습니다. */
     if (key === 'drive') {
-      const e0 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-      const L = (a, b, k) => a + (b - a) * k;
+      const e0 = _e0c01;
+      const L = _lrp;
       p = Math.max(0, Math.min(1, p));
       const S0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32, byw: -0.35 };
       const A = { sx: -2.10, sz: 0.85, ex: -1.15, wr: 0.45, roll: 1.10, sy: 0.10, byw: -0.10 };
@@ -962,8 +977,8 @@ export class Athlete {
     }
     /* 아래 구질(푸시·헤어핀·킬·서브·언더/리프트)이 쓰는 공통 보간 */
     p = Math.max(0, Math.min(1, p));
-    const ease = (t) => t * t * (3 - 2 * t);
-    const S = (a, b, t) => a + (b - a) * ease(Math.max(0, Math.min(1, t)));
+    const ease = _e0a;
+    const S = (a, b, t) => a + (b - a) * _e0a(Math.max(0, Math.min(1, t)));
     let sx = -0.72, sz = -0.30, ex = -1.02, wr = 0.10, roll = 0, sy = 0;
     let byw = null;
     if (key === 'push') {
@@ -1084,8 +1099,8 @@ export class Athlete {
     const rootX = this.root.position.x, rootZ = this.root.position.z;
     const yaw = this.root.rotation.y;
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const W = (lx, lz) => ({ x: rootX + lx * cy + lz * sy, z: rootZ - lx * sy + lz * cy });
-    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const W = (lx, lz) => _footW(lx, lz, rootX, rootZ, cy, sy);
+    const clamp01 = _c01;
     /* v1.28.2 — 준비·수비 스탠스를 실제 선수처럼 발 간격을 어깨보다 조금 넓게(0.39 → 0.45m).
      *  기준 영상의 선수는 두 발을 어깨 밖으로 벌리고 무게중심을 낮게 깔고 기다립니다. */
     const baseHalf = 0.225 + 0.105 * clamp01(s.defend || 0) + 0.045 * clamp01(s.sideDef || 0)
@@ -1889,7 +1904,7 @@ export class Athlete {
     if (this.scT >= 0) {
       this.scT += dt;
       const k = this.scT / Math.max(0.2, this.scDur);
-      const e2 = (t) => t * t * (3 - 2 * t);
+      const e2 = _e0a;
       /* v1.26.2 — 가위차기 타임라인을 스윙 4단계에 맞춰 앞당겼습니다.
        *  v1.26.1은 교차가 임팩트(0.40) 뒤인 0.40~0.72에서 일어나, 공을 때린 뒤에야
        *  다리가 바뀌었습니다(사용자: "스매시 때릴때 발이 반대로 바뀌고").
@@ -2697,7 +2712,7 @@ export class Athlete {
      *  v1.17 — 실제 단식 실루엣에 맞춰 '준비자세'와 '수비자세'를 따로 잡습니다.
      *   · 준비: 비라켓 팔은 힘을 뺀 채 몸 앞·옆에 살짝 대고 손은 허리 높이
      *   · 수비: 팔을 앞·바깥으로 열어 좌우 스매시에 균형을 잡는 자세 */
-    const L = (a, b, k) => a + (b - a) * k;
+    const L = _lrp;
     let rsx = -0.34 - runK * 0.18, rsz = 0.30, rex = -0.92;
     rsx += -sw * stride * 0.85 + lg * 0.22;          // 걸음 반대 스윙
     rsz += -sp * 0.30 - lg * 0.42;
@@ -3132,7 +3147,7 @@ export class Athlete {
        *  · 팔로우스루에서 앞으로 조금 더 감긴 뒤(몸통 회전 완성) 0으로 돌아옵니다.
        *  · BWF 연구(X-factor): 골반-흉추 분리가 클수록 셔틀 속도가 큽니다 — 골반은 반대로 0.26rad. */
       const isSmash = ty === 'smash' || ty === 'jumpSmash';
-      const e0c = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      const e0c = _e0c01;
       if (st.backhand && !st.fake && (over || ty === 'under' || ty === 'lift')) {
         /* v1.28.5 — 백핸드: 테이크백에서 몸통을 백핸드 쪽으로 돌려(등이 네트 쪽을 살짝 향함)
          *  임팩트에서 풀어 주며 어깨선이 정면을 지나 살짝 포핸드 쪽으로 감깁니다. */
@@ -3317,7 +3332,7 @@ export class Athlete {
       || this.swingState.type === 'jumpDrop' || this.swingState.type === 'jumpCut') && !this.swingState.fake;
     if (ovSw) {
       const sp3 = Math.min(1, this.swingState.t / this.swingState.dur);
-      const es = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      const es = _e0c01;
       const readySpine = 0.09 + 0.20 * readyIn + 0.10 * rK2;   // 준비자세 기준값(≈22°)
       const BASE_OV = 0.21;                                     // 스윙 중 기본 척추각(≈12°)
       let sv;

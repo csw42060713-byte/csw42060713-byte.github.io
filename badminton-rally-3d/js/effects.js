@@ -553,7 +553,9 @@ export class Effects {
     }
 
     /* 파편 */
-    for (const s of this.shards) {
+    const shArr = this.shards;
+    for (let si = 0; si < shArr.length; si++) {
+      const s = shArr[si];
       if (!s.m.visible) continue;
       s.life -= dt;
       if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
@@ -568,7 +570,9 @@ export class Effects {
     }
 
     /* 번개 */
-    for (const b of this.bolts) {
+    const boArr = this.bolts;
+    for (let bi = 0; bi < boArr.length; bi++) {
+      const b = boArr[bi];
       if (!b.m.visible) continue;
       b.life -= dt;
       if (b.life <= 0) { b.m.visible = false; b.m.material.opacity = 0; continue; }
@@ -576,7 +580,9 @@ export class Effects {
     }
 
     /* 빛줄기 */
-    for (const s of this.streaks) {
+    const stArr = this.streaks;
+    for (let ti = 0; ti < stArr.length; ti++) {
+      const s = stArr[ti];
       if (!s.m.visible) continue;
       s.life -= dt;
       if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
@@ -682,7 +688,9 @@ export class SpeedTrail {
   }
 
   update(dt) {
-    for (const it of this.list) {
+    const list = this.list;
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
       if (!it.m.visible) continue;
       it.life -= dt;
       if (it.life <= 0) { it.m.visible = false; it.m.material.opacity = 0; continue; }
@@ -758,7 +766,9 @@ export class SkidMarks {
   }
 
   update(dt) {
-    for (const it of this.list) {
+    const list = this.list;
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
       if (!it.m.visible) continue;
       it.life -= dt;
       if (it.life <= 0) { it.m.visible = false; it.m.material.opacity = 0; continue; }

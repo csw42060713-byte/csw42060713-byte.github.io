@@ -9,19 +9,19 @@ import {
   SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
-} from './config.js?v=1.28.22';
+} from './config.js?v=1.28.23';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.22';
+} from './store.js?v=1.28.23';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.22';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.22';
-import { AI_STYLES } from './ai.js?v=1.28.22';
+} from './progress.js?v=1.28.23';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.23';
+import { AI_STYLES } from './ai.js?v=1.28.23';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -365,9 +365,11 @@ export class UI {
   setSkill(t) {
     const b = $('#skill-btn');
     if (!b || !t) return;
-    const key = t.id + '|' + t.icon + '|' + t.name + '|' + t.mode + '|' + t.cdText + '|' + t.fillPct + '|' + (t.ready ? 1 : 0);
-    if (this._skKey === key) return;
-    this._skKey = key;
+    /* v1.28.23 — 매 프레임 문자열 키를 새로 만들지 않고 저장 필드와 비교해 조기 반환 */
+    const kv = this._skV || (this._skV = {});
+    if (kv.id === t.id && kv.icon === t.icon && kv.name === t.name && kv.mode === t.mode
+      && kv.cdText === t.cdText && kv.fillPct === t.fillPct && kv.ready === !!t.ready) return;
+    kv.id = t.id; kv.icon = t.icon; kv.name = t.name; kv.mode = t.mode; kv.cdText = t.cdText; kv.fillPct = t.fillPct; kv.ready = !!t.ready;
     const ico = $('#skill-ico'); if (ico) ico.textContent = t.icon || '🌪️';
     const nm = $('#skill-name'); if (nm) nm.textContent = t.name || '';
     const cd = $('#skill-cd'); if (cd) { cd.textContent = t.cdText || ''; cd.style.display = t.cdText ? 'block' : 'none'; }
@@ -1359,9 +1361,10 @@ export class UI {
     if (!b || !t) return;
     const has = (unlocked || []).indexOf(t.id) >= 0;
     const cool = cd > 0 && !armed;
-    const key = t.id + '|' + (armed ? 'a' : '') + '|' + (cool ? Math.ceil(cd) : 0) + '|' + (has ? 1 : 0);
-    if (this._techKey === key) return;
-    this._techKey = key;
+    const tv = this._techV || (this._techV = {});
+    const cdN = cool ? Math.ceil(cd) : 0;
+    if (tv.id === t.id && tv.armed === !!armed && tv.cd === cdN && tv.has === has) return;
+    tv.id = t.id; tv.armed = !!armed; tv.cd = cdN; tv.has = has;
     $('#tech-icon').textContent = has ? t.icon : '🔒';
     b.classList.toggle('armed', !!armed);
     b.classList.toggle('cool', !!cool || !has);
