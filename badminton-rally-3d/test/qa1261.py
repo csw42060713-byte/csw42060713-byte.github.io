@@ -24,7 +24,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12818&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12819&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=1261' % PORT
     socketserver.TCPServer.allow_reuse_address = True
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.18 + ?v=1.28.18', 'v1.28.18' in html and '?v=1.28.18' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.19 + ?v=1.28.19', 'v1.28.19' in html and '?v=1.28.19' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     check('2.3 훈련장 순이익 = 일반의 1.5배(135)', all(abs(n - 135) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])
 
-    # ---------- 3. 시작 화면 단순화 (v1.28.18 — 상단 1줄 · 상자 4칸 · 난이도 · 시작 · 하단 탭 4) ----------
+    # ---------- 3. 시작 화면 단순화 (v1.28.19 — 상단 1줄 · 상자 4칸 · 난이도 · 시작 · 하단 탭 4) ----------
     menu = page.evaluate("""() => {
       const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
       const top = document.querySelector('.sb-top');

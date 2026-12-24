@@ -1,4 +1,4 @@
-"""SMASH RALLY 3D v1.28.18 검증 — 시속 전광판 · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
+"""SMASH RALLY 3D v1.28.19 검증 — 시속 전광판 · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
   · 실전 전술 챌린지(일일 3개·아레나 티어별) · 발사기 HUD 겹침 수정
 
   python3 test/verify-v12817.py [--live]
@@ -17,12 +17,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12818&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12819&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT), lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12818' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12819' % PORT
 
 res = []
 def check(name, ok, detail=''):
@@ -60,10 +60,10 @@ with sync_playwright() as p:
     if args.live:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
-        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12818' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.18 + ?v=1.28.18', 'v1.28.18' in html and '?v=1.28.18' in html, {'count': html.count('1.28.18')})
+        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12819' % PORT).read().decode('utf-8')
+    check('1.1 index v1.28.19 + ?v=1.28.19', 'v1.28.19' in html and '?v=1.28.19' in html, {'count': html.count('1.28.19')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.18');
+      const C = await import('./js/config.js?v=1.28.19');
       return {
         speed: C.SPEED_BADGE,
         ch: C.TACTIC_CHALLENGES.map(c => ({ id: c.id, name: c.name, goal: c.goal, coin: c.coin, tier: c.tier })),
@@ -112,13 +112,18 @@ with sync_playwright() as p:
       S.save.stats = { stamina: 10, speed: 10, power: 10 }; S.statsSync();
       S.start({ diff: 'rookie', view: '3p' }); S.step(0.3); S.ui.hint(''); S.ui.clearCallout();
       const kh = document.getElementById('tactic-hud');
+      const st = S.challenge.state();
+      /* 2026-12-24 — 오늘의 전술 도전은 날짜 해시(dayHash)로 순서가 바뀝니다(같은 날·같은 단계면 항상 같은 3개).
+       *  첫 배지는 '오늘의 첫 도전'과 이름·목표가 맞아야 하므로 날짜에 맞는 첫 id 기준으로 확인합니다. */
+      const EXPECT = { three_pressure: ['3구 압박', '0/1'], clean_three: ['무범실 3연속', '0/3'], corner_shake: ['코너 흔들기', '0/1'] };
+      const first = st.ids[0];
       return { hidden: kh.classList.contains('hidden'), name: document.getElementById('tactic-hud-name').textContent,
         prog: document.getElementById('tactic-hud-prog').textContent,
         special: getComputedStyle(document.querySelector('.special-stack')).display,
-        ch: S.challenge.state().ids, best0: S.save.record.bestSpeedKmh || 0 };
+        ch: st.ids, first: first, exp: EXPECT[first] || null, best0: S.save.record.bestSpeedKmh || 0 };
     }""")
-    check('2.3 시합 시작: 전술 배지 표시(3구 압박 0/1) · 일일 도전 D조 3종 · 개인 최고 시속 0 · 특수버튼 정상 표시(발사기 아님)',
-          not S0['hidden'] and S0['name'] == '3구 압박' and S0['prog'] == '0/1'
+    check('2.3 시합 시작: 전술 배지 표시(오늘 첫 도전 이름·진행률) · 일일 도전 D조 3종 · 개인 최고 시속 0 · 특수버튼 정상 표시(발사기 아님)',
+          not S0['hidden'] and S0['exp'] is not None and S0['name'] == S0['exp'][0] and S0['prog'] == S0['exp'][1]
           and sorted(S0['ch']) == ['clean_three', 'corner_shake', 'three_pressure'] and S0['best0'] == 0 and S0['special'] != 'none', S0)
 
     # 일반 스매시(약한 기록) → 배지 + NEW RECORD

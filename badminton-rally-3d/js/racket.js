@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.18';
-import { canvasTex } from './court.js?v=1.28.18';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.19';
+import { canvasTex } from './court.js?v=1.28.19';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -333,10 +333,11 @@ export function buildRacketModel(cfg) {
       b2.position.set(-0.004, -0.008, 0.004); b2.rotation.z = 0.75;
       shape.add(b1); shape.add(b2);
     }
-    else if (cfg.charm === 'wing_tag' || cfg.charm === 'cobalt_wing' || cfg.charm === 'crimson_wing') {
-      /* 셔틀릭스 bm-v1.174.0 에메랄드 윙 / v1.28.5 코발트 윙(bm-v1.201.0) / v1.28.11 크림슨 윙(bm-v1.214.0):
-       * 메탈 태그(둥근 사각) + 깃털 세 장씩 부채꼴. 태그 색은 파츠 대표색(chMat), 깃 색은 보조색입니다.
-       *  스킨 코드(?c=)에 charm:'crimson_wing' 이 와도 기본 상자로 보이지 않게 모양을 맞춥니다. */
+    else if (cfg.charm === 'wing_tag' || cfg.charm === 'cobalt_wing' || cfg.charm === 'crimson_wing' || cfg.charm === 'emerald_wing') {
+      /* 셔틀릭스 bm-v1.174.0 에메랄드 윙 / v1.28.5 코발트 윙(bm-v1.201.0) / v1.28.11 크림슨 윙(bm-v1.214.0) /
+       * v1.28.19 에메랄드 윙(emerald_wing · bm-v1.221.0): 메탈 태그(둥근 사각) + 깃털 세 장씩 부채꼴.
+       *  태그 색은 파츠 대표색(chMat), 깃 색은 보조색입니다. 스킨 코드(?c=)에 charm:'emerald_wing' 이 와도
+       *  기본 상자로 보이지 않게 모양을 맞춥니다. */
       shape = new THREE.Group();
       const tag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.034, 0.005), chMat);
       shape.add(tag);

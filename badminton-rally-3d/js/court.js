@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.18';
+import { COURT } from './config.js?v=1.28.19';
 
 const TAU = Math.PI * 2;
 
@@ -75,7 +75,7 @@ export function buildGym(scene, renderer) {
   pmrem.dispose();
 
   /* ---------- 조명 (v1.26 — 밝고 산뜻한 실내 체육관) ---------- */
-  /* v1.28.18 — 모바일 프래그먼트 비용 절감: 포인트 라이트를 5개 → 2개(하이베이 램프 2개)로
+  /* v1.28.19 — 모바일 프래그먼트 비용 절감: 포인트 라이트를 5개 → 2개(하이베이 램프 2개)로
    *  줄이고, 은은한 벽·코트 워시(courtGlow·washBack·washFront)는 헴라이트를 1.12→1.30 으로
    *  올려 대신합니다. MeshStandardMaterial 은 픽셀마다 활성 포인트 라이트를 모두 계산하므로
    *  3개를 줄이면 경기 중 모든 픽셀의 조명 연산이 40% 가까이 가벼워집니다(실측 평균 밝기 차 <2%). */
@@ -106,7 +106,7 @@ export function buildGym(scene, renderer) {
   const lampB = new THREE.PointLight(0xfffaf0, 88, 24, 2);
   lampB.position.set(4.5, 8.6, 4);
   scene.add(lampA, lampB);
-  /* v1.28.18 — courtGlow / washBack / washFront 포인트 라이트 3개 제거(헴라이트로 보정). */
+  /* v1.28.19 — courtGlow / washBack / washFront 포인트 라이트 3개 제거(헴라이트로 보정). */
 
   /* ---------- 바닥 ---------- */
   const floorTex = canvasTex(512, 512, (g, w, h) => {
@@ -431,7 +431,7 @@ export function buildGym(scene, renderer) {
     new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, opacity: 0.3 })
   );
   banner.name = 'rally-banner';
-  /* v1.28.18 — 벽 배너가 흡음 패널(front z=-13.485) 뒤에 묻혀 글자가 패널 사이로
+  /* v1.28.19 — 벽 배너가 흡음 패널(front z=-13.485) 뒤에 묻혀 글자가 패널 사이로
    *  잘려 보이던 결함 수정: 패널 앞(z=-13.46)으로 올립니다. */
   banner.position.set(0, 6.9, -13.46);
   group.add(banner);
@@ -535,7 +535,7 @@ export function buildGym(scene, renderer) {
   group.add(seats);
 
   // 관중(단순 실루엣) — 좌석 위에 앉은 사람들
-  /* v1.28.18 — 관중이 좌석 사이 허공에 떠 보이거나 같은 자리에 겹치던 결함 수정:
+  /* v1.28.19 — 관중이 좌석 사이 허공에 떠 보이거나 같은 자리에 겹치던 결함 수정:
    *  · 예전에는 좌석 격자와 무관하게 z 를 무작위로 뽑고 캡슐을 좌석 속에 19cm 파묻어,
    *    같은 칸에 두 명이 겹치거나 좌석 블록을 뚫고 나와 '떠 있는 막대'처럼 보였습니다.
    *  · 이제 좌석 칸 하나당 최대 한 명, 고정 시드로 섞은 칸의 좌석 윗면에 딱 맞춰
@@ -1009,7 +1009,7 @@ export function buildGym(scene, renderer) {
   const farCrowdN = 70;
   const farCrowd = new THREE.InstancedMesh(crowdGeo, crowdMat, farCrowdN);
   const farHeads = new THREE.InstancedMesh(headGeo, headMat, farCrowdN);
-  /* v1.28.18 — 원정 관중석 관중도 좌석 칸에 딱 맞춰 앉힙니다(중복·공중 부양 제거). */
+  /* v1.28.19 — 원정 관중석 관중도 좌석 칸에 딱 맞춰 앉힙니다(중복·공중 부양 제거). */
   const farCells = [];
   for (let r = 0; r < rows; r++) for (let i = 0; i < 22; i++) farCells.push([r, i]);
   let fSeed = 20261224;
@@ -1144,7 +1144,7 @@ export function buildGym(scene, renderer) {
     key.intensity = th.key;
     lampA.color.setHex(th.lamp); lampB.color.setHex(th.lamp);
     lampA.intensity = th.lampI; lampB.intensity = th.lampI;
-    /* v1.28.18 — courtGlow 포인트 라이트 제거: 무대 색 기운은 헴라이트로 옮깁니다. */
+    /* v1.28.19 — courtGlow 포인트 라이트 제거: 무대 색 기운은 헴라이트로 옮깁니다. */
     hemi.color.setHex(th.glow);
     if (scene.fog && scene.fog.color) scene.fog.color.setHex(th.fog);
     if (crowd) crowd.count = Math.min(crowdN, th.crowd);
@@ -1196,7 +1196,7 @@ export function buildGym(scene, renderer) {
   neonSkin._env.renderer = renderer;
 
   function lightGym() {
-    /* v1.28.18 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정 */
+    /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정 */
     hemi.color.setHex(0xf4fbff); hemi.groundColor.setHex(0xd8e6dc); hemi.intensity = 1.30;
     key.color.setHex(0xffffff); key.position.set(-5, 13, 5.5); key.intensity = 2.15;
     key.shadow.intensity = 0.55;

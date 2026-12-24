@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.18';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.19';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -441,7 +441,7 @@ function roundRect(g, x, y, w, h, r) {
   g.closePath();
 }
 
-/* ---------- v1.28.18 — 9:16 인스타 스토리 공유 카드 (1080×1920) ----------
+/* ---------- v1.28.19 — 9:16 인스타 스토리 공유 카드 (1080×1920) ----------
  *  시속(km/h) · 구질 · 최고 콤보 · 티어(아레나) · 트로피 · 내 라켓 이미지를 담은 1탭 공유 카드.
  *  중국풍·과한 장식 없이 밝은 스포츠 포스터 톤. */
 export function renderShareCard(data) {
