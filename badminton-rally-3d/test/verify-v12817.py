@@ -17,7 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12830&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12831&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT), lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
@@ -61,9 +61,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.30 + ?v=1.28.30', 'v1.28.30' in html and '?v=1.28.30' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.31 + ?v=1.28.31', 'v1.28.31' in html and '?v=1.28.31' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.30');
+      const C = await import('./js/config.js?v=1.28.31');
       return {
         speed: C.SPEED_BADGE,
         ch: C.TACTIC_CHALLENGES.map(c => ({ id: c.id, name: c.name, goal: c.goal, coin: c.coin, tier: c.tier })),

@@ -1,0 +1,104 @@
+{
+ "summary": {
+  "frames": 1200,
+  "frames_phases": {
+   "point": 162,
+   "rally": 951,
+   "serve": 87
+  },
+  "maxShots": 5,
+  "swings": 171,
+  "camStep_m": {
+   "p50": 0.01,
+   "p95": 0.177,
+   "max": 0.57,
+   "maxAt": 1055
+  },
+  "camRot_deg": null,
+  "rootStep_m": {
+   "p50": 0.0,
+   "p95": 0.029,
+   "max": 4.965,
+   "maxAt": 1111
+  },
+  "jointMax_deg": {
+   "p50": 2.076,
+   "p95": 14.0,
+   "max": 55.438,
+   "maxAt": 59
+  },
+  "errs": []
+ },
+ "spikes": [
+  {
+   "f": 59,
+   "ph": "rally",
+   "sw": "",
+   "jmax": 55.4,
+   "camRot": null
+  },
+  {
+   "f": 78,
+   "ph": "rally",
+   "sw": "",
+   "jmax": 44.9,
+   "camRot": null
+  },
+  {
+   "f": 609,
+   "ph": "serve",
+   "sw": "",
+   "jmax": 53.2,
+   "camRot": null
+  },
+  {
+   "f": 610,
+   "ph": "serve",
+   "sw": "",
+   "jmax": 28.7,
+   "camRot": null
+  },
+  {
+   "f": 642,
+   "ph": "rally",
+   "sw": "serve",
+   "jmax": 39.2,
+   "camRot": null
+  },
+  {
+   "f": 643,
+   "ph": "rally",
+   "sw": "serve",
+   "jmax": 33.2,
+   "camRot": null
+  },
+  {
+   "f": 737,
+   "ph": "rally",
+   "sw": "drive",
+   "jmax": 29.2,
+   "camRot": null
+  },
+  {
+   "f": 926,
+   "ph": "serve",
+   "sw": "",
+   "jmax": 38.8,
+   "camRot": null
+  },
+  {
+   "f": 927,
+   "ph": "serve",
+   "sw": "",
+   "jmax": 37.9,
+   "camRot": null
+  },
+  {
+   "f": 961,
+   "ph": "rally",
+   "sw": "serve",
+   "jmax": 46.6,
+   "camRot": null
+  }
+ ]
+}

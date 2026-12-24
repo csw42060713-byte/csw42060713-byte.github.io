@@ -7,33 +7,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.30';
+} from './config.js?v=1.28.31';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.30';
+} from './store.js?v=1.28.31';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.30';
-import { buildGym } from './court.js?v=1.28.30';
-import { mergeStaticScene } from './merge.js?v=1.28.30';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.30';
-import { Athlete } from './athlete.js?v=1.28.30';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.30';
-import { ShuttleView } from './shuttle.js?v=1.28.30';
-import { RestView } from './restview.js?v=1.28.30';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.30';
-import { Input } from './input.js?v=1.28.30';
-import { SwipeTrail } from './swipetrail.js?v=1.28.30';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.30';
-import { sfx } from './audio.js?v=1.28.30';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.30';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.30';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.30';
-import { OnlineNet } from './online.js?v=1.28.30';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.30';
+} from './progress.js?v=1.28.31';
+import { buildGym } from './court.js?v=1.28.31';
+import { mergeStaticScene } from './merge.js?v=1.28.31';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.31';
+import { Athlete } from './athlete.js?v=1.28.31';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.31';
+import { ShuttleView } from './shuttle.js?v=1.28.31';
+import { RestView } from './restview.js?v=1.28.31';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.31';
+import { Input } from './input.js?v=1.28.31';
+import { SwipeTrail } from './swipetrail.js?v=1.28.31';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.31';
+import { sfx } from './audio.js?v=1.28.31';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.31';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.31';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.31';
+import { OnlineNet } from './online.js?v=1.28.31';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.31';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -4204,8 +4204,11 @@ function updateGame(dt) {
   }
 
   // --- 몸/카메라 ---
-  P.footVx = (P.x - px0) / Math.max(1e-4, dt);
-  P.footVz = (P.z - pz0) / Math.max(1e-4, dt);
+  /* v1.28.31 — 발 속도를 실제 이동 범위(±8m/s)로 제한. 순간이동·재배치(테스트 봇 pos·스텝 모델
+   *  엣지)로 한 프레임에 P.x 가 크게 뛰면 s.vx 가 200m/s대가 되어 몸통 기울기(side*0.035)가
+   *  2rad 넘게 튀는 자세 붕괴가 있었습니다(3인칭 랠리 20초 관찰에서 torso.z −3.7rad 확인). */
+  P.footVx = clamp((P.x - px0) / Math.max(1e-4, dt), -8, 8);
+  P.footVz = clamp((P.z - pz0) / Math.max(1e-4, dt), -8, 8);
   const speedF = Math.min(1, P.speedNow / 3);
   P.bobPhase += dt * (4 + speedF * 8);
   updatePlayerBody(dt, P.speedNow);

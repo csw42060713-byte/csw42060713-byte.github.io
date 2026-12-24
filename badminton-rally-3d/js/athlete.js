@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.30';
+import { buildRacketModel } from './racket.js?v=1.28.31';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1517,7 +1517,10 @@ export class Athlete {
      *  이제 준비자세에서 골반을 4cm 더 낮춰 무릎이 자연히 굽고(관절 IK가 계산),
      *  기다리는 동안 호흡에 맞춘 1.4cm 바운스로 탄력이 생깁니다(발은 코트에 심은 채). */
     const standReady = clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
-    const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0));
+    /* v1.28.31 — 호흡 바운스(1.4cm)는 거의 멈췄을 때만. 복귀 스텝(속도 0.6~1.2m/s)에서도
+     *  남아 있던 바운스가 idleT 위상에 따라 첫 걸음 무릎 스냅을 ±1.2°/f 흔들었습니다
+     *  (verify-v12820 4.6 diagFwdR/L 11.6~13.9°/f 변동의 원인). */
+    const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0)) * Math.max(0, 1 - speed / 0.55);
     const hipT = Math.max(0.74, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
       - 0.055 * clamp01(this.recvK || 0) - 0.095 * lgK
       /* v1.28.27 — 준비·수비 스탠스 실전 높이: 골반을 4.3cm 더 낮춰 무릎을 굽히고(낮은 중심) */
@@ -1780,6 +1783,9 @@ export class Athlete {
     this.runK = this._spr('run', runT, 3.0, 0.62, dt);
     const runK = Math.max(0, Math.min(1.2, this.runK));
     const still = Math.max(0, 1 - speed / 1.1);
+    /* v1.28.31 — 대기 호흡·무게 이동은 거의 멈췄을 때만(0.55m/s 이하에서 서서히).
+     *  복귀 스텝(0.3~0.6m/s)에서도 남아 있던 호흡 위상 항이 무릎 스냅을 ±2°/f 흔들었습니다. */
+    const calm = Math.max(0, 1 - speed / 0.55);
 
     // ---- 보폭 위상: 실제 이동 거리로 돌려 발이 미끄러지지 않게 ----
     /* v1.21 — 이번 프레임의 걸음 디테일(s.foot)을 먼저 읽습니다.
@@ -2559,7 +2565,7 @@ export class Athlete {
     this.hips.position.x += (this.hipsX - this.hips.position.x) * (1 - Math.exp(-12 * dt));
     /* v1.19 — 서 있는 동안의 미세한 체중 이동(한 발에 살짝 실렸다 풀림).
      *  정지 자세가 조각상처럼 굳어 보이지 않게 합니다. */
-    const swayK = still * (0.35 + 0.65 * Math.max(readyK, defK)) * (1 - airK) * (1 - Math.min(1, speed));
+    const swayK = still * calm * (0.35 + 0.65 * Math.max(readyK, defK)) * (1 - airK) * (1 - Math.min(1, speed));
     this.hips.position.x += Math.sin(this.idleT * 0.62) * 0.006 * swayK;
     this.hips.position.z = 0.004 * swayK * Math.cos(this.idleT * 0.47);   // 누적되지 않게 절대값
 
@@ -2699,7 +2705,7 @@ export class Athlete {
     /* v1.21 — 몸통 상하 흔들림을 줄였습니다(보폭 0.028→0.010m, 스플릿 스텝 0.018→0).
      *  실제 선수는 중심 높이가 거의 일정하고 발만 코트를 스칩니다. */
     const bob = Math.abs(sw) * 0.010 * runK * (1 - 0.5 * footAct);
-    const breathe = Math.sin(this.idleT * 2.1) * 0.006 * still + Math.sin(this.idleT * 0.83) * 0.004 * still;
+    const breathe = (Math.sin(this.idleT * 2.1) * 0.006 + Math.sin(this.idleT * 0.83) * 0.004) * still * calm;
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
@@ -2938,7 +2944,7 @@ export class Athlete {
      *  복귀 동작이 끊겨 보였습니다. 이제 각 구질 궤적이 fEnd~1 구간에서
      *  준비자세로 자연스럽게 되돌아옵니다. */
     const aft = 0;
-    const breath2 = Math.sin(this.idleT * 1.8) * 0.035;
+    const breath2 = Math.sin(this.idleT * 1.8) * 0.035 * calm;
     /* v1.17 — 라켓을 '몸 앞 공간'에 세우는 실제 준비·수비 자세.
      *  · 준비: 오른 손은 오른 허리 옆, 라켓 헤드는 가슴 앞으로 45°
      *  · 수비: 팔꿈치를 몸에 붙이고 손은 배 앞, 헤드는 허리~명치 높이에서
@@ -3393,7 +3399,7 @@ export class Athlete {
       spineT = BASE_OV + sv;
     }
     this.torso.rotation.x = this._spr('spine', spineT, 5.2, 0.8, dt);
-    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still + sideBendT;
+    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still * calm + sideBendT;
     /* v1.19 — 시선. 이제까지 머리는 늘 정면을 봤습니다(인형 같음).
      *  main.js/ai.js가 셔틀 방향을 '몸 기준 좌우·상하'로 넘겨 주면 목이 그쪽으로
      *  따라가고, 어깨 회전은 목이 일부만 상쇄합니다. 급격한 전환은 제한합니다. */
