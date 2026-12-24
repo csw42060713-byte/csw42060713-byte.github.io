@@ -34,7 +34,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12823&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12824&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT),
@@ -135,7 +135,7 @@ def snap(pg, path):
 
 
 def set_skill(pg, level=10, sp=0, lv=None, equipped=None, shards=None, coins=None):
-    # v1.28.23 — 스킬은 조각 + 코인으로 강화 (SP 화폐 제거). sp 인자는 옛 호출 호환용으로 무시.
+    # v1.28.24 — 스킬은 조각 + 코인으로 강화 (SP 화폐 제거). sp 인자는 옛 호출 호환용으로 무시.
     pg.evaluate("""([level, lv, eq, shards, coins]) => {
       const S = window.__SR;
       S.save.profile.level = level;
@@ -160,8 +160,8 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.23 + ?v=1.28.23', 'v1.28.23' in html and '?v=1.28.23' in html,
-          {'v1284': html.count('v1.28.23'), 'files': html.count('v=1.28.3')})
+    check('A1 index v1.28.24 + ?v=1.28.24', 'v1.28.24' in html and '?v=1.28.24' in html,
+          {'v1284': html.count('v1.28.24'), 'files': html.count('v=1.28.3')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · 질풍스텝 조각 2 · 나머지 0(잠김)',
           st0['level'] == 1 and st0['equipped'] == 'gale_step'
@@ -267,9 +267,9 @@ with sync_playwright() as p:
           and all(r['locked'] for r in a5['rows'] if r['id'] != 'gale_step'),
           {k: a5[k] for k in ('flame_smash', 'iron_defense', 'time_freeze', 'shards')})
 
-    # A6 레벨업마다 스킬 조각 +1 (v1.28.23 — SP 화폐 제거)
+    # A6 레벨업마다 스킬 조각 +1 (v1.28.24 — SP 화폐 제거)
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.23');
+      const P = await import('./js/progress.js?v=1.28.24');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.shards = { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 };

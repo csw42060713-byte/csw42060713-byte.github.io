@@ -155,30 +155,30 @@ def mkbase(ty, p, dur=None, bh=False, jump=None):
 
 
 TARGETS_L = {
-    'smA': dict(base=mkbase('smash', 0.30), fixed=dict(sy=-0.65, roll=0.74, yaw=0.30), tgt=dict(elbow=[-0.33, 1.45, -0.14], hand=[-0.44, 1.68, -0.27], rh=[-0.50, 2.04, -0.50])),
-    'smD': dict(base=mkbase('smash', 0.42), fixed=dict(roll=0.55, yaw=0.45), tgt=dict(elbow=[-0.34, 1.50, 0.06], hand=[-0.38, 1.56, -0.16], rh=[-0.36, 1.30, -0.62])),
-    'smH': dict(base=mkbase('smash', 0.62), fixed=dict(wr=1.72, roll=-1.30, yaw=-0.05), tgt=dict(elbow=[-0.30, 1.50, 0.40], hand=[-0.36, 1.73, 0.48])),
-    'smF': dict(base=mkbase('smash', 0.74), tgt=dict(elbow=[0.06, 0.98, 0.34], hand=[0.28, 0.90, 0.40], rh=[0.62, 1.02, 0.66])),
-    'clrA': dict(base=mkbase('clear', 0.30), fixed=dict(sy=-0.23, roll=0.80, yaw=0.30), tgt=dict(elbow=[-0.34, 1.46, -0.12], hand=[-0.44, 1.66, -0.24], rh=[-0.50, 2.00, -0.50])),
-    'clrH': dict(base=mkbase('clear', 0.62), fixed=dict(wr=1.55, roll=-0.55, yaw=-0.05), tgt=dict(elbow=[-0.28, 1.52, 0.40], hand=[-0.34, 1.74, 0.48])),
-    'clrF': dict(base=mkbase('clear', 0.74), tgt=dict(elbow=[-0.14, 1.08, 0.36], hand=[0.02, 1.12, 0.52], rh=[0.10, 1.60, 0.98])),
-    'dropA': dict(base=mkbase('drop', 0.28), fixed=dict(sy=-0.01, roll=0.70, yaw=0.30), tgt=dict(elbow=[-0.36, 1.44, -0.10], hand=[-0.46, 1.64, -0.24], rh=[-0.50, 1.98, -0.50])),
-    'dropH': dict(base=mkbase('drop', 0.60), fixed=dict(wr=1.45), tgt=dict(elbow=[-0.28, 1.50, 0.38], hand=[-0.34, 1.72, 0.46], rh=[-0.40, 2.12, 0.60])),
-    'dropF': dict(base=mkbase('drop', 0.74), tgt=dict(elbow=[-0.22, 1.06, 0.30], hand=[-0.14, 1.02, 0.46], rh=[-0.08, 1.40, 0.86])),
-    'bhclrA': dict(base=mkbase('clear', 0.30, bh=True), tgt=dict(elbow=[0.06, 1.42, 0.34], hand=[0.16, 1.62, 0.40], rh=[0.36, 1.92, 0.10])),
-    'bhclrH': dict(base=mkbase('clear', 0.62, bh=True), tgt=dict(elbow=[0.02, 1.46, 0.38], hand=[0.10, 1.74, 0.46], rh=[0.26, 2.22, 0.52])),
-    'bhsmA': dict(base=mkbase('smash', 0.30, bh=True), tgt=dict(elbow=[0.06, 1.42, 0.34], hand=[0.16, 1.62, 0.40], rh=[0.36, 1.92, 0.10])),
-    'bhsmH': dict(base=mkbase('smash', 0.62, bh=True), tgt=dict(elbow=[0.04, 1.50, 0.36], hand=[0.14, 1.80, 0.44], rh=[0.34, 2.28, 0.44])),
+    'smA': dict(base=mkbase('smash', 0.30), fixed=dict(yaw=0.30), tgt=dict(elbow=[-0.29, 1.31, -0.25], hand=[-0.29, 1.55, -0.32], rh=[-0.30, 1.95, -0.62])),
+    'smD': dict(base=mkbase('smash', 0.42), fixed=dict(yaw=0.45), tgt=dict(elbow=[-0.20, 1.52, 0.10], hand=[-0.30, 1.52, -0.18], rh=[-0.28, 1.28, -0.66])),
+    'smH': dict(base=mkbase('smash', 0.62), fixed=dict(yaw=-0.05), tgt=dict(elbow=[-0.28, 1.42, 0.42], hand=[-0.36, 1.64, 0.50], rh=[-0.48, 2.12, 0.66])),
+    'smF': dict(base=mkbase('smash', 0.74), fixed=dict(yaw=-0.15), tgt=dict(elbow=[0.05, 0.92, 0.35], hand=[0.26, 0.86, 0.36], rh=[0.48, 0.78, 0.50])),
+    'jsmA': dict(base=dict(mkbase('jumpSmash', 0.30), jump=0.42, jumpVy=0.4), tgt=dict(elbow=[-0.29, 1.71, -0.25], hand=[-0.29, 1.95, -0.32], rh=[-0.30, 2.35, -0.62])),
+    'jsmH': dict(base=dict(mkbase('jumpSmash', 0.62), jump=0.62, jumpVy=-0.6), tgt=dict(elbow=[-0.20, 1.87, 0.42], hand=[-0.30, 2.12, 0.50], rh=[-0.42, 2.54, 0.62])),
+    'clrA': dict(base=mkbase('clear', 0.30), fixed=dict(roll=0.7, yaw=0.30), tgt=dict(elbow=[-0.30, 1.34, -0.22], hand=[-0.34, 1.60, -0.30], rh=[-0.38, 1.96, -0.64])),
+    'clrD': dict(base=mkbase('clear', 0.42), fixed=dict(yaw=0.45), tgt=dict(elbow=[-0.24, 1.50, 0.08], hand=[-0.31, 1.50, -0.16], rh=[-0.30, 1.30, -0.62])),
+    'clrH': dict(base=mkbase('clear', 0.62), fixed=dict(roll=0.5, yaw=-0.05), tgt=dict(elbow=[-0.28, 1.46, 0.44], hand=[-0.35, 1.68, 0.52], rh=[-0.45, 2.20, 0.60])),
+    'clrF': dict(base=mkbase('clear', 0.74), fixed=dict(yaw=-0.15), tgt=dict(elbow=[0.0, 1.06, 0.50], hand=[0.08, 1.10, 0.70], rh=[0.12, 1.55, 1.05])),
+    'dropA': dict(base=mkbase('drop', 0.28), fixed=dict(yaw=0.30), tgt=dict(elbow=[-0.30, 1.32, -0.22], hand=[-0.34, 1.58, -0.30], rh=[-0.38, 1.94, -0.62])),
+    'dropD': dict(base=mkbase('drop', 0.40), fixed=dict(yaw=0.45), tgt=dict(elbow=[-0.24, 1.48, 0.08], hand=[-0.31, 1.48, -0.16], rh=[-0.30, 1.30, -0.60])),
+    'dropH': dict(base=mkbase('drop', 0.60), fixed=dict(yaw=-0.05), tgt=dict(elbow=[-0.27, 1.45, 0.46], hand=[-0.34, 1.67, 0.53], rh=[-0.46, 2.14, 0.68])),
+    'dropF': dict(base=mkbase('drop', 0.74), fixed=dict(yaw=-0.15), tgt=dict(elbow=[-0.12, 1.02, 0.40], hand=[-0.05, 1.02, 0.58], rh=[0.0, 1.35, 0.92])),
+    'bhclrA': dict(base=mkbase('clear', 0.30, bh=True), fixed=dict(yaw=-0.14), tgt=dict(elbow=[0.06, 1.42, 0.34], hand=[0.16, 1.62, 0.40], rh=[0.36, 1.92, 0.10])),
+    'bhclrH': dict(base=mkbase('clear', 0.62, bh=True), fixed=dict(yaw=0.11), tgt=dict(elbow=[0.13, 1.49, 0.35], hand=[0.14, 1.74, 0.45], rh=[0.24, 2.24, 0.50])),
+    'bhsmA': dict(base=mkbase('smash', 0.30, bh=True), fixed=dict(yaw=-0.14), tgt=dict(elbow=[0.06, 1.42, 0.34], hand=[0.16, 1.62, 0.40], rh=[0.36, 1.92, 0.10])),
+    'bhsmH': dict(base=mkbase('smash', 0.62, bh=True), fixed=dict(yaw=0.11), tgt=dict(elbow=[0.15, 1.51, 0.35], hand=[0.17, 1.77, 0.45], rh=[0.28, 2.27, 0.50])),
 }
 TARGETS_R = {
-    'smA_N': dict(base=mkbase('smash', 0.30), tgt=dict(elbow=[0.31, 1.43, 0.12], hand=[0.24, 1.70, 0.30])),
-    'smD_N': dict(base=mkbase('smash', 0.42), tgt=dict(elbow=[0.34, 1.36, 0.22], hand=[0.24, 1.58, 0.46])),
-    'smH_N': dict(base=mkbase('smash', 0.62), tgt=dict(elbow=[0.28, 1.16, 0.26], hand=[0.18, 1.36, 0.38])),
-    'clrA_N': dict(base=mkbase('clear', 0.30), tgt=dict(elbow=[0.31, 1.43, 0.12], hand=[0.24, 1.70, 0.30])),
-    'clrH_N': dict(base=mkbase('clear', 0.62), tgt=dict(elbow=[0.28, 1.16, 0.26], hand=[0.18, 1.36, 0.38])),
-    'dropA_N': dict(base=mkbase('drop', 0.28), tgt=dict(elbow=[0.31, 1.43, 0.12], hand=[0.24, 1.70, 0.30])),
+    'smA_N': dict(base=mkbase('smash', 0.30), tgt=dict(elbow=[0.17, 1.43, 0.21], hand=[0.16, 1.66, 0.32])),
+    'clrA_N': dict(base=mkbase('clear', 0.30), tgt=dict(elbow=[0.17, 1.43, 0.21], hand=[0.16, 1.66, 0.32])),
+    'dropA_N': dict(base=mkbase('drop', 0.28), tgt=dict(elbow=[0.17, 1.43, 0.21], hand=[0.16, 1.66, 0.32])),
 }
-
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'cur'
