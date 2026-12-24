@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.26';
+import { buildRacketModel } from './racket.js?v=1.28.27';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1488,7 +1488,8 @@ export class Athlete {
     const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0));
     const hipT = Math.max(0.74, Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * clamp01(s.defend || 0) - chasseDrop
       - 0.055 * clamp01(this.recvK || 0) - 0.095 * lgK
-      - 0.042 * standReady - 0.014 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 5.0))
+      /* v1.28.27 — 준비·수비 스탠스 실전 높이: 골반을 4.3cm 더 낮춰 무릎을 굽히고(낮은 중심) */
+      - 0.085 * standReady - 0.014 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 5.0))
       - 0.012 * (st.landPulse || 0)
       - 0.088 * underK
       - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)));
@@ -3352,7 +3353,7 @@ export class Athlete {
      *  팔로우스루에서만 앞으로 숙임 → 준비자세로 복귀. */
     /* v1.28.2 — 준비자세 상체 전경을 실제 선수처럼(약 22°): 허리·골반에서 숙여
      *  무게중심이 앞발 쪽에 실리고, 라켓 팔이 앞에 떠 있게 됩니다. */
-    let spineT = 0.09 + 0.20 * readyIn + 0.10 * runK + 0.20 * lg
+    let spineT = 0.09 + 0.25 * readyIn + 0.10 * runK + 0.20 * lg
       + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.82 * jArch + 0.06 * wFwd
       - 0.06 * frontK + 0.06 * scW * scTl - 0.06 * scW * (1 - scTl) + 0.10 * rK2 + 0.30 * defK
       + 0.16 * recvK - 0.02 * serveK + 0.20 * undK + 0.05 * wFollow
