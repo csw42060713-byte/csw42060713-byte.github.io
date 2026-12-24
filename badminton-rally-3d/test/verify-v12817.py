@@ -1,4 +1,4 @@
-"""SMASH RALLY 3D v1.28.20 검증 — 시속 전광판 · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
+"""SMASH RALLY 3D v1.28.21 검증 — 시속 전광판 · 인생 스매시 슬로모션 리플레이 · 9:16 공유 카드
   · 실전 전술 챌린지(일일 3개·아레나 티어별) · 발사기 HUD 겹침 수정
 
   python3 test/verify-v12817.py [--live]
@@ -17,7 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12820&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12821&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT), lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
@@ -61,9 +61,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.20 + ?v=1.28.20', 'v1.28.20' in html and '?v=1.28.20' in html, {'count': html.count('1.28.20')})
+    check('1.1 index v1.28.21 + ?v=1.28.21', 'v1.28.21' in html and '?v=1.28.21' in html, {'count': html.count('1.28.21')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.20');
+      const C = await import('./js/config.js?v=1.28.21');
       return {
         speed: C.SPEED_BADGE,
         ch: C.TACTIC_CHALLENGES.map(c => ({ id: c.id, name: c.name, goal: c.goal, coin: c.coin, tier: c.tier })),
