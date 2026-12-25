@@ -16,7 +16,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12832&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12833&test=1'
 else:
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(('127.0.0.1', PORT), lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=ROOT, **k))
@@ -78,9 +78,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12816' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.32 + ?v=1.28.32', 'v1.28.32' in html and '?v=1.28.32' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.33 + ?v=1.28.33', 'v1.28.33' in html and '?v=1.28.33' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.32');
+      const C = await import('./js/config.js?v=1.28.33');
       return {
         arenas: C.ARENAS.map(a => ({ name: a.name, min: a.min, max: a.max, chests: Object.keys(a.chests), partMax: a.partMax })),
         at: [0, 299, 300, 699, 700, 1199, 1200, 1799, 1800].map(t => C.arenaOf(t).name),

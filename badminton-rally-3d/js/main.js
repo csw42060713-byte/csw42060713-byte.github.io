@@ -7,33 +7,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.32';
+} from './config.js?v=1.28.33';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.32';
+} from './store.js?v=1.28.33';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.32';
-import { buildGym } from './court.js?v=1.28.32';
-import { mergeStaticScene } from './merge.js?v=1.28.32';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.32';
-import { Athlete } from './athlete.js?v=1.28.32';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.32';
-import { ShuttleView } from './shuttle.js?v=1.28.32';
-import { RestView } from './restview.js?v=1.28.32';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.32';
-import { Input } from './input.js?v=1.28.32';
-import { SwipeTrail } from './swipetrail.js?v=1.28.32';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.32';
-import { sfx } from './audio.js?v=1.28.32';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.32';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.32';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.32';
-import { OnlineNet } from './online.js?v=1.28.32';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.32';
+} from './progress.js?v=1.28.33';
+import { buildGym } from './court.js?v=1.28.33';
+import { mergeStaticScene } from './merge.js?v=1.28.33';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.33';
+import { Athlete } from './athlete.js?v=1.28.33';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.33';
+import { ShuttleView } from './shuttle.js?v=1.28.33';
+import { RestView } from './restview.js?v=1.28.33';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.33';
+import { Input } from './input.js?v=1.28.33';
+import { SwipeTrail } from './swipetrail.js?v=1.28.33';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.33';
+import { sfx } from './audio.js?v=1.28.33';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.33';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.33';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.33';
+import { OnlineNet } from './online.js?v=1.28.33';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.33';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -933,7 +933,9 @@ function shareCardData() {
   const best = ms.bestSmash || null;
   const m = G.match;
   const win = m && m.winner ? m.winner === 'me' : null;
-  const sets = m && m.points ? (m.points.me + ' : ' + m.points.ai) : '';
+  /* v1.28.33 — 경기 종료 뒤에는 points 가 0:0 으로 초기화되므로 마지막 세트 기록을 먼저 읽습니다 */
+  const lastSet = m ? (m.setHistory && m.setHistory.length ? m.setHistory[m.setHistory.length - 1] : m.points) : null;
+  const sets = lastSet ? (lastSet.me + ' : ' + lastSet.ai) : '';
   const arena = arenaOf(save.trophy || 0);
   return {
     kmh: best ? best.kmh : (save.record.bestSmashKmh || 0),
@@ -2933,11 +2935,7 @@ function showInterval(next) {
   //  두 동작이 화면에 또렷하게 차례대로 나온 뒤 다음 랠리를 시작합니다.
   const score = G.match.points.me + ' : ' + G.match.points.ai;
   const dots = setDots();
-  /* v1.26 — 결정전(3세트) 11점에서는 코트를 바꿔야 합니다(BWF 3세트 11점 교대).
-   *  터치 조작의 좌표계는 그대로 두고, 카메라를 반대편으로 돌려 '코트를 바꿨다'는 것을
-   *  눈으로 보여 준 다음 제자리로 돌아옵니다(조작이 튀지 않게). */
-  const courtChange = G.match.takeCourtChange();
-  const ccNote = courtChange ? '코트 교대 · 반대편에서 계속합니다 · ' : '';
+  /* v1.28.33 — 11점 단 1세트: 세트·코트 교대 없음, 6점 인터벌만 진행합니다. */
   const kicker = document.getElementById('sb-kicker');
   const note = document.getElementById('sb-note');
   const ov = document.getElementById('setbreak');
@@ -2952,22 +2950,20 @@ function showInterval(next) {
     if (n === 0) {
       startRest('drink', 2.5);
       markStep(0);
-      if (kicker) kicker.textContent = courtChange ? 'INTERVAL 1/2 · 코트 교대' : 'INTERVAL 1/2 · 물 마시기';
-      if (note) note.textContent = ccNote + '물 한 모금 · 숨 고르기 (체력 20% 회복)';
-      ui.setSetBreak({ kicker: courtChange ? 'COURT CHANGE' : 'INTERVAL', title: courtChange ? '코트 교대 · 11점' : '11점 인터벌', score, note: ccNote + '물 한 모금 · 숨 고르기 (체력 20% 회복)', dots });
-      if (kicker) kicker.textContent = courtChange ? 'INTERVAL 1/2 · 코트 교대' : 'INTERVAL 1/2 · 물 마시기';
+      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
+      if (note) note.textContent = '물 한 모금 · 숨 고르기 (체력 20% 회복)';
+      ui.setSetBreak({ kicker: 'INTERVAL', title: '6점 인터벌', score, note: '물 한 모금 · 숨 고르기 (체력 20% 회복)', dots });
+      if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
     } else {
       // 물병을 내려놓고 수건으로 땀을 닦는 두 번째 동작
       if (G.rest) { G.rest = null; P.restLean = 0; if (G.view === '1p') rig.setVisible(true); }
       startRest('wipe', 2.3);
       markStep(1);
-      ui.setSetBreak({ kicker: 'INTERVAL', title: '11점 인터벌', score, note: ccNote + '수건으로 땀 닦기 · 곧 다음 랠리', dots });
+      ui.setSetBreak({ kicker: 'INTERVAL', title: '6점 인터벌', score, note: '수건으로 땀 닦기 · 곧 다음 랠리', dots });
       if (kicker) kicker.textContent = 'INTERVAL 2/2 · 땀 닦기';
     }
   };
-  if (G.view === '3p') G.camOrbit = courtChange
-    ? { a: -1.42, d: 4.6, h: 2.3, lookY: 0.95, fov: 46 }
-    : { a: 1.16, d: 3.75, h: 1.55, lookY: 0.95, fov: 44 };
+  if (G.view === '3p') G.camOrbit = { a: 1.16, d: 3.75, h: 1.55, lookY: 0.95, fov: 44 };
   G.restSeq = true;
   stage(0);
   ui.showSetBreak(true);
@@ -3029,7 +3025,7 @@ function updateRest(dt) {
 
 function setDots() {
   let s = '';
-  const total = G.match && G.match.single ? 1 : 2;
+  const total = 1;   // v1.28.33 — 11점 단 1세트
   for (let i = 0; i < total; i++) s += '<i class="' + (i < G.match.sets.me ? 'on' : '') + '"></i>';
   s += '<span style="width:10px"></span>';
   for (let i = 0; i < total; i++) s += '<i class="' + (i < G.match.sets.ai ? 'on' : '') + '"></i>';
@@ -3093,9 +3089,8 @@ function startMatch(rival, onlineCfg, training) {
     opponent.athlete.setKit({ shirt: 0xb03a2e, shorts: 0x14161c, accent: 0xffc24b, hair: 0x120e0c });
     if (G.online.peerRacket) opponent.setRacket(G.online.peerRacket);
   }
-  const matchMode = onlineCfg ? (onlineCfg.mode === 21 ? 21 : 11) : (training ? 11 : (rival ? 11 : save.settings.mode));
-  // 온라인은 짧고 굵게 단판(1세트) — 재대결로 이어 갑니다. 훈련장도 점수 없는 단판 틀을 씁니다
-  G.match = new Match(matchMode, onlineCfg ? true : (!!rival || !!training));
+  /* v1.28.33 — 모든 경기 11점 단 1세트 (싱글 AI · 1:1 온라인 · 도장깨기 · 훈련장) */
+  G.match = new Match(11, true);
   if (onlineCfg) {
     G.match.server = onlineCfg.firstServer === 'ai' ? 'ai' : 'me';
     G.match.serverFirst = G.match.server;
@@ -5326,7 +5321,7 @@ window.__SR = {
     if (opts) {
       if (opts.diff && DIFF[opts.diff]) save.settings.diff = opts.diff;
       if (opts.style) save.settings.style = opts.style;
-      if (opts.mode) save.settings.mode = opts.mode;
+      save.settings.mode = 11;   // v1.28.33 — 11점 1세트 고정
       if (opts.view) { G.view = opts.view; save.settings.view3p = opts.view === '3p'; applyView(); }
       if (opts.leftHand != null) { save.settings.leftHand = opts.leftHand; rig.setLeftHand(opts.leftHand); }
     }

@@ -9,19 +9,19 @@ import {
   SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
-} from './config.js?v=1.28.32';
+} from './config.js?v=1.28.33';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.32';
+} from './store.js?v=1.28.33';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.32';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.32';
-import { AI_STYLES } from './ai.js?v=1.28.32';
+} from './progress.js?v=1.28.33';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.33';
+import { AI_STYLES } from './ai.js?v=1.28.33';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -725,9 +725,8 @@ export class UI {
     }
     const d = DIFF[s.settings.diff];
     this.refreshSkin();
-    const modeTxt = s.settings.mode === 21 ? '3판 2승' : '단판';
     const sub = $('#start-sub');
-    if (sub) sub.textContent = d.name + ' AI · ' + s.settings.mode + '점 ' + modeTxt + ' · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
+    if (sub) sub.textContent = d.name + ' AI · 11점 · 단 1세트 · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
 
     /* 경기 설정 시트 — 상대 스타일 칩 */
     const wrap = $('#style-group');
@@ -1262,8 +1261,8 @@ export class UI {
   updateHud(m) {
     $('#me-score').textContent = m.points.me;
     $('#ai-score').textContent = m.points.ai;
-    $('#set-label').textContent = m.setIndex + '세트';
-    const total = m.single ? 1 : 2;
+    $('#set-label').textContent = '1세트';   // v1.28.33 — 11점 단 1세트
+    const total = 1;
     const dots = (n) => {
       let s = '';
       for (let i = 0; i < total; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>';
@@ -1554,7 +1553,7 @@ export class UI {
 
   setSetBreak(info) {
     $('#sb-kicker').textContent = info.matchEnded ? '시합 종료' : (info.interval ? '인터벌 · 숨 고르기' : '세트 종료');
-    $('#sb-title').textContent = info.matchEnded ? '' : (info.interval ? '11점 인터벌' : info.title);
+    $('#sb-title').textContent = info.matchEnded ? '' : (info.interval ? '6점 인터벌' : info.title);
     $('#sb-scores').textContent = info.score;
     $('#sb-note').textContent = info.note;
     $('#sb-dots').innerHTML = info.dots;
@@ -1585,11 +1584,7 @@ export class UI {
     const oppEl = $('#res-opp');
     if (oppEl) oppEl.textContent = 'vs ' + data.opponent;
     const setsEl = $('#res-sets');
-    if (setsEl) {
-      setsEl.textContent = sets.length > 1
-        ? sets.map((s, i) => (i + 1) + '세트 ' + s.me + ':' + s.ai).join('   ·   ')
-        : '';
-    }
+    if (setsEl) setsEl.textContent = '';   // v1.28.33 — 11점 단 1세트: 결과 점수는 위 #res-score 한 줄로 표시
 
     /* ---- 기본 화면: 트로피 · 상자 · 코인 ---- */
     const tr = data.trophy || null;

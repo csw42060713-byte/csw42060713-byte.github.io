@@ -1,7 +1,13 @@
 /* ============================================================
  * audio.js — Web Audio 합성 (타구음 · 네트 · 관중 · UI)
  *  외부 파일 없이 그 자리에서 합성합니다.
+ *  v1.28.33 — 음량 상향: 마스터 0.85 → 1.4, -16dB/3.5:1 컴프레서가 피크를 0.25 까지
+ *  깎아 소리가 작았던 문제를 -3dB 리미터(피크만 막는 컴프레서)로 교체.
+ *  잡음(buffer) 필터 대역폭을 보상해 gain 값이 실제 크기에 가깝게 들리도록 정규화.
  * ============================================================ */
+const MASTER_GAIN = 1.4;
+const NOISE_MAKEUP = 1.55;   // 필터 대역 보상 후 잡음·타구음 전체 +3.8dB
+
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -24,15 +30,27 @@ export class Sfx {
     } catch (e) { return; }
     const c = this.ctx;
     this.master = c.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.85;
-    const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 22;
-    comp.ratio.value = 3.5;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.22;
-    this.master.connect(comp);
-    comp.connect(c.destination);
+    this.master.gain.value = this.muted ? 0 : MASTER_GAIN;
+    /* v1.28.33 — 예전 컴프레서(threshold -16dB · ratio 3.5 · attack 3ms)는 짧은 타구음의
+     *  첫 몇 밀리초를 통째로 깎아 피크를 0.25(−12dB)까지 누르는 소리의 주원인이었습니다.
+     *  (DynamicsCompressor 는 설정을 바꿔도 짧은 소리의 어택 구간을 늦게 열어 줌 — 실측)
+     *  그래서 컴프레서를 빼고, 소프트 클리퍼(WaveShaper · tanh)로 0dB 부근만 완만하게 눌러
+     *  찢김 없이 피크를 막습니다. 0.5 이상부터 천천히 누르고 1.0 이하로 막힘. */
+    const pre = c.createGain();
+    pre.gain.value = 1 / 3;
+    const shaper = c.createWaveShaper();
+    const n = 8192;
+    const curve = new Float32Array(n);
+    const norm = Math.tanh(3);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = 0.88 * Math.tanh(3 * x) / norm;
+    }
+    shaper.curve = curve;
+    shaper.oversample = '2x';
+    this.master.connect(pre);
+    pre.connect(shaper);
+    shaper.connect(c.destination);
     // white noise buffer
     const len = Math.floor(c.sampleRate * 1.2);
     const buf = c.createBuffer(1, len, c.sampleRate);
@@ -43,15 +61,29 @@ export class Sfx {
 
   setMuted(m) {
     this.muted = !!m;
-    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.02);
+    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : MASTER_GAIN, this.ctx.currentTime, 0.02);
   }
 
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
+
+  /* v1.28.33 — 흰 잡음(전 대역)을 좁은 필터로 거르면 gain 이 같아도 실제 음량이 몇 배씩
+   *  줄어듭니다(저음 로우패스·좁은 밴드패스일수록 심함). 통과 대역폭만큼 gain 을 보상해
+   *  gain 파라미터가 어느 필터에서든 비슷한 크기로 들리게 합니다. */
+  noiseNorm(type, freq, q) {
+    const nyq = (this.ctx && this.ctx.sampleRate ? this.ctx.sampleRate : 44100) / 2;
+    const f = Math.max(40, freq || 1800);
+    let bw;
+    if (type === 'lowpass') bw = f * 1.2;
+    else if (type === 'highpass') bw = Math.max(nyq * 0.04, nyq - f);
+    else bw = (f / Math.max(0.3, q || 1)) * 1.6 + 120;
+    return NOISE_MAKEUP / Math.sqrt(Math.max(0.02, Math.min(1, bw / nyq)));
+  }
 
   noise(dur, filterType, freq, q, gain, when, sweepTo) {
     const c = this.ctx;
     if (!c || !this.noiseBuf) return null;
     this.stat.noise += 1;
+    gain = Math.max(0.0002, (gain || 0.2) * this.noiseNorm(filterType || 'bandpass', freq || 1800, q || 1));
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
     src.loop = true;
@@ -77,6 +109,7 @@ export class Sfx {
     const c = this.ctx;
     if (!c) return;
     this.stat.tone += 1;
+    gain = Math.max(0.0002, (gain || 0.1) * 1.35);   // v1.28.33 — 배음·타구 톤 +2.6dB
     const o = c.createOscillator();
     o.type = type || 'sine';
     o.frequency.setValueAtTime(f0, when);
@@ -97,71 +130,71 @@ export class Sfx {
     const p = Math.max(0.25, Math.min(1.4, power || 1));
     const ev = Math.max(0, Math.min(3, evo | 0));
     if (kind === 'smash') {
-      this.noise(0.075, 'bandpass', 2600, 0.9, 0.85 * p, t, 900);
-      this.tone('sine', 150, 46, 0.17, 0.95 * p, t, 0.004);
-      this.tone('triangle', 1350, 520, 0.045, 0.5 * p, t, 0.002);
-      this.noise(0.03, 'highpass', 5200, 0.7, 0.35 * p, t);
-      if (ev >= 1) this.tone('sine', 1480 + ev * 180, 820 + ev * 120, 0.14, 0.10 + ev * 0.03, t + 0.006, 0.004);
-      if (ev >= 2) this.tone('triangle', 2140 + ev * 140, 1560, 0.2, 0.07 + ev * 0.015, t + 0.012, 0.006);
-      if (ev >= 3) this.tone('sine', 78, 40, 0.24, 0.5, t, 0.006);
+      this.noise(0.075, 'bandpass', 2600, 0.9, 1.15 * p, t, 900);
+      this.tone('sine', 150, 46, 0.17, 1.2 * p, t, 0.004);
+      this.tone('triangle', 1350, 520, 0.045, 0.66 * p, t, 0.002);
+      this.noise(0.03, 'highpass', 5200, 0.7, 0.5 * p, t);
+      if (ev >= 1) this.tone('sine', 1480 + ev * 180, 820 + ev * 120, 0.14, 0.13 + ev * 0.04, t + 0.006, 0.004);
+      if (ev >= 2) this.tone('triangle', 2140 + ev * 140, 1560, 0.2, 0.09 + ev * 0.02, t + 0.012, 0.006);
+      if (ev >= 3) this.tone('sine', 78, 40, 0.24, 0.65, t, 0.006);
     } else if (kind === 'clear') {
-      this.tone('triangle', 360, 170, 0.13, 0.6 * p, t, 0.004);
-      this.noise(0.05, 'bandpass', 1500, 1.1, 0.42 * p, t, 700);
-      if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.06 + ev * 0.02, t + 0.008, 0.004);
+      this.tone('triangle', 360, 170, 0.13, 0.8 * p, t, 0.004);
+      this.noise(0.05, 'bandpass', 1500, 1.1, 0.65 * p, t, 700);
+      if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.08 + ev * 0.025, t + 0.008, 0.004);
     } else if (kind === 'drop' || kind === 'net') {
-      this.noise(0.035, 'bandpass', 2400, 1.6, 0.34 * p, t, 1400);
-      this.tone('sine', 720, 480, 0.05, 0.22 * p, t, 0.003);
-      if (ev >= 2) this.tone('sine', 1320, 980, 0.09, 0.06, t + 0.006, 0.003);
+      this.noise(0.035, 'bandpass', 2400, 1.6, 0.5 * p, t, 1400);
+      this.tone('sine', 720, 480, 0.05, 0.33 * p, t, 0.003);
+      if (ev >= 2) this.tone('sine', 1320, 980, 0.09, 0.09, t + 0.006, 0.003);
     } else if (kind === 'drive') {
-      this.noise(0.04, 'bandpass', 2000, 1.2, 0.5 * p, t, 1100);
-      this.tone('triangle', 520, 300, 0.06, 0.3 * p, t, 0.003);
-      if (ev >= 1) this.tone('sine', 1040 + ev * 100, 700, 0.1, 0.05 + ev * 0.015, t + 0.006, 0.003);
+      this.noise(0.04, 'bandpass', 2000, 1.2, 0.78 * p, t, 1100);
+      this.tone('triangle', 520, 300, 0.06, 0.5 * p, t, 0.003);
+      if (ev >= 1) this.tone('sine', 1040 + ev * 100, 700, 0.1, 0.07 + ev * 0.02, t + 0.006, 0.003);
     } else if (kind === 'serve') {
-      this.noise(0.03, 'bandpass', 2100, 1.4, 0.3 * p, t, 1300);
-      this.tone('sine', 640, 420, 0.05, 0.18 * p, t, 0.003);
+      this.noise(0.03, 'bandpass', 2100, 1.4, 1.0 * p, t, 1300);
+      this.tone('sine', 640, 420, 0.05, 0.65 * p, t, 0.003);
     } else {
-      this.noise(0.04, 'bandpass', 1800, 1.2, 0.3 * p, t, 900);
+      this.noise(0.04, 'bandpass', 1800, 1.2, 0.6 * p, t, 900);
     }
   }
 
   whiff() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.19, 'bandpass', 500, 0.7, 0.22, t, 1800);
+    this.noise(0.19, 'bandpass', 500, 0.7, 0.35, t, 1800);
   }
 
   net() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.22, 'lowpass', 1100, 0.8, 0.5, t, 300);
-    this.tone('sine', 120, 70, 0.18, 0.25, t, 0.004);
+    this.noise(0.22, 'lowpass', 1100, 0.8, 0.65, t, 300);
+    this.tone('sine', 120, 70, 0.18, 0.33, t, 0.004);
   }
 
   tape() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.09, 'bandpass', 3000, 2.2, 0.5, t, 1200);
-    this.tone('sine', 240, 150, 0.12, 0.22, t, 0.004);
+    this.noise(0.09, 'bandpass', 3000, 2.2, 0.6, t, 1200);
+    this.tone('sine', 240, 150, 0.12, 0.28, t, 0.004);
   }
 
   land() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.07, 'lowpass', 900, 1, 0.16, t, 400);
+    this.noise(0.07, 'lowpass', 900, 1, 0.22, t, 400);
   }
 
   footstep(v) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.055, 'lowpass', 520, 1.1, 0.055 * (v || 1), t, 220);
+    this.noise(0.055, 'lowpass', 520, 1.1, 0.11 * (v || 1), t, 220);
   }
 
   /* 점프 — 발이 코트를 떠는 낮은 쿵 + 살짝 스치는 바람 */
   jump() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.1, 'lowpass', 700, 0.9, 0.16, t, 1700);
-    this.tone('sine', 190, 300, 0.09, 0.07, t, 0.006);
+    this.noise(0.1, 'lowpass', 700, 0.9, 0.3, t, 1700);
+    this.tone('sine', 190, 300, 0.09, 0.15, t, 0.006);
   }
 
   /* 슬라이딩 — 바닥을 긁으며 미끄러지는 마찰음 (dur 초) */
@@ -169,29 +202,29 @@ export class Sfx {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
     const d = Math.max(0.14, Math.min(0.6, dur || 0.3));
-    this.noise(d, 'bandpass', 1900, 0.55, 0.11, t, 520);
-    this.tone('sine', 240, 130, d * 0.8, 0.05, t, 0.02);
+    this.noise(d, 'bandpass', 1900, 0.55, 0.24, t, 520);
+    this.tone('sine', 240, 130, d * 0.8, 0.11, t, 0.02);
   }
 
   /* 착지 — 점프 후 바닥에 닿는 소리 */
   landHeavy() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.1, 'lowpass', 620, 0.9, 0.2, t, 200);
-    this.tone('sine', 130, 62, 0.12, 0.16, t, 0.004);
+    this.noise(0.1, 'lowpass', 620, 0.9, 0.35, t, 200);
+    this.tone('sine', 130, 62, 0.12, 0.28, t, 0.004);
   }
 
   crowd(strength) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
     const dur = 0.9 + (strength || 0) * 0.6;
-    const s = this.noise(dur, 'bandpass', 780, 0.55, 0.16 + 0.12 * (strength || 0), t);
+    const s = this.noise(dur, 'bandpass', 780, 0.55, 0.28 + 0.2 * (strength || 0), t);
     if (s) {
       // 관중 웅성거림 — 게인을 흔들어 사람 느낌
       const g = s.g.gain;
       for (let i = 1; i <= 6; i++) {
         const tt = t + (dur * i) / 7;
-        g.exponentialRampToValueAtTime(0.05 + Math.random() * 0.14, tt);
+        g.exponentialRampToValueAtTime(0.09 + Math.random() * 0.22, tt);
       }
       g.exponentialRampToValueAtTime(0.0001, t + dur);
     }
@@ -201,11 +234,11 @@ export class Sfx {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
     if (win) {
-      this.tone('sine', 660, 660, 0.1, 0.16, t, 0.004);
-      this.tone('sine', 990, 990, 0.16, 0.13, t + 0.08, 0.004);
+      this.tone('sine', 660, 660, 0.1, 0.27, t, 0.004);
+      this.tone('sine', 990, 990, 0.16, 0.22, t + 0.08, 0.004);
       this.crowd(strength != null ? strength : 0.5);
     } else {
-      this.tone('sine', 300, 200, 0.22, 0.12, t, 0.01);
+      this.tone('sine', 300, 200, 0.22, 0.24, t, 0.01);
     }
   }
 
@@ -219,7 +252,7 @@ export class Sfx {
     let when = 0.02;
     for (let i = 0; i < n; i++) {
       when += 0.026 + Math.random() * 0.04;
-      const g = Math.max(0.012, (0.030 + Math.random() * 0.045) * s * (1 - i / (n + 3)));
+      const g = Math.max(0.06, (0.15 + Math.random() * 0.22) * s * (1 - i / (n + 3)));
       this.noise(0.03 + Math.random() * 0.028, 'bandpass', 1500 + Math.random() * 1700, 0.9, g, t + when, 1000);
     }
   }
@@ -230,16 +263,16 @@ export class Sfx {
     if (!this.ctx || this.muted) return;
     this.stat.ref += 1;
     const t = this.t + 0.001;
-    this.noise(0.026, 'highpass', 3400, 0.8, 0.032, t);
-    this.tone('triangle', 1240, 760, 0.05, 0.085, t, 0.002);
+    this.noise(0.026, 'highpass', 3400, 0.8, 0.13, t);
+    this.tone('triangle', 1240, 760, 0.05, 0.28, t, 0.002);
     if (win) {
-      this.tone('triangle', 1500, 1140, 0.045, 0.06, t + 0.085, 0.002);
-      this.tone('sine', 610, 920, 0.15, 0.038, t + 0.02, 0.02);
+      this.tone('triangle', 1500, 1140, 0.045, 0.2, t + 0.085, 0.002);
+      this.tone('sine', 610, 920, 0.15, 0.13, t + 0.02, 0.02);
     } else {
       // 실점 — 관중이 짧게 숨을 죽이는 낮은 웅성거림
-      const s = this.noise(0.4, 'bandpass', 420, 0.6, 0.06, t + 0.03, 240);
+      const s = this.noise(0.4, 'bandpass', 420, 0.6, 0.19, t + 0.03, 240);
       if (s) s.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
-      this.tone('sine', 300, 236, 0.22, 0.045, t + 0.03, 0.02);
+      this.tone('sine', 300, 236, 0.22, 0.15, t + 0.03, 0.02);
     }
   }
 
@@ -250,35 +283,35 @@ export class Sfx {
     this.stat.squeak += 1;
     const t = this.t + 0.001;
     const p = Math.max(0.3, Math.min(1.2, power == null ? 0.6 : power));
-    this.noise(0.095, 'bandpass', 1180, 7.5, 0.055 * p, t, 2150);
-    this.tone('sine', 940, 1310, 0.07, 0.016 * p, t + 0.006, 0.012);
+    this.noise(0.095, 'bandpass', 1180, 7.5, 0.16 * p, t, 2150);
+    this.tone('sine', 940, 1310, 0.07, 0.055 * p, t + 0.006, 0.012);
   }
 
   combo(n) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
     const f = 700 + Math.min(6, n) * 90;
-    this.tone('sine', f, f * 1.5, 0.09, 0.09, t, 0.003);
+    this.tone('sine', f, f * 1.5, 0.09, 0.28, t, 0.003);
   }
 
   ui() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.tone('sine', 880, 1200, 0.05, 0.06, t, 0.002);
+    this.tone('sine', 880, 1200, 0.05, 0.24, t, 0.002);
   }
 
   buy() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.tone('sine', 780, 780, 0.07, 0.12, t, 0.003);
-    this.tone('sine', 1180, 1180, 0.12, 0.1, t + 0.06, 0.003);
+    this.tone('sine', 780, 780, 0.07, 0.34, t, 0.003);
+    this.tone('sine', 1180, 1180, 0.12, 0.28, t + 0.06, 0.003);
   }
 
   lose() {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.tone('sine', 500, 300, 0.18, 0.14, t, 0.006);
-    this.tone('sine', 380, 250, 0.3, 0.12, t + 0.12, 0.006);
+    this.tone('sine', 500, 300, 0.18, 0.34, t, 0.006);
+    this.tone('sine', 380, 250, 0.3, 0.28, t + 0.12, 0.006);
   }
 
   /* ---------------- v1.28 액티브 스킬 효과음 ----------------
@@ -290,47 +323,47 @@ export class Sfx {
     if (kind === 'cast' || kind === 'castRemote') {
       const soft = kind === 'castRemote' ? 0.65 : 1;
       // 차오르는 상승음 + 숨 고르는 노이즈
-      this.tone('sine', 240, 880, 0.42, 0.10 * soft, t, 0.16);
-      this.tone('triangle', 360, 1320, 0.46, 0.055 * soft, t + 0.04, 0.2);
-      this.noise(0.48, 'bandpass', 520, 1.4, 0.08 * soft, t, 2600);
+      this.tone('sine', 240, 880, 0.42, 0.19 * soft, t, 0.16);
+      this.tone('triangle', 360, 1320, 0.46, 0.105 * soft, t + 0.04, 0.2);
+      this.noise(0.48, 'bandpass', 520, 1.4, 0.15 * soft, t, 2600);
       return;
     }
     if (kind === 'burst') {
-      this.noise(0.32, 'lowpass', 1800, 0.7, 0.55, t, 180);
-      this.tone('sine', 130, 42, 0.34, 0.6, t, 0.005);
-      this.noise(0.16, 'highpass', 3200, 0.8, 0.33, t);
+      this.noise(0.32, 'lowpass', 1800, 0.7, 0.78, t, 180);
+      this.tone('sine', 130, 42, 0.34, 0.82, t, 0.005);
+      this.noise(0.16, 'highpass', 3200, 0.8, 0.48, t);
       return;
     }
     if (kind === 'block') {
-      this.tone('triangle', 1480, 980, 0.12, 0.16, t, 0.003);
-      this.tone('sine', 880, 1180, 0.1, 0.12, t + 0.02, 0.004);
-      this.noise(0.08, 'bandpass', 2400, 1.4, 0.2, t);
+      this.tone('triangle', 1480, 980, 0.12, 0.3, t, 0.003);
+      this.tone('sine', 880, 1180, 0.1, 0.22, t + 0.02, 0.004);
+      this.noise(0.08, 'bandpass', 2400, 1.4, 0.36, t);
       return;
     }
     const remote = kind === 'activeRemote';
     const g = remote ? 0.68 : 1;
     if (id === 'time_freeze') {
       // 유리처럼 내려앉는 시계 소리 + 낮은 웅웅거림
-      this.tone('sine', 1560, 620, 0.5, 0.13 * g, t, 0.02);
-      this.tone('triangle', 980, 420, 0.62, 0.10 * g, t + 0.05, 0.03);
-      this.tone('sine', 72, 54, 0.85, 0.22 * g, t, 0.05);
-      this.noise(0.6, 'bandpass', 2600, 2.2, 0.07 * g, t, 900);
+      this.tone('sine', 1560, 620, 0.5, 0.28 * g, t, 0.02);
+      this.tone('triangle', 980, 420, 0.62, 0.22 * g, t + 0.05, 0.03);
+      this.tone('sine', 72, 54, 0.85, 0.38 * g, t, 0.05);
+      this.noise(0.6, 'bandpass', 2600, 2.2, 0.15 * g, t, 900);
     } else if (id === 'flame_smash') {
-      this.noise(0.42, 'bandpass', 780, 0.6, 0.34 * g, t, 2200);
-      this.tone('triangle', 260, 620, 0.3, 0.12 * g, t, 0.04);
-      this.noise(0.2, 'highpass', 3600, 0.7, 0.14 * g, t + 0.08);
+      this.noise(0.42, 'bandpass', 780, 0.6, 0.55 * g, t, 2200);
+      this.tone('triangle', 260, 620, 0.3, 0.22 * g, t, 0.04);
+      this.noise(0.2, 'highpass', 3600, 0.7, 0.26 * g, t + 0.08);
     } else if (id === 'iron_defense') {
       // 금속 방패가 울리는 소리
-      this.tone('triangle', 740, 740, 0.34, 0.15 * g, t, 0.004);
-      this.tone('sine', 1110, 1110, 0.42, 0.10 * g, t + 0.01, 0.004);
-      this.tone('sine', 1480, 1320, 0.3, 0.07 * g, t + 0.04, 0.006);
-      this.noise(0.12, 'bandpass', 3000, 1.2, 0.18 * g, t);
+      this.tone('triangle', 740, 740, 0.34, 0.28 * g, t, 0.004);
+      this.tone('sine', 1110, 1110, 0.42, 0.2 * g, t + 0.01, 0.004);
+      this.tone('sine', 1480, 1320, 0.3, 0.15 * g, t + 0.04, 0.006);
+      this.noise(0.12, 'bandpass', 3000, 1.2, 0.34 * g, t);
     } else if (id === 'gale_step') {
       // 바람이 휙 감기는 소리
-      this.noise(0.46, 'bandpass', 620, 0.8, 0.26 * g, t, 2400);
-      this.tone('sine', 520, 880, 0.26, 0.07 * g, t, 0.06);
+      this.noise(0.46, 'bandpass', 620, 0.8, 0.48 * g, t, 2400);
+      this.tone('sine', 520, 880, 0.26, 0.15 * g, t, 0.06);
     } else {
-      this.tone('sine', 660, 990, 0.2, 0.12 * g, t, 0.01);
+      this.tone('sine', 660, 990, 0.2, 0.25 * g, t, 0.01);
     }
   }
 }

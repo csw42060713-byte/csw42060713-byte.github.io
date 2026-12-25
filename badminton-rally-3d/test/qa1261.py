@@ -24,7 +24,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12832&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12833&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=1261' % PORT
     socketserver.TCPServer.allow_reuse_address = True
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.32 + ?v=1.28.32', 'v1.28.32' in html and '?v=1.28.32' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.33 + ?v=1.28.33', 'v1.28.33' in html and '?v=1.28.33' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -104,7 +104,7 @@ with sync_playwright() as p:
           menu['slots'] == 4 and menu['slotStates'][0] == 'locked' and menu['diffs'] == 4 and menu['start']
           and menu['tabs'] == ['growth-btn', 'train-open', 'shop-open', 'online-duel-btn'] and not menu['overflow'],
           {k: menu[k] for k in ('slots', 'slotStates', 'diffs', 'tabs', 'start', 'overflow')})
-    check('3.3 시작 버튼에 난이도·점수·보상 표시', '초보' in menu['startText'] and '21점' in menu['startText'] and '보상' in menu['startText'], menu['startText'])
+    check('3.3 시작 버튼에 난이도·점수·보상 표시', '초보' in menu['startText'] and '11점' in menu['startText'] and '단 1세트' in menu['startText'] and '보상' in menu['startText'], menu['startText'])
 
     # 강화 화면(성장) — 굵은 숫자 · 아이콘 · 게이지 · 코인 강화 1탭
     page.click('#growth-btn')

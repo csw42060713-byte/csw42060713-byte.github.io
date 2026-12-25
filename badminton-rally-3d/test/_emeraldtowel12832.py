@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.32 — 셔틀릭스 '에메랄드 타월' 그립 1:1 동기화 캡처
+"""v1.28.33 — 셔틀릭스 '에메랄드 타월' 그립 1:1 동기화 캡처
 
   · 셔틀릭스 bm-v1.226.0 에메랄드 세트(frame:emerald · string:emerald · grip:emerald_towel ·
     stencil:emerald_crest · charm:emerald_wing)를 입고 오는 길(?c=)로 게임에 들어가,
@@ -27,7 +27,7 @@ code = base64.b64encode(json.dumps(cfg).encode()).decode().replace('+', '-').rep
 PORT = 9394
 httpd = None
 if LIVE:
-    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12832&test=1&c=' + code
+    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12833&test=1&c=' + code
 else:
     httpd = P.serve(PORT)
     url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=emeraldtowel12832' % (PORT, code)
@@ -45,7 +45,7 @@ with P.sync_playwright() as p:
     print('applied', json.dumps(applied, ensure_ascii=False), flush=True)
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.32');
+      const C = await import('./js/config.js?v=1.28.33');
       let parts = 0;
       Object.keys(C.PARTS).forEach(k => { parts += C.PARTS[k].length; });
       return { grip: C.partColor('grip', 'emerald_towel'),
@@ -143,6 +143,6 @@ ok = (applied.get('racket', {}).get('frame') == 'emerald'
       and isinstance(close.get('px'), list)
       and abs(close['px'][0] - 21) < 16 and abs(close['px'][1] - 94) < 20 and abs(close['px'][2] - 67) < 16
       and grip_tab.get('has') is True and grip_tab.get('equipped') is True
-      and 'v1.28.32' in applied.get('footer', ''))
+      and 'v1.28.33' in applied.get('footer', ''))
 print('RESULT', 'PASS' if ok and not errs else 'FAIL')
 raise SystemExit(0 if ok and not errs else 1)

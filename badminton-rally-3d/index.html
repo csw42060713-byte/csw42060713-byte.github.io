@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="description" content="부드러운 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
 <meta property="og:title" content="SMASH RALLY 3D — 3D 배드민턴 랠리 시합" />
-<meta property="og:description" content="체육관 코트에서 21점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
+<meta property="og:description" content="체육관 코트에서 11점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://csw42060713-byte.github.io/badminton-rally-3d/" />
 <title>스매시 랠리 3D · 부드러운 3D 배드민턴 시합</title>
@@ -46,7 +46,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.32" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.33" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -108,7 +108,7 @@
 
         <button id="start-btn" class="cta">
           <span class="pb-main">시합 시작</span>
-          <span class="pb-sub" id="start-sub">초보 · 21점 · 3판 2승</span>
+          <span class="pb-sub" id="start-sub">초보 · 11점 · 단 1세트</span>
         </button>
 
         <nav class="m-tabs">
@@ -117,7 +117,7 @@
           <button id="shop-open" class="m-tab"><i>🏸</i><b>라켓</b><small id="menu-racket-name">파워 77</small></button>
           <button id="online-duel-btn" class="m-tab"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.32</span></footer>
+        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.33</span></footer>
       </div>
 
       <!-- ============ 강화 화면 (v1.28.19 단순화) ============ -->
@@ -185,8 +185,7 @@
       <section class="setup-sec">
         <h3>시합 방식</h3>
         <div class="seg" id="mode-group">
-          <button data-mode="21" class="seg-btn"><b>21점</b><span>3판 2선승</span></button>
-          <button data-mode="11" class="seg-btn"><b>11점</b><span>단판</span></button>
+          <button data-mode="11" class="seg-btn active"><b>11점</b><span>단 1세트</span></button>
         </div>
       </section>
 
@@ -410,7 +409,7 @@
     <div class="overlay-card narrow">
       <div class="sb-kicker" id="sb-kicker">세트 종료</div>
       <h2 id="sb-title">1세트</h2>
-      <div class="sb-scores" id="sb-scores">21 : 18</div>
+      <div class="sb-scores" id="sb-scores">11 : 7</div>
       <p class="sb-note" id="sb-note">체력이 회복됩니다</p>
       <div class="set-dots" id="sb-dots"></div>
       <div class="sb-steps" id="sb-steps"><b data-step="0">1 물 마시기</b><b data-step="1">2 땀 닦기</b></div>
@@ -585,8 +584,7 @@
       <div class="room-mode" id="room-mode">
         <span class="rm-label">경기 방식</span>
         <div class="seg2">
-          <button data-m="11">11점 단판</button>
-          <button data-m="21">21점 단판</button>
+          <button data-m="11" class="on">11점 단판</button>
         </div>
       </div>
 
@@ -638,8 +636,8 @@
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.32" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.33" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.32"></script>
+<script type="module" src="./js/main.js?v=1.28.33"></script>
 </body>
 </html>

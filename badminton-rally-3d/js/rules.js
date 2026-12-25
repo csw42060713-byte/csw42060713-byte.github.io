@@ -1,16 +1,16 @@
 /* ============================================================
- * rules.js — BWF 단식 규정 (v1.26 전수 점검판)
- *  · 21점 랠리 포인트 · 3판 2선승 (11점 모드는 단판 · 15점 캡)
- *  · 20:20 듀스 2점 차 · 29:29 에서 30점 선취 (11점 모드 15점)
+ * rules.js — BWF 단식 규정 (v1.28.33 · 11점 1세트)
+ *  · 전 경기 11점 랠리 포인트 · 단 1세트 (v1.28.33 — 21점 3판 2선승 제거)
+ *  · 10:10 듀스 2점 차 · 14:14 에서 15점 선취 (11점제 캡 15)
  *  · 서버 점수 짝수 = 오른쪽 / 홀수 = 왼쪽 서비스 코트 (서버가 네트를 바라본 기준)
  *  · 서브는 상대의 '대각' 서비스 코트에 떨어져야 함
  *      – 숏서비스라인(네트 1.98m) 안쪽 미달 = 폴트
  *      – 단식 롱서비스라인 = 백바운더리(6.70m) 밖 = 폴트
  *      – 단식 사이드라인(2.59m) 밖 = 폴트 · 센터라인 반대쪽 = 폴트
  *  · 서브 타구 높이 1.15m 이하 · 서버는 숏서비스라인 뒤에서 · 자기 서비스 코트 안에서
- *  · 11점 인터벌 · 결정전(3세트) 11점 코트 교대
+ *  · 6점 인터벌 (11점제) · 1세트라 세트 교대·코트 교대 없음
  * ============================================================ */
-import { COURT } from './config.js?v=1.28.32';
+import { COURT } from './config.js?v=1.28.33';
 
 /* --- 코트 라인 (m, 네트에서의 거리) --- */
 export const LINE = {
@@ -34,10 +34,12 @@ export const FAULT_LABEL = {
 export const faultLabel = (c) => FAULT_LABEL[c] || '서브 폴트';
 
 export class Match {
+  /* v1.28.33 — 모든 경기(싱글 AI · 1:1 온라인 · 도장깨기 · 훈련) 11점 단 1세트 고정.
+   *  호출부 호환을 위해 인자는 받지만 무시합니다. */
   constructor(mode, single) {
-    this.mode = mode === 11 ? 11 : 21;
-    this.single = !!single;   // 도장깨기 · 훈련 · 1:1: 단판
-    this.cap = this.mode === 11 ? 15 : 30;
+    this.mode = 11;
+    this.single = true;       // 단 1세트
+    this.cap = 15;            // 14:14 → 15점 선취
     this.points = { me: 0, ai: 0 };
     this.sets = { me: 0, ai: 0 };
     this.setIndex = 1;
@@ -108,7 +110,7 @@ export class Match {
     return null;
   }
 
-  /* ---------------- 점수 / 세트 ---------------- */
+  /* ---------------- 점수 ---------------- */
   wouldWinSet(who, plus) {
     const p = plus == null ? 1 : plus;
     const me = this.points.me + (who === 'me' ? p : 0);
@@ -117,23 +119,21 @@ export class Match {
     return hi >= this.cap || (hi >= this.target && hi - lo >= 2);
   }
 
+  /* 1세트뿐이라 득점하면 곧바로 경기 종료입니다 */
   status(who) {
     if (this.ended) return null;
     if (!this.wouldWinSet(who)) return null;
-    return this.sets[who] === 1 ? 'match' : 'set';
+    return 'match';
   }
 
-  /** 듀스 · 게임포인트 · 매치포인트 (HUD 표시용) */
+  /** 듀스 · 매치포인트 (HUD 표시용) */
   situation() {
     const me = this.points.me, ai = this.points.ai;
     const hi = Math.max(me, ai), lo = Math.min(me, ai);
     const deuce = hi >= this.target - 1 && hi - lo === 0 && hi < this.cap;
     const lead = me > ai ? 'me' : (ai > me ? 'ai' : null);
     let atPoint = null;
-    if (lead) {
-      const need = 1;
-      if (this.wouldWinSet(lead, need)) atPoint = this.sets[lead] === 1 ? 'match' : 'game';
-    }
+    if (lead && this.wouldWinSet(lead, 1)) atPoint = 'match';
     return { deuce, atPoint, lead, capAt: this.cap, target: this.target, hi, lo };
   }
 
@@ -147,41 +147,34 @@ export class Match {
     if (!isSetWon) {
       return { setEnded: false, interval: this._checkInterval() };
     }
+    /* 11점 1세트 — 이 득점으로 경기가 끝납니다 */
     const setWinner = me > ai ? 'me' : 'ai';
-    this.sets[setWinner] += 1;
-    const summary = { setIndex: this.setIndex, me: this.points.me, ai: this.points.ai, winner: setWinner };
+    this.sets[setWinner] = 1;
+    const summary = { setIndex: 1, me: this.points.me, ai: this.points.ai, winner: setWinner };
     this.setHistory.push(summary);
     this.lastSetSummary = summary;
-    const matchEnded = this.sets[setWinner] >= (this.single ? 1 : 2);
-    this.setIndex += 1;
+    this.setIndex = 1;
     this.points = { me: 0, ai: 0 };
     this.server = setWinner;
-    this.intervalDone = false;
-    if (matchEnded) {
-      this.ended = true;
-      this.winner = setWinner;
-    } else if (this.setIndex >= 3) {
-      // 결정전에 들어가면 코트를 바꿉니다 (BWF 3세트 시작 시 교대)
-      this.courtChangePending = true;
-    }
-    return { setEnded: true, setWinner, summary, ended: matchEnded, winner: matchEnded ? setWinner : null };
+    this.intervalDone = true;
+    this.ended = true;
+    this.winner = setWinner;
+    return { setEnded: true, setWinner, summary, ended: true, winner: setWinner };
   }
 
+  /* v1.28.33 — 11점제 인터벌: 앞선 쪽이 6점에 닿는 첫 순간 한 번 (BWF 11점제 6점 인터벌) */
   _checkInterval() {
-    if (this.mode !== 21 || this.intervalDone) return false;
-    if (this.points.me >= 11 || this.points.ai >= 11) {
+    if (this.intervalDone) return false;
+    if (this.points.me >= 6 || this.points.ai >= 6) {
       this.intervalDone = true;
-      // 결정전(3세트) 11점에서는 코트도 교대합니다
-      if (this.setIndex >= 3) this.courtChangePending = true;
       return true;
     }
     return false;
   }
 
-  /** 코트 교대 안내를 한 번만 꺼내기 */
+  /** 1세트라 코트 교대 없음 (호출부 호환용) */
   takeCourtChange() {
-    if (!this.courtChangePending) return false;
     this.courtChangePending = false;
-    return true;
+    return false;
   }
 }

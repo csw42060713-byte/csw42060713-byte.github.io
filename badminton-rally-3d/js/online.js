@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.32';
-import { drawRacket } from './card.js?v=1.28.32';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.33';
+import { drawRacket } from './card.js?v=1.28.33';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -122,11 +122,11 @@ export class OnlineNet {
     if (B.leaveBtn) B.leaveBtn.addEventListener('click', () => { this.game.sfx(); this.leave('나갔습니다'); });
     document.querySelectorAll('#room-mode .seg2 button').forEach((b) => {
       b.addEventListener('click', () => {
-        if (!this.isHost()) { this.game.toast && this.game.toast('경기 방식은 방장이 정해요'); return; }
-        this.mode = Number(b.dataset.m) === 21 ? 21 : 11;
+        if (!this.isHost()) { this.game.toast && this.game.toast('경기 방식은 11점 단판으로 고정이에요'); return; }
+        this.mode = 11;   // v1.28.33 — 1:1 온라인도 11점 단 1세트
         this._paintMode();
         this.game.sfx();
-        if (this.room) this.room.send('mode', { m: this.mode });
+        if (this.room) this.room.send('mode', { m: 11 });
       });
     });
     if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
@@ -480,7 +480,7 @@ export class OnlineNet {
     let n = 0;
     const fire = () => {
       if (!this.room || this._peerStarted) return;
-      this.room.send('start', { mode: this.mode, firstServer: 1, nick: this.game.nick(), round: this._round });
+      this.room.send('start', { mode: 11, firstServer: 1, nick: this.game.nick(), round: this._round });
       n += 1;
       if (n >= 4) clearInterval(this._startRetry);
     };
@@ -579,7 +579,7 @@ export class OnlineNet {
     const hostServes = this._serverFirst === 1;
     this.game.startOnline({
       role: this.role,
-      mode: this.mode,
+      mode: 11,
       firstServer: (this.isHost() ? hostServes : !hostServes) ? 'me' : 'ai',
       peer: { nick: this.peerNick(), racket: this.peerRacket() },
     });
@@ -609,8 +609,8 @@ export class OnlineNet {
         break;
       }
       case 'mode': {
-        const m = data.m === 21 ? 21 : 11;
-        if (!this.isHost()) { this.mode = m; this._paintMode(); }
+        this.mode = 11;   // v1.28.33 — 11점 단판 고정 (이전 클라이언트가 21을 보내도 무시)
+        if (!this.isHost()) this._paintMode();
         break;
       }
       case 'ready': {
@@ -621,7 +621,7 @@ export class OnlineNet {
         break;
       }
       case 'start': {
-        this.mode = data.mode === 21 ? 21 : 11;
+        this.mode = 11;   // v1.28.33 — 11점 단 1세트 고정
         if (this.isHost()) break;
         const round = num(data.round, 0, 0, 1e9);
         // 옛 판의 start(늦게 도착)는 무시합니다

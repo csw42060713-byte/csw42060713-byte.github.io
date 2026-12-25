@@ -8,7 +8,7 @@ import {
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP,
-} from './config.js?v=1.28.32';
+} from './config.js?v=1.28.33';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -36,7 +36,7 @@ function defaultSave() {
     rating: 1000,
     flags: {},            // 첫 시합 · 온보딩 등
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0, bestSpeedKmh: 0, bestSmashKmh: 0 },
-    settings: { muted: false, leftHand: false, diff: 'rookie', mode: 21, style: 'attacker', view3p: false, court: 'gym' },
+    settings: { muted: false, leftHand: false, diff: 'rookie', mode: 11, style: 'attacker', view3p: false, court: 'gym' },
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
     daily: { date: '', c: { smash: 0, rally: 0, win: 0, perfect: 0 }, claimed: [] },
@@ -252,7 +252,7 @@ export const save = (() => {
   s.challenge.meta.smash_course.cross = Math.max(0, Math.round(num(s.challenge.meta.smash_course.cross, 0)));
   s.challenge.meta.cleanStreak = Math.max(0, Math.round(num(s.challenge.meta.cleanStreak, 0)));
   if (!DIFF_KEYS.includes(s.settings.diff)) s.settings.diff = 'rookie';
-  if (s.settings.mode !== 11 && s.settings.mode !== 21) s.settings.mode = 21;
+  s.settings.mode = 11;   // v1.28.33 — 11점 단 1세트 고정 (예전 21점 저장본도 11로 정리)
   if (!STYLE_KEYS.includes(s.settings.style)) s.settings.style = 'attacker';
   s.settings.muted = !!s.settings.muted;
   s.settings.leftHand = !!s.settings.leftHand;
