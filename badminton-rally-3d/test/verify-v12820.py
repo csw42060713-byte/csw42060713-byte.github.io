@@ -2,7 +2,7 @@
   + v1.28.18 회귀: 런지 진입 밑창 접지(20~24f) · 무릎 굽힘 하한(0.35rad) · 접지 발 미끄러짐 · 관통/과신전 0.
 
   python3 test/verify-v12820.py            # 로컬
-  python3 test/verify-v12820.py --live     # 라이브 (nocache=12831)
+  python3 test/verify-v12820.py --live     # 라이브 (nocache=12832)
 
 같은 tick 시나리오(_pose12810.py)로 60Hz 연속 프레임을 기록해 v1.28.28 수치를 검사합니다.
 """
@@ -25,7 +25,7 @@ args = ap.parse_args()
 PORT = 9351
 OUT = '/workspace/downloads'
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12831&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12832&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=12820' % PORT
     P.serve(PORT)
@@ -287,7 +287,7 @@ with sync_playwright() as p:
         html = pg.evaluate("() => fetch('index.html?nc=12820').then(r => r.text())")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.31 + ?v=1.28.31', 'v1.28.31' in html and '?v=1.28.31' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.32 + ?v=1.28.32', 'v1.28.32' in html and '?v=1.28.32' in html, {'count': html.count('1.28.28')})
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5); }")
     pg.evaluate("() => { " + PROBE_JS + " window.__SNAP = " + SNAP_JS + "; }")
     res = {}
@@ -356,7 +356,7 @@ with sync_playwright() as p:
     check('7.1 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
     rep = {
-        'version': 'v1.28.31', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
+        'version': 'v1.28.32', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
         'recover_snap_28_33': rsnap, 'both_sole_08': both08, 'micro_float': micro, 'settle_73_90': settle,
         'entry': {k: round(v, 4) for k, v in ent.items()},
         'knee_min': {k: round(v, 3) for k, v in km.items()},
