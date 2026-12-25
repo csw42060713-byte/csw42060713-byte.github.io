@@ -30,7 +30,7 @@ code = base64.b64encode(json.dumps(cfg).encode()).decode().replace('+', '-').rep
 PORT = 9392
 httpd = None
 if LIVE:
-    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12833&test=1&c=' + code
+    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12834&test=1&c=' + code
 else:
     httpd = P.serve(PORT)
     url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=emeraldwing12820' % (PORT, code)
@@ -57,10 +57,10 @@ with P.sync_playwright() as p:
           and applied.get('missing') == [] and applied.get('racket', {}).get('frame') == 'emerald'
           and applied.get('racket', {}).get('grip') == 'emerald' and applied.get('racket', {}).get('stencil') == 'emerald_crest',
           {'racket': applied.get('racket'), 'missing': applied.get('missing')})
-    check('A 푸터 v1.28.33', 'v1.28.33' in applied.get('footer', ''), applied.get('footer'))
+    check('A 푸터 v1.28.34', 'v1.28.34' in applied.get('footer', ''), applied.get('footer'))
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.33');
+      const C = await import('./js/config.js?v=1.28.34');
       const charm = C.PARTS.charm;
       const counts = {}; Object.keys(C.PARTS).forEach(k => { counts[k] = C.PARTS[k].length; });
       return {

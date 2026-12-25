@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.33';
+import { RacketTrail } from './racket.js?v=1.28.34';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -164,6 +164,14 @@ export class ShuttleView {
     this.ringEdgeIn.position.y = 0.0117;
     this.ringEdgeIn.visible = false;
     scene.add(this.ringEdgeIn);
+    /* v1.28.34 — 낙하지점 링 대비 강화: 기준 영상(Pure Badminton)처럼 밝은 흰-노랑 윤곽을
+     *  금색 링 바깥톱니에 한 겹 더해 초록 코트·모래·네온 스킨 어디서나 한눈에 보이게 합니다. */
+    this.ringGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff7dc, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.ringGlow = new THREE.Mesh(new THREE.RingGeometry(0.516, 0.548, 56), this.ringGlowMat);
+    this.ringGlow.rotation.x = -Math.PI / 2;
+    this.ringGlow.position.y = 0.0122;
+    this.ringGlow.visible = false;
+    scene.add(this.ringGlow);
     this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), this.ringMat.clone());
     this.ringEdgeIn.renderOrder = 0;
     this.dot.rotation.x = -Math.PI / 2;
@@ -275,6 +283,7 @@ export class ShuttleView {
     this.inner.visible = false;
     if (this.ringEdge) this.ringEdge.visible = false;
     if (this.ringEdgeIn) this.ringEdgeIn.visible = false;
+    if (this.ringGlow) this.ringGlow.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
     this.trail.reset();
@@ -360,6 +369,7 @@ export class ShuttleView {
       this.inner.visible = false;
       this.ringEdge.visible = false;
       this.ringEdgeIn.visible = false;
+      this.ringGlow.visible = false;
       this.timing.visible = false;
       this.beam.visible = false;
       return;
@@ -369,11 +379,13 @@ export class ShuttleView {
     this.inner.visible = true;
     this.ringEdge.visible = true;
     this.ringEdgeIn.visible = true;
+    this.ringGlow.visible = true;
     this.ring.position.set(x, 0.012, z);
     this.dot.position.set(x, 0.011, z);
     this.inner.position.set(x, 0.0115, z);
     this.ringEdge.position.set(x, 0.0118, z);
     this.ringEdgeIn.position.set(x, 0.0117, z);
+    this.ringGlow.position.set(x, 0.0122, z);
     /* v1.28.5 — 밝은 해변 스킨(모래·청록 매트)에서는 링을 더 진한 주황으로,
      *  이중 윤곽과 내부 펄스를 더 강하게 해 한눈에 구분되게 합니다. */
     const eb = Math.max(0, Math.min(1, ((this._ringBoost || 1) - 1) / 0.55));
@@ -386,7 +398,10 @@ export class ShuttleView {
     this.inner.scale.setScalar(2 - pulse);
     this.ringEdge.scale.setScalar(pulse);
     this.ringEdgeIn.scale.setScalar(2 - pulse);
+    this.ringGlow.scale.setScalar(pulse);
     this.ringMat.opacity = (0.90 + 0.08 * eb) * alpha;
+    this.ringGlowMat.color.setHex(inCourt ? 0xfff7dc : 0xffd6d6);
+    this.ringGlowMat.opacity = (0.78 + 0.14 * eb) * alpha;
     this.innerMat.opacity = (0.46 + 0.26 * eb + 0.10 * eb * Math.sin(this.t * 6 + Math.PI)) * alpha;
     this.dot.material.opacity = (0.88 + 0.10 * eb) * alpha;
     this.ringEdgeMat.opacity = (0.36 + 0.56 * eb) * alpha;

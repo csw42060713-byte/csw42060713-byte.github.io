@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.33';
+import { buildRacketModel } from './racket.js?v=1.28.34';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -547,6 +547,9 @@ export class Athlete {
     /* v1.28.10 — 자세(포즈)↔IK 전환 블렌딩 가중치(1 = IK). 점프·가위차기·런지 뒤 복귀 스텝이
      *  시작되는 순간 IK 가중치(w)가 한 컷에 뛰어 무릎이 24~36° 꺾이던 끊김을 부드럽게 잇습니다. */
     this.ikMix = 1;
+    /* v1.28.34 — 서브 재배치(포인트→서브) 뒤 정착 남은 시간(초). 이 동안 다리 관절이
+     *  한 프레임에 9°(60Hz 기준) 넘게 꺾이지 않도록 제한하고 발걸음 판단을 쉬게 합니다. */
+    this.settleT = 0;
     /* v1.28.19 — 리커버리 스텝 중 런지 포즈 억제 가중치(0..1, 30/s 상승 · 6/s 하강) */
     this.recovK = 0;
     this._pinPlantedL = false; this._pinPlantedR = false;   // v1.28.20 — _pinFeet 지지발 여부(_groundSoles 접지 보정)
@@ -1177,6 +1180,42 @@ export class Athlete {
     st.phase = 0; st.last = ''; st.px = fc.rootX; st.pz = fc.rootZ; st.init = true;
   }
 
+  /* v1.28.34 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
+   *  placeForServe 가 루트를 서브/리시브 자리로 순간이동시킬 때 이전 랠리의 IK 발 목표·
+   *  스윙·리액션·런지 잔재가 그대로 남아, 첫 2~3프레임에 다리 관절이 30~55°/f 로 튀었습니다
+   *  (60Hz 실측 v1.28.33: hipR.z 35.3 / kneeL 29.4 → 21.7 → 13.1°/f).
+   *  여기서 새 스탠스(서브 serveK=1 · 리시브 recvK=1)의 홈 자리에 두 발을 다시 심고,
+   *  다리 관절은 settleT 동안 _pinFeet·ps 두 경로 모두 9°/f 이하로만 이동시켜
+   *  약 0.2초 안에 정착하게 합니다. */
+  resetForServe(isRecv) {
+    this.swingState = null;
+    this.reactA = null;
+    this.split = 0; this.splitCool = 0;
+    this.lunge = 0; this.slide = 0; this.land = 0;
+    this.scT = -1; this.scKick = 0;
+    this.recovK = 0; this.ikMix = 1;
+    this.defK = 0; this.sideDef = 0; this.sideDefDir = 0; this.sideK = 0; this.sideLunge = 0; this.frontK = 0;
+    this.readyK = 0; this.hipsX = 0; this.swingAfter = 0;
+    this._undK = 0; this._heelRoll = 0; this._lgPrev = null;
+    this._chCap = null; this.ikAnkL = null; this.ikAnkR = null;
+    this._pinPlantedL = false; this._pinPlantedR = false;
+    this._pinDrop = 0; this._plant = 0;
+    this.ik.dirX = 0; this.ik.dirZ = 1; this.ik.phase = 0; this.ik.last = ''; this.ik.chSt = '';
+    this.ik.idleT = 0;
+    /* 새 스탠스의 최종 가중치로 홈 발 자리를 계산해 두 발을 바로 심습니다.
+     *  (serveK/recvK 자체는 기존처럼 부드럽게 차오릅니다 — 상체·골반 높이는 그 흐름을 따름) */
+    const fc = this._fc;
+    const yaw = this.root.rotation.y;
+    fc.baseHalf = 0.225;
+    fc.serveK = isRecv ? 0 : 1;
+    fc.recvK = isRecv ? 1 : 0;
+    fc.stag = 0.05; fc.lgK = 0; fc.recovK = 0; fc.cosL = 1; fc.sinL = 0; fc.underK = 0;
+    fc.rootX = this.root.position.x; fc.rootZ = this.root.position.z;
+    fc.cy = Math.cos(yaw); fc.sy = Math.sin(yaw);
+    this._initFeet();
+    this.settleT = 0.30;
+  }
+
   _solveLeg(st, key, rootX, rootZ, cy, sy, hipYw, hipShift, hipZ) {
     const f = st[key];
     const side = key === 'L' ? -1 : 1;
@@ -1287,7 +1326,9 @@ export class Athlete {
       : (st.L.swing > 0 || st.R.swing > 0);
 
     // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
-    if (!swinging) {
+    /* v1.28.34 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
+     *  차오르는 동안 홈이 조금씩 움직여 잔발이 튀는 것을 막음). */
+    if (!swinging && !(this.settleT > 0)) {
       let hT = _homeOfW('L', fc);
       const dL = Math.hypot(st.L.x - hT.x, st.L.z - hT.z);
       hT = _homeOfW('R', fc);
@@ -1417,7 +1458,7 @@ export class Athlete {
       }
     }
     // 서 있을 때: 홈(기본 스탠스)에서 벗어난 발을 작은 스텝으로 되돌립니다
-    if (!swinging && speed < 0.32 && !(s.lunge > 0.12) && !(s.slide > 0.02)) {
+    if (!swinging && !(this.settleT > 0) && speed < 0.32 && !(s.lunge > 0.12) && !(s.slide > 0.02)) {
       st.idleT = (st.idleT || 0) + dt;
       if (st.idleT > 0.16) {
         for (let ki = 0; ki < 2; ki++) {
@@ -1694,18 +1735,33 @@ export class Athlete {
       const knee = Math.max(0, Math.min(2.2, t - sAng));
       const spread = Math.atan2(lx, ty);
       const oldSum = leg.hip.rotation.x + leg.knee.rotation.x;
+      /* v1.28.34 — 서브 재배치 정착 구간에는 실제 적용 각도가 한 프레임에 9°(0.157rad@60Hz)
+       *  넘게 변하지 않도록 제한합니다. (이전 프레임에 적용된 각도에서 출발) */
+      let hj = hip, kn = knee, sp = spread;
+      if (this.settleT > 0) {
+        /* 프레임 시작 시점(직전 프레임에 실제로 적용된 각도 = ps) 기준으로 변위를 캡 —
+         *  ps 경로와 _pinFeet 경로가 겹쳐 두 배로 움직이지 않게 한 기준을 씁니다. */
+        const o = this._st0;
+        const cap = 9 * 0.0174533 * 60 * dt;
+        const rH = o ? (key === 'L' ? o.hl : o.hr) : leg.hip.rotation.x;
+        const rK = o ? (key === 'L' ? o.kl : o.kr) : leg.knee.rotation.x;
+        const rS = o ? -(key === 'L' ? o.sl : o.sr) : leg.hip.rotation.z;
+        const dH = hj - rH; hj = rH + (dH > cap ? cap : (dH < -cap ? -cap : dH));
+        const dK = kn - rK; kn = rK + (dK > cap ? cap : (dK < -cap ? -cap : dK));
+        const dS = sp - rS; sp = rS + (dS > cap ? cap : (dS < -cap ? -cap : dS));
+      }
       leg.hip.rotation.order = 'ZYX';
-      leg.hip.rotation.x = hip;
+      leg.hip.rotation.x = hj;
       leg.hip.rotation.y = 0;
-      leg.hip.rotation.z = spread;
-      leg.knee.rotation.x = knee;
+      leg.hip.rotation.z = sp;
+      leg.knee.rotation.x = kn;
       const ps = this._pose;
-      if (key === 'L') { ps.hl = hip; ps.kl = knee; ps.sl = -spread; this._pinPlantedL = lift <= 0.0005; }
-      else { ps.hr = hip; ps.kr = knee; ps.sr = -spread; this._pinPlantedR = lift <= 0.0005; }
+      if (key === 'L') { ps.hl = hj; ps.kl = kn; ps.sl = -sp; this._pinPlantedL = lift <= 0.0005; }
+      else { ps.hr = hj; ps.kr = kn; ps.sr = -sp; this._pinPlantedR = lift <= 0.0005; }
       _shearShort(leg.shortSleeve, leg.hip);
       const raw = key === 'L' ? this._ankRawL : this._ankRawR;
       if (raw != null) {
-        const raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hip + knee) - oldSum) * 0.92));
+        const raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hj + kn) - oldSum) * 0.92));
         leg.ankle.rotation.x = raw2 * (1 - 0.55 * (sd || 0));
       }
       leg.ankle.rotation.z = -leg.hip.rotation.z * 0.70 * (1 - 0.35 * (sd || 0));
@@ -1737,6 +1793,7 @@ export class Athlete {
     const vx = s.vx || 0, vz = s.vz || 0;
     const speed = s.speed != null ? s.speed : Math.hypot(vx, vz);
     this.idleT += dt;
+    if (this.settleT > 0) this.settleT = Math.max(0, this.settleT - dt);
 
     /* ---------------- v1.12 득점 · 실점 리액션 ----------------
      *  실제 경기처럼 짧고 자연스럽게: 득점은 라켓을 들어 올리며 주먹을 불끈,
@@ -2485,12 +2542,31 @@ export class Athlete {
      *  골반을 내리는 순간 무릎이 늦게 굽어 발이 코트를 파고들며 접지 보정이
      *  골반을 다시 밀어 올리는 현상을 줄입니다. */
     const pk = 1 - Math.exp(-((gait && gait.chasse) ? 26 : 17) * dt);
+    /* v1.28.34 — 서브 재배치 정착 구간: 프레임 시작 각도(=_pinFeet 이 지난 프레임에 적용한 값)를
+     *  스냅샷해 두고, ps·_pinFeet 두 경로 모두 이 기준에서 9°/f 이하로만 벗어나게 제한 */
+    if (this.settleT > 0) {
+      const o = this._st0 || (this._st0 = { hl: 0, hr: 0, kl: 0, kr: 0, sl: 0, sr: 0 });
+      o.hl = ps.hl; o.hr = ps.hr; o.kl = ps.kl; o.kr = ps.kr; o.sl = ps.sl; o.sr = ps.sr;
+    }
+    const p0hl = ps.hl, p0hr = ps.hr, p0kl = ps.kl, p0kr = ps.kr, p0sl = ps.sl, p0sr = ps.sr;
     ps.hl += (hipL - ps.hl) * pk;
     ps.hr += (hipR - ps.hr) * pk;
     ps.kl += (kneeL - ps.kl) * pk;
     ps.kr += (kneeR - ps.kr) * pk;
     ps.sl += (spreadL - ps.sl) * pk;
     ps.sr += (spreadR - ps.sr) * pk;
+    /* v1.28.34 — 서브 재배치 정착 구간: 포즈 경로(ikM<0.9)로 적용될 때도 이번 프레임
+     *  이동량을 9°/f 이하로 제한(프레임 시작값 기준 변위를 캡) */
+    if (this.settleT > 0) {
+      const cap = 9 * 0.0174533 * 60 * dt;
+      let d;
+      d = ps.hl - p0hl; if (d > cap) ps.hl = p0hl + cap; else if (d < -cap) ps.hl = p0hl - cap;
+      d = ps.hr - p0hr; if (d > cap) ps.hr = p0hr + cap; else if (d < -cap) ps.hr = p0hr - cap;
+      d = ps.kl - p0kl; if (d > cap) ps.kl = p0kl + cap; else if (d < -cap) ps.kl = p0kl - cap;
+      d = ps.kr - p0kr; if (d > cap) ps.kr = p0kr + cap; else if (d < -cap) ps.kr = p0kr - cap;
+      d = ps.sl - p0sl; if (d > cap) ps.sl = p0sl + cap; else if (d < -cap) ps.sl = p0sl - cap;
+      d = ps.sr - p0sr; if (d > cap) ps.sr = p0sr + cap; else if (d < -cap) ps.sr = p0sr - cap;
+    }
     if (lungeFloor > 0) {
       if (ps.kl < lungeFloor) ps.kl = lungeFloor;
       if (ps.kr < lungeFloor) ps.kr = lungeFloor;

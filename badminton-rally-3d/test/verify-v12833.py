@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """SMASH RALLY 3D v1.28.33 검증 — 11점 1세트 규칙 · 음량 상향 · 오류 점검
 
-  python3 test/verify-v12833.py [--live]
+  python3 test/verify-v12834.py [--live]
 
 검사
  A. 버전 v1.28.33 · index/www UI 에 21점·3판·2선승·3세트 하드코딩 0
@@ -30,12 +30,12 @@ args = ap.parse_args()
 
 PORT = 9395
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12833&test=1'
-    TAG = 'v12833-live'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12834&test=1'
+    TAG = 'v12834-live'
 else:
     P.serve(PORT)
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12833' % PORT
-    TAG = 'v12833'
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12834' % PORT
+    TAG = 'v12834'
 
 fails = []
 res = []
@@ -49,7 +49,7 @@ def check(name, ok, detail=None):
 
 
 AUDIO_PROBE = r"""async () => {
-  const mod = await import('./js/audio.js?v=1.28.33');
+  const mod = await import('./js/audio.js?v=1.28.34');
   const sfx = mod.sfx;
   sfx.muted = false;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -96,9 +96,9 @@ with sync_playwright() as p:
     pg = P.page(b, BASE, w=390, h=844, errs=errs)
 
     # ---------- A. 버전 · 하드코딩 ----------
-    html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12833').read().decode('utf-8')
-    check('A1 index v1.28.33 + ?v=1.28.33', 'v1.28.33' in html and '?v=1.28.33' in html and 'v1.28.32' not in html,
-          {'v33': html.count('v1.28.33'), 'old': html.count('v1.28.32')})
+    html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12834').read().decode('utf-8')
+    check('A1 index v1.28.34 + ?v=1.28.34', 'v1.28.34' in html and '?v=1.28.34' in html and 'v1.28.33' not in html,
+          {'v34': html.count('v1.28.34'), 'old': html.count('v1.28.33')})
     bad = [s for s in ('21점', '3판', '2선승', '3세트') if s in html]
     check('A2 index.html 에 21점·3판·2선승·3세트 문자열 0', not bad, bad)
     check('A3 index.html 에 data-mode="21" / data-m="21" 없음', 'data-mode="21"' not in html and 'data-m="21"' not in html,
@@ -109,7 +109,7 @@ with sync_playwright() as p:
         root_url += '/'
     for fn in ('js/rules.js', 'js/ui.js', 'js/main.js', 'js/online.js', 'js/store.js'):
         try:
-            src = urllib.request.urlopen(root_url + fn + '?nc=12833').read().decode('utf-8')
+            src = urllib.request.urlopen(root_url + fn + '?nc=12834').read().decode('utf-8')
         except Exception as e:
             js_bad.append('fetch ' + fn + ' ' + str(e)); continue
         # UI 문구 리터럴 안에 옛 규칙 문구가 남았는지 (주석 제외)
@@ -315,7 +315,7 @@ with sync_playwright() as p:
 
     b.close()
 
-summary = {'version': 'v1.28.33', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.34', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'audio': audio if 'audio' in dir() else None,
            'screens': [os.path.join(OUT, TAG + '-scoreboard.png'), os.path.join(OUT, TAG + '-result.png')]}
 print(json.dumps(summary, ensure_ascii=False))
