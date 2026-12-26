@@ -134,6 +134,8 @@ export class Sfx {
       this.tone('sine', 150, 46, 0.17, 1.2 * p, t, 0.004);
       this.tone('triangle', 1350, 520, 0.045, 0.66 * p, t, 0.002);
       this.noise(0.03, 'highpass', 5200, 0.7, 0.5 * p, t);
+      /* v1.28.37 — 스매시 라켓 '팟' 과도: 아주 짧은 고음 펄스로 타구 순간을 또렷하게(음색 구분 ↑) */
+      this.noise(0.018, 'bandpass', 3900, 1.6, 0.72 * p, t, 2200);
       if (ev >= 1) this.tone('sine', 1480 + ev * 180, 820 + ev * 120, 0.14, 0.13 + ev * 0.04, t + 0.006, 0.004);
       if (ev >= 2) this.tone('triangle', 2140 + ev * 140, 1560, 0.2, 0.09 + ev * 0.02, t + 0.012, 0.006);
       if (ev >= 3) this.tone('sine', 78, 40, 0.24, 0.65, t, 0.006);
@@ -141,6 +143,18 @@ export class Sfx {
       this.tone('triangle', 360, 170, 0.13, 0.8 * p, t, 0.004);
       this.noise(0.05, 'bandpass', 1500, 1.1, 0.65 * p, t, 700);
       if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.08 + ev * 0.025, t + 0.008, 0.004);
+    } else if (kind === 'cut') {
+      /* v1.28.37 — 수비 커트: 표면을 '스윽' 깎는 슥-하는 바람 소리(고역대 → 중역대 하강) + 가벼운 톡 */
+      this.noise(0.085, 'bandpass', 3400, 0.85, 0.62 * p, t, 1350);
+      this.noise(0.028, 'highpass', 4800, 0.7, 0.30 * p, t + 0.004);
+      this.tone('sine', 520, 300, 0.055, 0.30 * p, t + 0.004, 0.004);
+      if (ev >= 2) this.tone('sine', 1180, 820, 0.08, 0.06, t + 0.012, 0.006);
+    } else if (kind === 'hairpin') {
+      /* v1.28.37 — 헤어핀: 네트 앞에서 떠받치는 얕고 섬세한 '톡' (드롭보다 높고 짧다) */
+      this.noise(0.03, 'bandpass', 3050, 2.0, 0.46 * p, t, 1900);
+      this.tone('sine', 890, 640, 0.042, 0.30 * p, t, 0.002);
+      this.tone('triangle', 1620, 1320, 0.03, 0.10 * p, t + 0.003, 0.002);
+      if (ev >= 2) this.tone('sine', 1480, 1120, 0.07, 0.055, t + 0.01, 0.004);
     } else if (kind === 'drop' || kind === 'net') {
       this.noise(0.035, 'bandpass', 2400, 1.6, 0.5 * p, t, 1400);
       this.tone('sine', 720, 480, 0.05, 0.33 * p, t, 0.003);

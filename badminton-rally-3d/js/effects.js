@@ -385,9 +385,9 @@ export class Effects {
     const o = opts || {};
     const evo = Math.max(0, Math.min(3, o.evo | 0));
     const p = Math.max(0.4, Math.min(2.2, (power || 1) * (1 + evo * 0.05)));
-    // v1.9 — 구질별 임팩트: soft(헤어핀·드롭) · line(드라이브·푸시) · arc(클리어·리프트) · burst(스매시)
+    // v1.9 — 구질별 임팩트: soft(헤어핀·드롭) · slice(수비 커트) · line(드라이브·푸시) · arc(클리어·리프트) · burst(스매시)
     const style = o.style || 'burst';
-    const K = style === 'soft' ? 0.42 : (style === 'line' ? 0.78 : (style === 'arc' ? 0.92 : 1));
+    const K = style === 'soft' ? 0.42 : (style === 'slice' ? 0.64 : (style === 'line' ? 0.78 : (style === 'arc' ? 0.92 : 1)));
     /* v1.26 — 1인칭은 타점이 카메라 바로 앞(약 1.4m)이라 링·섬광이 화면을 덮었습니다.
      *  카메라와의 거리에 따라 효과 크기를 줄여 '공을 맞히는 순간'으로 보이게 합니다. */
     const camD = this.camera ? this.camera.position.distanceTo(pos) : 4;
@@ -396,9 +396,16 @@ export class Effects {
 
     /* 1) 화면을 향하는 충격 링 — 스매시는 2겹, 잔손질은 한 겹만 */
     this.ring.visible = true;
-    this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * p * (1 + evo * 0.06) * K * closeK };
-    this.ringMat.color.set(pal.ring);
-    this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
+    if (style === 'slice') {
+      /* v1.28.37 — 수비 커트: 얇고 빠른 한 겹 링(강한 보라-민트 대신 옅은 소프트와 구분되는 선명한 호) */
+      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.25, s0: 0.30 * closeK, s1: 3.3 * p * (1 + evo * 0.06) * closeK };
+      this.ringMat.color.set(pal.ring);
+      this.ringMat.opacity = 0.86;
+    } else {
+      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * p * (1 + evo * 0.06) * K * closeK };
+      this.ringMat.color.set(pal.ring);
+      this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
+    }
     if (style === 'burst' || style === 'arc') {
       this.ring2.visible = true;
       this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1 : 0.75) * closeK };
@@ -431,8 +438,15 @@ export class Effects {
         this._spawnStreaks(pos, pal, p, up, 3 + evo, false, 1.5);
       } else if (style === 'soft') {
         this._spawnStreaks(pos, pal, p * 0.35, d, 1, false, 0.55);
+      } else if (style === 'slice') {
+        /* v1.28.37 — 커트: 낮게 가로로 깎아내는 얇은 칼날 빛줄기 + 짧은 머리줄기 */
+        const sliceD = d.clone(); sliceD.y = Math.max(sliceD.y, 0.10); sliceD.normalize();
+        this._spawnStreaks(pos, pal, p * 1.0, sliceD, 3 + evo, false, 1.3);
+        this._spawnStreaks(pos, pal, p * 0.5, sliceD, 1, true, 0.8);
       } else {
         this._spawnStreaks(pos, pal, p, d, 2 + evo);
+        /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
+        this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
       }
     }
 
@@ -440,26 +454,26 @@ export class Effects {
     this.flash.visible = true;
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
-    this.flashMat.opacity = (style === 'soft' ? 0.42 : 0.9) * Math.min(1, 0.45 + closeK * 0.7);
-    this.flash.scale.setScalar((style === 'soft' ? 0.42 : 0.85) * p * (1 + evo * 0.07) * closeK);
+    this.flashMat.opacity = (style === 'soft' ? 0.5 : (style === 'slice' ? 0.74 : 0.9)) * Math.min(1, 0.45 + closeK * 0.7);
+    this.flash.scale.setScalar((style === 'soft' ? 0.48 : (style === 'slice' ? 0.62 : 0.85)) * p * (1 + evo * 0.07) * closeK);
 
     /* 4-b) v1.26 — 방사형 별 섬광(임팩트 버스트) */
     this.burst.visible = true;
     this.burst.position.copy(pos);
     this.burstMat.color.set(style === 'soft' ? pal.hot : (pal.core || WHITE));
-    this.burstMat.opacity = (style === 'soft' ? 0.4 : 0.95) * Math.min(1, 0.45 + closeK * 0.7);
+    this.burstMat.opacity = (style === 'soft' ? 0.52 : (style === 'slice' ? 0.82 : 0.95)) * Math.min(1, 0.45 + closeK * 0.7);
     this.binfo = {
       t: 0,
-      dur: style === 'soft' ? 0.16 : 0.24,
-      s0: (style === 'soft' ? 0.22 : 0.46) * p * closeK,
-      s1: (style === 'soft' ? 0.7 : 1.5) * p * (1 + evo * 0.08) * closeK,
+      dur: style === 'soft' ? 0.16 : (style === 'slice' ? 0.2 : 0.24),
+      s0: (style === 'soft' ? 0.26 : (style === 'slice' ? 0.34 : 0.46)) * p * closeK,
+      s1: (style === 'soft' ? 0.78 : (style === 'slice' ? 1.15 : 1.5)) * p * (1 + evo * 0.08) * closeK,
       rot: (Math.random() - 0.5) * 0.9,
     };
     this.burst.scale.setScalar(this.binfo.s0);
     this.burstMat.rotation = this.binfo.rot;
 
     /* 5) 결에 맞는 파티클 */
-    this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : 1), shape);
+    this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : (style === 'slice' ? 0.72 : 1)), shape);
 
     /* 6) 결정 파편 · 번개 · 결에 맞는 추가 연출 */
     if (shape === 'ice' || shape === 'shard' || shape === 'snow') this._spawnShards(pos, pal, p * (style === 'soft' ? 0.4 : 1), (style === 'soft' ? 3 : 8) + evo * 2);

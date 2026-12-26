@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.36';
+import { buildRacketModel } from './racket.js?v=1.28.37';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1934,6 +1934,8 @@ export class Athlete {
     const sd = this.slide;
     this.land = Math.max(0, Math.min(1, s.land || 0));
     const landK = this.land;
+    /* v1.28.37 — 착지 충격(0~1): 점프 높이·하강 속도에 따라 무릎·허리 흡입 깊이를 비례시킴 */
+    const landImp = Math.max(0.3, Math.min(1, s.landImpact == null ? 1 : s.landImpact));
     const readyIn = s.ready == null ? 1 : Math.max(0, Math.min(1, s.ready));
     const crouchIn = Math.max(0, Math.min(1.2, s.crouch || 0));
     // v1.16 — 전위(네트 앞) 자세: 상대 코트가 아니라 내 코트 앞쪽에 서 있을 때
@@ -2000,10 +2002,10 @@ export class Athlete {
         extT = p0 < 0.30 ? 0 : (p0 < 0.60 ? Math.sin(Math.min(1, (p0 - 0.30) / 0.30) * Math.PI * 0.5) : Math.max(0, 1 - (p0 - 0.60) / 0.36));
       }
     }
-    const aT = (0.30 + 0.30 * crouchIn + 0.34 * lg + 0.12 * landK + 0.10 * sp + 0.10 * windIn
+    const aT = (0.30 + 0.30 * crouchIn + 0.34 * lg + 0.19 * landK * landImp + 0.10 * sp + 0.10 * windIn
       + 0.16 * frontK + 0.26 * readyK * (1 - defK) + dA * defK + 0.14 * loadT - 0.16 * extT)
       * (0.72 + 0.28 * readyIn) + 0.10 * readyIn;
-    const bT = (0.10 + 0.16 * crouchIn + 0.26 * lg + 0.16 * landK + 0.06 * sp + 0.06 * windIn
+    const bT = (0.10 + 0.16 * crouchIn + 0.26 * lg + 0.30 * landK * landImp + 0.06 * sp + 0.06 * windIn
       + 0.12 * frontK + 0.22 * readyK * (1 - defK) + dB * defK + 0.08 * loadT - 0.08 * extT)
       * (0.72 + 0.28 * readyIn);
     this._a0 = this._spr('a0', aT, 4.2, 0.72, dt);
@@ -2839,7 +2841,7 @@ export class Athlete {
       - 0.045 * scW * (1 - scTl) + 0.05 * defPush + 0.055 * wFollow + 0.065 * undK;
 
     // 전체 몸 기울기 — 가속/감속 스프링(오버슈트 후 감쇠)
-    const leanT = runK * 0.075 + lg * 0.14 + landK * 0.10 + backK * -0.06 + 0.055 * wFwd - 0.035 * wBack
+    const leanT = runK * 0.075 + lg * 0.14 + landK * 0.13 * landImp + backK * -0.06 + 0.055 * wFwd - 0.035 * wBack
       + frontK * 0.05 + 0.05 * scW * scTl - 0.04 * scW * (1 - scTl) + 0.14 * defK - 0.22 * jArch
       + 0.26 * sd + 0.10 * Math.max(0, sideDef)
       + 0.06 * serveK + 0.12 * recvK + 0.12 * wFollow + 0.10 * undK;
@@ -3495,7 +3497,7 @@ export class Athlete {
     /* v1.28.2 — 준비자세 상체 전경을 실제 선수처럼(약 22°): 허리·골반에서 숙여
      *  무게중심이 앞발 쪽에 실리고, 라켓 팔이 앞에 떠 있게 됩니다. */
     let spineT = 0.09 + 0.25 * readyIn + 0.10 * runK + 0.20 * lg
-      + 0.16 * sp + 0.14 * landK + 0.10 * windIn - 0.05 * backK - 0.82 * jArch + 0.06 * wFwd
+      + 0.16 * sp + 0.23 * landK * landImp + 0.10 * windIn - 0.05 * backK - 0.82 * jArch + 0.06 * wFwd
       - 0.06 * frontK + 0.06 * scW * scTl - 0.06 * scW * (1 - scTl) + 0.10 * rK2 + 0.30 * defK
       + 0.16 * recvK - 0.02 * serveK + 0.20 * undK + 0.05 * wFollow
       + smashArch
@@ -3554,8 +3556,12 @@ export class Athlete {
       + Math.sin(this.idleT * 0.47) * 0.045 * headStill
       + Math.sin(this.idleT * 0.19 + 1.7) * 0.030 * headStill;
     headYawT += -0.10 * serveK + 0.05 * recvK;              // 서브: 든 셔틀 쪽으로 살짝
+    /* v1.28.37 — 시선 상하 부호 교정. gazePitch 는 '셔틀이 눈높이(1.42m)보다 높을수록 +' 인데
+     *  head.rotation.x 는 +가 고개를 숙이는 방향이라, 예전 `+ gazePitch * 0.72` 는
+     *  높이 뜬 공을 볼 때 고개를 숙이고 낮은 공을 볼 때 고개를 들었습니다(실측: 높은 공 fwdY −0.52 · 낮은 공 +0.13).
+     *  이제 − 로 반영해 높은 공은 올려다보고 낮은 공은 내려다봅니다. */
     let headPitchT = -this.torso.rotation.x * (0.52 + 0.30 * defK + 0.14 * sideDef)
-      - this.lean * 0.28 + this.gazePitch * 0.72
+      - this.lean * 0.28 - this.gazePitch * 0.72
       + Math.sin(this.idleT * 1.16) * 0.022 * headStill;
     headPitchT += 0.20 * serveK;                             // 서브: 손에 든 셔틀을 내려봄
     headPitchT += 0.07 * recvK;                              // 리시브: 턱을 살짝 당김

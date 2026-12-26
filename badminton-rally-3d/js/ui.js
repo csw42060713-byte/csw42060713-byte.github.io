@@ -10,19 +10,19 @@ import {
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
-} from './config.js?v=1.28.36';
+} from './config.js?v=1.28.37';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.36';
+} from './store.js?v=1.28.37';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.36';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.36';
-import { AI_STYLES } from './ai.js?v=1.28.36';
+} from './progress.js?v=1.28.37';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.37';
+import { AI_STYLES } from './ai.js?v=1.28.37';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -2062,7 +2062,12 @@ export class UI {
     const isOn = save.racket[slot] === id;
     const card = el('div', 'shop-item rar-' + rarity + (have ? ' owned' : '') + (isOn ? ' equipped' : ''));
     card.style.setProperty('--rc', (RARITY[rarity] || {}).color || '#9aa6b0');
-    if (rarity === 'l') card.appendChild(el('div', 'si-badge', 'LEGEND'));
+    /* v1.28.37 — 등급 배지: 레전드·에픽·레어 모두 밝은 카드 위에서 또렷하게(대비 ≥ 4.5:1 · 잘림 0).
+     *  v1.28.36은 LEGEND 만 붙였고 미리보기 캔버스(opacity:0.96 → 자체 스태킹 컨텍스트)가
+     *  배지 위를 덮어 글자가 반쯤 가렸습니다. 이제 z-index 로 캔버스 위에 올립니다. */
+    if (RARITY[rarity] && rarity !== 'c') {
+      card.appendChild(el('div', 'si-badge sb-' + rarity, rarity === 'l' ? 'LEGEND' : (rarity === 'e' ? 'EPIC' : 'RARE')));
+    }
     const cv = document.createElement('canvas');
     card.appendChild(cv);
     requestAnimationFrame(() => {

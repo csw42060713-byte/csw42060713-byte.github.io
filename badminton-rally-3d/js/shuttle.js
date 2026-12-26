@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.36';
+import { RacketTrail } from './racket.js?v=1.28.37';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -37,6 +37,24 @@ function glowSprite() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/* v1.28.37 — 예상 궤적 아크용 둥근 점 텍스처(가운데 밝고 가장자리 부드럽게 사라짐) */
+function arcDotTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(16, 16, 1, 16, 16, 15);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.55, 'rgba(255,255,255,0.92)');
+  grd.addColorStop(0.82, 'rgba(255,255,255,0.35)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const ARC_MAX = 64;
 
 export class ShuttleView {
   constructor(scene) {
@@ -206,6 +224,22 @@ export class ShuttleView {
     this.beam.visible = false;
     scene.add(this.beam);
 
+    /* v1.28.37 — 예상 궤적 예고선(가이드 ON일 때만): 지금 셔틀 위치에서 낙하점까지
+     *  실제 물리 시뮬레이션 경로를 둥근 점(Points)으로 은은하게 잇습니다. 한 드로우콜. */
+    this.arcMat = new THREE.PointsMaterial({
+      map: arcDotTex(), color: 0xfff2c0, size: 0.105, sizeAttenuation: true, transparent: true,
+      opacity: 0, depthWrite: false, depthTest: true, toneMapped: false, blending: THREE.NormalBlending,
+    });
+    this.arcPos = new Float32Array(ARC_MAX * 3);
+    const arcGeo = new THREE.BufferGeometry();
+    arcGeo.setAttribute('position', new THREE.BufferAttribute(this.arcPos, 3));
+    arcGeo.setDrawRange(0, 0);
+    this.arc = new THREE.Points(arcGeo, this.arcMat);
+    this.arc.frustumCulled = false;
+    this.arc.visible = false;
+    this.arc.renderOrder = 1;
+    scene.add(this.arc);
+
     this._q = new THREE.Quaternion();
     this._up = new THREE.Vector3(0, 1, 0);
     this._dir = new THREE.Vector3();
@@ -268,13 +302,20 @@ export class ShuttleView {
 
   /* v1.20 — 구질별 잔상 색·높비: 스매시는 따뜻하고 진하게, 드롭·푸시는 열은 콕색으로 */
   setShot(kind) {
+    /* v1.28.37 — 샷별 궤적 시인성 구분: 주황(스매시) · 하늘-하양(수비 커트) · 크림(헤어핀) · 열은 호박(드롭) */
     const hard = kind === 'smash' || kind === 'jumpSmash' || kind === 'jumpCut' || kind === 'kill';
-    const soft = kind === 'drop' || kind === 'net' || kind === 'hairpin' || kind === 'crossDrop'
-      || kind === 'crossHairpin' || kind === 'jumpDrop';
-    /* v1.28.2 — 궤적 색을 호박색 계열로 올려 밝은 경기장에서도 대비가 남게 합니다. */
-    this.trail.setColor(hard ? '#ffab1f' : (soft ? '#ffd873' : '#ffc63a'));
-    this.trail.widthScale = hard ? 4.6 : (soft ? 3.2 : 3.6);
-    this.trail.mat.opacity = hard ? 0.92 : 0.78;
+    const cutK = kind === 'cut';
+    const hairK = kind === 'hairpin' || kind === 'crossHairpin' || kind === 'net';
+    const soft = kind === 'drop' || kind === 'crossDrop' || kind === 'jumpDrop';
+    let col = '#ffc63a', w = 3.6, op = 0.78, tk = 'normal';
+    if (hard) { col = '#ff9a1a'; w = 5.0; op = 0.95; tk = 'smash'; }
+    else if (cutK) { col = '#aeeeff'; w = 2.7; op = 0.80; tk = 'cut'; }
+    else if (hairK) { col = '#fff1c6'; w = 2.3; op = 0.72; tk = 'hairpin'; }
+    else if (soft) { col = '#ffd873'; w = 3.2; op = 0.78; tk = 'drop'; }
+    this.trail.setColor(col);
+    this.trail.widthScale = w;
+    this.trail.mat.opacity = op;
+    this.trailKind = tk;
   }
   hide() {
     this.group.visible = false;
@@ -284,6 +325,7 @@ export class ShuttleView {
     if (this.ringEdge) this.ringEdge.visible = false;
     if (this.ringEdgeIn) this.ringEdgeIn.visible = false;
     if (this.ringGlow) this.ringGlow.visible = false;
+    if (this.arc) this.arc.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
     this.trail.reset();
@@ -423,5 +465,29 @@ export class ShuttleView {
     this.beamMat.color.setHex(c);
     this.beamMat.opacity = (0.07 + (1 - k) * 0.10) * alpha * nearK;
     this.beam.scale.setScalar(1 + (1 - k) * 0.2);
+  }
+
+  /* v1.28.37 — 예상 궤적 아크. pts: [[x,y,z],...] (현재 셔틀 위치 → 낙하점), alpha: 가이드 강도 */
+  setGuideArc(pts, alpha, inCourt) {
+    if (!this.arc) return;
+    if (!pts || pts.length < 2 || !(alpha > 0.02)) {
+      if (this.arc.visible) this.arc.visible = false;
+      return;
+    }
+    const n0 = pts.length;
+    const n = Math.min(ARC_MAX, n0);
+    const pos = this.arcPos;
+    for (let i = 0; i < n; i++) {
+      const pt = pts[n === n0 ? i : Math.round((i * (n0 - 1)) / (n - 1))];
+      pos[i * 3] = pt[0]; pos[i * 3 + 1] = pt[1]; pos[i * 3 + 2] = pt[2];
+    }
+    const geo = this.arc.geometry;
+    geo.attributes.position.needsUpdate = true;
+    geo.setDrawRange(0, n);
+    this.arcMat.color.setHex(inCourt ? 0xff9a1e : 0xe03131);
+    /* 은은하게 — 가이드 강도에 비례(어려움 난이도는 흐리게, 쉬움은 또렷하게) */
+    this.arcMat.opacity = Math.min(0.86, 0.34 + 0.62 * alpha);
+    this.arcMat.size = 0.125 + 0.014 * Math.sin(this.t * 6);
+    this.arc.visible = true;
   }
 }

@@ -1,0 +1,477 @@
+{
+ "summary": {
+  "version": "v1.28.37",
+  "live": false,
+  "pass": 22,
+  "fail": 0,
+  "total": 22,
+  "fails": []
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.37 + ?v=1.28.37",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.37",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 프레임 8종 배지 구성: RARE 2(스텔스 카본·아크 화이트) · EPIC 2(로열 네이비·파이어 레드) · LEGEND 3(오닉스 티타늄·챔피언 골드·셀레스티얼 오팔) · 일반(매트 블랙) 배지 없음",
+   "ok": true,
+   "detail": {
+    "badges": [
+     [
+      "스텔스 카본",
+      "RARE"
+     ],
+     [
+      "아크 화이트",
+      "RARE"
+     ],
+     [
+      "로열 네이비",
+      "EPIC"
+     ],
+     [
+      "파이어 레드",
+      "EPIC"
+     ],
+     [
+      "오닉스 티타늄",
+      "LEGEND"
+     ],
+     [
+      "챔피언 골드",
+      "LEGEND"
+     ],
+     [
+      "셀레스티얼 오팔",
+      "LEGEND"
+     ]
+    ],
+    "none": [
+     "매트 블랙"
+    ]
+   }
+  },
+  {
+   "name": "B2 배지 명암 대비 ≥ 4.5:1 (전 등급 · 밝은 카드 배경 대비 계산색 기준)",
+   "ok": true,
+   "detail": {
+    "byTier": {
+     "RARE": [
+      7.01,
+      7.01
+     ],
+     "EPIC": [
+      8.07,
+      8.07
+     ],
+     "LEGEND": [
+      9.48,
+      9.48,
+      9.48
+     ]
+    },
+    "min": 7.01
+   }
+  },
+  {
+   "name": "B3 배지 잘림 0: 모든 배지가 카드 안(우측·상단 5px 여백) · z-index 3(미리보기 캔버스 opacity 스태킹 위) · pointer-events none",
+   "ok": true,
+   "detail": {
+    "clipped": [],
+    "sample": {
+     "name": "스텔스 카본",
+     "z": "3",
+     "clipRight": 6,
+     "clipTop": 6,
+     "w": 36.6,
+     "h": 14,
+     "pe": "none"
+    }
+   }
+  },
+  {
+   "name": "B4 화면 픽셀: 배지 영역의 최빈색이 등급 배경색(골드/보라/파랑)과 일치 — 캔버스·흰 배경에 덮이지 않음(오닉스 티타늄 LEGEND · RARE 포함)",
+   "ok": true,
+   "detail": {
+    "파이어 레드": {
+     "badge": "EPIC",
+     "mode": [
+      232,
+      216,
+      248
+     ],
+     "share": 0.72,
+     "bg": [
+      232,
+      220,
+      255
+     ]
+    },
+    "오닉스 티타늄": {
+     "badge": "LEGEND",
+     "mode": [
+      248,
+      216,
+      120
+     ],
+     "share": 0.59,
+     "bg": [
+      255,
+      223,
+      122
+     ]
+    },
+    "챔피언 골드": {
+     "badge": "LEGEND",
+     "mode": [
+      248,
+      216,
+      120
+     ],
+     "share": 0.8,
+     "bg": [
+      255,
+      223,
+      122
+     ]
+    },
+    "셀레스티얼 오팔": {
+     "badge": "LEGEND",
+     "mode": [
+      248,
+      216,
+      120
+     ],
+     "share": 0.72,
+     "bg": [
+      255,
+      223,
+      122
+     ]
+    },
+    "스텔스 카본": {
+     "badge": "RARE",
+     "mode": [
+      208,
+      232,
+      248
+     ],
+     "share": 0.69,
+     "bg": [
+      214,
+      232,
+      255
+     ]
+    },
+    "아크 화이트": {
+     "badge": "RARE",
+     "mode": [
+      208,
+      232,
+      248
+     ],
+     "share": 0.7,
+     "bg": [
+      214,
+      232,
+      255
+     ]
+    },
+    "로열 네이비": {
+     "badge": "EPIC",
+     "mode": [
+      232,
+      216,
+      248
+     ],
+     "share": 0.8,
+     "bg": [
+      232,
+      220,
+      255
+     ]
+    }
+   }
+  },
+  {
+   "name": "C1 simulate(path): 경로 수집이 계산 결과를 바꾸지 않음(동일 landX/landZ/t) · 경로 길이 ≥ 8 · 마지막 점 = 낙하점(y=0)",
+   "ok": true,
+   "detail": {
+    "same": true,
+    "n": 30,
+    "first": [
+     0.6,
+     3.6,
+     2
+    ],
+    "last": [
+     0.33362598350775113,
+     0,
+     -1.4628622143992362
+    ],
+    "land": [
+     0.33362598350775113,
+     -1.4628622143992362
+    ],
+    "endOk": true
+   }
+  },
+  {
+   "name": "C2 가이드 ON(mid): 예상 궤적 아크 표시 — 점 8개 이상 · 호박색 #ff9a1e · opacity 0.3~0.9(은은) · 첫 점=셔틀 위치 · 끝 점=낙하점",
+   "ok": true,
+   "detail": {
+    "arc": {
+     "visible": true,
+     "n": 13,
+     "opacity": 0.774,
+     "color": "#ff9a1e",
+     "first": [
+      0.4,
+      2.38,
+      -0.58
+     ],
+     "last": [
+      0.33,
+      0,
+      -1.48
+     ]
+    },
+    "guide": {
+     "x": 0.3320965780413965,
+     "z": -1.4827444854618435,
+     "on": true,
+     "in": true,
+     "t": null
+    },
+    "sh": {
+     "x": 0.40129207622981544,
+     "y": 2.3813816241615204,
+     "z": -0.5832030090123956
+    }
+   }
+  },
+  {
+   "name": "C3 1인칭(rookie)에서도 아크 표시 · opacity 가이드 강도에 비례(rookie ≥ mid > hard)",
+   "ok": true,
+   "detail": {
+    "rookie_1p": {
+     "visible": true,
+     "n": 14,
+     "opacity": 0.86,
+     "color": "#ff9a1e"
+    },
+    "mid": 0.774
+   }
+  },
+  {
+   "name": "C4 난이도별 가이드 강도: opacity rookie 0.86 > mid 0.774 > pro 0.51 (은은하게)",
+   "ok": true,
+   "detail": {
+    "rookie": 0.86,
+    "mid": 0.774,
+    "pro": 0.514
+   }
+  },
+  {
+   "name": "C5 가이드 OFF → 아크 숨김 · 메뉴 복귀 후에도 숨김",
+   "ok": true,
+   "detail": {
+    "off": {
+     "arc": false
+    },
+    "menu": {
+     "arc": false
+    }
+   }
+  },
+  {
+   "name": "D1 헤어핀: 타구음 hairpin(고역 톡) · 임팩트 soft · 궤적 크림 #fff1c6 폭 2.3",
+   "ok": true,
+   "detail": {
+    "type": "hairpin",
+    "fx": {
+     "fxStyle": "soft",
+     "sfx": "hairpin",
+     "trail": "hairpin",
+     "trailColor": "#fff1c6",
+     "trailWidth": 2.3,
+     "trailOpacity": 0.72,
+     "fxActive": 4,
+     "ringOp": 0.95,
+     "burstVis": true,
+     "burstOp": 0.95,
+     "ringInfo": {
+      "dur": 0.2,
+      "s1": 1.28
+     }
+    }
+   }
+  },
+  {
+   "name": "D2 드롭: 타구음 drop · 궤적 호박 #ffd873 폭 3.2 (헤어핀과 구분)",
+   "ok": true,
+   "detail": {
+    "type": "drop",
+    "sfx": "drop",
+    "trail": "drop",
+    "color": "#ffd873"
+   }
+  },
+  {
+   "name": "D3 클리어: 타구음 clear · 임팩트 arc · 궤적 #ffc63a",
+   "ok": true,
+   "detail": {
+    "type": "clear",
+    "fx": {
+     "sfx": "clear",
+     "fxStyle": "arc",
+     "trail": "normal",
+     "trailColor": "#ffc63a"
+    }
+   }
+  },
+  {
+   "name": "D4 수비 커트: 전용 타구음 cut(스윽 깎는 소리) · 전용 임팩트 slice(얇은 충격링 dur 0.25 · 버스트 0.82) · 궤적 하늘 #aeeeff 폭 2.7",
+   "ok": true,
+   "detail": {
+    "type": "cut",
+    "fx": {
+     "sfx": "cut",
+     "fxStyle": "slice",
+     "trail": "cut",
+     "trailColor": "#aeeeff",
+     "trailWidth": 2.7,
+     "ringInfo": {
+      "dur": 0.25,
+      "s1": 2.95
+     },
+     "burstVis": true,
+     "fxActive": 12
+    }
+   }
+  },
+  {
+   "name": "D5 스매시: 타구음 smash · 임팩트 burst 2겹(링 0.34 · 반지름 6.2) · 궤적 진한 주황 #ff9a1a 폭 5.0 · opacity 0.95",
+   "ok": true,
+   "detail": {
+    "type": "smash",
+    "fx": {
+     "sfx": "smash",
+     "fxStyle": "burst",
+     "trail": "smash",
+     "trailColor": "#ff9a1a",
+     "trailWidth": 5,
+     "trailOpacity": 0.95,
+     "ringInfo": {
+      "dur": 0.34,
+      "s1": 6.2
+     }
+    }
+   }
+  },
+  {
+   "name": "D6 타구음 합성: cut(잡음2+톤1) · hairpin(잡음1+톤2) · smash(잡음3+톤2) · drop(잡음1+톤1) 각각 잡음·톤 노드를 새로 만듦(서로 다른 배음 구성)",
+   "ok": true,
+   "detail": {
+    "ctx": "running",
+    "cut": {
+     "tone": 1,
+     "noise": 2
+    },
+    "hairpin": {
+     "tone": 2,
+     "noise": 1
+    },
+    "smash": {
+     "tone": 2,
+     "noise": 3
+    },
+    "drop": {
+     "tone": 1,
+     "noise": 1
+    }
+   }
+  },
+  {
+   "name": "E1 착지 흡수 곡선: 닿은 뒤 0.07초 안에 압축 정점(land ≥ 0.9, 5프레임 내) → 0.40초에 걸쳐 회복(land 0) · 충격값(landImpact) 전달",
+   "ok": true,
+   "detail": {
+    "td": 34,
+    "landFirst10": [
+     0,
+     0.348,
+     0.648,
+     0.858,
+     0.949,
+     0.949,
+     0.937,
+     0.916,
+     0.888,
+     0.853
+    ],
+    "zeroAfterFrames": 28,
+    "impact": 0.86
+   }
+  },
+  {
+   "name": "E2 점프 스매시 착지 무릎·허리 흡수: 무릎 최대 ≥ 95° (v1.28.36 93.5°) · 척추 전굴 최대 ≥ 40° (37.7°) · 골반 최저 ≤ 0.675m · 프레임 당 무릎 변화 ≤ 15° · 발 관통 ≤ 4mm",
+   "ok": true,
+   "detail": {
+    "kneePeak": [
+     9,
+     96.8
+    ],
+    "spinePeak": [
+     10,
+     40.3
+    ],
+    "hipMin": [
+     9,
+     0.659
+    ],
+    "maxKneeStep": 7,
+    "soleMin": -0.0005
+   }
+  },
+  {
+   "name": "E3 착지 정점 시점: 무릎 정점 닿은 뒤 0.10~0.18초(6~11프레임) · 척추 정점 0.12~0.22초(7~13프레임) — 흡수→회복 리듬",
+   "ok": true,
+   "detail": {
+    "kneeF": 9,
+    "spineF": 10
+   }
+  },
+  {
+   "name": "E4 시선 상하(부호 교정): 높은 셔틀(y 4.4m) → 고개를 들어 올려다봄(fwdY ≥ +0.08, hrx < 0) · 낮은 셔틀(y 0.8m) → 내려다봄(fwdY ≤ −0.30, hrx > 0) · 프레임 당 목 변화 ≤ 0.25rad(부드러움)",
+   "ok": true,
+   "detail": {
+    "high": {
+     "hrx": -0.561,
+     "fwdY": 0.121,
+     "gazeP": 0.528,
+     "torsoX": 0.434
+    },
+    "low": {
+     "hrx": 0.163,
+     "fwdY": -0.565,
+     "gazeP": -0.589,
+     "torsoX": 0.434
+    },
+    "maxStep": 0.049
+   }
+  },
+  {
+   "name": "F1 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

@@ -286,7 +286,7 @@ with sync_playwright() as p:
         html = pg.evaluate("() => fetch('index.html?nc=12820').then(r => r.text())")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.36 + ?v=1.28.36', 'v1.28.36' in html and '?v=1.28.36' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.37 + ?v=1.28.37', 'v1.28.37' in html and '?v=1.28.37' in html, {'count': html.count('1.28.28')})
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5); }")
     pg.evaluate("() => { " + PROBE_JS + " window.__SNAP = " + SNAP_JS + "; }")
     res = {}
@@ -336,7 +336,7 @@ with sync_playwright() as p:
     check('7.1 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
     rep = {
-        'version': 'v1.28.36', 'live': bool(args.live), 'pass': 15 - len(fails), 'fail': len(fails), 'fails': fails,
+        'version': 'v1.28.37', 'live': bool(args.live), 'pass': 15 - len(fails), 'fail': len(fails), 'fails': fails,
         'entry': {k: round(v, 4) for k, v in ent.items()},
         'knee_min': {k: round(v, 3) for k, v in km.items()},
         'knee_snap_deg': snaps, 'low_min': {k: round(v, 4) for k, v in lmin.items()},

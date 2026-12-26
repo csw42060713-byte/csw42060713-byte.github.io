@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.28.36';
+import { COURT, PHYS } from './config.js?v=1.28.37';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -48,6 +48,12 @@ export function simulate(p, v, opt) {
   let t = 0, apex = y, netInfo = null;
   let ceilingHit = false;
   let prevZ = z, prevY = y, prevX = x;
+  /* v1.28.37 — 예상 궤적 아크용 선택 경로 수집(opt.path 배열에 [x,y,z] 를 pathStep 마다 push).
+   *  opt.path 가 없으면 예전과 완전히 같은 계산만 합니다. */
+  const path = opt.path || null;
+  const pathStep = opt.pathStep || 0.05;
+  let nextPathT = pathStep;
+  if (path) { path.length = 0; path.push([x, y, z]); }
   while (t < maxT) {
     stepAccel(vx, vy, vz, _a);
     // semi-implicit Euler
@@ -55,6 +61,7 @@ export function simulate(p, v, opt) {
     prevX = x; prevY = y; prevZ = z;
     x += vx * dt; y += vy * dt; z += vz * dt;
     t += dt;
+    if (path && t >= nextPathT && y > 0) { path.push([x, y, z]); nextPathT += pathStep; }
     if (y > CEIL) {
       // 체육관 천장 — 위로 뚫고 나가지 않고 맞고 떨어집니다
       y = CEIL;
@@ -69,14 +76,16 @@ export function simulate(p, v, opt) {
       const top = netTopAt(xc);
       netInfo = { x: xc, y: yc, top, hit: yc < top - 0.005, tape: yc >= top - 0.045 && yc <= top + 0.1 };
       if (netInfo.hit) {
+        if (path) path.push([xc, yc, 0]);
         return { landX: xc, landZ: 0, t, net: netInfo, apex, hitNet: true };
       }
     }
     if (y <= 0) {
+      if (path) path.push([x, 0, z]);
       return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, ceiling: ceilingHit };
     }
   }
-  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, timeout: true, ceiling: ceilingHit };
+  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, timeout: true, ceiling: ceilingHit }; 
 }
 
 /** 라이브 스텝 (게임 루프에서 직접 사용) — 반환: 이벤트 */

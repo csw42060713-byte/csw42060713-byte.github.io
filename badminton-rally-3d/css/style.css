@@ -707,9 +707,15 @@ html, body {
 }
 .shop-item .si-btn.eq { border-color: rgba(23, 44, 56, 0.2); background: rgba(23, 44, 56, 0.06); color: #1e2f39; }
 .shop-item .si-badge {
-  position: absolute; top: 6px; right: 6px; font-size: 8px; letter-spacing: .08em; font-weight: 800;
-  color: #06210f; background: var(--lime); border-radius: 4px; padding: 1px 4px;
+  position: absolute; top: 5px; right: 5px; z-index: 3; pointer-events: none;
+  font-size: 8px; line-height: 1.25; letter-spacing: .06em; font-weight: 900; white-space: nowrap;
+  color: #06210f; background: var(--lime); border: 1px solid rgba(6, 33, 15, 0.28);
+  border-radius: 5px; padding: 1px 5px; box-shadow: 0 1px 3px rgba(23, 44, 56, 0.18);
 }
+/* v1.28.37 — 등급 배지 색: 밝은 카드 위 명암 대비 4.5:1 이상(실측 7~9:1) */
+.shop-item .si-badge.sb-r { color: #0b4a91; background: #d6e8ff; border-color: #8fb8ec; }
+.shop-item .si-badge.sb-e { color: #4a2596; background: #e8dcff; border-color: #b79ae8; }
+.shop-item .si-badge.sb-l { color: #4a2f00; background: #ffdf7a; border-color: #d9a82e; }
 .shop-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
 .preset-btn {
   appearance: none; border: 1px solid rgba(23, 44, 56, 0.1); background: rgba(23, 44, 56, 0.05);
