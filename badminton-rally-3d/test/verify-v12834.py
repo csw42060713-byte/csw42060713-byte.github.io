@@ -35,11 +35,11 @@ args = ap.parse_args()
 PORT = 9389
 if args.live:
     BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12836&test=1'
-    TAG = 'v12836-live'
+    TAG = 'v12834-live'
 else:
     P.serve(PORT)
     BASE = 'http://127.0.0.1:%d/?test=1&nc=12836' % PORT
-    TAG = 'v12836'
+    TAG = 'v12834'
 
 fails = []
 res = []
