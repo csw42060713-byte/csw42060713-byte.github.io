@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.35';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.36';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -17,6 +17,13 @@ export function drawRacket(canvas, cfg, opt) {
   const g = canvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
+  /* v1.28.36 — 스킨창 프리뷰(opt.light): 밝은 스튜디오 배경 — 어두운 프레임·그립(#17684a·#4a3aa8 등)도 결이 보입니다 */
+  if (opt.light) {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.6, '#f3f8f5'); bg.addColorStop(1, '#e4eee8');
+    g.fillStyle = bg;
+    if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); } else g.fillRect(0, 0, w, h);
+  }
 
   const body = BODIES[cfg.body] || BODIES.power77;
   const icon = !!opt.icon;
@@ -127,6 +134,19 @@ export function drawRacket(canvas, cfg, opt) {
   g.lineWidth = Math.max(1.6, body.hoop * scale * 2);
   g.stroke();
   g.shadowColor = 'transparent';
+  /* v1.28.36 — 림라이트/음영 한 겹: 어두운 프레임도 입체·색 구분이 보이게 */
+  if (opt.light) {
+    g.beginPath();
+    g.ellipse(0, headCy, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.70);
+    g.strokeStyle = 'rgba(255,255,255,0.62)';
+    g.lineWidth = Math.max(1.1, body.hoop * scale * 0.62);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(0, headCy, rx, ry, 0, Math.PI * 0.06, Math.PI * 0.56);
+    g.strokeStyle = 'rgba(0,0,0,0.32)';
+    g.lineWidth = Math.max(1.0, body.hoop * scale * 0.5);
+    g.stroke();
+  }
 
   // 샤프트 · 그립 · 참 (헤드 클로즈업에서는 생략)
   if (!icon) {

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""v1.28.35 — 셔틀릭스 '바이올렛 크레스트' 스텐실 1:1 동기화 캡처
+"""v1.28.36 — 셔틀릭스 '바이올렛 크레스트' 스텐실 1:1 동기화 캡처
 
   · 셔틀릭스 bm-v1.229.0 바이올렛 세트(frame:violet · string:violet · grip:violet ·
     stencil:violet_crest)를 입고 오는 길(?c=)로 게임에 들어가,
     새 스텐실이 기본 파츠로 떨어지지 않고(importRacket missing: []) 3D 라켓·스텐실 탭에 그대로 붙는지 확인합니다.
   · 거트 텍스처(256×320) 픽셀에서 바이올렛 방패(#4a3aa8) · 연보라 실버 선(#ede8ff)을 실측합니다.
   실행:
-    python3 test/_violetcrest12835.py          → 로컬 캡처 (v12835-violet-crest-*.png)
-    python3 test/_violetcrest12835.py live     → 라이브 캡처 (v12835-live-violet-crest-*.png)
+    python3 test/_violetcrest12836.py          → 로컬 캡처 (v12836-violet-crest-*.png)
+    python3 test/_violetcrest12836.py live     → 라이브 캡처 (v12836-live-violet-crest-*.png)
 """
 import base64
 import json
@@ -28,10 +28,10 @@ code = base64.b64encode(json.dumps(cfg).encode()).decode().replace('+', '-').rep
 PORT = 9396
 httpd = None
 if LIVE:
-    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12835&test=1&c=' + code
+    url = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12836&test=1&c=' + code
 else:
     httpd = P.serve(PORT)
-    url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=violetcrest12835' % (PORT, code)
+    url = 'http://127.0.0.1:%d/?c=%s&test=1&nc=violetcrest12836' % (PORT, code)
 
 errs = []
 with P.sync_playwright() as p:
@@ -46,7 +46,7 @@ with P.sync_playwright() as p:
     print('applied', json.dumps(applied, ensure_ascii=False), flush=True)
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.35');
+      const C = await import('./js/config.js?v=1.28.36');
       let parts = 0;
       Object.keys(C.PARTS).forEach(k => { parts += C.PARTS[k].length; });
       return { violet: C.partColor('stencil', 'violet_crest'),
@@ -68,7 +68,7 @@ with P.sync_playwright() as p:
     # 1) 셔틀릭스 스킨 탭 — 가져온 상태
     pg.evaluate("() => window.__SR.ui && window.__SR.ui.openShop ? window.__SR.ui.openShop('import') : null")
     pg.wait_for_timeout(700)
-    pg.screenshot(path=OUT + ('/v12835-live-violet-crest-import.png' if LIVE else '/v12835-violet-crest-import.png'))
+    pg.screenshot(path=OUT + ('/v12836-live-violet-crest-import.png' if LIVE else '/v12836-violet-crest-import.png'))
 
     # 1b) 스텐실 탭 — 바이올렛 크레스트 카드가 목록에 서고 착용 표시
     pg.evaluate("() => window.__SR.ui.openShop('stencil')")
@@ -81,14 +81,14 @@ with P.sync_playwright() as p:
       return { has: txt.indexOf('바이올렛 크레스트') >= 0, equipped: on };
     }""")
     print('stencil_tab', json.dumps(st_tab, ensure_ascii=False), flush=True)
-    pg.screenshot(path=OUT + ('/v12835-live-violet-crest-stencil-tab.png' if LIVE else '/v12835-violet-crest-stencil-tab.png'))
+    pg.screenshot(path=OUT + ('/v12836-live-violet-crest-stencil-tab.png' if LIVE else '/v12836-violet-crest-stencil-tab.png'))
 
     # 2) 인게임 3D 라켓 — 헤드에 바이올렛 크레스트
     pg.evaluate("() => { try { window.__SR.ui.closeShop(); } catch (e) {} }")
     pg.wait_for_timeout(300)
     pg.evaluate("() => window.__SR.start({ diff: 'mid', mode: 'single', style: 'balanced' })")
     pg.wait_for_timeout(2600)
-    pg.screenshot(path=OUT + ('/v12835-live-violet-crest-ingame.png' if LIVE else '/v12835-violet-crest-ingame.png'))
+    pg.screenshot(path=OUT + ('/v12836-live-violet-crest-ingame.png' if LIVE else '/v12836-violet-crest-ingame.png'))
 
     # 2b) 헤드 클로즈업 — 거트 텍스처(256×320) 픽셀 실측 + 바이올렛 크레스트가 그려진 헤드 근접 캡처
     close = pg.evaluate("""() => {
@@ -136,7 +136,7 @@ with P.sync_playwright() as p:
     }""")
     print('close', json.dumps(close, ensure_ascii=False), flush=True)
     pg.wait_for_timeout(140)
-    pg.screenshot(path=OUT + ('/v12835-live-violet-crest-head-close.png' if LIVE else '/v12835-violet-crest-head-close.png'))
+    pg.screenshot(path=OUT + ('/v12836-live-violet-crest-head-close.png' if LIVE else '/v12836-violet-crest-head-close.png'))
 
     b.close()
 if httpd is not None:
@@ -161,6 +161,6 @@ ok = (applied.get('racket', {}).get('frame') == 'violet'
       and isinstance(close.get('px'), list) and cc.get('violet', 0) > 60 and cc.get('light', 0) > 30
       and cc.get('crimson', 0) == 0 and cc.get('cobalt', 0) == 0 and cc.get('emerald', 0) == 0
       and st_tab.get('has') is True and st_tab.get('equipped') is True
-      and 'v1.28.35' in applied.get('footer', ''))
+      and 'v1.28.36' in applied.get('footer', ''))
 print('RESULT', 'PASS' if ok and not errs else 'FAIL')
 raise SystemExit(0 if ok and not errs else 1)

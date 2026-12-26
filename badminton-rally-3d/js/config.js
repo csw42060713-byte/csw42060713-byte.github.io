@@ -93,25 +93,26 @@ export const DIFF_REWARD = {
  *  한 판(21점 3판 2승) 기대 수입을 초보 90 · 중수 126 · 고수 166 · 선수 210 정도로
  *  낮추고, 스탯 1단계 비용을 90~510골드로 올려 '몇 판 모아서 한 칸' 리듬을 만듭니다.
  *  NORMAL_PER_HIT: 일반 경기 타구 1회당 기대 수익(골드) — 훈련장 1.5배 기준값. */
-export const NORMAL_PER_HIT = { coin: 3, exp: 5 };
+/* v1.28.36 — 코인 수급 하향(사용자: "코인 적게 주게") + 상자 우선 경제.
+ *  일반 경기 타구 1회 기대 수익 3→2골드, 코스 순이익 135→90골드(일반 30타 60의 1.5배).
+ *  훈련장 6구질 발사기도 이제 '1타 1G + 콤보당 +1G(최대 5G)' 기준입니다(FEEDER 참고). */
+export const NORMAL_PER_HIT = { coin: 2, exp: 5 };
 export const TRAINING_MULT = 1.5;
-/* v1.26.1 — 코스별 순이익이 정확히 일반 경기의 1.5배가 되도록 맞췄습니다.
- *  순이익 = 타수(30) × coin − fee + clearCoin = 135골드 (일반 30타 = 90골드의 1.5배).
- *  코스가 높을수록 EXP가 커지고, 실패해도 입장료만 잃습니다. */
+/* v1.28.36 — 코스별 순이익 = 타수(30) × coin − fee + clearCoin = 90골드 (일반 30타 = 60의 1.5배). */
 export const TRAINING = [
   {
     key: 'rookie', name: '초보 코스', tag: '기본기', icon: '🌱', aiDiff: 'rookie',
-    fee: 90, target: 30, coin: 5, exp: 6, clearCoin: 75, clearExp: 25,
+    fee: 60, target: 30, coin: 3, exp: 6, clearCoin: 60, clearExp: 25,
     line: '클리어·리프트를 정확히 — 천천히 오는 공으로 타점을 잡습니다',
   },
   {
     key: 'mid', name: '중수 코스', tag: '랠리', icon: '🌿', aiDiff: 'mid',
-    fee: 120, target: 30, coin: 6, exp: 9, clearCoin: 75, clearExp: 45,
+    fee: 70, target: 30, coin: 4, exp: 9, clearCoin: 40, clearExp: 45,
     line: '좌우로 흔드는 랠리 — 풋워크로 자리를 잡고 각도 있게 되돌립니다',
   },
   {
     key: 'pro', name: '고수 코스', tag: '실전', icon: '🔥', aiDiff: 'pro',
-    fee: 150, target: 30, coin: 7, exp: 12, clearCoin: 75, clearExp: 65,
+    fee: 80, target: 30, coin: 5, exp: 12, clearCoin: 20, clearExp: 65,
     line: '스매시·드롭이 섞인 실전 템포 — 수비 자세와 리커버리까지',
   },
 ];
@@ -164,31 +165,31 @@ export function growthStage(level) {
 /* 일일 미션 — 날마다 리셋 */
 export const MISSIONS = [
   /* v1.26.1 — 일일 미션 보상도 한 판 보상(90~210)보다 크지 않게 낮췄습니다(하루 4개 합계 150). */
-  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 35, icon: '💥' },
-  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 30, icon: '🔁' },
-  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 45, icon: '🏆' },
-  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 40, icon: '🎯' },
+  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 18, icon: '💥' },
+  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 15, icon: '🔁' },
+  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 22, icon: '🏆' },
+  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 20, icon: '🎯' },
 ];
 
 /* 업적 — 한 번 달성하면 영구 */
 export const ACHIEVEMENTS = [
-  { id: 'firstWin', name: '첫 승리', desc: '시합에서 처음 이겼다', coin: 100, icon: '🥇', check: (s) => s.record.wins >= 1 },
-  { id: 'streak3', name: '3연승', desc: '3시합 연속 승리', coin: 200, icon: '🔥', check: (s) => (s.profile.bestStreak || 0) >= 3 },
-  { id: 'rally15', name: '15타 랠리', desc: '한 랠리에서 15번 주고받기', coin: 150, icon: '🔁', check: (s) => (s.record.bestRally || 0) >= 15 },
-  { id: 'smash50', name: '스매시 50회', desc: '스매시 누적 50회', coin: 150, icon: '💥', check: (s) => (s.profile.smashes || 0) >= 50 },
-  { id: 'rival3', name: '도장 3개', desc: '라이벌 3명 격파', coin: 300, icon: '🎖', check: (s) => (s.rivals.cleared || []).length >= 3 },
-  { id: 'codex50', name: '수집가', desc: '파츠 도감 50% 달성', coin: 250, icon: '🧩', check: (s, pct) => pct >= 50 },
-  { id: 'level5', name: '레벨 5', desc: '선수 레벨 5 달성', coin: 200, icon: '⭐', check: (s) => (s.profile.level || 1) >= 5 },
+  { id: 'firstWin', name: '첫 승리', desc: '시합에서 처음 이겼다', coin: 50, icon: '🥇', check: (s) => s.record.wins >= 1 },
+  { id: 'streak3', name: '3연승', desc: '3시합 연속 승리', coin: 100, icon: '🔥', check: (s) => (s.profile.bestStreak || 0) >= 3 },
+  { id: 'rally15', name: '15타 랠리', desc: '한 랠리에서 15번 주고받기', coin: 75, icon: '🔁', check: (s) => (s.record.bestRally || 0) >= 15 },
+  { id: 'smash50', name: '스매시 50회', desc: '스매시 누적 50회', coin: 75, icon: '💥', check: (s) => (s.profile.smashes || 0) >= 50 },
+  { id: 'rival3', name: '도장 3개', desc: '라이벌 3명 격파', coin: 150, icon: '🎖', check: (s) => (s.rivals.cleared || []).length >= 3 },
+  { id: 'codex50', name: '수집가', desc: '파츠 도감 50% 달성', coin: 125, icon: '🧩', check: (s, pct) => pct >= 50 },
+  { id: 'level5', name: '레벨 5', desc: '선수 레벨 5 달성', coin: 100, icon: '⭐', check: (s) => (s.profile.level || 1) >= 5 },
 ];
 
 /* 도장깨기 라이벌 사다리 — 순서대로 격파하면 다음 상대 해금 */
 export const RIVALS = [
-  { id: 'r1', name: '망포 체육관 신입', tag: 'D조 · 입문', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 50, line: '클리어만 올려 주는 순한 상대' },
-  { id: 'r2', name: '철벽 수비수', tag: 'C조 · 수비', emoji: '🛡', style: 'defender', diff: 'mid', reward: 80, line: '코트를 넓게 쓰는 랠리형' },
-  { id: 'r3', name: '네트 앞 장인', tag: 'C조 · 속공', emoji: '🎯', style: 'netter', diff: 'mid', reward: 110, line: '헤어핀과 푸시로 앞쪽을 흔든다' },
-  { id: 'r4', name: '파워 스매셔', tag: 'B조 · 공격', emoji: '⚡', style: 'attacker', diff: 'mid', reward: 140, line: '높게 뜨면 반드시 내려친다' },
-  { id: 'r5', name: '올라운드 에이스', tag: 'A조 · 종합', emoji: '🏅', style: 'allround', diff: 'mid', reward: 170, line: '빈 곳만 정확히 찌른다' },
-  { id: 'r6', name: '체전급 챔피언', tag: '체전급 · 최종', emoji: '👑', style: 'allround', diff: 'pro', reward: 250, line: '이 게임의 마지막 관문' },
+  { id: 'r1', name: '망포 체육관 신입', tag: 'D조 · 입문', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 25, line: '클리어만 올려 주는 순한 상대' },
+  { id: 'r2', name: '철벽 수비수', tag: 'C조 · 수비', emoji: '🛡', style: 'defender', diff: 'mid', reward: 40, line: '코트를 넓게 쓰는 랠리형' },
+  { id: 'r3', name: '네트 앞 장인', tag: 'C조 · 속공', emoji: '🎯', style: 'netter', diff: 'mid', reward: 55, line: '헤어핀과 푸시로 앞쪽을 흔든다' },
+  { id: 'r4', name: '파워 스매셔', tag: 'B조 · 공격', emoji: '⚡', style: 'attacker', diff: 'mid', reward: 70, line: '높게 뜨면 반드시 내려친다' },
+  { id: 'r5', name: '올라운드 에이스', tag: 'A조 · 종합', emoji: '🏅', style: 'allround', diff: 'mid', reward: 85, line: '빈 곳만 정확히 찌른다' },
+  { id: 'r6', name: '체전급 챔피언', tag: '체전급 · 최종', emoji: '👑', style: 'allround', diff: 'pro', reward: 125, line: '이 게임의 마지막 관문' },
 ];
 
 /* 시그니처 기술 — 레벨/코인으로 해금, 경기 중 버튼·피버로 발동 */
@@ -413,6 +414,13 @@ export function roadmapSteps(tier) {
 
 /* 스탯 */
 export const STAT = { MIN: 5, MAX: 20, BASE: 5 };
+/* v1.28.36 — 스와이프 조준 정확도(기술): 플레이어 레벨이 오를수록 '그은 곳에 그대로 꽂힐 확률'이 오릅니다.
+ *  Lv.1(입문) 58% → Lv.9(초보 끝) 76% → Lv.10(중수) 79% → Lv.20 89% → Lv.40(고인물) 95% → Lv.50 96%.
+ *  빗나갈 때의 산포 폭도 (1 − 정확도)에 비례해 함께 줄어듭니다(아웃 폭은 코트 안으로 제한). */
+export function aimAccuracy(level) {
+  const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0 || 1));
+  return Math.min(0.96, 0.58 + 0.38 * (1 - Math.exp(-(lv - 1) / 12)));
+}
 export const STAT_INFO = {
   stamina: { name: '체력', sub: 'STAMINA', color: '#3ee08b', desc: '게이지 소모 ↓ · 세트 간 회복 ↑' },
   speed: { name: '스피드', sub: 'SPEED', color: '#4aa3ff', desc: '풋워크 이동 속도 · 리치 ↑' },
@@ -451,15 +459,15 @@ export function fx(s) {
  *  21점 한 판에 500~700골드가 들어와 스탯이 두세 판 만에 만렙이 됐습니다.
  *  이제 한 판(초보 기준) ≈ 90골드, 난이도 배율을 곱해도 90~210골드입니다. */
 export const REWARD = {
-  rally: 2,
-  point: 2,
+  rally: 1,
+  point: 1,
   perfect: 1,
-  winner: 4,
-  setWin: 15,
-  matchWin: 50,
-  matchLose: 24,
-  quit: 10,
-  start: 420, // 첫 시작 코인 — v1.28.2 스탯 1칸(250) + 라켓 파츠 여유
+  winner: 2,
+  setWin: 8,
+  matchWin: 25,
+  matchLose: 12,
+  quit: 5,
+  start: 300, // v1.28.36 — 첫 시작 코인 420→300: 스탯 1칸(250) 또는 일반 상자(40) 여유
 };
 
 /* ---------------- 라켓 바디 (실제 규격 675mm) ---------------- */
@@ -566,7 +574,7 @@ export const PARTS = {
     /* v1.28.9 — 셔틀릭스 bm-v1.208.0 '크림슨 크레스트' 스텐실 동기화(크림슨 방패 #9e1f24 + 핑크 실버 #ffe4e6 · 2❤ 레어).
      *  모양은 에메랄드·코발트 크레스트와 같은 방패·V자 날개 좌표를 쓰고 색만 크림슨입니다. ?c= 스킨에서 빠지지 않습니다. */
     ['crimson_crest', '크림슨 크레스트', '#9e1f24', '#ffe4e6', 150, 'r'],
-    /* v1.28.35 — 셔틀릭스 bm-v1.229.0 '바이올렛 크레스트' 스텐실 동기화(바이올렛 방패 #4a3aa8 + 연보라 실버 #ede8ff · 2❤ 레어).
+    /* v1.28.36 — 셔틀릭스 bm-v1.229.0 '바이올렛 크레스트' 스텐실 동기화(바이올렛 방패 #4a3aa8 + 연보라 실버 #ede8ff · 2❤ 레어).
      *  모양은 에메랄드·코발트·크림슨 크레스트와 같은 방패·V자 날개 좌표를 쓰고 색만 바이올렛입니다. ?c= 스킨에서 빠지지 않습니다. */
     ['violet_crest', '바이올렛 크레스트', '#4a3aa8', '#ede8ff', 150, 'r'],
   ],
@@ -613,6 +621,46 @@ export const PARTS = {
     ['celestial', '셀레스티얼 프리즘', '#a9c9ff', '', 560, 'l'],
   ],
 };
+
+/* ---------------- v1.28.36 — 스킨 슬림화: 상점·상자 노출 '핵심 세트' ----------------
+ *  PARTS(105) · BODIES(4) 전체는 ?c= 셔틀릭스 임포트·기존 보유 스킨 렌더링 호환을 위해 그대로 둡니다.
+ *  상점 진열과 상자 드롭에는 3D에서 확실히 구분되는 핵심(시그니처) 스킨만 노출합니다.
+ *  (보유 중인 비핵심 파츠는 상점에 '보유'로 계속 보여 재장착 가능) */
+export const CORE_PARTS = {
+  frame: ['matte', 'carbon', 'white', 'navy', 'red', 'onyx', 'gold', 'celestia'],
+  string: ['lime', 'white', 'gold', 'cobalt', 'crimson', 'emerald', 'starlight'],
+  grip: ['black', 'neon', 'coral', 'towel', 'twotone', 'royalaurora'],
+  stencil: ['none', 'bolt', 'crown', 'shuttle', 'star', 'starcrown'],
+  charm: ['none', 'medal', 'streak', 'ace', 'comet'],
+  effect: ['none', 'speed', 'spark', 'blaze', 'prism', 'celestial'],
+};
+export const CORE_BODIES = ['power77', 'aero', 'smash'];
+export const BODY_RARITY = { power77: 'c', aero: 'r', control: 'r', smash: 'e' };
+export function isCorePart(slot, id) {
+  return !!(CORE_PARTS[slot] && CORE_PARTS[slot].indexOf(id) >= 0);
+}
+export function isCoreBody(id) { return CORE_BODIES.indexOf(id) >= 0; }
+export function corePartRows(slot) {
+  const ids = CORE_PARTS[slot] || [];
+  return (PARTS[slot] || []).filter((r) => ids.indexOf(r[0]) >= 0);
+}
+export function coreBodies() {
+  return CORE_BODIES.map((id) => BODIES[id]).filter(Boolean);
+}
+export function coreSkinPool() {
+  /* 상자 드롭 풀: 핵심 파츠 중 유료 등급(r/e/l)만 + 핵심 바디(무료 power77 제외) */
+  const pool = [];
+  SLOTS.forEach((slot) => {
+    (PARTS[slot] || []).forEach((row) => {
+      if (CORE_PARTS[slot].indexOf(row[0]) >= 0 && row[5] !== 'c') pool.push({ slot, id: row[0], name: row[1], rarity: row[5] });
+    });
+  });
+  CORE_BODIES.forEach((id) => {
+    const b = BODIES[id];
+    if (b && BODY_RARITY[id] !== 'c') pool.push({ slot: 'body', id, name: b.name, rarity: BODY_RARITY[id] });
+  });
+  return pool;
+}
 
 export const SLOTS = ['frame', 'string', 'grip', 'stencil', 'charm', 'effect'];
 export const SLOT_LABEL = { frame: '프레임', string: '거트', grip: '그립', stencil: '스텐실', charm: '참', effect: '효과' };
@@ -726,12 +774,30 @@ export const TROPHY_STYLE_BONUS = { defender: 0, attacker: 2, netter: 2, allroun
 /* ---------------- 상자 (최대 4칸 · 1개씩 잠금 해제) ---------------- */
 export const CHEST_SLOTS = 4;
 export const CHEST_TYPES = {
-  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 10,  instantCost: 30,  coin: [30, 60],   shard: [1, 2],  part: { r: 0.25 } },
-  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 60,  instantCost: 90,  coin: [70, 120],  shard: [2, 3],  part: { r: 0.45, e: 0.05 } },
-  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 180, instantCost: 240, coin: [140, 220], shard: [3, 5],  part: { e: 0.50, r: 0.30 } },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 420, instantCost: 520, coin: [260, 380], shard: [5, 7],  part: { l: 0.30, e: 0.45 } },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 900, instantCost: 900, coin: [420, 600], shard: [7, 10], part: { l: 0.60, e: 0.40 } },
+  /* v1.28.36 — 상자 골드 즉시 열기 + 슬림 스킨 드롭.
+   *  · instantCost: 잠긴 상자를 골드로 바로 열 때의 최대 비용(해금 대기 중이면 남은 시간 비례 할인).
+   *  · minCost: 할인 바닥(즉시 열기 비용의 40%). 어떤 경우에도 coin 최대 반환 < 비용 불변식 유지
+   *    (wood 16>14 · rare 40>32 · epic 88>66 · master 168>126 · pro 280>210).
+   *  · skinChance: 개봉 시 스킨(핵심 풀) 등장 확률 · skinRarity: 스킨 등급 가중치(아레나 partMax 로 상한).
+   *  · dupShards: 이미 보유한 스킨이 나오면 헛탕 없이 스킬 조각으로 전환(골드 반환 없음 — 무한 골드 차단). */
+  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 10,  instantCost: 40,  minCost: 16,  coin: [8, 14],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 60,  instantCost: 100, minCost: 40,  coin: [18, 32],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 180, instantCost: 220, minCost: 88,  coin: [38, 66],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 420, instantCost: 420, minCost: 168, coin: [70, 126],  shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 900, instantCost: 700, minCost: 280, coin: [110, 210], shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
 };
+/** v1.28.36 — 상자 골드 열기 비용(해금 대기 중이면 남은 시간 비례, minCost 바닥). */
+export function chestGoldCost(type, state, endsAt, now) {
+  const t = CHEST_TYPES[type];
+  if (!t) return 0;
+  if (state === 'locked') return t.instantCost;
+  if (state === 'unlocking') {
+    const remain = Math.max(0, ((endsAt || 0) - (now || Date.now())) / 1000);
+    const ratio = Math.max(0, Math.min(1, remain / Math.max(1, t.unlockSec)));
+    return Math.max(t.minCost, Math.min(t.instantCost, Math.ceil(t.instantCost * ratio)));
+  }
+  return 0;
+}
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro'];
 export const PART_RARITY_ORDER = ['c', 'r', 'e', 'l'];
 export function rarityAllowed(rarity, arenaIdx) {
@@ -773,7 +839,7 @@ export function partBonusText(slot, rarity) {
 /* ---------------- 콤보 발동 (3 · 5 · 10) ----------------
  *  시각·타격 효과 + 코인 보너스 + 짧은 리듬 버프(이동·스매시) */
 export const COMBO_STEPS = [3, 5, 10];
-export const COMBO_COINS = { 3: 4, 5: 10, 10: 25 };
+export const COMBO_COINS = { 3: 2, 5: 5, 10: 12 };   // v1.28.36 코인 수급 하향(약 50%)
 export const COMBO_BUFF = { 3: 0.02, 5: 0.04, 10: 0.07 };
 export const COMBO_COLORS = { c: '#c6f24e', r: '#4aa3ff', e: '#a678ff', l: '#ffd24a' };
 
@@ -788,10 +854,38 @@ export const TRAINING_SHOTS = [
 ];
 export function feederShot(key) { return TRAINING_SHOTS.find((s) => s.key === key) || TRAINING_SHOTS[0]; }
 export const FEEDER = {
-  lives: 3, coin: 5, perfectBonus: 6, comboCoin: 1,
-  maxSpeedLv: 8, speedStep: 0.05, baseDelay: 1.35, minDelay: 0.7,
-  every: 2,            // 연속 성공 2회마다 발사 속도 1단계 상승
+  lives: 3,
+  hitGold: 1,          // v1.28.36 — 정상 타구 1회 기본 1골드
+  comboGoldStep: 1,    // 콤보가 쌓일 때마다 +1골드 (1콤보 1G · 2콤보 2G · 3콤보 3G …)
+  hitGoldCap: 5,       // 1타 최대 5골드(5콤보 이상은 5G 유지 — 인플레이션 상한)
+  baseDelay: 1.35, minDelay: 0.62,   // 발사 간격(초)
+  speedStep: 0.035,                  // 콤보 1당 구속 +3.5%
+  maxSpeedMult: 1.5,                 // 최대 x1.5
+  delayStep: 0.045,                  // 콤보 1당 발사 간격 -0.045초
+  maxSpeedLv: 16,                    // 속도·간격 상승 상한 콤보 구간(HUD 게이지 기준)
+  every: 2, perfectBonus: 0, comboCoin: 0,
 };
+/** v1.28.36 — 콤보 연동 타격 골드: min(5, 1 + (combo-1)) = min(5, combo). */
+export function feederHitGold(combo) {
+  return Math.min(FEEDER.hitGoldCap, FEEDER.hitGold + FEEDER.comboGoldStep * Math.max(0, (combo | 0) - 1));
+}
+/** v1.28.36 — 콤보가 오를수록 공이 빨라집니다(1콤보 x1.00 → 상한 x1.50). */
+export function feederSpeedMult(combo) {
+  return 1 + Math.min(FEEDER.maxSpeedMult - 1, FEEDER.speedStep * Math.max(0, (combo | 0) - 1));
+}
+/** v1.28.36 — 미스: 목숨 -1 · 콤보/속도 단계 초기화(공 빨라짐·골드 보너스 원복) */
+export function feederMissReset(t) {
+  if (!t) return t;
+  t.lives -= 1;
+  t.combo = 0;
+  t.speedLv = 0;
+  t.speedMult = 1;
+  return t;
+}
+/** v1.28.36 — 콤보가 오를수록 발사 간격이 짧아집니다(1.35초 → 0.62초). */
+export function feederDelay(combo) {
+  return Math.max(FEEDER.minDelay, FEEDER.baseDelay - FEEDER.delayStep * Math.max(0, (combo | 0) - 1));
+}
 
 /* ============================================================
  * v1.28.19 — 시그니처 2종
@@ -810,12 +904,12 @@ export const SPEED_BADGE = {
  *  tier: 이 아레나 단계부터 오늘의 도전 풀에 들어옵니다 (0 D조 → 4 선수)
  *  goal: 클리어에 필요한 달성 횟수 (smash_course 는 직선 1 + 대각 1 = 2) */
 export const TACTIC_CHALLENGES = [
-  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 30, tier: 0, desc: '내 서브 후 3구 이내 득점' },
-  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 40, tier: 0, desc: '범실 없이 연속 3득점' },
-  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 45, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
-  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 50, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
-  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 55, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
-  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 60, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
+  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 15, tier: 0, desc: '내 서브 후 3구 이내 득점' },
+  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 20, tier: 0, desc: '범실 없이 연속 3득점' },
+  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 22, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
+  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 25, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
+  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 28, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
+  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 30, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
 ];
 export function tacticChallenge(id) { return TACTIC_CHALLENGES.find((c) => c.id === id) || null; }
 /* 아레나 단계별 오늘의 도전 풀 — D조 3개 · C조 4개 · B~A조 5개 · 자강조 이상 6개 */

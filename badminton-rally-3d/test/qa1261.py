@@ -24,7 +24,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12835&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12836&test=1'
 else:
     BASE = 'http://127.0.0.1:%d/?test=1&nc=1261' % PORT
     socketserver.TCPServer.allow_reuse_address = True
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.35 + ?v=1.28.35', 'v1.28.35' in html and '?v=1.28.35' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.36 + ?v=1.28.36', 'v1.28.36' in html and '?v=1.28.36' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -70,10 +70,12 @@ with sync_playwright() as p:
         training: C.TRAINING.map(t => ({ key: t.key, fee: t.fee, coin: t.coin, clear: t.clearCoin })),
         normal: C.NORMAL_PER_HIT, level2: C.LEVEL.coinsFor(2) };
     }""")
-    check('2.1 경기 보상 하향', eco['reward']['matchWin'] == 50 and eco['reward']['point'] == 2 and eco['reward']['winner'] == 4, eco['reward'])
+    # v1.28.36 — 코인 수급 추가 하향(사용자: "코인 적게 주게"): matchWin 50→25 · point 2→1 · winner 4→2
+    check('2.1 경기 보상 하향', eco['reward']['matchWin'] == 25 and eco['reward']['point'] == 1 and eco['reward']['winner'] == 2, eco['reward'])
     check('2.2 스탯 비용 상향', eco['statCost'] == [250, 350, 2750, 19850], eco['statCost'])
     net = [(t['coin'] * 30 - t['fee'] + t['clear']) for t in eco['training']]
-    check('2.3 훈련장 순이익 = 일반의 1.5배(135)', all(abs(n - 135) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
+    # v1.28.36 — 일반 타구 3→2골드 · 코스 순이익 135→90골드(일반 30타 60의 1.5배)
+    check('2.3 훈련장 순이익 = 일반의 1.5배(90)', all(abs(n - 90) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])
 
     # ---------- 3. 시작 화면 단순화 (v1.28.28 — 상단 1줄 · 상자 4칸 · 난이도 · 시작 · 하단 탭 4) ----------
@@ -212,7 +214,8 @@ with sync_playwright() as p:
       return { ...S.perf(), dpr: S.pace().dpr };
     }""")
     check('6.1 드로우콜(참고 · perf1261 기준 141→148)', perf['calls'] <= 500, perf)
-    check('6.2 픽셀비 상한 1.5', perf['dpr'] <= 1.5, {'dpr': perf['dpr']})
+    # v1.28.36 — 해상도 상한 상향(일반 2.0 · 저코어 1.5): 이 테스트 기기(device_scale_factor=1.5)는 1.5 유지, 상한은 2.0 이하
+    check('6.2 픽셀비 상한 ≤ 2.0 (저코어 1.5)', perf['dpr'] <= 2.0, {'dpr': perf['dpr']})
 
     # ---------- 7. 시합 진행·콘솔 ----------
     run = page.evaluate("""() => {

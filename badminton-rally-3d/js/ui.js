@@ -8,20 +8,21 @@ import {
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
   SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
-  TRAINING_SHOTS, feederShot, FEEDER, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
-} from './config.js?v=1.28.35';
+  TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
+  corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
+} from './config.js?v=1.28.36';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.35';
+} from './store.js?v=1.28.36';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.35';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.35';
-import { AI_STYLES } from './ai.js?v=1.28.35';
+} from './progress.js?v=1.28.36';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.36';
+import { AI_STYLES } from './ai.js?v=1.28.36';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -230,6 +231,8 @@ export class UI {
     if (chestRow) chestRow.addEventListener('click', (e) => {
       const b = e.target.closest('.chest-slot');
       if (!b) return;
+      const gold = e.target.closest('.cs-gold');
+      if (gold) { g.sfx.ui(); this.askChestGold(Number(b.dataset.slot)); return; }
       g.sfx.unlock();
       this.onChestTap(Number(b.dataset.slot));
     });
@@ -464,6 +467,11 @@ export class UI {
     const f = $('#th-fill'); if (f) f.style.width = Math.round(Math.min(1, (t.speedLv || 0) / FEEDER.maxSpeedLv) * 100) + '%';
     this._fhSpeedSig = this._fhSpeedSig || '';
     const co = $('#th-coin'); if (co) co.textContent = '+' + (t.coin || 0);
+    /* v1.28.36 — 콤보 · 속도 배율 · 다음 타격 골드 표시 */
+    const sp = $('#th-speed');
+    if (sp) sp.textContent = '⚡x' + (t.speedMult || feederSpeedMult(t.combo || 0)).toFixed(2);
+    const cb = $('#th-combo');
+    if (cb) cb.textContent = (t.combo || 0) >= 2 ? ('🔥 ' + t.combo + '콤보 · +' + feederHitGold(t.combo) + 'G') : ('+1G' + ((t.combo || 0) === 1 ? ' · 다음 +2G' : ''));
     const lv = $('#th-lives'); if (lv) lv.textContent = '❤️'.repeat(Math.max(0, t.lives)) + '🖤'.repeat(Math.max(0, FEEDER.lives - t.lives));
     const endBtn = $('#th-end'); if (endBtn) endBtn.textContent = '훈련 종료';
   }
@@ -620,8 +628,10 @@ export class UI {
         b.style.setProperty('--cc', def.color);
         b.style.setProperty('--ce', def.edge);
         const stateTxt = sl.state === 'locked' ? '탭해서 잠금해제' : (sl.state === 'unlocking' ? fmtTime(sl.remain) : '열기!');
+        /* v1.28.36 — 잠김·해금 대기 중 상자에 '골드로 바로 열기' 배지(해금 중이면 남은 시간 비례 할인가) */
+        const gold = sl.canGold ? '<span class="cs-gold' + (sl.goldOk ? '' : ' poor') + '" data-gold="' + sl.index + '" role="button" aria-label="골드로 바로 열기">⚡' + sl.goldCost + ' G</span>' : '';
         b.innerHTML =
-          '<span class="cs-box"><i></i></span>' +
+          '<span class="cs-box"><i></i></span>' + gold +
           '<small class="cs-name">' + def.short + '</small>' +
           (sl.state === 'unlocking' ? '<span class="cs-bar"><b style="width:' + Math.round(sl.pct * 100) + '%"></b></span>' : '') +
           '<em class="cs-state">' + stateTxt + '</em>';
@@ -642,15 +652,55 @@ export class UI {
       return;
     }
     if (sl.state === 'unlocking') {
-      const r = openChestSlot(i, { instant: true });
-      if (r.ok) { this.game.sfx.buy(); this.showChestReward(r); this._afterChestReward(); }
-      else if (r.reason === 'coin') { this.game.sfx.ui(); toast('즉시 열기 🪙' + r.cost + ' 필요 · ' + fmtTime(sl.remain) + ' 남음'); }
+      /* v1.28.36 — 해금 중 상자도 골드로 바로 열기 전에 확인 시트를 거칩니다(실수 방지) */
+      this.askChestGold(i);
       return;
     }
     if (sl.state === 'ready') {
       const r = openChestSlot(i, {});
       if (r.ok) { this.showChestReward(r); this._afterChestReward(); }
     }
+  }
+
+  /* v1.28.36 — 상자 골드 즉시 열기 확인(잠김 = 정가 · 해금 중 = 남은 시간 비례 할인가) */
+  askChestGold(i) {
+    const sl = chestSlots()[i];
+    if (!sl || sl.empty || !sl.canGold) return false;
+    let ov = $('#chest-confirm');
+    if (!ov) {
+      ov = el('div', 'overlay hidden');
+      ov.id = 'chest-confirm';
+      ov.innerHTML = '<div class="overlay-card narrow cc-card">' +
+        '<div class="cc-kicker">상자 · 골드로 바로 열기</div>' +
+        '<h2 id="cc-title">상자</h2>' +
+        '<p class="cc-note" id="cc-note"></p>' +
+        '<div class="cc-cost"><span>필요 골드</span><b id="cc-cost">0 G</b></div>' +
+        '<div class="ov-btns"><button id="cc-ok" class="primary-btn small">골드로 열기</button><button id="cc-cancel" class="ghost-btn">취소</button></div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#cc-cancel').addEventListener('click', () => { this.game.sfx.ui(); ov.classList.add('hidden'); });
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.add('hidden'); });
+      ov.querySelector('#cc-ok').addEventListener('click', () => {
+        const idx = Number(ov.dataset.slot);
+        const r = openChestSlot(idx, { instant: true });
+        ov.classList.add('hidden');
+        if (r.ok) { this.game.sfx.buy(); this.showChestReward(r); this._afterChestReward(); }
+        else if (r.reason === 'coin') { this.game.sfx.ui(); toast('골드가 부족해요 · ' + r.cost + ' G 필요'); }
+        else if (r.reason === 'empty') { this.renderChests(); }
+      });
+    }
+    ov.dataset.slot = String(i);
+    const ok = sl.goldOk;
+    ov.querySelector('#cc-title').textContent = sl.def.name + (sl.state === 'unlocking' ? ' · ' + fmtTime(sl.remain) + ' 남음' : ' · 잠김');
+    ov.querySelector('#cc-note').textContent = sl.state === 'unlocking'
+      ? '남은 시간에 비례해 할인된 가격이에요. 골드로 열면 기다리지 않고 바로 받아요.'
+      : '기다리지 않고 골드로 바로 열어요. 스킬 조각·스킨이 나오는 가장 빠른 길!';
+    ov.querySelector('#cc-cost').textContent = sl.goldCost + ' G';
+    const okBtn = ov.querySelector('#cc-ok');
+    okBtn.disabled = !ok;
+    okBtn.textContent = ok ? '골드로 열기 · ' + sl.goldCost + ' G' : '골드 부족 (' + sl.goldCost + ' G)';
+    ov.classList.remove('hidden');
+    return true;
   }
 
   _afterChestReward() {
@@ -674,6 +724,14 @@ export class UI {
       const items = [];
       items.push('<div class="cr-item coins"><i>🪙</i><b>+' + r.coins + '</b><span>코인</span></div>');
       if (r.shards) items.push('<div class="cr-item shard"><i>' + (r.shards.icon || '🧩') + '</i><b>+' + r.shards.n + '</b><span>' + r.shards.name + ' 조각</span></div>');
+      if (r.skin) {
+        const rn = (RARITY[r.skin.rarity] || {}).name || r.skin.rarity;
+        if (r.skin.dup) {
+          items.push('<div class="cr-item part rar-' + r.skin.rarity + ' dup"><i>🧩</i><b>' + r.skin.name + ' × 중복</b><span>' + rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환</span></div>');
+        } else {
+          items.push('<div class="cr-item part rar-' + r.skin.rarity + '"><i>🏸</i><b>' + r.skin.name + '</b><span>' + rn + ' ' + (r.skin.slot === 'body' ? '바디' : (SLOT_LABEL[r.skin.slot] || '')) + ' 획득!</span></div>');
+        }
+      }
       if (r.part) {
         const rn = (RARITY[r.part.rarity] || {}).name || r.part.rarity;
         items.push('<div class="cr-item part rar-' + r.part.rarity + '"><i>🏸</i><b>' + r.part.name + '</b><span>' + rn + ' ' + (SLOT_LABEL[r.part.slot] || '') + ' 획득!</span></div>');
@@ -951,6 +1009,7 @@ export class UI {
     }
 
     this._renderStatPanel($('#up-stats'));
+    this._renderAimAcc();
     this.renderUpSkills();
     this.renderUpSkins();
 
@@ -1109,6 +1168,24 @@ export class UI {
     }
     const f = statFx(Object.assign({}, save.stats, { stamina: lv }));
     return '코트 · 체력 게이지 ' + Math.round(f.staminaMax) + ' · 회복 ↑';
+  }
+
+  /* v1.28.36 — 기술(플레이어 레벨) 1줄 표시: '그은 곳 정확도 XX%' (스탯 3칸 바깥, 강화 화면 상단) */
+  _renderAimAcc() {
+    const host = $('#up-stats');
+    if (!host || !host.parentNode) return;
+    let acc = $('#up-aim-acc');
+    if (!acc) {
+      acc = el('div', 'uc-card uc-acc');
+      acc.id = 'up-aim-acc';
+      host.parentNode.insertBefore(acc, host.nextSibling);
+    }
+    const plv = save.profile.level || 1;
+    const val = Math.round(aimAccuracy(plv) * 100);
+    acc.innerHTML =
+      '<div class="uc-ico">🎯</div>' +
+      '<div class="uc-body"><div class="uc-top"><b>샷 정확도</b><span class="uc-lv">Lv ' + plv + '<i>/50</i></span></div>' +
+      '<div class="uc-live">그은 곳 정확도 <b>' + val + '%</b> · 스와이프한 코스에 그대로 꽂힐 확률 (플레이어 레벨이 오를수록 ↑)</div></div>';
   }
 
   /* v1.9 — 모바일 스포츠 게임식 업그레이드 카드 */
@@ -1461,9 +1538,54 @@ export class UI {
   renderTacticStrip(st) {
     const box = $('#tactic-strip');
     if (!box || !st) return;
+    /* v1.28.36 — 메뉴 카드: 1줄 설명 + 진행 수(0/3) · 탭하면 오늘의 도전 3개 선택지가 열립니다 */
     const chips = st.list.map((x) => '<span class="ts-chip' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : (x.icon || '•') + ' ') + x.name + '</span>').join('');
     box.classList.toggle('all-done', !!st.allDone);
-    box.innerHTML = '<b class="ts-label">🎯 오늘의 전술 도전 <em>' + st.doneCount + '/' + st.total + '</em></b><div class="ts-chips">' + chips + '</div>';
+    box.innerHTML = '<b class="ts-label">🎯 오늘의 전술 도전 <em>' + st.doneCount + '/' + st.total + '</em><span class="ts-go">보기 ›</span></b>' +
+      '<div class="ts-sub">실전 랠리 미션 3개를 깨고 코인·보상 받기</div>' +
+      '<div class="ts-chips">' + chips + '</div>';
+    box.onclick = () => { if (this.game && this.game.sfx) this.game.sfx.ui(); this.openTacticSheet(); };
+  }
+
+  /** v1.28.36 — 오늘의 전술 도전 3개 시트(이름 · 클리어 조건 · 보상 · 완료/도전 버튼) */
+  openTacticSheet() {
+    const st = this.game && this.game.challengeState ? this.game.challengeState() : null;
+    if (!st) return false;
+    let ov = $('#tactic-sheet');
+    if (!ov) {
+      ov = el('div', 'overlay hidden');
+      ov.id = 'tactic-sheet';
+      ov.innerHTML = '<div class="overlay-card wide ts-card">' +
+        '<div class="ts-head"><div><div class="ts-kicker">오늘의 실전 전술 도전</div><h2 id="ts-title">오늘의 도전 3</h2></div><b id="ts-count" class="ts-count">0/3</b></div>' +
+        '<p class="ts-desc" id="ts-desc">오늘의 실전 랠리 미션 3개 — 싱글 경기에서 조건을 달성하면 자동 클리어! 보상은 한 번만 받아요.</p>' +
+        '<div class="ts-list" id="ts-list"></div>' +
+        '<div class="ov-btns"><button id="ts-start" class="primary-btn small">도전 시작 · 싱글</button><button id="ts-close" class="ghost-btn">닫기</button></div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#ts-close').addEventListener('click', () => { this.game.sfx.ui(); this.closeTacticSheet(); });
+      ov.addEventListener('click', (e) => { if (e.target === ov) this.closeTacticSheet(); });
+      ov.querySelector('#ts-start').addEventListener('click', () => {
+        if (this.game && this.game.startTacticChallenge) { this.game.sfx.unlock(); this.game.startTacticChallenge(); }
+      });
+    }
+    ov.querySelector('#ts-title').textContent = '오늘의 도전 ' + st.total + '개';
+    ov.querySelector('#ts-count').textContent = st.doneCount + '/' + st.total;
+    const list = ov.querySelector('#ts-list');
+    list.innerHTML = st.list.map((x, i) => {
+      const prog = Math.min(x.goal, x.progress || 0);
+      const goalTxt = (x.goal > 1 ? (' (' + prog + '/' + x.goal + ')') : '');
+      return '<div class="ts-item' + (x.done ? ' done' : '') + '" data-tactic="' + x.id + '">' +
+        '<span class="tsi-ico">' + (x.done ? '✓' : (x.icon || '🎯')) + '</span>' +
+        '<div class="tsi-mid"><b>' + x.name + '</b><small>' + x.desc + goalTxt + '</small></div>' +
+        '<div class="tsi-side"><span class="tsi-coin">🪙 +' + x.coin + '</span><em class="tsi-state">' + (x.done ? '완료' : '도전 전') + '</em></div>' +
+        '</div>';
+    }).join('');
+    ov.classList.remove('hidden');
+    return true;
+  }
+  closeTacticSheet() {
+    const ov = $('#tactic-sheet');
+    if (ov) ov.classList.add('hidden');
   }
 
   /* ---------------- v1.28.19 — 슬로모션 리플레이 UI · 9:16 공유 카드 ---------------- */
@@ -1786,7 +1908,7 @@ export class UI {
     ov.innerHTML = `
       <div class="shop-card">
         <div class="shop-head">
-          <h2>🏸 라켓 랩 · 스킨 상점</h2>
+          <h2>🏸 라켓 랩 · 스킨 컬렉션</h2>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="shop-coins">🪙 0</span>
             <button class="shop-close" aria-label="닫기">✕</button>
@@ -1794,6 +1916,7 @@ export class UI {
         </div>
         <div class="shop-tabs"></div>
         <div class="current-line">착용 중 · <b class="cur-name"></b></div>
+        <div class="shop-hint">🎁 스킨은 <b>상자에서만</b> 획득 · 골드는 <b>상자 열기</b>와 <b>업그레이드</b>에만 써요</div>
         <div class="shop-body"></div>
       </div>`;
     document.body.appendChild(ov);
@@ -1838,31 +1961,40 @@ export class UI {
         b.appendChild(document.createTextNode(p.name));
         requestAnimationFrame(() => { cv.style.width = '100%'; cv.style.height = '40px'; drawRacket(cv, p.c, { tilt: -0.12 }); });
         b.addEventListener('click', () => {
-          save.racket = Object.assign({}, p.c);
-          // 프리셋에 쓰인 파츠 보유 처리 (프리셋은 착용만, 상점 구매는 별도)
-          goodParts(p.c).forEach((x) => {
-            if (x.slot === 'body') { if (save.bodies.indexOf(x.id) < 0) save.bodies.push(x.id); }
-            else { save.owned[x.slot] = save.owned[x.slot] || []; if (save.owned[x.slot].indexOf(x.id) < 0) save.owned[x.slot].push(x.id); }
+          /* v1.28.36 — 프리셋은 '보유한 스킨'만 입힙니다(미보유 스킨은 기본값 유지). 스킨은 상자에서 획득. */
+          const cfg = Object.assign({}, p.c);
+          let miss = 0;
+          if (cfg.body && !owns('body', cfg.body)) { cfg.body = save.racket.body || 'power77'; miss += 1; }
+          SLOTS.forEach((sl) => {
+            if (cfg[sl] && partRow(sl, cfg[sl]) && !owns(sl, cfg[sl])) {
+              cfg[sl] = partRow(sl, cfg[sl]) && partRow(sl, cfg[sl])[4] === 0 ? cfg[sl] : 'none';
+              if (sl === 'frame' || sl === 'string' || sl === 'grip') cfg[sl] = PARTS[sl].find((r) => r[4] === 0)[0];
+              miss += 1;
+            }
           });
+          save.racket = Object.assign({}, save.racket, cfg);
           persist();
           this.game.applyRacket();
           this._renderShop();
-          toast(p.name + ' 스킨을 입었어요');
+          toast(miss ? (p.name + ' — 미보유 스킨은 상자에서 얻으면 입어져요') : (p.name + ' 스킨을 입었어요'));
         });
         wrap.appendChild(b);
       });
       body.appendChild(wrap);
-      const note = el('div', 'import-note', '프리셋은 무료로 바로 입을 수 있어요. 세부 파츠는 아래 탭에서 코인으로 구매합니다.');
+      const note = el('div', 'import-note', '프리셋은 보유한 스킨만 입혀요. 아직 없는 스킨은 상자에서 획득하면 바로 입을 수 있어요.');
       body.appendChild(note);
       return;
     }
     if (this.shopTab === 'body') {
       const grid = el('div', 'shop-grid');
-      Object.values(BODIES).forEach((b) => grid.appendChild(this._bodyCard(b)));
+      /* v1.28.36 — 슬림 진열: 핵심 바디(파워 77·스피드 에어로·스매시 맥스) + 이미 보유한 바디 */
+      const listB = coreBodies().concat(Object.values(BODIES).filter((b) => !isCoreBody(b.id) && owns('body', b.id)));
+      listB.forEach((b) => grid.appendChild(this._bodyCard(b)));
       body.appendChild(grid);
       return;
     }
-    const list = PARTS[this.shopTab] || [];
+    /* v1.28.36 — 슬림 진열: 핵심 세트 + 이미 보유한(임포트·구세이브) 파츠만 표시, 나머지는 ?c= 호환용으로 보존 */
+    const list = corePartRows(this.shopTab).concat((PARTS[this.shopTab] || []).filter((r) => !isCorePart(this.shopTab, r[0]) && owns(this.shopTab, r[0])));
     const grid = el('div', 'shop-grid');
     list.forEach((row) => grid.appendChild(this._partCard(this.shopTab, row)));
     body.appendChild(grid);
@@ -1903,19 +2035,19 @@ export class UI {
     const card = el('div', 'shop-item' + (owns('body', b.id) ? ' owned' : '') + (save.racket.body === b.id ? ' equipped' : ''));
     const cv = document.createElement('canvas');
     card.appendChild(cv);
-    requestAnimationFrame(() => drawRacket(cv, Object.assign({}, racket(), { body: b.id }), { tilt: -0.12 }));
+    requestAnimationFrame(() => drawRacket(cv, Object.assign({}, racket(), { body: b.id }), { tilt: -0.12, light: true }));
     const equipment = save.racket.body === b.id;
     card.appendChild(el('div', 'si-name', b.name));
     card.appendChild(el('div', 'si-note', b.note));
     const row = el('div', 'si-row');
-    row.appendChild(el('span', 'si-price', b.price ? '🪙 ' + b.price : '무료'));
-    const btn = el('button', 'si-btn' + (equipment ? ' eq' : ''), equipment ? '착용중' : (owns('body', b.id) ? '장착' : '구매'));
+    /* v1.28.36 — 골드 구매 제거: 미보유 스킨은 '상자에서 획득' 안내만 */
+    const haveB = owns('body', b.id);
+    row.appendChild(el('span', 'si-price' + (haveB ? '' : ' lock'), haveB ? '보유' : '🎁 상자'));
+    const btn = el('button', 'si-btn' + (equipment ? ' eq' : '') + (haveB ? '' : ' lock'), equipment ? '착용중' : (haveB ? '장착' : '상자에서 획득'));
+    if (!haveB) btn.disabled = true;
     btn.addEventListener('click', () => {
-      if (!owns('body', b.id)) {
-        const r = buyPart('body', b.id);
-        if (!r.ok) { toast(r.reason === 'coin' ? '코인이 부족해요' : '구매할 수 없어요'); return; }
-        this.game.sfx.buy(); toast(b.name + ' 구매 완료 (-' + r.price + ')');
-      } else equip('body', b.id);
+      if (!haveB) return;
+      equip('body', b.id);
       this.game.applyRacket();
       this._renderShop(); this._syncCoins();
     });
@@ -1935,22 +2067,20 @@ export class UI {
     card.appendChild(cv);
     requestAnimationFrame(() => {
       cv.style.width = '100%'; cv.style.height = '54px';
-      drawPartPreview(cv, slot, id, color);
+      drawPartPreview(cv, slot, id, color, true);
     });
     card.appendChild(el('div', 'si-name', name));
     card.appendChild(el('div', 'si-note', (RARITY[rarity] || {}).name + (id === 'none' ? '' : ' · ' + SLOT_LABEL[slot])));
     /* v1.28.19 — 등급별 능력치 보너스 1줄 배지 */
     card.appendChild(el('div', 'si-bonus' + (RARITY_PCT[rarity] ? '' : ' none'), RARITY_PCT[rarity] ? partBonusText(slot, rarity) : '보너스 없음'));
+    /* v1.28.36 — 골드 구매 제거: 미보유 스킨은 모양·등급은 보이고 '상자에서 획득' 안내만 */
     const r = el('div', 'si-row');
-    r.appendChild(el('span', 'si-price', price ? '🪙 ' + price : '무료'));
-    const b = el('button', 'si-btn' + (isOn ? ' eq' : ''), isOn ? '착용중' : (have ? '장착' : '구매'));
+    r.appendChild(el('span', 'si-price' + (have ? '' : ' lock'), have ? (price ? '보유' : '기본') : '🎁 상자'));
+    const b = el('button', 'si-btn' + (isOn ? ' eq' : '') + (have ? '' : ' lock'), isOn ? '착용중' : (have ? '장착' : '상자에서 획득'));
+    if (!have) b.disabled = true;
     b.addEventListener('click', () => {
-      if (!have) {
-        const res = buyPart(slot, id);
-        if (!res.ok) { toast(res.reason === 'coin' ? '코인이 부족해요 (' + price + ')' : '구매 실패'); return; }
-        this.game.sfx.buy();
-        toast(name + ' 구매 완료 (-' + res.price + ')');
-      } else equip(slot, id);
+      if (!have) return;
+      equip(slot, id);
       this.game.applyRacket();
       this._renderShop(); this._syncCoins();
     });
@@ -2014,11 +2144,11 @@ function goodParts(c) {
 }
 
 /* 파츠 미리보기 (프레임/거트/그립은 라켓, 나머지는 색 아이콘) */
-export function drawPartPreview(cv, slot, id, color) {
+export function drawPartPreview(cv, slot, id, color, light) {
   const rk = Object.assign({}, racket());
   rk[slot] = id;
   if (slot === 'frame' || slot === 'string') {
-    drawRacket(cv, rk, { tilt: -0.12, icon: true });
+    drawRacket(cv, rk, { tilt: -0.12, icon: true, light: !!light });
     return;
   }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -2062,7 +2192,7 @@ export function drawPartPreview(cv, slot, id, color) {
   }
   if (slot === 'stencil') {
     const rk2 = Object.assign({}, racket(), { stencil: id, frame: 'matte', string: 'black' });
-    drawRacket(cv, rk2, { tilt: -0.12, icon: true });
+    drawRacket(cv, rk2, { tilt: -0.12, icon: true, light: !!light });
     return;
   }
   if (slot === 'effect') {

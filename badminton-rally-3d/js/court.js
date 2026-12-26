@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.35';
+import { COURT } from './config.js?v=1.28.36';
 
 const TAU = Math.PI * 2;
 
@@ -14,7 +14,10 @@ export function canvasTex(w, h, draw, opts) {
   draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  /* v1.28.36 — 비스듬히 보는 바닥·매트·라인 텍스처 선명도(블러·모아레 완화) */
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   if (opts.repeat) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(opts.repeat[0], opts.repeat[1]);
@@ -79,18 +82,20 @@ export function buildGym(scene, renderer) {
    *  줄이고, 은은한 벽·코트 워시(courtGlow·washBack·washFront)는 헴라이트를 1.12→1.30 으로
    *  올려 대신합니다. MeshStandardMaterial 은 픽셀마다 활성 포인트 라이트를 모두 계산하므로
    *  3개를 줄이면 경기 중 모든 픽셀의 조명 연산이 40% 가까이 가벼워집니다(실측 평균 밝기 차 <2%). */
-  const hemi = new THREE.HemisphereLight(0xf4fbff, 0xd8e6dc, 1.30);
+  const hemi = new THREE.HemisphereLight(0xf6fcff, 0xdcebe0, 1.36);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffffff, 2.15);
+  const key = new THREE.DirectionalLight(0xffffff, 2.22);
   key.position.set(-5, 13, 5.5);
   key.target.position.set(0, 0, 0);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  /* v1.28.36 — 그림자 해상도 1024 → 1536(코트 전 면적에서 계단·자글거림 완화, GPU 부담은 절제) */
+  key.shadow.mapSize.set(1536, 1536);
   key.shadow.camera.left = -8; key.shadow.camera.right = 8;
   key.shadow.camera.top = 11; key.shadow.camera.bottom = -11;
   key.shadow.camera.near = 1; key.shadow.camera.far = 30;
-  key.shadow.bias = -0.0008;
-  key.shadow.normalBias = 0.02;
+  /* v1.28.36 — 그림자 아크네(자글거림)·피터팬(떠 보임) 완화: normalBias 0.025 · bias -0.0006 */
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.025;
   key.shadow.intensity = 0.55;              // v1.26 — 밝은 체육관이라 그림자를 부드럽게 줄임
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(0xdff0ff, 0.85);
@@ -125,7 +130,7 @@ export function buildGym(scene, renderer) {
   }, { repeat: [7, 8] });
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 40),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5, metalness: 0.06, color: 0xf4fbfe })
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.12, color: 0xf4fbfe })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
@@ -150,7 +155,7 @@ export function buildGym(scene, renderer) {
       g.beginPath(); g.moveTo(0, (h / 10) * i); g.lineTo(w, (h / 10) * i); g.stroke();
     }
   });
-  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.62, metalness: 0.02, color: 0x1a6b47 });
+  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.56, metalness: 0.04, color: 0x1a6b47 });
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(matW, matL), matMat);
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = 0.002;
@@ -158,7 +163,8 @@ export function buildGym(scene, renderer) {
   group.add(mat);
 
   /* ---------- 라인 ---------- */
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.12 });
+  /* v1.28.36 — 라인 z-fighting 방지 polygonOffset + 선명한 흰 라인 */
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.10, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const lineW = 0.04;
   const LINES = [];
   const addLine = (x1, z1, x2, z2, w) => LINES.push([x1, z1, x2, z2, w || lineW]);
@@ -219,7 +225,8 @@ export function buildGym(scene, renderer) {
   });
   netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
   netTex.repeat.set(5, 1);
-  netTex.anisotropy = 8;
+  netTex.anisotropy = 16;
+  netTex.minFilter = THREE.LinearMipmapLinearFilter;
   const netH = COURT.NET_POST - 0.76;
   const netMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 1, 1),
@@ -251,7 +258,7 @@ export function buildGym(scene, renderer) {
   tapeGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   tapeGeo.setIndex(idx);
   tapeGeo.computeVertexNormals();
-  const tape = new THREE.Mesh(tapeGeo, new THREE.MeshStandardMaterial({ color: 0xf4f7f3, roughness: 0.55, side: THREE.DoubleSide }));
+  const tape = new THREE.Mesh(tapeGeo, new THREE.MeshStandardMaterial({ color: 0xf4f7f3, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   tape.castShadow = true;
   netGroup.add(tape);
 

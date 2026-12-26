@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.35';
+import { buildRacketModel } from './racket.js?v=1.28.36';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -177,8 +177,12 @@ const OH_POSE = {
     t1: 0.30, t2: 0.42, hit: 0.62, fEnd: 0.80,
     A: { sx: -1.93, sz: 0.04, ex: -1.25, wr: 1.62, roll: 0.57, sy: -0.46 },
     D: { sx: -3.05, sz: 0.36, ex: -1.61, wr: 1.01, roll: 1.37, sy: -0.80 },
-    /* v1.28.28 — 정타를 오른쪽 1시 방향 사선으로 더 기울이고 회내 강화(roll -1.24→-1.70) */
-    H: { sx: -2.45, sz: 1.16, ex: -0.42, wr: 1.70, roll: -1.70, sy: 0.46 },
+    /* v1.28.36 — 정타 팔을 머리 위 수직(12:30~1시)으로 세웁니다(실제 프로 영상 기준).
+     *  v1.28.28의 sz 1.16·sy 0.46은 어깨→손이 수직에서 40° 밖에 벌어져 스틱처럼 옆으로 뻗었습니다
+     *  (뒷모습 실측 상완 외측 42°·어깨→손 38°). 이제 어깨 안쪽돌림(sy 1.12)을 임팩트 직전에 크게
+     *  풀어 상완 외측 ~12°·전완 ~13°·팔꿈치 폄 160~170°, 손이 어깨 위 0.49m(라켓 헤드 ~2.9m)에 섭니다.
+     *  D(sy -0.80)→H(sy 1.12) 구간이 실제 스매시의 어깨 안쪽돌림 파워원이 됩니다. */
+    H: { sx: -2.95, sz: 0.42, ex: 0.09, wr: 1.70, roll: -1.70, sy: 0.30 },
     F: { sx: -0.30, sz: -0.50, ex: -1.06, wr: 1.39, roll: 0.11, sy: 0.51 },
     /* v1.28.24 — 백핸드 스매시(A/H): 몸이 +43° 선회한 상태 기준 — 로드는 어깨·팔꿈치를 세워
      *  라켓을 머리 위 왼쪽에 들고, 임팩트는 팔꿈치 선행 + 35° 굽힘의 사선(수직 '전구 갈기' 제거). */
@@ -190,15 +194,16 @@ const OH_POSE = {
     t1: 0.30, t2: 0.42, hit: 0.62, fEnd: 0.80,
     A: { sx: -1.93, sz: 0.04, ex: -1.25, wr: 1.62, roll: 0.57, sy: -0.46 },
     D: { sx: -3.05, sz: 0.36, ex: -1.61, wr: 1.01, roll: 1.37, sy: -0.80 },
-    /* v1.28.28 — 정타를 오른쪽 1시 방향 사선으로 더 기울이고 회내 강화(roll -1.24→-1.70) */
-    H: { sx: -2.45, sz: 1.16, ex: -0.42, wr: 1.70, roll: -1.70, sy: 0.46 },
+    /* v1.28.36 — 점프 스매시 정타도 스매시와 같은 수직 오버헤드(상완 12°·전완 13°, 손 어깨 위 0.49m). */
+    H: { sx: -2.95, sz: 0.42, ex: 0.09, wr: 1.70, roll: -1.70, sy: 0.30 },
     F: { sx: -0.30, sz: -0.50, ex: -1.06, wr: 1.39, roll: 0.11, sy: 0.51 },
   },
   clear: {
     t1: 0.30, t2: 0.42, hit: 0.62, fEnd: 0.82,
     A: { sx: -2.22, sz: 0.75, ex: -1.37, wr: 1.86, roll: 0.70, sy: -0.41 },
     D: { sx: -3.05, sz: 0.28, ex: -1.83, wr: 1.17, roll: 1.32, sy: -0.88 },
-    H: { sx: -2.13, sz: 0.90, ex: -0.46, wr: 1.78, roll: 0.50, sy: 0.81 },
+    /* v1.28.36 — 클리어 정타도 옆벌어짐(상완 42°)을 없애 수직에서 외측 ~18°로 세웁니다. */
+    H: { sx: -3.00, sz: 0.40, ex: -0.48, wr: 1.78, roll: 0.50, sy: 0.66 },
     F: { sx: -0.94, sz: -0.60, ex: -1.50, wr: 1.32, roll: -0.93, sy: 0.22 },
     /* v1.28.24 — 백핸드 클리어(A/H): 몸이 왼쪽으로 선회한 상태 기준(팔꿈치 선행·사선 타점). */
     bh: {
@@ -209,7 +214,8 @@ const OH_POSE = {
     t1: 0.28, t2: 0.40, hit: 0.60, fEnd: 0.80,
     A: { sx: -2.11, sz: 0.96, ex: -1.32, wr: 1.53, roll: 1.33, sy: -0.28 },
     D: { sx: -3.05, sz: 0.34, ex: -1.93, wr: 1.47, roll: 0.69, sy: -0.95 },
-    H: { sx: -2.55, sz: 0.51, ex: -0.42, wr: 1.79, roll: -0.70, sy: 0.18 },
+    /* v1.28.36 — 드롭 정타도 옆벌어짐 제거(상완 외측 ~18°). */
+    H: { sx: -3.00, sz: 0.40, ex: -0.48, wr: 1.79, roll: -0.70, sy: 0.66 },
     F: { sx: -0.49, sz: 0.11, ex: -1.65, wr: 1.19, roll: 0.49, sy: 0.41 },
   },
 };
@@ -225,18 +231,19 @@ export class Athlete {
   constructor(opts) {
     opts = opts || {};
     const kit = opts.kit || {};
-    this.skinMat = mat(kit.skin || SKIN, { roughness: 0.58, metalness: 0 });
-    this.shirtMat = mat(kit.shirt || 0x1c6fd6, { roughness: 0.78, metalness: 0.02 });
+    this.skinMat = mat(kit.skin || SKIN, { roughness: 0.50, metalness: 0 });
+    /* v1.28.36 — 그래픽 현실감: 유니폼은 스포츠 저지 특유의 약한 광택(roughness 0.64 · metalness 0.04) */
+    this.shirtMat = mat(kit.shirt || 0x1c6fd6, { roughness: 0.64, metalness: 0.04 });
     this.shirtDark = mat(new THREE.Color(kit.shirt || 0x1c6fd6).multiplyScalar(0.72).getHex(), { roughness: 0.8 });
-    this.shortsMat = mat(kit.shorts || 0x14161c, { roughness: 0.8, metalness: 0.02 });
-    this.shoeMat = mat(kit.shoe || 0xf6f7f4, { roughness: 0.46, metalness: 0.02 });
-    this.soleMat = mat(0xe2e6e0, { roughness: 0.7 });
+    this.shortsMat = mat(kit.shorts || 0x14161c, { roughness: 0.68, metalness: 0.03 });
+    this.shoeMat = mat(kit.shoe || 0xf6f7f4, { roughness: 0.36, metalness: 0.04 });
+    this.soleMat = mat(0xe2e6e0, { roughness: 0.58 });
     this.rubberMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.55 });
-    this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.88, metalness: 0 });
-    this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.62 });
+    this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.78, metalness: 0 });
+    this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.5 });
     this.bandMat = mat(new THREE.Color(kit.accent || 0xd6ff4f).multiplyScalar(0.86).getHex(), { roughness: 0.8 });
     this.eyeMat = mat(0x241a14, { roughness: 0.35 });
-    this.sockMat = mat(0xf4f6f2, { roughness: 0.82 });
+    this.sockMat = mat(0xf4f6f2, { roughness: 0.74 });
 
     this.root = new THREE.Group();
     this.body = new THREE.Group();
@@ -261,12 +268,19 @@ export class Athlete {
       [0.162, -0.080], [0.176, -0.058], [0.185, -0.030],
       [0.188, 0.000], [0.181, 0.030], [0.162, 0.052], [0.150, 0.064],
     ], this.shortsMat, 28, null, null, (y) => 0.70 + y * 1.35);
+    /* v1.28.36 — 그림자 아크네(자글거리는 격자 반점) 제거: 어두운 반바지 안쪽 패널·좌석은 그림자를 받지 않습니다
+     *  (가랑이 패널이 몸통·허벅지 그림자와 겹치며 뒤에서 격자 무늬처럼 보이던 그래픽 깨짐 수정) */
+    seat.receiveShadow = false;
+    seat.userData.noRecv = true;   // v1.28.36 — 생성자 끝 일괄 receiveShadow=true 에서 제외
     this.hips.add(seat);
 
     // 가랑이 — 두 통 사이와 회음부를 막는 안쪽 패널.
     //  납작한 반구로 통이 닿지 않는 가운데를 채워, 뒤에서 반바지 속(셔츠)이 비치지 않게 합니다.
     const gusset = sphere(0.150, this.shortsMat, 1.0, 0.56, 0.55, 18);
     gusset.position.set(0, -0.088, 0);
+    gusset.castShadow = false;
+    gusset.receiveShadow = false;
+    gusset.userData.noRecv = true;
     this.hips.add(gusset);
 
     // (반바지 통은 _makeLeg 에서 골반(this.hips) 아래에 붙입니다)
@@ -547,7 +561,7 @@ export class Athlete {
     /* v1.28.10 — 자세(포즈)↔IK 전환 블렌딩 가중치(1 = IK). 점프·가위차기·런지 뒤 복귀 스텝이
      *  시작되는 순간 IK 가중치(w)가 한 컷에 뛰어 무릎이 24~36° 꺾이던 끊김을 부드럽게 잇습니다. */
     this.ikMix = 1;
-    /* v1.28.35 — 서브 재배치(포인트→서브) 뒤 정착 남은 시간(초). 이 동안 다리 관절이
+    /* v1.28.36 — 서브 재배치(포인트→서브) 뒤 정착 남은 시간(초). 이 동안 다리 관절이
      *  한 프레임에 9°(60Hz 기준) 넘게 꺾이지 않도록 제한하고 발걸음 판단을 쉬게 합니다. */
     this.settleT = 0;
     /* v1.28.19 — 리커버리 스텝 중 런지 포즈 억제 가중치(0..1, 30/s 상승 · 6/s 하강) */
@@ -563,7 +577,7 @@ export class Athlete {
      *  곧 그림자 드로우콜 하나입니다. 머리·얼굴·머리카락·귀·눈·머리띠처럼 실루엣에
      *  영향이 없는 작은 부품은 castShadow 를 끕니다(두 선수 합쳐 그림자 드로우콜 절반 이하). */
     this.head.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-    this.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+    this.root.traverse((o) => { if (o.isMesh && !o.userData.noRecv) o.receiveShadow = true; });   // v1.28.36 — noRecv(반바지 안쪽) 제외
   }
 
   /** 유니폼 색 교체 — 상대 스타일(수비·공격·네트·올라운드)과 내 급수(v1.8: D조→체전급)에 맞춰 키트를 바꿉니다 */
@@ -751,6 +765,8 @@ export class Athlete {
       [0.090, -0.118], [0.091, -0.070], [0.090, -0.026],
       [0.084, -0.002], [0.062, 0.018], [0.034, 0.030],
     ], this.shortsMat, 40, 0.95);
+    legShort.receiveShadow = false;   // v1.28.36 — 반바지 통 안쪽 그림자 아크네 방지
+    legShort.userData.noRecv = true;
     shortSleeve.add(legShort);
     this.hips.add(shortSleeve);
 
@@ -1180,7 +1196,7 @@ export class Athlete {
     st.phase = 0; st.last = ''; st.px = fc.rootX; st.pz = fc.rootZ; st.init = true;
   }
 
-  /* v1.28.35 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
+  /* v1.28.36 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
    *  placeForServe 가 루트를 서브/리시브 자리로 순간이동시킬 때 이전 랠리의 IK 발 목표·
    *  스윙·리액션·런지 잔재가 그대로 남아, 첫 2~3프레임에 다리 관절이 30~55°/f 로 튀었습니다
    *  (60Hz 실측 v1.28.33: hipR.z 35.3 / kneeL 29.4 → 21.7 → 13.1°/f).
@@ -1326,7 +1342,7 @@ export class Athlete {
       : (st.L.swing > 0 || st.R.swing > 0);
 
     // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
-    /* v1.28.35 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
+    /* v1.28.36 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
      *  차오르는 동안 홈이 조금씩 움직여 잔발이 튀는 것을 막음). */
     if (!swinging && !(this.settleT > 0)) {
       let hT = _homeOfW('L', fc);
@@ -1575,7 +1591,20 @@ export class Athlete {
     let w = 1;
     w *= 1 - Math.min(1, clamp01(s.slide || 0) * 2.2);
     w *= 1 - Math.min(1, Math.max(0, (s.jump || 0) - 0.06) / 0.24);
-    if (this.scT >= 0) w *= 0.12;
+    /* v1.28.36 — 가위차기 중 IK(걸음) 억제를 스윙 중에만 유지하고, 스윙이 끝난 뒤 움직이면
+     *  (복귀 첫 걸음) IK 걸음으로 이어 받습니다. 제자리에 서 있으면 착지 스탠스를 유지합니다.
+     *  v1.28.36b — 스윙 종료 첫 프레임에 IK 가중치가 0.12→1.0 으로 한컷에 튀어 무릎이 18~22°/f
+     *  꺾이던 스냅 제거: 스윙 종료 뒤에는 가위차기 착지 스탠스가 풀리는 구간(k 1.22~1.77)에 맞춰
+     *  IK 를 smoothstep 으로 천천히 되돌려 놓습니다(스윙→걷기 전환 부드럽게). */
+    if (this.scT >= 0) {
+      if (this.swingState) w *= 0.12;
+      else {
+        const kk = this.scT / Math.max(0.2, this.scDur);
+        const rm = Math.max(0.12, Math.min(1, (speed - 0.90) / 0.50));
+        const bb = Math.max(0, Math.min(1, (kk - 1.22) / 0.55));
+        w *= 0.12 + (rm - 0.12) * (bb * bb * (3 - 2 * bb));
+      }
+    }
     /* v1.25 — 런지 가중치: 도달·정지 순간(빠르기 2.2m/s 이하)에는 런지 자세(포즈)가 깊게 보이고,
      *  전속으로 달리는 중에는 코트에 삼은 발(IK)이 이끌게 나눕니다.
      *  포즈를 항상 100%로 덮으면 움직일 때 발이 몸에 붙어 미끄러집니다(측정 140mm/프레임). */
@@ -1735,7 +1764,7 @@ export class Athlete {
       const knee = Math.max(0, Math.min(2.2, t - sAng));
       const spread = Math.atan2(lx, ty);
       const oldSum = leg.hip.rotation.x + leg.knee.rotation.x;
-      /* v1.28.35 — 서브 재배치 정착 구간에는 실제 적용 각도가 한 프레임에 9°(0.157rad@60Hz)
+      /* v1.28.36 — 서브 재배치 정착 구간에는 실제 적용 각도가 한 프레임에 9°(0.157rad@60Hz)
        *  넘게 변하지 않도록 제한합니다. (이전 프레임에 적용된 각도에서 출발) */
       let hj = hip, kn = knee, sp = spread;
       if (this.settleT > 0) {
@@ -2042,11 +2071,19 @@ export class Athlete {
         scSig = -1; scAmp = 1;
         scDip = Math.sin(Math.min(1, t / 0.4) * Math.PI * 0.5) * Math.max(0, 1 - Math.max(0, t - 0.6) / 0.4);
       } else {
-        // 복귀 — 준비자세로
-        /* v1.26.1 — 점프 스매시는 공중에 있는 동안 '오른발 앞' 착지 자세를 유지합니다.
-         *  (예전에는 착지 전에 다리가 먼저 원래 자리로 돌아가 발바꿈이 흐려졌습니다) */
-        if (airK > 0.18 && this.scKick >= 0.7) {
-          scSig = -1; scAmp = 1;
+        /* v1.28.36 — 가위차기 착지 자세(오른발 앞·왼발 뒤)를 스윙이 끝난 뒤에도 유지합니다.
+         *  v1.28.36는 k=0.84에서 바로 준비자세로 되돌려 임팩트 0.1초 뒤 발바꿈이 지워졌습니다
+         *  (사용자: "발바뀌는 스매시로"). 이제 · 점프 스매시는 공중에 있는 동안 유지 → 착지 후
+         *  0.1초 더 버티고 · 서서 치는 스매시도 스윙 종료 뒤 0.1초까지 착지 스탠스를 유지한 다음
+         *  k 1.22~1.77(약 0.28초)에 걸쳐 준비자세로 부드럽게 풀립니다. */
+        if (this.scKick >= 0.7) {
+          if (airK > 0.18) {
+            scSig = -1; scAmp = 1;
+          } else {
+            const t = Math.max(0, Math.min(1, (k - 1.22) / 0.55));
+            const e3 = e2(t);
+            scSig = -(1 - e3); scAmp = 1 - e3;
+          }
         } else {
           const t = Math.min(1, (k - 0.84) / 0.16);
           scSig = -(1 - e2(t)); scAmp = 1 - e2(t);
@@ -2366,22 +2403,25 @@ export class Athlete {
       /* 바닥 스매시(기존 v1.16 감각 유지): 오른다리(라켓 쪽) 로딩 +0.52(뒤) → 착지 -0.85(앞) */
       /* v1.28.24 — 로드(scTl 0)에서 뒷다리(라켓 쪽) 무릎을 굽혀 체중을 싣고 앞다리도 살짝 굽힌
        *  반측면 스탠스(예전엔 앞다리 무릎이 거의 펴져 있었습니다). */
-      let tHipL = 0.40 - 1.25 * scTl, tKneeL = 0.62 + 0.48 * scTl;
-      let tHipR = -0.46 + 0.62 * scTl, tKneeR = 0.42 + 0.02 * scTl;
-      let tSpreadL = 0.16 + 0.07 * scTl, tSpreadR = -0.20 - 0.06 * scTl;
+      /* v1.28.36 — 실제 가위차기(발바뀜) 관절값(실제 프로 영상·운동역학 문헌 기준):
+       *  · 로딩(scTl 0): 오른다리(라켓)를 뒤로 빼 무릎을 굽혀 뒤꿈치를 엉덩이 쪽으로(hip +0.50 · knee 1.02),
+       *    왼다리는 앞으로 들어올려 무릎 굽힘(hip -0.70 · knee 1.10) — 두 다리 모두 굽혀 '뻣뻣한 가위' 제거.
+       *  · 착지(scTl 1): 오른다리가 앞으로(hip -0.80 · knee 1.04, 무릎 굽혀 충격 흡수),
+       *    왼다리는 뒤로 빠져 무릎 굽고 뒤꿈치가 들림(hip +0.42 · knee 0.88).
+       *  · 측면 벌림을 줄여(0.12/0.14) 두 다리가 진행 방향(앞뒤)으로 교차해 보이게 합니다. */
+      let tHipL = 0.50 - 1.30 * scTl, tKneeL = 1.02 + 0.02 * scTl;
+      let tHipR = -0.70 + 1.00 * scTl, tKneeR = 1.10 - 0.40 * scTl;
+      let tSpreadL = 0.12 + 0.02 * scTl, tSpreadR = -0.14 - 0.02 * scTl;
       if (airSc > 0.01) {
-        /* 공중 가위 — 로딩: 오른발 뒤로 뻗고 왼무릎 앞으로 들어올림
-         *          교차: 허공에서 두 다리가 지나가고(무릎 접어 부딪히지 않게)
-         *          착지: 오른발이 앞에 먼저 내려앉고 왼발은 뒤로 끌림 */
-        /* v1.28.2 — 공중 가위차기를 실제 폭으로: v1.28.2은 착지 순간 두 발이 1.35m
-         *  벌어져 '공중 다리찢기'처럼 보였습니다. 고관절 회전을 줄이고 무릎을 더 접어
-         *  실제 점프 스매시처럼 라켓발 앞·반대발 뒤로 0.75m 안쪽에서 교차하게 합니다. */
-        const aHipL = 0.52 - 1.24 * scTl;
-        const aKneeL = 0.68 - 0.06 * scTl;
-        const aHipR = -0.86 + 1.24 * scTl;
-        const aKneeR = 0.98 - 0.16 * scTl;
-        const aSpreadL = 0.20 + 0.02 * scTl;
-        const aSpreadR = -0.24 - 0.02 * scTl;
+        /* 공중 가위 — 로딩: 오른발 뒤로(무릎 굽혀 뒤꿈치 엉덩이 쪽) · 왼무릎 앞으로 들어올림
+         *          교차: 허공에서 두 무릎 더 접어(tuck) 가위처럼 지나감
+         *          착지: 오른발이 앞에 먼저 내려앉고 왼발은 뒤로 차이며 빠짐 */
+        const aHipL = 0.50 - 1.32 * scTl;
+        const aKneeL = 1.05 + 0.0 * scTl;
+        const aHipR = -0.95 + 1.25 * scTl;
+        const aKneeR = 1.30 - 0.60 * scTl;
+        const aSpreadL = 0.12 + 0.02 * scTl;
+        const aSpreadR = -0.16 - 0.02 * scTl;
         tHipL = tHipL * (1 - airSc) + aHipL * airSc;
         tKneeL = tKneeL * (1 - airSc) + aKneeL * airSc;
         tHipR = tHipR * (1 - airSc) + aHipR * airSc;
@@ -2403,9 +2443,10 @@ export class Athlete {
       ankYL = ankYL * (1 - w) + (-0.30 + 0.20 * scTl) * w;   // 로딩은 뒤꿈치 바깥, 착지는 앞발 정면
       ankYR = ankYR * (1 - w) + (0.25 + 0.41 * scTl) * w;    // 착지한 뒤발은 바깥으로 끌림
       // 교차 순간에는 무릎을 접어 발이 서로 스치지 않고 허공을 지나게(공중은 더 크게)
+      /* v1.28.36 — 교차 순간 무릎을 더 접어(tuck) 두 발이 허공에서 가위처럼 교차합니다(0.22/0.28 → 0.36/0.40). */
       const crossK = scCross * w * (1 + airSc * 0.85);
-      kneeL += crossK * 0.22;
-      kneeR += crossK * 0.28;
+      kneeL += crossK * 0.36;
+      kneeR += crossK * 0.40;
       /* v1.28.6 — 백핸드 스매시 착지 균형: 착지하며 무릎으로 충격을 받아 주고(더 앉음)
        *  스탠스를 살짝 넓혀 몸이 한쪽으로 쏠리지 않게 합니다. */
       if (this.swingState && this.swingState.backhand
@@ -2469,6 +2510,11 @@ export class Athlete {
       kneeL += 0.30 * landK; kneeR += 0.30 * landK;
       spreadL += 0.05 * landK; spreadR -= 0.05 * landK;
     }
+    /* v1.28.36 — 디버그 스칼라(할당 0) */
+    this.dbg = this.dbg || {};
+    this.dbg.wShift = +wShift.toFixed(3); this.dbg.landK = +landK.toFixed(3); this.dbg.airK = +airK.toFixed(3);
+    this.dbg.scW = +scW.toFixed(3); this.dbg.scTl = +scTl.toFixed(3); this.dbg.defK = +defK.toFixed(3); this.dbg.readyK = +readyK.toFixed(3);
+    this.dbg.recovK = +(this.recovK || 0).toFixed(3); this.dbg.frontK = +frontK.toFixed(3); this.dbg.crouchIn = +crouchIn.toFixed(3);
     /* ---- 스플릿 스텝 (v1.21 — 공중으로 튀지 않는 '낮게 앉는' 준비) ----
      *  상대가 칠 때 발은 코트에 둔 체 무릎만 살짝 풀어(0.05rad) 스탠스를 넓힙니다.
      *  v1.20은 여기서 발바닥을 1.2cm 띄우고 몸도 2cm 올려 통통 튀었습니다. */
@@ -2520,7 +2566,10 @@ export class Athlete {
      *  모두 코트에 붙습니다. (v1.20까지는 짧은 쪽 발을 ankle 오프셋으로 끌어
      *  내렸는데, 정강이와 신발 사이가 벌어지고 발이 10~25cm 떠 깡총 뛰는 것처럼 보였습니다)
      *  목표값 단계에서 맞추고(관절 스무딩이 부드럽게 이어 줌) 급한 전환은 막습니다. */
-    if (!s.legTest2 && ikM < 0.5) {
+    /* v1.28.36 — 점프 스매시·가위차기로 공중에 있을 때는 '양발 접지 높이 맞춤'을 건너뜁니다.
+     *  공중에서는 코트에 붙일 발이 없는데 긴 쪽 무릎을 +0.5rad 까지 더 굽혀, 도약 중 무릎 접힘(tuck)과
+     *  가위차기 각도를 어그러뜨렸습니다. 접지 프레임(airK<0.08)에서는 기존 그대로 맞춥니다. */
+    if (!s.legTest2 && ikM < 0.5 && airK < 0.08) {
       const e0L = _extOf(hipL, kneeL, spreadL), e0R = _extOf(hipR, kneeR, spreadR);
       if (Math.abs(e0L - e0R) > 0.03) {
         const longL = e0L > e0R;
@@ -2542,7 +2591,7 @@ export class Athlete {
      *  골반을 내리는 순간 무릎이 늦게 굽어 발이 코트를 파고들며 접지 보정이
      *  골반을 다시 밀어 올리는 현상을 줄입니다. */
     const pk = 1 - Math.exp(-((gait && gait.chasse) ? 26 : 17) * dt);
-    /* v1.28.35 — 서브 재배치 정착 구간: 프레임 시작 각도(=_pinFeet 이 지난 프레임에 적용한 값)를
+    /* v1.28.36 — 서브 재배치 정착 구간: 프레임 시작 각도(=_pinFeet 이 지난 프레임에 적용한 값)를
      *  스냅샷해 두고, ps·_pinFeet 두 경로 모두 이 기준에서 9°/f 이하로만 벗어나게 제한 */
     if (this.settleT > 0) {
       const o = this._st0 || (this._st0 = { hl: 0, hr: 0, kl: 0, kr: 0, sl: 0, sr: 0 });
@@ -2555,7 +2604,7 @@ export class Athlete {
     ps.kr += (kneeR - ps.kr) * pk;
     ps.sl += (spreadL - ps.sl) * pk;
     ps.sr += (spreadR - ps.sr) * pk;
-    /* v1.28.35 — 서브 재배치 정착 구간: 포즈 경로(ikM<0.9)로 적용될 때도 이번 프레임
+    /* v1.28.36 — 서브 재배치 정착 구간: 포즈 경로(ikM<0.9)로 적용될 때도 이번 프레임
      *  이동량을 9°/f 이하로 제한(프레임 시작값 기준 변위를 캡) */
     if (this.settleT > 0) {
       const cap = 9 * 0.0174533 * 60 * dt;
@@ -3314,21 +3363,24 @@ export class Athlete {
          *  뒷모습에서 등번호가 왼쪽으로 치우치고 오른 어깨·옆구리가 네트 반대쪽을 향합니다. */
         const loadEnd = 0.30;
         const hitP = 0.62;
-        const A = ty === 'jumpSmash' ? 1.02 : 0.96;
+        /* v1.28.36 — 활시위 코일 강화: 어깨를 더 깊게 닫고(점프 -69°·뒤 스매시 -64°) 로딩에서
+         *  척추를 오른쪽 뒤로 젖혀(활) 골반-어깨 분리(X-factor)와 등판 아치가 뒷모습에서 보이게 합니다. */
+        const A = ty === 'jumpSmash' ? 1.20 : 1.12;
         const B = ty === 'jumpSmash' ? 0.38 : 0.34;
-        const archK = ty === 'jumpSmash' ? 0.72 : 1;
+        const archK = ty === 'jumpSmash' ? 0.92 : 1;
         if (p < loadEnd) {
           const k = e0c(p / loadEnd);
           coilT = -A * k;
-          pelvisCoil = 0.04 * k;
-          smashArch = -0.24 * k * archK;      // 가슴을 살짝 열며 뒤로 젖힘
+          pelvisCoil = -0.06 * k;
+          smashArch = -0.30 * k * archK;      // 가슴을 열며 뒤로 젖힘(등판 활시위)
+          sideBendT += 0.16 * k;                // 로딩에서 상체가 라켓 쪽(오른쪽) 뒤로 기운 아치
         } else if (p < hitP) {
           const k = e0c((p - loadEnd) / (hitP - loadEnd));
           coilT = -A + (A + B) * k;
           const kp = e0c(Math.min(1, (p - loadEnd) / (hitP - loadEnd) * 1.22));   // 골반 선행(힙턴)
-          pelvisCoil = 0.04 + 0.02 * kp;
-          smashArch = (-0.24 + 0.34 * k) * archK;
-          sideBendT += -0.17 * e0c((p - 0.42) / 0.20);      // 가속하며 척추가 왼쪽으로 살짝 기움
+          pelvisCoil = -0.06 + 0.12 * kp;      // 골반이 먼저 열립니다(힙턴)
+          smashArch = (-0.30 + 0.38 * k) * archK;
+          sideBendT += 0.16 * (1 - e0c((p - loadEnd) / 0.16)) - 0.17 * e0c((p - 0.42) / 0.20);      // 가속하며 척추가 왼쪽으로 살짝 기움
         } else {
           const k = e0c(Math.min(1, (p - hitP) / 0.16));
           const kr = e0c((p - 0.78) / 0.22);
@@ -3464,10 +3516,12 @@ export class Athlete {
       if ((_ovT === 'smash' || _ovT === 'jumpSmash') && !this.swingState.backhand) {
         /* v1.28.21 — 정타 척추각을 21.8°→10.9°로 세웁니다. 실제 스매시 정타는 몸통이
          *  거의 곧게 선(가슴 편) 자세라 팔이 더 높이 뻗고, 팔로우스루에서만 28° 앞으로 숙입니다. */
-        if (sp3 < 0.30) sv = -0.30 * es(sp3 / 0.30);
-        else if (sp3 < 0.62) sv = -0.30 + 0.28 * es((sp3 - 0.30) / 0.32);
-        else if (sp3 < 0.80) sv = -0.02 + 0.30 * es((sp3 - 0.62) / 0.18);
-        else sv = 0.28 * (1 - es((sp3 - 0.80) / 0.20)) + (readySpine - BASE_OV) * es((sp3 - 0.80) / 0.20);
+        /* v1.28.36 — 로딩 척추를 뒤로 더 제힙니다(-0.30→-0.46): 등·허리가 활시위처럼 휘는 아치. */
+        if (sp3 < 0.30) sv = -0.46 * es(sp3 / 0.30);
+        else if (sp3 < 0.42) sv = -0.46 + 0.04 * es((sp3 - 0.30) / 0.12);
+        else if (sp3 < 0.60) sv = -0.42 + 0.48 * es((sp3 - 0.42) / 0.18);
+        else if (sp3 < 0.80) sv = 0.06 + 0.28 * es((sp3 - 0.60) / 0.20);
+        else sv = 0.34 * (1 - es((sp3 - 0.80) / 0.20)) + (readySpine - BASE_OV) * es((sp3 - 0.80) / 0.20);
       } else if (sp3 < 0.30) sv = -0.13 * es(sp3 / 0.30);                       // 테이크백: 살짝 젖힘
       else if (sp3 < 0.60) sv = -0.13 + 0.15 * es((sp3 - 0.30) / 0.30);  // 가속: 일어서며 임팩트(0.02)
       else if (sp3 < 0.80) sv = 0.02 + 0.20 * es((sp3 - 0.60) / 0.20);   // 팔로우스루: 앞으로 숙임(0.22)

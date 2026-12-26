@@ -157,7 +157,7 @@ def mkbase(ty, p, dur=None, bh=False, jump=None):
 TARGETS_L = {
     'smA': dict(base=mkbase('smash', 0.30), fixed=dict(yaw=0.30), tgt=dict(elbow=[-0.29, 1.31, -0.25], hand=[-0.29, 1.55, -0.32], rh=[-0.30, 1.95, -0.62])),
     'smD': dict(base=mkbase('smash', 0.42), fixed=dict(yaw=0.45), tgt=dict(elbow=[-0.20, 1.52, 0.10], hand=[-0.30, 1.52, -0.18], rh=[-0.28, 1.28, -0.66])),
-    'smH': dict(base=mkbase('smash', 0.62), fixed=dict(yaw=-0.05), tgt=dict(elbow=[-0.28, 1.42, 0.42], hand=[-0.36, 1.64, 0.50], rh=[-0.48, 2.12, 0.66])),
+    'smH': dict(base=mkbase('smash', 0.62), fixed=dict(yaw=-0.05), tgt=dict(elbow=[-0.31, 1.40, 0.40], hand=[-0.41, 1.62, 0.46], rh=[-0.54, 2.08, 0.60])),
     'smF': dict(base=mkbase('smash', 0.74), fixed=dict(yaw=-0.15), tgt=dict(elbow=[0.05, 0.92, 0.35], hand=[0.26, 0.86, 0.36], rh=[0.48, 0.78, 0.50])),
     'jsmA': dict(base=dict(mkbase('jumpSmash', 0.30), jump=0.42, jumpVy=0.4), tgt=dict(elbow=[-0.29, 1.71, -0.25], hand=[-0.29, 1.95, -0.32], rh=[-0.30, 2.35, -0.62])),
     'jsmH': dict(base=dict(mkbase('jumpSmash', 0.62), jump=0.62, jumpVy=-0.6), tgt=dict(elbow=[-0.20, 1.87, 0.42], hand=[-0.30, 2.12, 0.50], rh=[-0.42, 2.54, 0.62])),

@@ -1,0 +1,1329 @@
+{
+ "summary": {
+  "version": "v1.28.36",
+  "live": false,
+  "pass": 39,
+  "fail": 0,
+  "total": 39,
+  "fails": [],
+  "economy": {
+   "reward": {
+    "rally": 1,
+    "point": 1,
+    "perfect": 1,
+    "winner": 2,
+    "setWin": 8,
+    "matchWin": 25,
+    "matchLose": 12,
+    "quit": 5,
+    "start": 300
+   },
+   "trainingNet": [
+    90,
+    90,
+    90
+   ],
+   "sim15": [
+    {
+     "combo": 1,
+     "gold": 1,
+     "mult": 1,
+     "delay": 1.35
+    },
+    {
+     "combo": 2,
+     "gold": 2,
+     "mult": 1.035,
+     "delay": 1.305
+    },
+    {
+     "combo": 3,
+     "gold": 3,
+     "mult": 1.07,
+     "delay": 1.26
+    },
+    {
+     "combo": 4,
+     "gold": 4,
+     "mult": 1.105,
+     "delay": 1.215
+    },
+    {
+     "combo": 5,
+     "gold": 5,
+     "mult": 1.14,
+     "delay": 1.17
+    },
+    {
+     "combo": 6,
+     "gold": 5,
+     "mult": 1.175,
+     "delay": 1.125
+    },
+    {
+     "combo": 7,
+     "gold": 5,
+     "mult": 1.21,
+     "delay": 1.08
+    },
+    {
+     "combo": 8,
+     "gold": 5,
+     "mult": 1.245,
+     "delay": 1.035
+    },
+    {
+     "combo": 9,
+     "gold": 5,
+     "mult": 1.28,
+     "delay": 0.99
+    },
+    {
+     "combo": 10,
+     "gold": 5,
+     "mult": 1.315,
+     "delay": 0.945
+    },
+    {
+     "combo": 11,
+     "gold": 5,
+     "mult": 1.35,
+     "delay": 0.9
+    },
+    {
+     "combo": 12,
+     "gold": 5,
+     "mult": 1.385,
+     "delay": 0.855
+    },
+    {
+     "combo": 13,
+     "gold": 5,
+     "mult": 1.42,
+     "delay": 0.81
+    },
+    {
+     "combo": 14,
+     "gold": 5,
+     "mult": 1.455,
+     "delay": 0.765
+    },
+    {
+     "combo": 15,
+     "gold": 5,
+     "mult": 1.49,
+     "delay": 0.72
+    }
+   ],
+   "chests": [
+    {
+     "id": "wood",
+     "instantCost": 40,
+     "minCost": 16,
+     "coin": [
+      8,
+      14
+     ],
+     "shard": [
+      1,
+      2
+     ],
+     "skinChance": 0.15,
+     "maxCoin": 14,
+     "dupShards": [
+      1,
+      2
+     ],
+     "unlockSec": 10,
+     "halfCost": 20
+    },
+    {
+     "id": "rare",
+     "instantCost": 100,
+     "minCost": 40,
+     "coin": [
+      18,
+      32
+     ],
+     "shard": [
+      2,
+      3
+     ],
+     "skinChance": 0.35,
+     "maxCoin": 32,
+     "dupShards": [
+      2,
+      3
+     ],
+     "unlockSec": 60,
+     "halfCost": 50
+    },
+    {
+     "id": "epic",
+     "instantCost": 220,
+     "minCost": 88,
+     "coin": [
+      38,
+      66
+     ],
+     "shard": [
+      3,
+      5
+     ],
+     "skinChance": 0.55,
+     "maxCoin": 66,
+     "dupShards": [
+      3,
+      5
+     ],
+     "unlockSec": 180,
+     "halfCost": 110
+    },
+    {
+     "id": "master",
+     "instantCost": 420,
+     "minCost": 168,
+     "coin": [
+      70,
+      126
+     ],
+     "shard": [
+      5,
+      7
+     ],
+     "skinChance": 0.7,
+     "maxCoin": 126,
+     "dupShards": [
+      5,
+      7
+     ],
+     "unlockSec": 420,
+     "halfCost": 210
+    },
+    {
+     "id": "pro",
+     "instantCost": 700,
+     "minCost": 280,
+     "coin": [
+      110,
+      210
+     ],
+     "shard": [
+      7,
+      10
+     ],
+     "skinChance": 0.85,
+     "maxCoin": 210,
+     "dupShards": [
+      8,
+      12
+     ],
+     "unlockSec": 900,
+     "halfCost": 350
+    }
+   ],
+   "aimCurve": [
+    {
+     "lv": 1,
+     "acc": 58
+    },
+    {
+     "lv": 5,
+     "acc": 68.8
+    },
+    {
+     "lv": 10,
+     "acc": 78.1
+    },
+    {
+     "lv": 15,
+     "acc": 84.2
+    },
+    {
+     "lv": 20,
+     "acc": 88.2
+    },
+    {
+     "lv": 30,
+     "acc": 92.6
+    },
+    {
+     "lv": 40,
+     "acc": 94.5
+    },
+    {
+     "lv": 50,
+     "acc": 95.4
+    }
+   ]
+  },
+  "feeder": [
+   {
+    "combo": 1,
+    "gain": 1,
+    "total": 1,
+    "mult": 1
+   },
+   {
+    "combo": 2,
+    "gain": 2,
+    "total": 3,
+    "mult": 1.035
+   },
+   {
+    "combo": 3,
+    "gain": 3,
+    "total": 6,
+    "mult": 1.07
+   },
+   {
+    "combo": 4,
+    "gain": 4,
+    "total": 10,
+    "mult": 1.105
+   },
+   {
+    "combo": 5,
+    "gain": 5,
+    "total": 15,
+    "mult": 1.14
+   },
+   {
+    "combo": 6,
+    "gain": 5,
+    "total": 20,
+    "mult": 1.175
+   }
+  ],
+  "accuracy": {
+   "lv1": {
+    "level": 1,
+    "hits": 47,
+    "meanErr": 0.154,
+    "perfectRate": 0.511,
+    "acc": 0.511
+   },
+   "lv45": {
+    "level": 45,
+    "hits": 46,
+    "meanErr": 0.0042,
+    "perfectRate": 0.957,
+    "acc": 0.957
+   }
+  },
+  "traj": {
+   "hairpin": {
+    "ok": true,
+    "ang": 56,
+    "apex": 1.84,
+    "cross": 1.81,
+    "clear": 0.26,
+    "landZ": 1.09,
+    "speed": 5.9
+   },
+   "drop": {
+    "ok": true,
+    "ang": 32,
+    "apex": 2.61,
+    "cross": 1.95,
+    "clear": 0.4,
+    "landZ": 1.18,
+    "speed": 11.8
+   },
+   "cut": {
+    "ok": true,
+    "ang": 36,
+    "apex": 2.1,
+    "cross": 1.79,
+    "clear": 0.24,
+    "landZ": 1.29,
+    "speed": 9.5
+   },
+   "driveCounter": {
+    "ok": true,
+    "ang": 18,
+    "apex": 1.72,
+    "cross": 1.71,
+    "clear": 0.16,
+    "landZ": 2.85,
+    "speed": 15.8
+   }
+  },
+  "swing": {
+   "front": [
+    {
+     "type": "hairpin",
+     "used": 0.27,
+     "len": 72,
+     "ang": 9,
+     "targetZ": 1.32,
+     "crossY": 1.83
+    },
+    {
+     "type": "hairpin",
+     "used": 0.57,
+     "len": 112.5,
+     "ang": 9,
+     "targetZ": 1.23,
+     "crossY": 1.9
+    },
+    {
+     "type": "under",
+     "used": 8.06,
+     "len": 266.7,
+     "ang": 53,
+     "targetZ": 5.86,
+     "crossY": 3.11
+    }
+   ],
+   "rear": [
+    {
+     "type": "drop",
+     "used": 0.27,
+     "len": 72,
+     "ang": 0,
+     "targetZ": 1.11,
+     "crossY": 1.85
+    },
+    {
+     "type": "drop",
+     "used": 0.56,
+     "len": 112.5,
+     "ang": 0,
+     "targetZ": 1.22,
+     "crossY": 1.97
+    },
+    {
+     "type": "clear",
+     "used": 7.89,
+     "len": 266.7,
+     "ang": 47,
+     "targetZ": 6,
+     "crossY": 5.49
+    }
+   ]
+  },
+  "defense": {
+   "cut": {
+    "type": "cut",
+    "used": 0.27,
+    "len": 72,
+    "ang": 5,
+    "targetZ": 1.06,
+    "crossY": 1.75,
+    "clear": 0.2,
+    "landed": null
+   },
+   "cut2": {
+    "type": "cut",
+    "used": 0.61,
+    "len": 112.5,
+    "ang": 5,
+    "targetZ": 1.27,
+    "crossY": 1.78,
+    "clear": 0.23,
+    "landed": {
+     "x": 0.21,
+     "z": 1.26,
+     "t": 1.15
+    }
+   },
+   "strong": {
+    "type": "clear",
+    "used": 8.08,
+    "len": 266.7,
+    "ang": 47,
+    "targetZ": 6.09,
+    "crossY": 4.75
+   },
+   "flat": {
+    "type": "drive",
+    "used": 7.21,
+    "len": 240,
+    "ang": 4,
+    "targetZ": 5.04,
+    "crossY": 1.74
+   },
+   "down": {
+    "type": "drive",
+    "used": 6.74,
+    "len": 240,
+    "ang": 4,
+    "targetZ": 5.3,
+    "crossY": 1.72
+   }
+  },
+  "graphics": {
+   "perf": {
+    "calls": 334,
+    "tris": 118682,
+    "geoms": 286,
+    "tex": 26
+   },
+   "linePoly": true,
+   "anisoMax": 16,
+   "shadowSize": 1536,
+   "bias": -0.0006,
+   "normalBias": 0.025,
+   "dpr": 1.5,
+   "exposure": null,
+   "faceCount": 486
+  },
+  "errs": []
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.36 + ?v=1.28.36",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.36",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 코인 수급 하향: matchWin 25 · point 1 · winner 2 · setWin 8 · matchLose 12 · quit 5 · start 300 · 콤보 2/5/12 · 미션 합 75 · 도전장 최대 150 · 라이벌 최대 125",
+   "ok": true,
+   "detail": {
+    "reward": {
+     "rally": 1,
+     "point": 1,
+     "perfect": 1,
+     "winner": 2,
+     "setWin": 8,
+     "matchWin": 25,
+     "matchLose": 12,
+     "quit": 5,
+     "start": 300
+    },
+    "combo": {
+     "3": 2,
+     "5": 5,
+     "10": 12
+    },
+    "missions": [
+     18,
+     15,
+     22,
+     20
+    ],
+    "ach": [
+     50,
+     100,
+     75,
+     75,
+     150,
+     125,
+     100
+    ],
+    "rivals": [
+     25,
+     40,
+     55,
+     70,
+     85,
+     125
+    ]
+   }
+  },
+  {
+   "name": "B2 훈련 코스 순이익 = 90G 전 코스(일반 30타 60G의 1.5배) · 타구 2G",
+   "ok": true,
+   "detail": {
+    "net": [
+     90,
+     90,
+     90
+    ],
+    "normal": {
+     "coin": 2,
+     "exp": 5
+    }
+   }
+  },
+  {
+   "name": "B3 상자 불변식: 모든 등급 최대 반환 코인(보너스 0) < 할인 바닥(minCost) ≤ 즉시 열기 비용",
+   "ok": true,
+   "detail": [
+    {
+     "id": "wood",
+     "instantCost": 40,
+     "minCost": 16,
+     "maxCoin": 14,
+     "skinChance": 0.15,
+     "dupShards": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "rare",
+     "instantCost": 100,
+     "minCost": 40,
+     "maxCoin": 32,
+     "skinChance": 0.35,
+     "dupShards": [
+      2,
+      3
+     ]
+    },
+    {
+     "id": "epic",
+     "instantCost": 220,
+     "minCost": 88,
+     "maxCoin": 66,
+     "skinChance": 0.55,
+     "dupShards": [
+      3,
+      5
+     ]
+    },
+    {
+     "id": "master",
+     "instantCost": 420,
+     "minCost": 168,
+     "maxCoin": 126,
+     "skinChance": 0.7,
+     "dupShards": [
+      5,
+      7
+     ]
+    },
+    {
+     "id": "pro",
+     "instantCost": 700,
+     "minCost": 280,
+     "maxCoin": 210,
+     "skinChance": 0.85,
+     "dupShards": [
+      8,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "name": "B4 발사기 1~15콤보: 타격 골드 1→2→3→4→5 후 캡 5 · 속도 배율 ↑(1.00→x1.49) · 간격 ↓(1.35→0.72초 · 하한 0.62는 18콤보부터)",
+   "ok": true,
+   "detail": {
+    "gold": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "mult": [
+     1,
+     1.035,
+     1.07,
+     1.14,
+     1.315,
+     1.49
+    ],
+    "delay": [
+     1.35,
+     1.305,
+     1.26,
+     1.17,
+     0.945,
+     0.72
+    ],
+    "sum15": 65
+   }
+  },
+  {
+   "name": "B5 미스 리셋(목숨-1 · 콤보/속도 원복) · 스탯 비용 유지 [250,350,2750,19850]",
+   "ok": true,
+   "detail": {
+    "miss": {
+     "lives": 2,
+     "combo": 0,
+     "speedLv": 0,
+     "speedMult": 1
+    },
+    "stats": [
+     250,
+     350,
+     2750,
+     19850
+    ]
+   }
+  },
+  {
+   "name": "C1 잠긴 나무 상자 골드 즉시 열기: -40G 차감 + 코인(8~14)·조각 지급 · 슬롯 비움 · 재개봉 차단(empty, 추가 차감 0)",
+   "ok": true,
+   "detail": {
+    "r": {
+     "ok": true,
+     "cost": 40,
+     "coins": 12,
+     "instant": true,
+     "shards": 2,
+     "skin": null
+    },
+    "after1": {
+     "coins": 472,
+     "empty": true,
+     "opened": 1
+    },
+    "r2": {
+     "ok": false,
+     "reason": "empty"
+    },
+    "after2": {
+     "coins": 472,
+     "opened": 1
+    }
+   }
+  },
+  {
+   "name": "C2 골드 부족: 즉시 열기 거부(reason coin) · 차감 0 · 슬롯 유지 · 안내 비용 220G",
+   "ok": true,
+   "detail": {
+    "reason": "coin",
+    "cost": 220,
+    "coins": 10,
+    "goldCost": 220
+   }
+  },
+  {
+   "name": "C3 해금 대기 중 할인: 시작 100G → 30초 남음 50G → 거의 끝 바닥 40G · 바닥가로 열면 -40G + 코인(18~32)",
+   "ok": true,
+   "detail": {
+    "startCost": 100,
+    "halfCost": 50,
+    "floorCost": 40,
+    "r": {
+     "ok": true,
+     "cost": 40,
+     "coins": 21,
+     "type": "rare"
+    },
+    "coins": 981
+   }
+  },
+  {
+   "name": "C4 연타 원자성: 같은 슬롯 3연속 호출 → 성공 1회 + empty 2회 · 차감·지급 1회분만 · opened +1",
+   "ok": true,
+   "detail": {
+    "a": true,
+    "b": "empty",
+    "c": "empty",
+    "delta": 31,
+    "coin": 9,
+    "openedDelta": 1
+   }
+  },
+  {
+   "name": "C5 UI: 잠긴 상자에 ⚡100 G 배지 · 탭 → 확인 시트(비용·골드로 열기 · 260G 충분) · 확인 → 개봉 모달(보상 표시 · 잔고 차감)",
+   "ok": true,
+   "detail": {
+    "badge": "⚡100 G",
+    "confirm": {
+     "title": "은 상자 · 잠김",
+     "cost": "100 G",
+     "ok": "골드로 열기 · 100 G",
+     "disabled": false
+    },
+    "opened": {
+     "open": true,
+     "title": "은 상자 열림!",
+     "rewards": "🪙+19코인⏱️+2시간정지 조각🏸셔틀콕레어 스텐실 획득!",
+     "coins": 179,
+     "skin": true
+    }
+   }
+  },
+  {
+   "name": "D1 상자 드롭 풀 = 슬림 핵심 스킨(유료 등급 r/e/l)만 · 임포트 전용(에메랄드 타월·바이올렛 크레스트 등) 0",
+   "ok": true,
+   "detail": {
+    "n": 32,
+    "byRarity": {
+     "r": 12,
+     "e": 10,
+     "l": 10
+    },
+    "ids": [
+     "frame:carbon",
+     "frame:white",
+     "frame:navy",
+     "frame:red",
+     "frame:onyx",
+     "frame:gold",
+     "frame:celestia",
+     "string:gold",
+     "string:cobalt",
+     "string:crimson",
+     "string:emerald",
+     "string:starlight"
+    ]
+   }
+  },
+  {
+   "name": "D2 결정적 드롭: 새 스킨(frame:carbon) 지급 + 보유 등록(owned·dup=false)",
+   "ok": true,
+   "detail": {
+    "slot": "frame",
+    "id": "carbon",
+    "name": "스텔스 카본",
+    "rarity": "r",
+    "owned": false,
+    "dup": false,
+    "dupShards": 0
+   }
+  },
+  {
+   "name": "D3 중복 스킨: dup=true → 스킬 조각으로 전환(상자 조각 + dupShards 추가 · 골드 보너스 0) · 잔고 변화 = -40G(재개봉 비용) + 상자 코인(8~14)뿐",
+   "ok": true,
+   "detail": {
+    "skin": {
+     "slot": "frame",
+     "id": "carbon",
+     "name": "스텔스 카본",
+     "rarity": "r",
+     "owned": true,
+     "dup": true,
+     "dupShards": 1
+    },
+    "coinsDelta": -32,
+    "coin": 8,
+    "boxShard": 1,
+    "shardGain": 2,
+    "bonusCoin": 0
+   }
+  },
+  {
+   "name": "D4 무작위 60회 개봉: 드롭 전부 핵심 풀 안 · 새 스킨은 즉시 보유 등록 · 중복은 dup 전환 · 잘못된 드롭 0",
+   "ok": true,
+   "detail": {
+    "n": 60,
+    "newSkins": 20,
+    "dups": 13,
+    "bad": [],
+    "notOwned": []
+   }
+  },
+  {
+   "name": "E1 골드 스킨 구매 차단: buy(파츠·바디) → chest_only · 코인 변동 0",
+   "ok": true,
+   "detail": {
+    "buy": {
+     "ok": false,
+     "reason": "chest_only"
+    },
+    "buyB": {
+     "ok": false,
+     "reason": "chest_only"
+    },
+    "coins": 2000
+   }
+  },
+  {
+   "name": "E2 프레임 탭: 핵심 8종만 진열 · 미보유는 전부 \"상자에서 획득\"(버튼 비활성) · 코인 가격 표시 0 · 보유(매트 블랙)는 착용중",
+   "ok": true,
+   "detail": {
+    "tabs": {
+     "body": 3,
+     "frame": 8,
+     "string": 7,
+     "grip": 6,
+     "stencil": 6,
+     "charm": 5,
+     "effect": 6
+    },
+    "items": [
+     {
+      "name": "매트 블랙",
+      "price": "기본",
+      "btn": "착용중",
+      "dis": false
+     },
+     {
+      "name": "스텔스 카본",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "아크 화이트",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "로열 네이비",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "파이어 레드",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "오닉스 티타늄",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "챔피언 골드",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     },
+     {
+      "name": "셀레스티얼 오팔",
+      "price": "🎁 상자",
+      "btn": "상자에서 획득",
+      "dis": true
+     }
+    ],
+    "hint": "🎁 스킨은 상자에서만 획득 · 골드는 상자 열기와 업그레이드에만 써요"
+   }
+  },
+  {
+   "name": "E3 스킨창 밝기: 카드 영역 평균 휘도 ≥ 190(검은 먹색 0) · 어두운 픽셀 < 3% · 텍스트 대비 ≥ 4.5:1 · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "meanLuma": 239.4,
+    "darkRatio": 0.0001,
+    "contrastNote": 5.39,
+    "contrastName": 14.23,
+    "bg": "linear-gradient(rgb(255, 255, 255) 0%, rgb(244, 249, 246) 52%, rgb(232, 241, 236) 100%)"
+   }
+  },
+  {
+   "name": "E4 프리셋은 보유 스킨만 적용(미보유 스킨 무료 지급 구멍 제거): 기본 카본 → frame matte 유지 · owned 증가 없음",
+   "ok": true,
+   "detail": {
+    "frame": "matte",
+    "owned": [
+     "matte"
+    ],
+    "bodies": [
+     "power77"
+    ]
+   }
+  },
+  {
+   "name": "E5 임포트 호환 보존: 바이올렛 크레스트·에메랄드 타월은 PARTS 에 남아(렌더/장착 가능) 핵심 풀에는 미포함 · 전체 102종 → 진열 41종",
+   "ok": true,
+   "detail": {
+    "vt": true,
+    "et": true,
+    "coreVt": false,
+    "coreEt": false,
+    "totalParts": 102,
+    "coreCount": 41
+   }
+  },
+  {
+   "name": "F1 발사기 6연속: 타격 골드 1·2·3·4·5·5 누적 20G(세션 누적만 · 지급 전 잔고 불변) · 속도 배율 1.175",
+   "ok": true,
+   "detail": {
+    "gains": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     5
+    ],
+    "total": 20,
+    "mult": 1.175
+   }
+  },
+  {
+   "name": "F2 HUD: 3콤보 시 ⚡x1.07 · \"🔥 3콤보 · +3G\" · 세션 누적 +6G 표시",
+   "ok": true,
+   "detail": {
+    "speed": "⚡x1.07",
+    "combo": "🔥 3콤보 · +3G",
+    "coin": "+6",
+    "hits": "성공 3 · 3콤보"
+   }
+  },
+  {
+   "name": "F3 종료 정산: 세션 골드(24G)를 정확히 1회만 잔고에 반영 · 재종료 호출에도 추가 지급 0 · 기록 저장",
+   "ok": true,
+   "detail": {
+    "before": 100,
+    "session": 25,
+    "after1": 125,
+    "after2": 125
+   }
+  },
+  {
+   "name": "G1 메뉴 카드: \"🎯 오늘의 전술 도전 0/3\" · 1줄 설명(\"실전 랠리 미션 3개를 깨고 코인·보상 받기\") · 보기 ›",
+   "ok": true,
+   "detail": {
+    "text": "🎯 오늘의 전술 도전 | 0/3 | 보기 › | 실전 랠리 미션 3개를 깨고 코인·보상 받기 | ⚡ 3구 압박 | ✨ 무범실 3연속 | 🧭 코너 흔들기",
+    "label": "🎯 오늘의 전술 도전\n0/3\n보기 ›",
+    "sub": "실전 랠리 미션 3개를 깨고 코인·보상 받기"
+   }
+  },
+  {
+   "name": "G2 카드 탭 → 오늘의 도전 3개 시트: 카드 3장(이름 · 클리어 조건 1줄 · 조정된 코인 보상 · 상태) · 0/3 표시",
+   "ok": true,
+   "detail": {
+    "count": "0/3",
+    "items": [
+     {
+      "id": "three_pressure",
+      "name": "3구 압박",
+      "desc": "내 서브 후 3구 이내 득점",
+      "coin": "🪙 +15",
+      "state": "도전 전",
+      "done": false
+     },
+     {
+      "id": "clean_three",
+      "name": "무범실 3연속",
+      "desc": "범실 없이 연속 3득점 (0/3)",
+      "coin": "🪙 +20",
+      "state": "도전 전",
+      "done": false
+     },
+     {
+      "id": "corner_shake",
+      "name": "코너 흔들기",
+      "desc": "서로 다른 코너 2곳을 찌른 뒤 대각 마무리",
+      "coin": "🪙 +22",
+      "state": "도전 전",
+      "done": false
+     }
+    ],
+    "start": "도전 시작 · 싱글"
+   }
+  },
+  {
+   "name": "G3 \"도전 시작 · 싱글\" → 시트 닫힘 + 싱글 경기 시작(phase serve · 매치 생성 · AI 상대)",
+   "ok": true,
+   "detail": {
+    "sheetHidden": true,
+    "ph": "serve",
+    "hasMatch": true,
+    "ai": null,
+    "rival": null
+   }
+  },
+  {
+   "name": "H1 판정 임계(전→후): 위 스와이프 세게 문턱 0.74→0.76(입력 감쇠 ×0.84 반영 · 실질 0.90 상당) + 길이 130px 미만은 세게 아님 — 전위 살살/보통=헤어핀·세게=언더 / 후위=드롭·클리어 (짧게 세게도 드롭/헤어핀)",
+   "ok": true,
+   "detail": {
+    "consts": {
+     "up": 0.76,
+     "minDist": 130,
+     "down": 0.56,
+     "flat": 0.7
+    },
+    "m": {
+     "frontGentle": "hairpin",
+     "frontNormal": "hairpin",
+     "frontStrong": "under",
+     "frontStrongShort": "hairpin",
+     "rearGentle": "drop",
+     "rearNormal": "drop",
+     "rearStrong": "clear",
+     "rearOldStrong": "drop",
+     "rearStrongShort": "drop",
+     "midStrong": "clear",
+     "midGentle": "drop",
+     "rearDownStrong": "smash"
+    }
+   }
+  },
+  {
+   "name": "H2 실제 포인터 스와이프(전위): 살살(0.27px/ms) → 헤어핀 · 보통(0.5) → 헤어핀 · 세게 길게(266px·8px/ms) → 언더(높은 탄도)",
+   "ok": true,
+   "detail": {
+    "gentle": {
+     "type": "hairpin",
+     "used": 0.27,
+     "len": 72,
+     "ang": 9,
+     "targetZ": 1.32,
+     "crossY": 1.83
+    },
+    "normal": {
+     "type": "hairpin",
+     "used": 0.57,
+     "len": 112.5,
+     "ang": 9,
+     "targetZ": 1.23,
+     "crossY": 1.9
+    },
+    "strong": {
+     "type": "under",
+     "used": 8.06,
+     "len": 266.7,
+     "ang": 53,
+     "targetZ": 5.86,
+     "crossY": 3.11
+    }
+   }
+  },
+  {
+   "name": "H3 실제 포인터 스와이프(후위): 살살 → 드롭 · 보통 → 드롭 · 세게 길게 → 클리어(높은 탄도·깊은 착지)",
+   "ok": true,
+   "detail": {
+    "gentle": {
+     "type": "drop",
+     "used": 0.27,
+     "len": 72,
+     "ang": 0,
+     "targetZ": 1.11,
+     "crossY": 1.85
+    },
+    "normal": {
+     "type": "drop",
+     "used": 0.56,
+     "len": 112.5,
+     "ang": 0,
+     "targetZ": 1.22,
+     "crossY": 1.97
+    },
+    "strong": {
+     "type": "clear",
+     "used": 7.89,
+     "len": 266.7,
+     "ang": 47,
+     "targetZ": 6,
+     "crossY": 5.49
+    }
+   }
+  },
+  {
+   "name": "I1 상대 스매시 수비 - 살살 위: 수비 커트(cut) · 네트 통과 여유 10~30cm · 상대 전위(z 0.8~2.2m) 낙하",
+   "ok": true,
+   "detail": {
+    "gentle": {
+     "type": "cut",
+     "used": 0.27,
+     "len": 72,
+     "ang": 5,
+     "targetZ": 1.06,
+     "crossY": 1.75,
+     "landed": null,
+     "clear": 0.2
+    },
+    "normal": {
+     "type": "cut",
+     "used": 0.61,
+     "len": 112.5,
+     "ang": 5,
+     "targetZ": 1.27,
+     "crossY": 1.78,
+     "landed": {
+      "x": 0.21,
+      "z": 1.26,
+      "t": 1.15
+     },
+     "clear": 0.23
+    }
+   }
+  },
+  {
+   "name": "I2 상대 스매시 수비 - 세게 위: 높은 수비 클리어/언더(네트 위 1m+ · 깊은 탄도) · 후위 세게도 높은 수비",
+   "ok": true,
+   "detail": {
+    "mid_strong": {
+     "type": "clear",
+     "used": 8.08,
+     "len": 266.7,
+     "ang": 47,
+     "targetZ": 6.09,
+     "crossY": 4.75
+    },
+    "rear_strong": {
+     "type": "clear",
+     "used": 7.8,
+     "len": 266.7,
+     "ang": 47,
+     "targetZ": 6.01,
+     "crossY": 5.14
+    }
+   }
+  },
+  {
+   "name": "I3 상대 스매시 수비 - 빠른 수평(평)/아래: 드라이브 카운터(리프트로 덮이지 않음) · 네트 위 10~30cm 통과",
+   "ok": true,
+   "detail": {
+    "flat": {
+     "type": "drive",
+     "used": 7.21,
+     "len": 240,
+     "ang": 4,
+     "targetZ": 5.04,
+     "crossY": 1.74,
+     "clear": 0.19,
+     "landed": {
+      "x": -2.21,
+      "z": 3.98,
+      "t": 1.01
+     }
+    },
+    "down": {
+     "type": "drive",
+     "used": 6.74,
+     "len": 240,
+     "ang": 4,
+     "targetZ": 5.3,
+     "crossY": 1.72,
+     "clear": 0.17,
+     "landed": null
+    }
+   }
+  },
+  {
+   "name": "H4 탄도: 헤어핀(네트 여유 0.26m · 지점 1.09m) · 드롭(여유 0.40m · 1.18m) · 커트(여유 0.22~0.24m · 1.27m) · 드라이브 카운터(0.16m · 2.85m)",
+   "ok": true,
+   "detail": {
+    "hairpin": {
+     "ok": true,
+     "ang": 56,
+     "apex": 1.84,
+     "cross": 1.81,
+     "clear": 0.26,
+     "landZ": 1.09,
+     "speed": 5.9
+    },
+    "drop": {
+     "ok": true,
+     "ang": 32,
+     "apex": 2.61,
+     "cross": 1.95,
+     "clear": 0.4,
+     "landZ": 1.18,
+     "speed": 11.8
+    },
+    "cut": {
+     "ok": true,
+     "ang": 36,
+     "apex": 2.1,
+     "cross": 1.79,
+     "clear": 0.24,
+     "landZ": 1.29,
+     "speed": 9.5
+    },
+    "driveCounter": {
+     "ok": true,
+     "ang": 18,
+     "apex": 1.72,
+     "cross": 1.71,
+     "clear": 0.16,
+     "landZ": 2.85,
+     "speed": 15.8
+    }
+   }
+  },
+  {
+   "name": "J1 조준 정확도(동일 스와이프 aim 0.55 × 각 70타): Lv.1 정확 명중률 ≈58%(실측) · 평균 오차 큼 → Lv.45 ≈95% · 평균 오차 1/5 이하",
+   "ok": true,
+   "detail": {
+    "lv1": {
+     "level": 1,
+     "hits": 47,
+     "meanErr": 0.154,
+     "perfectRate": 0.511,
+     "acc": 0.511
+    },
+    "lv45": {
+     "level": 45,
+     "hits": 46,
+     "meanErr": 0.0042,
+     "perfectRate": 0.957,
+     "acc": 0.957
+    },
+    "curve": [
+     {
+      "lv": 1,
+      "acc": 58
+     },
+     {
+      "lv": 5,
+      "acc": 68.8
+     },
+     {
+      "lv": 10,
+      "acc": 78.1
+     },
+     {
+      "lv": 15,
+      "acc": 84.2
+     },
+     {
+      "lv": 20,
+      "acc": 88.2
+     },
+     {
+      "lv": 30,
+      "acc": 92.6
+     },
+     {
+      "lv": 40,
+      "acc": 94.5
+     },
+     {
+      "lv": 50,
+      "acc": 95.4
+     }
+    ]
+   }
+  },
+  {
+   "name": "K1 그래픽 설정: DPR 지금 1.5(상한 2.0/저코어 1.5) · 그림자 맵 1536 · normalBias 0.025 · 라인 polygonOffset · 텍스처 anisotropy ≥ 8",
+   "ok": true,
+   "detail": {
+    "dpr": 1.5,
+    "shadow": 1536,
+    "bias": -0.0006,
+    "normalBias": 0.025,
+    "aniso": 16,
+    "linePoly": true
+   }
+  },
+  {
+   "name": "K2 소스: 초기 해상도 상한 2.0(저코어 1.5) ×2(초기·재계산) · 적응형 DPR 최저 하한 1.1(0.85 제거) — 화질 급락 방지",
+   "ok": true,
+   "detail": {
+    "dprMin": true,
+    "cap20": true,
+    "dprCap2": 2,
+    "no085": true,
+    "floorMax": true
+   }
+  },
+  {
+   "name": "K3 DPR 3.0 기기: 픽셀비 2.0 상한 적용(1.5·2.0 · 코어 수에 따라 저코어 1.5) · 예외 0",
+   "ok": true,
+   "detail": {
+    "dpr": 1.5,
+    "dc": 4
+   }
+  },
+  {
+   "name": "K4 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

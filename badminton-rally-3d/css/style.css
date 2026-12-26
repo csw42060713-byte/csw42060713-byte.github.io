@@ -3452,3 +3452,99 @@ body { background: #eef5fa; }
 
 /* v1.28.17 — 경기 중 힌트는 전술 배지 아래·우측 특수 버튼과 겹치지 않는 폭으로 */
 #hint { top: calc(150px + var(--sat)); max-width: calc(100% - 160px); }
+
+/* ============================================================
+ * v1.28.36 — 스킨창 밝은 스포츠 톤 · 상자 골드 열기 · 전술 도전 3개 시트 · 발사기 콤보 HUD
+ * ============================================================ */
+/* 스킨창: 아래쪽이 먹색으로 가라앉던 그라데이션 → 밝고 깨끗한 스튜디오 톤(대비 4.5:1 이상) */
+.shop-card { background: linear-gradient(180deg, #ffffff 0%, #f4f9f6 52%, #e8f1ec 100%); border-color: rgba(23, 44, 56, 0.12); }
+.shop-head h2 { color: #14212a; }
+.shop-tabs .shop-tab { background: rgba(23, 44, 56, 0.06); color: #3f5563; border-color: rgba(23, 44, 56, 0.14); }
+.shop-tabs .shop-tab.active { background: #e6f5d4; border-color: #7ecb1e; color: #2c5f0e; }
+.shop-hint { font-size: 10px; font-weight: 700; color: #3f5563; background: #eef6f1; border: 1px solid rgba(23, 44, 56, 0.08); border-radius: 9px; padding: 5px 8px; margin-bottom: 8px; line-height: 1.4; }
+.shop-hint b { color: #2c5f0e; }
+.current-line { color: #3f5563; }
+.current-line b { color: #2c5f0e; }
+.shop-item { background: #ffffff; border-color: rgba(23, 44, 56, 0.12); box-shadow: 0 3px 10px rgba(23, 44, 56, 0.06); }
+.shop-item .si-name { color: #14212a; }
+.shop-item .si-note { color: #4d6472; }
+.shop-item .si-price { color: #8a5a00; }
+.shop-item .si-price.lock { color: #3f5563; background: #edf3f0; border-radius: 6px; padding: 1px 5px; font-weight: 800; }
+.shop-item .si-btn { border-color: rgba(60, 130, 20, 0.5); background: #e9f6da; color: #2c5f0e; }
+.shop-item .si-btn.eq { border-color: rgba(23, 44, 56, 0.22); background: #eef2f5; color: #1e2f39; }
+.shop-item .si-btn.lock, .shop-item .si-btn:disabled { border-color: rgba(23, 44, 56, 0.14); background: #edf3f0; color: #3f5563; opacity: 1; cursor: default; }
+.shop-item:not(.owned) canvas { opacity: 0.96; }
+.import-note { color: #3f5563; }
+.import-note b { color: #14212a; }
+
+/* 상자 골드 바로 열기 배지 */
+.chest-slot .cs-gold {
+  position: absolute; top: -7px; right: -5px; z-index: 2;
+  font-size: 8.5px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap;
+  color: #4a3200; background: linear-gradient(180deg, #ffe27a, #f5b91e);
+  border: 1px solid #c98a0a; border-radius: 999px; padding: 2px 6px;
+  box-shadow: 0 2px 6px rgba(120, 80, 0, 0.28);
+}
+.chest-slot .cs-gold.poor { background: #e6ebee; border-color: #aab8c0; color: #53656e; box-shadow: none; }
+
+/* 상자 골드 열기 확인 */
+#chest-confirm .cc-card { background: linear-gradient(180deg, #ffffff, #eef6f1); }
+.cc-kicker { font-size: 10px; font-weight: 900; letter-spacing: .08em; color: #8a5a00; }
+.cc-note { margin: 2px 0 10px; font-size: 11.5px; color: #3f5563; line-height: 1.5; }
+.cc-cost { display: flex; align-items: center; justify-content: space-between; background: #fff7dd; border: 1px solid #efcf70; border-radius: 11px; padding: 8px 12px; margin-bottom: 12px; }
+.cc-cost span { font-size: 11px; font-weight: 700; color: #6b5410; }
+.cc-cost b { font-size: 17px; font-weight: 900; color: #8a5a00; font-variant-numeric: tabular-nums; }
+#cc-ok:disabled { opacity: .55; }
+
+/* 상자 결과: 스킨 중복 전환 */
+.cr-item.dup { filter: saturate(.85); }
+
+/* 메뉴 전술 도전 카드 — 1줄 설명 + 보기 */
+.tactic-strip { cursor: pointer; }
+.tactic-strip .ts-label { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.tactic-strip .ts-go { margin-left: auto; font-size: 9.5px; font-weight: 800; color: #2c5f0e; background: rgba(126, 203, 30, 0.18); border-radius: 999px; padding: 1px 7px; }
+.tactic-strip .ts-sub { font-size: 9.5px; font-weight: 700; color: #3f5563; margin: 1px 0 4px; text-align: center; }
+
+/* 오늘의 전술 도전 3개 시트 */
+#tactic-sheet .ts-card { background: linear-gradient(180deg, #ffffff, #eef6f1); }
+#tactic-sheet .ts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#tactic-sheet .ts-kicker { font-size: 10px; font-weight: 900; letter-spacing: .06em; color: #3f7a1e; }
+#tactic-sheet h2 { margin: 2px 0 2px; font-size: 19px; color: #10202a; }
+#tactic-sheet .ts-count { font-size: 15px; font-weight: 900; color: #2c5f0e; background: #e6f5d4; border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+#tactic-sheet .ts-desc { font-size: 10.5px; color: #3f5563; line-height: 1.5; margin: 0 0 9px; }
+#tactic-sheet .ts-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+.ts-item { display: flex; align-items: center; gap: 9px; background: #ffffff; border: 1.5px solid rgba(23, 44, 56, 0.12); border-radius: 13px; padding: 9px 10px; }
+.ts-item[data-tactic="three_pressure"] .tsi-ico { background: #fff1d6; }
+.ts-item[data-tactic="corner_shake"] .tsi-ico { background: #e3f1ff; }
+.ts-item[data-tactic="smash_course"] .tsi-ico, .ts-item[data-tactic="net_dominate"] .tsi-ico { background: #ffe9e0; }
+.ts-item .tsi-ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; background: #eef7e4; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.ts-item .tsi-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ts-item .tsi-mid b { font-size: 12.5px; font-weight: 900; color: #14212a; }
+.ts-item .tsi-mid small { font-size: 10px; color: #4d6472; line-height: 1.35; }
+.ts-item .tsi-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ts-item .tsi-coin { font-size: 11px; font-weight: 900; color: #8a5a00; white-space: nowrap; }
+.ts-item .tsi-state { font-style: normal; font-size: 9px; font-weight: 800; color: #3f5563; background: #edf3f0; border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+.ts-item.done { border-color: #7ecb1e; background: #f3faea; }
+.ts-item.done .tsi-state { color: #2c5f0e; background: #e0f2c8; }
+
+/* 발사기 훈련 HUD: 속도 배율 · 콤보/타격 골드 */
+.th-pill.th-speed { color: #0e5a6b; background: rgba(63, 160, 190, 0.14); font-variant-numeric: tabular-nums; }
+.th-combo { margin-top: 5px; font-size: 9.5px; font-weight: 900; color: #8a5a00; text-align: center; }
+
+/* v1.28.36 — 업그레이드 창 '그은 곳 정확도' 1줄 카드 */
+.uc-card.uc-acc { border-style: dashed; background: #f4f9ff; }
+.uc-card.uc-acc .uc-live { font-size: 10px; line-height: 1.45; }
+.uc-card.uc-acc .uc-live b { color: #1f5c9e; font-weight: 900; }
+
+/* v1.28.36 — 스킨 카드 '상자에서 획득' 버튼 한 줄 유지 · 한글 제목 자간 여유 */
+.shop-item .si-btn { white-space: nowrap; font-size: 9.5px; padding: 4px 6px; }
+.shop-item .si-price.lock { white-space: nowrap; font-size: 9px; }
+.ts-item .tsi-mid b { line-height: 1.3; }
+
+/* v1.28.36 — 강화 화면 '샷 정확도' 카드(스탯 3칸 바깥) */
+.uc-card.uc-acc { display: flex; align-items: center; gap: 9px; margin: 8px 0 4px; padding: 9px 10px; border: 1px dashed rgba(47, 110, 180, 0.4); border-radius: 14px; background: #f2f8ff; }
+.uc-card.uc-acc .uc-ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; background: #e2efff; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.uc-card.uc-acc .uc-body { flex: 1; min-width: 0; }
+.uc-card.uc-acc .uc-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; }
+.uc-card.uc-acc .uc-live { font-size: 10px; line-height: 1.45; color: #3f5563; }
+.uc-card.uc-acc .uc-live b { color: #1f5c9e; font-weight: 900; }

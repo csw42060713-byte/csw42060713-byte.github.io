@@ -7,8 +7,8 @@ import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
-  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP,
-} from './config.js?v=1.28.35';
+  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, chestGoldCost, coreSkinPool,
+} from './config.js?v=1.28.36';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -369,21 +369,12 @@ export function owns(slot, id) {
   return (save.owned[slot] || []).indexOf(id) >= 0;
 }
 
+/* v1.28.36 — 골드 사용처 단일화(사용자: "골드로는 상자랑 업그레이드만"):
+ *  스킨(파츠·라켓 바디)은 골드로 살 수 없습니다. 상자 개봉에서만 획득합니다.
+ *  (보유·?c= 임포트 스킨의 장착/렌더링은 equip·owns 그대로 유지) */
 export function buy(slot, id) {
   if (owns(slot, id)) return { ok: false, reason: 'owned' };
-  const r = slot === 'body' ? BODIES[id] : partRow(slot, id);
-  if (!r) return { ok: false, reason: 'unknown' };
-  const price = slot === 'body' ? (BODIES[id].price || 0) : r[4];
-  if (save.coins < price) return { ok: false, reason: 'coin', price };
-  save.coins -= price;
-  if (slot === 'body') save.bodies.push(id);
-  else {
-    save.owned[slot] = save.owned[slot] || [];
-    save.owned[slot].push(id);
-  }
-  equip(slot === 'body' ? 'body' : slot, id);
-  persist();
-  return { ok: true, price };
+  return { ok: false, reason: 'chest_only' };
 }
 
 export function equip(slot, id) {
@@ -598,10 +589,12 @@ export function chestSlots(now) {
     if (!c) return { index: i, empty: true };
     const t = CHEST_TYPES[c.type];
     const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
+    const goldCost = chestGoldCost(c.type, c.state, c.endsAt, now);
     return {
       index: i, empty: false, type: c.type, def: t, state: c.state, endsAt: c.endsAt, remain,
       pct: c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - remain / Math.max(1, t.unlockSec))) : (c.state === 'ready' ? 1 : 0),
-      instantCost: t.instantCost,
+      instantCost: t.instantCost, minCost: t.minCost || t.instantCost, goldCost,
+      canGold: goldCost > 0, goldOk: goldCost > 0 && (save.coins || 0) >= goldCost,
     };
   });
 }
@@ -621,29 +614,28 @@ export function startChestUnlock(i) {
   return { ok: true, index: i, type: c.type, unlockSec: t.unlockSec, endsAt: c.endsAt };
 }
 
-function rollPartReward(def, arenaIdx) {
-  const table = def.part || {};
+/** v1.28.36 — 상자 스킨 드롭: 슬림 핵심 풀(CORE_PARTS·CORE_BODIES) 중 유료 등급만.
+ *  등급 가중치는 상자 등급(skinRarity) · 아레나 partMax 로 상한. 이미 보유 중이면 owned:true(중복 전환). */
+function rollChestSkin(def, arenaIdx) {
+  if (Math.random() >= (def.skinChance || 0)) return null;
+  const table = def.skinRarity || {};
   const keys = Object.keys(table).filter((r) => table[r] > 0 && rarityAllowed(r, arenaIdx));
   if (!keys.length) return null;
-  let roll = Math.random();
+  let total = 0;
+  keys.forEach((k) => { total += table[k]; });
+  let roll = Math.random() * total;
   let rarity = null;
   for (const r of keys) { if (roll < table[r]) { rarity = r; break; } roll -= table[r]; }
-  if (!rarity) return null;
-  const maxIdx = PART_RARITY_ORDER.indexOf(rarity);
-  const order = PART_RARITY_ORDER.filter((r) => r !== 'c' && PART_RARITY_ORDER.indexOf(r) <= maxIdx && rarityAllowed(r, arenaIdx)).reverse();
-  for (const rr of order) {
-    const pool = [];
-    SLOTS.forEach((slot) => {
-      (PARTS[slot] || []).forEach((row) => {
-        if (row[5] === rr && !owns(slot, row[0])) pool.push({ slot, id: row[0], name: row[1], rarity: rr });
-      });
-    });
-    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
-  }
-  return null;
+  if (!rarity) rarity = keys[keys.length - 1];
+  const pool = coreSkinPool().filter((x) => x.rarity === rarity);
+  if (!pool.length) return null;
+  const pick2 = pool[Math.floor(Math.random() * pool.length)];
+  return { slot: pick2.slot, id: pick2.id, name: pick2.name, rarity: pick2.rarity, owned: owns(pick2.slot, pick2.id) };
 }
 
-/** 잠금 해제된 상자 열기 (opt.instant 면 잠금 해제 중이어도 코인으로 즉시 열기) */
+/** 상자 열기 (opt.instant 면 잠겨 있거나 해금 중인 상자도 코인으로 즉시 열기).
+ *  v1.28.36 — 골드 차감·코인/조각/스킨 지급·슬롯 비움을 한 번에 반영하고 persist 1회(원자적).
+ *  이미 비워진 슬롯은 { ok:false, reason:'empty' } → 연타·재개봉 중복 지급 차단. */
 export function openChestSlot(i, opt) {
   opt = opt || {};
   chestsTick();
@@ -652,40 +644,50 @@ export function openChestSlot(i, opt) {
   const def = CHEST_TYPES[c.type];
   let paidInstant = 0;
   if (c.state !== 'ready') {
-    if (opt.instant && c.state === 'unlocking') {
-      if (save.coins < def.instantCost) return { ok: false, reason: 'coin', cost: def.instantCost };
-      save.coins -= def.instantCost;
-      paidInstant = def.instantCost;
-    } else return { ok: false, reason: c.state };
+    if (!opt.instant) return { ok: false, reason: c.state };
+    const cost = chestGoldCost(c.type, c.state, c.endsAt, Date.now());
+    if (!(cost > 0)) return { ok: false, reason: c.state };
+    if (save.coins < cost) return { ok: false, reason: 'coin', cost };
+    paidInstant = cost;
   }
   const arenaIdx = arenaIndex(save.trophy || 0);
-  const coinDef = def.coin || [20, 40];
+  const coinDef = def.coin || [8, 14];
   const coin = randInt(coinDef[0], coinDef[1]);
-  addCoins(coin);
   const shDef = def.shard || [1, 1];
   const nSh = randInt(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(Math.random() * SKILL_IDS.length)];
-  save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
-  const part = rollPartReward(def, arenaIdx);
-  let bonusCoin = 0;
-  if (part) {
-    if (part.slot === 'body') { if (save.bodies.indexOf(part.id) < 0) save.bodies.push(part.id); }
-    else {
-      save.owned[part.slot] = save.owned[part.slot] || [];
-      if (save.owned[part.slot].indexOf(part.id) < 0) save.owned[part.slot].push(part.id);
+  const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
+  /* 스킨 드롭 */
+  const rolled = rollChestSkin(def, arenaIdx);
+  let skin = null;
+  if (rolled) {
+    if (rolled.owned) {
+      const dDef = def.dupShards || [1, 2];
+      const dn = randInt(dDef[0], dDef[1]);
+      skin = Object.assign({}, rolled, { dup: true, dupShards: dn });
+    } else {
+      if (rolled.slot === 'body') { if (save.bodies.indexOf(rolled.id) < 0) save.bodies.push(rolled.id); }
+      else {
+        save.owned[rolled.slot] = save.owned[rolled.slot] || [];
+        if (save.owned[rolled.slot].indexOf(rolled.id) < 0) save.owned[rolled.slot].push(rolled.id);
+      }
+      skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
     }
-  } else if (Object.keys(def.part || {}).length) {
-    bonusCoin = def.tier * 15 + 10;
-    addCoins(bonusCoin);
   }
+  /* ---- 원자적 반영: 골드 차감 → 보상 → 슬롯 비움 → persist 1회 ---- */
+  if (paidInstant > 0) save.coins = Math.max(0, (save.coins || 0) - paidInstant);
+  save.coins = (save.coins || 0) + coin;
+  save.earned = (save.earned || 0) + coin;
+  save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
+  if (skin && skin.dup) save.skills.shards[shId] = (save.skills.shards[shId] || 0) + skin.dupShards;
   save.chests.slots[i] = null;
   if (save.chests.unlocking === i) save.chests.unlocking = -1;
   save.chests.opened = (save.chests.opened || 0) + 1;
   persist();
-  const sk = SKILLS.find((s) => s.id === shId) || {};
   return {
-    ok: true, index: i, type: c.type, def, coins: coin + bonusCoin, baseCoin: coin, bonusCoin,
-    shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' }, part, instant: paidInstant > 0, cost: paidInstant,
+    ok: true, index: i, type: c.type, def, coins: coin, baseCoin: coin, bonusCoin: 0,
+    shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
+    skin, part: null, instant: paidInstant > 0, cost: paidInstant,
   };
 }
 

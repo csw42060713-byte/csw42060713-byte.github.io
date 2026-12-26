@@ -5,35 +5,36 @@
 import * as THREE from 'three';
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
-  CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
-  SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.35';
+  CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
+  CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
+  SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
+} from './config.js?v=1.28.36';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
-  racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.35';
+  racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
+} from './store.js?v=1.28.36';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.35';
-import { buildGym } from './court.js?v=1.28.35';
-import { mergeStaticScene } from './merge.js?v=1.28.35';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.35';
-import { Athlete } from './athlete.js?v=1.28.35';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.35';
-import { ShuttleView } from './shuttle.js?v=1.28.35';
-import { RestView } from './restview.js?v=1.28.35';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.35';
-import { Input } from './input.js?v=1.28.35';
-import { SwipeTrail } from './swipetrail.js?v=1.28.35';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.35';
-import { sfx } from './audio.js?v=1.28.35';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.35';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.35';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.35';
-import { OnlineNet } from './online.js?v=1.28.35';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.35';
+} from './progress.js?v=1.28.36';
+import { buildGym } from './court.js?v=1.28.36';
+import { mergeStaticScene } from './merge.js?v=1.28.36';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.36';
+import { Athlete } from './athlete.js?v=1.28.36';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.36';
+import { ShuttleView } from './shuttle.js?v=1.28.36';
+import { RestView } from './restview.js?v=1.28.36';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.36';
+import { Input } from './input.js?v=1.28.36';
+import { SwipeTrail } from './swipetrail.js?v=1.28.36';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.36';
+import { sfx } from './audio.js?v=1.28.36';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.36';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.36';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.36';
+import { OnlineNet } from './online.js?v=1.28.36';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.36';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -51,12 +52,12 @@ const TESTMODE = QS.has('test');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: TESTMODE });
 /* v1.26.1 — 모바일 3x/4x 화면에서 필레이트 폭증 방지: 상한 2 → 1.5
  *  v1.27.1 — 저코어 기기는 상한 1.25 로 시작(적응형 품질이 더 낮춥니다) */
-renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.25 : 1.5));
+renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.5 : 2.0));   // v1.28.36 — 해상도 상한 1.5→2.0(저코어 1.25→1.5)
 renderer.shadowMap.enabled = !PERF;
 /* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.20;   // v1.28.36 — 플라스틱 느낌 완화: 밝은 체육관 톤(+0.04)과 함께 하이라이트 여유
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -260,6 +261,7 @@ const ui = new UI({
   skipReplay: () => skipReplay(),
   openShareCard: () => openShareCard(),
   challengeState: () => challengeState(),
+  startTacticChallenge: () => { ui.closeTacticSheet(); ui.hideResult(); startMatch(null); return true; },
 });
 
 /* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */
@@ -492,7 +494,7 @@ function placeForServe() {
     opponent.hitDone = true;
     playerBody.root.position.set(P.x, 0, P.z);
     P.vx = P.vz = 0;
-    /* v1.28.35 — 서브 자리로 순간이동할 때 이전 랠리의 스텝·런지·스윙 잔재를 지우고
+    /* v1.28.36 — 서브 자리로 순간이동할 때 이전 랠리의 스텝·런지·스윙 잔재를 지우고
      *  IK 발을 새 서브 스탠스 홈에 다시 심습니다(다리 관절은 0.3초 정착 보간). */
     P.stepT = 0; P.stepHold = 0; P.stepFromX = P.stepToX = null; P.recoverT = 0;
     P.slide = null; P.lunge = 0; P.lungeHold = 0; P.splitT = 0;
@@ -512,7 +514,7 @@ function placeForServe() {
      *  순간이동시키면 상대 아바타가 1~2m 튀어 '끊김'으로 보였습니다. */
     if (!isOnline()) {
       opponent.x = sp.x; opponent.z = sp.z;
-      /* v1.28.35 — AI 도 서브 자리로 순간이동할 때 같은 정착 리셋(서브 스탠스 홈) */
+      /* v1.28.36 — AI 도 서브 자리로 순간이동할 때 같은 정착 리셋(서브 스탠스 홈) */
       if (opponent.athlete && opponent.athlete.resetForServe) {
         opponent.athlete.root.position.set(sp.x, 0, sp.z);
         opponent.athlete.resetForServe(false);
@@ -526,7 +528,7 @@ function placeForServe() {
     P.stepT = 0; P.stepHold = 0; P.stepFromX = P.stepToX = null; P.recoverT = 0;
     P.slide = null; P.lunge = 0; P.lungeHold = 0; P.splitT = 0;
     playerBody.root.position.set(P.x, 0, P.z);
-    /* v1.28.35 — 내가 리시브할 때도 같은 정착 리셋(리시브 스탠스 홈) */
+    /* v1.28.36 — 내가 리시브할 때도 같은 정착 리셋(리시브 스탠스 홈) */
     playerBody.resetForServe(true);
     G.sh.x = sp.x + 0.2;
     G.sh.y = 1.0;
@@ -1092,7 +1094,7 @@ function tacticOnPoint(who, reason) {
         if (hairpin && smash && (G.lastShotType || '') === b.type) done = true;
       }
     } else if (id === 'defend_counter') {
-      if (cleanWin && (t.defendedSmash || 0) >= 2 && lastType && ['clear', 'drive', 'push', 'smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(lastType) >= 0) done = true;
+      if (cleanWin && (t.defendedSmash || 0) >= 2 && lastType && ['clear', 'drive', 'push', 'smash', 'jumpSmash', 'jumpCut', 'kill', 'cut'].indexOf(lastType) >= 0) done = true;
     }
     // 진행률 갱신
     if (id === 'smash_course') {
@@ -1371,10 +1373,11 @@ const SWING_INFO = {
   push: { delay: 0.14, contactY: 1.55, label: '푸시' },
   drive: { delay: 0.14, contactY: 1.45, label: '드라이브' },
   lift: { delay: 0.17, contactY: 1.00, label: '리프트' },
+  cut: { delay: 0.16, contactY: 1.05, label: '수비 커트' },   // v1.28.36 — 상대 스매시 수비 커트
 };
 
 /* 크로스 계열은 기존 직선 구질의 스윙 모션을 재사용합니다 */
-const POSE_OF = { crossDrop: 'drop', crossHairpin: 'hairpin', jumpSmash: 'smash', jumpCut: 'smash', jumpDrop: 'drop' };
+const POSE_OF = { crossDrop: 'drop', crossHairpin: 'hairpin', jumpSmash: 'smash', jumpCut: 'smash', jumpDrop: 'drop', cut: 'lift' };   // v1.28.36 — 수비 커트는 낮은 수비 자세(lift 스윙) 재사용
 
 const shotLabel = (t) => (SHOT[t] ? SHOT[t].label : t);
 
@@ -1496,6 +1499,7 @@ function onSwing(sw) {
       zone: shotZone(pred0.z),
       dir: sw.gesture.dir,
       power: sw.power,
+      dist: sw.gesture.dist,
       aim: sw.gesture.aim != null ? sw.gesture.aim : (sw.aim || 0),
       contactY: pred0.y,
       air,
@@ -1519,6 +1523,7 @@ function onSwing(sw) {
       zone: shotZone(contact.z),
       dir: sw.gesture.dir,
       power: sw.power,
+      dist: sw.gesture.dist,
       aim: sw.gesture.aim != null ? sw.gesture.aim : aim,
       contactY: contact.y,
       air,
@@ -1649,6 +1654,19 @@ function resolvePlayerHit(now) {
   //  불가능한 낮은 타점(1.5m 아래)뿐입니다. (예전 1.9m 기준이 드롭↔스매시 혼란의 원인)
   if (type === 'smash' && contact.y < 1.5) { type = 'drive'; lowContact = true; }
   if (type === 'kill' && contact.y < 1.5) { type = 'drive'; lowContact = true; }
+  /* v1.28.36 — 상대 스매시 수비 분기("상대가 스매시 때렸을때 커트가 없어" · "다 리프트야"):
+   *  지금까지는 상대 스매시를 낮게 받아내면 타점 보정이 헤어핀·드롭·푸시·드라이브를 전부 lift 로 덮어
+   *  반구가 '전부 리프트'로 나갔습니다. 상대 스매시/점프 스매시/킬 샷을 받아내는 순간에만:
+   *   · 살살 위/앞/대각 스와이프(전위를 뺀 중·후위) → 수비 커트(cut): 낮게 네트를 넘겨 상대 전위에 뚝
+   *   · 세게 위로 → 기존대로 높은 리프트/클리어(under/clear)
+   *   · 빠르게 수평/아래/앞으로 밀기 → 드라이브 카운터(drive, 낮은 타점 보정으로 lift 덮임 방지) */
+  const oppSmash = G.lastHit === 'ai' && ['smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(G.lastShotType) >= 0;
+  let cutDrive = false;
+  if (oppSmash && !pend.fake) {
+    const gentleDef = (type === 'drop' || type === 'net' || type === 'crossDrop' || type === 'hairpin' || type === 'crossHairpin');
+    if (gentleDef && contact.z <= -0.6) type = 'cut';
+    else if (type === 'drive' && contact.y < 1.8) cutDrive = true;
+  }
   if (type === 'hairpin' && contact.y < 0.85) type = 'lift';
   if (type === 'crossHairpin' && contact.y < 0.85) type = 'lift';
   /* v1.21 — 살짝 노린 드롭이 낮은 타점에서 리프트로 덮이지 않게 바닥을 조금 더 내렸습니다.
@@ -1660,7 +1678,7 @@ function resolvePlayerHit(now) {
   if (type === 'drop' && contact.y < 1.05) type = 'net';
   if ((type === 'drop' || type === 'net') && contact.y < 0.82) type = 'lift';
   // 뒤에서 낮은 공을 드라이브/푸시로 밀면 실제로는 네트에 걸립니다 → 리프트로
-  if (type === 'drive' && contact.y < 1.8 && contact.z < -3.0) type = 'lift';
+  if (type === 'drive' && contact.y < 1.8 && contact.z < -3.0 && !cutDrive) type = 'lift';
   if (type === 'push' && contact.z < -3.0) type = 'lift';
   // 타점 보정으로 실제 구질이 바뀌었으면 잔상 배지 글자도 실제 구질로 맞춥니다
   if (pend.badge) {
@@ -1726,6 +1744,10 @@ function resolvePlayerHit(now) {
     const lat = Math.min(2.3, Math.max(0.98, Math.abs(contact.z) * 0.82 + 0.18 + pow * 0.1) + tacX * 0.1);
     targetZ = 0.76 + (1 - pow) * 0.34 + (q === 'late' ? 0.45 : 0) - tacX * 0.02;
     targetX = -Math.sign(aim || 1) * lat;
+  } else if (type === 'cut') {
+    /* v1.28.36 — 수비 커트: 네트를 낮게 넘겨 상대 전위(서비스라인 앞)에 뚝 떨어지는 깎은 수비 */
+    targetZ = 1.0 + pow * 0.85 + (q === 'late' ? 0.4 : 0);
+    targetX = -aim * 1.75;
   } else if (type === 'lift') {
     targetZ = 4.85 + pow * 1.45;
     targetX = -aim * 1.35;
@@ -1791,7 +1813,19 @@ function resolvePlayerHit(now) {
     targetX = clamp(targetX, -3.3, 3.3);
   }
 
-  const kind = (type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop') ? 'drop'
+  /* v1.28.36 — 스와이프 조준 정확도(기술): 그은 방향(targetX)으로 날아가되 플레이어 레벨이 낮으면 산포가 붙고,
+   *  높을수록 '정확 명중(오차 0)' 확률이 오릅니다. 산포 폭도 정확도에 반비례하며 코트 라인 안으로 제한됩니다. */
+  const aimAcc = aimAccuracy(save.profile.level || 1);
+  let aimErrX = 0;
+  if (!G.aimNoScatter) {
+    if (Math.random() >= aimAcc) {
+      const errSpan = 0.22 + 0.78 * (1 - aimAcc);          // 정확도 58% → ±0.55m, 95% → ±0.26m
+      aimErrX = (Math.random() * 2 - 1) * errSpan;
+    }
+    targetX = clamp(targetX + aimErrX, -(COURT.SX - 0.12), COURT.SX - 0.12);
+  }
+
+  const kind = (type === 'net' || type === 'hairpin' || type === 'crossDrop' || type === 'crossHairpin' || type === 'jumpDrop' || type === 'cut') ? 'drop'
     : (type === 'under' ? 'clear' : (type === 'push' ? 'drive' : (type === 'kill' ? 'smash' : (type === 'jumpSmash' || type === 'jumpCut' ? 'smash' : type))));
   // v1.8 — 라켓 진화(각·구속)와 전술 스킬(점프 스매시 강화) 보정
   const evoT = evoStage(save.evo | 0);
@@ -1812,13 +1846,14 @@ function resolvePlayerHit(now) {
   else if (type === 'clear') angle = 47;
   else if (type === 'under') angle = 53;
   else if (type === 'hairpin') angle = 9;
+  else if (type === 'cut') angle = 5;   // v1.28.36 — 수비 커트: 낮게 깎아 넘기는 각
   else if (type === 'crossDrop') angle = -3;
   else if (type === 'crossHairpin') angle = 7;
   else if (type === 'lift') angle = 52;
   else angle = 0;
 
-  G.lastShotInfo = { type, targetX: +targetX.toFixed(2), targetZ: +targetZ.toFixed(2), q, pow: +pow.toFixed(2), aim: +aim.toFixed(2), contactY: +contact.y.toFixed(2), kind, ang: +angle.toFixed(1) };
-  const sol = solveShot(contact, { x: targetX, z: targetZ }, kind, { angle });
+  G.lastShotInfo = { type, targetX: +targetX.toFixed(2), targetZ: +targetZ.toFixed(2), q, pow: +pow.toFixed(2), aim: +aim.toFixed(2), contactY: +contact.y.toFixed(2), kind, ang: +angle.toFixed(1), aimAcc: +aimAcc.toFixed(3), aimErrX: +aimErrX.toFixed(3), aimPerfect: aimErrX === 0, aimWantX: +(targetX - aimErrX).toFixed(2) };
+  const sol = solveShot(contact, { x: targetX, z: targetZ }, kind, type === 'cut' ? { angle, passNeed: 0.14, pick: 'clearance' } : { angle });
   let vel = sol.vel;
   if (!sol.ok) {
     // 방향대로 직접 강타 (거리 부족 시)
@@ -1883,7 +1918,7 @@ function resolvePlayerHit(now) {
 
   // ---- 억울한 네트 방지: 네트에 걸릴 궤적이면 한 번 더 구제(리프트) ----
   {
-    const soft = (type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossHairpin');
+    const soft = (type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossHairpin' || type === 'cut');
     const chk = simulate(contact, vel, { dt: 1 / 120, maxT: 6 });
     if (chk.hitNet || (chk.net && chk.net.y < chk.net.top + 0.10)) {
       /* v1.24 — 드롭·헤어핀은 리프트로 바꾸지 않습니다. 살짝 노린 공이 리프트로
@@ -1895,6 +1930,21 @@ function resolvePlayerHit(now) {
         if (retry.ok) vel = retry.vel;
         else {
           const safe = solveShot(contact, { x: targetX * 0.8, z: Math.max(3.9, targetZ) }, 'clear', { angle: 52 });
+          if (safe.ok) { vel = safe.vel; type = 'lift'; ui.callout('리프트', 'good small', 480); }
+        }
+      } else if (cutDrive) {
+        /* v1.28.36 — 수비 드라이브 카운터: 네트에 걸리면 낮은 타점에서도 넘는 높은 각(14~18°)으로 다시 풀고,
+         *  그래도 안 되면 그때만 리프트로 구제합니다(예전엔 드라이브가 전부 리프트로 변했습니다). */
+        let okD = false;
+        for (const angD of [14, 18, 22]) {
+          const d2 = solveShot(contact, { x: targetX, z: Math.max(3.0, targetZ * 0.8) }, 'drive', { angle: angD });
+          if (!d2.ok) continue;
+          const c2 = simulate(contact, d2.vel, { dt: 1 / 120, maxT: 6 });
+          if (c2.hitNet || (c2.net && c2.net.y < c2.net.top + 0.12)) continue;
+          vel = d2.vel; okD = true; break;
+        }
+        if (!okD) {
+          const safe = solveShot(contact, { x: targetX * 0.75, z: Math.max(3.8, targetZ) }, 'clear', { angle: 52 });
           if (safe.ok) { vel = safe.vel; type = 'lift'; ui.callout('리프트', 'good small', 480); }
         }
       } else {
@@ -2006,6 +2056,7 @@ function resolvePlayerHit(now) {
     ui.callout('LATE', 'late small', 520);
   }
   ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''));
+  if (type === 'cut') ui.callout('커트!', 'good small', 640);   // v1.28.36 — 수비 커트 콜아웃
 
   // 임팩트 연출 — v1.8: 장착 라켓 effect(셔틀릭스 앱 연출)가 타점·궤적에 터집니다
   const hitPos = new THREE.Vector3(contact.x, contact.y, contact.z);
@@ -2014,7 +2065,7 @@ function resolvePlayerHit(now) {
   const fxEvo = G.evo || 0;
   // v1.15 — 파워 스탯 업그레이드가 타격 연출을 키웁니다 (충격파·섬광·지진 울림)
   const powK = G.powerK || 1;
-  const fxStyle = (type === 'hairpin' || type === 'crossHairpin' || type === 'drop' || type === 'crossDrop' || type === 'net' || type === 'jumpDrop') ? 'soft'
+  const fxStyle = (type === 'hairpin' || type === 'crossHairpin' || type === 'drop' || type === 'crossDrop' || type === 'net' || type === 'jumpDrop' || type === 'cut') ? 'soft'
     : ((type === 'drive' || type === 'push') ? 'line' : ((type === 'clear' || type === 'under' || type === 'lift' || type === 'serve' || type === 'serveLong') ? 'arc' : 'burst'));
   if (isFever) {
     fx.smash(hitPos, face.effect, (2.05 + fxEvo * 0.06) * powK, dirV, { evo: fxEvo, style: 'burst' });
@@ -3415,6 +3466,8 @@ function dnaSummary(d) {
 
 function quitToMenu() {
   if (isOnline()) online.leave('1:1 대전을 나갔습니다');
+  /* v1.28.36 — 발사기 훈련 중 포기해도 세션 골드를 1회 정산(finishFeeder)한 뒤 종료합니다. */
+  if (G.feeder && !G.feeder.done) { finishFeeder('quit'); ui.showPause(false); return; }
   if (G.phase === 'over' || G.phase === 'menu') { ui.showPause(false); goMenu(); return; }
   // 진행 중 포기 — 지금까지 번 코인 + 포기 위로금은 항상 준다
   addCoins((G.coinsEarned || 0) + REWARD.quit);
@@ -3539,14 +3592,18 @@ let dtSmooth = 1 / 60;
 let frameMs = 16.7;
 let qCount = 0, qSlow = 0, qFast = 0, shadowOff = false;
 /* v1.27.1 — 코어 수가 적은 기기는 기본 픽셀비를 한 단계 낮춰 시작합니다(최대 1.25). */
+/* v1.28.36 — 화질: 초기 해상도 상한을 올립니다(일반 기기 2.0 · 저코어 1.5).
+ *  (이전 1.25/1.5 는 DPR 2.6~3.0 폰에서 3D 전체가 흐릿하게 보이는 주원인이었습니다) */
+const DPR_MIN = 1.1;
 const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1,
-  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.25 : 1.5));
+  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.5 : 2.0));
 let DPR_BASE = dprCap();
 let dprNow = DPR_BASE;
 
-/* v1.27.1 — 적응형 품질 3단계: ① 픽셀비 0.25씩 하향(1.0까지) → ② 그림자 끄기 →
- *  ③ 픽셀비 0.85까지 추가 하향. 프레임이 다시 여유로우면 역순으로 조금씩 올립니다.
- *  (한 번 나빴다고 바로 꺼버리지 않고 2구간 연속 느릴 때만 단계를 내립니다) */
+/* v1.27.1 — 적응형 품질 3단계: ① 픽셀비 0.25씩 하향(1.25까지) → ② 그림자 끄기 →
+ *  ③ (그래도 느리면) 그림자 해상도·범위를 낮추는 단계로 대체.
+ *  v1.28.36 — 최저 하한을 0.85 → 1.1 로 올려 경기 중 화질이 뭉개지지 않게 합니다.
+ *  프레임이 다시 여유로우면 역순으로 조금씩 올립니다. */
 function adaptQuality(raw) {
   if (TESTMODE || PERF) return;
   const ms = Math.min(0.12, Math.max(0.001, raw)) * 1000;
@@ -3559,15 +3616,13 @@ function adaptQuality(raw) {
     qSlow++; qFast = 0;
     if (qSlow < 2) return;
     qSlow = 0;
-    if (dprNow > 1.0) {
-      dprNow = Math.max(1.0, dprNow - 0.25);
+    if (dprNow > DPR_MIN + 0.001) {
+      dprNow = Math.max(DPR_MIN, dprNow - 0.25);
       renderer.setPixelRatio(dprNow); G.dpr = dprNow;
     } else if (!shadowOff && renderer.shadowMap.enabled) {
       shadowOff = true; renderer.shadowMap.enabled = false; G.shadowOff = true;
-    } else if (dprNow > 0.85) {
-      dprNow = Math.max(0.85, dprNow - 0.15);
-      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
     }
+    /* v1.28.36 — 1.1 아래로는 내리지 않습니다(화질 급락 방지). 더 느리면 그림자만 끈 상태로 유지 */
   } else if (frameMs < 14.2) {
     qFast++; qSlow = 0;
     if (qFast < 4) return;
@@ -4949,7 +5004,7 @@ function startFeeder(key) {
   const t = {
     key: 'feeder:' + shot.key, shot, feeder: true, aiDiff: 'rookie', name: shot.name + ' 발사기',
     lives: FEEDER.lives, success: 0, combo: 0, bestCombo: 0, coin: 0, exp: 0,
-    speedLv: 0, maxSpeed: 0, lastSpeed: 0, lastGain: 0, launches: 0,
+    speedLv: 0, speedMult: 1, paid: false, maxSpeed: 0, lastSpeed: 0, lastGain: 0, launches: 0,
     t0: performance.now ? performance.now() : Date.now(), done: false,
   };
   ui.showTrainEnd(false);
@@ -5000,8 +5055,10 @@ function launchFeederBall() {
   else if (shot.kind === 'drive') tries.push({ kind: 'drive', angle: 8 }, { kind: 'clear', angle: 36 });
   else if (shot.kind === 'drop' || shot.kind === 'net') tries.push({ kind: shot.kind, angle: 26 }, { kind: shot.kind, angle: 40 }, { kind: 'clear', angle: 38 });
   else tries.push({ kind: 'clear', angle: 44 });
-  /* 연속 성공으로 오른 발사 속도 단계 — 코트를 벗어나지 않고 네트를 넘는 선에서 구속 상승 */
-  const kWant = 1 + t.speedLv * FEEDER.speedStep;
+  /* v1.28.36 — 콤보가 오를수록 발사 구속이 빨라집니다(1콤보 x1.00 → 상한 x1.50). 코트를 벗어나지 않는 선에서 상승 */
+  const kWant = feederSpeedMult(t.combo);
+  t.speedMult = kWant;
+  t.speedLv = Math.min(FEEDER.maxSpeedLv, Math.max(0, t.combo - 1));
   const valid = (v) => {
     const r = simulate(from, v, { dt: 1 / 120, maxT: 7 });
     if (r.hitNet) return null;
@@ -5054,29 +5111,28 @@ function feederHit() {
   t.success += 1;
   t.combo += 1;
   t.bestCombo = Math.max(t.bestCombo || 0, t.combo);
-  t.speedLv = Math.min(FEEDER.maxSpeedLv, Math.floor(t.combo / FEEDER.every));
+  t.speedLv = Math.min(FEEDER.maxSpeedLv, Math.max(0, t.combo - 1));
+  t.speedMult = feederSpeedMult(t.combo);
   const q = (G.sh && G.sh.hitQuality) || 'good';
-  const base = FEEDER.coin + t.speedLv;
-  const mult = 1 + (t.combo >= 10 ? 0.6 : (t.combo >= 5 ? 0.35 : (t.combo >= 3 ? 0.15 : 0)));
-  let gain = Math.round(base * mult);
-  if (q === 'perfect') gain += FEEDER.perfectBonus;
-  const comboBonus = COMBO_COINS[t.combo] || 0;
-  gain += comboBonus;
+  /* v1.28.36 — 타격 골드: 기본 1G + 콤보당 +1G (1콤보 1G · 2콤보 2G · 3콤보 3G … 최대 5G).
+   *  세션 동안 t.coin 에만 누적하고, 종료(finishFeeder) 때 1회만 플레이어 골드에 반영합니다. */
+  const gain = feederHitGold(t.combo);
   t.coin += gain;
   t.lastGain = gain;
-  addCoins(gain);
-  t.exp += 3;
-  addExp(3);
-  if (comboBonus) {
+  t.exp += 2;
+  addExp(2);
+  const tierHit = (t.combo === 3 || t.combo === 5 || t.combo === 10 || (t.combo > 10 && t.combo % 5 === 0));
+  if (tierHit) {
     const color = COMBO_COLORS[racketGrade()] || '#c6f24e';
     const p = new THREE.Vector3(G.sh.x, Math.max(0.25, G.sh.y), G.sh.z);
-    fx.aura(p, color, 1.1 + t.combo * 0.05);
+    fx.aura(p, color, 1.1 + Math.min(0.6, t.combo * 0.04));
     screenFlash(color, t.combo >= 10 ? 0.42 : 0.24);
     ui.comboBurst(t.combo, color);
-    ui.callout(t.combo + ' COMBO! +' + comboBonus, 'perfect', 900);
     sfx.combo(t.combo >= 10 ? 6 : (t.combo >= 5 ? 4 : 3));
   }
-  ui.hitTag((q === 'perfect' ? 'PERFECT' : (q === 'good' ? 'GOOD' : 'LATE')) + ' +' + gain + ' 코인');
+  /* +NG 표시 — 타격 배지와 콤보 캡(1콤보부터 콤보·속도 배율 표시) */
+  ui.hitTag((q === 'perfect' ? 'PERFECT' : (q === 'good' ? 'GOOD' : 'LATE')) + ' +' + gain + ' G' + (t.combo >= 2 ? ' · ' + t.combo + '콤보' : ''));
+  if (t.combo >= 2) ui.callout('+' + gain + ' G · ' + t.combo + '콤보', 'good small', 620);
   ui.setFeederHud(t);
 }
 
@@ -5088,15 +5144,14 @@ function feederBallEnd(who, reason) {
   P.pending = null; G.comboTier = 0;
   shuttleView.hide();
   if (who === 'ai') {
-    t.lives -= 1;
-    t.combo = 0;
-    t.speedLv = 0;
+    feederMissReset(t);   // v1.28.36 — 미스: 목숨 -1 · 콤보/속도(골드 보너스) 리셋
     ui.callout(t.lives > 0 ? 'MISS · 목숨 -1' : 'GAME OVER', 'bad', 900);
     sfx.lose();
     ui.setFeederHud(t);
     if (t.lives <= 0) { finishFeeder('lives'); return; }
   }
-  after(Math.max(FEEDER.minDelay, FEEDER.baseDelay - t.speedLv * 0.06), () => {
+  /* v1.28.36 — 다음 공 발사 간격도 콤보에 비례해 짧아집니다(미스 시 combo=0 → 1.35초 기본으로 복귀). */
+  after(feederDelay(t.combo), () => {
     if (G.feeder && !G.feeder.done) launchFeederBall();
   });
 }
@@ -5105,6 +5160,11 @@ function finishFeeder(reason) {
   const t = G.feeder;
   if (!t || t.done) return;
   t.done = true;
+  /* v1.28.36 — 세션 누적 골드를 종료 시 정확히 1회만 원자적으로 반영(t.paid 가드). */
+  if (!t.paid) {
+    t.paid = true;
+    if (t.coin > 0) addCoins(t.coin);
+  }
   save.training = save.training || { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null };
   save.training.runs = (save.training.runs || 0) + 1;
   save.training.hits = (save.training.hits || 0) + t.success;
@@ -5741,6 +5801,15 @@ window.__SR = {
     open: (i, instant) => openChestSlot(i, { instant: !!instant }),
     types: () => Object.keys(CHEST_TYPES).map((k) => ({ id: k, ...CHEST_TYPES[k] })),
   },
+  /* v1.28.36 — 전술 도전 3개 시트 검증용 */
+  challengeState: () => challengeState(),
+  /* v1.28.36 — 스킨 슬림화 · 상자 전용 획득 검증용 */
+  skins: {
+    coreParts: () => JSON.parse(JSON.stringify(CORE_PARTS)),
+    coreBodies: () => CORE_BODIES.slice(),
+    pool: () => coreSkinPool(),
+    buy: (slot, id) => buySkin(slot, id),
+  },
   shards: (id, n) => {
     save.skills.shards = save.skills.shards || {};
     if (id && n != null) { save.skills.shards[id] = Math.max(0, (save.skills.shards[id] || 0) + (n | 0)); persist(); }
@@ -5750,12 +5819,14 @@ window.__SR = {
   feeder: {
     start: (type) => startFeeder(type),
     launch: () => launchFeederBall(),
+    hit: (q) => { if (G.sh) G.sh.hitQuality = q || 'good'; feederHit(); return true; },
     end: (why) => { finishFeeder(why || 'quit'); return true; },
     shots: () => TRAINING_SHOTS.map((s) => ({ key: s.key, name: s.name, icon: s.icon })),
     machine: () => ({ visible: machine.group.visible, pos: machine.group.position.toArray().map((v) => +v.toFixed(2)), lamp: +machine.ring.material.emissiveIntensity.toFixed(2) }),
     state: () => (G.feeder ? {
       key: G.feeder.key, shot: G.feeder.shot.key, name: G.feeder.shot.name, lives: G.feeder.lives, success: G.feeder.success,
       combo: G.feeder.combo, bestCombo: G.feeder.bestCombo, speedLv: G.feeder.speedLv, coin: G.feeder.coin, exp: G.feeder.exp,
+      speedMult: +(G.feeder.speedMult || 1).toFixed(3), hitGold: feederHitGold(G.feeder.combo + 1), paid: !!G.feeder.paid,
       maxSpeed: Math.round(G.feeder.maxSpeed || 0), lastSpeed: G.feeder.lastSpeed || 0, launches: G.feeder.launches,
       target: G.feeder.target || null, land: G.feeder.lastLand || null, done: !!G.feeder.done,
     } : null),

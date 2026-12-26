@@ -66,6 +66,8 @@ export const SHOT = {
   push:    { label: '푸시',     family: 'push' },
   drive:   { label: '드라이브', family: 'drive' },
   lift:    { label: '리프트',   family: 'clear' },
+  /* v1.28.36 — 상대 스매시 수비 전용: 낮게 깎아 네트를 넘겨 상대 전위에 떨어뜨리는 수비 커트 */
+  cut:     { label: '커트!',   family: 'drop' },
 };
 
 /* 강한 스와이프 기준 — px/ms 속도가 이 값을 넘으면 '세게'
@@ -76,7 +78,12 @@ export const SHOT = {
  *  v1.21에서 전체를 0.55→0.66으로 올렸지만, 위로 긋는 드롭은 1.2px/ms만 넘어도
  *  클리어로 덮여 '살살 쳐도 드롭이 안 나온다'는 제보가 이어졌습니다. */
 export const POWER_STRONG = 0.66;
-export const POWER_STRONG_UP = 0.74;
+/* v1.28.36 — 위로 긋기(헤어핀/드롭 vs 언더/클리어): 살살 그어도 리프트·클리어로 튀던 제보("리프트가떠"·"살살해도")
+ *  · 위 스와이프 세기는 입력 단계에서 한 번 감쇠(_classify: excess ×0.84)되고,
+ *  · '세게' 문턱을 0.74 → 0.76(감쇠 후 기준: 원래 곡선 0.90 상당)으로 올리고 · 짧은 스트로크(UP_MIN_DIST 130px 미만)는 세게로 보지 않습니다.
+ *  → 일상적인 살살/짧은 위 스와이프 = 헤어핀(전위)·드롭(후위) / 의식적으로 빠르고 길게 그을 때만 언더·클리어. */
+export const POWER_STRONG_UP = 0.76;
+export const UP_MIN_DIST = 130;
 export const POWER_STRONG_DOWN = 0.56;
 export const POWER_STRONG_FLAT = 0.70;
 /* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
@@ -116,7 +123,10 @@ export function classifyShot(o) {
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   /* v1.24 — '세게' 판정을 방향별로 (위=드롭이 살아나게 높게, 아래=스매시가 쉽게) */
   const strongMark = dir === 'down' ? POWER_STRONG_DOWN : (dir === 'flat' ? POWER_STRONG_FLAT : POWER_STRONG_UP);
-  const strong = power >= strongMark;
+  /* v1.28.36 — 위로 긋기만: 문턱 0.76(감쇠 반영) + 스트로크 길이 130px 이상이어야 '세게'(언더/클리어) */
+  const strong = dir === 'up'
+    ? (power >= POWER_STRONG_UP && (o.dist == null || o.dist >= UP_MIN_DIST))
+    : power >= strongMark;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
   /* (v1.21 — highContact 판정은 더 이상 구질을 바꾸지 않습니다. 타점 높이보다
      '스와이프 세기'가 드롭/클리어를 가릅니다.) */

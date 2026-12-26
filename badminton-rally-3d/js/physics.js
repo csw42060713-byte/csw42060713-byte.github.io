@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.28.35';
+import { COURT, PHYS } from './config.js?v=1.28.36';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -195,13 +195,15 @@ export function solveShot(from, target, kind, opt) {
     angles = [];
     for (let a = Math.min(a0, 8); a <= 10; a += 2) angles.push(deg(a));
   }
-  else if (kind === 'drive') angles = [deg(3), deg(7), deg(10)];
+  /* v1.28.36 — 수비 드라이브(낮은 타점 후위)는 더 높은 각(14~18°)도 후보로: 네트에 걸려 리프트로 변하던 문제 해결 */
+  else if (kind === 'drive') angles = (opt.angle != null && opt.angle > 10) ? [deg(opt.angle), deg(10), deg(7), deg(3)] : [deg(3), deg(7), deg(10)];
   /* v1.14 — 클리어·리프트 정점을 6.2~7.5m로 낮춥니다.
    *  실제 경기처럼 코트 끝으로 뻗었다가 떨어지고, 1인칭에서 공이 화면 위로 사라지지 않습니다.
    *  (예전 47°는 정점 8.6m — 헤드업 시점에서 상대가 화면 밖으로 밀렸습니다) */
   else if (kind === 'clear') angles = [deg(32), deg(36), deg(40), deg(44), deg(48), deg(54), deg(60), deg(66)];
   else if (kind === 'lift') angles = [deg(36), deg(41), deg(46), deg(51), deg(57), deg(64), deg(71)];
-  else if (kind === 'drop' || kind === 'net') angles = [deg(10), deg(14), deg(19), deg(25), deg(32), deg(40), deg(48), deg(56)];
+  /* v1.28.36 — 드롭·헤어핀 후보 각을 촘촘히(6°~56°, 2~4° 간격): 네트 위 마진을 10~25cm로 세밀하게 고를 수 있게 */
+  else if (kind === 'drop' || kind === 'net') angles = [deg(6), deg(8), deg(10), deg(12), deg(14), deg(16), deg(19), deg(22), deg(25), deg(28), deg(32), deg(36), deg(40), deg(44), deg(48), deg(52), deg(56)];
   else angles = [deg(20)];
 
   const preferFlat = kind === 'drop' || kind === 'net' || kind === 'drive';
@@ -220,7 +222,8 @@ export function solveShot(from, target, kind, opt) {
    *  먼저 찾고, 그것도 없을 때만 10cm로 완화합니다. 궤적은 더 높게 떠서 떨어지므로
    *  실제 드롭처럼 네트 앞에 뚝 떨어지는 모양도 더 자연스럽습니다. */
   const soft = kind === 'drop' || kind === 'net';
-  const passes = soft ? [0.26, 0.10] : [null];
+  /* v1.28.36 — opt.passNeed: 수비 커트는 네트 위 15cm 안팎의 낮은 마진으로 깎아 넘깁니다 */
+  const passes = soft ? [opt.passNeed != null ? opt.passNeed : 0.26, 0.10] : [null];
   let best = null;
   for (const passNeed of passes) {
     for (const a of angles) {
@@ -240,6 +243,7 @@ export function solveShot(from, target, kind, opt) {
       if (!best) best = cand;
       else if (kind === 'smash') { if (cand.angle < best.angle) best = cand; }  // 가장 가파른(각이 작은) 유효해
       else if (apexBand) { if (apexScore(cand.apex) < apexScore(best.apex)) best = cand; }
+      else if (opt.pick === 'clearance') { if (cand.clearance < best.clearance) best = cand; }   // v1.28.36 — 수비 커트: 네트 위 마진이 가장 낮은 해
       else if (preferFlat && cand.apex < best.apex) best = cand;
     }
     if (best) break;
