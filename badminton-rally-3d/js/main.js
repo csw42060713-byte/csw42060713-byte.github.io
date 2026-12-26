@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.37';
+} from './config.js?v=1.28.38';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.37';
+} from './store.js?v=1.28.38';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.37';
-import { buildGym } from './court.js?v=1.28.37';
-import { mergeStaticScene } from './merge.js?v=1.28.37';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.37';
-import { Athlete } from './athlete.js?v=1.28.37';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.37';
-import { ShuttleView } from './shuttle.js?v=1.28.37';
-import { RestView } from './restview.js?v=1.28.37';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.37';
-import { Input } from './input.js?v=1.28.37';
-import { SwipeTrail } from './swipetrail.js?v=1.28.37';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.37';
-import { sfx } from './audio.js?v=1.28.37';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.37';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.37';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.37';
-import { OnlineNet } from './online.js?v=1.28.37';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.37';
+} from './progress.js?v=1.28.38';
+import { buildGym } from './court.js?v=1.28.38';
+import { mergeStaticScene } from './merge.js?v=1.28.38';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.38';
+import { Athlete } from './athlete.js?v=1.28.38';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.38';
+import { ShuttleView } from './shuttle.js?v=1.28.38';
+import { RestView } from './restview.js?v=1.28.38';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.38';
+import { Input } from './input.js?v=1.28.38';
+import { SwipeTrail } from './swipetrail.js?v=1.28.38';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.38';
+import { sfx } from './audio.js?v=1.28.38';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.38';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.38';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.38';
+import { OnlineNet } from './online.js?v=1.28.38';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.38';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2248,9 +2248,43 @@ function aiReturn(hit) {
     if (P.z < -4.6) tz = Math.max(tz, -2.6);
     if (P.z > -2.2) tz = Math.min(tz, -3.9);
   }
-  // 앞으로 유도한 드롭 뒤엔 네트로 전진해 압박 (상대가 리프트하면 다음은 공격)
+  /* v1.28.38 — 빈 공간 공격 판단(난이도 read) + 유저 친우침 패턴 대응:
+   *  · 상대가 한쪽으로 치우쳐 있으면(offK) 반대 코트가 열려 있습니다. read 가 높을수록 그 쪽 코너로 보냅니다.
+   *  · 상대가 최근 몇 타 동안 같은 쪽에 머물렀으면(pat.pxEma — 친우침 패턴) 반대를 더 확실히 노립니다.
+   *  · 초보(read 0.12)는 거의 노리지 않고, 고수·선수(0.72·0.9)는 상대 위치를 읽어 빈 곳을 찌릅니다. */
+  const readK = Math.max(0, Math.min(1, diff.read == null ? 0.42 : diff.read)) * (q === 'perfect' ? 1 : 0.86);
+  const pSide = Math.sign(P.x || 0);
+  const offK = Math.max(0, Math.min(1, (Math.abs(P.x) - 0.45) / 1.7));
+  pat.pxEma = pat.pxEma == null ? P.x : pat.pxEma + (P.x - pat.pxEma) * 0.35;
+  const campSide = Math.abs(pat.pxEma) > 1.05 ? Math.sign(pat.pxEma) : 0;
+  /* 유저가 최근 몇 타 동안 같은 쏙에 머물렀으면(campSide) 지금 잠시 가운데에 있어도 반대를 더 노립니다(+0.22) */
+  const campBoost = (campSide !== 0 && campSide === pSide) ? 0.22 : 0;
+  let openW = 0;
+  if (pSide !== 0 && (offK > 0.02 || campBoost > 0)) {
+    const span = type === 'smash' ? [1.9, 2.7] : (type === 'drive' ? [1.6, 2.4]
+      : ((type === 'drop' || type === 'net') ? [0.85, 1.5] : [1.8, 2.6]));
+    const wantX = -pSide * (span[0] + Math.random() * (span[1] - span[0]));
+    openW = Math.min(0.92, readK * Math.min(1, offK + campBoost));
+    tx = tx * (1 - openW) + wantX * openW;
+  }
+  // 전후 빈 공간: 상대가 깊게 서 있으면 앞으로(드롭·푸시는 더 짧게), 앞에 서 있으면 뒤로 깊게
+  let depthW = 0;
+  if (type !== 'smash' && readK > 0.05) {
+    if (P.z < -4.2) {
+      const wantZ = (type === 'drop' || type === 'net') ? -(1.0 + Math.random() * 0.5) : -(1.25 + Math.random() * 0.65);
+      depthW = Math.min(0.8, readK * 0.85);
+      tz = tz * (1 - depthW) + wantZ * depthW;
+    } else if (P.z > -2.0) {
+      const wantZ = -(4.9 + Math.random() * 1.1);
+      depthW = Math.min(0.8, readK * 0.85);
+      tz = tz * (1 - depthW) + wantZ * depthW;
+    }
+  }
+  /* 앞으로 유도한 드롭 뒤엔 네트로 전진해 압박 (상대가 리프트하면 다음은 공격) */
   if (type === 'drop' || type === 'net') opponent.advanceT = 1.6;
   if (type === 'smash') opponent.advanceT = 1.2;
+  /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 */
+  G.aiTarget = { type, tx: +tx.toFixed(2), tz: +tz.toFixed(2), readK: +readK.toFixed(2), offK: +offK.toFixed(2), openW: +openW.toFixed(2), depthW: +depthW.toFixed(2), camp: campSide, pxEma: +pat.pxEma.toFixed(2), diff: diff.key };
   pat.last = type;
   pat.i += 1;
   tx += (Math.random() - 0.5) * 2 * err;
@@ -3220,6 +3254,8 @@ function startMatch(rival, onlineCfg, training) {
   initReplayForMatch();
   G.rallyTrack = freshRallyTrack();
   G.lastAiShotType = null;
+  G.aiPattern = null;            // v1.28.38 — 새 경기마다 AI 코트 운영·친우침 패턴(pxEma) 초기화
+  G.aiTarget = null;
   skillAuraMe.hide(); skillAuraOpp.hide();
   ui.setSkillCast(null);
   ui.setVignette('freeze', 0);
@@ -5662,6 +5698,8 @@ window.__SR = {
     ringOp: +fx.ringMat.opacity.toFixed(2), burstVis: !!fx.burst.visible, burstOp: +fx.burstMat.opacity.toFixed(2), ringInfo: fx.rinfo ? { dur: fx.rinfo.dur, s1: +fx.rinfo.s1.toFixed(2) } : null }),
   log: () => G.log,
   ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted, dbg: opponent.dbg || null }),
+  /* v1.28.38 — AI 빈 공간 공격 판단(타깃·read·열림 가중치) 검증용 */
+  aiTarget: () => G.aiTarget || null,
   opp: () => opponent,
   point: () => { G.phase = 'rally'; G.match.addPoint('me'); },
   score: (me, ai) => { G.match.points.me = me; G.match.points.ai = ai; ui.updateHud(G.match); return G.match.points; },

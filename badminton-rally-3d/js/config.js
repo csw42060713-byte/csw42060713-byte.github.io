@@ -42,7 +42,7 @@ export const DIFF = {
     aiSpeed: 3.85, aiAccel: 10.0, reaction: 0.45, reach: 1.66,
     aimErr: 0.88, smashChance: 0.03, dropChance: 0.42, netAttack: 0.0,
     stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.45,
-    aggr: 0.25, lineMargin: 1.2,
+    aggr: 0.25, lineMargin: 1.2, read: 0.12,
     perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 0.82, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
@@ -50,7 +50,7 @@ export const DIFF = {
     aiSpeed: 4.55, aiAccel: 12.4, reaction: 0.24, reach: 1.7,
     aimErr: 0.58, smashChance: 0.22, dropChance: 0.32, netAttack: 0.18,
     stamina: 1.0, staminaDrain: 1.0, guide: 0.7, assist: 0.12,
-    aggr: 0.55, lineMargin: 0.8,
+    aggr: 0.55, lineMargin: 0.8, read: 0.42,
     perfectR: 0.5, goodR: 0.96, shuttle: 0.96, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.92,
   },
   pro: {
@@ -58,7 +58,7 @@ export const DIFF = {
     aiSpeed: 5.05, aiAccel: 15.8, reaction: 0.16, reach: 1.82,
     aimErr: 0.45, smashChance: 0.29, dropChance: 0.28, netAttack: 0.42,
     stamina: 1.15, staminaDrain: 0.85, guide: 0.28, assist: 0.0,
-    aggr: 0.85, lineMargin: 0.5,
+    aggr: 0.85, lineMargin: 0.5, read: 0.72,
     perfectR: 0.38, goodR: 0.8, shuttle: 1.04, tempo: 1.0, aiErrMul: 0.9, netRescue: 0.85,
   },
   /* v1.26 — 4단계 난이도 사다리의 마지막 칸. 전국 자강조(실업·전국대회 상위) 수준:
@@ -68,7 +68,7 @@ export const DIFF = {
     aiSpeed: 5.35, aiAccel: 18.6, reaction: 0.11, reach: 1.88,
     aimErr: 0.32, smashChance: 0.36, dropChance: 0.24, netAttack: 0.56,
     stamina: 1.3, staminaDrain: 0.72, guide: 0.1, assist: 0.0,
-    aggr: 0.95, lineMargin: 0.35,
+    aggr: 0.95, lineMargin: 0.35, read: 0.9,
     perfectR: 0.32, goodR: 0.72, shuttle: 1.08, tempo: 1.0, aiErrMul: 0.78, netRescue: 0.8,
   },
 };
