@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.40 AI 구종 습관 대응 프로브 — 기록·난이도 사다리·대기 베이스·기대 반응."""
+"""v1.28.41 AI 구종 습관 대응 프로브 — 기록·난이도 사다리·대기 베이스·기대 반응."""
 import json
 import sys
 
@@ -77,7 +77,7 @@ with sync_playwright() as p:
 
     # antic 반응 시간 실측
     reac = pg.evaluate("""async () => {
-      const S = window.__SR; const C = await import('./js/config.js?v=1.28.40');
+      const S = window.__SR; const C = await import('./js/config.js?v=1.28.41');
       S.start({ diff: 'pro', view: '3p' }); S.step(0.3);
       const opp = S.opp(); const diff = C.DIFF.pro; const out = {};
       for (const antic of [0, 0.72]) {

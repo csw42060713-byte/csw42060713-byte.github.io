@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.40 — 셔틀릭스 '바이올렛 크레스트' 스텐실 1:1 동기화 캡처
+"""v1.28.41 — 셔틀릭스 '바이올렛 크레스트' 스텐실 1:1 동기화 캡처
 
   · 셔틀릭스 bm-v1.229.0 바이올렛 세트(frame:violet · string:violet · grip:violet ·
     stencil:violet_crest)를 입고 오는 길(?c=)로 게임에 들어가,
@@ -46,7 +46,7 @@ with P.sync_playwright() as p:
     print('applied', json.dumps(applied, ensure_ascii=False), flush=True)
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.40');
+      const C = await import('./js/config.js?v=1.28.41');
       let parts = 0;
       Object.keys(C.PARTS).forEach(k => { parts += C.PARTS[k].length; });
       return { violet: C.partColor('stencil', 'violet_crest'),
@@ -161,6 +161,6 @@ ok = (applied.get('racket', {}).get('frame') == 'violet'
       and isinstance(close.get('px'), list) and cc.get('violet', 0) > 60 and cc.get('light', 0) > 30
       and cc.get('crimson', 0) == 0 and cc.get('cobalt', 0) == 0 and cc.get('emerald', 0) == 0
       and st_tab.get('has') is True and st_tab.get('equipped') is True
-      and 'v1.28.40' in applied.get('footer', ''))
+      and 'v1.28.41' in applied.get('footer', ''))
 print('RESULT', 'PASS' if ok and not errs else 'FAIL')
 raise SystemExit(0 if ok and not errs else 1)

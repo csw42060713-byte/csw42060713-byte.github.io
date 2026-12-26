@@ -1,0 +1,210 @@
+{
+ "summary": {
+  "version": "v1.28.41",
+  "live": false,
+  "pass": 12,
+  "fail": 0,
+  "total": 12,
+  "fails": []
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.41 + ?v=1.28.41",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.41",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 코드 경로: 메이플 마루(roughness 0.26·envMap 1.35) · 네트 매듭 메시 · 4구 LED 패널 · 빛 기둥 인스턴스 12 · 관중 서있는 3할 · 30Hz poseCrowd · 전자 점수판 · main 훅",
+   "ok": true,
+   "detail": {
+    "woodFloor": true,
+    "netMesh": true,
+    "lightPanel": true,
+    "beams": true,
+    "crowdStand": true,
+    "crowdAnim": true,
+    "scoreboard": true,
+    "mainHooks": true
+   }
+  },
+  {
+   "name": "C1 체전 결승 관중: near 150 · far 70 · 서 있는 관중 18~42%(실측 27%) · 응원 팔 에이전트 73쌍(146) · 빛 기둥 12 · 평상시 팔 count 0",
+   "ok": true,
+   "detail": {
+    "cheer": 0,
+    "arms": 0,
+    "near": 150,
+    "far": 70,
+    "standing": 59,
+    "nearAgents": 150,
+    "farAgents": 70,
+    "armAgents": 73,
+    "armCap": 146,
+    "beamCount": 12,
+    "t": 0.3
+   }
+  },
+  {
+   "name": "C2 무대 단계별 관중 수 유지: school 54/28 · national 116/56 · champ 150/70 (단계마다 서 있는 관중 포함)",
+   "ok": true,
+   "detail": {
+    "school": {
+     "near": 54,
+     "far": 28,
+     "standing": 22
+    },
+    "national": {
+     "near": 116,
+     "far": 56,
+     "standing": 50
+    },
+    "champ": {
+     "near": 150,
+     "far": 70,
+     "standing": 59
+    }
+   }
+  },
+  {
+   "name": "C3 평상시 미세한 응원 흔들림: 0.8초 동안 관중 인스턴스 행렬의 회전 성분 변화폭 0.006 이상",
+   "ok": true,
+   "detail": {
+    "rng": 0.0221,
+    "p0": [
+     0,
+     -0.0217,
+     1.0272,
+     0
+    ],
+    "p3": [
+     0,
+     -0.0202,
+     1.0272,
+     0
+    ]
+   }
+  },
+  {
+   "name": "D1 득점 → 관중 환호(0.86) · 팔 146개 든 자세 · 3초 동안 단조 감쇠 · 끝나면 팔 내림(count 0) · 실점은 작은 반응(0.42)",
+   "ok": true,
+   "detail": {
+    "before": 0,
+    "afterAward": 0.86,
+    "mid": {
+     "cheer": 0.716,
+     "arms": 146
+    },
+    "seq": [
+     0.181,
+     0.046,
+     0.012,
+     0
+    ],
+    "end": {
+     "cheer": 0,
+     "arms": 0
+    },
+    "lose": 0.42
+   }
+  },
+  {
+   "name": "E1 전자 점수판: 새 경기 0:0 → 득점 1:0 → 3:2 → 11:9 → 새 경기 0:0 리셋 · 표시 좌표 [-4.78, 1.66, 7.72]",
+   "ok": true,
+   "detail": {
+    "s0": {
+     "me": 0,
+     "ai": 0,
+     "visible": true,
+     "pos": [
+      -4.78,
+      1.66,
+      7.72
+     ]
+    },
+    "s1": {
+     "me": 1,
+     "ai": 0,
+     "visible": true,
+     "pos": [
+      -4.78,
+      1.66,
+      7.72
+     ]
+    },
+    "s2": {
+     "me": 3,
+     "ai": 2,
+     "visible": true,
+     "pos": [
+      -4.78,
+      1.66,
+      7.72
+     ]
+    },
+    "s3": {
+     "me": 11,
+     "ai": 9,
+     "visible": true,
+     "pos": [
+      -4.78,
+      1.66,
+      7.72
+     ]
+    },
+    "s4": {
+     "me": 0,
+     "ai": 0,
+     "visible": true,
+     "pos": [
+      -4.78,
+      1.66,
+      7.72
+     ]
+    }
+   }
+  },
+  {
+   "name": "F1 바닥(코트 밖) 픽셀: 메이플 목재의 따뜻한 색(R−B ≥ 25 · 밝기 150+) — 예전 타일(차가운 흰색)과 구분",
+   "ok": true,
+   "detail": {
+    "avg": [
+     241.4,
+     224.6,
+     189.8
+    ],
+    "warm": 51.6
+   }
+  },
+  {
+   "name": "F2 관중 영역 픽셀: 팀 컬러 옷(채널 차 ≥ 60) 픽셀 4% 이상 — 단조로운 파스텔 캡슐에서 다채색으로",
+   "ok": true,
+   "detail": {
+    "satRatio": 0.1746
+   }
+  },
+  {
+   "name": "G1 성능 유지: 드로우콜 ≤ 345 (실측 332 · 이전 329 대비 +3) · 삼각형 ≤ 175k · tick ≤ 0.6ms(관중 30Hz 갱신 포함)",
+   "ok": true,
+   "detail": {
+    "calls": 332,
+    "tris": 145084,
+    "geoms": 279,
+    "tex": 31,
+    "tickMs": 0.135,
+    "cheerMs": 0.132
+   }
+  },
+  {
+   "name": "G2 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

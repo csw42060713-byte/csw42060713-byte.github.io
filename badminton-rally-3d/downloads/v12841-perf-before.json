@@ -1,0 +1,19 @@
+{
+ "tag": "before",
+ "shots": {
+  "3p": "/workspace/work/badminton-rally-3d/badminton-rally-3d/downloads/v12841-before-3p.png",
+  "far": "/workspace/work/badminton-rally-3d/badminton-rally-3d/downloads/v12841-before-far.png",
+  "side": "/workspace/work/badminton-rally-3d/badminton-rally-3d/downloads/v12841-before-side.png",
+  "ceil": "/workspace/work/badminton-rally-3d/badminton-rally-3d/downloads/v12841-before-ceil.png",
+  "crowd": "/workspace/work/badminton-rally-3d/badminton-rally-3d/downloads/v12841-before-crowd.png"
+ },
+ "perf": {
+  "calls": 329,
+  "tris": 118774,
+  "geoms": 276,
+  "tex": 26,
+  "renderMs": 1.33,
+  "tickMs": 0.16
+ },
+ "errs": []
+}

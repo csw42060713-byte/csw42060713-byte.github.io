@@ -49,7 +49,7 @@ def check(name, ok, detail=None):
 
 
 AUDIO_PROBE = r"""async () => {
-  const mod = await import('./js/audio.js?v=1.28.40');
+  const mod = await import('./js/audio.js?v=1.28.41');
   const sfx = mod.sfx;
   sfx.muted = false;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -97,8 +97,8 @@ with sync_playwright() as p:
 
     # ---------- A. 버전 · 하드코딩 ----------
     html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12836').read().decode('utf-8')
-    check('A1 index v1.28.40 + ?v=1.28.40', 'v1.28.40' in html and '?v=1.28.40' in html and 'v1.28.33' not in html,
-          {'v34': html.count('v1.28.40'), 'old': html.count('v1.28.33')})
+    check('A1 index v1.28.41 + ?v=1.28.41', 'v1.28.41' in html and '?v=1.28.41' in html and 'v1.28.33' not in html,
+          {'v34': html.count('v1.28.41'), 'old': html.count('v1.28.33')})
     bad = [s for s in ('21점', '3판', '2선승', '3세트') if s in html]
     check('A2 index.html 에 21점·3판·2선승·3세트 문자열 0', not bad, bad)
     check('A3 index.html 에 data-mode="21" / data-m="21" 없음', 'data-mode="21"' not in html and 'data-m="21"' not in html,
@@ -315,7 +315,7 @@ with sync_playwright() as p:
 
     b.close()
 
-summary = {'version': 'v1.28.40', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.41', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'audio': audio if 'audio' in dir() else None,
            'screens': [os.path.join(OUT, TAG + '-scoreboard.png'), os.path.join(OUT, TAG + '-result.png')]}
 print(json.dumps(summary, ensure_ascii=False))
