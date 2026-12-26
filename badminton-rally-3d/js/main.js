@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.38';
+} from './config.js?v=1.28.39';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.38';
+} from './store.js?v=1.28.39';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.38';
-import { buildGym } from './court.js?v=1.28.38';
-import { mergeStaticScene } from './merge.js?v=1.28.38';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.38';
-import { Athlete } from './athlete.js?v=1.28.38';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.38';
-import { ShuttleView } from './shuttle.js?v=1.28.38';
-import { RestView } from './restview.js?v=1.28.38';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.38';
-import { Input } from './input.js?v=1.28.38';
-import { SwipeTrail } from './swipetrail.js?v=1.28.38';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.38';
-import { sfx } from './audio.js?v=1.28.38';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.38';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.38';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.38';
-import { OnlineNet } from './online.js?v=1.28.38';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.38';
+} from './progress.js?v=1.28.39';
+import { buildGym } from './court.js?v=1.28.39';
+import { mergeStaticScene } from './merge.js?v=1.28.39';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.39';
+import { Athlete } from './athlete.js?v=1.28.39';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.39';
+import { ShuttleView } from './shuttle.js?v=1.28.39';
+import { RestView } from './restview.js?v=1.28.39';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.39';
+import { Input } from './input.js?v=1.28.39';
+import { SwipeTrail } from './swipetrail.js?v=1.28.39';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.39';
+import { sfx } from './audio.js?v=1.28.39';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.39';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.39';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.39';
+import { OnlineNet } from './online.js?v=1.28.39';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.39';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2037,6 +2037,8 @@ function resolvePlayerHit(now) {
     G.comboTier = tier;
     ui.setCombo(tier);
     addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
+    /* v1.28.39 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
+    if (tier >= 10) sfx.cheer(tier >= 15 ? 0.62 : 0.42);
   }
   recordDna(type, targetX, targetZ, vel, q, techUsed ? techUsed.id : null, isFever);
   // 풋워크 연출 — 앞발 런지 + (스매시면) 점프
@@ -2133,6 +2135,11 @@ function resolvePlayerHit(now) {
     : (type === 'drop' || type === 'crossDrop' || type === 'jumpDrop') ? 'drop' : 'drive';
   sfx.hit(hitSfxKind, (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp, fxEvo);
   G.lastHitSfx = hitSfxKind;
+  /* v1.28.39 — 상황별 오디오: 내 스매시·강타가 제대로 꽂히면(q≠late) 관중이 짧게 '오–' (1.4초 간격 제한) */
+  if ((type === 'smash' || type === 'jumpSmash' || type === 'kill' || type === 'jumpCut') && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
+    G.crowdOohAt = G.now;
+    sfx.ooh(type === 'jumpSmash' || type === 'jumpCut' ? 0.85 : 0.7);
+  }
   // 진동 피드백 (지원하는 기기에서만)
   try {
     if (navigator.vibrate) {
@@ -2356,6 +2363,11 @@ function aiReturn(hit) {
   G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
   G.lastAiShotType = type;
+  /* v1.28.39 — 상대 스매시가 코트에 꽂히면 관중이 짧게 '오–' (내 스매시와 같은 간격 제한 공유) */
+  if (type === 'smash' && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
+    G.crowdOohAt = G.now;
+    sfx.ooh(0.58);
+  }
   if (G.rallyTrack) G.rallyTrack.oppLastType = type;   // v1.28.19 — 수비→역습 미션 추적
   G.lastHit = 'ai';
   G.rally = G.rallyShots;
@@ -3003,7 +3015,12 @@ function awardPoint(who, reason, opt) {
   sfx.point(win, res.setEnded ? 1 : 0.4);
   // v1.13 — 득점·실점 순간의 짧은 심판 큐 + 관중 박수 (음소거면 전부 무음)
   sfx.refCue(win);
-  if (win) sfx.clap(res.setEnded ? 0.9 : 0.5);
+  /* v1.28.39 — 득점 환호는 랠리 길이에 비례(2타 0.47 → 12타 이상 0.92 · 세트 종료 0.95) */
+  if (win) {
+    const cs = res.setEnded ? 0.95 : Math.max(0.4, Math.min(0.92, 0.38 + Math.min(12, G.rallyShots || 0) * 0.045));
+    sfx.clap(cs);
+    sfx.cheer(cs);
+  }
   if (!win) sfx.lose();
 
   // v1.12 — 득점/실점 리액션: 이긴 쪽은 주먹을 불끈, 진 쪽은 고개를 숙입니다 (짧게, 서브 템포 유지)
@@ -5666,7 +5683,7 @@ window.__SR = {
     ctx: sfx.ctx ? sfx.ctx.state : null,
     gain: sfx.master ? +sfx.master.gain.value.toFixed(3) : null,
     tone: sfx.stat.tone, noise: sfx.stat.noise,
-    squeak: sfx.stat.squeak, clap: sfx.stat.clap, ref: sfx.stat.ref,
+    squeak: sfx.stat.squeak, clap: sfx.stat.clap, ref: sfx.stat.ref, crowd: sfx.stat.crowd || 0,
   }),
   mute: (m) => { sfx.setMuted(!!m); return sfx.muted; },
   perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),

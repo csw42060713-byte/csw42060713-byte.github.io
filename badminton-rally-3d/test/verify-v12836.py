@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.38 검증 — 점프스매시·가위차기·스텝 · 경제 재편 · 상자 골드/스킨 · 훈련장 콤보 · 전술 도전 3개 ·
+"""SMASH RALLY 3D v1.28.39 검증 — 점프스매시·가위차기·스텝 · 경제 재편 · 상자 골드/스킨 · 훈련장 콤보 · 전술 도전 3개 ·
 스킨 슬림/밝은 스킨창 · 스와이프 판정(헤어핀/드롭 vs 언더/클리어) · 상대 스매시 수비 커트 · 조준 정확도(기술) · 그래픽.
 
   python3 test/verify-v12836.py [--live]
 
 검사
- A. 버전 v1.28.38
+ A. 버전 v1.28.39
  B. 경제 수치 · 불변식 (보상 하향 · 훈련 순이익 90 · 상자 최대 반환 < 골드 비용 · 발사기 1~15콤보 표)
  C. 상자 골드 즉시 열기 (잠김/해금 중 할인/바닥 · 부족 차단 · 연타 원자성 · UI 확인→개봉 캡처)
  D. 상자 스킨 드롭 (슬림 핵심 풀만 · 새 스킨 지급 · 중복 → 스킬 조각 전환 · 임포트 전용 스킨 드롭 0)
@@ -154,17 +154,17 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12836').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.38').read().decode('utf-8')
+        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.39').read().decode('utf-8')
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12836' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         mainjs = open(os.path.join(ROOT, 'js/main.js'), encoding='utf-8').read()
-    check('A1 index v1.28.38 + ?v=1.28.38', 'v1.28.38' in html and '?v=1.28.38' in html, {'v': html.count('1.28.38')})
-    check('A2 package.json 1.28.38', '"version": "1.28.38"' in pkg, None)
+    check('A1 index v1.28.39 + ?v=1.28.39', 'v1.28.39' in html and '?v=1.28.39' in html, {'v': html.count('1.28.39')})
+    check('A2 package.json 1.28.39', '"version": "1.28.39"' in pkg, None)
 
     # ---------- B. 경제 수치 · 불변식 ----------
     eco = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.38');
+      const C = await import('./js/config.js?v=1.28.39');
       const types = Object.keys(C.CHEST_TYPES).map((k) => {
         const t = C.CHEST_TYPES[k];
         return { id: k, instantCost: t.instantCost, minCost: t.minCost, coin: t.coin, shard: t.shard, skinChance: t.skinChance,
@@ -402,7 +402,7 @@ with sync_playwright() as p:
     check('E4 프리셋은 보유 스킨만 적용(미보유 스킨 무료 지급 구멍 제거): 기본 카본 → frame matte 유지 · owned 증가 없음',
           pres['frame'] == 'matte' and pres['owned'] == ['matte'] and pres['bodies'] == ['power77'], pres)
     pg.evaluate("() => window.__SR.ui.closeShop()")
-    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.38');
+    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.39');
       return { vt: !!C.partRow('stencil', 'violet_crest'), et: !!C.partRow('grip', 'emerald_towel'), coreVt: C.isCorePart('stencil', 'violet_crest'), coreEt: C.isCorePart('grip', 'emerald_towel'),
         totalParts: C.SLOTS.reduce((n, s) => n + C.PARTS[s].length, 0) + Object.keys(C.BODIES).length, coreCount: C.SLOTS.reduce((n, s) => n + C.corePartRows(s).length, 0) + C.coreBodies().length }; }""")
     check('E5 임포트 호환 보존: 바이올렛 크레스트·에메랄드 타월은 PARTS 에 남아(렌더/장착 가능) 핵심 풀에는 미포함 · 전체 102종 → 진열 41종',
@@ -483,8 +483,8 @@ with sync_playwright() as p:
 
     # ---------- H. 스와이프 판정: 헤어핀/드롭 vs 언더/클리어 ----------
     h1 = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.38');
-      const C = await import('./js/config.js?v=1.28.38');
+      const SM = await import('./js/shotmap.js?v=1.28.39');
+      const C = await import('./js/config.js?v=1.28.39');
       const R = (zone, dir, power, dist, aim, contactY, air) => SM.classifyShot({ zone, dir, power, dist, aim, contactY, air });
       return {
         consts: { up: SM.POWER_STRONG_UP, minDist: SM.UP_MIN_DIST, down: SM.POWER_STRONG_DOWN, flat: SM.POWER_STRONG_FLAT },
@@ -548,7 +548,7 @@ with sync_playwright() as p:
 
     # H4/I4: 탄도 수치 보고용 (게임 밖 솔버 실측)
     traj = pg.evaluate("""async () => {
-      const PH = await import('./js/physics.js?v=1.28.38');
+      const PH = await import('./js/physics.js?v=1.28.39');
       const run = (c, t, kind, opt) => { const sol = PH.solveShot(c, t, kind, opt); if (!sol.ok) return { ok: false };
         const s = Object.assign({}, PH.makeShuttle(), { x: c.x, y: c.y, z: c.z, vx: sol.vel.vx, vy: sol.vel.vy, vz: sol.vel.vz });
         let cross = null, prev = null, maxY = 0;
@@ -650,7 +650,7 @@ with sync_playwright() as p:
     check('K4 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.38', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.39', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'economy': {'reward': rw, 'trainingNet': eco['net'], 'sim15': sim, 'chests': eco['types'], 'aimCurve': eco['acc']},
            'feeder': f1['seq'], 'accuracy': {'lv1': j_lo, 'lv45': j_hi}, 'traj': traj, 'swing': {'front': [short(hf1), short(hf2), short(hf3)], 'rear': [short(hr1), short(hr2), short(hr3)]},
            'defense': {'cut': {**short(i1), 'clear': i1['clear'], 'landed': i1['landed']}, 'cut2': {**short(i2), 'clear': i2['clear'], 'landed': i2['landed']},

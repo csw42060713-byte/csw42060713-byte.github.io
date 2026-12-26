@@ -1,0 +1,162 @@
+{
+ "summary": {
+  "version": "v1.28.39",
+  "live": false,
+  "pass": 10,
+  "fail": 0,
+  "total": 10,
+  "fails": [],
+  "audio": {
+   "oohLow": {
+    "peak": 0.402,
+    "rms": 0.0346
+   },
+   "oohMid": {
+    "peak": 0.59,
+    "rms": 0.0705
+   },
+   "oohMax": {
+    "peak": 0.731,
+    "rms": 0.0924
+   },
+   "cheerLow": {
+    "peak": 0.55,
+    "rms": 0.0801
+   },
+   "cheerMid": {
+    "peak": 0.702,
+    "rms": 0.1352
+   },
+   "cheerHigh": {
+    "peak": 0.817,
+    "rms": 0.1768
+   }
+  }
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.39 + ?v=1.28.39",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.39",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 ooh(탄성)·cheer(환호) 합성: peak 0.05~0.99(클리핑 없음) · rms > 0.001 · ooh 보다 cheer 가 더 큼",
+   "ok": true,
+   "detail": {
+    "oohLow": 0.402,
+    "oohMid": 0.59,
+    "oohMax": 0.731,
+    "cheerLow": 0.55,
+    "cheerMid": 0.702,
+    "cheerHigh": 0.817
+   }
+  },
+  {
+   "name": "B2 강도 비례: ooh 0.3 → 0.7 → 0.95 / cheer 0.4 → 0.7 → 0.95 모두 단조 증가(peak·rms)",
+   "ok": true,
+   "detail": {
+    "oohLow": {
+     "peak": 0.402,
+     "rms": 0.0346
+    },
+    "oohMid": {
+     "peak": 0.59,
+     "rms": 0.0705
+    },
+    "oohMax": {
+     "peak": 0.731,
+     "rms": 0.0924
+    },
+    "cheerLow": {
+     "peak": 0.55,
+     "rms": 0.0801
+    },
+    "cheerMid": {
+     "peak": 0.702,
+     "rms": 0.1352
+    },
+    "cheerHigh": {
+     "peak": 0.817,
+     "rms": 0.1768
+    }
+   }
+  },
+  {
+   "name": "B3 음소거 중에는 ooh·cheer 노드를 만들지 않음(stat.crowd 불변)",
+   "ok": true,
+   "detail": {
+    "before": 6,
+    "after": 6
+   }
+  },
+  {
+   "name": "C1 내 스매시 타격(q≠late) → 관중 탄성 ooh 1회(crowd +1) · G.crowdOohAt 기록",
+   "ok": true,
+   "detail": {
+    "hit": {
+     "type": "smash",
+     "q": "perfect",
+     "crowd": 7,
+     "oohAt": 0.4666666666666666
+    },
+    "crowd": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "name": "C2 같은 랠리에서 1.4초 안에 이어진 스매시에는 탄성을 겹쳐 내지 않음(쿨다운) · 1.4초 지나면 다시 발생",
+   "ok": true,
+   "detail": {
+    "coolHit": "smash",
+    "crowd": [
+     7,
+     7,
+     8
+    ],
+    "oohAt": [
+     0.4666666666666666,
+     0.4666666666666666,
+     0.6000000000000002
+    ]
+   }
+  },
+  {
+   "name": "C3 득점(win) → 환호 cheer 1회 + 랠리 길이 비례 (2타→12타 모두 cheer·clap 발생, 잡음 노드 수 증가)",
+   "ok": true,
+   "detail": {
+    "r2": {
+     "crowd": 1,
+     "clap": 2,
+     "noise": 17
+    },
+    "r12": {
+     "crowd": 1,
+     "clap": 2,
+     "noise": 22
+    }
+   }
+  },
+  {
+   "name": "C4 코드 경로: 10·15타 랠리 고조(cheer 0.42/0.62) · 내/AI 스매시 ooh(0.7/0.85/0.58) · 득점 cheer = 0.38 + min(12,rally)×0.045 (0.4~0.92 · 세트 종료 0.95)",
+   "ok": true,
+   "detail": {
+    "hasCheer15": true,
+    "hasOoh": true
+   }
+  },
+  {
+   "name": "C5 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

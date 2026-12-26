@@ -228,6 +228,46 @@ export class Sfx {
     this.tone('sine', 130, 62, 0.12, 0.28, t, 0.004);
   }
 
+  /* v1.28.39 — 상황별 관중 연출 ①: 스매시·강타가 꽃힐 때 짧게 숨을 들이켜는 '오–' 탄성.
+   *  천천히 불어나며(0.10s) 잦아드는 포락선 — 기본 noise() 의 플락(0.012s) 포락선을 덮어씁니다. */
+  ooh(strength) {
+    if (!this.ctx || this.muted) return;
+    this.stat.crowd = (this.stat.crowd || 0) + 1;
+    const t = this.t + 0.001;
+    const s = Math.max(0.2, Math.min(1, strength == null ? 0.6 : strength));
+    const fa = 520 + 180 * s, qa = 0.9, ga = 0.42 * s;
+    const a = this.noise(0.46, 'bandpass', fa, qa, ga, t, 760 + 220 * s);
+    if (a) {
+      const g = a.g.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(0.0001, t);
+      g.exponentialRampToValueAtTime(Math.max(0.0002, ga * this.noiseNorm('bandpass', fa, qa)), t + 0.10);
+      g.exponentialRampToValueAtTime(0.0001, t + 0.46);
+    }
+    this.noise(0.34, 'bandpass', 1050 + 250 * s, 1.3, 0.14 * s, t + 0.04, 1300);
+    this.tone('sine', 220 + 40 * s, 170, 0.32, 0.13 * s, t + 0.03, 0.05);
+  }
+
+  /* v1.28.39 — 상황별 관중 연출 ②: 득점 환호. strength 가 클수록 함성·박수가 커지고 길어집니다(랠리 길이 비례). */
+  cheer(strength) {
+    if (!this.ctx || this.muted) return;
+    this.stat.crowd = (this.stat.crowd || 0) + 1;
+    const t = this.t + 0.001;
+    const s = Math.max(0.2, Math.min(1, strength == null ? 0.6 : strength));
+    const dur = 0.85 + 0.6 * s, fc = 860, qc = 0.55, gc = 0.46 * s;
+    const c = this.noise(dur, 'bandpass', fc, qc, gc, t);
+    if (c) {
+      const g = c.g.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(0.0001, t);
+      g.exponentialRampToValueAtTime(Math.max(0.0002, gc * this.noiseNorm('bandpass', fc, qc)), t + 0.09);
+      g.exponentialRampToValueAtTime(Math.max(0.0002, gc * 0.45), t + 0.45);
+      g.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+    this.noise(0.75 * dur, 'bandpass', 1500, 1.0, 0.18 * s, t + 0.05, 1100);
+    this.clap(0.35 + 0.6 * s);
+  }
+
   crowd(strength) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
