@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.34';
+import { buildRacketModel } from './racket.js?v=1.28.35';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -547,7 +547,7 @@ export class Athlete {
     /* v1.28.10 — 자세(포즈)↔IK 전환 블렌딩 가중치(1 = IK). 점프·가위차기·런지 뒤 복귀 스텝이
      *  시작되는 순간 IK 가중치(w)가 한 컷에 뛰어 무릎이 24~36° 꺾이던 끊김을 부드럽게 잇습니다. */
     this.ikMix = 1;
-    /* v1.28.34 — 서브 재배치(포인트→서브) 뒤 정착 남은 시간(초). 이 동안 다리 관절이
+    /* v1.28.35 — 서브 재배치(포인트→서브) 뒤 정착 남은 시간(초). 이 동안 다리 관절이
      *  한 프레임에 9°(60Hz 기준) 넘게 꺾이지 않도록 제한하고 발걸음 판단을 쉬게 합니다. */
     this.settleT = 0;
     /* v1.28.19 — 리커버리 스텝 중 런지 포즈 억제 가중치(0..1, 30/s 상승 · 6/s 하강) */
@@ -1180,7 +1180,7 @@ export class Athlete {
     st.phase = 0; st.last = ''; st.px = fc.rootX; st.pz = fc.rootZ; st.init = true;
   }
 
-  /* v1.28.34 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
+  /* v1.28.35 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
    *  placeForServe 가 루트를 서브/리시브 자리로 순간이동시킬 때 이전 랠리의 IK 발 목표·
    *  스윙·리액션·런지 잔재가 그대로 남아, 첫 2~3프레임에 다리 관절이 30~55°/f 로 튀었습니다
    *  (60Hz 실측 v1.28.33: hipR.z 35.3 / kneeL 29.4 → 21.7 → 13.1°/f).
@@ -1326,7 +1326,7 @@ export class Athlete {
       : (st.L.swing > 0 || st.R.swing > 0);
 
     // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
-    /* v1.28.34 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
+    /* v1.28.35 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
      *  차오르는 동안 홈이 조금씩 움직여 잔발이 튀는 것을 막음). */
     if (!swinging && !(this.settleT > 0)) {
       let hT = _homeOfW('L', fc);
@@ -1735,7 +1735,7 @@ export class Athlete {
       const knee = Math.max(0, Math.min(2.2, t - sAng));
       const spread = Math.atan2(lx, ty);
       const oldSum = leg.hip.rotation.x + leg.knee.rotation.x;
-      /* v1.28.34 — 서브 재배치 정착 구간에는 실제 적용 각도가 한 프레임에 9°(0.157rad@60Hz)
+      /* v1.28.35 — 서브 재배치 정착 구간에는 실제 적용 각도가 한 프레임에 9°(0.157rad@60Hz)
        *  넘게 변하지 않도록 제한합니다. (이전 프레임에 적용된 각도에서 출발) */
       let hj = hip, kn = knee, sp = spread;
       if (this.settleT > 0) {
@@ -2542,7 +2542,7 @@ export class Athlete {
      *  골반을 내리는 순간 무릎이 늦게 굽어 발이 코트를 파고들며 접지 보정이
      *  골반을 다시 밀어 올리는 현상을 줄입니다. */
     const pk = 1 - Math.exp(-((gait && gait.chasse) ? 26 : 17) * dt);
-    /* v1.28.34 — 서브 재배치 정착 구간: 프레임 시작 각도(=_pinFeet 이 지난 프레임에 적용한 값)를
+    /* v1.28.35 — 서브 재배치 정착 구간: 프레임 시작 각도(=_pinFeet 이 지난 프레임에 적용한 값)를
      *  스냅샷해 두고, ps·_pinFeet 두 경로 모두 이 기준에서 9°/f 이하로만 벗어나게 제한 */
     if (this.settleT > 0) {
       const o = this._st0 || (this._st0 = { hl: 0, hr: 0, kl: 0, kr: 0, sl: 0, sr: 0 });
@@ -2555,7 +2555,7 @@ export class Athlete {
     ps.kr += (kneeR - ps.kr) * pk;
     ps.sl += (spreadL - ps.sl) * pk;
     ps.sr += (spreadR - ps.sr) * pk;
-    /* v1.28.34 — 서브 재배치 정착 구간: 포즈 경로(ikM<0.9)로 적용될 때도 이번 프레임
+    /* v1.28.35 — 서브 재배치 정착 구간: 포즈 경로(ikM<0.9)로 적용될 때도 이번 프레임
      *  이동량을 9°/f 이하로 제한(프레임 시작값 기준 변위를 캡) */
     if (this.settleT > 0) {
       const cap = 9 * 0.0174533 * 60 * dt;

@@ -7,33 +7,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD,
-} from './config.js?v=1.28.34';
+} from './config.js?v=1.28.35';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards,
-} from './store.js?v=1.28.34';
+} from './store.js?v=1.28.35';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.34';
-import { buildGym } from './court.js?v=1.28.34';
-import { mergeStaticScene } from './merge.js?v=1.28.34';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.34';
-import { Athlete } from './athlete.js?v=1.28.34';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.34';
-import { ShuttleView } from './shuttle.js?v=1.28.34';
-import { RestView } from './restview.js?v=1.28.34';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.34';
-import { Input } from './input.js?v=1.28.34';
-import { SwipeTrail } from './swipetrail.js?v=1.28.34';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.34';
-import { sfx } from './audio.js?v=1.28.34';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.34';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.34';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.34';
-import { OnlineNet } from './online.js?v=1.28.34';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.34';
+} from './progress.js?v=1.28.35';
+import { buildGym } from './court.js?v=1.28.35';
+import { mergeStaticScene } from './merge.js?v=1.28.35';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.35';
+import { Athlete } from './athlete.js?v=1.28.35';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.35';
+import { ShuttleView } from './shuttle.js?v=1.28.35';
+import { RestView } from './restview.js?v=1.28.35';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.35';
+import { Input } from './input.js?v=1.28.35';
+import { SwipeTrail } from './swipetrail.js?v=1.28.35';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.35';
+import { sfx } from './audio.js?v=1.28.35';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.35';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.35';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.35';
+import { OnlineNet } from './online.js?v=1.28.35';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.35';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -492,7 +492,7 @@ function placeForServe() {
     opponent.hitDone = true;
     playerBody.root.position.set(P.x, 0, P.z);
     P.vx = P.vz = 0;
-    /* v1.28.34 — 서브 자리로 순간이동할 때 이전 랠리의 스텝·런지·스윙 잔재를 지우고
+    /* v1.28.35 — 서브 자리로 순간이동할 때 이전 랠리의 스텝·런지·스윙 잔재를 지우고
      *  IK 발을 새 서브 스탠스 홈에 다시 심습니다(다리 관절은 0.3초 정착 보간). */
     P.stepT = 0; P.stepHold = 0; P.stepFromX = P.stepToX = null; P.recoverT = 0;
     P.slide = null; P.lunge = 0; P.lungeHold = 0; P.splitT = 0;
@@ -512,7 +512,7 @@ function placeForServe() {
      *  순간이동시키면 상대 아바타가 1~2m 튀어 '끊김'으로 보였습니다. */
     if (!isOnline()) {
       opponent.x = sp.x; opponent.z = sp.z;
-      /* v1.28.34 — AI 도 서브 자리로 순간이동할 때 같은 정착 리셋(서브 스탠스 홈) */
+      /* v1.28.35 — AI 도 서브 자리로 순간이동할 때 같은 정착 리셋(서브 스탠스 홈) */
       if (opponent.athlete && opponent.athlete.resetForServe) {
         opponent.athlete.root.position.set(sp.x, 0, sp.z);
         opponent.athlete.resetForServe(false);
@@ -526,7 +526,7 @@ function placeForServe() {
     P.stepT = 0; P.stepHold = 0; P.stepFromX = P.stepToX = null; P.recoverT = 0;
     P.slide = null; P.lunge = 0; P.lungeHold = 0; P.splitT = 0;
     playerBody.root.position.set(P.x, 0, P.z);
-    /* v1.28.34 — 내가 리시브할 때도 같은 정착 리셋(리시브 스탠스 홈) */
+    /* v1.28.35 — 내가 리시브할 때도 같은 정착 리셋(리시브 스탠스 홈) */
     playerBody.resetForServe(true);
     G.sh.x = sp.x + 0.2;
     G.sh.y = 1.0;

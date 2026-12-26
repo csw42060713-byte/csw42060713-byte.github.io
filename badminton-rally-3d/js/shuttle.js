@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.34';
+import { RacketTrail } from './racket.js?v=1.28.35';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -164,7 +164,7 @@ export class ShuttleView {
     this.ringEdgeIn.position.y = 0.0117;
     this.ringEdgeIn.visible = false;
     scene.add(this.ringEdgeIn);
-    /* v1.28.34 — 낙하지점 링 대비 강화: 기준 영상(Pure Badminton)처럼 밝은 흰-노랑 윤곽을
+    /* v1.28.35 — 낙하지점 링 대비 강화: 기준 영상(Pure Badminton)처럼 밝은 흰-노랑 윤곽을
      *  금색 링 바깥톱니에 한 겹 더해 초록 코트·모래·네온 스킨 어디서나 한눈에 보이게 합니다. */
     this.ringGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff7dc, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.ringGlow = new THREE.Mesh(new THREE.RingGeometry(0.516, 0.548, 56), this.ringGlowMat);

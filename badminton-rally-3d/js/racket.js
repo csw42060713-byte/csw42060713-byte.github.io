@@ -3,8 +3,8 @@
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.34';
-import { canvasTex } from './court.js?v=1.28.34';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.35';
+import { canvasTex } from './court.js?v=1.28.35';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /* v1.28.23 — 1인칭 팔 갱신용 재사용 버퍼 */
@@ -52,7 +52,7 @@ function stringTexture(cfg) {
           P([[s * 0.07, 0.13], [s * 0.48, -0.06], [s * 0.83, 0.19], [s * 0.40, 0.36], [s * 0.07, 0.13]]);
         });
       }
-      else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest') {
+      else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest' || cfg.stencil === 'violet_crest') {
         /* 셔틀릭스 bm-v1.178.0 에메랄드 크레스트 / v1.28.3 코발트 크레스트(bm-v1.199.0) / v1.28.9 크림슨 크레스트(bm-v1.208.0):
          *  방패 판 + 밝은 테두리 + V자 날개 아크 두 겹. 셔틀릭스 EMERALD_CREST 좌표를 헤드 면에 맞게
          *  줄여 그대로 그리고, 색은 각 파츠(코발트 판 #1e4fa3 · 아이스 실버 선 #e8f3ff)를 씁니다. */

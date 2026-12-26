@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.34';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.35';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -88,7 +88,7 @@ export function drawRacket(canvas, cfg, opt) {
         P([[s * 0.08, 0.15], [s * 0.54, -0.07], [s * 0.94, 0.22], [s * 0.46, 0.42], [s * 0.08, 0.15]]);
       });
     }
-    else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest') {
+    else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest' || cfg.stencil === 'violet_crest') {
       /* 셔틀릭스 bm-v1.178.0 에메랄드 크레스트 / v1.28.3 코발트 크레스트 / v1.28.9 크림슨 크레스트: 방패 판 + 밝은 테두리·V자 날개 아크 두 겹
        *  (색은 각 파츠 — 크림슨 판 #9e1f24 · 핑크 실버 선 #ffe4e6) */
       const white = partColor2('stencil', cfg.stencil) || '#e9fff6';
