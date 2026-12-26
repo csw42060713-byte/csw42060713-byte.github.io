@@ -158,8 +158,9 @@ with sync_playwright() as p:
       const S = window.__SR, G = S.G; const b = S.body();
       S.start({ diff: 'pro', view: '3p' });
       const clamp = (v, a, c) => Math.max(a, Math.min(c, v));
-      let frames = 0, waitN = 0, rets = 0, lastWho = null, predZ = null, dzSum = 0, zSum = 0;
-      for (let f = 0; f < 2600 && waitN < 800; f++) {
+      let frames = 0, rets = 0, lastWho = null, predZ = null, hitFrame = -999, cycDz = null;
+      const perCycle = [];
+      for (let f = 0; f < 4200 && perCycle.length < 12; f++) {
         frames++;
         if (o.grp) G.aiHabit = { hist: Array(12).fill(o.grp) };
         if (G.phase === 'over') { S.start({ diff: 'pro', view: '3p' }); continue; }
@@ -171,17 +172,26 @@ with sync_playwright() as p:
           if (rr && rr.ok && !b.swingState && G.sh.y > 0.45 && G.sh.y < 2.9) S.swing({ type: 'drive', power: 0.7, aim: 0.55 });
         }
         S.tick(1 / 60);
-        if (G.lastHit !== lastWho) { lastWho = G.lastHit; if (G.lastHit === 'ai') { rets++; predZ = S.opp().predicted ? S.opp().predicted.z : null; } }
+        if (G.lastHit !== lastWho) {
+          lastWho = G.lastHit;
+          if (G.lastHit === 'me') { if (cycDz != null) perCycle.push(+cycDz.toFixed(2)); cycDz = null; }
+          if (G.lastHit === 'ai') { predZ = S.opp().predicted ? S.opp().predicted.z : null; hitFrame = f; cycDz = null; rets++; }
+        }
         const a = S.ai();
-        if (predZ != null && G.lastHit === 'ai' && a.phase === 'chase' && G.sh && !G.sh.landed && G.sh.vz < 0 && G.sh.z < 0.5) { dzSum += (a.z - predZ); zSum += a.z; waitN++; }
+        // AI 가 돌려보낸 뒤 0.3초 지난 '자리 잡은 뒤' 대기 위치 − 돌려보낸 자리(predZ) → 그 타구의 마지막 값이 그 사이클의 대기 오프셋
+        if (predZ != null && G.lastHit === 'ai' && a.phase === 'chase' && G.sh && !G.sh.landed && G.sh.vz < 0 && G.sh.z < 0.5 && f - hitFrame >= 18) cycDz = a.z - predZ;
       }
-      return { grp: o.grp || null, frames, rets, waitN, meanDz: waitN ? +(dzSum / waitN).toFixed(2) : null, meanZ: waitN ? +(zSum / waitN).toFixed(2) : null };
+      const sorted = perCycle.slice().sort((x, y) => x - y);
+      const n = sorted.length;
+      const med = n ? (n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2) : null;
+      return { grp: o.grp || null, frames, rets, n, medianDz: med == null ? null : +med.toFixed(2), cyc: perCycle };
     }"""
     lw = {k: pg.evaluate(LIVE_JS, {'grp': v}) for k, v in (('neutral', None), ('front', 'drop'), ('back', 'clear'))}
-    check('D2 실전 pro 랠리 대기 위치: AI 가 돌려보낸 자리 대비 기다리는 z 이동(meanDz) 중립 대비 드롭 습관은 앞으로 · 클리어 습관은 뒤로(차 ≥ 0.12m / 0.30m) · AI 반환 정상',
-          lw['neutral']['waitN'] >= 300 and lw['front']['waitN'] >= 300 and lw['back']['waitN'] >= 300
-          and lw['front']['meanDz'] <= lw['neutral']['meanDz'] - 0.12 and lw['back']['meanDz'] >= lw['neutral']['meanDz'] + 0.30
-          and lw['front']['rets'] >= 3 and lw['back']['rets'] >= 3,
+    check('D2 실전 pro 랠리 대기 위치(타구별 자리 잡은 뒤 중앙값): 중립 ≈ 0 · 드롭 습관은 앞으로(≤ −0.28m) · 클리어 습관은 뒤로(≥ +0.28m) · 뒤−앞 ≥ 0.6m · AI 반환 정상',
+          lw['neutral']['n'] >= 6 and lw['front']['n'] >= 6 and lw['back']['n'] >= 6
+          and abs(lw['neutral']['medianDz']) <= 0.06 and lw['front']['medianDz'] <= -0.28 and lw['back']['medianDz'] >= 0.28
+          and (lw['back']['medianDz'] - lw['front']['medianDz']) >= 0.6
+          and lw['front']['rets'] >= 6 and lw['back']['rets'] >= 6,
           lw)
 
     # ---------- E. 기대 반응(antic) ----------
