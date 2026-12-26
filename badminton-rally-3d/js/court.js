@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.41';
+import { COURT } from './config.js?v=1.28.42';
 
 const TAU = Math.PI * 2;
 
@@ -113,8 +113,8 @@ export function buildGym(scene, renderer) {
   scene.add(lampA, lampB);
   /* v1.28.19 — courtGlow / washBack / washFront 포인트 라이트 3개 제거(헴라이트로 보정). */
 
-  /* ---------- 바닥 (v1.28.41 — 메이플 마룻바닥 + 반사감) ---------- */
-  /* v1.28.41 — 밋밋한 타일 → 체육관 메이플 플랭크 바닥: 결 방향으로 긴 판넬·엇갈린 끝이음·
+  /* ---------- 바닥 (v1.28.42 — 메이플 마룻바닥 + 반사감) ---------- */
+  /* v1.28.42 — 밋밋한 타일 → 체육관 메이플 플랭크 바닥: 결 방향으로 긴 판넬·엇갈린 끝이음·
    *  결(목리)을 캔버스에 그리고, roughness 0.42→0.26 · envMapIntensity 1.35 로 천장 조명이
    *  마루에 옅게 비치는 반사감을 줍니다(텍스처·재질만 교체 → 드로우콜 증가 0). */
   const floorTex = canvasTex(512, 512, (g, w, h) => {
@@ -228,7 +228,7 @@ export function buildGym(scene, renderer) {
   });
 
   // 네트 그물 — 캔버스 텍스처(실제 15mm 망)
-  /* v1.28.41 — 메시 질감: 밝은 실 가닥(1.25px) + 아래쪽 어두운 그림자 실(0.6px) + 교차점 매듭(2.2px)
+  /* v1.28.42 — 메시 질감: 밝은 실 가닥(1.25px) + 아래쪽 어두운 그림자 실(0.6px) + 교차점 매듭(2.2px)
    *  → 가까이서도 실이 엮인 망처럼 읽힙니다. repeat 5→6 으로 칸을 조금 더 촘촘하게. */
   const netTex = canvasTex(1024, 160, (g, w, h) => {
     g.clearRect(0, 0, w, h);
@@ -566,9 +566,9 @@ export function buildGym(scene, renderer) {
   if (seats.instanceColor) seats.instanceColor.needsUpdate = true;
   group.add(seats);
 
-  // 관중 — v1.28.41: 색·키·앉은/선 리듬 + 미세한 응원 흔들림(득점 시 반응)
+  // 관중 — v1.28.42: 색·키·앉은/선 리듬 + 미세한 응원 흔들림(득점 시 반응)
   /* v1.28.19 — 좌석 칸 하나당 한 명, 고정 시드로 섞은 칸의 좌석 윗면에 딱 맞춰 앉힘.
-   * v1.28.41 — 단조로운 파스텔 캡슐 → 팀 컬러 옷·키 편차·약 3할은 '서 있는' 관중·머리카락/피부 톤 혼합.
+   * v1.28.42 — 단조로운 파스텔 캡슐 → 팀 컬러 옷·키 편차·약 3할은 '서 있는' 관중·머리카락/피부 톤 혼합.
    *  updateStage 가 30Hz 로 몸·머리 행렬을 갱신해 앉은 채 옅게 흔들리고, 득점 환호(cheer) 때
    *  일부가 일어나 팔을 들고 가볍게 튑니다. 평상시 팔 메시는 count 0 으로 그리지 않습니다. */
   const crowdGeo = new THREE.CapsuleGeometry(0.155, 0.36, 4, 8);
@@ -646,7 +646,7 @@ export function buildGym(scene, renderer) {
     truss.position.set(0, 11.45, i * 4.4);
     group.add(truss);
   }
-  /* v1.28.41 — 천장 조명 빔 밸런스:
+  /* v1.28.42 — 천장 조명 빔 밸런스:
    *  · 밋밋한 흰 사각 패널 → 4구 LED 라인등 텍스처(발광 튜브 4줄 + 하우징 간격).
    *  · 패널 아래로 아주 옅은 빛 기둥(애디티브 그라데이션 원뿔 9개 + 하이베이 3개 = 인스턴스 1콜)을
    *    드려 천장에서 코트로 빛이 내려오는 공간감을 살립니다(실제 광원 추가 없음 → 프레임 영향 없음). */
@@ -1087,7 +1087,7 @@ export function buildGym(scene, renderer) {
   farCrowd.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   farHeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   /* v1.28.19 — 원정 관중석 관중도 좌석 칸에 딱 맞춰 앉힙니다(중복·공중 부양 제거).
-   * v1.28.41 — 같은 관중 규칙(키·옷색·서 있는 사람 3할)을 파 엔드에도 적용. */
+   * v1.28.42 — 같은 관중 규칙(키·옷색·서 있는 사람 3할)을 파 엔드에도 적용. */
   const farCells = [];
   for (let r = 0; r < rows; r++) for (let i = 0; i < 22; i++) farCells.push([r, i]);
   let fSeed = 20261224;
@@ -1125,7 +1125,7 @@ export function buildGym(scene, renderer) {
   if (farHeads.instanceColor) farHeads.instanceColor.needsUpdate = true;
   group.add(farCrowd, farHeads);
 
-  /* ---------- 관중 애니메이션 (v1.28.41) ----------
+  /* ---------- 관중 애니메이션 (v1.28.42) ----------
    *  · 평상시: 앉은 채 아주 작게 좌우로 흔들림(sway) · 숨쉬는 정도의 미세한 위아래.
    *  · 득점 환호(cheer): crowdCheer 가 1 → 지수 감쇠하며 일부가 팔을 들고 가볍게 튑니다.
    *  · 30Hz 로만 행렬을 다시 쓰고, 팔 메시는 환호 중에만 count>0 (평상시 드로우콜 0). */
@@ -1220,7 +1220,7 @@ export function buildGym(scene, renderer) {
   led.rotation.y = Math.PI;
   group.add(led);
 
-  /* ---------- v1.28.41 — 코트사이드 전자 점수판 (실시간 점수) ----------
+  /* ---------- v1.28.42 — 코트사이드 전자 점수판 (실시간 점수) ----------
    *  파 엔드 왼쪽 코트 옆(펜스 끝과 관중석 사이)에 세운 스탠드형 점수판.
    *  setScore(me, ai) 가 캔버스 텍스처를 다시 그려 "YOU 3 : 2 AI" 를 실시간으로 바꿉니다
    *  (캔버스 512×224 · 1장 · 드로우콜 3개 추가). */
@@ -1361,7 +1361,7 @@ export function buildGym(scene, renderer) {
   }
 
   function updateStage(dt) {
-    /* v1.28.41 — 관중 애니메이션: 30Hz 로만 행렬 갱신(평상시 흔들림 + 득점 환호 반응) */
+    /* v1.28.42 — 관중 애니메이션: 30Hz 로만 행렬 갱신(평상시 흔들림 + 득점 환호 반응) */
     if (group.visible) {
       crowdT += dt;
       if (crowdCheer > 0) { crowdCheer *= Math.pow(0.16, dt); if (crowdCheer < 0.004) crowdCheer = 0; }
@@ -1376,7 +1376,7 @@ export function buildGym(scene, renderer) {
       s.mat.opacity = s.baseOp * (0.75 + Math.sin(s.phase * 1.6) * 0.25);
     }
   }
-  /* v1.28.41 — 관중 환호(득점 반응) · 전자 점수판 */
+  /* v1.28.42 — 관중 환호(득점 반응) · 전자 점수판 */
   function cheer(v) {
     const c = v == null ? 1 : Math.max(0, Math.min(1, v));
     if (c <= 0) { crowdCheer = 0; arms.count = 0; } else crowdCheer = Math.max(crowdCheer, c);
@@ -1444,7 +1444,7 @@ export function buildGym(scene, renderer) {
     group.visible = next === 'gym';
     beachSkin.group.visible = next === 'beach';
     neonSkin.group.visible = next === 'neon';
-    if (next !== 'gym') { crowdCheer = 0; arms.count = 0; }   // v1.28.41 — 다른 스킨으로 가면 관중 환호도 끔
+    if (next !== 'gym') { crowdCheer = 0; arms.count = 0; }   // v1.28.42 — 다른 스킨으로 가면 관중 환호도 끔
     const sky = SKY[next];
     if (scene.background && scene.background.isColor) scene.background.setHex(sky.bg);
     else scene.background = new THREE.Color(sky.bg);
@@ -1460,7 +1460,7 @@ export function buildGym(scene, renderer) {
 
   return {
     group, root, envRT, key, setStage, updateStage, setSkin,
-    /* v1.28.41 — 관중 반응·전자 점수판 */
+    /* v1.28.42 — 관중 반응·전자 점수판 */
     cheer, setScore,
     crowdState: () => ({
       cheer: +crowdCheer.toFixed(3), arms: arms.count, near: crowd.count, far: farCrowd.count,

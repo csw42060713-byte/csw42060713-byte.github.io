@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.41';
-import { COURT, DIFF } from './config.js?v=1.28.41';
+import { Athlete } from './athlete.js?v=1.28.42';
+import { COURT, DIFF } from './config.js?v=1.28.42';
 
 export const AI_STYLES = {
   defender: {
@@ -73,7 +73,7 @@ export class Opponent {
     this.lastTarget = { x: 0, z: BASE_Z };
     this.recoverTimer = 0;
     this.advanceT = 0;
-    /* v1.28.41 — 유저 구종 습관에 따른 대기 베이스 앞뒤 보정(m: +뒤 · −앞) · 이번 공 기대 반응(0~1) */
+    /* v1.28.42 — 유저 구종 습관에 따른 대기 베이스 앞뒤 보정(m: +뒤 · −앞) · 이번 공 기대 반응(0~1) */
     this.habitZ = 0;
     this.lastAntic = 0;
     this.idleSeed = Math.random() * 10;
@@ -92,7 +92,7 @@ export class Opponent {
     this.phase = 'idle'; this.predicted = null; this.swinging = false;
     this.stamina = this.maxStamina;
     this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0;
-    this.habitZ = 0; this.lastAntic = 0;      // v1.28.41 — 새 경기마다 구종 습관 보정 초기화
+    this.habitZ = 0; this.lastAntic = 0;      // v1.28.42 — 새 경기마다 구종 습관 보정 초기화
     this.willMiss = false; this.skipBall = false;
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.root.rotation.y = Math.PI;
@@ -112,7 +112,7 @@ export class Opponent {
       if (this.athlete) this.athlete.splitStep(1);
       return;
     }
-    /* v1.28.41 — 유저 구종 습관을 읽은 기대 반응(antic 0~1): 습관대로 공이 오면 반응이 조금 빠르고
+    /* v1.28.42 — 유저 구종 습관을 읽은 기대 반응(antic 0~1): 습관대로 공이 오면 반응이 조금 빠르고
      *  예측 오차도 줄어듭니다(최대 반응 −24% · 오차 −25%). 습관과 다른 공이면 antic=0 → 기존과 동일. */
     const antic = info && info.antic ? Math.max(0, Math.min(1, info.antic)) : 0;
     this.lastAntic = antic;
@@ -128,7 +128,10 @@ export class Opponent {
     //  v1.11 — 급수 사다리 정리(초보 > 중급 > 고수) + '뛰어야 하는 거리'를 반영:
     //   바로 앞에 떨어진 쉬운 공은 거의 놓치지 않고(허무한 실수 방지),
     //   코트 끝까지 몰린 공에서만 실수가 나옵니다.
-    const missBase = { rookie: 0.085, mid: 0.052, pro: 0.034 }[diff.key] || 0.05;
+    /* v1.28.42 — 밸런스 QA: 선수(elite)가 기본값 0.05 로 떨어져 고수(0.034)보다 더 자주 놓치는 결함 수정
+     *  (elite 0.024 명시). 긴 랠리 후반의 판단 흔들림도 상한을 낮춰 반복 클리어·드라이브만으로
+     *  선수를 11-0 로 이기는 쏠림을 완화합니다(×(1+min(2.4, (rl−12)×0.05)) — 예전 최대 ×7.5). */
+    const missBase = { rookie: 0.085, mid: 0.052, pro: 0.034, elite: 0.024 }[diff.key] || 0.05;
     const landDist = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
     const travel = Math.max(0, Math.min(1, (landDist - 1.1) / 3.2));
     let miss = missBase * (diff.aiErrMul || 1) * (0.72 + this.style.err * 0.5) * (1 + (1 - this.stamina / this.maxStamina) * 0.9);
@@ -137,9 +140,9 @@ export class Opponent {
       if (info.quality === 'perfect') miss *= 1.3;
       if (info.kind === 'smash') miss *= 1.15;
       if (info.corner) miss *= 1.25;
-      // 긴 랠리일수록 판단이 흔들립니다 (실제 단식도 15타를 넘기면 실수가 늘어납니다)
+      // 긴 랠리일수록 판단이 흔들립니다 (실제 단식도 15타를 넘기면 실수가 늘어납니다) — v1.28.42 완화
       const rl = info.rally || 0;
-      if (rl > 10) miss *= 1 + Math.min(6.5, (rl - 10) * 0.09);
+      if (rl > 12) miss *= 1 + Math.min(2.4, (rl - 12) * 0.05);
     }
     this.willMiss = Math.random() < Math.min(0.34, miss);
     // 늦게 도착하는 그림 — 절반 정도는 실제로 놓칩니다(공을 못 건드림)
@@ -177,7 +180,7 @@ export class Opponent {
     const bias = -playerX * 0.18;
     // 네트 앞으로 유도한 뒤(드롭·스매시)에는 네트로 붙어 압박합니다
     const adv = this.advanceT > 0 ? 0.55 + this.advanceT * 0.25 : 0;
-    /* v1.28.41 — 유저 구종 습관: 드롭·헤어핀이 잦으면 네트 쪽으로(habitZ<0), 스매시·클리어가 잦으면
+    /* v1.28.42 — 유저 구종 습관: 드롭·헤어핀이 잦으면 네트 쪽으로(habitZ<0), 스매시·클리어가 잦으면
      *  수비 베이스를 반 걸음 뒤로(habitZ>0) 잡습니다. 값은 main.js 가 난이도 read 로 계산해 넘깁니다. */
     const habit = this.habitZ || 0;
     const z = THREE.MathUtils.clamp(BASE_Z - adv + habit + (this.style.key === 'netter' ? -0.25 : 0), 1.6, 3.7);
@@ -226,7 +229,7 @@ export class Opponent {
     }
     if (this.phase === 'chase') {
       target = this.chaseTarget(diff, st);
-      /* v1.28.41 — 공을 돌려보내고 다음 공을 기다리는 자리(히트 후 셔틀이 내 쪽으로 떠난 뒤):
+      /* v1.28.42 — 공을 돌려보내고 다음 공을 기다리는 자리(히트 후 셔틀이 내 쪽으로 떠난 뒤):
        *  유저 구종 습관만큼 반 걸음 앞(habitZ<0)/뒤(habitZ>0)로 조정해 기다립니다. */
       if (this.hitDone && shuttle && !shuttle.landed && shuttle.vz < 0) {
         target = { x: target.x, z: THREE.MathUtils.clamp(target.z + (this.habitZ || 0), 1.0, 6.6) };

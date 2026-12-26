@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.41 검증 — AI 빈 공간 공격 판단(난이도 read) · 전후 빈 공간 · 유저 치우침 패턴 대응.
+"""SMASH RALLY 3D v1.28.42 검증 — AI 빈 공간 공격 판단(난이도 read) · 전후 빈 공간 · 유저 치우침 패턴 대응.
 
   python3 test/verify-v12838.py [--live]
 """
@@ -90,13 +90,13 @@ with sync_playwright() as p:
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12838' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
-    check('A1 index v1.28.41 + ?v=1.28.41', 'v1.28.41' in html and '?v=1.28.41' in html and 'v1.28.37' not in html, {'v': html.count('1.28.41')})
-    check('A2 package.json 1.28.41', '"version": "1.28.41"' in pkg, None)
+    check('A1 index v1.28.42 + ?v=1.28.42', 'v1.28.42' in html and '?v=1.28.42' in html and 'v1.28.37' not in html, {'v': html.count('1.28.42')})
+    check('A2 package.json 1.28.42', '"version": "1.28.42"' in pkg, None)
 
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.3); }")
 
     # ---------- B. 난이도 read ----------
-    rds = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.41');
+    rds = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.42');
       return ['rookie', 'mid', 'pro', 'elite'].map((k) => ({ k, read: C.DIFF[k].read })); }""")
     vals = [x['read'] for x in rds]
     check('B1 난이도별 빈 공간 읽기(read): rookie 0.12 < mid 0.42 < pro 0.72 < elite 0.9 (네 단계 모두 존재)',
@@ -196,7 +196,7 @@ with sync_playwright() as p:
     check('F2 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.41', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.42', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

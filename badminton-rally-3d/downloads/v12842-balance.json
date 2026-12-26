@@ -1,0 +1,567 @@
+{
+ "matches": 3,
+ "table": [
+  {
+   "diff": "rookie",
+   "strat": "smash",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 2,
+   "avgRally": 7.96,
+   "scores": [
+    "11-0",
+    "11-2"
+   ],
+   "myShots": {
+    "smash": 79
+   },
+   "myPointReasons": {
+    "IN": 9,
+    "OUT": 11,
+    "서브 에이스": 2
+   },
+   "frames": 18826
+  },
+  {
+   "diff": "rookie",
+   "strat": "drop",
+   "n": 2,
+   "wins": 0,
+   "ptsMe": 2,
+   "ptsAi": 22,
+   "avgRally": 2.5,
+   "scores": [
+    "0-11",
+    "2-11"
+   ],
+   "myShots": {
+    "drop": 27
+   },
+   "myPointReasons": {
+    "OUT": 2
+   },
+   "frames": 9017
+  },
+  {
+   "diff": "rookie",
+   "strat": "hairpin",
+   "n": 2,
+   "wins": 0,
+   "ptsMe": 3,
+   "ptsAi": 22,
+   "avgRally": 2.64,
+   "scores": [
+    "1-11",
+    "2-11"
+   ],
+   "myShots": {
+    "hairpin": 30
+   },
+   "myPointReasons": {
+    "IN": 1,
+    "OUT": 2
+   },
+   "frames": 9024
+  },
+  {
+   "diff": "rookie",
+   "strat": "clear",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 0,
+   "avgRally": 14.59,
+   "scores": [
+    "11-0",
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 147
+   },
+   "myPointReasons": {
+    "IN": 13,
+    "OUT": 5,
+    "서브 에이스": 4
+   },
+   "frames": 41310
+  },
+  {
+   "diff": "rookie",
+   "strat": "drive",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 14,
+   "avgRally": 6.72,
+   "scores": [
+    "11-5",
+    "11-9"
+   ],
+   "myShots": {
+    "drive": 69,
+    "lift": 33
+   },
+   "myPointReasons": {
+    "OUT": 15,
+    "NET": 1,
+    "IN": 4,
+    "서브 에이스": 2
+   },
+   "frames": 24487
+  },
+  {
+   "diff": "rookie",
+   "strat": "mixed",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 3,
+   "avgRally": 8.48,
+   "scores": [
+    "11-2",
+    "11-1"
+   ],
+   "myShots": {
+    "smash": 82,
+    "cut": 1,
+    "hairpin": 2,
+    "clear": 4,
+    "drop": 2
+   },
+   "myPointReasons": {
+    "OUT": 8,
+    "IN": 14
+   },
+   "frames": 20664
+  },
+  {
+   "diff": "mid",
+   "strat": "smash",
+   "n": 3,
+   "wins": 3,
+   "ptsMe": 33,
+   "ptsAi": 17,
+   "avgRally": 13.3,
+   "scores": [
+    "11-4",
+    "11-6",
+    "11-7"
+   ],
+   "myShots": {
+    "smash": 271,
+    "lift": 29,
+    "drive": 7
+   },
+   "myPointReasons": {
+    "IN": 14,
+    "OUT": 14,
+    "자기 코트": 4,
+    "서브 에이스": 1
+   },
+   "frames": 53101
+  },
+  {
+   "diff": "mid",
+   "strat": "drop",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 2,
+   "ptsAi": 33,
+   "avgRally": 2.77,
+   "scores": [
+    "0-11",
+    "2-11",
+    "0-11"
+   ],
+   "myShots": {
+    "drop": 44,
+    "net": 1
+   },
+   "myPointReasons": {
+    "자기 코트": 1,
+    "OUT": 1
+   },
+   "frames": 12258
+  },
+  {
+   "diff": "mid",
+   "strat": "hairpin",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 1,
+   "ptsAi": 33,
+   "avgRally": 2.5,
+   "scores": [
+    "0-11",
+    "1-11",
+    "0-11"
+   ],
+   "myShots": {
+    "hairpin": 40
+   },
+   "myPointReasons": {
+    "OUT": 1
+   },
+   "frames": 11904
+  },
+  {
+   "diff": "mid",
+   "strat": "clear",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 0,
+   "avgRally": 31.97,
+   "scores": [
+    "11-0",
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 443
+   },
+   "myPointReasons": {
+    "자기 코트": 5,
+    "OUT": 7,
+    "IN": 16,
+    "서브 에이스": 1
+   },
+   "frames": 90000
+  },
+  {
+   "diff": "mid",
+   "strat": "drive",
+   "n": 3,
+   "wins": 3,
+   "ptsMe": 33,
+   "ptsAi": 20,
+   "avgRally": 10.15,
+   "scores": [
+    "11-8",
+    "11-8",
+    "11-4"
+   ],
+   "myShots": {
+    "lift": 70,
+    "drive": 174
+   },
+   "myPointReasons": {
+    "OUT": 12,
+    "자기 코트": 5,
+    "IN": 14,
+    "서브 에이스": 2
+   },
+   "frames": 44133
+  },
+  {
+   "diff": "mid",
+   "strat": "mixed",
+   "n": 3,
+   "wins": 3,
+   "ptsMe": 33,
+   "ptsAi": 10,
+   "avgRally": 14.42,
+   "scores": [
+    "11-1",
+    "11-1",
+    "11-8"
+   ],
+   "myShots": {
+    "smash": 252,
+    "clear": 3,
+    "drive": 2,
+    "hairpin": 5,
+    "lift": 21,
+    "drop": 2
+   },
+   "myPointReasons": {
+    "IN": 14,
+    "서브 에이스": 1,
+    "OUT": 15,
+    "자기 코트": 3
+   },
+   "frames": 49694
+  },
+  {
+   "diff": "pro",
+   "strat": "smash",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 4,
+   "ptsAi": 33,
+   "avgRally": 7.84,
+   "scores": [
+    "2-11",
+    "1-11",
+    "1-11"
+   ],
+   "myShots": {
+    "smash": 96,
+    "lift": 28,
+    "drive": 17
+   },
+   "myPointReasons": {
+    "IN": 3,
+    "OUT": 1
+   },
+   "frames": 26824
+  },
+  {
+   "diff": "pro",
+   "strat": "drop",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 2,
+   "ptsAi": 33,
+   "avgRally": 3.06,
+   "scores": [
+    "1-11",
+    "0-11",
+    "1-11"
+   ],
+   "myShots": {
+    "drop": 52
+   },
+   "myPointReasons": {
+    "자기 코트": 1,
+    "IN": 1
+   },
+   "frames": 12625
+  },
+  {
+   "diff": "pro",
+   "strat": "hairpin",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 1,
+   "ptsAi": 33,
+   "avgRally": 2.97,
+   "scores": [
+    "1-11",
+    "0-11",
+    "0-11"
+   ],
+   "myShots": {
+    "hairpin": 47,
+    "lift": 2
+   },
+   "myPointReasons": {
+    "NET": 1
+   },
+   "frames": 12440
+  },
+  {
+   "diff": "pro",
+   "strat": "clear",
+   "n": 1,
+   "wins": 1,
+   "ptsMe": 11,
+   "ptsAi": 0,
+   "avgRally": 61.36,
+   "scores": [
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 430
+   },
+   "myPointReasons": {
+    "IN": 4,
+    "OUT": 7,
+    "서브 에이스": 1,
+    "자기 코트": 2
+   },
+   "frames": 90000
+  },
+  {
+   "diff": "pro",
+   "strat": "drive",
+   "n": 3,
+   "wins": 2,
+   "ptsMe": 24,
+   "ptsAi": 22,
+   "avgRally": 14.24,
+   "scores": [
+    "11-9",
+    "11-2",
+    "2-11"
+   ],
+   "myShots": {
+    "drive": 224,
+    "lift": 83
+   },
+   "myPointReasons": {
+    "자기 코트": 2,
+    "OUT": 11,
+    "IN": 9,
+    "서브 에이스": 2
+   },
+   "frames": 52147
+  },
+  {
+   "diff": "pro",
+   "strat": "mixed",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 13,
+   "ptsAi": 33,
+   "avgRally": 8.96,
+   "scores": [
+    "3-11",
+    "6-11",
+    "4-11"
+   ],
+   "myShots": {
+    "clear": 12,
+    "lift": 24,
+    "smash": 138,
+    "hairpin": 14,
+    "cut": 3,
+    "drive": 2,
+    "drop": 1
+   },
+   "myPointReasons": {
+    "OUT": 9,
+    "IN": 3,
+    "자기 코트": 1
+   },
+   "frames": 37130
+  },
+  {
+   "diff": "elite",
+   "strat": "smash",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 2,
+   "ptsAi": 33,
+   "avgRally": 7.77,
+   "scores": [
+    "1-11",
+    "1-11",
+    "0-11"
+   ],
+   "myShots": {
+    "smash": 92,
+    "lift": 29,
+    "drive": 13
+   },
+   "myPointReasons": {
+    "IN": 1,
+    "OUT": 1
+   },
+   "frames": 28623
+  },
+  {
+   "diff": "elite",
+   "strat": "drop",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 0,
+   "ptsAi": 33,
+   "avgRally": 3.0,
+   "scores": [
+    "0-11",
+    "0-11",
+    "0-11"
+   ],
+   "myShots": {
+    "drop": 48
+   },
+   "myPointReasons": {},
+   "frames": 12453
+  },
+  {
+   "diff": "elite",
+   "strat": "hairpin",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 1,
+   "ptsAi": 33,
+   "avgRally": 2.76,
+   "scores": [
+    "0-11",
+    "1-11",
+    "0-11"
+   ],
+   "myShots": {
+    "hairpin": 45
+   },
+   "myPointReasons": {
+    "OUT": 1
+   },
+   "frames": 12223
+  },
+  {
+   "diff": "elite",
+   "strat": "clear",
+   "n": 1,
+   "wins": 1,
+   "ptsMe": 11,
+   "ptsAi": 0,
+   "avgRally": 54.2,
+   "scores": [
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 396
+   },
+   "myPointReasons": {
+    "IN": 7,
+    "자기 코트": 8
+   },
+   "frames": 90000
+  },
+  {
+   "diff": "elite",
+   "strat": "drive",
+   "n": 2,
+   "wins": 0,
+   "ptsMe": 15,
+   "ptsAi": 22,
+   "avgRally": 21.46,
+   "scores": [
+    "7-11",
+    "8-11"
+   ],
+   "myShots": {
+    "drive": 404,
+    "lift": 106
+   },
+   "myPointReasons": {
+    "IN": 6,
+    "서브 에이스": 2,
+    "자기 코트": 10,
+    "OUT": 4
+   },
+   "frames": 90000
+  },
+  {
+   "diff": "elite",
+   "strat": "mixed",
+   "n": 3,
+   "wins": 0,
+   "ptsMe": 4,
+   "ptsAi": 33,
+   "avgRally": 7.97,
+   "scores": [
+    "1-11",
+    "2-11",
+    "1-11"
+   ],
+   "myShots": {
+    "smash": 104,
+    "hairpin": 11,
+    "kill": 2,
+    "lift": 19,
+    "drive": 4,
+    "drop": 2,
+    "clear": 1
+   },
+   "myPointReasons": {
+    "OUT": 2,
+    "자기 코트": 2
+   },
+   "frames": 30358
+  }
+ ],
+ "errs": []
+}
