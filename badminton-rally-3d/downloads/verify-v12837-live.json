@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.39",
+  "version": "v1.28.40",
   "live": true,
   "pass": 22,
   "fail": 0,
@@ -9,14 +9,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.39 + ?v=1.28.39",
+   "name": "A1 index v1.28.40 + ?v=1.28.40",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.39",
+   "name": "A2 package.json 1.28.40",
    "ok": true,
    "detail": null
   },
@@ -438,7 +438,7 @@
      0.66
     ],
     "maxKneeStep": 7.0,
-    "soleMin": -0.0005
+    "soleMin": -0.0003
    }
   },
   {
@@ -460,8 +460,8 @@
      "torsoX": 0.434
     },
     "low": {
-     "hrx": 0.171,
-     "fwdY": -0.572,
+     "hrx": 0.178,
+     "fwdY": -0.577,
      "gazeP": -0.589,
      "torsoX": 0.434
     },
