@@ -1,0 +1,343 @@
+{
+ "summary": {
+  "version": "v1.28.40",
+  "live": false,
+  "pass": 15,
+  "fail": 0,
+  "total": 15,
+  "fails": []
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.40 + ?v=1.28.40",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.40",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 구종 분류: 스매시계(jumpSmash·kill·jumpCut)→smash · 드롭/net→drop · 헤어핀→hairpin · 클리어/언더/리프트→clear · 드라이브/푸시/커트→other · 서브는 기록 안 함",
+   "ok": true,
+   "detail": {
+    "smash": "smash",
+    "jumpSmash": "smash",
+    "kill": "smash",
+    "jumpCut": "smash",
+    "drop": "drop",
+    "crossDrop": "drop",
+    "jumpDrop": "drop",
+    "net": "drop",
+    "hairpin": "hairpin",
+    "crossHairpin": "hairpin",
+    "clear": "clear",
+    "under": "clear",
+    "lift": "clear",
+    "drive": "other",
+    "push": "other",
+    "cut": "other",
+    "serve": null,
+    "serveLong": null,
+    "unknown": null
+   }
+  },
+  {
+   "name": "B2 최근 12타 창 유지(15타 기록 → n=12) · 최소 4타부터 습관 인정(3타 drop → habitZ 0) · 12타 front 습관 → elite habitZ −0.45",
+   "ok": true,
+   "detail": {
+    "n15": 12,
+    "len15": 12,
+    "clear15": 1,
+    "n3": 3,
+    "hz3": 0,
+    "nSeq": 12,
+    "hzSeq": -0.45
+   }
+  },
+  {
+   "name": "C1 드롭·헤어핀 습관(12타 중 11타): frontRate 0.92 · AI 대기 베이스를 네트 쪽으로 당김 — rookie −0.06 < mid −0.21 < pro −0.36 < elite −0.45 (read 비례 단조)",
+   "ok": true,
+   "detail": {
+    "rookie": {
+     "hz": -0.06,
+     "fr": 0.92,
+     "fw": 0.12
+    },
+    "mid": {
+     "hz": -0.21,
+     "fr": 0.92,
+     "fw": 0.42
+    },
+    "pro": {
+     "hz": -0.36,
+     "fr": 0.92,
+     "fw": 0.72
+    },
+    "elite": {
+     "hz": -0.45,
+     "fr": 0.92,
+     "fw": 0.9
+    }
+   }
+  },
+  {
+   "name": "C2 스매시·클리어 습관(12타 중 11타): backRate 0.92 · 수비 베이스를 뒤로 반 걸음 — rookie +0.06 < mid +0.21 < pro +0.36 < elite +0.45 (단조)",
+   "ok": true,
+   "detail": {
+    "rookie": {
+     "hz": 0.06,
+     "br": 0.92,
+     "bw": 0.12
+    },
+    "mid": {
+     "hz": 0.21,
+     "br": 0.92,
+     "bw": 0.42
+    },
+    "pro": {
+     "hz": 0.36,
+     "br": 0.92,
+     "bw": 0.72
+    },
+    "elite": {
+     "hz": 0.45,
+     "br": 0.92,
+     "bw": 0.9
+    }
+   }
+  },
+  {
+   "name": "C3 균형 잡힌 습관(반반)·중립·드라이브만: habitZ 0(억지 보정 없음) · 반반(mix6) pro 는 −0.072 로 작게만 기움",
+   "ok": true,
+   "detail": {
+    "neutral": 0,
+    "mix6": {
+     "rookie": -0.012,
+     "mid": -0.042,
+     "pro": -0.072,
+     "elite": -0.09
+    },
+    "other": 0
+   }
+  },
+  {
+   "name": "D1 AI 대기 베이스 실위치: 중립 3.05 → pro 앞 2.69(−0.36)/뒤 3.41(+0.36) · elite 앞 2.60(−0.45)/뒤 3.50(+0.45) — aiTarget.habitZ 와 일치",
+   "ok": true,
+   "detail": {
+    "pro": {
+     "neutral": {
+      "z0": 3.05,
+      "z": 3.05,
+      "hz": 0,
+      "habitN": 12
+     },
+     "front": {
+      "z0": 3.05,
+      "z": 2.69,
+      "hz": -0.36,
+      "habitN": 12
+     },
+     "back": {
+      "z0": 3.05,
+      "z": 3.41,
+      "hz": 0.36,
+      "habitN": 12
+     }
+    },
+    "elite": {
+     "neutral": {
+      "z0": 3.05,
+      "z": 3.05,
+      "hz": 0,
+      "habitN": 12
+     },
+     "front": {
+      "z0": 3.05,
+      "z": 2.6,
+      "hz": -0.45,
+      "habitN": 12
+     },
+     "back": {
+      "z0": 3.05,
+      "z": 3.5,
+      "hz": 0.45,
+      "habitN": 12
+     }
+    }
+   }
+  },
+  {
+   "name": "D2 실전 pro 랠리 대기 위치: AI 가 돌려보낸 자리 대비 기다리는 z 이동(meanDz) 중립 대비 드롭 습관은 앞으로 · 클리어 습관은 뒤로(차 ≥ 0.12m/0.30m · 평균 z 도 같은 방향) · AI 반환 정상",
+   "ok": true,
+   "detail": {
+    "neutral": {
+     "grp": null,
+     "frames": 2079,
+     "rets": 13,
+     "waitN": 800,
+     "meanDz": -0.0,
+     "meanZ": 3.8
+    },
+    "front": {
+     "grp": "drop",
+     "frames": 2247,
+     "rets": 16,
+     "waitN": 800,
+     "meanDz": -0.42,
+     "meanZ": 3.04
+    },
+    "back": {
+     "grp": "clear",
+     "frames": 1749,
+     "rets": 12,
+     "waitN": 800,
+     "meanDz": 0.38,
+     "meanZ": 3.95
+    }
+   }
+  },
+  {
+   "name": "E1 기대 반응(antic): front 습관 → 드롭·헤어핀에만 rookie 0.12 · pro 0.72 · elite 0.9(스매시·클리어는 0) · back 습관 → 스매시·클리어에 pro 0.72 · elite 0.9(드롭은 0)",
+   "ok": true,
+   "detail": {
+    "rookie": {
+     "drop": 0.12,
+     "hairpin": 0.12,
+     "smash": 0,
+     "clear": 0
+    },
+    "mid": {
+     "drop": 0.42,
+     "hairpin": 0.42,
+     "smash": 0,
+     "clear": 0
+    },
+    "pro": {
+     "drop": 0.72,
+     "hairpin": 0.72,
+     "smash": 0,
+     "clear": 0
+    },
+    "elite": {
+     "drop": 0.9,
+     "hairpin": 0.9,
+     "smash": 0,
+     "clear": 0
+    },
+    "back_pro": {
+     "smash": 0.72,
+     "clear": 0.72,
+     "drop": 0
+    },
+    "back_elite": {
+     "smash": 0.9,
+     "clear": 0.9,
+     "drop": 0
+    }
+   }
+  },
+  {
+   "name": "E2 기대 반응 실측(pro · 각 500회): 평균 반응 시간 antic 0 → 0.72 → 0.9 단조 감소 · 비율 ≈ 0.827 · 0.784 (최대 −21.6%) · lastAntic 기록",
+   "ok": true,
+   "detail": {
+    "r0": 0.1649,
+    "r72": 0.1367,
+    "r9": 0.1292,
+    "k72": 0.829,
+    "k9": 0.7835
+   }
+  },
+  {
+   "name": "F1 실제 포인터 스와이프 타격 1회 → 습관 창에 그 구종이 기록됨(n=1 · hist 마지막 = lastShotType 분류) · 1타라 habitZ 0 유지",
+   "ok": true,
+   "detail": {
+    "hit": true,
+    "type": "smash",
+    "n": 1,
+    "hist": [
+     "smash"
+    ],
+    "oppHabitZ": 0,
+    "antic": 0,
+    "oppAntic": 0
+   }
+  },
+  {
+   "name": "F2 새 경기 시작(startMatch) → 구종 습관 창 초기화 · AI 대기 베이스 보정 0 (이전 경기 −0.36 → 0)",
+   "ok": true,
+   "detail": {
+    "before": {
+     "hz": -0.36,
+     "n": 12
+    },
+    "afterN": 0,
+    "afterHz": 0,
+    "aiHabit": true,
+    "tAfter": null
+   }
+  },
+  {
+   "name": "G1 실전 elite 랠리: AI 타구마다 습관 필드(habitZ·habitN·frontRate·backRate·antic) 기록 · 랠리 진행 · 예외 0",
+   "ok": true,
+   "detail": {
+    "n": 4,
+    "seen": [
+     {
+      "type": "drive",
+      "tx": -0.87,
+      "tz": -4.08,
+      "readK": 0.77,
+      "habitZ": 0,
+      "habitN": 0,
+      "frontRate": 0,
+      "backRate": 0,
+      "antic": 0
+     },
+     {
+      "type": "lift",
+      "tx": 1.95,
+      "tz": -5.25,
+      "readK": 0.77,
+      "habitZ": 0,
+      "habitN": 1,
+      "frontRate": 0,
+      "backRate": 0,
+      "antic": 0
+     },
+     {
+      "type": "clear",
+      "tx": 1.94,
+      "tz": -5.19,
+      "readK": 0.77,
+      "habitZ": 0,
+      "habitN": 2,
+      "frontRate": 0,
+      "backRate": 0,
+      "antic": 0
+     },
+     {
+      "type": "clear",
+      "tx": 2.27,
+      "tz": -5.5,
+      "readK": 0.77,
+      "habitZ": 0,
+      "habitN": 3,
+      "frontRate": 0,
+      "backRate": 0,
+      "antic": 0
+     }
+    ],
+    "habitN": 3
+   }
+  },
+  {
+   "name": "G2 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

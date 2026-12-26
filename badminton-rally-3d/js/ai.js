@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.39';
-import { COURT, DIFF } from './config.js?v=1.28.39';
+import { Athlete } from './athlete.js?v=1.28.40';
+import { COURT, DIFF } from './config.js?v=1.28.40';
 
 export const AI_STYLES = {
   defender: {
@@ -73,6 +73,9 @@ export class Opponent {
     this.lastTarget = { x: 0, z: BASE_Z };
     this.recoverTimer = 0;
     this.advanceT = 0;
+    /* v1.28.40 — 유저 구종 습관에 따른 대기 베이스 앞뒤 보정(m: +뒤 · −앞) · 이번 공 기대 반응(0~1) */
+    this.habitZ = 0;
+    this.lastAntic = 0;
     this.idleSeed = Math.random() * 10;
     this.serveAnim = 0;
   }
@@ -89,6 +92,7 @@ export class Opponent {
     this.phase = 'idle'; this.predicted = null; this.swinging = false;
     this.stamina = this.maxStamina;
     this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0;
+    this.habitZ = 0; this.lastAntic = 0;      // v1.28.40 — 새 경기마다 구종 습관 보정 초기화
     this.willMiss = false; this.skipBall = false;
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.root.rotation.y = Math.PI;
@@ -102,17 +106,22 @@ export class Opponent {
     if (info && info.iron) {
       this.reactionT = diff.reaction * 0.25;
       this.hitDone = false; this.swinging = false; this.phase = 'react';
+      this.lastAntic = 0;
       this.willMiss = false; this.skipBall = false; this.recoverTimer = 0;
       this.dbg.in++;
       if (this.athlete) this.athlete.splitStep(1);
       return;
     }
-    this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35);
+    /* v1.28.40 — 유저 구종 습관을 읽은 기대 반응(antic 0~1): 습관대로 공이 오면 반응이 조금 빠르고
+     *  예측 오차도 줄어듭니다(최대 반응 −24% · 오차 −25%). 습관과 다른 공이면 antic=0 → 기존과 동일. */
+    const antic = info && info.antic ? Math.max(0, Math.min(1, info.antic)) : 0;
+    this.lastAntic = antic;
+    this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35) * (1 - 0.24 * antic);
     this.hitDone = false;
     this.swinging = false;
     this.phase = 'react';
     // 판단 오차 — 난이도·피로에 따라 예측이 어긋남
-    const errBase = diff.aimErr * this.style.err * (1 + (1 - this.stamina / this.maxStamina) * 1.1);
+    const errBase = diff.aimErr * this.style.err * (1 + (1 - this.stamina / this.maxStamina) * 1.1) * (1 - 0.25 * antic);
     this.predicted.x += (Math.random() * 2 - 1) * errBase * 0.55;
     this.predicted.z += (Math.random() * 2 - 1) * errBase * 0.35;
     // 가끔은 못 받아냅니다 — 난이도별 실수 확률(코너·강타를 맞으면 더 힘들어짐)
@@ -168,7 +177,11 @@ export class Opponent {
     const bias = -playerX * 0.18;
     // 네트 앞으로 유도한 뒤(드롭·스매시)에는 네트로 붙어 압박합니다
     const adv = this.advanceT > 0 ? 0.55 + this.advanceT * 0.25 : 0;
-    return { x: bias + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, z: BASE_Z - adv + (this.style.key === 'netter' ? -0.25 : 0) };
+    /* v1.28.40 — 유저 구종 습관: 드롭·헤어핀이 잦으면 네트 쪽으로(habitZ<0), 스매시·클리어가 잦으면
+     *  수비 베이스를 반 걸음 뒤로(habitZ>0) 잡습니다. 값은 main.js 가 난이도 read 로 계산해 넘깁니다. */
+    const habit = this.habitZ || 0;
+    const z = THREE.MathUtils.clamp(BASE_Z - adv + habit + (this.style.key === 'netter' ? -0.25 : 0), 1.6, 3.7);
+    return { x: bias + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, z };
   }
 
   /** 부드러운 스윙 시작 */
@@ -213,6 +226,11 @@ export class Opponent {
     }
     if (this.phase === 'chase') {
       target = this.chaseTarget(diff, st);
+      /* v1.28.40 — 공을 돌려보내고 다음 공을 기다리는 자리(히트 후 셔틀이 내 쪽으로 떠난 뒤):
+       *  유저 구종 습관만큼 반 걸음 앞(habitZ<0)/뒤(habitZ>0)로 조정해 기다립니다. */
+      if (this.hitDone && shuttle && !shuttle.landed && shuttle.vz < 0) {
+        target = { x: target.x, z: THREE.MathUtils.clamp(target.z + (this.habitZ || 0), 1.0, 6.6) };
+      }
     }
     if (this.swinging) {
       this.swingT += dt * slowMul;

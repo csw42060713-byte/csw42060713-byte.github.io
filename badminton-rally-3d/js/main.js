@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.39';
+} from './config.js?v=1.28.40';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.39';
+} from './store.js?v=1.28.40';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.39';
-import { buildGym } from './court.js?v=1.28.39';
-import { mergeStaticScene } from './merge.js?v=1.28.39';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.39';
-import { Athlete } from './athlete.js?v=1.28.39';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.39';
-import { ShuttleView } from './shuttle.js?v=1.28.39';
-import { RestView } from './restview.js?v=1.28.39';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.39';
-import { Input } from './input.js?v=1.28.39';
-import { SwipeTrail } from './swipetrail.js?v=1.28.39';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.39';
-import { sfx } from './audio.js?v=1.28.39';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.39';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.39';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.39';
-import { OnlineNet } from './online.js?v=1.28.39';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.39';
+} from './progress.js?v=1.28.40';
+import { buildGym } from './court.js?v=1.28.40';
+import { mergeStaticScene } from './merge.js?v=1.28.40';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.40';
+import { Athlete } from './athlete.js?v=1.28.40';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.40';
+import { ShuttleView } from './shuttle.js?v=1.28.40';
+import { RestView } from './restview.js?v=1.28.40';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.40';
+import { Input } from './input.js?v=1.28.40';
+import { SwipeTrail } from './swipetrail.js?v=1.28.40';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.40';
+import { sfx } from './audio.js?v=1.28.40';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.40';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.40';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.40';
+import { OnlineNet } from './online.js?v=1.28.40';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.40';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2037,7 +2037,7 @@ function resolvePlayerHit(now) {
     G.comboTier = tier;
     ui.setCombo(tier);
     addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
-    /* v1.28.39 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
+    /* v1.28.40 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
     if (tier >= 10) sfx.cheer(tier >= 15 ? 0.62 : 0.42);
   }
   recordDna(type, targetX, targetZ, vel, q, techUsed ? techUsed.id : null, isFever);
@@ -2135,7 +2135,7 @@ function resolvePlayerHit(now) {
     : (type === 'drop' || type === 'crossDrop' || type === 'jumpDrop') ? 'drop' : 'drive';
   sfx.hit(hitSfxKind, (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp, fxEvo);
   G.lastHitSfx = hitSfxKind;
-  /* v1.28.39 — 상황별 오디오: 내 스매시·강타가 제대로 꽂히면(q≠late) 관중이 짧게 '오–' (1.4초 간격 제한) */
+  /* v1.28.40 — 상황별 오디오: 내 스매시·강타가 제대로 꽂히면(q≠late) 관중이 짧게 '오–' (1.4초 간격 제한) */
   if ((type === 'smash' || type === 'jumpSmash' || type === 'kill' || type === 'jumpCut') && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
     G.crowdOohAt = G.now;
     sfx.ooh(type === 'jumpSmash' || type === 'jumpCut' ? 0.85 : 0.7);
@@ -2163,11 +2163,18 @@ function onMyHitPrediction() {
     return;
   }
   const diff = activeDiff();
+  /* v1.28.40 — 내 구종 습관 기록 → AI 대기 베이스(habitZ)와 이번 공 기대 반응(antic) */
+  const habitKind = (G.sh && G.sh.serve) ? null : (G.lastShotType || 'clear');
+  if (habitKind) aiHabitRecord(habitKind);
+  const habit = aiHabitEval(diff);
+  opponent.habitZ = habit.habitZ;
+  G.aiHabitZ = habit.habitZ;
   opponent.onIncoming({ x: r.landX, z: r.landZ }, r.t, diff, {
     quality: G.sh.hitQuality || 'good',
     kind: G.lastShotType || 'clear',
     corner: Math.abs(r.landX) > 1.85 || Math.abs(r.landZ) > 5.5,
     rally: G.rallyShots || 0,
+    antic: habitKind ? habit.anticFor(habitKind) : 0,
     iron: !!(G.skill && G.skill.ai && G.skill.ai.active && G.skill.ai.active.id === 'iron_defense'),
   });
   if (opponent.athlete) opponent.athlete.splitStep(0.9);
@@ -2201,6 +2208,55 @@ opponent.onHit = (hit) => {
   if (G.feeder) return;           // v1.28.19 — 발사기 훈련 중에는 상대가 치지 않습니다
   aiReturn(hit);
 };
+
+/* ---------------- v1.28.40 — AI 구종 습관 대응 ----------------
+ *  유저가 최근에 친 구종(스매시/드롭/헤어핀/클리어 + 기타)을 최근 12타 창으로 기억합니다.
+ *   · 드롭·헤어핀이 잦으면 → AI 대기 베이스를 네트 쪽으로 반 걸음 당겨 대기(habitZ < 0)
+ *   · 스매시·클리어가 잦으면 → 수비 베이스를 반 걸음 뒤로 잡음(habitZ > 0)
+ *   · 습관대로 공이 오면 반응·예측이 조금 빨라집니다(antic 0~1)
+ *  난이도 read(rookie .12 · mid .42 · pro .72 · elite .9)가 높을수록 진하게 읽고, 초보는 거의 읽지 않습니다.
+ *  새 경기 시작(startMatch)에서 초기화됩니다. */
+const AI_HABIT_WIN = 12;
+const AI_HABIT_GROUP = {
+  smash: 'smash', jumpSmash: 'smash', kill: 'smash', jumpCut: 'smash',
+  drop: 'drop', crossDrop: 'drop', jumpDrop: 'drop', net: 'drop',
+  hairpin: 'hairpin', crossHairpin: 'hairpin',
+  clear: 'clear', under: 'clear', lift: 'clear',
+  drive: 'other', push: 'other', cut: 'other',
+};
+function aiHabitRecord(type) {
+  const g = AI_HABIT_GROUP[type];
+  if (!g) return null;                       // 서브 · 미분류는 습관에서 제외
+  const h = G.aiHabit || (G.aiHabit = { hist: [] });
+  h.hist.push(g);
+  if (h.hist.length > AI_HABIT_WIN) h.hist.shift();
+  return g;
+}
+function aiHabitEval(diff) {
+  const hist = (G.aiHabit && G.aiHabit.hist) || [];
+  const n = hist.length;
+  const c = { smash: 0, drop: 0, hairpin: 0, clear: 0, other: 0 };
+  for (let i = 0; i < n; i++) c[hist[i]] = (c[hist[i]] || 0) + 1;
+  const r = (k) => (n ? c[k] / n : 0);
+  const read = Math.max(0, Math.min(1, diff && diff.read != null ? diff.read : 0.42));
+  const frontRate = r('drop') + r('hairpin');
+  const backRate = r('smash') + r('clear');
+  const ok = n >= 4;                          // 최소 4타부터 습관으로 인정
+  const frontW = ok ? Math.max(0, Math.min(1, (frontRate - 0.42) / 0.4)) * read : 0;
+  const backW = ok ? Math.max(0, Math.min(1, (backRate - 0.55) / 0.35)) * read : 0;
+  const habitZ = +((backW - frontW) * 0.5).toFixed(3);      // ±0.5m · read 비례(초보 ±0.06 · 선수 ±0.45)
+  const anticFront = ok ? Math.max(0, Math.min(1, (frontRate - 0.5) / 0.3)) * read : 0;
+  const anticBack = ok ? Math.max(0, Math.min(1, (backRate - 0.6) / 0.3)) * read : 0;
+  const anticFor = (kind) => {
+    const g = AI_HABIT_GROUP[kind];
+    if (g === 'drop' || g === 'hairpin') return +anticFront.toFixed(3);
+    if (g === 'smash' || g === 'clear') return +anticBack.toFixed(3);
+    return 0;
+  };
+  return { n, read, frontRate, backRate, frontW: +frontW.toFixed(3), backW: +backW.toFixed(3), habitZ,
+    anticFront: +anticFront.toFixed(3), anticBack: +anticBack.toFixed(3), anticFor,
+    smashRate: r('smash'), dropRate: r('drop'), hairpinRate: r('hairpin'), clearRate: r('clear'), otherRate: r('other') };
+}
 
 function aiReturn(hit) {
   const diff = activeDiff();
@@ -2290,8 +2346,12 @@ function aiReturn(hit) {
   /* 앞으로 유도한 드롭 뒤엔 네트로 전진해 압박 (상대가 리프트하면 다음은 공격) */
   if (type === 'drop' || type === 'net') opponent.advanceT = 1.6;
   if (type === 'smash') opponent.advanceT = 1.2;
-  /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 */
-  G.aiTarget = { type, tx: +tx.toFixed(2), tz: +tz.toFixed(2), readK: +readK.toFixed(2), offK: +offK.toFixed(2), openW: +openW.toFixed(2), depthW: +depthW.toFixed(2), camp: campSide, pxEma: +pat.pxEma.toFixed(2), diff: diff.key };
+  /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 (v1.28.40: 구종 습관 값 포함) */
+  const habit = aiHabitEval(diff);
+  opponent.habitZ = habit.habitZ;
+  G.aiHabitZ = habit.habitZ;
+  G.aiTarget = { type, tx: +tx.toFixed(2), tz: +tz.toFixed(2), readK: +readK.toFixed(2), offK: +offK.toFixed(2), openW: +openW.toFixed(2), depthW: +depthW.toFixed(2), camp: campSide, pxEma: +pat.pxEma.toFixed(2), diff: diff.key,
+    habitZ: habit.habitZ, habitN: habit.n, frontRate: +habit.frontRate.toFixed(2), backRate: +habit.backRate.toFixed(2), antic: +(opponent.lastAntic || 0).toFixed(2) };
   pat.last = type;
   pat.i += 1;
   tx += (Math.random() - 0.5) * 2 * err;
@@ -2363,7 +2423,7 @@ function aiReturn(hit) {
   G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
   G.lastAiShotType = type;
-  /* v1.28.39 — 상대 스매시가 코트에 꽂히면 관중이 짧게 '오–' (내 스매시와 같은 간격 제한 공유) */
+  /* v1.28.40 — 상대 스매시가 코트에 꽂히면 관중이 짧게 '오–' (내 스매시와 같은 간격 제한 공유) */
   if (type === 'smash' && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
     G.crowdOohAt = G.now;
     sfx.ooh(0.58);
@@ -3015,7 +3075,7 @@ function awardPoint(who, reason, opt) {
   sfx.point(win, res.setEnded ? 1 : 0.4);
   // v1.13 — 득점·실점 순간의 짧은 심판 큐 + 관중 박수 (음소거면 전부 무음)
   sfx.refCue(win);
-  /* v1.28.39 — 득점 환호는 랠리 길이에 비례(2타 0.47 → 12타 이상 0.92 · 세트 종료 0.95) */
+  /* v1.28.40 — 득점 환호는 랠리 길이에 비례(2타 0.47 → 12타 이상 0.92 · 세트 종료 0.95) */
   if (win) {
     const cs = res.setEnded ? 0.95 : Math.max(0.4, Math.min(0.92, 0.38 + Math.min(12, G.rallyShots || 0) * 0.045));
     sfx.clap(cs);
@@ -3273,6 +3333,8 @@ function startMatch(rival, onlineCfg, training) {
   G.lastAiShotType = null;
   G.aiPattern = null;            // v1.28.38 — 새 경기마다 AI 코트 운영·친우침 패턴(pxEma) 초기화
   G.aiTarget = null;
+  G.aiHabit = null;              // v1.28.40 — 새 경기마다 유저 구종 습관 학습 초기화
+  G.aiHabitZ = 0;
   skillAuraMe.hide(); skillAuraOpp.hide();
   ui.setSkillCast(null);
   ui.setVignette('freeze', 0);
@@ -5717,6 +5779,21 @@ window.__SR = {
   ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted, dbg: opponent.dbg || null }),
   /* v1.28.38 — AI 빈 공간 공격 판단(타깃·read·열림 가중치) 검증용 */
   aiTarget: () => G.aiTarget || null,
+  /* v1.28.40 — AI 구종 습관 대응 검증용 */
+  aiHabit: {
+    state: (diffKey) => {
+      const d = (diffKey && DIFF[diffKey]) || activeDiff();
+      const h = aiHabitEval(d);
+      return { n: h.n, hist: ((G.aiHabit && G.aiHabit.hist) || []).slice(), diff: d.key, read: h.read,
+        smash: +h.smashRate.toFixed(2), drop: +h.dropRate.toFixed(2), hairpin: +h.hairpinRate.toFixed(2), clear: +h.clearRate.toFixed(2), other: +h.otherRate.toFixed(2),
+        frontRate: +h.frontRate.toFixed(2), backRate: +h.backRate.toFixed(2), frontW: h.frontW, backW: h.backW,
+        habitZ: h.habitZ, oppHabitZ: +(opponent.habitZ || 0).toFixed(3), lastAntic: +(opponent.lastAntic || 0).toFixed(3) };
+    },
+    record: (t) => (aiHabitRecord(t) ? ((G.aiHabit && G.aiHabit.hist) || []).slice() : null),
+    reset: () => { G.aiHabit = null; G.aiHabitZ = 0; opponent.habitZ = 0; opponent.lastAntic = 0; return true; },
+    evalFor: (diffKey, kind) => { const d = DIFF[diffKey] || activeDiff(); const h = aiHabitEval(d); return { habitZ: h.habitZ, antic: h.anticFor(kind) }; },
+    baseZ: (px) => +opponent.basePosition(px == null ? P.x : px).z.toFixed(3),
+  },
   opp: () => opponent,
   point: () => { G.phase = 'rally'; G.match.addPoint('me'); },
   score: (me, ai) => { G.match.points.me = me; G.match.points.ai = ai; ui.updateHud(G.match); return G.match.points; },
