@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.38",
+  "version": "v1.28.39",
   "live": true,
   "pass": 14,
   "fail": 0,
@@ -9,14 +9,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.38 + ?v=1.28.38",
+   "name": "A1 index v1.28.39 + ?v=1.28.39",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.38",
+   "name": "A2 package.json 1.28.39",
    "ok": true,
    "detail": null
   },
@@ -48,22 +48,22 @@
    "detail": {
     "rookie": {
      "openW": 0.1,
-     "meanTx": -0.57,
-     "oppFrac": 0.642
+     "meanTx": -0.66,
+     "oppFrac": 0.675
     },
     "mid": {
      "openW": 0.36,
-     "meanTx": -1.03,
-     "oppFrac": 0.625
+     "meanTx": -1.05,
+     "oppFrac": 0.633
     },
     "pro": {
      "openW": 0.62,
-     "meanTx": -1.53,
+     "meanTx": -1.51,
      "oppFrac": 1
     },
     "elite": {
      "openW": 0.77,
-     "meanTx": -1.84,
+     "meanTx": -1.82,
      "oppFrac": 1
     }
    }
@@ -73,20 +73,20 @@
    "ok": true,
    "detail": {
     "rookie": {
-     "oppFrac": 0.642,
-     "meanTx": -0.57
+     "oppFrac": 0.675,
+     "meanTx": -0.66
     },
     "mid": {
-     "oppFrac": 0.625,
-     "meanTx": -1.03
+     "oppFrac": 0.633,
+     "meanTx": -1.05
     },
     "pro": {
      "oppFrac": 1,
-     "meanTx": -1.53
+     "meanTx": -1.51
     },
     "elite": {
      "oppFrac": 1,
-     "meanTx": -1.84
+     "meanTx": -1.82
     }
    }
   },
@@ -96,17 +96,17 @@
    "detail": {
     "rookie": {
      "oppFrac": 0,
-     "meanTx": 0.91,
+     "meanTx": 0.87,
      "openW": 0.1
     },
     "pro": {
-     "oppFrac": 0.3,
+     "oppFrac": 0.283,
      "meanTx": -0.3,
      "openW": 0.62
     },
     "elite": {
-     "oppFrac": 0.933,
-     "meanTx": -0.65,
+     "oppFrac": 0.95,
+     "meanTx": -0.66,
      "openW": 0.77
     }
    }
@@ -117,13 +117,13 @@
    "detail": {
     "rookie": {
      "openW": 0,
-     "meanTx": -1.87,
-     "meanTz": -5.57
+     "meanTx": -1.84,
+     "meanTz": -5.61
     },
     "elite": {
      "openW": 0,
      "meanTx": -1.85,
-     "meanTz": -5.56
+     "meanTz": -5.58
     }
    }
   },
@@ -137,7 +137,7 @@
       "depthW": 0.09
      },
      "pro": {
-      "meanTz": -2.05,
+      "meanTz": -2.08,
       "depthW": 0.53
      }
     }
@@ -149,11 +149,11 @@
    "detail": {
     "front": {
      "rookie": {
-      "meanTz": -5.57,
+      "meanTz": -5.52,
       "depthW": 0.09
      },
      "pro": {
-      "meanTz": -5.54,
+      "meanTz": -5.51,
       "depthW": 0.53
      }
     }
@@ -164,7 +164,7 @@
    "ok": true,
    "detail": {
     "rookie": {
-     "meanTz": -1.69,
+     "meanTz": -1.68,
      "depthW": 0.09
     },
     "pro": {
@@ -181,13 +181,13 @@
      "openW": 0.42,
      "camp": 0,
      "pxEma": 0.56,
-     "tx": -1.94
+     "tx": -1.99
     },
     "camped": {
      "openW": 0.56,
      "camp": 1,
      "pxEma": 1.57,
-     "tx": -2.38
+     "tx": -2.01
     }
    }
   },
@@ -213,38 +213,38 @@
     "seen": [
      {
       "type": "drive",
-      "tx": 1.91,
-      "tz": -4.91,
+      "tx": -0.8,
+      "tz": -4.66,
       "readK": 0.62,
       "openW": 0.22,
       "depthW": 0,
       "diff": "pro"
      },
      {
-      "type": "smash",
-      "tx": -1.46,
-      "tz": -4.88,
+      "type": "drop",
+      "tx": -1.65,
+      "tz": -4.85,
       "readK": 0.62,
-      "openW": 0.04,
+      "openW": 0,
+      "depthW": 0.53,
+      "diff": "pro"
+     },
+     {
+      "type": "smash",
+      "tx": -0.94,
+      "tz": -3.36,
+      "readK": 0.62,
+      "openW": 0.05,
       "depthW": 0,
       "diff": "pro"
      },
      {
-      "type": "drop",
-      "tx": -1.68,
-      "tz": -4.68,
-      "readK": 0.72,
-      "openW": 0,
-      "depthW": 0.61,
-      "diff": "pro"
-     },
-     {
       "type": "clear",
-      "tx": 1.69,
-      "tz": -5.58,
-      "readK": 0.72,
-      "openW": 0.28,
-      "depthW": 0.61,
+      "tx": 1.78,
+      "tz": -5.6,
+      "readK": 0.62,
+      "openW": 0.24,
+      "depthW": 0.53,
       "diff": "pro"
      }
     ]
