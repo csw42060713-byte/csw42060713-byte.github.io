@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.41",
+  "version": "v1.28.42",
   "live": true,
   "pass": 14,
   "fail": 0,
@@ -9,14 +9,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.41 + ?v=1.28.41",
+   "name": "A1 index v1.28.42 + ?v=1.28.42",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.41",
+   "name": "A2 package.json 1.28.42",
    "ok": true,
    "detail": null
   },
@@ -48,22 +48,22 @@
    "detail": {
     "rookie": {
      "openW": 0.1,
-     "meanTx": -0.55,
-     "oppFrac": 0.625
+     "meanTx": -0.45,
+     "oppFrac": 0.6
     },
     "mid": {
      "openW": 0.36,
-     "meanTx": -1.06,
-     "oppFrac": 0.625
+     "meanTx": -0.93,
+     "oppFrac": 0.542
     },
     "pro": {
      "openW": 0.62,
-     "meanTx": -1.57,
+     "meanTx": -1.56,
      "oppFrac": 1
     },
     "elite": {
      "openW": 0.77,
-     "meanTx": -1.89,
+     "meanTx": -1.85,
      "oppFrac": 1
     }
    }
@@ -73,20 +73,20 @@
    "ok": true,
    "detail": {
     "rookie": {
-     "oppFrac": 0.625,
-     "meanTx": -0.55
+     "oppFrac": 0.6,
+     "meanTx": -0.45
     },
     "mid": {
-     "oppFrac": 0.625,
-     "meanTx": -1.06
+     "oppFrac": 0.542,
+     "meanTx": -0.93
     },
     "pro": {
      "oppFrac": 1,
-     "meanTx": -1.57
+     "meanTx": -1.56
     },
     "elite": {
      "oppFrac": 1,
-     "meanTx": -1.89
+     "meanTx": -1.85
     }
    }
   },
@@ -96,17 +96,17 @@
    "detail": {
     "rookie": {
      "oppFrac": 0,
-     "meanTx": 0.87,
+     "meanTx": 0.93,
      "openW": 0.1
     },
     "pro": {
-     "oppFrac": 0.242,
-     "meanTx": -0.29,
+     "oppFrac": 0.283,
+     "meanTx": -0.32,
      "openW": 0.62
     },
     "elite": {
-     "oppFrac": 0.908,
-     "meanTx": -0.62,
+     "oppFrac": 0.942,
+     "meanTx": -0.68,
      "openW": 0.77
     }
    }
@@ -118,12 +118,12 @@
     "rookie": {
      "openW": 0,
      "meanTx": -1.89,
-     "meanTz": -5.55
+     "meanTz": -5.56
     },
     "elite": {
      "openW": 0,
-     "meanTx": -1.88,
-     "meanTz": -5.6
+     "meanTx": -1.85,
+     "meanTz": -5.54
     }
    }
   },
@@ -137,7 +137,7 @@
       "depthW": 0.09
      },
      "pro": {
-      "meanTz": -2.05,
+      "meanTz": -2.07,
       "depthW": 0.53
      }
     }
@@ -149,7 +149,7 @@
    "detail": {
     "front": {
      "rookie": {
-      "meanTz": -5.56,
+      "meanTz": -5.58,
       "depthW": 0.09
      },
      "pro": {
@@ -164,11 +164,11 @@
    "ok": true,
    "detail": {
     "rookie": {
-     "meanTz": -1.69,
+     "meanTz": -1.67,
      "depthW": 0.09
     },
     "pro": {
-     "meanTz": -1.46,
+     "meanTz": -1.47,
      "depthW": 0.53
     }
    }
@@ -181,13 +181,13 @@
      "openW": 0.42,
      "camp": 0,
      "pxEma": 0.56,
-     "tx": -1.88
+     "tx": -1.73
     },
     "camped": {
      "openW": 0.56,
      "camp": 1,
      "pxEma": 1.57,
-     "tx": -2.24
+     "tx": -1.81
     }
    }
   },
@@ -211,38 +211,38 @@
     "seen": [
      {
       "type": "clear",
-      "tx": 2.22,
-      "tz": -5.94,
+      "tx": 1.77,
+      "tz": -5.7,
       "readK": 0.62,
       "openW": 0.22,
       "depthW": 0,
       "diff": "pro"
      },
      {
+      "type": "clear",
+      "tx": -1.53,
+      "tz": -5.91,
+      "readK": 0.62,
+      "openW": 0.04,
+      "depthW": 0.53,
+      "diff": "pro"
+     },
+     {
+      "type": "clear",
+      "tx": 2.28,
+      "tz": -5.03,
+      "readK": 0.62,
+      "openW": 0.49,
+      "depthW": 0.53,
+      "diff": "pro"
+     },
+     {
       "type": "drive",
-      "tx": 2.05,
-      "tz": -4.76,
+      "tx": 0.91,
+      "tz": -4.79,
       "readK": 0.62,
-      "openW": 0.18,
-      "depthW": 0.53,
-      "diff": "pro"
-     },
-     {
-      "type": "clear",
-      "tx": -1.37,
-      "tz": -5.65,
-      "readK": 0.62,
-      "openW": 0.15,
-      "depthW": 0.53,
-      "diff": "pro"
-     },
-     {
-      "type": "clear",
-      "tx": 1.92,
-      "tz": -5.27,
-      "readK": 0.62,
-      "openW": 0.25,
-      "depthW": 0.53,
+      "openW": 0.22,
+      "depthW": 0,
       "diff": "pro"
      }
     ]

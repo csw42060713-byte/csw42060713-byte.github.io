@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.41",
+  "version": "v1.28.42",
   "live": true,
   "pass": 39,
   "fail": 0,
@@ -298,17 +298,17 @@
   "accuracy": {
    "lv1": {
     "level": 1,
-    "hits": 49,
-    "meanErr": 0.1192,
-    "perfectRate": 0.571,
-    "acc": 0.571
+    "hits": 70,
+    "meanErr": 0.1246,
+    "perfectRate": 0.5,
+    "acc": 0.5
    },
    "lv45": {
     "level": 45,
-    "hits": 53,
-    "meanErr": 0.0011,
-    "perfectRate": 0.981,
-    "acc": 0.981
+    "hits": 70,
+    "meanErr": 0.003,
+    "perfectRate": 0.957,
+    "acc": 0.957
    }
   },
   "traj": {
@@ -356,8 +356,8 @@
      "used": 0.27,
      "len": 72,
      "ang": 9,
-     "targetZ": 1.19,
-     "crossY": 1.87
+     "targetZ": 1.2,
+     "crossY": 1.88
     },
     {
      "type": "hairpin",
@@ -369,10 +369,10 @@
     },
     {
      "type": "under",
-     "used": 8.03,
+     "used": 8.01,
      "len": 266.7,
      "ang": 53,
-     "targetZ": 5.93,
+     "targetZ": 5.79,
      "crossY": 3.11
     }
    ],
@@ -382,36 +382,36 @@
      "used": 0.27,
      "len": 72,
      "ang": 0,
-     "targetZ": 1.08,
-     "crossY": 1.82
+     "targetZ": 1.17,
+     "crossY": 1.91
     },
     {
      "type": "drop",
      "used": 0.56,
      "len": 112.5,
      "ang": 0,
-     "targetZ": 1.28,
-     "crossY": 1.85
+     "targetZ": 1.27,
+     "crossY": 1.84
     },
     {
      "type": "clear",
-     "used": 7.82,
+     "used": 7.84,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 6.14,
-     "crossY": 5.51
+     "targetZ": 6.06,
+     "crossY": 5.5
     }
    ]
   },
   "defense": {
    "cut": {
     "type": "cut",
-    "used": 0.27,
+    "used": 0.25,
     "len": 72,
     "ang": 5,
     "targetZ": 1.08,
-    "crossY": 1.76,
-    "clear": 0.21,
+    "crossY": 1.77,
+    "clear": 0.22,
     "landed": null
    },
    "cut2": {
@@ -419,42 +419,42 @@
     "used": 0.56,
     "len": 112.5,
     "ang": 5,
-    "targetZ": 1.26,
-    "crossY": 1.77,
-    "clear": 0.22,
+    "targetZ": 1.11,
+    "crossY": 1.81,
+    "clear": 0.26,
     "landed": null
    },
    "strong": {
     "type": "clear",
-    "used": 8.03,
+    "used": 8.08,
     "len": 266.7,
     "ang": 47,
-    "targetZ": 5.99,
+    "targetZ": 6,
     "crossY": 4.74
    },
    "flat": {
     "type": "drive",
-    "used": 8.25,
+    "used": 7.41,
     "len": 240,
     "ang": 4,
-    "targetZ": 5.28,
-    "crossY": 1.75
+    "targetZ": 4.96,
+    "crossY": 1.73
    },
    "down": {
     "type": "drive",
-    "used": 7.29,
+    "used": 6.96,
     "len": 240,
     "ang": 4,
-    "targetZ": 5.05,
-    "crossY": 1.69
+    "targetZ": 5.17,
+    "crossY": 1.7
    }
   },
   "graphics": {
    "perf": {
-    "calls": 338,
-    "tris": 144992,
-    "geoms": 290,
-    "tex": 30
+    "calls": 336,
+    "tris": 144892,
+    "geoms": 288,
+    "tex": 29
    },
    "linePoly": true,
    "anisoMax": 16,
@@ -469,14 +469,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.41 + ?v=1.28.41",
+   "name": "A1 index v1.28.42 + ?v=1.28.42",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.41",
+   "name": "A2 package.json 1.28.42",
    "ok": true,
    "detail": null
   },
@@ -666,13 +666,13 @@
     "r": {
      "ok": true,
      "cost": 40,
-     "coins": 8,
+     "coins": 13,
      "instant": true,
-     "shards": 1,
+     "shards": 2,
      "skin": null
     },
     "after1": {
-     "coins": 468,
+     "coins": 473,
      "empty": true,
      "opened": 1
     },
@@ -681,7 +681,7 @@
      "reason": "empty"
     },
     "after2": {
-     "coins": 468,
+     "coins": 473,
      "opened": 1
     }
    }
@@ -706,10 +706,10 @@
     "r": {
      "ok": true,
      "cost": 40,
-     "coins": 28,
+     "coins": 23,
      "type": "rare"
     },
-    "coins": 988
+    "coins": 983
    }
   },
   {
@@ -738,8 +738,8 @@
     "opened": {
      "open": true,
      "title": "은 상자 열림!",
-     "rewards": "🪙+24코인⏱️+2시간정지 조각🏸에메랄드레어 거트 획득!",
-     "coins": 184,
+     "rewards": "🪙+20코인🌪️+2질풍스텝 조각",
+     "coins": 180,
      "skin": true
     }
    }
@@ -1056,8 +1056,8 @@
      "used": 0.27,
      "len": 72,
      "ang": 9,
-     "targetZ": 1.19,
-     "crossY": 1.87
+     "targetZ": 1.2,
+     "crossY": 1.88
     },
     "normal": {
      "type": "hairpin",
@@ -1069,10 +1069,10 @@
     },
     "strong": {
      "type": "under",
-     "used": 8.03,
+     "used": 8.01,
      "len": 266.7,
      "ang": 53,
-     "targetZ": 5.93,
+     "targetZ": 5.79,
      "crossY": 3.11
     }
    }
@@ -1086,24 +1086,24 @@
      "used": 0.27,
      "len": 72,
      "ang": 0,
-     "targetZ": 1.08,
-     "crossY": 1.82
+     "targetZ": 1.17,
+     "crossY": 1.91
     },
     "normal": {
      "type": "drop",
      "used": 0.56,
      "len": 112.5,
      "ang": 0,
-     "targetZ": 1.28,
-     "crossY": 1.85
+     "targetZ": 1.27,
+     "crossY": 1.84
     },
     "strong": {
      "type": "clear",
-     "used": 7.82,
+     "used": 7.84,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 6.14,
-     "crossY": 5.51
+     "targetZ": 6.06,
+     "crossY": 5.5
     }
    }
   },
@@ -1113,23 +1113,23 @@
    "detail": {
     "gentle": {
      "type": "cut",
-     "used": 0.27,
+     "used": 0.25,
      "len": 72,
      "ang": 5,
      "targetZ": 1.08,
-     "crossY": 1.76,
+     "crossY": 1.77,
      "landed": null,
-     "clear": 0.21
+     "clear": 0.22
     },
     "normal": {
      "type": "cut",
      "used": 0.56,
      "len": 112.5,
      "ang": 5,
-     "targetZ": 1.26,
-     "crossY": 1.77,
+     "targetZ": 1.11,
+     "crossY": 1.81,
      "landed": null,
-     "clear": 0.22
+     "clear": 0.26
     }
    }
   },
@@ -1139,19 +1139,19 @@
    "detail": {
     "mid_strong": {
      "type": "clear",
-     "used": 8.03,
+     "used": 8.08,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 5.99,
+     "targetZ": 6,
      "crossY": 4.74
     },
     "rear_strong": {
      "type": "clear",
-     "used": 7.68,
+     "used": 8.6,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 5.94,
-     "crossY": 5.13
+     "targetZ": 6.11,
+     "crossY": 5.15
     }
    }
   },
@@ -1161,27 +1161,27 @@
    "detail": {
     "flat": {
      "type": "drive",
-     "used": 8.25,
+     "used": 7.41,
      "len": 240,
      "ang": 4,
-     "targetZ": 5.28,
-     "crossY": 1.75,
-     "clear": 0.2,
-     "landed": null
+     "targetZ": 4.96,
+     "crossY": 1.73,
+     "clear": 0.18,
+     "landed": {
+      "x": -1.91,
+      "z": 3.93,
+      "t": 1
+     }
     },
     "down": {
      "type": "drive",
-     "used": 7.29,
+     "used": 6.96,
      "len": 240,
      "ang": 4,
-     "targetZ": 5.05,
-     "crossY": 1.69,
-     "clear": 0.14,
-     "landed": {
-      "x": -0.12,
-      "z": 3.99,
-      "t": 0.98
-     }
+     "targetZ": 5.17,
+     "crossY": 1.7,
+     "clear": 0.15,
+     "landed": null
     }
    }
   },
@@ -1233,17 +1233,17 @@
    "detail": {
     "lv1": {
      "level": 1,
-     "hits": 49,
-     "meanErr": 0.1192,
-     "perfectRate": 0.571,
-     "acc": 0.571
+     "hits": 70,
+     "meanErr": 0.1246,
+     "perfectRate": 0.5,
+     "acc": 0.5
     },
     "lv45": {
      "level": 45,
-     "hits": 53,
-     "meanErr": 0.0011,
-     "perfectRate": 0.981,
-     "acc": 0.981
+     "hits": 70,
+     "meanErr": 0.003,
+     "perfectRate": 0.957,
+     "acc": 0.957
     },
     "curve": [
      {

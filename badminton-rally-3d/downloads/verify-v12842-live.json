@@ -1,0 +1,65 @@
+{
+ "summary": {
+  "version": "v1.28.42",
+  "live": true,
+  "pass": 6,
+  "fail": 0,
+  "total": 6,
+  "fails": [],
+  "miss": {
+   "elite5": 0.0147,
+   "elite40": 0.0353,
+   "pro5": 0.0241,
+   "pro40": 0.0605,
+   "mid5": 0.0424,
+   "rookie5": 0.0691
+  }
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.42 + ?v=1.28.42",
+   "ok": true,
+   "detail": {
+    "v": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.42",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B1 ai.js 코드 경로: elite missBase 0.024 명시(이전 기본값 0.05) · 긴 랠리 배율 ×(1+min(2.4,(rl−12)×0.05)) (이전 최대 ×7.5)",
+   "ok": true,
+   "detail": {
+    "eliteBase": true,
+    "cap": true
+   }
+  },
+  {
+   "name": "C1 선수(elite) 실수율이 고수(pro)보다 낮음 — 이전에는 elite 가 기본값 0.05 로 pro(0.034)보다 자주 놓침. 실측 elite5 < pro5 < mid5 < rookie5 (단조)",
+   "ok": true,
+   "detail": {
+    "elite5": 0.0147,
+    "elite40": 0.0353,
+    "pro5": 0.0241,
+    "pro40": 0.0605,
+    "mid5": 0.0424,
+    "rookie5": 0.0691
+   }
+  },
+  {
+   "name": "C2 긴 랠리(40타) 판단 흔들림 배율 상한: elite40/elite5·pro40/pro5 모두 1.5~3.6 (예전 모델이면 ×6~7.5)",
+   "ok": true,
+   "detail": {
+    "eliteRatio": 2.4,
+    "proRatio": 2.51
+   }
+  },
+  {
+   "name": "D1 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}
