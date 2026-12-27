@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.45 + ?v=1.28.45', 'v1.28.45' in html and '?v=1.28.45' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.46 + ?v=1.28.46', 'v1.28.46' in html and '?v=1.28.46' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -70,11 +70,11 @@ with sync_playwright() as p:
         training: C.TRAINING.map(t => ({ key: t.key, fee: t.fee, coin: t.coin, clear: t.clearCoin })),
         normal: C.NORMAL_PER_HIT, level2: C.LEVEL.coinsFor(2) };
     }""")
-    # v1.28.45 — 코인 수급 추가 하향(사용자: "코인 적게 주게"): matchWin 50→25 · point 2→1 · winner 4→2
+    # v1.28.46 — 코인 수급 추가 하향(사용자: "코인 적게 주게"): matchWin 50→25 · point 2→1 · winner 4→2
     check('2.1 경기 보상 하향', eco['reward']['matchWin'] == 25 and eco['reward']['point'] == 1 and eco['reward']['winner'] == 2, eco['reward'])
     check('2.2 스탯 비용 상향', eco['statCost'] == [250, 350, 2750, 19850], eco['statCost'])
     net = [(t['coin'] * 30 - t['fee'] + t['clear']) for t in eco['training']]
-    # v1.28.45 — 일반 타구 3→2골드 · 코스 순이익 135→90골드(일반 30타 60의 1.5배)
+    # v1.28.46 — 일반 타구 3→2골드 · 코스 순이익 135→90골드(일반 30타 60의 1.5배)
     check('2.3 훈련장 순이익 = 일반의 1.5배(90)', all(abs(n - 90) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])
 
@@ -214,7 +214,7 @@ with sync_playwright() as p:
       return { ...S.perf(), dpr: S.pace().dpr };
     }""")
     check('6.1 드로우콜(참고 · perf1261 기준 141→148)', perf['calls'] <= 500, perf)
-    # v1.28.45 — 해상도 상한 상향(일반 2.0 · 저코어 1.5): 이 테스트 기기(device_scale_factor=1.5)는 1.5 유지, 상한은 2.0 이하
+    # v1.28.46 — 해상도 상한 상향(일반 2.0 · 저코어 1.5): 이 테스트 기기(device_scale_factor=1.5)는 1.5 유지, 상한은 2.0 이하
     check('6.2 픽셀비 상한 ≤ 2.0 (저코어 1.5)', perf['dpr'] <= 2.0, {'dpr': perf['dpr']})
 
     # ---------- 7. 시합 진행·콘솔 ----------

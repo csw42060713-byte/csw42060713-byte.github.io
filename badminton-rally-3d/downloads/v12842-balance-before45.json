@@ -1,0 +1,95 @@
+{
+ "matches": 2,
+ "table": [
+  {
+   "diff": "rookie",
+   "strat": "clear",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 0,
+   "avgRally": 13.91,
+   "scores": [
+    "11-0",
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 138
+   },
+   "myPointReasons": {
+    "OUT": 5,
+    "IN": 12,
+    "서브 에이스": 2,
+    "자기 코트": 3
+   },
+   "frames": 39200
+  },
+  {
+   "diff": "mid",
+   "strat": "clear",
+   "n": 2,
+   "wins": 2,
+   "ptsMe": 22,
+   "ptsAi": 0,
+   "avgRally": 23.23,
+   "scores": [
+    "11-0",
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 241
+   },
+   "myPointReasons": {
+    "IN": 13,
+    "자기 코트": 4,
+    "서브 에이스": 2,
+    "OUT": 3
+   },
+   "frames": 49238
+  },
+  {
+   "diff": "pro",
+   "strat": "clear",
+   "n": 1,
+   "wins": 1,
+   "ptsMe": 11,
+   "ptsAi": 0,
+   "avgRally": 47.56,
+   "scores": [
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 430
+   },
+   "myPointReasons": {
+    "IN": 13,
+    "OUT": 2,
+    "자기 코트": 2,
+    "서브 에이스": 1
+   },
+   "frames": 90000
+  },
+  {
+   "diff": "elite",
+   "strat": "clear",
+   "n": 1,
+   "wins": 1,
+   "ptsMe": 11,
+   "ptsAi": 0,
+   "avgRally": 60.92,
+   "scores": [
+    "11-0"
+   ],
+   "myShots": {
+    "clear": 393
+   },
+   "myPointReasons": {
+    "OUT": 5,
+    "IN": 4,
+    "자기 코트": 4
+   },
+   "frames": 90000
+  }
+ ],
+ "errs": []
+}

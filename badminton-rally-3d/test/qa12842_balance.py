@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.45 — 구종별 실전 밸런스 쏠림 QA.
+"""SMASH RALLY 3D v1.28.46 — 구종별 실전 밸런스 쏠림 QA.
 
 가이드 봇이 한 가지 구종만(또는 상황에 맞게 섞어) 치며 AI 난이도별 11점 단 1세트 경기를 반복합니다.
 · 승률·평균 랠리 타수·구종 분포·실점 사유(points reason)를 모아 '만능 샷' 이 있는지 점검합니다.
@@ -30,8 +30,8 @@ CELL = """(o) => {
   const clamp = (v, a, c) => Math.max(a, Math.min(c, v));
   S.start({ diff: o.diff, view: '3p' });
   const done = [];                       // 경기별 결과
-  let myShots = {}, points = [], logSeen = 0, curPts = { me: 0, ai: 0 };
-  let prevAt = -1, prevLog = 0, frames = 0;
+  let myShots = {}, aiShots = {}, points = [], logSeen = 0, curPts = { me: 0, ai: 0 };
+  let prevAt = -1, prevLog = 0, frames = 0, lastAiT = null;
   const MAXF = 90000;
   while (done.length < o.matches && frames < MAXF) {
     frames++;
@@ -72,6 +72,8 @@ CELL = """(o) => {
       prevAt = G.lastHitAt;
       if (!G.sh.serve) myShots[G.lastShotType] = (myShots[G.lastShotType] || 0) + 1;
     }
+    // v1.28.46 — AI 타구 구종 집계(클리어 연타 대응: 스매시·드롭 전환 확인용)
+    if (G.aiTarget && G.aiTarget !== lastAiT) { lastAiT = G.aiTarget; aiShots[G.aiTarget.type] = (aiShots[G.aiTarget.type] || 0) + 1; }
     // 점수 로그
     if (G.log && G.log.length > prevLog) {
       for (let i = prevLog; i < G.log.length; i++) { const e = G.log[i]; points.push({ who: e.who, reason: e.reason, rally: e.rally || 0 }); curPts[e.who] = (curPts[e.who] || 0) + 1; }
@@ -79,7 +81,7 @@ CELL = """(o) => {
     }
   }
   if (o.strat === 'mixed' && !myShots) myShots = myShots || {};
-  return { diff: o.diff, strat: o.strat, matches: done, points: points.length, pointsArr: points, myShots, frames };
+  return { diff: o.diff, strat: o.strat, matches: done, points: points.length, pointsArr: points, myShots, aiShots, frames };
 }"""
 
 STRATS = args.strats.split(',')
@@ -91,7 +93,24 @@ with sync_playwright() as p:
     errs = []
     pg = P.page(b, 'http://127.0.0.1:%d/?test=1&nc=bal42' % PORT, errs=errs)
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.2); }")
+    outfile = OUT + '/v12842-balance' + (('-' + args.tag) if args.tag else '') + '.json'
     table = []
+    prev_rows = {}
+    if os.path.exists(outfile):          # v1.28.46 — 난이도별로 나눠 돌려도 기존 표에 병합 누적
+        try:
+            for row in json.load(open(outfile, encoding='utf-8')).get('table', []):
+                prev_rows[(row['diff'], row['strat'])] = row
+        except Exception:
+            prev_rows = {}
+    def _save():
+        keys = [(d, st) for d in ('rookie', 'mid', 'pro', 'elite') for st in ('smash', 'drop', 'hairpin', 'clear', 'drive', 'mixed')]
+        seen = {}
+        for k, v in prev_rows.items():
+            seen[k] = v
+        for v in table:
+            seen[(v['diff'], v['strat'])] = v
+        rows = [seen[k] for k in keys if k in seen] + [v for k, v in seen.items() if k not in keys]
+        open(outfile, 'w').write(json.dumps({'matches': args.matches, 'table': rows, 'errs': errs[:3]}, ensure_ascii=False, indent=1))
     for diff in DIFFS:
         for st in STRATS:
             m = args.matches if diff != 'rookie' else max(2, args.matches - 1)
@@ -106,9 +125,10 @@ with sync_playwright() as p:
             row = {'diff': diff, 'strat': st, 'n': len(r['matches']), 'wins': wins, 'ptsMe': ptsMe, 'ptsAi': ptsAi,
                    'avgRally': round(sum(rallies) / max(1, len(rallies)), 2),
                    'scores': ['%d-%d' % (x['me'], x['ai']) for x in r['matches']],
-                   'myShots': r['myShots'], 'myPointReasons': reasons, 'frames': r['frames']}
+                   'myShots': r['myShots'], 'aiShots': r['aiShots'], 'myPointReasons': reasons, 'frames': r['frames']}
             table.append(row)
-            print('%-7s %-8s W%d/%d pts %2d:%2d rally %.1f shots %s reasons %s' % (diff, st, wins, row['n'], ptsMe, ptsAi, row['avgRally'], json.dumps(r['myShots'], ensure_ascii=False), json.dumps(reasons, ensure_ascii=False)), flush=True)
-    open(OUT + '/v12842-balance' + (('-' + args.tag) if args.tag else '') + '.json', 'w').write(json.dumps({'matches': args.matches, 'table': table, 'errs': errs[:3]}, ensure_ascii=False, indent=1))
+            _save()
+            print('%-7s %-8s W%d/%d pts %2d:%2d rally %.1f shots %s ai %s reasons %s' % (diff, st, wins, row['n'], ptsMe, ptsAi, row['avgRally'], json.dumps(r['myShots'], ensure_ascii=False), json.dumps(r['aiShots'], ensure_ascii=False), json.dumps(reasons, ensure_ascii=False)), flush=True)
+    _save()
     print('ERRS', errs[:3])
     b.close()

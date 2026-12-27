@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.45 체육관·관중·조명 디테일 비교 캡처 + 성능 지표 (before/after 공용).
+"""v1.28.46 체육관·관중·조명 디테일 비교 캡처 + 성능 지표 (before/after 공용).
 
   python3 test/_arena12841.py before|after
 """

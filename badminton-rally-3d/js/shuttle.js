@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.45';
+import { RacketTrail } from './racket.js?v=1.28.46';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -259,9 +259,14 @@ export class ShuttleView {
     if (!this.shade) return;
     const kk = Math.max(0.4, Math.min(2.2, k || 1));
     this._shadeBoost = kk;
-    this.shade.material.opacity = Math.min(0.62, 0.38 * kk);
-    this.shade.scale.setScalar(0.168 * (0.94 + 0.26 * kk));
-    if (this.rimRing) this.rimRing.material.opacity = Math.min(0.85, 0.62 * (0.9 + 0.14 * kk));
+    /* v1.28.46 — 밝은 체육관 천장·흰 관중석 배경(1인칭 고공 셔틀 실측 Δ16)에서도 윤곽이 서게
+     *  어두운 후광·테두리 링을 한 단계 진하게(체육관 0.38→0.46 · 0.62→0.74 · 테두리 링 크기 0.115→0.126). */
+    this.shade.material.opacity = Math.min(0.70, 0.46 * kk);
+    this.shade.scale.setScalar(0.178 * (0.94 + 0.26 * kk));
+    if (this.rimRing) {
+      this.rimRing.material.opacity = Math.min(0.92, 0.74 * (0.9 + 0.14 * kk));
+      this.rimRing.scale.setScalar(0.126);
+    }
   }
 
   /* v1.28.5 — 스킨별 낙하지점 링 대비(해변 1.55 · 체육관/네온 1) */

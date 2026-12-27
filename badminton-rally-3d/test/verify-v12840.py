@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.45 검증 — AI 구종 습관 대응(최근 12타 구종 비율 학습 · 전위/후위 대기 베이스 · 기대 반응).
+"""SMASH RALLY 3D v1.28.46 검증 — AI 구종 습관 대응(최근 12타 구종 비율 학습 · 전위/후위 대기 베이스 · 기대 반응).
 
   python3 test/verify-v12840.py [--live]
 """
@@ -74,8 +74,8 @@ with sync_playwright() as p:
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12840' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
-    check('A1 index v1.28.45 + ?v=1.28.45', 'v1.28.45' in html and '?v=1.28.45' in html and 'v1.28.39' not in html, {'v': html.count('1.28.45')})
-    check('A2 package.json 1.28.45', '"version": "1.28.45"' in pkg, None)
+    check('A1 index v1.28.46 + ?v=1.28.46', 'v1.28.46' in html and '?v=1.28.46' in html and 'v1.28.39' not in html, {'v': html.count('1.28.46')})
+    check('A2 package.json 1.28.46', '"version": "1.28.46"' in pkg, None)
 
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.3); }")
 
@@ -207,7 +207,7 @@ with sync_playwright() as p:
           and abs(ant['back_pro']['smash'] - 0.72) <= 0.011 and abs(ant['back_elite']['clear'] - 0.9) <= 0.011 and ant['back_elite']['drop'] == 0,
           ant)
 
-    reac = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.45');
+    reac = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.46');
       S.start({ diff: 'pro', view: '3p' }); S.step(0.3);
       const opp = S.opp(), diff = C.DIFF.pro, out = {};
       for (const antic of [0, 0.72, 0.9]) {
@@ -293,7 +293,7 @@ with sync_playwright() as p:
     check('G2 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.45', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.46', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

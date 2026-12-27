@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.45';
+} from './config.js?v=1.28.46';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.45';
+} from './store.js?v=1.28.46';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.45';
-import { buildGym } from './court.js?v=1.28.45';
-import { mergeStaticScene } from './merge.js?v=1.28.45';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.45';
-import { Athlete } from './athlete.js?v=1.28.45';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.45';
-import { ShuttleView } from './shuttle.js?v=1.28.45';
-import { RestView } from './restview.js?v=1.28.45';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.45';
-import { Input } from './input.js?v=1.28.45';
-import { SwipeTrail } from './swipetrail.js?v=1.28.45';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.45';
-import { sfx } from './audio.js?v=1.28.45';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.45';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.45';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.45';
-import { OnlineNet } from './online.js?v=1.28.45';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.45';
+} from './progress.js?v=1.28.46';
+import { buildGym } from './court.js?v=1.28.46';
+import { mergeStaticScene } from './merge.js?v=1.28.46';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.46';
+import { Athlete } from './athlete.js?v=1.28.46';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.46';
+import { ShuttleView } from './shuttle.js?v=1.28.46';
+import { RestView } from './restview.js?v=1.28.46';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.46';
+import { Input } from './input.js?v=1.28.46';
+import { SwipeTrail } from './swipetrail.js?v=1.28.46';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.46';
+import { sfx } from './audio.js?v=1.28.46';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.46';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.46';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.46';
+import { OnlineNet } from './online.js?v=1.28.46';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.46';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2370,6 +2370,13 @@ function aiReturn(hit) {
   if (hit && hit.err && !aiIron) {
     if (Math.random() < 0.58) { type = 'drop'; tz = 0.35; tx = tx * 0.35; }   // 네트 걸림
     else { type = 'clear'; tz = COURT.HALF_L + 0.7 + Math.random() * 1.1; }     // 백아웃
+  }
+  /* v1.28.46 — 클리어 연속 공방에서 공격 전환한 타구(스매시·드롭·드라이브)의 실패 확률:
+   *  깊은 위치에서 무리한 공격은 일정 확률로 네트·백아웃으로 흘립니다(난이도 read 비례, 초보는 거의 없음). */
+  const atkRisk = (!aiIron && opponent.attackRisk) ? opponent.attackRisk : 0;
+  if (atkRisk > 0.005 && Math.random() < atkRisk) {
+    if (Math.random() < 0.56) { type = 'drop'; tz = 0.35; tx = tx * 0.35; }       // 네트 걸림
+    else { type = 'clear'; tz = COURT.HALF_L + 0.7 + Math.random() * 1.1; }        // 백아웃
   }
 
   let angle = type === 'smash' ? -(9 + Math.random() * 5) : (type === 'clear' || type === 'lift' ? 50 : (type === 'drive' ? 3 : 0));

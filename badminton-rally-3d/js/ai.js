@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.45';
-import { COURT, DIFF } from './config.js?v=1.28.45';
+import { Athlete } from './athlete.js?v=1.28.46';
+import { COURT, DIFF } from './config.js?v=1.28.46';
 
 export const AI_STYLES = {
   defender: {
@@ -76,6 +76,9 @@ export class Opponent {
     /* v1.28.43 — 유저 구종 습관에 따른 대기 베이스 앞뒤 보정(m: +뒤 · −앞) · 이번 공 기대 반응(0~1) */
     this.habitZ = 0;
     this.lastAntic = 0;
+    /* v1.28.46 — 클리어만 반복되는 마라톤 공방 카운터 · 난이도 read(0~1) */
+    this.clearStreak = 0;
+    this.readK = 0.42;
     this.idleSeed = Math.random() * 10;
     this.serveAnim = 0;
   }
@@ -93,6 +96,7 @@ export class Opponent {
     this.stamina = this.maxStamina;
     this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0;
     this.habitZ = 0; this.lastAntic = 0;      // v1.28.43 — 새 경기마다 구종 습관 보정 초기화
+    this.clearStreak = 0; this.attackRisk = 0;  // v1.28.46 — 새 경기마다 연속 클리어 카운터·공격 실패 위험 초기화
     this.willMiss = false; this.skipBall = false;
     this.athlete.root.position.set(this.x, 0, this.z);
     this.athlete.root.rotation.y = Math.PI;
@@ -116,6 +120,7 @@ export class Opponent {
      *  예측 오차도 줄어듭니다(최대 반응 −24% · 오차 −25%). 습관과 다른 공이면 antic=0 → 기존과 동일. */
     const antic = info && info.antic ? Math.max(0, Math.min(1, info.antic)) : 0;
     this.lastAntic = antic;
+    this.readK = diff && diff.read != null ? diff.read : 0.42;      // v1.28.46 — 템포 전환 강도를 난이도 read 에 연동
     this.reactionT = diff.reaction * (0.85 + Math.random() * 0.35) * (1 - 0.24 * antic);
     this.hitDone = false;
     this.swinging = false;
@@ -483,27 +488,47 @@ export class Opponent {
     const r = Math.random();
     const high = shuttle.y > 2.3;
     const nearNet = shuttle.z < 2.4;
+    /* v1.28.46 — 클리어만 반복되는 마라톤 랠리 깨기:
+     *  이 코트로 날아오는 공이 연속으로 클리어면 횟수를 세고, 3타부터는 난이도 read 에 비례해
+     *  스매시·드롭(트로프)으로 템포를 바꿉니다. 실제 단식처럼 클리어 핑퐁을 공격이 섞인 랠리로.
+     *  read: 초보 0.12(거의 그대로) · 중수 0.42 · 고수 0.72 · 선수 0.90(빠르게 전환). */
+    this.clearStreak = (ctx && ctx.shotKind === 'clear') ? Math.min(40, (this.clearStreak || 0) + 1) : 0;
+    const readK = this.readK == null ? 0.42 : this.readK;
+    const boost = this.clearStreak >= 3 ? Math.min(1, (this.clearStreak - 2) / 4) * (0.35 + 0.65 * readK) : 0;
+    let kind = 'clear';
     if (!high) {
       if (shuttle.y < 1.1) {
         // 낮은 공 — 네트 앞이면 헤어핀/푸시, 뒤면 언더 클리어
-        if (nearNet) return r < st.net ? 'net' : 'lift';
-        return r < 0.55 ? 'lift' : (r < 0.55 + st.drive ? 'drive' : 'clear');
+        if (nearNet) kind = r < st.net ? 'net' : 'lift';
+        else kind = r < 0.55 ? 'lift' : (r < 0.55 + st.drive ? 'drive' : 'clear');
+      } else {
+        kind = r < 0.45 + boost * 0.30 ? 'drive' : 'clear';      // v1.28.46 — 클리어 연속이면 드라이브로 전환
       }
-      return r < 0.45 ? 'drive' : 'clear';
+    } else if (nearNet) {
+      // 높은 공 — 공격 기회
+      if (r < st.smash) kind = 'smash';
+      else if (r < st.smash + st.drop) kind = 'drop';
+      else kind = 'clear';
+    } else {
+      // 뒤쪽 높은 공 — 강타 가능? (체전급은 뒤에서도 점프 스매시)
+      const canJump = shuttle.z < 4.6 && shuttle.y > 2.6;
+      if (ctx.flame && shuttle.y > 1.95) {
+        kind = 'smash';
+      } else {
+        /* v1.28.46 — 클리어 연속(3타+)이면 뒤에서도 스매시·드롭 비율을 올려 클리어 핑퐁을 끊습니다.
+         *  boost=0 이면 (smT, dropW) 는 기존 확률과 동일: 스매시 st.smash*0.7(점프 가능 시) · 드롭 st.drop · 나머지 클리어. */
+        const smT = Math.min(0.78, (canJump ? st.smash * 0.7 : 0) + boost * 0.55);
+        const dropW = Math.min(0.65, st.drop + boost * 0.28);
+        if (r < smT) kind = 'smash';
+        else if (r < smT + dropW) kind = 'drop';
+        else kind = 'clear';
+      }
     }
-    // 높은 공 — 공격 기회
-    if (nearNet) {
-      if (r < st.smash) return 'smash';
-      if (r < st.smash + st.drop) return 'drop';
-      return 'clear';
-    }
-    // 뒤쪽 높은 공 — 강타 가능? (체전급은 뒤에서도 점프 스매시)
-    const canJump = shuttle.z < 4.6 && shuttle.y > 2.6;
-    /* v1.28 — 불꽃스매시가 준비된 AI는 높은 공을 적극적으로 내려칩니다 */
-    if (ctx.flame && shuttle.y > 1.95) return 'smash';
-    if (canJump && r < st.smash * 0.7) return 'smash';
-    if (r < 0.5) return 'clear';
-    if (r < 0.5 + st.drop) return 'drop';
-    return 'clear';
+    /* v1.28.46 — 클리어 연속 공방에서 공격 전환한 타구는 깊은 위치에서 무리한 공격이라
+     *  실패(네트·아웃) 위험이 따릅니다. 난이도 read 가 높을수록 위험이 낮습니다(선수 ~10% · 고수 ~14% · 중수 ~20%).
+     *  → 끝없는 클리어 핑퐁 대신 스매시·드롭이 섞인 실전 템포로 랠리가 마무리됩니다. */
+    this.attackRisk = (boost > 0 && (kind === 'smash' || kind === 'drop' || kind === 'drive'))
+      ? boost * (0.28 - 0.20 * readK) : 0;
+    return kind;
   }
 }
