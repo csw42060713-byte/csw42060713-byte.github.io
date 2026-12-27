@@ -1,0 +1,288 @@
+{
+ "version": "v1.28.49",
+ "live": true,
+ "pass": 17,
+ "fail": 0,
+ "fails": [],
+ "results": [
+  {
+   "name": "A1 index v1.28.49 + ?v=1.28.49",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.49",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 sw.js VERSION 1.28.49",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A4 style.css: 메뉴 전술 스트립 흰 카드(0.92) · 칩 불투명 · 단계 진행 pill · 전술 시트 keep-all",
+   "ok": true,
+   "detail": {
+    "marks": {
+     "stripCard": true,
+     "whiteChips": true,
+     "tierPill": true,
+     "keepAll": true
+    }
+   }
+  },
+  {
+   "name": "A5 ui.js: 결과 부제 — 라벨이 이미 \"내 최고 기록\"이면 \" · 개인 최고\" 미부착",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "B1 390 메뉴: 전술 스트립 흰 카드(배경 α 0.92 ≥ 0.9 · radius 16px) · ts-sub 진한 글자 · 칩 불투명(α 1.00)",
+   "ok": true,
+   "detail": {
+    "stripBgA": 0.92,
+    "stripRadius": "16px",
+    "subColor": "rgb(43, 69, 83)",
+    "subBg": "rgba(255, 255, 255, 0.92)",
+    "chipBgA": 1,
+    "chipColor": "rgb(28, 47, 57)",
+    "tpBgA": 0.88,
+    "tpColor": "rgb(27, 48, 60)",
+    "stripRect": {
+     "x": 30.3,
+     "r": 359.7,
+     "y": 83,
+     "b": 144
+    },
+    "vw": 390,
+    "vh": 844,
+    "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속"
+   }
+  },
+  {
+   "name": "B2 390 메뉴: 단계 진행 pill 배경 α 0.88 ≥ 0.8 · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "tp": 0.88,
+    "lay": {
+     "sw": 390,
+     "cw": 390,
+     "off": []
+    }
+   }
+  },
+  {
+   "name": "B3 390 인게임 HUD: 가로 넘침 0 · HUD 요소 화면 밖 잘림 0",
+   "ok": true,
+   "detail": {
+    "over": [],
+    "out": {}
+   }
+  },
+  {
+   "name": "B4 390 전술 도전 시트: 설명 keep-all · 카드 화면 안(상하) · 항목 3개 · 넘침 0",
+   "ok": true,
+   "detail": {
+    "wb": "keep-all",
+    "card": {
+     "l": 16,
+     "r": 374,
+     "t": 217.3,
+     "b": 626.8
+    },
+    "over": []
+   }
+  },
+  {
+   "name": "B5 390 스킨창: 가로 넘침 0 · 제목 잘림 없음",
+   "ok": true,
+   "detail": {
+    "over": [],
+    "title": {
+     "t": "🏸 라켓 랩 · 스킨 컬렉션",
+     "r": 190.6,
+     "vw": 390
+    }
+   }
+  },
+  {
+   "name": "B6 390 결과 화면: 부제 \"내 최고 기록\" — 중복 문구 없음(\"내 최고 기록 · 개인 최고\" 미검사) · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "sub": "내 최고 기록",
+    "kmh": "155",
+    "hidden": false,
+    "r": 374,
+    "l": 16,
+    "vw": 390
+   }
+  },
+  {
+   "name": "B7 320 메뉴: 전술 스트립 카드 α 0.92 · 스트립 화면 안(가로) · 단계 진행 pill α 0.88 · 넘침 0",
+   "ok": true,
+   "detail": {
+    "m": {
+     "stripBgA": 0.92,
+     "stripRadius": "16px",
+     "subColor": "rgb(43, 69, 83)",
+     "subBg": "rgba(255, 255, 255, 0.92)",
+     "chipBgA": 1,
+     "chipColor": "rgb(28, 47, 57)",
+     "tpBgA": 0.88,
+     "tpColor": "rgb(27, 48, 60)",
+     "stripRect": {
+      "x": 27.5,
+      "r": 292.5,
+      "y": 83,
+      "b": 144
+     },
+     "vw": 320,
+     "vh": 568,
+     "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속"
+    },
+    "over": []
+   }
+  },
+  {
+   "name": "B8 320 인게임 HUD: 가로 넘침 0 · HUD 요소 잘림 0 (피버 58px 원 포함)",
+   "ok": true,
+   "detail": {
+    "over": [],
+    "out": {},
+    "fw": {
+     "l": 252,
+     "r": 310,
+     "t": 174,
+     "b": 232
+    }
+   }
+  },
+  {
+   "name": "B9 320 전술 도전 시트: keep-all · 카드 화면 안(하단까지) · 넘침 0",
+   "ok": true,
+   "detail": {
+    "wb": "keep-all",
+    "card": {
+     "l": 16,
+     "r": 304,
+     "t": 66.3,
+     "b": 501.8
+    },
+    "over": []
+   }
+  },
+  {
+   "name": "B10 320 스킨창: 가로 넘침 0",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "B11 320 결과 화면: 부제 \"내 최고 기록\" · 가로 넘침 0",
+   "ok": true,
+   "detail": {
+    "sub": "내 최고 기록",
+    "kmh": "155",
+    "hidden": false,
+    "r": 304,
+    "l": 16,
+    "vw": 320
+   }
+  },
+  {
+   "name": "B12 콘솔·페이지 예외 0 (390·320 전 화면)",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "menu390": {
+  "stripBgA": 0.92,
+  "stripRadius": "16px",
+  "subColor": "rgb(43, 69, 83)",
+  "subBg": "rgba(255, 255, 255, 0.92)",
+  "chipBgA": 1,
+  "chipColor": "rgb(28, 47, 57)",
+  "tpBgA": 0.88,
+  "tpColor": "rgb(27, 48, 60)",
+  "stripRect": {
+   "x": 30.3,
+   "r": 359.7,
+   "y": 83,
+   "b": 144
+  },
+  "vw": 390,
+  "vh": 844,
+  "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속"
+ },
+ "menu320": {
+  "stripBgA": 0.92,
+  "stripRadius": "16px",
+  "subColor": "rgb(43, 69, 83)",
+  "subBg": "rgba(255, 255, 255, 0.92)",
+  "chipBgA": 1,
+  "chipColor": "rgb(28, 47, 57)",
+  "tpBgA": 0.88,
+  "tpColor": "rgb(27, 48, 60)",
+  "stripRect": {
+   "x": 27.5,
+   "r": 292.5,
+   "y": 83,
+   "b": 144
+  },
+  "vw": 320,
+  "vh": 568,
+  "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속"
+ },
+ "sheet390": {
+  "wb": "keep-all",
+  "desc": "오늘의 실전 랠리 미션 3개 — 싱글 경기에서 조건을 달성하면 자동 클리어! 보상은 한 번만 받아요.",
+  "items": 3,
+  "shown": true,
+  "card": {
+   "l": 16,
+   "r": 374,
+   "t": 217.3,
+   "b": 626.8
+  },
+  "vw": 390,
+  "vh": 844
+ },
+ "sheet320": {
+  "wb": "keep-all",
+  "desc": "오늘의 실전 랠리 미션 3개 — 싱글 경기에서 조건을 달성하면 자동 클리어! 보상은 한 번만 받아요.",
+  "items": 3,
+  "shown": true,
+  "card": {
+   "l": 16,
+   "r": 304,
+   "t": 66.3,
+   "b": 501.8
+  },
+  "vw": 320,
+  "vh": 568
+ },
+ "result390": {
+  "sub": "내 최고 기록",
+  "kmh": "155",
+  "hidden": false,
+  "r": 374,
+  "l": 16,
+  "vw": 390
+ },
+ "result320": {
+  "sub": "내 최고 기록",
+  "kmh": "155",
+  "hidden": false,
+  "r": 304,
+  "l": 16,
+  "vw": 320
+ }
+}
