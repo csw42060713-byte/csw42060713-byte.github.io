@@ -10,19 +10,19 @@ import {
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
-} from './config.js?v=1.28.42';
+} from './config.js?v=1.28.43';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.42';
+} from './store.js?v=1.28.43';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.42';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.42';
-import { AI_STYLES } from './ai.js?v=1.28.42';
+} from './progress.js?v=1.28.43';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.43';
+import { AI_STYLES } from './ai.js?v=1.28.43';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -77,6 +77,8 @@ export function toast(msg) {
   // 시합 중에는 조이스틱 '이동' 라벨과 겹치지 않게 위로 올립니다(style.css 의 #toast.in-game)
   const hud = $('#hud');
   t.classList.toggle('in-game', !!hud && !hud.classList.contains('hidden'));
+  // v1.28.43 — 긴 안내(오프라인 1:1 안내 등)는 말줄임 대신 두 줄로 줄바꿈
+  t.classList.toggle('wrap', String(msg).length > 24);
   t.textContent = msg;
   requestAnimationFrame(() => t.classList.add('show'));
   clearTimeout(toastTimer);

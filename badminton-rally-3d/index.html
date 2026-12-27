@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#eaf4fb" />
+<meta name="theme-color" content="#0b1f1a" />
 <meta name="color-scheme" content="light" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="SMASH RALLY" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 <meta name="description" content="부드러운 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
 <meta property="og:title" content="SMASH RALLY 3D — 3D 배드민턴 랠리 시합" />
 <meta property="og:description" content="체육관 코트에서 11점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
@@ -46,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.42" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.43" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -117,7 +121,7 @@
           <button id="shop-open" class="m-tab"><i>🏸</i><b>라켓</b><small id="menu-racket-name">파워 77</small></button>
           <button id="online-duel-btn" class="m-tab"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.42</span></footer>
+        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.43</span></footer>
       </div>
 
       <!-- ============ 강화 화면 (v1.28.19 단순화) ============ -->
@@ -637,9 +641,21 @@
   <div id="fatal" class="hidden"></div>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.42" } }
+<script>
+/* v1.28.43 — PWA 오프라인 캐시(서비스 워커). https · localhost 에서만 등록합니다 */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var h = location.hostname;
+  var secure = location.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  if (!secure) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { /* 등록 실패해도 게임은 그대로 동작 */ });
+  });
+})();
 </script>
-<script type="module" src="./js/main.js?v=1.28.42"></script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.43" } }
+</script>
+<script type="module" src="./js/main.js?v=1.28.43"></script>
 </body>
 </html>

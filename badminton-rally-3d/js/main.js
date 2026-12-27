@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.42';
+} from './config.js?v=1.28.43';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.42';
+} from './store.js?v=1.28.43';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.42';
-import { buildGym } from './court.js?v=1.28.42';
-import { mergeStaticScene } from './merge.js?v=1.28.42';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.42';
-import { Athlete } from './athlete.js?v=1.28.42';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.42';
-import { ShuttleView } from './shuttle.js?v=1.28.42';
-import { RestView } from './restview.js?v=1.28.42';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.42';
-import { Input } from './input.js?v=1.28.42';
-import { SwipeTrail } from './swipetrail.js?v=1.28.42';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.42';
-import { sfx } from './audio.js?v=1.28.42';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.42';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.42';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.42';
-import { OnlineNet } from './online.js?v=1.28.42';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.42';
+} from './progress.js?v=1.28.43';
+import { buildGym } from './court.js?v=1.28.43';
+import { mergeStaticScene } from './merge.js?v=1.28.43';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.43';
+import { Athlete } from './athlete.js?v=1.28.43';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.43';
+import { ShuttleView } from './shuttle.js?v=1.28.43';
+import { RestView } from './restview.js?v=1.28.43';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.43';
+import { Input } from './input.js?v=1.28.43';
+import { SwipeTrail } from './swipetrail.js?v=1.28.43';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.43';
+import { sfx } from './audio.js?v=1.28.43';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.43';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.43';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.43';
+import { OnlineNet } from './online.js?v=1.28.43';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.43';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2037,7 +2037,7 @@ function resolvePlayerHit(now) {
     G.comboTier = tier;
     ui.setCombo(tier);
     addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
-    /* v1.28.42 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
+    /* v1.28.43 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
     if (tier >= 10) sfx.cheer(tier >= 15 ? 0.62 : 0.42);
   }
   recordDna(type, targetX, targetZ, vel, q, techUsed ? techUsed.id : null, isFever);
@@ -2135,7 +2135,7 @@ function resolvePlayerHit(now) {
     : (type === 'drop' || type === 'crossDrop' || type === 'jumpDrop') ? 'drop' : 'drive';
   sfx.hit(hitSfxKind, (type === 'jumpSmash' || type === 'jumpCut') ? Math.min(1.35, qp * 1.15) : qp, fxEvo);
   G.lastHitSfx = hitSfxKind;
-  /* v1.28.42 — 상황별 오디오: 내 스매시·강타가 제대로 꽂히면(q≠late) 관중이 짧게 '오–' (1.4초 간격 제한) */
+  /* v1.28.43 — 상황별 오디오: 내 스매시·강타가 제대로 꽂히면(q≠late) 관중이 짧게 '오–' (1.4초 간격 제한) */
   if ((type === 'smash' || type === 'jumpSmash' || type === 'kill' || type === 'jumpCut') && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
     G.crowdOohAt = G.now;
     sfx.ooh(type === 'jumpSmash' || type === 'jumpCut' ? 0.85 : 0.7);
@@ -2163,7 +2163,7 @@ function onMyHitPrediction() {
     return;
   }
   const diff = activeDiff();
-  /* v1.28.42 — 내 구종 습관 기록 → AI 대기 베이스(habitZ)와 이번 공 기대 반응(antic) */
+  /* v1.28.43 — 내 구종 습관 기록 → AI 대기 베이스(habitZ)와 이번 공 기대 반응(antic) */
   const habitKind = (G.sh && G.sh.serve) ? null : (G.lastShotType || 'clear');
   if (habitKind) aiHabitRecord(habitKind);
   const habit = aiHabitEval(diff);
@@ -2209,7 +2209,7 @@ opponent.onHit = (hit) => {
   aiReturn(hit);
 };
 
-/* ---------------- v1.28.42 — AI 구종 습관 대응 ----------------
+/* ---------------- v1.28.43 — AI 구종 습관 대응 ----------------
  *  유저가 최근에 친 구종(스매시/드롭/헤어핀/클리어 + 기타)을 최근 12타 창으로 기억합니다.
  *   · 드롭·헤어핀이 잦으면 → AI 대기 베이스를 네트 쪽으로 반 걸음 당겨 대기(habitZ < 0)
  *   · 스매시·클리어가 잦으면 → 수비 베이스를 반 걸음 뒤로 잡음(habitZ > 0)
@@ -2346,7 +2346,7 @@ function aiReturn(hit) {
   /* 앞으로 유도한 드롭 뒤엔 네트로 전진해 압박 (상대가 리프트하면 다음은 공격) */
   if (type === 'drop' || type === 'net') opponent.advanceT = 1.6;
   if (type === 'smash') opponent.advanceT = 1.2;
-  /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 (v1.28.42: 구종 습관 값 포함) */
+  /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 (v1.28.43: 구종 습관 값 포함) */
   const habit = aiHabitEval(diff);
   opponent.habitZ = habit.habitZ;
   G.aiHabitZ = habit.habitZ;
@@ -2423,7 +2423,7 @@ function aiReturn(hit) {
   G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
   G.lastAiShotType = type;
-  /* v1.28.42 — 상대 스매시가 코트에 꽂히면 관중이 짧게 '오–' (내 스매시와 같은 간격 제한 공유) */
+  /* v1.28.43 — 상대 스매시가 코트에 꽂히면 관중이 짧게 '오–' (내 스매시와 같은 간격 제한 공유) */
   if (type === 'smash' && q !== 'late' && G.now - (G.crowdOohAt || -9) > 1.4) {
     G.crowdOohAt = G.now;
     sfx.ooh(0.58);
@@ -3069,7 +3069,7 @@ function awardPoint(who, reason, opt) {
   /* v1.28.19 — 실전 전술 챌린지 판정 (득점 확정 순간 · 랠리 기록은 아직 남아 있음) */
   if (!remote && !G.training && !isOnline()) tacticOnPoint(who, reason);
   ui.updateHud(m);
-  /* v1.28.42 — 코트사이드 전자 점수판 갱신 + 관중 반응(득점은 크게·실점은 작게) */
+  /* v1.28.43 — 코트사이드 전자 점수판 갱신 + 관중 반응(득점은 크게·실점은 작게) */
   if (gym && gym.setScore) gym.setScore(m.points.me, m.points.ai);
   if (gym && gym.cheer) gym.cheer(win ? (res.setEnded ? 1 : 0.86) : 0.42);
   ui.setRally(G.rallyShots || 0);
@@ -3078,7 +3078,7 @@ function awardPoint(who, reason, opt) {
   sfx.point(win, res.setEnded ? 1 : 0.4);
   // v1.13 — 득점·실점 순간의 짧은 심판 큐 + 관중 박수 (음소거면 전부 무음)
   sfx.refCue(win);
-  /* v1.28.42 — 득점 환호는 랠리 길이에 비례(2타 0.47 → 12타 이상 0.92 · 세트 종료 0.95) */
+  /* v1.28.43 — 득점 환호는 랠리 길이에 비례(2타 0.47 → 12타 이상 0.92 · 세트 종료 0.95) */
   if (win) {
     const cs = res.setEnded ? 0.95 : Math.max(0.4, Math.min(0.92, 0.38 + Math.min(12, G.rallyShots || 0) * 0.045));
     sfx.clap(cs);
@@ -3336,7 +3336,7 @@ function startMatch(rival, onlineCfg, training) {
   G.lastAiShotType = null;
   G.aiPattern = null;            // v1.28.38 — 새 경기마다 AI 코트 운영·친우침 패턴(pxEma) 초기화
   G.aiTarget = null;
-  G.aiHabit = null;              // v1.28.42 — 새 경기마다 유저 구종 습관 학습 초기화
+  G.aiHabit = null;              // v1.28.43 — 새 경기마다 유저 구종 습관 학습 초기화
   G.aiHabitZ = 0;
   skillAuraMe.hide(); skillAuraOpp.hide();
   ui.setSkillCast(null);
@@ -3354,7 +3354,7 @@ function startMatch(rival, onlineCfg, training) {
   ui.showHud(true);
   ui.setChips();
   ui.updateHud(G.match);
-  /* v1.28.42 — 새 경기: 전자 점수판 0:0 · 관중 환호 초기화 */
+  /* v1.28.43 — 새 경기: 전자 점수판 0:0 · 관중 환호 초기화 */
   if (gym && gym.setScore) gym.setScore(G.match.points.me, G.match.points.ai);
   if (gym && gym.cheer) gym.cheer(0);
   ui.showServe(false);
@@ -5785,14 +5785,14 @@ window.__SR = {
   ai: () => ({ phase: opponent.phase, x: opponent.x, z: opponent.z, sw: opponent.swinging, pred: opponent.predicted, dbg: opponent.dbg || null }),
   /* v1.28.38 — AI 빈 공간 공격 판단(타깃·read·열림 가중치) 검증용 */
   aiTarget: () => G.aiTarget || null,
-  /* v1.28.42 — 체육관·관중·전자 점수판 검증용 */
+  /* v1.28.43 — 체육관·관중·전자 점수판 검증용 */
   arena: {
     crowd: () => (gym && gym.crowdState ? gym.crowdState() : null),
     score: () => (gym && gym.score ? gym.score() : null),
     cheer: (v) => (gym && gym.cheer ? gym.cheer(v) : null),
     probe: (i) => (gym && gym.crowdProbe ? gym.crowdProbe(i == null ? 0 : i) : null),
   },
-  /* v1.28.42 — AI 구종 습관 대응 검증용 */
+  /* v1.28.43 — AI 구종 습관 대응 검증용 */
   aiHabit: {
     state: (diffKey) => {
       const d = (diffKey && DIFF[diffKey]) || activeDiff();

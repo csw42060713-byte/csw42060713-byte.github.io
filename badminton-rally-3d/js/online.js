@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.42';
-import { drawRacket } from './card.js?v=1.28.42';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.43';
+import { drawRacket } from './card.js?v=1.28.43';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -131,12 +131,32 @@ export class OnlineNet {
     });
     if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
     const open = $('#online-duel-btn');
-    if (open) open.addEventListener('click', () => { this.game.sfx(); this.open(); });
+    if (open) open.addEventListener('click', () => { this.game.sfx(); if (this._offlineGuard()) return; this.open(); });
+    /* v1.28.43 — 오프라인(PWA)에서 1:1 탭 표시: '실시간' ↔ '오프라인' */
+    this._paintNetTab();
+    window.addEventListener('offline', () => this._paintNetTab());
     /* v1.24 — 폰에서 앱을 내렸다 올리거나 전파가 끊겼다 돌아올 때 스스로 다시 붙습니다 */
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.resume();
     });
-    window.addEventListener('online', () => this.resume());
+    window.addEventListener('online', () => { this._paintNetTab(); this.resume(); });
+  }
+
+  /* v1.28.43 — 오프라인 상태: 1:1 온라인 대전은 네트워크가 필요하므로 크래시·무한 대기 없이 안내만 합니다 */
+  isOffline() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+  _offlineGuard() {
+    if (!this.isOffline()) return false;
+    if (this.game.toast) this.game.toast('오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요');
+    return true;
+  }
+  _paintNetTab() {
+    const b = $('#online-duel-btn');
+    if (!b) return;
+    const off = this.isOffline();
+    const s = b.querySelector('small');
+    if (s) s.textContent = off ? '오프라인' : '실시간';
+    b.classList.toggle('is-offline', off);
+    b.setAttribute('aria-label', off ? '1:1 온라인 대전 — 오프라인이라 인터넷 연결이 필요해요' : '1:1 온라인 대전');
   }
 
   /* ---------------- 상태 ---------------- */
@@ -162,6 +182,7 @@ export class OnlineNet {
   /* ---------------- 로비 ---------------- */
   open(prefill) {
     if (this.state === 'playing' || this.state === 'countdown') return;
+    if (this._offlineGuard()) return;      // v1.28.43 — 오프라인이면 로비 대신 안내 토스트
     this.state = 'lobby';
     const B = this.el;
     if (B.lobby) B.lobby.classList.remove('hidden');

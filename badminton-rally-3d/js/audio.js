@@ -228,7 +228,7 @@ export class Sfx {
     this.tone('sine', 130, 62, 0.12, 0.28, t, 0.004);
   }
 
-  /* v1.28.42 — 상황별 관중 연출 ①: 스매시·강타가 꽃힐 때 짧게 숨을 들이켜는 '오–' 탄성.
+  /* v1.28.43 — 상황별 관중 연출 ①: 스매시·강타가 꽃힐 때 짧게 숨을 들이켜는 '오–' 탄성.
    *  천천히 불어나며(0.10s) 잦아드는 포락선 — 기본 noise() 의 플락(0.012s) 포락선을 덮어씁니다. */
   ooh(strength) {
     if (!this.ctx || this.muted) return;
@@ -248,7 +248,7 @@ export class Sfx {
     this.tone('sine', 220 + 40 * s, 170, 0.32, 0.13 * s, t + 0.03, 0.05);
   }
 
-  /* v1.28.42 — 상황별 관중 연출 ②: 득점 환호. strength 가 클수록 함성·박수가 커지고 길어집니다(랠리 길이 비례). */
+  /* v1.28.43 — 상황별 관중 연출 ②: 득점 환호. strength 가 클수록 함성·박수가 커지고 길어집니다(랠리 길이 비례). */
   cheer(strength) {
     if (!this.ctx || this.muted) return;
     this.stat.crowd = (this.stat.crowd || 0) + 1;

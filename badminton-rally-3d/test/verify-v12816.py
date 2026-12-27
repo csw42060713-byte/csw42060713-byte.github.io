@@ -78,9 +78,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12816' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.42 + ?v=1.28.42', 'v1.28.42' in html and '?v=1.28.42' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.43 + ?v=1.28.43', 'v1.28.43' in html and '?v=1.28.43' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.42');
+      const C = await import('./js/config.js?v=1.28.43');
       return {
         arenas: C.ARENAS.map(a => ({ name: a.name, min: a.min, max: a.max, chests: Object.keys(a.chests), partMax: a.partMax })),
         at: [0, 299, 300, 699, 700, 1199, 1200, 1799, 1800].map(t => C.arenaOf(t).name),

@@ -1,0 +1,243 @@
+{
+ "summary": {
+  "version": "v1.28.43",
+  "live": false,
+  "pass": 18,
+  "fail": 0,
+  "total": 18,
+  "fails": [],
+  "cacheCount": 31
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.43 + ?v=1.28.43 · 이전 1.28.42 없음",
+   "ok": true,
+   "detail": {
+    "n": 5
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.43",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 index 에 manifest · theme-color · apple-touch-icon · SW 등록 스크립트",
+   "ok": true,
+   "detail": {
+    "manifest": true,
+    "theme": true,
+    "swreg": true
+   }
+  },
+  {
+   "name": "B1 manifest.webmanifest HTTP 200 + JSON 필드",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "ct": "application/manifest+json",
+    "name": "SMASH RALLY 3D",
+    "display": "standalone",
+    "theme": "#0b1f1a",
+    "bg": "#0b1f1a"
+   }
+  },
+  {
+   "name": "B2 manifest 아이콘 192·512 · maskable 포함 · 상대경로 icons/",
+   "ok": true,
+   "detail": {
+    "sizes": [
+     "192x192",
+     "512x512"
+    ],
+    "purposes": [
+     "any",
+     "maskable"
+    ],
+    "srcs": [
+     "icons/icon-192.png",
+     "icons/icon-512.png",
+     "icons/icon-maskable-512.png"
+    ]
+   }
+  },
+  {
+   "name": "B3 모든 아이콘 HTTP 200 · image/png · PNG 실제 픽셀 크기 = 선언 크기",
+   "ok": true,
+   "detail": {
+    "icons/icon-192.png": {
+     "http": 200,
+     "ct": "image/png",
+     "size": [
+      192,
+      192
+     ],
+     "bytes": 25620
+    },
+    "icons/icon-512.png": {
+     "http": 200,
+     "ct": "image/png",
+     "size": [
+      512,
+      512
+     ],
+     "bytes": 82095
+    },
+    "icons/icon-maskable-512.png": {
+     "http": 200,
+     "ct": "image/png",
+     "size": [
+      512,
+      512
+     ],
+     "bytes": 77367
+    },
+    "apple-touch-icon.png": {
+     "http": 200,
+     "size": [
+      180,
+      180
+     ],
+     "bytes": 24686
+    }
+   }
+  },
+  {
+   "name": "C1 sw.js HTTP 200 · 캐시 버전 smash-rally-3d-v1.28.43 · 외부/시그널링 예외",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "bytes": 4416,
+    "ct": "text/javascript"
+   }
+  },
+  {
+   "name": "C2 sw.js 앱 셸 목록에 js 22개 · css · vendor/three · manifest · 아이콘 전부",
+   "ok": true,
+   "detail": {
+    "missing": []
+   }
+  },
+  {
+   "name": "D1 Service Worker 등록·활성(activated)·페이지 제어(controller)",
+   "ok": true,
+   "detail": {
+    "scope": "http://127.0.0.1:9443/",
+    "active": true,
+    "state": "activated",
+    "controller": true,
+    "script": "http://127.0.0.1:9443/sw.js"
+   }
+  },
+  {
+   "name": "D2 caches[\"smash-rally-3d-v1.28.43\"] 에 앱 셸 핵심 파일 포함 · 외부/supabase 캐시 0",
+   "ok": true,
+   "detail": {
+    "count": 31,
+    "shell": 31,
+    "absent": [],
+    "external": [],
+    "keys": [
+     "smash-rally-3d-v1.28.43"
+    ]
+   }
+  },
+  {
+   "name": "E1 오프라인 새로고침 → 게임 부팅·메뉴 표시·3D 캔버스(390×844)·v1.28.43",
+   "ok": true,
+   "detail": {
+    "onLine": false,
+    "menuShown": true,
+    "canvas": {
+     "w": 390,
+     "h": 844
+    },
+    "hasSR": true,
+    "hasG": true,
+    "version": "SMASH RALLY 3D·v1.28.43",
+    "onlineSub": "오프라인",
+    "offlineCls": true,
+    "swController": true,
+    "startBtn": true,
+    "title": "스매시 랠리 3D · 부드러운 3D 배드민턴 시합"
+   }
+  },
+  {
+   "name": "E2 오프라인에서 Service Worker 가 계속 페이지를 제어 · 1:1 탭 \"오프라인\" 표시",
+   "ok": true,
+   "detail": {
+    "controller": true,
+    "onLine": false,
+    "sub": "오프라인"
+   }
+  },
+  {
+   "name": "F1 오프라인에서 1:1 클릭 → 로비 안 열림 + 안내 토스트(두 줄 wrap · 크래시 없음)",
+   "ok": true,
+   "detail": {
+    "lobbyOpen": false,
+    "toast": "오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
+    "toastShown": true,
+    "wrap": true,
+    "state": "idle"
+   }
+  },
+  {
+   "name": "F2 오프라인 새로고침·1:1 클릭 동안 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "G1 온라인 복귀 → 탭 \"실시간\" · 1:1 클릭 시 기존 로비 정상 표시",
+   "ok": true,
+   "detail": {
+    "sub_on": "실시간",
+    "lobbyOpen": true
+   }
+  },
+  {
+   "name": "G2 전체 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "H1 실제 모드(부팅 rAF 루프) 오프라인 새로고침 → 루프 생존(frames 증가) · 로비 카메라 · 메뉴 390×844 · v1.28.43",
+   "ok": true,
+   "detail": {
+    "frames0": 9,
+    "cam": [
+     -1.04,
+     2.8,
+     -11.6
+    ],
+    "menuShown": true,
+    "canvas": [
+     390,
+     844
+    ],
+    "onLine": false,
+    "sub": "오프라인",
+    "ctrl": true,
+    "version": "SMASH RALLY 3D·v1.28.43",
+    "frames1": 11,
+    "sw2": {
+     "active": true,
+     "controller": true
+    }
+   }
+  },
+  {
+   "name": "H2 실제 모드 오프라인 1:1 클릭 → 안내 토스트(두 줄 wrap · 표시) · 로비 안 열림 · 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": {
+    "toast": "오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
+    "wrap": true,
+    "shown": true,
+    "lobbyOpen": false,
+    "errs": []
+   }
+  }
+ ]
+}
