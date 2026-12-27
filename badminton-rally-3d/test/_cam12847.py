@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.48 — 득점→서브 재배치 순간 카메라 연속 프레임 캡처 + 회전각 실측 (before/after 비교).
+"""v1.28.49 — 득점→서브 재배치 순간 카메라 연속 프레임 캡처 + 회전각 실측 (before/after 비교).
 
   python3 test/_cam12847.py <tag> [view]
 

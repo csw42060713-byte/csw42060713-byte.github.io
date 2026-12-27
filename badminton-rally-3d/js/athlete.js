@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.48';
+import { buildRacketModel } from './racket.js?v=1.28.49';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1291,7 +1291,7 @@ export class Athlete {
      *  포즈 전환 기준(2.2m/s) 아래라 몸이 돌아가는 동안 포즈 발이 몸과 함께
      *  3~5cm/프레임(2.8~3.0m/s) 미끄러졌습니다. */
     const recovStep = (s.foot && s.foot.kind === 'recover') ? 1 : 0;
-    /* v1.28.48 — 복귀 진입 시 런지 포즈가 남아 있는 시간을 줄입니다(상승 30→90/s).
+    /* v1.28.49 — 복귀 진입 시 런지 포즈가 남아 있는 시간을 줄입니다(상승 30→90/s).
      *  포즈 잔여가 발을 끌고 가는 프레임(21~28f 유출 4~5cm/f)을 없애기 위해, 복귀 첫
      *  프레임에 lungePose 를 급히 걷어 IK 로 인계합니다(포즈가 주도하는 런지 진입은 무변경). */
     this.recovK += (recovStep - this.recovK) * (1 - Math.exp(-(recovStep > this.recovK ? 90 : 6) * dt));
@@ -1361,7 +1361,7 @@ export class Athlete {
       const dL = Math.hypot(st.L.x - hT.x, st.L.z - hT.z);
       hT = _homeOfW('R', fc);
       const dR = Math.hypot(st.R.x - hT.x, st.R.z - hT.z);
-      /* v1.28.48 — 중앙 복귀(recover) 중에는 샤세(게걸음)를 잠시 닫고 짧은 복귀 걸음으로
+      /* v1.28.49 — 중앙 복귀(recover) 중에는 샤세(게걸음)를 잠시 닫고 짧은 복귀 걸음으로
        *  돌아옵니다: 복귀 첫 프레임에 샤세 리드 스텝(0.4~0.49m)+골반 캡이 한꺼번에 걸려
        *  무릎이 23~30°/f 튀었습니다. 복귀 중에는 사다리꼴 이징의 짧은 한 걸음(≤0.5m)으로.
        *  (옆으로 달리는 샤세 자체는 이동 중(recov 아님)에 기존대로) */
@@ -1438,7 +1438,7 @@ export class Athlete {
           const otherD = key === 'L' ? dR : dL;
           if (otherD - d > 0.24) { key = key === 'L' ? 'R' : 'L'; d = otherD; }
           const recov = !!(s.foot && s.foot.kind === 'recover');
-          /* v1.28.48 — 복귀 중에는 디딤을 조금 일찍(홈에서 0.25→0.20m): 발이 너무 멀어져
+          /* v1.28.49 — 복귀 중에는 디딤을 조금 일찍(홈에서 0.25→0.20m): 발이 너무 멀어져
            *  무릎이 거의 펴진(0.436rad) 상태에서 다음 걸음을 들면 무릎이 15.8°/f 튑니다(frontLunge 65f). */
           if (speed > 0.30 && d > (recov ? 0.20 : 0.25)) {
             const side = key === 'L' ? -1 : 1;
@@ -1469,7 +1469,7 @@ export class Athlete {
             if (recov) {
               const f0 = st[key];
               const jd = Math.hypot(tgx - f0.x, tgz - f0.z);
-              /* v1.28.48 — 복귀 한 걸음 한도 0.50→0.38m: 복귀 첫 걸음(0.456m)이 발을
+              /* v1.28.49 — 복귀 한 걸음 한도 0.50→0.38m: 복귀 첫 걸음(0.456m)이 발을
                *  한 프레임에 4~9cm 옮겨 무릎이 19~21°/f 튀었습니다. 짧게 여러 걸음으로. */
               if (jd > 0.38) {
                 const kk = 0.38 / jd;
@@ -1756,7 +1756,7 @@ export class Athlete {
       const dRch = Math.min(0.06, dropReach);
       dropFast = drop >= dRch;
       drop = Math.min(0.16, Math.max(drop, dRch));
-      /* v1.28.48 — 최대 신장(dropReach)로 인한 골반 하강은 천천히(1.6m/s):
+      /* v1.28.49 — 최대 신장(dropReach)로 인한 골반 하강은 천천히(1.6m/s):
        *  런지 뒤발이 멀리 남은 채 IK 가 잡는 순간 6m/s(한 프레임 5.3cm)로 떨어져
        *  반대쪽 런지 발 무릎이 20°/f 튀었습니다(diagFwdL 23f). 샤세 KMIN 하강은 기존 6m/s 유지. */
     }
@@ -1821,7 +1821,7 @@ export class Athlete {
         let raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hj + kn) - oldSum) * 0.92));
         const kSd = 1 - 0.55 * (sd || 0);
         leg.ankle.rotation.x = raw2 * kSd;
-        /* v1.28.48 — 공중에 있든 발(lift>0)이 무릎을 굽히며 발끝이 처지면 앞코가 밑창보다
+        /* v1.28.49 — 공중에 있든 발(lift>0)이 무릎을 굽히며 발끝이 처지면 앞코가 밑창보다
          *  7.5cm 아래로 내려와 수평 이동 중 바닥을 스쳤습니다(복귀 스텝 프레임당 9cm '미끄러짐' 집계).
          *  실제 월드 발끝 기울기를 재서 살짝 발끝 아래(-0.06rad)로 거의 수평이 되게 발목만 보정합니다. */
         if (lift > 0.0005) {
@@ -1939,7 +1939,7 @@ export class Athlete {
      *  런지·가위차기 동작 타이밍은 그대로입니다. */
     if (ikW <= this.ikMix) this.ikMix = ikW;
     else {
-      /* v1.28.48 — 런지 착지→중앙 복귀(recover)의 포즈→IK 인계는 빠르게(24→55/s):
+      /* v1.28.49 — 런지 착지→중앙 복귀(recover)의 포즈→IK 인계는 빠르게(24→55/s):
        *  블렌딩이 길어지는 동안 포즈가 흔드는 발을 따라가며 접지 발이 미끄러졌습니다
        *  (21~28f 19.6cm). 인계를 3프레임으로 줄여 발이 제자리로 고정되게 합니다. */
       const kIk = (foot && foot.kind === 'recover') ? 55 : 24;

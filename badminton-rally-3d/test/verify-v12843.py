@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.48 검증 — PWA 오프라인(manifest·아이콘·Service Worker) · 오프라인 1:1 안내 · 스토어 체크리스트.
+"""SMASH RALLY 3D v1.28.49 검증 — PWA 오프라인(manifest·아이콘·Service Worker) · 오프라인 1:1 안내 · 스토어 체크리스트.
 
   python3 test/verify-v12843.py [--live]
 """
@@ -63,12 +63,12 @@ def png_size(data):
 # ---------------- 정적 파일 확인 (브라우저 밖) ----------------
 st_code, _, html_b = get('index.html')
 html = html_b.decode('utf-8', 'replace')
-check('A1 index v1.28.48 + ?v=1.28.48 · 이전 1.28.42 없음',
-      'v1.28.48' in html and '?v=1.28.48' in html and '1.28.42' not in html,
-      {'n': html.count('1.28.48')})
+check('A1 index v1.28.49 + ?v=1.28.49 · 이전 1.28.42 없음',
+      'v1.28.49' in html and '?v=1.28.49' in html and '1.28.42' not in html,
+      {'n': html.count('1.28.49')})
 st_pkg, _, pkg_b = get('package.json')
 pkg = pkg_b.decode('utf-8', 'replace') if st_pkg == 200 else ''
-check('A2 package.json 1.28.48', st_pkg == 200 and '"version": "1.28.48"' in pkg, {'http': st_pkg})
+check('A2 package.json 1.28.49', st_pkg == 200 and '"version": "1.28.49"' in pkg, {'http': st_pkg})
 check('A3 index 에 manifest · theme-color · apple-touch-icon · SW 등록 스크립트',
       'rel="manifest" href="./manifest.webmanifest"' in html
       and '<meta name="theme-color" content="#0b1f1a"' in html
@@ -111,8 +111,8 @@ check('B3 모든 아이콘 HTTP 200 · image/png · PNG 실제 픽셀 크기 = �
 
 st_sw, ct_sw, sw_b = get('sw.js')
 sw = sw_b.decode('utf-8', 'replace')
-check('C1 sw.js HTTP 200 · 캐시 버전 smash-rally-3d-v1.28.48 · 외부/시그널링 예외',
-      st_sw == 200 and "'smash-rally-3d-v' + VERSION" in sw and "VERSION = '1.28.48'" in sw
+check('C1 sw.js HTTP 200 · 캐시 버전 smash-rally-3d-v1.28.49 · 외부/시그널링 예외',
+      st_sw == 200 and "'smash-rally-3d-v' + VERSION" in sw and "VERSION = '1.28.49'" in sw
       and 'supabase' in sw and 'url.origin !== self.location.origin' in sw and 'req.mode === \'navigate\'' in sw,
       {'http': st_sw, 'bytes': len(sw_b), 'ct': ct_sw})
 shell_js = ['ai', 'athlete', 'audio', 'card', 'config', 'court', 'effects', 'input', 'main', 'merge', 'net', 'online',
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     # ---- Cache Storage 내용 ----
     cache = pg.evaluate("""async () => {
       const keys = await caches.keys();
-      const name = keys.find(k => k === 'smash-rally-3d-v1.28.48');
+      const name = keys.find(k => k === 'smash-rally-3d-v1.28.49');
       if (!name) return { keys };
       const c = await caches.open(name);
       const reqs = (await c.keys()).map(r => r.url);
@@ -158,13 +158,13 @@ with sync_playwright() as p:
     }""")
     urls = cache.get('urls', [])
     shell_n = sw.split('const SHELL = [')[1].split('];')[0].count("'./")
-    need = ['index.html', 'manifest.webmanifest', 'css/style.css?v=1.28.48', 'js/main.js?v=1.28.48', 'js/config.js?v=1.28.48',
-            'js/online.js?v=1.28.48', 'vendor/three.module.js?v=1.28.48', 'icons/icon-192.png', 'icons/icon-512.png',
+    need = ['index.html', 'manifest.webmanifest', 'css/style.css?v=1.28.49', 'js/main.js?v=1.28.49', 'js/config.js?v=1.28.49',
+            'js/online.js?v=1.28.49', 'vendor/three.module.js?v=1.28.49', 'icons/icon-192.png', 'icons/icon-512.png',
             'icons/icon-maskable-512.png']
     absent = [n for n in need if not any(u.endswith('/' + n) or u.endswith(n) for u in urls)]
     ext = [u for u in urls if 'supabase' in u or not u.startswith(ORIGIN)]
-    check('D2 caches["smash-rally-3d-v1.28.48"] 에 앱 셸 핵심 파일 포함 · 외부/supabase 캐시 0',
-          cache.get('name') == 'smash-rally-3d-v1.28.48' and not absent and len(ext) == 0 and cache.get('count', 0) >= shell_n,
+    check('D2 caches["smash-rally-3d-v1.28.49"] 에 앱 셸 핵심 파일 포함 · 외부/supabase 캐시 0',
+          cache.get('name') == 'smash-rally-3d-v1.28.49' and not absent and len(ext) == 0 and cache.get('count', 0) >= shell_n,
           {'count': cache.get('count'), 'shell': shell_n, 'absent': absent, 'external': ext[:3], 'keys': cache.get('keys')})
 
     # ---- 오프라인 전환 후 새로고침 ----
@@ -197,9 +197,9 @@ with sync_playwright() as p:
         title: document.title,
       };
     }""")
-    check('E1 오프라인 새로고침 → 게임 부팅·메뉴 표시·3D 캔버스(390×844)·v1.28.48',
+    check('E1 오프라인 새로고침 → 게임 부팅·메뉴 표시·3D 캔버스(390×844)·v1.28.49',
           reloaded and off['menuShown'] and off['hasSR'] and off['hasG'] and off['canvas']['w'] >= 380 and off['canvas']['h'] >= 800
-          and 'v1.28.48' in off['version'] and off['startBtn'],
+          and 'v1.28.49' in off['version'] and off['startBtn'],
           off)
     check('E2 오프라인에서 Service Worker 가 계속 페이지를 제어 · 1:1 탭 "오프라인" 표시',
           off['swController'] and off['onLine'] is False and off['onlineSub'] == '오프라인' and off['offlineCls'],
@@ -282,10 +282,10 @@ with sync_playwright() as p:
         r2['frames1'] = pg2.evaluate("() => window.__SR.G.frames || 0")
     except Exception as e:
         errs2.append('offline-real: ' + str(e))
-    check('H1 실제 모드(부팅 rAF 루프) 오프라인 새로고침 → 루프 생존(frames 증가) · 로비 카메라 · 메뉴 390×844 · v1.28.48',
+    check('H1 실제 모드(부팅 rAF 루프) 오프라인 새로고침 → 루프 생존(frames 증가) · 로비 카메라 · 메뉴 390×844 · v1.28.49',
           bool(r2) and sw2.get('controller') and r2.get('frames1', 0) > r2.get('frames0', 0) and r2.get('canvas') == [390, 844]
           and r2.get('menuShown') and r2.get('onLine') is False and r2.get('ctrl') and abs(r2.get('cam', [0, 0, 0])[2] + 11.4) < 1.5
-          and r2.get('sub') == '오프라인' and 'v1.28.48' in r2.get('version', ''),
+          and r2.get('sub') == '오프라인' and 'v1.28.49' in r2.get('version', ''),
           {**r2, 'sw2': sw2})
     t3 = {'lobbyOpen': None, 'toast': None, 'wrap': False}
     if r2:
@@ -346,7 +346,7 @@ except Exception as e:
     fails.append('icon-preview: ' + str(e))
     print('FAIL icon-preview', e)
 
-summary = {'version': 'v1.28.48', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.49', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'cacheCount': cache.get('count') if 'cache' in dir() else None}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))

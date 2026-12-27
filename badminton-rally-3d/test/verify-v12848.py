@@ -6,7 +6,7 @@
 
 실측(verify-v12820 과 같은 tick 시나리오, 60Hz):
   · 접지 발 미끄러짐(20~60f, 밑창 ≤1.8cm 접지 프레임 수평 이동 합)
-      v1.28.48: diagFwdR 49.3~49.9 · diagFwdL 34.9~35.4 · frontLunge 11.0cm
+      v1.28.47: diagFwdR 49.3~49.9 · diagFwdL 34.9~35.4 · frontLunge 11.0cm
       v1.28.48: ≤ 20 / 20 / 8cm 목표
   · 무릎 스냅(전 시나리오 ≤ 18°/f) · 복귀 첫 걸음(28~33f) ≤ 13°/f · 최소 무릎 ≥ 0.35rad
   · 밑창 관통 0 · 허벅지–반바지 관통 0 · 양발 부양 0 · 정착 73~90f ≤ 0.5cm
@@ -31,7 +31,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9351
-VER = '1.28.48'
+VER = '1.28.49'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
     BASE = ORIGIN + '?nocache=12848&test=1'
@@ -154,13 +154,13 @@ with sync_playwright() as p:
     sc['diagFwdL'] = pg.evaluate(L.JS_DIAG_LUNGE, [0.70, -0.70])
     ch = pg.evaluate(JS_CHASSE)
 
-    # B1~B3 접지 발 미끄러짐 (v1.28.48: 49.9 / 35.4 / 11.0cm)
+    # B1~B3 접지 발 미끄러짐 (v1.28.47: 49.9 / 35.4 / 11.0cm)
     sl = {}
     for nm, lim in (('diagFwdR', 20), ('diagFwdL', 20), ('frontLunge', 8)):
         tl, ml = slide(sc[nm], 'L', 'lowL')
         tr, mr = slide(sc[nm], 'R', 'lowR')
         sl[nm] = {'L_cm': round(tl * 100, 1), 'R_cm': round(tr * 100, 1), 'total_cm': round((tl + tr) * 100, 1), 'max_cm': round(max(ml, mr) * 100, 1), 'limit': lim}
-        check('B%s %s 접지 발 미끄러짐 ≤ %dcm (v1.28.48: %s)' % ({'diagFwdR': '1', 'diagFwdL': '2', 'frontLunge': '3'}[nm], nm, lim,
+        check('B%s %s 접지 발 미끄러짐 ≤ %dcm (v1.28.47: %s)' % ({'diagFwdR': '1', 'diagFwdL': '2', 'frontLunge': '3'}[nm], nm, lim,
               {'diagFwdR': '49.9', 'diagFwdL': '35.4', 'frontLunge': '11.0'}[nm]), (tl + tr) * 100 <= lim, sl[nm])
 
     # B4 무릎 스냅
@@ -174,7 +174,7 @@ with sync_playwright() as p:
                 m = max(m, abs(b['kL'] - a['kL']), abs(b['kR'] - a['kR']))
         return m * 57.2958
     rsnap = {k: round(snap_range(sc[k], 28, 33), 2) for k in ('diagFwdR', 'diagFwdL')}
-    check('B5 복귀 첫 걸음(28~33f) 무릎 스냅 ≤ 13°/f (v1.28.48: 11.5~11.8)', all(v <= 13.0 for v in rsnap.values()), rsnap)
+    check('B5 복귀 첫 걸음(28~33f) 무릎 스냅 ≤ 13°/f (v1.28.47: 11.5~11.8)', all(v <= 13.0 for v in rsnap.values()), rsnap)
 
     # B6 최소 무릎 굽힘 · 과신전 0
     km = {k: round(min(min(f['kL'], f['kR']) for f in v), 3) for k, v in sc.items()}
@@ -202,7 +202,7 @@ with sync_playwright() as p:
 
     check('B10 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
-    rep = {'version': 'v' + VER, 'live': bool(args.live), 'pass': len([r for r in res if r['ok']]),
+    rep = {'version': 'v1.28.48', 'live': bool(args.live), 'pass': len([r for r in res if r['ok']]),
            'fail': len([r for r in res if not r['ok']]), 'fails': fails, 'results': res,
            'slide': sl, 'knee_snap_deg': snaps, 'recover_snap_28_33': rsnap, 'knee_min': km,
            'low_min': lmin, 'pen_frames': pen, 'both08': both08, 'micro_float': micro, 'settle_73_90': settle,

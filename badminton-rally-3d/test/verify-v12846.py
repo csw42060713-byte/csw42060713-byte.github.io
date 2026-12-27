@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.48 검증 — 야간 자세·스텝 집중 다듬기 2라운드:
+"""SMASH RALLY 3D v1.28.49 검증 — 야간 자세·스텝 집중 다듬기 2라운드:
 봇 클리어 연타 마라톤 깨기(AI 클리어 연속 감지 → 스매시·드롭 전환 + 무리한 공격 실패 위험) ·
 셔틀콕 밝은 배경(천장) 시인성 미세 개선(어두운 후광·테두리 링 강화).
 
@@ -57,14 +57,14 @@ def get(path):
 # ================= 정적 파일 =================
 st_i, _, html_b = get('index.html')
 html = html_b.decode('utf-8', 'replace')
-check('A1 index v1.28.48 + ?v=1.28.48 · 이전 ?v=1.28.45 없음',
-      st_i == 200 and 'v1.28.48' in html and '?v=1.28.48' in html and '?v=1.28.45' not in html,
-      {'http': st_i, 'n46': html.count('1.28.48')})
+check('A1 index v1.28.49 + ?v=1.28.49 · 이전 ?v=1.28.45 없음',
+      st_i == 200 and 'v1.28.49' in html and '?v=1.28.49' in html and '?v=1.28.45' not in html,
+      {'http': st_i, 'n46': html.count('1.28.49')})
 st_p, _, pkg_b = get('package.json')
-check('A2 package.json 1.28.48', st_p == 200 and '"version": "1.28.48"' in pkg_b.decode('utf-8', 'replace'), {'http': st_p})
+check('A2 package.json 1.28.49', st_p == 200 and '"version": "1.28.49"' in pkg_b.decode('utf-8', 'replace'), {'http': st_p})
 st_s, _, sw_b = get('sw.js')
 sw = sw_b.decode('utf-8', 'replace')
-check('A3 sw.js VERSION 1.28.48 · 캐시 smash-rally-3d-v1.28.48', st_s == 200 and "VERSION = '1.28.48'" in sw, {'http': st_s})
+check('A3 sw.js VERSION 1.28.49 · 캐시 smash-rally-3d-v1.28.49', st_s == 200 and "VERSION = '1.28.49'" in sw, {'http': st_s})
 
 st_a, _, ai_b = get('js/ai.js')
 ai = ai_b.decode('utf-8', 'replace')
@@ -250,7 +250,7 @@ with sync_playwright() as p:
 
 check('E1 콘솔·페이지 예외 0', len(errors) == 0, errors[:3])
 
-summary = {'version': 'v1.28.48', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.49', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'dist': {k: v for k, v in dist.items()}, 'match': mt, 'vis': {'shade': vis['shade'], 'rim': vis['rim'], 'dark': ds}}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False)[:1500])

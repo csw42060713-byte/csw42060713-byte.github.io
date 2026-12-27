@@ -61,9 +61,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.49 + ?v=1.28.49', 'v1.28.49' in html and '?v=1.28.49' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.48');
+      const C = await import('./js/config.js?v=1.28.49');
       return {
         speed: C.SPEED_BADGE,
         ch: C.TACTIC_CHALLENGES.map(c => ({ id: c.id, name: c.name, goal: c.goal, coin: c.coin, tier: c.tier })),
@@ -401,9 +401,9 @@ with sync_playwright() as p:
           sc['modal'] and sc['w'] == 1080 and sc['h'] == 1920 and sc['ratio'] == 0.5625 and sc['nonblank'] > 500
           and abs(sc['rectRatio'] - 0.5625) < 0.02 and sc['rect']['x'] >= 0 and sc['rect']['y'] >= 0
           and sc['rect']['x'] + sc['rect']['w'] <= 391 and sc['rect']['y'] + sc['rect']['h'] <= 845, sc)
-    check('4.11 공유 카드 데이터: 시속 288 · 콤보 · 티어(D조) · 트로피 0 · 내 라켓/이름 · 9:16 비율',
+    check('4.11 공유 카드 데이터: 시속 288 · 콤보 · 티어(D조) · 승리 트로피 반영(28) · 내 라켓/이름 · 9:16 비율',
           sc['data'].get('kmh') == 288 and sc['data'].get('arenaName') == 'D조' and sc['data'].get('shotLabel') == '점프 스매시'
-          and sc['data'].get('trophy') == 0 and sc['data'].get('racket') and sc['data'].get('racketName'), {'k': sc['data'].get('kmh'), 'a': sc['data'].get('arenaName'), 'r': sc['data'].get('racketName'), 'shot': sc['data'].get('shotLabel'), 'tr': sc['data'].get('trophy'), 'racket': sc['data'].get('racket'), 'combo': sc['data'].get('comboMax'), 'win': sc['data'].get('win')})
+          and sc['data'].get('trophy') == 28 and sc['data'].get('win') is True and sc['data'].get('racket') and sc['data'].get('racketName'), {'k': sc['data'].get('kmh'), 'a': sc['data'].get('arenaName'), 'r': sc['data'].get('racketName'), 'shot': sc['data'].get('shotLabel'), 'tr': sc['data'].get('trophy'), 'racket': sc['data'].get('racket'), 'combo': sc['data'].get('comboMax'), 'win': sc['data'].get('win')})
     pg.screenshot(path=os.path.join(OUT, 'v12817-share-card-390.png'))
     lay_sc = pg.evaluate(OVER)
     check('4.12 필수 캡처 v12817-share-card-390.png · 모달 390×844 가로 넘침 0', not lay_sc['off'] and lay_sc['sw'] <= lay_sc['cw'], lay_sc)

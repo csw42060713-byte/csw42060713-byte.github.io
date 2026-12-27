@@ -3572,3 +3572,24 @@ body { background: #eef5fa; }
 @media (max-width: 360px) {
   #toast.wrap { max-width: 94vw; padding: 10px 16px; font-size: 11px; }
 }
+
+/* ============================================================
+   v1.28.49 — 모바일 가독성 마감: 메뉴 전술 스트립 카드 · 단계 진행 pill · 시트 문장 줄바꿈
+   ============================================================ */
+/* 3D 선수·코트 배너 위에서도 또렷하게: 메뉴 상단 전술 스트립을 반투명 흰 카드로 */
+.menu-center .tactic-strip {
+  margin-top: 5px; padding: 6px 10px 7px; gap: 1px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(23, 44, 56, 0.10);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(15, 40, 25, 0.10);
+  backdrop-filter: blur(6px);
+}
+.menu-center .tactic-strip .ts-label { background: transparent; border: 0; padding: 0; color: #182d38; }
+.menu-center .tactic-strip .ts-sub { color: #2b4553; margin: 0 0 3px; }
+.menu-center .tactic-strip .ts-chip { background: #ffffff; border-color: rgba(23, 44, 56, 0.14); color: #1c2f39; }
+/* 단계 진행 텍스트·바도 배경 위에서 또렷하게 */
+.menu-center .tier-progress span { background: rgba(255, 255, 255, 0.88); border-radius: 999px; padding: 1px 9px; color: #1b303c; }
+.menu-center .tp-bar { background: rgba(255, 255, 255, 0.86); box-shadow: inset 0 0 0 1px rgba(23, 44, 56, 0.10); }
+/* 한글은 낱말 단위로 줄바꿈 (전술 시트 설명 · 메뉴 스트립 · 도전 항목 설명) */
+#tactic-sheet .ts-desc, .menu-center .tactic-strip .ts-sub, .ts-item .tsi-mid small { word-break: keep-all; }

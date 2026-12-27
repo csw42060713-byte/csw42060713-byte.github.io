@@ -1,4 +1,4 @@
-"""v1.28.48 — 풋워크 접지 발 미끄러짐 원인 진단(프레임별 귀속).
+"""v1.28.49 — 풋워크 접지 발 미끄러짐 원인 진단(프레임별 귀속).
 
   python3 test/_diag12848.py before
   python3 test/_diag12848.py after

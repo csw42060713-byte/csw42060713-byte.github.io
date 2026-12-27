@@ -10,19 +10,19 @@ import {
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
-} from './config.js?v=1.28.48';
+} from './config.js?v=1.28.49';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.48';
+} from './store.js?v=1.28.49';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.48';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.48';
-import { AI_STYLES } from './ai.js?v=1.28.48';
+} from './progress.js?v=1.28.49';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.49';
+import { AI_STYLES } from './ai.js?v=1.28.49';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -1754,7 +1754,9 @@ export class UI {
         smBox.classList.remove('hidden');
         const sk = $('#res-smash-kmh'); if (sk) sk.textContent = String(sm.kmh);
         const ss = $('#res-smash-sub');
-        if (ss) ss.textContent = (sm.label || '스매시') + (sm.comboMax ? ' · 최고 콤보 ' + sm.comboMax : '') + (sm.matchBest ? '' : ' · 개인 최고');
+        /* v1.28.49 — 라벨이 이미 '내 최고 기록'이면 ' · 개인 최고'를 덧붙이지 않습니다 (중복 문구 제거) */
+        if (ss) ss.textContent = (sm.label || '스매시') + (sm.comboMax ? ' · 최고 콤보 ' + sm.comboMax : '')
+          + ((sm.matchBest || sm.label === '내 최고 기록') ? '' : ' · 개인 최고');
         const rb = $('#res-replay-btn');
         if (rb) { rb.disabled = !sm.hasReplay; rb.textContent = sm.hasReplay ? '▶ 리플레이' : '리플레이 없음'; }
       } else {
