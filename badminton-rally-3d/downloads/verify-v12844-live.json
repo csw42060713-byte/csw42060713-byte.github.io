@@ -1,0 +1,448 @@
+{
+ "summary": {
+  "version": "v1.28.44",
+  "live": true,
+  "pass": 29,
+  "fail": 0,
+  "total": 29,
+  "fails": [],
+  "health": {
+   "run": {
+    "dpr": 1.5,
+    "shadowOff": false,
+    "frameMs": 16.7,
+    "calls": 144,
+    "tris": 51920,
+    "geoms": 146,
+    "tex": 19,
+    "canvas": [
+     585,
+     1266
+    ],
+    "css": [
+     390,
+     844
+    ],
+    "dprDevice": 1.5,
+    "cores": 4
+   },
+   "dpr3x": {
+    "dpr": 1.5,
+    "device": 3,
+    "cores": 4,
+    "shadowOff": false,
+    "frameMs": 43.5,
+    "calls": 323,
+    "tris": 95838,
+    "canvas": [
+     585,
+     1266
+    ],
+    "frames": 6,
+    "frames2": 11,
+    "frameMs2": 67.22,
+    "shadowOff2": false
+   },
+   "toast390": {
+    "lines": [
+     "오프라인상태예요.",
+     "싱글·도장깨기·훈련장은그대로즐길수있어요"
+    ],
+    "breaks": [],
+    "contrast": 15.35
+   },
+   "toast320": {
+    "lines": [
+     "오프라인상태예요.",
+     "싱글·도장깨기·훈련장은그대로즐길수있어요"
+    ],
+    "breaks": [],
+    "contrast": 15.35,
+    "fontSize": "11px"
+   },
+   "privacyMinContrast": 7.11
+  }
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.44 + ?v=1.28.44 · 이전 ?v=1.28.43 없음",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "n44": 5
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.44",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 index 경기 설정 하단 privacy.html 링크 (.setup-legal · target=_blank · rel=noopener)",
+   "ok": true,
+   "detail": {
+    "setupLegal": true
+   }
+  },
+  {
+   "name": "A4 토스트 CSS keep-all·overflow-wrap·max-content·pre-line + 360px 이하 11px · online.js 두 줄 메시지(\\n)",
+   "ok": true,
+   "detail": {
+    "tw": 390,
+    "msg": "오프라인 상태예요.\\n싱글·도장깨기·훈련장은 그대로 즐길 수 있어요"
+   }
+  },
+  {
+   "name": "B1 privacy.html HTTP 200 · text/html · 스크립트 0 · 외부 리소스 없음(원격은 참고 링크 2개만)",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "ct": "text/html; charset=utf-8",
+    "scripts": 0,
+    "remote": [
+     "https://supabase.com/privacy",
+     "https://github.com/csw42060713-byte/csw42060713-byte.github.io/issues"
+    ],
+    "other": []
+   }
+  },
+  {
+   "name": "B2 privacy.html 필수 내용(로컬 저장 키 · Supabase 중계 · 쿠키/광고/분석 없음 · 아동 · 시행일 · 영문 요약 · 뒤로가기 · 문의)",
+   "ok": true,
+   "detail": {
+    "missing": [],
+    "bytes": 16136
+   }
+  },
+  {
+   "name": "B3 privacy.html 실존 선수 이름 없음 · 외부 글꼴/이미지/CDN 없음",
+   "ok": true,
+   "detail": {
+    "bytes": 16136,
+    "imgs": 1
+   }
+  },
+  {
+   "name": "C1 sw.js HTTP 200 · VERSION 1.28.44 · 캐시 smash-rally-3d-v1.28.44 · SHELL 에 ./privacy.html 포함",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "bytes": 5153
+   }
+  },
+  {
+   "name": "H1 화질 설정: antialias · PCF 그림자맵 · DPR 상한 2.0/1.5 · 하한 1.1 · 코트 라인·네트 테이프 polygonOffset",
+   "ok": true,
+   "detail": {
+    "antialias": true,
+    "shadowMap": true,
+    "dprCap": true,
+    "dprMin": true,
+    "lineOffset": true,
+    "tapeOffset": true
+   }
+  },
+  {
+   "name": "H2 사운드 클리핑 점검: 마스터 1.4 → 1/3 → tanh 소프트 클리퍼 · 커브 최대 0.88 (< 1.0, 클리핑 불가)",
+   "ok": true,
+   "detail": {
+    "master": true,
+    "pre": true,
+    "shaper": true,
+    "peak": 0.88
+   }
+  },
+  {
+   "name": "D1 피처 그래픽 store/play-feature-1024x500.png = 실픽셀 (1024,500) · RGB 24비트(알파 없음) · downloads 사본 동일 · HTTP 200 image/png",
+   "ok": true,
+   "detail": {
+    "size": [
+     1024,
+     500
+    ],
+    "mode": "RGB",
+    "bytes": 353926,
+    "http": 200,
+    "ct": "image/png",
+    "same": true,
+    "sha": "886dd9ac7f3998d9"
+   }
+  },
+  {
+   "name": "D2 피처 그래픽 픽셀 검수: 타이틀 대비(밝은 글자 3748 px) · 왼쪽 딥 그린 · 중앙 어두운 여백 · 오른쪽 3D 장면 다색(4769색)",
+   "ok": true,
+   "detail": {
+    "title": [
+     113,
+     126,
+     114
+    ],
+    "leftBg": [
+     11,
+     31,
+     26
+    ],
+    "center": [
+     35,
+     57,
+     52
+    ],
+    "scene": [
+     140,
+     174,
+     162
+    ],
+    "bright": 3748,
+    "colors": 4769
+   }
+  },
+  {
+   "name": "E1 Service Worker 등록·활성(activated)·페이지 제어(controller) · scope /",
+   "ok": true,
+   "detail": {
+    "scope": "https://csw42060713-byte.github.io/badminton-rally-3d/",
+    "active": true,
+    "state": "activated",
+    "controller": true,
+    "script": "https://csw42060713-byte.github.io/badminton-rally-3d/sw.js"
+   }
+  },
+  {
+   "name": "E2 캐시 smash-rally-3d-v1.28.44 = 앱 셸 32개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제",
+   "ok": true,
+   "detail": {
+    "count": 32,
+    "shell": 32,
+    "absent": [],
+    "external": [],
+    "keys": [
+     "smash-rally-3d-v1.28.44"
+    ]
+   }
+  },
+  {
+   "name": "H3 런타임 화질: DPR 1.50 (1.1 ≤ dpr ≤ 2.0) · 그림자 ON(shadowOff false) · 드로우콜 ≤ 345 · 삼각형 ≤ 175000",
+   "ok": true,
+   "detail": {
+    "dpr": 1.5,
+    "shadowOff": false,
+    "frameMs": 16.7,
+    "calls": 144,
+    "tris": 51920,
+    "geoms": 146,
+    "tex": 19,
+    "canvas": [
+     585,
+     1266
+    ],
+    "css": [
+     390,
+     844
+    ],
+    "dprDevice": 1.5,
+    "cores": 4
+   }
+  },
+  {
+   "name": "F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 \"오프라인\" · v1.28.44 · SW 제어 유지",
+   "ok": true,
+   "detail": {
+    "onLine": false,
+    "menu": true,
+    "cw": 390,
+    "ch": 844,
+    "sub": "오프라인",
+    "ctrl": true,
+    "ver": "SMASH RALLY 3D·v1.28.44",
+    "start": true
+   }
+  },
+  {
+   "name": "F2 390×844 오프라인 1:1 클릭 → 로비 안 열림 · 두 줄 토스트 · 단어 중간 끊김 0 · keep-all/break-word · 뷰포트 안",
+   "ok": true,
+   "detail": {
+    "lines": [
+     "오프라인상태예요.",
+     "싱글·도장깨기·훈련장은그대로즐길수있어요"
+    ],
+    "breaks": [],
+    "rect": {
+     "l": 53.3,
+     "r": 336.7,
+     "t": 590,
+     "b": 648,
+     "w": 283.3,
+     "h": 58
+    },
+    "wordBreak": "keep-all",
+    "overflowWrap": "break-word",
+    "width": "283.328px",
+    "maxWidth": "351px",
+    "fontSize": "12px"
+   }
+  },
+  {
+   "name": "F3 토스트 명암 대비 15.35:1 (≥ 4.5) · 글자색 rgb(20, 33, 42) · 배경 흰 97%",
+   "ok": true,
+   "detail": {
+    "contrast": 15.35,
+    "color": "rgb(20, 33, 42)",
+    "bg": "rgba(255, 255, 255, 0.97)"
+   }
+  },
+  {
+   "name": "F4 오프라인 새로고침·1:1 클릭 콘솔/페이지 예외 0",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "F5 오프라인 상태에서도 privacy.html 이 캐시에서 열림(게임 index.html 이 아니라 개인정보처리방침) · h2 9개 · SW 제어",
+   "ok": true,
+   "detail": {
+    "title": "개인정보처리방침 · SMASH RALLY 3D",
+    "h1": "개인정보처리방침",
+    "ctrl": true,
+    "h2": 9
+   }
+  },
+  {
+   "name": "F6 온라인 복귀 → 1:1 탭 \"실시간\" · 클릭 시 기존 로비 정상",
+   "ok": true,
+   "detail": {
+    "sub": "실시간",
+    "lobby": true
+   }
+  },
+  {
+   "name": "F7 경기 설정 하단 \"개인정보처리방침 ↗\" 링크 · 탭 높이 ≥ 28 · 클릭 시 개인정보처리방침 페이지가 새 창에서 열림(SW navigate 라우팅 정상)",
+   "ok": true,
+   "detail": {
+    "text": "개인정보처리방침 ↗",
+    "href": "./privacy.html",
+    "target": "_blank",
+    "w": 133,
+    "h": 29,
+    "color": "rgb(19, 82, 122)",
+    "fs": "12px",
+    "popup": {
+     "title": "개인정보처리방침 · SMASH RALLY 3D",
+     "h1": "개인정보처리방침"
+    }
+   }
+  },
+  {
+   "name": "H2b 사운드 런타임: 시합 시작 클릭 → AudioContext running · 마스터 gain 1.4 · 예외 0",
+   "ok": true,
+   "detail": {
+    "muted": false,
+    "ctx": "running",
+    "gain": 1.4,
+    "tone": 0,
+    "noise": 0,
+    "squeak": 0,
+    "clap": 0,
+    "ref": 0,
+    "crowd": 0
+   }
+  },
+  {
+   "name": "G1 privacy.html 390×844: HTTP 200 · 콘솔/페이지 예외 0 · 가로 넘침 0px · 넘친 요소 0 · h2 9개 · 캡처 2장",
+   "ok": true,
+   "detail": {
+    "overflow": 0,
+    "wide": [],
+    "h2": [
+     "1수집하는 개인정보",
+     "2기기에 저장되는 정보 (localStorage)",
+     "31:1 온라인 대전을 이용할 때 (직접 열 때만)",
+     "4쿠키 · 광고 · 분석 · 제3자 제공",
+     "5아동의 개인정보",
+     "6이용자의 선택과 삭제",
+     "7방침의 변경",
+     "8문의",
+     "ENEnglish summary"
+    ],
+    "scrollH": 4077
+   }
+  },
+  {
+   "name": "G2 privacy.html 명암 대비 전 항목 ≥ 4.5:1 (최솟값 7.11:1)",
+   "ok": true,
+   "detail": {
+    "body": 14.62,
+    "h1(hero)": 17.14,
+    "eyebrow": 15.01,
+    "meta(hero)": 11.78,
+    "summary b": 11.67,
+    "sub": 7.11,
+    "link": 8.35,
+    "note": 11.2,
+    "note warn": 9.43,
+    "facts dt": 11.67,
+    "pill": 7.11,
+    "back btn": 17.14
+   }
+  },
+  {
+   "name": "F8 320×568 오프라인 1:1 토스트: 두 줄 · 단어 중간 끊김 0 · keep-all · 뷰포트 안 · 대비 15.35:1",
+   "ok": true,
+   "detail": {
+    "lines": [
+     "오프라인상태예요.",
+     "싱글·도장깨기·훈련장은그대로즐길수있어요"
+    ],
+    "breaks": [],
+    "rect": {
+     "l": 32.7,
+     "r": 287.3,
+     "t": 317,
+     "b": 372,
+     "w": 254.6,
+     "h": 55
+    },
+    "fontSize": "11px",
+    "contrast": 15.35
+   }
+  },
+  {
+   "name": "G3 privacy.html 320×568: HTTP 200 · 가로 넘침 0px · 넘친 요소 0 · 예외 0",
+   "ok": true,
+   "detail": {
+    "overflow": 0,
+    "wide": [],
+    "scrollH": 4856
+   }
+  },
+  {
+   "name": "H4 3x 기기(dpr 3.0): 렌더 DPR 1.50 ≤ 2.0 · ≥ 1.1 · 실제 모드 rAF 루프 생존(frames 6→11) · 드로우콜 323 · 삼각형 95838",
+   "ok": true,
+   "detail": {
+    "dpr": 1.5,
+    "device": 3,
+    "cores": 4,
+    "shadowOff": false,
+    "frameMs": 43.5,
+    "calls": 323,
+    "tris": 95838,
+    "canvas": [
+     585,
+     1266
+    ],
+    "frames": 6,
+    "frames2": 11,
+    "frameMs2": 67.22,
+    "shadowOff2": false
+   }
+  },
+  {
+   "name": "J1 전 화면 콘솔/페이지 예외 0 · WebGL 경고 0",
+   "ok": true,
+   "detail": {
+    "errors": [],
+    "warnings": []
+   }
+  }
+ ]
+}
