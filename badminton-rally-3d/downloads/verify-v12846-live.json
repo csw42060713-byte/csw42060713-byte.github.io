@@ -1,0 +1,244 @@
+{
+ "summary": {
+  "version": "v1.28.46",
+  "live": true,
+  "pass": 13,
+  "fail": 0,
+  "total": 13,
+  "fails": [],
+  "dist": {
+   "base": {
+    "p": {
+     "clear": 0.448,
+     "drop": 0.161,
+     "smash": 0.391
+    },
+    "risk": 0,
+    "style": "attacker"
+   },
+   "streak3_elite": {
+    "p": {
+     "smash": 0.529,
+     "clear": 0.247,
+     "drop": 0.224
+    },
+    "risk": 0.018,
+    "style": "attacker"
+   },
+   "streak3_rookie": {
+    "p": {
+     "smash": 0.447,
+     "clear": 0.363,
+     "drop": 0.19
+    },
+    "risk": 0.017,
+    "style": "attacker"
+   },
+   "streak6_elite": {
+    "p": {
+     "smash": 0.788,
+     "drop": 0.212
+    },
+    "risk": 0.094,
+    "style": "attacker"
+   },
+   "streak6_reset": {
+    "p": {
+     "drop": 0.16,
+     "clear": 0.442,
+     "smash": 0.398
+    },
+    "risk": 0,
+    "style": "attacker"
+   }
+  },
+  "match": {
+   "ai": {
+    "drive": 8,
+    "drop": 27,
+    "smash": 69,
+    "clear": 19,
+    "lift": 1
+   },
+   "atkShare": 0.839,
+   "avgRally": 22.5,
+   "nPts": 11,
+   "frames": 23894,
+   "winner": "me",
+   "maxRally": 48
+  },
+  "vis": {
+   "shade": {
+    "op": 0.46,
+    "scale": 0.2136
+   },
+   "rim": {
+    "op": 0.77,
+    "scale": 0.126
+   },
+   "dark": {
+    "med": 214,
+    "p02": 117,
+    "dark190": 1429,
+    "dark150": 672
+   }
+  }
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.46 + ?v=1.28.46 · 이전 ?v=1.28.45 없음",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "n46": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.46",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 sw.js VERSION 1.28.46 · 캐시 smash-rally-3d-v1.28.46",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A4 ai.js/main.js 소스: 클리어 연속 카운터(clearStreak) · boost 곡선 · 스매시·드롭 전환(smT/dropW) · attackRisk · main.js 공격 실패 위험 블록",
+   "ok": true,
+   "detail": {
+    "ai": 200,
+    "main": 200
+   }
+  },
+  {
+   "name": "A5 shuttle.js setShadeBoost 강화: 후광 0.46 · 크기 0.178 · 테두리 링 0.74 · 링 크기 0.126 (v1.28.45: 0.38 · 0.168 · 0.62 · 0.115)",
+   "ok": true,
+   "detail": {
+    "shuttle": 200
+   }
+  },
+  {
+   "name": "B1 기본 분포 보존(연속 클리어 아님 · attacker): 스매시 0.385 · 드롭 0.16 · 클리어 0.455 ±0.03 · attackRisk 0",
+   "ok": true,
+   "detail": {
+    "p": {
+     "clear": 0.448,
+     "drop": 0.161,
+     "smash": 0.391
+    },
+    "risk": 0,
+    "style": "attacker"
+   }
+  },
+  {
+   "name": "B2 클리어 6타 연속(elite read .9): 스매시+드롭 ≥ 0.90 · 클리어 ≤ 0.03 · attackRisk ≥ 0.05 (v1.28.45: 스매시 .385/드롭 .16/클리어 .455)",
+   "ok": true,
+   "detail": {
+    "p": {
+     "smash": 0.788,
+     "drop": 0.212
+    },
+    "risk": 0.094,
+    "style": "attacker"
+   }
+  },
+  {
+   "name": "B3 전환 강도 난이도 read 비례(3타째): elite 공격 비율 0.753 > rookie 0.637 · 둘 다 기본(0.552)보다 높음",
+   "ok": true,
+   "detail": {
+    "elite": {
+     "smash": 0.529,
+     "clear": 0.247,
+     "drop": 0.224
+    },
+    "rookie": {
+     "smash": 0.447,
+     "clear": 0.363,
+     "drop": 0.19
+    }
+   }
+  },
+  {
+   "name": "B4 연속이 끊기면(다른 구종 유입) 공격 위험 0 으로 리셋",
+   "ok": true,
+   "detail": {
+    "p": {
+     "drop": 0.16,
+     "clear": 0.442,
+     "smash": 0.398
+    },
+    "risk": 0,
+    "style": "attacker"
+   }
+  },
+  {
+   "name": "B5 실전(elite · 클리어만 치는 봇): AI 타구에 스매시·드롭·드라이브 비율 ≥ 40% (84%) · 평균 랠리 ≤ 35타 (22.5타, v1.28.45 60.9타) · 경기 종료 me",
+   "ok": true,
+   "detail": {
+    "ai": {
+     "drive": 8,
+     "drop": 27,
+     "smash": 69,
+     "clear": 19,
+     "lift": 1
+    },
+    "atkShare": 0.839,
+    "avgRally": 22.5,
+    "nPts": 11,
+    "frames": 23894,
+    "winner": "me",
+    "maxRally": 48
+   }
+  },
+  {
+   "name": "C1 셔틀뷰 런타임: 체육관 기준 shade opacity 0.46 · scale 0.2136 · rimRing opacity 0.77 · scale 0.126 (v1.28.45: 0.38 · 0.2016 · 0.6448 · 0.115)",
+   "ok": true,
+   "detail": {
+    "shade": {
+     "op": 0.46,
+     "scale": 0.2136
+    },
+    "rim": {
+     "op": 0.77,
+     "scale": 0.126
+    },
+    "glow": {
+     "op": 0.42
+    },
+    "proj": {
+     "x": -0.118,
+     "y": 0.484,
+     "z": 0.972
+    },
+    "sh": {
+     "x": 0.4331253461161149,
+     "y": 2.9526261047989646,
+     "z": -0.1693705004905033,
+     "vy": -3.3329075939333586,
+     "landed": false,
+     "hold": false
+    }
+   }
+  },
+  {
+   "name": "C2 1인칭 고공 셔틀(천장 배경) 실측: 주변 어두운 픽셀(<190) 1429개 ≥ 750 · 짙은(<150) 672개 ≥ 120 · p02 117 (v1.28.45: 633 · 0 · 163)",
+   "ok": true,
+   "detail": {
+    "med": 214,
+    "p02": 117,
+    "dark190": 1429,
+    "dark150": 672
+   }
+  },
+  {
+   "name": "E1 콘솔·페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}
