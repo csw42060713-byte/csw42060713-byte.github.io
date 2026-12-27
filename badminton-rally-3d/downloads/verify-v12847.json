@@ -1,0 +1,213 @@
+{
+ "summary": {
+  "version": "v1.28.47",
+  "live": false,
+  "pass": 11,
+  "fail": 0,
+  "total": 11,
+  "fails": [],
+  "serve_transition": {
+   "i_serve": 80,
+   "rot_snap": 0.6,
+   "posd_snap": 3.75,
+   "rot_after": [
+    0.6,
+    0.56,
+    0.53,
+    0.49,
+    0.46,
+    0.43,
+    0.4,
+    0.37,
+    0.34,
+    0.32,
+    0.3,
+    0.28,
+    0.26,
+    0.24
+   ],
+   "posd_after": [
+    3.75,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "rot_max_win": 0.6
+  },
+  "rally": {
+   "3p": {
+    "view": "3p",
+    "nClean": 465,
+    "rotMax": 0.28,
+    "over5": 0,
+    "posP95": 0.278,
+    "jMax": 26.46,
+    "jSwing": 29.1,
+    "calls": 319,
+    "tris": 95952
+   },
+   "1p": {
+    "view": "1p",
+    "nClean": 536,
+    "rotMax": 2.58,
+    "over5": 0,
+    "posP95": 0.029,
+    "jMax": 26.46,
+    "jSwing": 29.1,
+    "calls": 157,
+    "tris": 61233
+   }
+  },
+  "gc": {
+   "framesPerGc": 21.9,
+   "growKBPerGcAvg": 26.4,
+   "gcs": 15
+  }
+ },
+ "res": [
+  {
+   "name": "A1 index v1.28.47 + ?v=1.28.47 · 이전 ?v=1.28.46 없음",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "n47": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.47",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 sw.js VERSION 1.28.47 · 캐시 smash-rally-3d-v1.28.47",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A4 main.js 소스: camState 실측 훅 · placeForServe G.camSnap · 1인칭 posSnap 방향 유지 이동(G.camLook += sdx)",
+   "ok": true,
+   "detail": {
+    "main": 200
+   }
+  },
+  {
+   "name": "B1 1인칭 득점→서브 재배치(3.75m 순간이동): 스냅 프레임 회전 0.60°/f ≤ 1.5 (v1.28.46: 31.08°) · 이후 13프레임 최대 0.56°/f ≤ 1.2 (이전 5.29→4.27→...)",
+   "ok": true,
+   "detail": {
+    "i_serve": 80,
+    "posd_snap": 3.75,
+    "rot_snap": 0.6,
+    "rot_after": [
+     0.6,
+     0.56,
+     0.53,
+     0.49,
+     0.46,
+     0.43,
+     0.4,
+     0.37,
+     0.34,
+     0.32,
+     0.3,
+     0.28,
+     0.26,
+     0.24
+    ]
+   }
+  },
+  {
+   "name": "B2 스냅 후 시점 방향이 옛 방향에서 연속으로 이어짐(회전 총합 5.6° 를 0.35초에 걸쳐 완만히 — 단일 프레임 점프 0)",
+   "ok": true,
+   "detail": {
+    "sum_rot": 5.6,
+    "rot_after": [
+     0.6,
+     0.56,
+     0.53,
+     0.49,
+     0.46,
+     0.43,
+     0.4,
+     0.37,
+     0.34,
+     0.32
+    ]
+   }
+  },
+  {
+   "name": "C1 3인칭 랠리(순간이동 제외 465프레임): 카메라 회전 최대 0.28°/f ≤ 0.6 · 위치 p95 0.278 m/f ≤ 0.45 · 관절 최대(서브 릴리스 포함) 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
+   "ok": true,
+   "detail": {
+    "view": "3p",
+    "nClean": 465,
+    "rotMax": 0.28,
+    "over5": 0,
+    "posP95": 0.278,
+    "jMax": 26.46,
+    "jSwing": 29.1,
+    "calls": 319,
+    "tris": 95952
+   }
+  },
+  {
+   "name": "C2 1인칭 랠리(순간이동 제외 536프레임): 카메라 회전 최대 2.58°/f ≤ 4.5 (v1.28.46: 8.29) · 5°/f 초과 0프레임 = 0 · 관절 최대 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
+   "ok": true,
+   "detail": {
+    "view": "1p",
+    "nClean": 536,
+    "rotMax": 2.58,
+    "over5": 0,
+    "posP95": 0.029,
+    "jMax": 26.46,
+    "jSwing": 29.1,
+    "calls": 157,
+    "tris": 61233
+   }
+  },
+  {
+   "name": "C3 드로우콜·삼각형: 3p 319콜/95952 tris · 1p 157콜/61233 tris (≤ 345콜 · ≤ 120,000 tris)",
+   "ok": true,
+   "detail": {
+    "3p": [
+     319,
+     95952
+    ],
+    "1p": [
+     157,
+     61233
+    ]
+   }
+  },
+  {
+   "name": "D1 GC/할당(400프레임, 청크 4): 작은 GC 15회 · GC 사이 평균 21.9프레임 · GC당 힙 증가 평균 26.4KB",
+   "ok": true,
+   "detail": {
+    "frames": 400,
+    "gcs": 15,
+    "framesPerGc": 21.9,
+    "growKBPerGcAvg": 26.4,
+    "heapStartMB": 10.78,
+    "heapEndMB": 11.65
+   }
+  },
+  {
+   "name": "E1 콘솔·페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ]
+}

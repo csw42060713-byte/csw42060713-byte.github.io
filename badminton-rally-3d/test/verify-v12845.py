@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.46 검증 — 야간 자세·스텝 집중 다듬기 1라운드:
+"""SMASH RALLY 3D v1.28.47 검증 — 야간 자세·스텝 집중 다듬기 1라운드:
 클리어·드롭 정타 팔·라켓 방향(손 뒤 → 손 앞) · 백핸드 스매시/클리어 정타 사선화 ·
 드라이브·푸시 비라켓(왼)팔 카운터밸런스 · 오프라인 1:1 안내 토스트 좌우 여백 강화.
 
@@ -57,17 +57,17 @@ def get(path):
 # ================= 정적 파일 (브라우저 밖) =================
 st_i, _, html_b = get('index.html')
 html = html_b.decode('utf-8', 'replace')
-check('A1 index v1.28.46 + ?v=1.28.46 · 이전 ?v=1.28.44 없음',
-      st_i == 200 and 'v1.28.46' in html and '?v=1.28.46' in html and '?v=1.28.44' not in html and '?v=1.28.43' not in html,
-      {'http': st_i, 'n45': html.count('1.28.46')})
+check('A1 index v1.28.47 + ?v=1.28.47 · 이전 ?v=1.28.44 없음',
+      st_i == 200 and 'v1.28.47' in html and '?v=1.28.47' in html and '?v=1.28.44' not in html and '?v=1.28.43' not in html,
+      {'http': st_i, 'n45': html.count('1.28.47')})
 st_p, _, pkg_b = get('package.json')
 pkg = pkg_b.decode('utf-8', 'replace')
-check('A2 package.json 1.28.46', st_p == 200 and '"version": "1.28.46"' in pkg, {'http': st_p})
+check('A2 package.json 1.28.47', st_p == 200 and '"version": "1.28.47"' in pkg, {'http': st_p})
 
 st_s, ct_s, sw_b = get('sw.js')
 sw = sw_b.decode('utf-8', 'replace')
-check('A3 sw.js VERSION 1.28.46 · 캐시 smash-rally-3d-v1.28.46 · privacy.html 셸 유지',
-      st_s == 200 and "VERSION = '1.28.46'" in sw and "'smash-rally-3d-v' + VERSION" in sw and './privacy.html' in sw,
+check('A3 sw.js VERSION 1.28.47 · 캐시 smash-rally-3d-v1.28.47 · privacy.html 셸 유지',
+      st_s == 200 and "VERSION = '1.28.47'" in sw and "'smash-rally-3d-v' + VERSION" in sw and './privacy.html' in sw,
       {'http': st_s, 'ct': ct_s})
 
 st_c, _, css_b = get('css/style.css')
@@ -221,7 +221,7 @@ with sync_playwright() as p:
 
 check('E1 콘솔·페이지 예외 0', len(errors) == 0, errors[:3])
 
-summary = {'version': 'v1.28.46', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.47', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'poses': {k: {'ex': v['ex'], 'd': v['d'], 'rh': v['rh']} for k, v in poses.items()},
            'toast390': {'box': t390['box'], 'lines': l390}, 'toast320': {'box': t320['box'], 'lines': l320}}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))

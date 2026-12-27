@@ -8,7 +8,7 @@ import {
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, chestGoldCost, coreSkinPool,
-} from './config.js?v=1.28.46';
+} from './config.js?v=1.28.47';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];

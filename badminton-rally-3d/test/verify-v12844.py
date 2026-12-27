@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.46 검증 — 일요일 마무리: 오프라인 1:1 토스트 줄바꿈(keep-all) · 공개 개인정보처리방침
+"""SMASH RALLY 3D v1.28.47 검증 — 일요일 마무리: 오프라인 1:1 토스트 줄바꿈(keep-all) · 공개 개인정보처리방침
 (privacy.html) · Google Play 피처 그래픽 1024×500 · 그래픽/화질/사운드 헬스 체크.
 
   python3 test/verify-v12844.py [--live]
@@ -83,12 +83,12 @@ def contrast(fg, bg):
 # ================= 정적 파일 (브라우저 밖) =================
 st_i, _, html_b = get('index.html')
 html = html_b.decode('utf-8', 'replace')
-check('A1 index v1.28.46 + ?v=1.28.46 · 이전 ?v=1.28.43 없음',
-      st_i == 200 and 'v1.28.46' in html and '?v=1.28.46' in html and '?v=1.28.43' not in html and '?v=1.28.42' not in html,
-      {'http': st_i, 'n44': html.count('1.28.46')})
+check('A1 index v1.28.47 + ?v=1.28.47 · 이전 ?v=1.28.43 없음',
+      st_i == 200 and 'v1.28.47' in html and '?v=1.28.47' in html and '?v=1.28.43' not in html and '?v=1.28.42' not in html,
+      {'http': st_i, 'n44': html.count('1.28.47')})
 st_p, _, pkg_b = get('package.json')
 pkg = pkg_b.decode('utf-8', 'replace')
-check('A2 package.json 1.28.46', st_p == 200 and '"version": "1.28.46"' in pkg, {'http': st_p})
+check('A2 package.json 1.28.47', st_p == 200 and '"version": "1.28.47"' in pkg, {'http': st_p})
 check('A3 index 경기 설정 하단 privacy.html 링크 (.setup-legal · target=_blank · rel=noopener)',
       'class="setup-legal"' in html and 'href="./privacy.html"' in html and 'rel="noopener"' in html and '개인정보처리방침' in html,
       {'setupLegal': 'class="setup-legal"' in html})
@@ -117,7 +117,7 @@ check('B1 privacy.html HTTP 200 · text/html · 스크립트 0 · 외부 리소�
       and sorted(ext_remote) == sorted(['https://supabase.com/privacy', 'https://github.com/csw42060713-byte/csw42060713-byte.github.io/issues']),
       {'http': st_pr, 'ct': ct_pr, 'scripts': pr_scripts, 'remote': ext_remote, 'other': ext_other})
 need_pr = ['개인정보처리방침', 'smashrally3d.save.v1', 'localStorage', 'wss://mwgpakntlollndfluwgg.supabase.co/realtime/v1/websocket',
-           'Supabase', '쿠키', '광고', '분석', '2026-12-27', 'v1.28.46', 'lang="en"', 'English summary', 'href="./"', 'issues',
+           'Supabase', '쿠키', '광고', '분석', '2026-12-27', 'v1.28.47', 'lang="en"', 'English summary', 'href="./"', 'issues',
            '만 14세 미만', '초대 링크', 'Cache Storage']
 miss_pr = [s for s in need_pr if s not in pr]
 check('B2 privacy.html 필수 내용(로컬 저장 키 · Supabase 중계 · 쿠키/광고/분석 없음 · 아동 · 시행일 · 영문 요약 · 뒤로가기 · 문의)',
@@ -130,8 +130,8 @@ check('B3 privacy.html 실존 선수 이름 없음 · 외부 글꼴/이미지/CD
 # ---- sw.js ----
 st_sw, ct_sw, sw_b = get('sw.js')
 sw = sw_b.decode('utf-8', 'replace')
-check('C1 sw.js HTTP 200 · VERSION 1.28.46 · 캐시 smash-rally-3d-v1.28.46 · SHELL 에 ./privacy.html 포함',
-      st_sw == 200 and "VERSION = '1.28.46'" in sw and "'smash-rally-3d-v' + VERSION" in sw and "'./privacy.html'" in sw
+check('C1 sw.js HTTP 200 · VERSION 1.28.47 · 캐시 smash-rally-3d-v1.28.47 · SHELL 에 ./privacy.html 포함',
+      st_sw == 200 and "VERSION = '1.28.47'" in sw and "'smash-rally-3d-v' + VERSION" in sw and "'./privacy.html'" in sw
       and 'url.pathname.slice(scopePath.length)' in sw and 'supabase' in sw,
       {'http': st_sw, 'bytes': len(sw_b)})
 
@@ -289,18 +289,18 @@ with sync_playwright() as p:
           and str(sw_info.get('script', '')).endswith('/sw.js') and str(sw_info.get('scope', '')).endswith('/'), sw_info)
 
     cache_info = pg.evaluate("""async () => {
-      const keys = await caches.keys(); const name = keys.find(k => k === 'smash-rally-3d-v1.28.46');
+      const keys = await caches.keys(); const name = keys.find(k => k === 'smash-rally-3d-v1.28.47');
       if (!name) return { keys };
       const c = await caches.open(name); const reqs = (await c.keys()).map(r => r.url);
       return { keys, name, count: reqs.length, urls: reqs };
     }""")
     urls = cache_info.get('urls', [])
     shell_n = sw.split('const SHELL = [')[1].split('];')[0].count("'./")
-    absent = [n for n in ['index.html', 'privacy.html', 'manifest.webmanifest', 'css/style.css?v=1.28.46', 'js/main.js?v=1.28.46',
-                          'js/online.js?v=1.28.46', 'vendor/three.module.js?v=1.28.46', 'icons/icon-192.png'] if not any(u.endswith('/' + n) for u in urls)]
+    absent = [n for n in ['index.html', 'privacy.html', 'manifest.webmanifest', 'css/style.css?v=1.28.47', 'js/main.js?v=1.28.47',
+                          'js/online.js?v=1.28.47', 'vendor/three.module.js?v=1.28.47', 'icons/icon-192.png'] if not any(u.endswith('/' + n) for u in urls)]
     ext = [u for u in urls if 'supabase' in u or not u.startswith(ORIGIN)]
-    check('E2 캐시 smash-rally-3d-v1.28.46 = 앱 셸 %d개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제' % shell_n,
-          cache_info.get('name') == 'smash-rally-3d-v1.28.46' and not absent and len(ext) == 0
+    check('E2 캐시 smash-rally-3d-v1.28.47 = 앱 셸 %d개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제' % shell_n,
+          cache_info.get('name') == 'smash-rally-3d-v1.28.47' and not absent and len(ext) == 0
           and cache_info.get('count', 0) == shell_n and len(cache_info.get('keys', [])) == 1,
           {'count': cache_info.get('count'), 'shell': shell_n, 'absent': absent, 'external': ext[:3], 'keys': cache_info.get('keys')})
 
@@ -329,9 +329,9 @@ with sync_playwright() as p:
       return { onLine: navigator.onLine, menu: !!m && !m.classList.contains('hidden'), cw: cv.clientWidth, ch: cv.clientHeight,
                sub: (document.querySelector('#online-duel-btn small') || {}).textContent, ctrl: !!navigator.serviceWorker.controller,
                ver: (document.querySelector('.m-foot') || {}).textContent || '', start: !!document.getElementById('start-btn') }; }""")
-    check('F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 "오프라인" · v1.28.46 · SW 제어 유지',
+    check('F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 "오프라인" · v1.28.47 · SW 제어 유지',
           reloaded and off['menu'] and off['onLine'] is False and off['sub'] == '오프라인' and off['ctrl']
-          and off['cw'] == 390 and off['ch'] == 844 and 'v1.28.46' in off['ver'] and off['start'], off)
+          and off['cw'] == 390 and off['ch'] == 844 and 'v1.28.47' in off['ver'] and off['start'], off)
     pg.evaluate("() => { const S = window.__SR; S.step(0.15); S.render(); }")
     pg.wait_for_timeout(120)
     pg.click('#online-duel-btn')
@@ -525,7 +525,7 @@ with sync_playwright() as p:
 
 check('J1 전 화면 콘솔/페이지 예외 0 · WebGL 경고 0', len(errors) == 0 and len(warnings) == 0, {'errors': errors[:3], 'warnings': warnings[:3]})
 
-summary = {'version': 'v1.28.46', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.47', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'health': {'run': health, 'dpr3x': cap, 'toast390': {'lines': toast390.get('lines'), 'breaks': toast390.get('breaks'), 'contrast': cont390},
                       'toast320': {'lines': toast320.get('lines'), 'breaks': toast320.get('breaks'), 'contrast': cont320, 'fontSize': toast320.get('fontSize')},
                       'privacyMinContrast': min_c}}
