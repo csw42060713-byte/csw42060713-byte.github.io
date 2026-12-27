@@ -57,10 +57,10 @@ with P.sync_playwright() as p:
           and applied.get('missing') == [] and applied.get('racket', {}).get('frame') == 'emerald'
           and applied.get('racket', {}).get('grip') == 'emerald' and applied.get('racket', {}).get('stencil') == 'emerald_crest',
           {'racket': applied.get('racket'), 'missing': applied.get('missing')})
-    check('A 푸터 v1.28.44', 'v1.28.44' in applied.get('footer', ''), applied.get('footer'))
+    check('A 푸터 v1.28.45', 'v1.28.45' in applied.get('footer', ''), applied.get('footer'))
 
     info = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.44');
+      const C = await import('./js/config.js?v=1.28.45');
       const charm = C.PARTS.charm;
       const counts = {}; Object.keys(C.PARTS).forEach(k => { counts[k] = C.PARTS[k].length; });
       return {

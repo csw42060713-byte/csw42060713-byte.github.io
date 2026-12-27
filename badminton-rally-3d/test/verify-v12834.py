@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.44 검증 — 야간 11차: 서브 재배치 무릎 스냅 제거 · 낙하지점 링 대비 강화
+"""SMASH RALLY 3D v1.28.45 검증 — 야간 11차: 서브 재배치 무릎 스냅 제거 · 낙하지점 링 대비 강화
 
   python3 test/verify-v12836.py [--live]
 
 검사
- A. 버전 v1.28.44 (index ?v=1.28.44 · footer · package.json)
+ A. 버전 v1.28.45 (index ?v=1.28.45 · footer · package.json)
  B. 서브 재배치 리셋(resetForServe) — 60Hz 연속 프레임 실측:
     B1 먼 자리(1.8,-4.6)에서 AI 서브 재배치(testServe) 후 첫 14프레임 최대 관절 변화 ≤ 12°/f
     B2 가까운 자리(-1.4,-2.4)에서 내 서브 재배치 후 첫 14프레임 최대 관절 변화 ≤ 12°/f
@@ -118,10 +118,10 @@ with sync_playwright() as p:
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12836' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
-    check('A1 index v1.28.44 + ?v=1.28.44 · 이전 v1.28.33 없음',
-          'v1.28.44' in html and '?v=1.28.44' in html and 'v1.28.33' not in html,
-          {'v34': html.count('1.28.44'), 'old': html.count('1.28.33')})
-    check('A2 package.json 1.28.44', '"version": "1.28.44"' in pkg, None)
+    check('A1 index v1.28.45 + ?v=1.28.45 · 이전 v1.28.33 없음',
+          'v1.28.45' in html and '?v=1.28.45' in html and 'v1.28.33' not in html,
+          {'v34': html.count('1.28.45'), 'old': html.count('1.28.33')})
+    check('A2 package.json 1.28.45', '"version": "1.28.45"' in pkg, None)
 
     # ---------- B. 결정적 서브 재배치 리셋 ----------
     pg.evaluate("""() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5);
@@ -211,7 +211,7 @@ with sync_playwright() as p:
       return null;
     }""")
     ring = pg.evaluate("""async () => {
-      const mod = await import('./js/shuttle.js?v=1.28.44');
+      const mod = await import('./js/shuttle.js?v=1.28.45');
       return { has: typeof mod.ShuttleView };
     }""")
     # 실제 셔틀뷰 인스턴스 접근: 테스트 API 의 fx() 인접 — 씬에서 ringGlow 를 가진 객체를 찾음
@@ -244,7 +244,7 @@ with sync_playwright() as p:
     check('E1 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.44', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res),
+summary = {'version': 'v1.28.45', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res),
            'fails': fails, 'serve_reset': {'det_far': b1, 'det_near': b2, 'rally_windows': windows,
                                             'rally_frames': frames_run, 'errs': errs[:5]}}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
