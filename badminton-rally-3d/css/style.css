@@ -1423,6 +1423,9 @@ html, body {
 .toggle-btn.wide .tgl-sub { font-size: 9.5px; }
 .sg-cross.jump { background: rgba(26, 127, 168, 0.06); border-color: rgba(26, 127, 168, 0.16); }
 .sg-cross.jump b { color: #10587a; }
+/* v1.28.44 — 경기 설정 하단 개인정보처리방침 링크 */
+.setup-legal { margin: 4px 0 0; padding-top: 10px; border-top: 1px solid rgba(23, 44, 56, 0.07); text-align: center; font-size: 12px; font-weight: 700; }
+.setup-legal a { display: inline-block; padding: 7px 12px; color: #13527a; text-decoration: underline; text-underline-offset: 2px; }
 
 /* --- 점프 버튼 (엄지 영역) --- */
 .jump-btn {
@@ -3558,4 +3561,14 @@ body { background: #eef5fa; }
 /* ---------------- v1.28.43 — 오프라인(PWA) 1:1 탭 표시 ---------------- */
 .m-tab.is-offline { opacity: .55; }
 .m-tab.is-offline small { color: #b57800; }
-#toast.wrap { white-space: normal; text-align: center; line-height: 1.45; border-radius: 16px; max-width: 86vw; padding: 10px 16px; text-overflow: clip; }
+/* v1.28.44 — 긴 안내 토스트: 한국어 단어 중간 줄바꿈 금지(keep-all) · 내용 폭만큼 넓게(max-content, 최대 90vw)
+ * (예전에는 left:50% + width:auto 라서 가용 폭이 화면 절반으로 줄어 '도장/깨기'처럼 끊겼습니다) */
+#toast.wrap {
+  white-space: pre-line; text-align: center; line-height: 1.5; border-radius: 16px;
+  width: max-content; max-width: 90vw; padding: 10px 16px; text-overflow: clip;
+  word-break: keep-all; overflow-wrap: break-word;
+  background: rgba(255, 255, 255, 0.97); color: #14212a;
+}
+@media (max-width: 360px) {
+  #toast.wrap { max-width: 94vw; padding: 10px 12px; font-size: 11px; }
+}

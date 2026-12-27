@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.43';
-import { drawRacket } from './card.js?v=1.28.43';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.44';
+import { drawRacket } from './card.js?v=1.28.44';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -146,7 +146,8 @@ export class OnlineNet {
   isOffline() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
   _offlineGuard() {
     if (!this.isOffline()) return false;
-    if (this.game.toast) this.game.toast('오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요');
+    /* v1.28.44 — 두 줄 고정(첫 줄 안내 · 둘째 줄 대안) → 320px 에서도 단어 중간 끊김 없이 읽힙니다 */
+    if (this.game.toast) this.game.toast('오프라인 상태예요.\n싱글·도장깨기·훈련장은 그대로 즐길 수 있어요');
     return true;
   }
   _paintNetTab() {

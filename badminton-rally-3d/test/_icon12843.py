@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D PWA 아이콘 생성 (v1.28.43).
+"""SMASH RALLY 3D PWA 아이콘 생성 (v1.28.44).
 
   python3 test/_icon12843.py
   -> icons/icon-192.png · icons/icon-512.png · icons/icon-maskable-512.png · icons/apple-touch-icon.png

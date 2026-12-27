@@ -1,11 +1,11 @@
 /* ============================================================
- * sw.js — SMASH RALLY 3D 오프라인 PWA Service Worker (v1.28.43)
+ * sw.js — SMASH RALLY 3D 오프라인 PWA Service Worker (v1.28.44)
  *   · 앱 셸(HTML·CSS·JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.43';
+const VERSION = '1.28.44';
 const CACHE = 'smash-rally-3d-v' + VERSION;
 const CACHE_PREFIX = 'smash-rally-3d-';
 
@@ -13,6 +13,7 @@ const CACHE_PREFIX = 'smash-rally-3d-';
 const SHELL = [
   './',
   './index.html',
+  './privacy.html',
   './manifest.webmanifest',
   './css/style.css?v=' + VERSION,
   './vendor/three.module.js?v=' + VERSION,
@@ -86,10 +87,23 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (passthrough(url)) return;                                       // 네트워크로 그대로
 
-  /* 화면 이동(새로고침 포함) — 캐시 우선, 오프라인이면 캐시된 index.html */
+  /* 화면 이동(새로고침 포함) — 캐시 우선. index.html 외의 같은 사이트 페이지(privacy.html 등)는
+   * 그 페이지를 먼저 찾고(캐시 → 네트워크), 없으면 게임 셸(index.html)로 돌아갑니다. */
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
+      const url = new URL(req.url);
+      const scopePath = new URL(self.registration.scope).pathname;
+      const rel = url.pathname.indexOf(scopePath) === 0 ? url.pathname.slice(scopePath.length) : '';
+      if (rel && rel !== 'index.html') {
+        const own = await cache.match('./' + rel);
+        if (own) return own;
+        try {
+          const net = await fetch(req);
+          if (net && net.ok && net.type === 'basic') cache.put('./' + rel, net.clone()).catch(() => {});
+          if (net) return net;
+        } catch (err) { /* 아래 게임 셸로 */ }
+      }
       const shell = await cache.match('./index.html');
       if (shell) return shell;
       try {

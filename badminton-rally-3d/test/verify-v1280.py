@@ -160,7 +160,7 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1280' % PORT).read().decode('utf-8')
-    check('A1 index v1.28.43 + ?v=1.28.43', 'v1.28.43' in html and '?v=1.28.43' in html,
+    check('A1 index v1.28.44 + ?v=1.28.44', 'v1.28.44' in html and '?v=1.28.44' in html,
           {'v1284': html.count('v1.28.28'), 'files': html.count('v=1.28.3')})
     st0 = pg.evaluate(ST)
     check('A2 기본 저장본: Lv.1 · 질풍스텝 Lv.1 장착 · 질풍스텝 조각 2 · 나머지 0(잠김)',
@@ -185,14 +185,14 @@ with sync_playwright() as p:
     screens['modal_def'] = os.path.join(OUT, 'v1280-skill-modal-390.png')
     snap(pg, screens['modal_def'])
 
-    # A4 조각+코인 강화: 질풍스텝 Lv.1→2 (조각 2 → 0 · 코인 300 → 60)   [v1.28.43]
+    # A4 조각+코인 강화: 질풍스텝 Lv.1→2 (조각 2 → 0 · 코인 300 → 60)   [v1.28.44]
     pg.click('#sk-list .sk-row[data-skill="gale_step"] .sk-up')
     pg.wait_for_timeout(120)
     a4 = pg.evaluate("() => ({ st: window.__SR.skillState(), md: (" + MODAL + ")() })")
     a4r = {r['id']: r for r in a4['md']['rows']}
     check('A4-1 조각+코인 강화(실제 버튼): 질풍스텝 Lv.1→2 · 조각 2→0 · 코인 -240 · 조각 부족 비활성',
           a4['st']['lvMap']['gale_step'] == 2 and a4['st']['shards']['gale_step'] == 0
-          and a4['st']['coins'] == 60 and a4r['gale_step']['pips'] == 2   # v1.28.43 — 시작 코인 420→300: 300-240=60
+          and a4['st']['coins'] == 60 and a4r['gale_step']['pips'] == 2   # v1.28.44 — 시작 코인 420→300: 300-240=60
           and a4r['gale_step']['upDisabled'] and '조각 부족' in a4r['gale_step']['up'],
           {'lvMap': a4['st']['lvMap'], 'shards': a4['st']['shards'], 'coins': a4['st']['coins'],
            'up': a4r['gale_step']['up'], 'dis': a4r['gale_step']['upDisabled']})
@@ -269,7 +269,7 @@ with sync_playwright() as p:
 
     # A6 레벨업마다 스킬 조각 +1 (v1.28.28 — SP 화폐 제거)
     a6 = pg.evaluate("""async () => {
-      const P = await import('./js/progress.js?v=1.28.43');
+      const P = await import('./js/progress.js?v=1.28.44');
       const S = window.__SR;
       S.save.profile.level = 1; S.save.profile.exp = 0;
       S.save.skills.shards = { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 };
