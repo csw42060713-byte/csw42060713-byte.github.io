@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.47';
+import { buildRacketModel } from './racket.js?v=1.28.48';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1291,7 +1291,10 @@ export class Athlete {
      *  포즈 전환 기준(2.2m/s) 아래라 몸이 돌아가는 동안 포즈 발이 몸과 함께
      *  3~5cm/프레임(2.8~3.0m/s) 미끄러졌습니다. */
     const recovStep = (s.foot && s.foot.kind === 'recover') ? 1 : 0;
-    this.recovK += (recovStep - this.recovK) * (1 - Math.exp(-(recovStep > this.recovK ? 30 : 6) * dt));
+    /* v1.28.48 — 복귀 진입 시 런지 포즈가 남아 있는 시간을 줄입니다(상승 30→90/s).
+     *  포즈 잔여가 발을 끌고 가는 프레임(21~28f 유출 4~5cm/f)을 없애기 위해, 복귀 첫
+     *  프레임에 lungePose 를 급히 걷어 IK 로 인계합니다(포즈가 주도하는 런지 진입은 무변경). */
+    this.recovK += (recovStep - this.recovK) * (1 - Math.exp(-(recovStep > this.recovK ? 90 : 6) * dt));
     this.recovK = Math.max(0, this.recovK);
     /* v1.28.6 — 대각 런지: 마지막 이동 방향의 좌우 성분만큼 런지 스탠스를 돌려
      *  앞발이 순수 정면이 아니라 셔틀 쪽 대각(전방+측면)으로 나가게 합니다. */
@@ -1353,12 +1356,17 @@ export class Athlete {
     // 다음 걸음 — 발이 기본 자리에서 벗어난 만큼 한 발씩 교대(사이드 샤세는 리드→따라발)로 내딛습니다
     /* v1.28.36 — 서브 재배치 정착 구간(settleT)에는 발을 새 홈에 그대로 둡니다(가중치가
      *  차오르는 동안 홈이 조금씩 움직여 잔발이 튀는 것을 막음). */
-    if (!swinging && !(this.settleT > 0)) {
+    if (!swinging && !(this.settleT > 0) && !(recovStep && this.ikMix < 0.999)) {
       let hT = _homeOfW('L', fc);
       const dL = Math.hypot(st.L.x - hT.x, st.L.z - hT.z);
       hT = _homeOfW('R', fc);
       const dR = Math.hypot(st.R.x - hT.x, st.R.z - hT.z);
-      const isChasse = latK > 0.62 && speed > 0.35;
+      /* v1.28.48 — 중앙 복귀(recover) 중에는 샤세(게걸음)를 잠시 닫고 짧은 복귀 걸음으로
+       *  돌아옵니다: 복귀 첫 프레임에 샤세 리드 스텝(0.4~0.49m)+골반 캡이 한꺼번에 걸려
+       *  무릎이 23~30°/f 튀었습니다. 복귀 중에는 사다리꼴 이징의 짧은 한 걸음(≤0.5m)으로.
+       *  (옆으로 달리는 샤세 자체는 이동 중(recov 아님)에 기존대로) */
+      const recovNow = !!(s.foot && s.foot.kind === 'recover');
+      const isChasse = latK > 0.62 && speed > 0.35 && !recovNow;
 
       if (isChasse) {
         // ---- 사이드 샤세(게걸음): 리드발이 먼저 열리고, 따라발이 교차 없이 따라붙음 ----
@@ -1429,12 +1437,14 @@ export class Athlete {
           let d = key === 'L' ? dL : dR;
           const otherD = key === 'L' ? dR : dL;
           if (otherD - d > 0.24) { key = key === 'L' ? 'R' : 'L'; d = otherD; }
-          if (speed > 0.30 && d > 0.25) {
+          const recov = !!(s.foot && s.foot.kind === 'recover');
+          /* v1.28.48 — 복귀 중에는 디딤을 조금 일찍(홈에서 0.25→0.20m): 발이 너무 멀어져
+           *  무릎이 거의 펴진(0.436rad) 상태에서 다음 걸음을 들면 무릎이 15.8°/f 튑니다(frontLunge 65f). */
+          if (speed > 0.30 && d > (recov ? 0.20 : 0.25)) {
             const side = key === 'L' ? -1 : 1;
             /* v1.28.14 — 홈 리커버리 스텝(recover)은 고정된 홈으로 돌아가며 멈추므로
              *  이동 방향으로 0.84m 까지 앞서 디디던 기본 보폭을 쓰면 마지막 스텝이
              *  몸 뒤에 너무 멀리 착지해 무릎이 펴집니다(11°). 리커버리에서는 짧게 디딥니다. */
-            const recov = !!(s.foot && s.foot.kind === 'recover');
             const dur = Math.max(0.085, 0.15 - 0.045 * Math.min(1, spdS / 5.5)) * (recov ? 0.80 : 1);
             const catchUp = Math.max(0, Math.min(0.35, d - 0.30)) * 0.45;
             /* v1.28.19 — 리커버리 스텝은 몸 바로 밑에 짧게 디뎌(0.16m) 빠르게 교대합니다.
@@ -1455,11 +1465,14 @@ export class Athlete {
              *  무릎이 20°/프레임 튀고 착지 순간 다리가 펴졌습니다(실측 0.29rad). */
             /* v1.28.20 — 복귀 한 걸음 상한 0.55 → 0.50m: 한 프레임에 발이 지나가는
              *  거리를 줄여 29f 무릎 스냅을 낮춥니다(목표 자리는 그대로 0.16m 앞). */
+            let durR = dur;
             if (recov) {
               const f0 = st[key];
               const jd = Math.hypot(tgx - f0.x, tgz - f0.z);
-              if (jd > 0.50) {
-                const kk = 0.50 / jd;
+              /* v1.28.48 — 복귀 한 걸음 한도 0.50→0.38m: 복귀 첫 걸음(0.456m)이 발을
+               *  한 프레임에 4~9cm 옮겨 무릎이 19~21°/f 튀었습니다. 짧게 여러 걸음으로. */
+              if (jd > 0.38) {
+                const kk = 0.38 / jd;
                 tgx = f0.x + (tgx - f0.x) * kk;
                 tgz = f0.z + (tgz - f0.z) * kk;
               }
@@ -1474,7 +1487,7 @@ export class Athlete {
             }
             /* v1.28.20 — 복귀 스텝: 공중 구간을 98%로 늘려 이동 시간을 조금 더 확보하고,
              *  리프트 높이도 0.72배(≈4.5cm)로 낮춰 발이 툭 차오르지 않게 합니다. */
-            _startStep(st, key, tgx, tgz, dur, recov ? 0.98 : 0.84,
+            _startStep(st, key, tgx, tgz, durR, recov ? 0.98 : 0.84,
               (0.052 + 0.036 * Math.min(1, speed / 4.5)) * (recov ? 0.72 : 1),
               Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
               recov ? 'trap' : '');
@@ -1551,7 +1564,7 @@ export class Athlete {
     const chL = Math.hypot(st.L.x - hCh.x, st.L.z - hCh.z);
     hCh = _homeOfW('R', fc);
     const chR = Math.hypot(st.R.x - hCh.x, st.R.z - hCh.z);
-    const isChasseNow = latK > 0.62 && (speed > 0.35 || chL > 0.18 || chR > 0.18);
+    const isChasseNow = latK > 0.62 && !recovStep && (speed > 0.35 || chL > 0.18 || chR > 0.18);
     if (isChasseNow) {
       const KMIN = 0.60;                         // 최소 무릎 굽힘 ≈34.4°
       const dLim2 = L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(KMIN);
@@ -1705,7 +1718,7 @@ export class Athlete {
      *  발이 목표에 정확히 닿게 되면서 발이 골반에서 더 멀어져
      *  (기존 캡은 어긋난 기준점의 h 로 계산) 무릎이 펴질 수 있어,
      *  필요한 만큼만 골반을 더 앉힙니다(하강 6.0m/s · 상승 0.9m/s). */
-    let drop = 0, dropReach = 0;
+    let drop = 0, dropReach = 0, dropFast = true;
     {
       const KMIN = 0.60;
       for (let ki = 0; ki < 2; ki++) {
@@ -1740,10 +1753,16 @@ export class Athlete {
           }
         }
       }
-      drop = Math.min(0.16, Math.max(drop, Math.min(0.06, dropReach)));
+      const dRch = Math.min(0.06, dropReach);
+      dropFast = drop >= dRch;
+      drop = Math.min(0.16, Math.max(drop, dRch));
+      /* v1.28.48 — 최대 신장(dropReach)로 인한 골반 하강은 천천히(1.6m/s):
+       *  런지 뒤발이 멀리 남은 채 IK 가 잡는 순간 6m/s(한 프레임 5.3cm)로 떨어져
+       *  반대쪽 런지 발 무릎이 20°/f 튀었습니다(diagFwdL 23f). 샤세 KMIN 하강은 기존 6m/s 유지. */
     }
     const prevDrop = this._pinDrop || 0;
-    this._pinDrop = drop > prevDrop ? Math.min(drop, prevDrop + 6.0 * dt) : Math.max(drop, prevDrop - 0.9 * dt);
+    const drUp = dropFast ? 6.0 : 1.6;
+    this._pinDrop = drop > prevDrop ? Math.min(drop, prevDrop + drUp * dt) : Math.max(drop, prevDrop - 0.9 * dt);
     if (this._pinDrop > 1e-4) {
       this.hips.position.y -= this._pinDrop;
       this.hips.updateWorldMatrix(true, true);
@@ -1799,8 +1818,19 @@ export class Athlete {
       _shearShort(leg.shortSleeve, leg.hip);
       const raw = key === 'L' ? this._ankRawL : this._ankRawR;
       if (raw != null) {
-        const raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hj + kn) - oldSum) * 0.92));
-        leg.ankle.rotation.x = raw2 * (1 - 0.55 * (sd || 0));
+        let raw2 = Math.max(-0.85, Math.min(0.85, raw - ((hj + kn) - oldSum) * 0.92));
+        const kSd = 1 - 0.55 * (sd || 0);
+        leg.ankle.rotation.x = raw2 * kSd;
+        /* v1.28.48 — 공중에 있든 발(lift>0)이 무릎을 굽히며 발끝이 처지면 앞코가 밑창보다
+         *  7.5cm 아래로 내려와 수평 이동 중 바닥을 스쳤습니다(복귀 스텝 프레임당 9cm '미끄러짐' 집계).
+         *  실제 월드 발끝 기울기를 재서 살짝 발끝 아래(-0.06rad)로 거의 수평이 되게 발목만 보정합니다. */
+        if (lift > 0.0005) {
+          leg.ankle.updateWorldMatrix(true, false);
+          const tyw = leg.ankle.matrixWorld.elements[9];
+          const cur = Math.asin(Math.max(-1, Math.min(1, tyw)));
+          raw2 = Math.max(-0.85, Math.min(0.85, raw2 + (cur + 0.06) / kSd));
+          leg.ankle.rotation.x = raw2 * kSd;
+        }
       }
       leg.ankle.rotation.z = -leg.hip.rotation.z * 0.70 * (1 - 0.35 * (sd || 0));
     }
@@ -1908,7 +1938,13 @@ export class Athlete {
      *  ~0.1초에 걸쳐 이어 줍니다. 반대로 동작 시작(ikW 하강: 1→0.02)은 기존처럼 즉시 전환해
      *  런지·가위차기 동작 타이밍은 그대로입니다. */
     if (ikW <= this.ikMix) this.ikMix = ikW;
-    else this.ikMix += (ikW - this.ikMix) * (1 - Math.exp(-24 * dt));
+    else {
+      /* v1.28.48 — 런지 착지→중앙 복귀(recover)의 포즈→IK 인계는 빠르게(24→55/s):
+       *  블렌딩이 길어지는 동안 포즈가 흔드는 발을 따라가며 접지 발이 미끄러졌습니다
+       *  (21~28f 19.6cm). 인계를 3프레임으로 줄여 발이 제자리로 고정되게 합니다. */
+      const kIk = (foot && foot.kind === 'recover') ? 55 : 24;
+      this.ikMix += (ikW - this.ikMix) * (1 - Math.exp(-kIk * dt));
+    }
     const ikM = Math.max(0, Math.min(1, this.ikMix));
     const footMag = foot && foot.kind !== 'idle' ? Math.max(0.35, Math.min(1, foot.mag == null ? 1 : foot.mag)) : 0;
     this.footAct += (footMag - this.footAct) * (1 - Math.exp(-18 * dt));

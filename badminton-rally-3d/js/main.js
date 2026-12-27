@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.47';
+} from './config.js?v=1.28.48';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.47';
+} from './store.js?v=1.28.48';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.47';
-import { buildGym } from './court.js?v=1.28.47';
-import { mergeStaticScene } from './merge.js?v=1.28.47';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.47';
-import { Athlete } from './athlete.js?v=1.28.47';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.47';
-import { ShuttleView } from './shuttle.js?v=1.28.47';
-import { RestView } from './restview.js?v=1.28.47';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.47';
-import { Input } from './input.js?v=1.28.47';
-import { SwipeTrail } from './swipetrail.js?v=1.28.47';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.47';
-import { sfx } from './audio.js?v=1.28.47';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.47';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.47';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.47';
-import { OnlineNet } from './online.js?v=1.28.47';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.47';
+} from './progress.js?v=1.28.48';
+import { buildGym } from './court.js?v=1.28.48';
+import { mergeStaticScene } from './merge.js?v=1.28.48';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.48';
+import { Athlete } from './athlete.js?v=1.28.48';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.48';
+import { ShuttleView } from './shuttle.js?v=1.28.48';
+import { RestView } from './restview.js?v=1.28.48';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.48';
+import { Input } from './input.js?v=1.28.48';
+import { SwipeTrail } from './swipetrail.js?v=1.28.48';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.48';
+import { sfx } from './audio.js?v=1.28.48';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.48';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.48';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.48';
+import { OnlineNet } from './online.js?v=1.28.48';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.48';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -484,7 +484,7 @@ function servicePos(who) {
 function placeForServe() {
   const m = G.match;
   const sp = servicePos(m.server);
-  G.camSnap = true;                                   // v1.28.47 — 서브 자리 순간이동: 1인칭 시선도 새 구도로 바로
+  G.camSnap = true;                                   // v1.28.48 — 서브 자리 순간이동: 1인칭 시선도 새 구도로 바로
   if (m.server === 'me') {
     P.x = sp.x;
     P.z = sp.z;
@@ -4483,7 +4483,7 @@ function updateCamera(dt) {
     // v1.15 — 머리 위치는 지수 스프링으로 따라갑니다: 발걸음·점프의 미세한 떨림만 걸러내고
     //  이동 반응은 그대로(시간상수 ~33ms). 큰 순간이동(서브 위치·시점 전환)은 바로 앉힙니다.
     _camT.set(P.x, eyeY - (P.restLean || 0) * 0.07 + bob + Math.sin(G.menuT * 3.4) * breathe, P.z - 0.55);
-    /* v1.28.47 — 1인칭 카메라가 자리를 순간이동(서브 재배치 등)하면 시선 목표점(camLook)도 같은 만큼
+    /* v1.28.48 — 1인칭 카메라가 자리를 순간이동(서브 재배치 등)하면 시선 목표점(camLook)도 같은 만큼
      *  옮겨 시점 '방향'은 그대로 유지하고, 그 다음부터 새 구도로 부드럽게 팬합니다.
      *  예전에는 카메라만 3~4m 옮겨가고 camLook 이 옛 자리를 향한 채 8/s 로 따라와, 득점→서브
      *  재배치 때마다 첫 프레임 31°, 이어서 5.3→4.3→3.5°/f(약 0.25초) 화면이 휙 돌았습니다.
@@ -4538,9 +4538,9 @@ function updateCamera(dt) {
     const pitchShake = 0;
     // 가로/세로를 따로 부드럽게 — 고개를 드는 동작은 더 완만하게 (지수 감쇠: 프레임률과 무관)
     if (posSnap === 2) {
-      G.camLook.copy(lookAt);                       // v1.28.47 — 초기화는 새 구도로 바로
+      G.camLook.copy(lookAt);                       // v1.28.48 — 초기화는 새 구도로 바로
     } else {
-      /* v1.28.47 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지
+      /* v1.28.48 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지
        *  (스냅 순간 회전 0°). 이후 아래 지수 감쇠가 새 구도로 부드럽게 팬합니다. */
       if (posSnap === 1) { G.camLook.x += sdx; G.camLook.y += sdy; G.camLook.z += sdz; }
       G.camLook.x += (lookAt.x - G.camLook.x) * (1 - Math.exp(-8 * dt));
@@ -4602,7 +4602,7 @@ function updateCamera(dt) {
     applyFov(CT.fov + P.breathe * 1.6 + (G.punch || 0) * 3 + (P.slide ? 2 : 0) + track3 * 2, dt);
   }
   // 시점 전환 직후에는 보간 없이 바로 앉히도록 applyView 에서 카메라를 재설정합니다
-  G.camSnap = false;                                  // v1.28.47 — 스냅 요청은 이 프레임에서 소비
+  G.camSnap = false;                                  // v1.28.48 — 스냅 요청은 이 프레임에서 소비
   if (G.camOrbit) {
     const o = G.camOrbit;
     const a = o.a || 0, d = o.d || 3.2, h = o.h == null ? 1.2 : o.h;
@@ -5840,7 +5840,7 @@ window.__SR = {
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
   cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
-  /* v1.28.47 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
+  /* v1.28.48 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
   camState: () => ({ pos: camera.position.toArray(), quat: camera.quaternion.toArray(), look: [G.camLook.x, G.camLook.y, G.camLook.z],
     fov: camera.fov, shake: G.shake || 0, punch: G.punch || 0, kick: G.kick || 0 }),
   ff: (sec) => {

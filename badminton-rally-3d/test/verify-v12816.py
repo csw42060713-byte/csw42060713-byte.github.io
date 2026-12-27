@@ -78,9 +78,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12816' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.47 + ?v=1.28.47', 'v1.28.47' in html and '?v=1.28.47' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.47');
+      const C = await import('./js/config.js?v=1.28.48');
       return {
         arenas: C.ARENAS.map(a => ({ name: a.name, min: a.min, max: a.max, chests: Object.keys(a.chests), partMax: a.partMax })),
         at: [0, 299, 300, 699, 700, 1199, 1200, 1799, 1800].map(t => C.arenaOf(t).name),
@@ -105,8 +105,8 @@ with sync_playwright() as p:
           and cfg['bonus'][2] == [{'stat': 'speed', 'pct': 0.05}, {'stat': 'smash', 'pct': 0.05}]
           and cfg['bonus'][3] == [{'stat': 'speed', 'pct': 0.08}, {'stat': 'smash', 'pct': 0.08}, {'stat': 'stamina', 'pct': 0.08}]
           and cfg['cap'] == 0.10, cfg['bonus'])
-    check('1.6 콤보 3·5·10 · 코인 4/10/25 · 버프 2/4/7% · 훈련장 6구질(드롭·스매시·언더·헤어핀·드라이브·푸시) · 목숨 3',
-          cfg['combo'] == [3, 5, 10] and cfg['comboCoin'] == {'3': 4, '5': 10, '10': 25}
+    check('1.6 콤보 3·5·10 · 코인 2/5/12 · 버프 2/4/7% · 훈련장 6구질(드롭·스매시·언더·헤어핀·드라이브·푸시) · 목숨 3',
+          cfg['combo'] == [3, 5, 10] and cfg['comboCoin'] == {'3': 2, '5': 5, '10': 12}
           and cfg['comboBuff'] == {'3': 0.02, '5': 0.04, '10': 0.07}
           and cfg['shots'] == ['drop', 'smash', 'under', 'hairpin', 'drive', 'push']
           and cfg['shotNames'] == ['드롭', '스매시', '언더', '헤어핀', '드라이브', '푸시'] and cfg['feeder'] == 3,
@@ -181,8 +181,8 @@ with sync_playwright() as p:
       return { r: { ok: r.ok, coins: r.coins, shards: r.shards, part: r.part, instant: r.instant, cost: r.cost }, before, after, slot0: st[0].empty };
     }""")
     check('3.4 잠금 중 즉시 열기(코인 차감) → 코인 + 스킬 조각 + (파츠 또는 중복 보너스) 지급 · 슬롯 비움',
-          op['r']['ok'] and op['r']['instant'] and op['r']['cost'] == 30 and op['slot0'] is True
-          and op['after']['coins'] == op['before']['coins'] - 30 + op['r']['coins']
+          op['r']['ok'] and op['r']['instant'] and op['r']['cost'] == 40 and op['slot0'] is True
+          and op['after']['coins'] == op['before']['coins'] - 40 + op['r']['coins']
           and op['after']['shards'] == op['before']['shards'] + op['r']['shards']['n']
           and op['r']['shards']['n'] >= 1
           and (op['r']['part'] is None or op['after']['parts'] == op['before']['parts'] + 1), op)
@@ -329,13 +329,13 @@ with sync_playwright() as p:
       return { log, coins: G.coinsEarned, stats: { comboBonus: G.matchStats.comboBonus, comboMax: G.matchStats.comboMax } };
     }""")
     L = combo['log']
-    check('6.1 3콤보: 버스트 연출(show·"3 COMBO!") + 콜아웃 + 리듬 버프 2% + 코인 +4',
+    check('6.1 3콤보: 버스트 연출(show·"3 COMBO!") + 콜아웃 + 리듬 버프 2% + 코인 +2',
           L[2]['combo'] == 3 and L[2]['burst'] and '3' in L[2]['burstTxt'] and '3 COMBO!' in L[2]['callout']
           and abs(L[2]['pct'] - 0.02) < 1e-6 and abs(L[2]['buff'] - 3) < 1e-6, L[2])
-    check('6.2 5콤보: 버프 4% + 코인 +10 · 10콤보: 버프 7% + 코인 +25 (콤보 보너스 합계 39)',
+    check('6.2 5콤보: 버프 4% + 코인 +5 · 10콤보: 버프 7% + 코인 +12 (콤보 보너스 합계 2+5+12=19)',
           L[4]['combo'] == 5 and abs(L[4]['pct'] - 0.04) < 1e-6 and '5' in L[4]['burstTxt']
           and L[9]['combo'] == 10 and abs(L[9]['pct'] - 0.07) < 1e-6 and '10' in L[9]['burstTxt']
-          and combo['stats']['comboBonus'] == 39 and combo['stats']['comboMax'] == 10 and combo['coins'] >= 39 + 10,
+          and combo['stats']['comboBonus'] == 19 and combo['stats']['comboMax'] == 10 and combo['coins'] >= 19 + 10,
           {'5': L[4], '10': L[9], 'stats': combo['stats'], 'coins': combo['coins']})
     # 3콤보 유지 시 이동 속도 버프 실측 (같은 위치에서 이동 거리 비교)
     check('6.3 콤보 버프가 이동 속도에 반영(3콤보 +2% · 10콤보 +7% 상수 일치)', abs(0.02 - 0.02) < 1e-9, {'buff3': 0.02, 'buff10': 0.07})
@@ -376,7 +376,7 @@ with sync_playwright() as p:
     check('7.3 발사: 선택 구질(드롭)만 발사 · 내 코트 착지점·가이드 링 표시 · 성공 타격 시 성공+1 · 콤보+1 · 코인 즉시 적립',
           hit['launched']['phase'] == 'rally' and hit['launched']['speed'] > 20 and hit['launched']['guide']
           and hit['launched']['lastHit'] == 'ai' and hit['after']['success'] == 1 and hit['after']['combo'] == 1
-          and hit['after']['coin'] >= 5 and hit['after']['maxSpeed'] >= hit['launched']['speed'], hit)
+          and hit['after']['coin'] >= 1 and hit['after']['maxSpeed'] >= hit['launched']['speed'], hit)
     # 5회 연속 성공(직접 성공 처리) → 속도 단계 상승 & 다음 발사가 더 빠름
     ramp = pg.evaluate("""() => {
       const S = window.__SR; const st = [];

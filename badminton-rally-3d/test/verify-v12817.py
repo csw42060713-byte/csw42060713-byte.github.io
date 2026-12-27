@@ -61,9 +61,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.47 + ?v=1.28.47', 'v1.28.47' in html and '?v=1.28.47' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.47');
+      const C = await import('./js/config.js?v=1.28.48');
       return {
         speed: C.SPEED_BADGE,
         ch: C.TACTIC_CHALLENGES.map(c => ({ id: c.id, name: c.name, goal: c.goal, coin: c.coin, tier: c.tier })),
@@ -79,7 +79,7 @@ with sync_playwright() as p:
           cfg['speed'])
     check('1.3 실전 전술 챌린지 6종(3구 압박·무범실 3연속·코너 흔들기·스매시 코스·네트 제압·수비→역습) · 실존 선수 이름 없음',
           [c['id'] for c in cfg['ch']] == ['three_pressure', 'clean_three', 'corner_shake', 'smash_course', 'net_dominate', 'defend_counter']
-          and [c['coin'] for c in cfg['ch']] == [30, 40, 45, 50, 55, 60]
+          and [c['coin'] for c in cfg['ch']] == [15, 20, 22, 25, 28, 30]
           and [c['goal'] for c in cfg['ch']] == [1, 3, 1, 2, 1, 1]
           and not any(n in json.dumps(cfg['ch'], ensure_ascii=False) for n in ['김원호', '안세영', '서승재']),
           [(c['name'], c['goal'], c['coin']) for c in cfg['ch']])
@@ -215,9 +215,9 @@ with sync_playwright() as p:
     rep_best = T['repDone']
     check('3.1 리플레이 캡처 완료: pre 30 + 히트 + post 60 프레임(≈87) · hitIndex ≈ 30',
           rep_best and rep_best['n'] >= 80 and 20 <= rep_best['hitIndex'] <= 40 and rep_best['kmh'] == 288, rep_best)
-    check('3.2 3구 압박: 내 서브 후 3구 이내 푸시 득점 → 클리어 · +30 코인 · 클리어 팡파르 배너 · 배지가 다음 미션(무범실 3연속 1/3)으로 전환',
-          'three_pressure' in T['tp']['cleared'] and T['tp']['coinDelta'] == 30 and 'show' in T['tp']['banner']
-          and '3구 압박' in T['tp']['bannerTxt'] and '+30 코인' in T['tp']['bannerTxt']
+    check('3.2 3구 압박: 내 서브 후 3구 이내 푸시 득점 → 클리어 · +15 코인 · 클리어 팡파르 배너 · 배지가 다음 미션(무범실 3연속 1/3)으로 전환',
+          'three_pressure' in T['tp']['cleared'] and T['tp']['coinDelta'] == 15 and 'show' in T['tp']['banner']
+          and '3구 압박' in T['tp']['bannerTxt'] and '+15 코인' in T['tp']['bannerTxt']
           and T['tp']['next'] == 'clean_three' and T['tp']['nextProg'] == 1 and T['tp']['hud'] == '무범실 3연속 1/3', T['tp'])
     check('3.3 클리어 배너는 잠시 뒤 사라지고 전술 배지는 유지(무범실 3연속 1/3)',
           'show' not in T['after']['banner'] and not T['after']['hudHidden'] and T['after']['hud'] == '무범실 3연속 1/3', T['after'])
@@ -254,13 +254,13 @@ with sync_playwright() as p:
         matchCoins: S.G.matchStats.tacticCoins, clearedN: S.G.matchStats.tacticCleared.length };
       return out;
     }""")
-    check('3.5 무범실 3연속: 1승(1/3) → 2승(2/3) → 3승 클리어 · +40 코인 · 배지가 코너 흔들기 0/1로 전환',
+    check('3.5 무범실 3연속: 1승(1/3) → 2승(2/3) → 3승 클리어 · +20 코인 · 배지가 코너 흔들기 0/1로 전환',
           T2['ct2']['prog'] == 2 and T2['ct2']['hud1'] == '무범실 3연속 2/3'
-          and 'clean_three' in T2['ct3']['cleared'] and T2['ct3']['coinDelta'] == 40
+          and 'clean_three' in T2['ct3']['cleared'] and T2['ct3']['coinDelta'] == 20
           and T2['ct3']['next'] == 'corner_shake' and T2['ct3']['hud'] == '코너 흔들기 0/1', T2['ct3'])
-    check('3.6 코너 흔들기: 서로 다른 코너 2곳을 찌른 뒤 대각 드롭 마무리 → 클리어 · +45 코인 · 오늘의 3개 완료 배지',
-          'corner_shake' in T2['cs']['cleared'] and T2['cs']['coinDelta'] == 45 and T2['cs']['allDone']
-          and T2['cs']['hud'] == '오늘의 전술 미션 완료! ✓' and T2['cs']['matchCoins'] == 115 and T2['cs']['clearedN'] == 3, T2['cs'])
+    check('3.6 코너 흔들기: 서로 다른 코너 2곳을 찌른 뒤 대각 드롭 마무리 → 클리어 · +22 코인 · 오늘의 3개 완료 배지 (누적 15+20+22=57)',
+          'corner_shake' in T2['cs']['cleared'] and T2['cs']['coinDelta'] == 22 and T2['cs']['allDone']
+          and T2['cs']['hud'] == '오늘의 전술 미션 완료! ✓' and T2['cs']['matchCoins'] == 57 and T2['cs']['clearedN'] == 3, T2['cs'])
 
     T3 = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
@@ -297,15 +297,15 @@ with sync_playwright() as p:
       out.saved = { ids: raw.challenge && raw.challenge.ids, date: raw.challenge && raw.challenge.date, cleared: raw.challenge && raw.challenge.cleared };
       return out;
     }""")
-    check('3.7 스매시 코스: 직선 스매시 1득점 → 1/2 진행(미클리어) → 대각 스매시 1득점 → 클리어 · +50 코인',
+    check('3.7 스매시 코스: 직선 스매시 1득점 → 1/2 진행(미클리어) → 대각 스매시 1득점 → 클리어 · +25 코인',
           T3['sc1']['prog'] == 1 and not T3['sc1']['done'] and T3['sc1']['cleared'] == 0
-          and T3['sc2']['prog'] == 2 and T3['sc2']['done'] and T3['sc2']['cleared'] == ['smash_course'] and T3['sc2']['coin'] == 50, T3['sc2'])
-    check('3.8 네트 제압: 헤어핀 다음 스매시 마무리 → 클리어 · +55 코인 (헤어핀 없는 득점은 미클리어)',
-          T3['nd']['before'] == 0 and T3['nd']['cleared'] == ['net_dominate'] and T3['nd']['coin'] == 55, T3['nd'])
-    check('3.9 수비→역습: 상대 스매시 1회 방어는 미클리어 → 2회 방어 뒤 클리어 · +60 코인',
-          T3['dc']['before'] == 0 and T3['dc']['cleared'] == ['defend_counter'] and T3['dc']['coin'] == 60, T3['dc'])
-    check('3.10 전술 미션 누적 코인 280 (30+40+45+50+55+60) · 진행률 localStorage 저장',
-          T3['matchCoins'] == 280 and T3['saved']['ids'] == ['defend_counter'] and T3['saved']['cleared'] == ['defend_counter'], T3['matchCoins'])
+          and T3['sc2']['prog'] == 2 and T3['sc2']['done'] and T3['sc2']['cleared'] == ['smash_course'] and T3['sc2']['coin'] == 25, T3['sc2'])
+    check('3.8 네트 제압: 헤어핀 다음 스매시 마무리 → 클리어 · +28 코인 (헤어핀 없는 득점은 미클리어)',
+          T3['nd']['before'] == 0 and T3['nd']['cleared'] == ['net_dominate'] and T3['nd']['coin'] == 28, T3['nd'])
+    check('3.9 수비→역습: 상대 스매시 1회 방어는 미클리어 → 2회 방어 뒤 클리어 · +30 코인',
+          T3['dc']['before'] == 0 and T3['dc']['cleared'] == ['defend_counter'] and T3['dc']['coin'] == 30, T3['dc'])
+    check('3.10 전술 미션 누적 코인 140 (15+20+22+25+28+30) · 진행률 localStorage 저장',
+          T3['matchCoins'] == 140 and T3['saved']['ids'] == ['defend_counter'] and T3['saved']['cleared'] == ['defend_counter'], T3['matchCoins'])
 
     T4 = pg.evaluate("""() => {
       const S = window.__SR, G = S.G;
@@ -349,10 +349,10 @@ with sync_playwright() as p:
     check('4.1 결과 화면: 인생 스매시 288km/h(점프 스매시) 블록 · 리플레이 버튼 활성 · 9:16 공유 카드 버튼',
           R['shown'] and not R['hidden'] and R['kmh'] == '288' and '점프 스매시' in R['sub']
           and not R['replayDisabled'] and '리플레이' in R['replayBtn'] and R['smash']['hasReplay'] and R['smash']['matchBest'] == 288, R)
-    check('4.2 결과 보상 줄에 전술 미션 코인 합산: tactics.coins 280 · 결과 코인에 포함 · "전술 미션" 표기 · #res-xp = 데이터 코인',
-          R['tactics']['coins'] == 280 and R['tactics']['cleared'] and len(R['tactics']['cleared']) >= 3
-          and R['coins'] >= 280 and R['xp'] == '+' + str(R['coins']) and '전술 미션' in R['progress'] and '+280' in R['progress']
-          and '280' in R['progress'], {'xp': R['xp'], 'coins': R['coins'], 'tactics': R['tactics']})
+    check('4.2 결과 보상 줄에 전술 미션 코인 합산: tactics.coins 140 · 결과 코인에 포함 · "전술 미션" 표기 · #res-xp = 데이터 코인',
+          R['tactics']['coins'] == 140 and R['tactics']['cleared'] and len(R['tactics']['cleared']) >= 3
+          and R['coins'] >= 140 and R['xp'] == '+' + str(R['coins']) and '전술 미션' in R['progress'] and '+140' in R['progress']
+          and '140' in R['progress'], {'xp': R['xp'], 'coins': R['coins'], 'tactics': R['tactics']})
     pg.screenshot(path=os.path.join(OUT, 'v12817-result-390.png'))
     lay_r = pg.evaluate(OVER)
     check('4.3 결과 화면 390×844 가로 넘침 0 (인생 스매시 블록 포함)', not lay_r['off'] and lay_r['sw'] <= lay_r['cw'], lay_r)
@@ -403,7 +403,7 @@ with sync_playwright() as p:
           and sc['rect']['x'] + sc['rect']['w'] <= 391 and sc['rect']['y'] + sc['rect']['h'] <= 845, sc)
     check('4.11 공유 카드 데이터: 시속 288 · 콤보 · 티어(D조) · 트로피 0 · 내 라켓/이름 · 9:16 비율',
           sc['data'].get('kmh') == 288 and sc['data'].get('arenaName') == 'D조' and sc['data'].get('shotLabel') == '점프 스매시'
-          and sc['data'].get('trophy') == 0 and sc['data'].get('racket') and sc['data'].get('racketName'), {'k': sc['data'].get('kmh'), 'a': sc['data'].get('arenaName'), 'r': sc['data'].get('racketName')})
+          and sc['data'].get('trophy') == 0 and sc['data'].get('racket') and sc['data'].get('racketName'), {'k': sc['data'].get('kmh'), 'a': sc['data'].get('arenaName'), 'r': sc['data'].get('racketName'), 'shot': sc['data'].get('shotLabel'), 'tr': sc['data'].get('trophy'), 'racket': sc['data'].get('racket'), 'combo': sc['data'].get('comboMax'), 'win': sc['data'].get('win')})
     pg.screenshot(path=os.path.join(OUT, 'v12817-share-card-390.png'))
     lay_sc = pg.evaluate(OVER)
     check('4.12 필수 캡처 v12817-share-card-390.png · 모달 390×844 가로 넘침 0', not lay_sc['off'] and lay_sc['sw'] <= lay_sc['cw'], lay_sc)

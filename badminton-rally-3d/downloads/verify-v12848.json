@@ -1,0 +1,239 @@
+{
+ "version": "v1.28.48",
+ "live": false,
+ "pass": 14,
+ "fail": 0,
+ "fails": [],
+ "results": [
+  {
+   "name": "A1 index v1.28.48 + ?v=1.28.48",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "n": 4
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.48",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 sw.js VERSION 1.28.48 · 캐시 smash-rally-3d-v1.28.48",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A4 athlete.js 소스: 발끝 수평 보정 · 복귀 인계 가속(90/s·55/s) · 인계 후 걸음 · 한 걸음 0.38m · 골반 하강 1.6m/s · 복귀 중 샤세 닫기",
+   "ok": true,
+   "detail": {
+    "http": 200,
+    "marks": {
+     "levelFoot": true,
+     "fastRecovK": true,
+     "fastIkMix": true,
+     "deferStep": true,
+     "stepClamp": true,
+     "dropSlow": true,
+     "chasseRecovOff": true,
+     "chasseNowRecovOff": true
+    }
+   }
+  },
+  {
+   "name": "B1 diagFwdR 접지 발 미끄러짐 ≤ 20cm (v1.28.48: 49.9)",
+   "ok": true,
+   "detail": {
+    "L_cm": 8.3,
+    "R_cm": 0.2,
+    "total_cm": 8.5,
+    "max_cm": 4.4,
+    "limit": 20
+   }
+  },
+  {
+   "name": "B2 diagFwdL 접지 발 미끄러짐 ≤ 20cm (v1.28.48: 35.4)",
+   "ok": true,
+   "detail": {
+    "L_cm": 6.1,
+    "R_cm": 1.9,
+    "total_cm": 8.0,
+    "max_cm": 3.7,
+    "limit": 20
+   }
+  },
+  {
+   "name": "B3 frontLunge 접지 발 미끄러짐 ≤ 8cm (v1.28.48: 11.0)",
+   "ok": true,
+   "detail": {
+    "L_cm": 1.9,
+    "R_cm": 0.0,
+    "total_cm": 1.9,
+    "max_cm": 0.7,
+    "limit": 8
+   }
+  },
+  {
+   "name": "B4 무릎 스냅 최대 ≤ 18°/프레임 (전 시나리오)",
+   "ok": true,
+   "detail": {
+    "jumpSmash": 11.0,
+    "scissor": 9.6,
+    "frontLunge": 13.5,
+    "diagFwdR": 13.6,
+    "diagFwdL": 13.3
+   }
+  },
+  {
+   "name": "B5 복귀 첫 걸음(28~33f) 무릎 스냅 ≤ 13°/f (v1.28.48: 11.5~11.8)",
+   "ok": true,
+   "detail": {
+    "diagFwdR": 9.11,
+    "diagFwdL": 9.68
+   }
+  },
+  {
+   "name": "B6 최소 무릎 굽힘: 대각 런지 ≥ 0.35rad · 가위차기 ≥ 0.24 · 점프 스매시 ≥ 0.60",
+   "ok": true,
+   "detail": {
+    "jumpSmash": 0.652,
+    "scissor": 0.693,
+    "frontLunge": 0.393,
+    "diagFwdR": 0.374,
+    "diagFwdL": 0.365
+   }
+  },
+  {
+   "name": "B7 밑창 관통 0 (−1mm 이상) · 허벅지–반바지 관통 0프레임 (전 시나리오)",
+   "ok": true,
+   "detail": {
+    "low_min": {
+     "jumpSmash": -0.0004,
+     "scissor": 0,
+     "frontLunge": -0.0,
+     "diagFwdR": -0.0003,
+     "diagFwdL": -0.0002
+    },
+    "pen_frames": {
+     "jumpSmash": 0,
+     "scissor": 0,
+     "frontLunge": 0,
+     "diagFwdR": 0,
+     "diagFwdL": 0
+    }
+   }
+  },
+  {
+   "name": "B8 IK 걷기 양발 0.8cm↑ 0f · 지지발 1.0cm↑ 0f · 복귀 정착(73~90f) 최소 밑창 ≤ 0.5cm",
+   "ok": true,
+   "detail": {
+    "both08": {
+     "diagFwdR": 0,
+     "diagFwdL": 0,
+     "frontLunge": 0
+    },
+    "micro": {
+     "diagFwdR": 0,
+     "diagFwdL": 0,
+     "frontLunge": 0
+    },
+    "settle": {
+     "diagFwdR": 0,
+     "diagFwdL": -0.0
+    }
+   }
+  },
+  {
+   "name": "B9 사이드 샤세(일반 이동, 복귀 아님) 동작 유지: 40f 안에 샤세 스텝(chSt) 발생 · 좌우 이동",
+   "ok": true,
+   "detail": {
+    "chN": 39,
+    "lead": "T",
+    "dx": -1.9
+   }
+  },
+  {
+   "name": "B10 콘솔·페이지 예외 0",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "slide": {
+  "diagFwdR": {
+   "L_cm": 8.3,
+   "R_cm": 0.2,
+   "total_cm": 8.5,
+   "max_cm": 4.4,
+   "limit": 20
+  },
+  "diagFwdL": {
+   "L_cm": 6.1,
+   "R_cm": 1.9,
+   "total_cm": 8.0,
+   "max_cm": 3.7,
+   "limit": 20
+  },
+  "frontLunge": {
+   "L_cm": 1.9,
+   "R_cm": 0.0,
+   "total_cm": 1.9,
+   "max_cm": 0.7,
+   "limit": 8
+  }
+ },
+ "knee_snap_deg": {
+  "jumpSmash": 11.0,
+  "scissor": 9.6,
+  "frontLunge": 13.5,
+  "diagFwdR": 13.6,
+  "diagFwdL": 13.3
+ },
+ "recover_snap_28_33": {
+  "diagFwdR": 9.11,
+  "diagFwdL": 9.68
+ },
+ "knee_min": {
+  "jumpSmash": 0.652,
+  "scissor": 0.693,
+  "frontLunge": 0.393,
+  "diagFwdR": 0.374,
+  "diagFwdL": 0.365
+ },
+ "low_min": {
+  "jumpSmash": -0.0004,
+  "scissor": 0,
+  "frontLunge": -0.0,
+  "diagFwdR": -0.0003,
+  "diagFwdL": -0.0002
+ },
+ "pen_frames": {
+  "jumpSmash": 0,
+  "scissor": 0,
+  "frontLunge": 0,
+  "diagFwdR": 0,
+  "diagFwdL": 0
+ },
+ "both08": {
+  "diagFwdR": 0,
+  "diagFwdL": 0,
+  "frontLunge": 0
+ },
+ "micro_float": {
+  "diagFwdR": 0,
+  "diagFwdL": 0,
+  "frontLunge": 0
+ },
+ "settle_73_90": {
+  "diagFwdR": 0,
+  "diagFwdL": -0.0
+ },
+ "chasse": {
+  "chN": 39,
+  "lead": "T",
+  "dx": -1.9
+ }
+}

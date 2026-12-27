@@ -287,7 +287,7 @@ with sync_playwright() as p:
         html = pg.evaluate("() => fetch('index.html?nc=12820').then(r => r.text())")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12820' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.47 + ?v=1.28.47', 'v1.28.47' in html and '?v=1.28.47' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html, {'count': html.count('1.28.28')})
     pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.5); }")
     pg.evaluate("() => { " + PROBE_JS + " window.__SNAP = " + SNAP_JS + "; }")
     res = {}
@@ -330,8 +330,9 @@ with sync_playwright() as p:
     check('4.6 복귀 첫 걸음(28~33f) 무릎 스냅 ≤ 13°/f (v1.28.19: 14.21·15.24)', all(v <= 13.0 for v in rsnap.values()), rsnap)
 
     # 5. 접지 발 미끄러짐 (20~60f · 밑창 ≤ 1.8cm 접지 프레임의 수평 이동 합)
+    #    v1.28.48 — 기준을 20/20/8cm 로 조입니다 (v1.28.47 실측 49.9 / 35.4 / 11.0cm → v1.28.48 8.4 / 7.6 / 1.9cm)
     sl = {}
-    for nm, th in (('diagFwdR', 80), ('diagFwdL', 60), ('frontLunge', 20)):
+    for nm, th in (('diagFwdR', 20), ('diagFwdL', 20), ('frontLunge', 8)):
         tl, ml, nl = slide(res[nm], 'L', 'lowL')
         tr, mr, nr = slide(res[nm], 'R', 'lowR')
         sl[nm] = {'L_cm': round(tl * 100, 1), 'R_cm': round(tr * 100, 1), 'total_cm': round((tl + tr) * 100, 1), 'max_cm': round(max(ml, mr) * 100, 1), 'limit': th}
@@ -356,7 +357,7 @@ with sync_playwright() as p:
     check('7.1 콘솔·페이지 예외 0', len(errs) == 0, errs[:5])
 
     rep = {
-        'version': 'v1.28.47', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
+        'version': 'v1.28.48', 'live': bool(args.live), 'pass': 19 - len(fails), 'fail': len(fails), 'fails': fails,
         'recover_snap_28_33': rsnap, 'both_sole_08': both08, 'micro_float': micro, 'settle_73_90': settle,
         'entry': {k: round(v, 4) for k, v in ent.items()},
         'knee_min': {k: round(v, 3) for k, v in km.items()},

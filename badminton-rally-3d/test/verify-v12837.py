@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.47 검증 — 스킨창 등급 배지 가독성(대비·잘림·z순서) · 가이드 예상 궤적 아크 ·
+"""SMASH RALLY 3D v1.28.48 검증 — 스킨창 등급 배지 가독성(대비·잘림·z순서) · 가이드 예상 궤적 아크 ·
 수비 커트/헤어핀/스매시 임팩트·궤적·타구음 구분 · 점프 스매시 착지 허리/무릎 흡수 · 시선 상하 부호 교정.
 
   python3 test/verify-v12837.py [--live]
@@ -128,8 +128,8 @@ with sync_playwright() as p:
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12837' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
-    check('A1 index v1.28.47 + ?v=1.28.47', 'v1.28.47' in html and '?v=1.28.47' in html and 'v1.28.36' not in html, {'v': html.count('1.28.47')})
-    check('A2 package.json 1.28.47', '"version": "1.28.47"' in pkg, None)
+    check('A1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html and 'v1.28.36' not in html, {'v': html.count('1.28.48')})
+    check('A2 package.json 1.28.48', '"version": "1.28.48"' in pkg, None)
 
     # ---------- B. 스킨창 등급 배지 ----------
     pg.evaluate("""() => {
@@ -244,7 +244,7 @@ with sync_playwright() as p:
 
     # ---------- C. 가이드 예상 궤적 아크 ----------
     pathc = pg.evaluate("""async () => {
-      const PH = await import('./js/physics.js?v=1.28.47');
+      const PH = await import('./js/physics.js?v=1.28.48');
       const st = { x: 0.6, y: 3.6, z: 2.0, vx: -0.4, vy: 1.5, vz: -5.2 };
       const noOpt = PH.simulate(st, st, { dt: 1 / 60 });
       const pth = []; const withP = PH.simulate(st, st, { dt: 1 / 60, path: pth, pathStep: 0.04 });
@@ -404,7 +404,7 @@ with sync_playwright() as p:
     check('F1 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.47', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.48', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

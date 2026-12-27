@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.47 — 구종별 실전 밸런스 쏠림 QA.
+"""SMASH RALLY 3D v1.28.48 — 구종별 실전 밸런스 쏠림 QA.
 
 가이드 봇이 한 가지 구종만(또는 상황에 맞게 섞어) 치며 AI 난이도별 11점 단 1세트 경기를 반복합니다.
 · 승률·평균 랠리 타수·구종 분포·실점 사유(points reason)를 모아 '만능 샷' 이 있는지 점검합니다.
@@ -72,7 +72,7 @@ CELL = """(o) => {
       prevAt = G.lastHitAt;
       if (!G.sh.serve) myShots[G.lastShotType] = (myShots[G.lastShotType] || 0) + 1;
     }
-    // v1.28.47 — AI 타구 구종 집계(클리어 연타 대응: 스매시·드롭 전환 확인용)
+    // v1.28.48 — AI 타구 구종 집계(클리어 연타 대응: 스매시·드롭 전환 확인용)
     if (G.aiTarget && G.aiTarget !== lastAiT) { lastAiT = G.aiTarget; aiShots[G.aiTarget.type] = (aiShots[G.aiTarget.type] || 0) + 1; }
     // 점수 로그
     if (G.log && G.log.length > prevLog) {
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     outfile = OUT + '/v12842-balance' + (('-' + args.tag) if args.tag else '') + '.json'
     table = []
     prev_rows = {}
-    if os.path.exists(outfile):          # v1.28.47 — 난이도별로 나눠 돌려도 기존 표에 병합 누적
+    if os.path.exists(outfile):          # v1.28.48 — 난이도별로 나눠 돌려도 기존 표에 병합 누적
         try:
             for row in json.load(open(outfile, encoding='utf-8')).get('table', []):
                 prev_rows[(row['diff'], row['strat'])] = row

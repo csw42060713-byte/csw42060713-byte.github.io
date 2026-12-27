@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.47 검증 — 상황별 관중 오디오 연출(ooh·cheer) · 랠리 고조 · 득점 환호 랠리 길이 비례.
+"""SMASH RALLY 3D v1.28.48 검증 — 상황별 관중 오디오 연출(ooh·cheer) · 랠리 고조 · 득점 환호 랠리 길이 비례.
 
   python3 test/verify-v12839.py [--live]
 """
@@ -40,7 +40,7 @@ def check(name, ok, detail=None):
 
 
 AUDIO_PROBE = r"""async () => {
-  const mod = await import('./js/audio.js?v=1.28.47');
+  const mod = await import('./js/audio.js?v=1.28.48');
   const sfx = mod.sfx;
   sfx.muted = false;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -87,15 +87,15 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12839').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        src = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.47').read().decode('utf-8')
-        asrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/audio.js?v=1.28.47').read().decode('utf-8')
+        src = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.48').read().decode('utf-8')
+        asrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/audio.js?v=1.28.48').read().decode('utf-8')
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12839' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         src = open(os.path.join(ROOT, 'js/main.js'), encoding='utf-8').read()
         asrc = open(os.path.join(ROOT, 'js/audio.js'), encoding='utf-8').read()
-    check('A1 index v1.28.47 + ?v=1.28.47', 'v1.28.47' in html and '?v=1.28.47' in html and 'v1.28.38' not in html, {'v': html.count('1.28.47')})
-    check('A2 package.json 1.28.47', '"version": "1.28.47"' in pkg, None)
+    check('A1 index v1.28.48 + ?v=1.28.48', 'v1.28.48' in html and '?v=1.28.48' in html and 'v1.28.38' not in html, {'v': html.count('1.28.48')})
+    check('A2 package.json 1.28.48', '"version": "1.28.48"' in pkg, None)
 
     # ---------- B. 새 관중 사운드(OfflineAudioContext 실측) ----------
     au = pg.evaluate(AUDIO_PROBE)
@@ -110,7 +110,7 @@ with sync_playwright() as p:
           and au['cheerLow']['rms'] < au['cheerMid']['rms'] < au['cheerHigh']['rms'],
           {k: {'peak': au[k]['peak'], 'rms': au[k]['rms']} for k in au})
     mute = pg.evaluate("""async () => {
-      const mod = await import('./js/audio.js?v=1.28.47'); const sfx = mod.sfx;
+      const mod = await import('./js/audio.js?v=1.28.48'); const sfx = mod.sfx;
       S = window.__SR; S.sfxUnlock(); sfx.setMuted(true);
       const c0 = S.audio().crowd;
       sfx.ooh(0.7); sfx.cheer(0.7);
@@ -184,7 +184,7 @@ with sync_playwright() as p:
     check('C5 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.47', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.48', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'audio': au}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps({k: v for k, v in summary.items() if k != 'audio'}, ensure_ascii=False))
