@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.42",
+  "version": "v1.28.49",
   "live": true,
   "pass": 10,
   "fail": 0,
@@ -8,41 +8,41 @@
   "fails": [],
   "audio": {
    "oohLow": {
-    "peak": 0.367,
-    "rms": 0.0339
+    "peak": 0.32,
+    "rms": 0.0321
    },
    "oohMid": {
-    "peak": 0.627,
-    "rms": 0.0755
+    "peak": 0.617,
+    "rms": 0.0748
    },
    "oohMax": {
-    "peak": 0.758,
-    "rms": 0.0906
+    "peak": 0.795,
+    "rms": 0.102
    },
    "cheerLow": {
-    "peak": 0.618,
-    "rms": 0.0817
+    "peak": 0.528,
+    "rms": 0.0809
    },
    "cheerMid": {
-    "peak": 0.726,
-    "rms": 0.1338
+    "peak": 0.731,
+    "rms": 0.1342
    },
    "cheerHigh": {
-    "peak": 0.818,
-    "rms": 0.1747
+    "peak": 0.829,
+    "rms": 0.1731
    }
   }
  },
  "res": [
   {
-   "name": "A1 index v1.28.42 + ?v=1.28.42",
+   "name": "A1 index v1.28.49 + ?v=1.28.49",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.42",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": null
   },
@@ -50,12 +50,12 @@
    "name": "B1 ooh(탄성)·cheer(환호) 합성: peak 0.05~0.99(클리핑 없음) · rms > 0.001 · ooh 보다 cheer 가 더 큼",
    "ok": true,
    "detail": {
-    "oohLow": 0.367,
-    "oohMid": 0.627,
-    "oohMax": 0.758,
-    "cheerLow": 0.618,
-    "cheerMid": 0.726,
-    "cheerHigh": 0.818
+    "oohLow": 0.32,
+    "oohMid": 0.617,
+    "oohMax": 0.795,
+    "cheerLow": 0.528,
+    "cheerMid": 0.731,
+    "cheerHigh": 0.829
    }
   },
   {
@@ -63,28 +63,28 @@
    "ok": true,
    "detail": {
     "oohLow": {
-     "peak": 0.367,
-     "rms": 0.0339
+     "peak": 0.32,
+     "rms": 0.0321
     },
     "oohMid": {
-     "peak": 0.627,
-     "rms": 0.0755
+     "peak": 0.617,
+     "rms": 0.0748
     },
     "oohMax": {
-     "peak": 0.758,
-     "rms": 0.0906
+     "peak": 0.795,
+     "rms": 0.102
     },
     "cheerLow": {
-     "peak": 0.618,
-     "rms": 0.0817
+     "peak": 0.528,
+     "rms": 0.0809
     },
     "cheerMid": {
-     "peak": 0.726,
-     "rms": 0.1338
+     "peak": 0.731,
+     "rms": 0.1342
     },
     "cheerHigh": {
-     "peak": 0.818,
-     "rms": 0.1747
+     "peak": 0.829,
+     "rms": 0.1731
     }
    }
   },

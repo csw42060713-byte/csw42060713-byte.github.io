@@ -1,23 +1,23 @@
 {
  "summary": {
-  "version": "v1.28.43",
+  "version": "v1.28.47",
   "live": false,
   "pass": 18,
   "fail": 0,
   "total": 18,
   "fails": [],
-  "cacheCount": 31
+  "cacheCount": 32
  },
  "res": [
   {
-   "name": "A1 index v1.28.43 + ?v=1.28.43 · 이전 1.28.42 없음",
+   "name": "A1 index v1.28.47 + ?v=1.28.47 · 이전 1.28.42 없음",
    "ok": true,
    "detail": {
-    "n": 5
+    "n": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.43",
+   "name": "A2 package.json 1.28.47",
    "ok": true,
    "detail": {
     "http": 200
@@ -105,11 +105,11 @@
    }
   },
   {
-   "name": "C1 sw.js HTTP 200 · 캐시 버전 smash-rally-3d-v1.28.43 · 외부/시그널링 예외",
+   "name": "C1 sw.js HTTP 200 · 캐시 버전 smash-rally-3d-v1.28.47 · 외부/시그널링 예외",
    "ok": true,
    "detail": {
     "http": 200,
-    "bytes": 4416,
+    "bytes": 5153,
     "ct": "text/javascript"
    }
   },
@@ -132,20 +132,20 @@
    }
   },
   {
-   "name": "D2 caches[\"smash-rally-3d-v1.28.43\"] 에 앱 셸 핵심 파일 포함 · 외부/supabase 캐시 0",
+   "name": "D2 caches[\"smash-rally-3d-v1.28.47\"] 에 앱 셸 핵심 파일 포함 · 외부/supabase 캐시 0",
    "ok": true,
    "detail": {
-    "count": 31,
-    "shell": 31,
+    "count": 32,
+    "shell": 32,
     "absent": [],
     "external": [],
     "keys": [
-     "smash-rally-3d-v1.28.43"
+     "smash-rally-3d-v1.28.47"
     ]
    }
   },
   {
-   "name": "E1 오프라인 새로고침 → 게임 부팅·메뉴 표시·3D 캔버스(390×844)·v1.28.43",
+   "name": "E1 오프라인 새로고침 → 게임 부팅·메뉴 표시·3D 캔버스(390×844)·v1.28.47",
    "ok": true,
    "detail": {
     "onLine": false,
@@ -156,7 +156,7 @@
     },
     "hasSR": true,
     "hasG": true,
-    "version": "SMASH RALLY 3D·v1.28.43",
+    "version": "SMASH RALLY 3D·v1.28.47",
     "onlineSub": "오프라인",
     "offlineCls": true,
     "swController": true,
@@ -178,7 +178,7 @@
    "ok": true,
    "detail": {
     "lobbyOpen": false,
-    "toast": "오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
+    "toast": "오프라인 상태예요.\n싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
     "toastShown": true,
     "wrap": true,
     "state": "idle"
@@ -203,10 +203,10 @@
    "detail": []
   },
   {
-   "name": "H1 실제 모드(부팅 rAF 루프) 오프라인 새로고침 → 루프 생존(frames 증가) · 로비 카메라 · 메뉴 390×844 · v1.28.43",
+   "name": "H1 실제 모드(부팅 rAF 루프) 오프라인 새로고침 → 루프 생존(frames 증가) · 로비 카메라 · 메뉴 390×844 · v1.28.47",
    "ok": true,
    "detail": {
-    "frames0": 9,
+    "frames0": 8,
     "cam": [
      -1.04,
      2.8,
@@ -220,8 +220,8 @@
     "onLine": false,
     "sub": "오프라인",
     "ctrl": true,
-    "version": "SMASH RALLY 3D·v1.28.43",
-    "frames1": 11,
+    "version": "SMASH RALLY 3D·v1.28.47",
+    "frames1": 10,
     "sw2": {
      "active": true,
      "controller": true
@@ -232,7 +232,7 @@
    "name": "H2 실제 모드 오프라인 1:1 클릭 → 안내 토스트(두 줄 wrap · 표시) · 로비 안 열림 · 콘솔/페이지 예외 0",
    "ok": true,
    "detail": {
-    "toast": "오프라인 상태예요. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
+    "toast": "오프라인 상태예요.\n싱글·도장깨기·훈련장은 그대로 즐길 수 있어요",
     "wrap": true,
     "shown": true,
     "lobbyOpen": false,

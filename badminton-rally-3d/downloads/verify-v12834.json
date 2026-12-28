@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.34",
+  "version": "v1.28.47",
   "live": false,
   "pass": 14,
   "fail": 0,
@@ -14,7 +14,7 @@
      {
       "f": 1,
       "deg": 9.0,
-      "j": "hipL.x",
+      "j": "kneeR.x",
       "settle": 0.283
      },
      {
@@ -25,85 +25,85 @@
      },
      {
       "f": 3,
-      "deg": 1.5,
+      "deg": 1.3,
       "j": "kneeR.x",
       "settle": 0.25
      },
      {
       "f": 4,
-      "deg": 1.6,
+      "deg": 1.4,
       "j": "kneeR.x",
       "settle": 0.233
      },
      {
       "f": 5,
-      "deg": 1.6,
+      "deg": 1.3,
       "j": "kneeR.x",
       "settle": 0.217
      },
      {
       "f": 6,
-      "deg": 1.5,
+      "deg": 1.3,
       "j": "kneeR.x",
       "settle": 0.2
      },
      {
       "f": 7,
-      "deg": 1.4,
+      "deg": 1.2,
       "j": "kneeR.x",
       "settle": 0.183
      },
      {
       "f": 8,
-      "deg": 1.3,
+      "deg": 1.1,
       "j": "kneeR.x",
       "settle": 0.167
      },
      {
       "f": 9,
-      "deg": 1.2,
-      "j": "kneeR.x",
+      "deg": 1.0,
+      "j": "shL.x",
       "settle": 0.15
      },
      {
       "f": 10,
-      "deg": 1.1,
-      "j": "kneeR.x",
+      "deg": 0.9,
+      "j": "shL.x",
       "settle": 0.133
      },
      {
       "f": 11,
-      "deg": 1.0,
-      "j": "kneeR.x",
+      "deg": 0.8,
+      "j": "shL.x",
       "settle": 0.117
      },
      {
       "f": 12,
-      "deg": 0.9,
-      "j": "kneeR.x",
+      "deg": 0.7,
+      "j": "shL.x",
       "settle": 0.1
      },
      {
       "f": 13,
-      "deg": 0.8,
-      "j": "kneeR.x",
+      "deg": 0.6,
+      "j": "shL.x",
       "settle": 0.083
      },
      {
       "f": 14,
-      "deg": 0.7,
-      "j": "kneeR.x",
+      "deg": 0.6,
+      "j": "shL.x",
       "settle": 0.067
      }
     ],
     "footMoveM": 0.0,
     "tail": [
-     0.4,
-     0.3,
-     0.3,
      0.3,
      0.2,
-     0.2
+     0.2,
+     0.2,
+     0.1,
+     0.1
     ]
    },
    "det_near": {
@@ -113,13 +113,13 @@
      {
       "f": 1,
       "deg": 9.0,
-      "j": "hipR.x",
+      "j": "kneeL.x",
       "settle": 0.283
      },
      {
       "f": 2,
       "deg": 9.0,
-      "j": "kneeL.x",
+      "j": "hipR.z",
       "settle": 0.267
      },
      {
@@ -148,57 +148,57 @@
      },
      {
       "f": 7,
-      "deg": 6.9,
+      "deg": 7.3,
       "j": "hipR.x",
       "settle": 0.183
      },
      {
       "f": 8,
-      "deg": 3.1,
+      "deg": 3.2,
       "j": "shL.x",
       "settle": 0.167
      },
      {
       "f": 9,
-      "deg": 3.0,
+      "deg": 3.1,
       "j": "shL.x",
       "settle": 0.15
      },
      {
       "f": 10,
-      "deg": 2.8,
+      "deg": 2.9,
       "j": "shL.x",
       "settle": 0.133
      },
      {
       "f": 11,
-      "deg": 2.6,
+      "deg": 2.7,
       "j": "shL.x",
       "settle": 0.117
      },
      {
       "f": 12,
-      "deg": 2.4,
+      "deg": 2.5,
       "j": "shL.x",
       "settle": 0.1
      },
      {
       "f": 13,
-      "deg": 2.3,
+      "deg": 2.4,
       "j": "shL.x",
       "settle": 0.083
      },
      {
       "f": 14,
-      "deg": 2.1,
+      "deg": 2.2,
       "j": "shL.x",
       "settle": 0.067
      }
     ],
     "footMoveM": 0.0,
     "tail": [
+     1.3,
      1.2,
-     1.1,
      1.0,
      0.9,
      0.8,
@@ -207,34 +207,34 @@
    },
    "rally_windows": [
     {
-     "f": 727,
-     "max": 9.0,
-     "j": "kneeL.x",
-     "over25": 0,
-     "aiMax": 9.0
-    },
-    {
-     "f": 1095,
-     "max": 9.0,
-     "j": "hipR.x",
-     "over25": 0,
-     "aiMax": 5.0
-    },
-    {
-     "f": 1593,
+     "f": 582,
      "max": 9.0,
      "j": "hipL.x",
      "over25": 0,
      "aiMax": 9.0
+    },
+    {
+     "f": 1463,
+     "max": 9.0,
+     "j": "kneeR.x",
+     "over25": 0,
+     "aiMax": 9.0
+    },
+    {
+     "f": 2454,
+     "max": 9.0,
+     "j": "kneeL.x",
+     "over25": 0,
+     "aiMax": 1.8
     }
    ],
-   "rally_frames": 1594,
+   "rally_frames": 2455,
    "errs": []
   }
  },
  "res": [
   {
-   "name": "A1 index v1.28.34 + ?v=1.28.34 · 이전 v1.28.33 없음",
+   "name": "A1 index v1.28.47 + ?v=1.28.47 · 이전 v1.28.33 없음",
    "ok": true,
    "detail": {
     "v34": 4,
@@ -242,7 +242,7 @@
    }
   },
   {
-   "name": "A2 package.json 1.28.34",
+   "name": "A2 package.json 1.28.47",
    "ok": true,
    "detail": null
   },
@@ -252,7 +252,7 @@
    "detail": {
     "max": 9.0,
     "over25": 0,
-    "peakJ": "hipL.x"
+    "peakJ": "kneeR.x"
    }
   },
   {
@@ -261,7 +261,7 @@
    "detail": {
     "max": 9.0,
     "over25": 0,
-    "peakJ": "hipR.x"
+    "peakJ": "kneeL.x"
    }
   },
   {
@@ -285,16 +285,16 @@
    "ok": true,
    "detail": {
     "b1": [
-     0.4,
-     0.3,
-     0.3,
      0.3,
      0.2,
-     0.2
+     0.2,
+     0.2,
+     0.1,
+     0.1
     ],
     "b2": [
+     1.3,
      1.2,
-     1.1,
      1.0,
      0.9,
      0.8,
@@ -306,7 +306,7 @@
    "name": "C1 AI 랠리 60Hz 관찰에서 point→serve 전환 표본 ≥ 2회",
    "ok": true,
    "detail": {
-    "frames": 1594,
+    "frames": 2455,
     "transitions": 3
    }
   },
@@ -317,25 +317,25 @@
     "peak": 9.0,
     "windows": [
      {
-      "f": 727,
-      "max": 9.0,
-      "j": "kneeL.x",
-      "over25": 0,
-      "aiMax": 9.0
-     },
-     {
-      "f": 1095,
-      "max": 9.0,
-      "j": "hipR.x",
-      "over25": 0,
-      "aiMax": 5.0
-     },
-     {
-      "f": 1593,
+      "f": 582,
       "max": 9.0,
       "j": "hipL.x",
       "over25": 0,
       "aiMax": 9.0
+     },
+     {
+      "f": 1463,
+      "max": 9.0,
+      "j": "kneeR.x",
+      "over25": 0,
+      "aiMax": 9.0
+     },
+     {
+      "f": 2454,
+      "max": 9.0,
+      "j": "kneeL.x",
+      "over25": 0,
+      "aiMax": 1.8
      }
     ]
    }

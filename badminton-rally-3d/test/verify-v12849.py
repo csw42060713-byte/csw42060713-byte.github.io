@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.49 검증 — 야간 5라운드: 모바일 UI/가독성 마감 (390×844 · 320×568).
+"""SMASH RALLY 3D v1.28.50 검증 — 야간 5라운드: 모바일 UI/가독성 마감 (390×844 · 320×568).
 
   python3 test/verify-v12849.py            # 로컬
   python3 test/verify-v12849.py --live     # 라이브
@@ -26,7 +26,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
-VER = '1.28.49'
+VER = '1.28.50'
 PORT = 9391
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
@@ -266,7 +266,7 @@ with sync_playwright() as p:
 
     check('B12 콘솔·페이지 예외 0 (390·320 전 화면)', len(errs) == 0, errs[:5])
 
-    rep = {'version': 'v1.28.49', 'live': bool(args.live), 'pass': len([r for r in res if r['ok']]),
+    rep = {'version': 'v1.28.50', 'live': bool(args.live), 'pass': len([r for r in res if r['ok']]),
            'fail': len([r for r in res if not r['ok']]), 'fails': fails, 'results': res,
            'menu390': m390, 'menu320': m320, 'sheet390': s390, 'sheet320': s320, 'result390': r390, 'result320': r320}
     fn = 'verify-v12849-live.json' if args.live else 'verify-v12849.json'

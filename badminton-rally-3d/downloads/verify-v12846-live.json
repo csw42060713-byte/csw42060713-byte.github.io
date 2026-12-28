@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.46",
+  "version": "v1.28.49",
   "live": true,
   "pass": 13,
   "fail": 0,
@@ -9,44 +9,44 @@
   "dist": {
    "base": {
     "p": {
-     "clear": 0.448,
-     "drop": 0.161,
-     "smash": 0.391
+     "clear": 0.453,
+     "smash": 0.39,
+     "drop": 0.157
     },
     "risk": 0,
     "style": "attacker"
    },
    "streak3_elite": {
     "p": {
-     "smash": 0.529,
-     "clear": 0.247,
-     "drop": 0.224
+     "drop": 0.22,
+     "clear": 0.264,
+     "smash": 0.516
     },
-    "risk": 0.018,
+    "risk": 0.017,
     "style": "attacker"
    },
    "streak3_rookie": {
     "p": {
-     "smash": 0.447,
-     "clear": 0.363,
-     "drop": 0.19
+     "smash": 0.446,
+     "drop": 0.188,
+     "clear": 0.366
     },
     "risk": 0.017,
     "style": "attacker"
    },
    "streak6_elite": {
     "p": {
-     "smash": 0.788,
-     "drop": 0.212
+     "smash": 0.775,
+     "drop": 0.225
     },
     "risk": 0.094,
     "style": "attacker"
    },
    "streak6_reset": {
     "p": {
-     "drop": 0.16,
-     "clear": 0.442,
-     "smash": 0.398
+     "smash": 0.384,
+     "clear": 0.449,
+     "drop": 0.167
     },
     "risk": 0,
     "style": "attacker"
@@ -54,18 +54,17 @@
   },
   "match": {
    "ai": {
-    "drive": 8,
-    "drop": 27,
-    "smash": 69,
-    "clear": 19,
-    "lift": 1
+    "clear": 30,
+    "drop": 25,
+    "smash": 46,
+    "drive": 7
    },
-   "atkShare": 0.839,
-   "avgRally": 22.5,
+   "atkShare": 0.722,
+   "avgRally": 19.8,
    "nPts": 11,
-   "frames": 23894,
+   "frames": 22274,
    "winner": "me",
-   "maxRally": 48
+   "maxRally": 38
   },
   "vis": {
    "shade": {
@@ -77,16 +76,16 @@
     "scale": 0.126
    },
    "dark": {
-    "med": 214,
-    "p02": 117,
-    "dark190": 1429,
-    "dark150": 672
+    "med": 219,
+    "p02": 74,
+    "dark190": 1181,
+    "dark150": 793
    }
   }
  },
  "res": [
   {
-   "name": "A1 index v1.28.46 + ?v=1.28.46 · 이전 ?v=1.28.45 없음",
+   "name": "A1 index v1.28.49 + ?v=1.28.49 · 이전 ?v=1.28.45 없음",
    "ok": true,
    "detail": {
     "http": 200,
@@ -94,14 +93,14 @@
    }
   },
   {
-   "name": "A2 package.json 1.28.46",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": {
     "http": 200
    }
   },
   {
-   "name": "A3 sw.js VERSION 1.28.46 · 캐시 smash-rally-3d-v1.28.46",
+   "name": "A3 sw.js VERSION 1.28.49 · 캐시 smash-rally-3d-v1.28.49",
    "ok": true,
    "detail": {
     "http": 200
@@ -127,9 +126,9 @@
    "ok": true,
    "detail": {
     "p": {
-     "clear": 0.448,
-     "drop": 0.161,
-     "smash": 0.391
+     "clear": 0.453,
+     "smash": 0.39,
+     "drop": 0.157
     },
     "risk": 0,
     "style": "attacker"
@@ -140,26 +139,26 @@
    "ok": true,
    "detail": {
     "p": {
-     "smash": 0.788,
-     "drop": 0.212
+     "smash": 0.775,
+     "drop": 0.225
     },
     "risk": 0.094,
     "style": "attacker"
    }
   },
   {
-   "name": "B3 전환 강도 난이도 read 비례(3타째): elite 공격 비율 0.753 > rookie 0.637 · 둘 다 기본(0.552)보다 높음",
+   "name": "B3 전환 강도 난이도 read 비례(3타째): elite 공격 비율 0.736 > rookie 0.634 · 둘 다 기본(0.547)보다 높음",
    "ok": true,
    "detail": {
     "elite": {
-     "smash": 0.529,
-     "clear": 0.247,
-     "drop": 0.224
+     "drop": 0.22,
+     "clear": 0.264,
+     "smash": 0.516
     },
     "rookie": {
-     "smash": 0.447,
-     "clear": 0.363,
-     "drop": 0.19
+     "smash": 0.446,
+     "drop": 0.188,
+     "clear": 0.366
     }
    }
   },
@@ -168,31 +167,30 @@
    "ok": true,
    "detail": {
     "p": {
-     "drop": 0.16,
-     "clear": 0.442,
-     "smash": 0.398
+     "smash": 0.384,
+     "clear": 0.449,
+     "drop": 0.167
     },
     "risk": 0,
     "style": "attacker"
    }
   },
   {
-   "name": "B5 실전(elite · 클리어만 치는 봇): AI 타구에 스매시·드롭·드라이브 비율 ≥ 40% (84%) · 평균 랠리 ≤ 35타 (22.5타, v1.28.45 60.9타) · 경기 종료 me",
+   "name": "B5 실전(elite · 클리어만 치는 봇): AI 타구에 스매시·드롭·드라이브 비율 ≥ 40% (72%) · 평균 랠리 ≤ 35타 (19.8타, v1.28.45 60.9타) · 경기 종료 me",
    "ok": true,
    "detail": {
     "ai": {
-     "drive": 8,
-     "drop": 27,
-     "smash": 69,
-     "clear": 19,
-     "lift": 1
+     "clear": 30,
+     "drop": 25,
+     "smash": 46,
+     "drive": 7
     },
-    "atkShare": 0.839,
-    "avgRally": 22.5,
+    "atkShare": 0.722,
+    "avgRally": 19.8,
     "nPts": 11,
-    "frames": 23894,
+    "frames": 22274,
     "winner": "me",
-    "maxRally": 48
+    "maxRally": 38
    }
   },
   {
@@ -211,28 +209,28 @@
      "op": 0.42
     },
     "proj": {
-     "x": -0.118,
-     "y": 0.484,
+     "x": -0.119,
+     "y": 0.492,
      "z": 0.972
     },
     "sh": {
-     "x": 0.4331253461161149,
-     "y": 2.9526261047989646,
-     "z": -0.1693705004905033,
-     "vy": -3.3329075939333586,
+     "x": 0.4350456527274979,
+     "y": 2.9804003347484094,
+     "z": -0.1444065145425244,
+     "vy": -3.278849103609437,
      "landed": false,
      "hold": false
     }
    }
   },
   {
-   "name": "C2 1인칭 고공 셔틀(천장 배경) 실측: 주변 어두운 픽셀(<190) 1429개 ≥ 750 · 짙은(<150) 672개 ≥ 120 · p02 117 (v1.28.45: 633 · 0 · 163)",
+   "name": "C2 1인칭 고공 셔틀(천장 배경) 실측: 주변 어두운 픽셀(<190) 1181개 ≥ 750 · 짙은(<150) 793개 ≥ 120 · p02 74 (v1.28.45: 633 · 0 · 163)",
    "ok": true,
    "detail": {
-    "med": 214,
-    "p02": 117,
-    "dark190": 1429,
-    "dark150": 672
+    "med": 219,
+    "p02": 74,
+    "dark190": 1181,
+    "dark150": 793
    }
   },
   {

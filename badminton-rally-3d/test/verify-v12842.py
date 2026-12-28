@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.49 검증 — 구종별 실전 밸런스 QA 후속: 선수(elite) 실수율 기본값 결함 수정 · 긴 랠리 판단 흔들림 상한 완화.
+"""SMASH RALLY 3D v1.28.50 검증 — 구종별 실전 밸런스 QA 후속: 선수(elite) 실수율 기본값 결함 수정 · 긴 랠리 판단 흔들림 상한 완화.
 
   python3 test/verify-v12842.py [--live]
 """
@@ -54,13 +54,13 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12842').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        asrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/ai.js?v=1.28.49').read().decode('utf-8')
+        asrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/ai.js?v=1.28.50').read().decode('utf-8')
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12842' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         asrc = open(os.path.join(ROOT, 'js/ai.js'), encoding='utf-8').read()
-    check('A1 index v1.28.49 + ?v=1.28.49', 'v1.28.49' in html and '?v=1.28.49' in html and 'v1.28.41' not in html, {'v': html.count('1.28.49')})
-    check('A2 package.json 1.28.49', '"version": "1.28.49"' in pkg, None)
+    check('A1 index v1.28.50 + ?v=1.28.50', 'v1.28.50' in html and '?v=1.28.50' in html and 'v1.28.41' not in html, {'v': html.count('1.28.50')})
+    check('A2 package.json 1.28.50', '"version": "1.28.50"' in pkg, None)
 
     ok_src = ('const missBase = { rookie: 0.085, mid: 0.052, pro: 0.034, elite: 0.024 }[diff.key] || 0.05;' in asrc
               and 'if (rl > 12) miss *= 1 + Math.min(2.4, (rl - 12) * 0.05);' in asrc)
@@ -68,7 +68,7 @@ with sync_playwright() as p:
           {'eliteBase': 'elite: 0.024' in asrc, 'cap': 'Math.min(2.4, (rl - 12) * 0.05)' in asrc})
 
     # 행동 실측: onIncoming 을 반복 호출해 willMiss 확률을 난이도·랠리 타수별로 측정(스태미나·위치 고정)
-    mm = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.49');
+    mm = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.50');
       S.start({ diff: 'elite', view: '3p' }); S.step(0.2);
       const opp = S.opp();
       const trial = (diffKey, rally, N) => {
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     check('D1 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.49', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails, 'miss': mm}
+summary = {'version': 'v1.28.50', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails, 'miss': mm}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

@@ -8,33 +8,33 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.49';
+} from './config.js?v=1.28.50';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.49';
+} from './store.js?v=1.28.50';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.49';
-import { buildGym } from './court.js?v=1.28.49';
-import { mergeStaticScene } from './merge.js?v=1.28.49';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.49';
-import { Athlete } from './athlete.js?v=1.28.49';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.49';
-import { ShuttleView } from './shuttle.js?v=1.28.49';
-import { RestView } from './restview.js?v=1.28.49';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.49';
-import { Input } from './input.js?v=1.28.49';
-import { SwipeTrail } from './swipetrail.js?v=1.28.49';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.49';
-import { sfx } from './audio.js?v=1.28.49';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.49';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.49';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.49';
-import { OnlineNet } from './online.js?v=1.28.49';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.49';
+} from './progress.js?v=1.28.50';
+import { buildGym } from './court.js?v=1.28.50';
+import { mergeStaticScene } from './merge.js?v=1.28.50';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.50';
+import { Athlete } from './athlete.js?v=1.28.50';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.50';
+import { ShuttleView } from './shuttle.js?v=1.28.50';
+import { RestView } from './restview.js?v=1.28.50';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.50';
+import { Input } from './input.js?v=1.28.50';
+import { SwipeTrail } from './swipetrail.js?v=1.28.50';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.50';
+import { sfx } from './audio.js?v=1.28.50';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.50';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.50';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.50';
+import { OnlineNet } from './online.js?v=1.28.50';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.50';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -484,7 +484,7 @@ function servicePos(who) {
 function placeForServe() {
   const m = G.match;
   const sp = servicePos(m.server);
-  G.camSnap = true;                                   // v1.28.49 — 서브 자리 순간이동: 1인칭 시선도 새 구도로 바로
+  G.camSnap = true;                                   // v1.28.50 — 서브 자리 순간이동: 1인칭 시선도 새 구도로 바로
   if (m.server === 'me') {
     P.x = sp.x;
     P.z = sp.z;
@@ -2830,7 +2830,8 @@ function applyPeerPoint(p, silent) {
       G.winnerTypes = G.winnerTypes || {};
       const wt = G.lastShotType || '?';
       G.winnerTypes[wt] = (G.winnerTypes[wt] || 0) + 1;
-      if (G.lastShotType === 'smash' || G.lastShotType === 'kill') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
+      /* v1.28.50 — 점프 스매시·점프 컷도 '스매시'로 셉니다(일일 미션 '스매시로 3점 뽑기'가 점프 스매시를 놓치던 불일치) */
+      if (SPEED_BADGE.smashShots.indexOf(G.lastShotType) >= 0) G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
       addCoinsLater(REWARD.winner);
     }
     awardPoint(whoLocal, reason, { remote: true, res });
@@ -3037,7 +3038,8 @@ function judgeLocal() {
     G.winnerTypes = G.winnerTypes || {};
     const wt = G.lastShotType || '?';
     G.winnerTypes[wt] = (G.winnerTypes[wt] || 0) + 1;
-    if (G.lastShotType === 'smash' || G.lastShotType === 'kill') G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
+    /* v1.28.50 — 점프 스매시·점프 컷 포함(위 온라인 판정과 같은 기준) */
+    if (SPEED_BADGE.smashShots.indexOf(G.lastShotType) >= 0) G.matchStats.smashWinners = (G.matchStats.smashWinners || 0) + 1;
     addCoinsLater(REWARD.winner);
   }
   /* v1.28.2 — 1:1 방장: 상대가 못 받아 내 타구가 상대 코트에 떨어진 경우(서브 에이스·IN)는
@@ -3812,9 +3814,12 @@ function stepGame(rawDt) {
   G.menuT += rawDt;
 
   if (G.phase === 'menu') {
+    /* v1.28.50 — 순서 교정: updatePlayerBody 가 선수를 P(0,-2.6)에 세운 뒤 updateMenuCam 이
+     *  로비 카메라·히어로 자세(정면)를 씌웁니다. (v1.27~49 는 반대 순서라 updateMenuCam 의
+     *  선수 위치·각도가 매 프레임 덮여, 실제 화면은 9m 밖 뒷모습이었습니다) */
+    updatePlayerBody(rawDt, 0);
     updateMenuCam(rawDt);
     ui.tickMenu(rawDt);            // v1.28.19 — 상자 잠금 해제 타이머 갱신
-    updatePlayerBody(rawDt, 0);
     opponent.update(rawDt * 0.6, { diff: 'mid', shuttle: null, playerX: 0, phase: 'menu' });
     shuttleView.hide();
   } else if (G.replay && G.replay.playing) {
@@ -3873,22 +3878,133 @@ function frame() {
   adaptQuality(raw);
 }
 
+/* ============================================================
+ * v1.28.50 — 메인 메뉴 로비 카메라: '보이는 띠'에 맞춘 자동 프레이밍
+ *  상단(단계 진행 + 오늘의 전술 도전 카드)과 하단 시트(.m-body) 사이의 빈 띠에
+ *  내 선수의 얼굴·상체·라켓이 정면으로 꽉 차게 들어오도록, 화면 높이에 맞춰
+ *  카메라 거리(d)·높이(cy)·시선높이(ly)를 계산합니다(원근 투영 식을 그대로 품).
+ *  · 390×844: 띠가 넉넉해 전신(머리~신발)이 340px 안팎으로 서고
+ *  · 320×568처럼 짧은 화면: 띠 높이에 따라 상반신(머리~가슴)까지 당겨 얼굴이 또렷합니다.
+ *  (v1.27~49 은 선수를 (-1.5,0,-6)에 세우려 했지만 바로 뒤 updatePlayerBody 가 P(0,-2.6)으로
+ *   덮어써, 실제 화면은 9m 밖 작은 뒷모습 + 320 에서는 하단 패널에 얼굴만 겨우 보였습니다.)
+ * ============================================================ */
+const MENU_FACE_YAW = Math.PI + 0.14;   // 카메라 쪽으로 살짝 틀어선 정면 히어로 자세
+const MENU_SPANS = [
+  /* part: 화면 아래 끝에 두는 신체 부위 / cy: 카메라 높이(m) / minPx: 이 배율(px per m) 이상이면 채택 */
+  { id: 'full',  part: 'foot',  cy: 1.02, minPx: 115 },   // 머리~신발 전신
+  { id: 'hip',   part: 'hip',   cy: 1.30, minPx: 120 },   // 머리~골반
+  { id: 'chest', part: 'chest', cy: 1.40, minPx: 120 },   // 머리~가슴(얼굴·라켓이 주인공)
+];
+let _mfr = { key: '', age: 99, top: 0, bottom: 0, d: 4.2, cy: 1.1, ly: 1.0, span: 'full', pxPerM: 180 };
+const _mfProj = new THREE.Vector3();
+
+function menuBandPx() {
+  /* 상단 UI 블록(띠 위)의 아래 끝과, 하단 패널·하단에 놓인 블록의 위 끝 사이 */
+  const menu = document.getElementById('menu');
+  if (!menu) return { top: 90, bottom: Math.round(innerHeight * 0.55) };
+  const H = innerHeight;
+  const rect = (sel) => { const e = menu.querySelector(sel); const r = e ? e.getBoundingClientRect() : null; return (r && r.height > 0) ? r : null; };
+  const blocks = [rect('.tier-progress'), rect('#tactic-strip')].filter(Boolean);
+  const body = rect('.m-body');
+  const up = blocks.filter((r) => r.top < H * 0.45);
+  const dn = blocks.filter((r) => r.top >= H * 0.45);
+  const top = (up.length ? Math.max.apply(null, up.map((r) => r.bottom)) : 44) + 8;
+  let bottom = body ? body.top : H;
+  if (dn.length) bottom = Math.min.apply(null, [bottom].concat(dn.map((r) => r.top)));
+  return { top: Math.round(top), bottom: Math.round(bottom - 8) };
+}
+
+/* 지금 자세 그대로의 머리끝·라켓끝·발·골반·가슴 월드 좌표 (드물게만 계산) */
+function menuAnchors() {
+  playerBody.root.updateMatrixWorld(true);
+  const w = (obj, x, y, z) => { const v = new THREE.Vector3(x, y, z); obj.localToWorld(v); return v; };
+  const topOf = (obj) => {
+    const b = new THREE.Box3().setFromObject(obj);
+    const c = b.getCenter(new THREE.Vector3());
+    return new THREE.Vector3(c.x, b.max.y, c.z);       // 화면에서 가장 높은 점
+  };
+  const headTop = topOf(playerBody.head);
+  const rackTop = topOf(playerBody.racketHead.parent);
+  const top = headTop.y >= rackTop.y ? headTop : rackTop;
+  return {
+    top, headTop, rackTop,
+    foot: new THREE.Vector3(playerBody.root.position.x, 0.0, playerBody.root.position.z),
+    hip: playerBody.hips.getWorldPosition(new THREE.Vector3()),
+    chest: w(playerBody.torso, 0, 0.30, 0),
+  };
+}
+
+/* 실제 카메라 투영으로 풉니다: 머리(또는 라켓) 끝을 띠 위 끝에, 고른 부위를 띠 아래 끝에 맞추는
+ * (d 거리, ly 시선높이)를 이분 탐색으로 구합니다. 머리가 카메라 쪽으로 기운 만큼의 원근 오차까지 반영됩니다. */
+function solveMenuFrame(band, A, px, pz) {
+  const H = innerHeight;
+  const yAt = (pt, d, ly, cy) => {
+    camera.position.set(px, cy, pz - d);
+    camera.lookAt(px, ly, pz);
+    camera.updateMatrixWorld(true);
+    _mfProj.copy(pt).project(camera);
+    return (-_mfProj.y * 0.5 + 0.5) * H;
+  };
+  const fit = (part, cy) => {
+    const lyFor = (d) => {          // ly 를 올리면 화면이 위로(물체는 아래로) → y 증가
+      let a = cy - 1.8, b = cy + 3.2;
+      for (let i = 0; i < 30; i++) {
+        const m = (a + b) / 2;
+        if (yAt(A.top, d, m, cy) < band.top) a = m; else b = m;
+      }
+      return (a + b) / 2;
+    };
+    let lo = 1.2, hi = 16;
+    for (let i = 0; i < 26; i++) {
+      const d = (lo + hi) / 2; const ly = lyFor(d);
+      if (yAt(A[part], d, ly, cy) > band.bottom) lo = d; else hi = d;   // 아래 끝이 넘치면 더 멀리
+    }
+    const d = (lo + hi) / 2; const ly = lyFor(d);
+    return { d, cy, ly };
+  };
+  const bandH = Math.max(60, band.bottom - band.top);
+  let pick = MENU_SPANS[MENU_SPANS.length - 1];
+  let pxPerM = 0;
+  for (let i = 0; i < MENU_SPANS.length; i++) {
+    const s = MENU_SPANS[i];
+    const span = Math.max(0.2, A.top.y - A[s.part].y);
+    const k = bandH / span;
+    if (k >= s.minPx) { pick = s; pxPerM = k; break; }
+    if (i === MENU_SPANS.length - 1) pxPerM = k;
+  }
+  const f = fit(pick.part, pick.cy);
+  return { d: +f.d.toFixed(3), cy: +f.cy.toFixed(3), ly: +f.ly.toFixed(3), span: pick.id, pxPerM: +pxPerM.toFixed(1) };
+}
+
+function menuFrame(px, pz) {
+  const key = innerWidth + 'x' + innerHeight + ':' + camera.fov;
+  if (_mfr.key !== key || _mfr.age > 30) {
+    const band = menuBandPx();
+    const f = solveMenuFrame(band, menuAnchors(), px, pz);
+    _mfr = { key, age: 0, top: band.top, bottom: band.bottom, d: f.d, cy: f.cy, ly: f.ly, span: f.span, pxPerM: f.pxPerM };
+  } else _mfr.age++;
+  return _mfr;
+}
+
 function updateMenuCam(dt) {
-  /* v1.27 — 로비 카메라: 내 선수가 코트 위에 전신으로 서 있고, 그 너머로 상대와 경기장이 펼쳐집니다.
-   *  (v1.26까지는 카메라가 선수 등짝에 너무 붙어 허리·다리만 화면을 채웠습니다) */
   const t = G.menuT * 0.09;
   const mc = window.__MC;
+  const mp = window.__MP;
+  const px = mp ? mp[0] : 0, pz = mp ? mp[1] : P.z;      // 로비에서 내 선수는 코트 가운데(P.x, P.z = 0, -2.6)
+  const yaw = mp ? mp[2] : MENU_FACE_YAW;
+  /* ① 자세를 먼저 확정한 뒤 ② 그 자세의 앵커로 카메라를 풉니다 */
+  playerBody.root.position.set(px, 0, pz);
+  playerBody.root.rotation.y = yaw;
+  playerBody.update(dt, { speed: 0, faceYaw: yaw });
   if (mc) {
     camera.position.set(mc[0], mc[1], mc[2]);
     camera.lookAt(mc[3], mc[4], mc[5]);
   } else {
-    camera.position.set(-1.05 + Math.sin(t) * 0.28, 2.8 + Math.sin(t * 1.2) * 0.05, -11.4 - Math.cos(t) * 0.2);
-    camera.lookAt(0.25, 0.62, -1.6);
+    const fr = menuFrame(px, pz);
+    /* 숨쉬는 듯 아주 느린 좌우 흔들림만 — 띠 밖으로 나가지 않게 폭 0.10m */
+    camera.position.set(px + Math.sin(t) * 0.10, fr.cy + Math.sin(t * 1.2) * 0.025, pz - fr.d);
+    camera.lookAt(px, fr.ly, pz);
   }
-  const mp = window.__MP;
-  playerBody.root.position.set(mp ? mp[0] : -1.5, 0, mp ? mp[1] : -6.0);
-  playerBody.root.rotation.y = mp ? mp[2] : 0.1;
-  playerBody.update(dt, { speed: 0, faceYaw: 0.2 });
   opponent.athlete.root.position.set(1.2, 0, 3.2);
   opponent.x = 1.2; opponent.z = 3.2;
   rig.setVisible(false);
@@ -4483,7 +4599,7 @@ function updateCamera(dt) {
     // v1.15 — 머리 위치는 지수 스프링으로 따라갑니다: 발걸음·점프의 미세한 떨림만 걸러내고
     //  이동 반응은 그대로(시간상수 ~33ms). 큰 순간이동(서브 위치·시점 전환)은 바로 앉힙니다.
     _camT.set(P.x, eyeY - (P.restLean || 0) * 0.07 + bob + Math.sin(G.menuT * 3.4) * breathe, P.z - 0.55);
-    /* v1.28.49 — 1인칭 카메라가 자리를 순간이동(서브 재배치 등)하면 시선 목표점(camLook)도 같은 만큼
+    /* v1.28.50 — 1인칭 카메라가 자리를 순간이동(서브 재배치 등)하면 시선 목표점(camLook)도 같은 만큼
      *  옮겨 시점 '방향'은 그대로 유지하고, 그 다음부터 새 구도로 부드럽게 팬합니다.
      *  예전에는 카메라만 3~4m 옮겨가고 camLook 이 옛 자리를 향한 채 8/s 로 따라와, 득점→서브
      *  재배치 때마다 첫 프레임 31°, 이어서 5.3→4.3→3.5°/f(약 0.25초) 화면이 휙 돌았습니다.
@@ -4538,9 +4654,9 @@ function updateCamera(dt) {
     const pitchShake = 0;
     // 가로/세로를 따로 부드럽게 — 고개를 드는 동작은 더 완만하게 (지수 감쇠: 프레임률과 무관)
     if (posSnap === 2) {
-      G.camLook.copy(lookAt);                       // v1.28.49 — 초기화는 새 구도로 바로
+      G.camLook.copy(lookAt);                       // v1.28.50 — 초기화는 새 구도로 바로
     } else {
-      /* v1.28.49 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지
+      /* v1.28.50 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지
        *  (스냅 순간 회전 0°). 이후 아래 지수 감쇠가 새 구도로 부드럽게 팬합니다. */
       if (posSnap === 1) { G.camLook.x += sdx; G.camLook.y += sdy; G.camLook.z += sdz; }
       G.camLook.x += (lookAt.x - G.camLook.x) * (1 - Math.exp(-8 * dt));
@@ -4602,7 +4718,7 @@ function updateCamera(dt) {
     applyFov(CT.fov + P.breathe * 1.6 + (G.punch || 0) * 3 + (P.slide ? 2 : 0) + track3 * 2, dt);
   }
   // 시점 전환 직후에는 보간 없이 바로 앉히도록 applyView 에서 카메라를 재설정합니다
-  G.camSnap = false;                                  // v1.28.49 — 스냅 요청은 이 프레임에서 소비
+  G.camSnap = false;                                  // v1.28.50 — 스냅 요청은 이 프레임에서 소비
   if (G.camOrbit) {
     const o = G.camOrbit;
     const a = o.a || 0, d = o.d || 3.2, h = o.h == null ? 1.2 : o.h;
@@ -5582,6 +5698,30 @@ window.__SR = {
     state: () => skillDebugState(),
   },
   head: () => { const v = new THREE.Vector3(); rig.headWorld(v); const p = v.clone().project(camera); return { x: p.x, y: p.y, z: p.z, world: v.toArray(), pos: rig.root.position.toArray(), quat: rig.root.quaternion.toArray(), scale: rig.root.scale.toArray() }; },
+  /* v1.28.50 — 메인 메뉴 3D 선수 프레이밍 검증: 머리·얼굴·어깨·가슴·골반·발·라켓과 실루엣 바운드를 CSS px 로 */
+  menuProj: () => {
+    const v = new THREE.Vector3();
+    const toPx = () => ({ x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(4) });
+    const loc = (obj, x, y, z) => { v.set(x, y, z); obj.localToWorld(v); v.project(camera); return toPx(); };
+    const obj = (o) => { o.getWorldPosition(v); v.project(camera); return toPx(); };
+    const bb = new THREE.Box3().setFromObject(playerBody.root);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(camera);
+      const p = toPx();
+      if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+    }
+    return {
+      headTop: loc(playerBody.head, 0, 0.258, 0), eyes: loc(playerBody.head, 0, 0.132, 0.08),
+      chin: loc(playerBody.head, 0, 0.03, 0.06), shoulder: loc(playerBody.torso, 0, 0.46, 0),
+      chest: loc(playerBody.torso, 0, 0.30, 0), hip: obj(playerBody.hips),
+      foot: loc(playerBody.root, 0, 0, 0), racket: obj(playerBody.racketHead),
+      bbox: { x0: +x0.toFixed(1), y0: +y0.toFixed(1), x1: +x1.toFixed(1), y1: +y1.toFixed(1) },
+      cam: { pos: camera.position.toArray().map((n) => +n.toFixed(2)), fov: camera.fov, aspect: +camera.aspect.toFixed(3) },
+      frame: { top: _mfr.top, bottom: _mfr.bottom, d: _mfr.d, cy: _mfr.cy, ly: _mfr.ly, span: _mfr.span, pxPerM: _mfr.pxPerM },
+      w: innerWidth, h: innerHeight,
+    };
+  },
   start: (opts) => {
     if (opts) {
       if (opts.diff && DIFF[opts.diff]) save.settings.diff = opts.diff;
@@ -5840,7 +5980,7 @@ window.__SR = {
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
   cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
-  /* v1.28.49 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
+  /* v1.28.50 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
   camState: () => ({ pos: camera.position.toArray(), quat: camera.quaternion.toArray(), look: [G.camLook.x, G.camLook.y, G.camLook.z],
     fov: camera.fov, shake: G.shake || 0, punch: G.punch || 0, kick: G.kick || 0 }),
   ff: (sec) => {

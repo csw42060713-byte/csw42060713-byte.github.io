@@ -31,7 +31,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9351
-VER = '1.28.49'
+VER = '1.28.50'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
     BASE = ORIGIN + '?nocache=12848&test=1'

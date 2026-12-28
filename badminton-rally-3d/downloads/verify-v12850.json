@@ -1,0 +1,600 @@
+{
+ "version": "v1.28.50",
+ "live": false,
+ "pass": 28,
+ "fail": 0,
+ "fails": [],
+ "results": [
+  {
+   "name": "A1 index.html v1.28.50 + ?v=1.28.50 (구버전 1.28.49 없음)",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A2 package.json 1.28.50",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A3 sw.js VERSION 1.28.50 · 캐시 smash-rally-3d-v1.28.50 · privacy.html 셸",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A4 privacy.html 1.28.50",
+   "ok": true,
+   "detail": {
+    "http": 200
+   }
+  },
+  {
+   "name": "A5 style.css: 듀스/게임포인트 배지(.sb-set-label.deuce/.gpoint) · 전술 카드 흰 배경 유지",
+   "ok": true,
+   "detail": {
+    "deuce": true,
+    "gpoint": true,
+    "strip": true
+   }
+  },
+  {
+   "name": "A6 main.js: 메뉴 프레이밍 솔버(실제 투영 이분 탐색) · updatePlayerBody→updateMenuCam 순서 · 점프 스매시 집계 2곳",
+   "ok": true,
+   "detail": {
+    "solver": true,
+    "order": true,
+    "smashJump": true,
+    "vq": true
+   }
+  },
+  {
+   "name": "A7 ui.js: updateHud 가 Match.situation() 으로 듀스·게임 포인트·15점 선취 표시",
+   "ok": true,
+   "detail": {
+    "sit": true,
+    "deuce": true,
+    "gp": true,
+    "cap": true
+   }
+  },
+  {
+   "name": "B1 390×844 메뉴: 로비 카메라 가동(cam z -6.6, d=3.96) · 프레이밍 스팬=full(전신) · px/m 191",
+   "ok": true,
+   "detail": {
+    "top": 152,
+    "bottom": 485,
+    "d": 3.958,
+    "cy": 1.02,
+    "ly": 0.356,
+    "span": "full",
+    "pxPerM": 191.2
+   }
+  },
+  {
+   "name": "B2 390×844: 머리끝 157.5 ≥ 전술 카드 아래 144.0 · 발 485.0 ≤ 하단 패널 위 493.0 — 카드/패널에 가림 없음",
+   "ok": true,
+   "detail": {
+    "head": 157.5,
+    "stripB": 144,
+    "foot": 485,
+    "bodyT": 493
+   }
+  },
+  {
+   "name": "B3 390×844: 얼굴·상체·라켓이 띠 안 — 눈 187.5 · 어깨 228.9 · 가슴 260.0 · 골반 322.6 · 라켓 199.3 (모두 144.0~493.0)",
+   "ok": true,
+   "detail": {
+    "x0": 90.6,
+    "y0": 134.9,
+    "x1": 304,
+    "y1": 516.8
+   }
+  },
+  {
+   "name": "B4 390×844: 얼굴 크기(머리끝→턱) 50.7px ≥ 40px · 가로 화면 안({'x0': 90.6, 'y0': 134.9, 'x1': 304, 'y1': 516.8})",
+   "ok": true,
+   "detail": {
+    "face": 50.7
+   }
+  },
+  {
+   "name": "B5 390×844: 전술 카드 가독성 유지 — 배경 α 0.92 · 칩 α 1.00 · 단계 진행 pill α 0.88 · 카드문구 \"🎯 오늘의 전술 도전 0/3보기 ›실전 랠리\" · 넘침 0",
+   "ok": true,
+   "detail": {
+    "off": []
+   }
+  },
+  {
+   "name": "D1 HUD 9:3 → 라벨 \"1세트\" (평소 1세트 · 강조 없음)",
+   "ok": true,
+   "detail": {
+    "txt": "1세트",
+    "cls": "sb-set-label",
+    "deuce": false,
+    "gpoint": false,
+    "l": 182.1,
+    "r": 207.9,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": false,
+     "atPoint": null,
+     "lead": "me",
+     "capAt": 15,
+     "target": 11,
+     "hi": 9,
+     "lo": 3
+    }
+   }
+  },
+  {
+   "name": "D2 HUD 10:10 → 라벨 \"듀스\" + deuce 배지 (10:10부터 2점 차가 나야 종료)",
+   "ok": true,
+   "detail": {
+    "txt": "듀스",
+    "cls": "sb-set-label deuce",
+    "deuce": true,
+    "gpoint": false,
+    "l": 178.6,
+    "r": 211.4,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": true,
+     "atPoint": null,
+     "lead": null,
+     "capAt": 15,
+     "target": 11,
+     "hi": 10,
+     "lo": 10
+    }
+   }
+  },
+  {
+   "name": "D3 HUD 11:10 → 라벨 \"게임 포인트\" + gpoint 배지 (다음 1점이 승부)",
+   "ok": true,
+   "detail": {
+    "txt": "게임 포인트",
+    "cls": "sb-set-label gpoint",
+    "deuce": false,
+    "gpoint": true,
+    "l": 163.2,
+    "r": 226.8,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": false,
+     "atPoint": "match",
+     "lead": "me",
+     "capAt": 15,
+     "target": 11,
+     "hi": 11,
+     "lo": 10
+    }
+   }
+  },
+  {
+   "name": "D4 HUD 14:14 → 라벨 \"15점 선취\" (15점 선취 캡)",
+   "ok": true,
+   "detail": {
+    "txt": "15점 선취",
+    "cls": "sb-set-label deuce",
+    "deuce": true,
+    "gpoint": false,
+    "l": 167.2,
+    "r": 222.8,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": true,
+     "atPoint": null,
+     "lead": null,
+     "capAt": 15,
+     "target": 11,
+     "hi": 14,
+     "lo": 14
+    }
+   }
+  },
+  {
+   "name": "D5 듀스 라벨 가로 넘침 없음 (.sb-mid 안) — 11:10 라벨 폭 63.6px ≤ 중앙칸 84px",
+   "ok": true,
+   "detail": {
+    "txt": "게임 포인트",
+    "cls": "sb-set-label gpoint",
+    "deuce": false,
+    "gpoint": true,
+    "l": 163.2,
+    "r": 226.8,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": false,
+     "atPoint": "match",
+     "lead": "me",
+     "capAt": 15,
+     "target": 11,
+     "hi": 11,
+     "lo": 10
+    }
+   }
+  },
+  {
+   "name": "D6 실제 흐름 10:10 → 11:10 \"게임 포인트\"(계속) → 12:10 종료·winner=me",
+   "ok": true,
+   "detail": {
+    "a": {
+     "txt": "게임 포인트",
+     "me": 11,
+     "ai": 10,
+     "ended": false
+    },
+    "b": {
+     "me": 0,
+     "ai": 0,
+     "ended": true,
+     "winner": "me"
+    }
+   }
+  },
+  {
+   "name": "E1 점프 스매시로 득점 → smashWinners 0→1 (스매시 미션 집계)",
+   "ok": true,
+   "detail": {
+    "kind": "jumpSmash",
+    "before": 0,
+    "after": 1,
+    "winners": 1,
+    "me": 1,
+    "ai": 0,
+    "log": {
+     "who": "me",
+     "reason": "IN",
+     "rally": 2,
+     "q": "",
+     "x": 2.25,
+     "z": 5.93,
+     "kind": "",
+     "shot": "jumpSmash",
+     "net": false
+    }
+   }
+  },
+  {
+   "name": "E2 점프 컷으로 득점 → smashWinners 0→1",
+   "ok": true,
+   "detail": {
+    "kind": "jumpCut",
+    "before": 0,
+    "after": 1,
+    "winners": 1,
+    "me": 1,
+    "ai": 0,
+    "log": {
+     "who": "me",
+     "reason": "IN",
+     "rally": 2,
+     "q": "",
+     "x": 2.25,
+     "z": 5.93,
+     "kind": "",
+     "shot": "jumpCut",
+     "net": false
+    }
+   }
+  },
+  {
+   "name": "E3 드롭으로 득점 → smashWinners 변화 없음(0→0, 스매시 아님)",
+   "ok": true,
+   "detail": {
+    "kind": "drop",
+    "before": 0,
+    "after": 0,
+    "winners": 1,
+    "me": 1,
+    "ai": 0,
+    "log": {
+     "who": "me",
+     "reason": "IN",
+     "rally": 2,
+     "q": "",
+     "x": 2.25,
+     "z": 5.93,
+     "kind": "",
+     "shot": "drop",
+     "net": false
+    }
+   }
+  },
+  {
+   "name": "E4 경기 정산 → 일일 미션 카운터 smash 0→2 (점프 스매시 2득점 반영 · 목표 [{'val': 2, 'target': 3}])",
+   "ok": true,
+   "detail": {
+    "sw": 2,
+    "c0": 0,
+    "c1": 2,
+    "rows": [
+     {
+      "val": 2,
+      "target": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "C1 320×568 메뉴: 띠 152~246(94px) → 프레이밍 스팬=chest · px/m 184",
+   "ok": true,
+   "detail": {
+    "top": 152,
+    "bottom": 246,
+    "d": 2.879,
+    "cy": 1.4,
+    "ly": 1.003,
+    "span": "chest",
+    "pxPerM": 183.9
+   }
+  },
+  {
+   "name": "C2 320×568: 머리끝 159.1 ≥ 카드 아래 144.0 · 가슴 248.8 ≤ 패널 위 254.0 — 얼굴·상체·라켓 보임",
+   "ok": true,
+   "detail": {
+    "head": 159.1,
+    "stripB": 144,
+    "chest": 248.8,
+    "bodyT": 254,
+    "racket": 204.4
+   }
+  },
+  {
+   "name": "C3 320×568: 얼굴 크기(머리끝→턱) 45.7px ≥ 34px · 눈 186.7 · 어깨 222.0 모두 띠 안",
+   "ok": true,
+   "detail": {
+    "face": 45.7
+   }
+  },
+  {
+   "name": "C4 320×568: 전술 카드/단계 진행 텍스트 표시 · 가독성(카드 α 0.92 · pill α 0.88) · 넘침 0",
+   "ok": true,
+   "detail": {
+    "off": []
+   }
+  },
+  {
+   "name": "C5 320×568 HUD 11:10 → \"게임 포인트\" 라벨이 중앙칸(84px) 안에 들어감 (폭 63.6px)",
+   "ok": true,
+   "detail": {
+    "txt": "게임 포인트",
+    "cls": "sb-set-label gpoint",
+    "deuce": false,
+    "gpoint": true,
+    "l": 128.2,
+    "r": 191.8,
+    "sw": 84,
+    "cw": 84,
+    "sit": {
+     "deuce": false,
+     "atPoint": "match",
+     "lead": "me",
+     "capAt": 15,
+     "target": 11,
+     "hi": 11,
+     "lo": 10
+    }
+   }
+  },
+  {
+   "name": "F1 콘솔·페이지 예외 0 (390·320 전 점검)",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "menu390": {
+  "proj": {
+   "headTop": {
+    "x": 206.3,
+    "y": 157.5,
+    "z": 0.9728
+   },
+   "eyes": {
+    "x": 208.7,
+    "y": 187.5,
+    "z": 0.9728
+   },
+   "chin": {
+    "x": 207.1,
+    "y": 208.2,
+    "z": 0.9733
+   },
+   "shoulder": {
+    "x": 203.5,
+    "y": 228.9,
+    "z": 0.9741
+   },
+   "chest": {
+    "x": 201.9,
+    "y": 260,
+    "z": 0.9746
+   },
+   "hip": {
+    "x": 199,
+    "y": 322.6,
+    "z": 0.9756
+   },
+   "foot": {
+    "x": 195,
+    "y": 485,
+    "z": 0.9765
+   },
+   "racket": {
+    "x": 127.8,
+    "y": 199.3,
+    "z": 0.9713
+   },
+   "bbox": {
+    "x0": 90.6,
+    "y0": 134.9,
+    "x1": 304,
+    "y1": 516.8
+   },
+   "cam": {
+    "pos": [
+     0,
+     1.02,
+     -6.56
+    ],
+    "fov": 60,
+    "aspect": 0.462
+   },
+   "frame": {
+    "top": 152,
+    "bottom": 485,
+    "d": 3.958,
+    "cy": 1.02,
+    "ly": 0.356,
+    "span": "full",
+    "pxPerM": 191.2
+   },
+   "w": 390,
+   "h": 844
+  },
+  "rects": {
+   "strip": {
+    "t": 83,
+    "b": 144,
+    "l": 30.3,
+    "r": 359.7
+   },
+   "tier": {
+    "t": 54,
+    "b": 78,
+    "l": 65,
+    "r": 325
+   },
+   "body": {
+    "t": 493,
+    "b": 836,
+    "l": 0,
+    "r": 390
+   },
+   "top": {
+    "t": 10,
+    "b": 44,
+    "l": 16,
+    "r": 374
+   },
+   "stripBgA": 0.92,
+   "chipBgA": 1,
+   "tpBgA": 0.88,
+   "subColor": "rgb(43, 69, 83)",
+   "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속",
+   "tpText": "C조 → B~A조 · 🏆 380개 남음"
+  }
+ },
+ "menu320": {
+  "proj": {
+   "headTop": {
+    "x": 171.4,
+    "y": 159.1,
+    "z": 0.9621
+   },
+   "eyes": {
+    "x": 174,
+    "y": 186.7,
+    "z": 0.9618
+   },
+   "chin": {
+    "x": 172.4,
+    "y": 204.8,
+    "z": 0.9628
+   },
+   "shoulder": {
+    "x": 168.8,
+    "y": 222,
+    "z": 0.9642
+   },
+   "chest": {
+    "x": 167.2,
+    "y": 248.8,
+    "z": 0.9652
+   },
+   "hip": {
+    "x": 164.5,
+    "y": 302.2,
+    "z": 0.9669
+   },
+   "foot": {
+    "x": 160,
+    "y": 444.6,
+    "z": 0.9682
+   },
+   "racket": {
+    "x": 97.3,
+    "y": 204.4,
+    "z": 0.9588
+   },
+   "bbox": {
+    "x0": 61.2,
+    "y0": 143.6,
+    "x1": 266,
+    "y1": 497.8
+   },
+   "cam": {
+    "pos": [
+     0,
+     1.4,
+     -5.48
+    ],
+    "fov": 60,
+    "aspect": 0.563
+   },
+   "frame": {
+    "top": 152,
+    "bottom": 246,
+    "d": 2.879,
+    "cy": 1.4,
+    "ly": 1.003,
+    "span": "chest",
+    "pxPerM": 183.9
+   },
+   "w": 320,
+   "h": 568
+  },
+  "rects": {
+   "strip": {
+    "t": 83,
+    "b": 144,
+    "l": 27.5,
+    "r": 292.5
+   },
+   "tier": {
+    "t": 54,
+    "b": 78,
+    "l": 41.9,
+    "r": 278.1
+   },
+   "body": {
+    "t": 254,
+    "b": 560,
+    "l": 0,
+    "r": 320
+   },
+   "top": {
+    "t": 10,
+    "b": 44,
+    "l": 16,
+    "r": 304
+   },
+   "stripBgA": 0.92,
+   "chipBgA": 1,
+   "tpBgA": 0.88,
+   "subColor": "rgb(43, 69, 83)",
+   "stripText": "🎯 오늘의 전술 도전 0/3보기 ›실전 랠리 미션 3개를 깨고 코인·보상 받기🧭 코너 흔들기⚡ 3구 압박✨ 무범실 3연속",
+   "tpText": "C조 → B~A조 · 🏆 380개 남음"
+  }
+ }
+}

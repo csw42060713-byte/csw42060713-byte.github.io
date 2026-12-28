@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.42",
+  "version": "v1.28.49",
   "live": true,
   "pass": 39,
   "fail": 0,
@@ -299,16 +299,16 @@
    "lv1": {
     "level": 1,
     "hits": 70,
-    "meanErr": 0.1246,
-    "perfectRate": 0.5,
-    "acc": 0.5
+    "meanErr": 0.1093,
+    "perfectRate": 0.6,
+    "acc": 0.6
    },
    "lv45": {
     "level": 45,
     "hits": 70,
-    "meanErr": 0.003,
-    "perfectRate": 0.957,
-    "acc": 0.957
+    "meanErr": 0.0024,
+    "perfectRate": 0.943,
+    "acc": 0.943
    }
   },
   "traj": {
@@ -356,23 +356,23 @@
      "used": 0.27,
      "len": 72,
      "ang": 9,
-     "targetZ": 1.2,
-     "crossY": 1.88
+     "targetZ": 1.31,
+     "crossY": 1.96
     },
     {
      "type": "hairpin",
      "used": 0.56,
      "len": 112.5,
      "ang": 9,
-     "targetZ": 1.31,
-     "crossY": 1.95
+     "targetZ": 1.3,
+     "crossY": 1.94
     },
     {
      "type": "under",
-     "used": 8.01,
+     "used": 10.71,
      "len": 266.7,
      "ang": 53,
-     "targetZ": 5.79,
+     "targetZ": 5.84,
      "crossY": 3.11
     }
    ],
@@ -382,79 +382,79 @@
      "used": 0.27,
      "len": 72,
      "ang": 0,
+     "targetZ": 1.15,
+     "crossY": 1.89
+    },
+    {
+     "type": "drop",
+     "used": 0.6,
+     "len": 112.5,
+     "ang": 0,
      "targetZ": 1.17,
      "crossY": 1.91
     },
     {
-     "type": "drop",
-     "used": 0.56,
-     "len": 112.5,
-     "ang": 0,
-     "targetZ": 1.27,
-     "crossY": 1.84
-    },
-    {
      "type": "clear",
-     "used": 7.84,
+     "used": 7.94,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 6.06,
-     "crossY": 5.5
+     "targetZ": 6.02,
+     "crossY": 5.49
     }
    ]
   },
   "defense": {
    "cut": {
     "type": "cut",
-    "used": 0.25,
+    "used": 0.27,
     "len": 72,
     "ang": 5,
-    "targetZ": 1.08,
-    "crossY": 1.77,
-    "clear": 0.22,
+    "targetZ": 1.17,
+    "crossY": 1.69,
+    "clear": 0.14,
     "landed": null
    },
    "cut2": {
     "type": "cut",
-    "used": 0.56,
+    "used": 0.61,
     "len": 112.5,
     "ang": 5,
-    "targetZ": 1.11,
-    "crossY": 1.81,
-    "clear": 0.26,
+    "targetZ": 1.31,
+    "crossY": 1.82,
+    "clear": 0.27,
     "landed": null
    },
    "strong": {
     "type": "clear",
-    "used": 8.08,
+    "used": 8.47,
     "len": 266.7,
     "ang": 47,
     "targetZ": 6,
-    "crossY": 4.74
+    "crossY": 4.77
    },
    "flat": {
     "type": "drive",
-    "used": 7.41,
+    "used": 6.92,
     "len": 240,
     "ang": 4,
-    "targetZ": 4.96,
+    "targetZ": 5.04,
     "crossY": 1.73
    },
    "down": {
     "type": "drive",
-    "used": 6.96,
+    "used": 7.14,
     "len": 240,
     "ang": 4,
-    "targetZ": 5.17,
+    "targetZ": 5.12,
     "crossY": 1.7
    }
   },
   "graphics": {
    "perf": {
-    "calls": 336,
-    "tris": 144892,
-    "geoms": 288,
-    "tex": 29
+    "calls": 350,
+    "tris": 145360,
+    "geoms": 293,
+    "tex": 33
    },
    "linePoly": true,
    "anisoMax": 16,
@@ -469,14 +469,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.42 + ?v=1.28.42",
+   "name": "A1 index v1.28.49 + ?v=1.28.49",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.42",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": null
   },
@@ -666,13 +666,13 @@
     "r": {
      "ok": true,
      "cost": 40,
-     "coins": 13,
+     "coins": 8,
      "instant": true,
-     "shards": 2,
+     "shards": 1,
      "skin": null
     },
     "after1": {
-     "coins": 473,
+     "coins": 468,
      "empty": true,
      "opened": 1
     },
@@ -681,7 +681,7 @@
      "reason": "empty"
     },
     "after2": {
-     "coins": 473,
+     "coins": 468,
      "opened": 1
     }
    }
@@ -706,10 +706,10 @@
     "r": {
      "ok": true,
      "cost": 40,
-     "coins": 23,
+     "coins": 30,
      "type": "rare"
     },
-    "coins": 983
+    "coins": 990
    }
   },
   {
@@ -738,8 +738,8 @@
     "opened": {
      "open": true,
      "title": "은 상자 열림!",
-     "rewards": "🪙+20코인🌪️+2질풍스텝 조각",
-     "coins": 180,
+     "rewards": "🪙+27코인🔥+2불꽃스매시 조각🏸스텔스 카본레어 프레임 획득!",
+     "coins": 187,
      "skin": true
     }
    }
@@ -971,7 +971,7 @@
    "name": "G1 메뉴 카드: \"🎯 오늘의 전술 도전 0/3\" · 1줄 설명(\"실전 랠리 미션 3개를 깨고 코인·보상 받기\") · 보기 ›",
    "ok": true,
    "detail": {
-    "text": "🎯 오늘의 전술 도전 | 0/3 | 보기 › | 실전 랠리 미션 3개를 깨고 코인·보상 받기 | ✨ 무범실 3연속 | 🧭 코너 흔들기 | ⚡ 3구 압박",
+    "text": "🎯 오늘의 전술 도전 | 0/3 | 보기 › | 실전 랠리 미션 3개를 깨고 코인·보상 받기 | 🧭 코너 흔들기 | ⚡ 3구 압박 | ✨ 무범실 3연속",
     "label": "🎯 오늘의 전술 도전\n0/3\n보기 ›",
     "sub": "실전 랠리 미션 3개를 깨고 코인·보상 받기"
    }
@@ -982,14 +982,6 @@
    "detail": {
     "count": "0/3",
     "items": [
-     {
-      "id": "clean_three",
-      "name": "무범실 3연속",
-      "desc": "범실 없이 연속 3득점 (0/3)",
-      "coin": "🪙 +20",
-      "state": "도전 전",
-      "done": false
-     },
      {
       "id": "corner_shake",
       "name": "코너 흔들기",
@@ -1003,6 +995,14 @@
       "name": "3구 압박",
       "desc": "내 서브 후 3구 이내 득점",
       "coin": "🪙 +15",
+      "state": "도전 전",
+      "done": false
+     },
+     {
+      "id": "clean_three",
+      "name": "무범실 3연속",
+      "desc": "범실 없이 연속 3득점 (0/3)",
+      "coin": "🪙 +20",
       "state": "도전 전",
       "done": false
      }
@@ -1056,23 +1056,23 @@
      "used": 0.27,
      "len": 72,
      "ang": 9,
-     "targetZ": 1.2,
-     "crossY": 1.88
+     "targetZ": 1.31,
+     "crossY": 1.96
     },
     "normal": {
      "type": "hairpin",
      "used": 0.56,
      "len": 112.5,
      "ang": 9,
-     "targetZ": 1.31,
-     "crossY": 1.95
+     "targetZ": 1.3,
+     "crossY": 1.94
     },
     "strong": {
      "type": "under",
-     "used": 8.01,
+     "used": 10.71,
      "len": 266.7,
      "ang": 53,
-     "targetZ": 5.79,
+     "targetZ": 5.84,
      "crossY": 3.11
     }
    }
@@ -1086,24 +1086,24 @@
      "used": 0.27,
      "len": 72,
      "ang": 0,
-     "targetZ": 1.17,
-     "crossY": 1.91
+     "targetZ": 1.15,
+     "crossY": 1.89
     },
     "normal": {
      "type": "drop",
-     "used": 0.56,
+     "used": 0.6,
      "len": 112.5,
      "ang": 0,
-     "targetZ": 1.27,
-     "crossY": 1.84
+     "targetZ": 1.17,
+     "crossY": 1.91
     },
     "strong": {
      "type": "clear",
-     "used": 7.84,
+     "used": 7.94,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 6.06,
-     "crossY": 5.5
+     "targetZ": 6.02,
+     "crossY": 5.49
     }
    }
   },
@@ -1113,23 +1113,23 @@
    "detail": {
     "gentle": {
      "type": "cut",
-     "used": 0.25,
+     "used": 0.27,
      "len": 72,
      "ang": 5,
-     "targetZ": 1.08,
-     "crossY": 1.77,
+     "targetZ": 1.17,
+     "crossY": 1.69,
      "landed": null,
-     "clear": 0.22
+     "clear": 0.14
     },
     "normal": {
      "type": "cut",
-     "used": 0.56,
+     "used": 0.61,
      "len": 112.5,
      "ang": 5,
-     "targetZ": 1.11,
-     "crossY": 1.81,
+     "targetZ": 1.31,
+     "crossY": 1.82,
      "landed": null,
-     "clear": 0.26
+     "clear": 0.27
     }
    }
   },
@@ -1139,19 +1139,19 @@
    "detail": {
     "mid_strong": {
      "type": "clear",
-     "used": 8.08,
+     "used": 8.47,
      "len": 266.7,
      "ang": 47,
      "targetZ": 6,
-     "crossY": 4.74
+     "crossY": 4.77
     },
     "rear_strong": {
      "type": "clear",
-     "used": 8.6,
+     "used": 8.08,
      "len": 266.7,
      "ang": 47,
-     "targetZ": 6.11,
-     "crossY": 5.15
+     "targetZ": 6.08,
+     "crossY": 5.17
     }
    }
   },
@@ -1161,27 +1161,27 @@
    "detail": {
     "flat": {
      "type": "drive",
-     "used": 7.41,
+     "used": 6.92,
      "len": 240,
      "ang": 4,
-     "targetZ": 4.96,
+     "targetZ": 5.04,
      "crossY": 1.73,
      "clear": 0.18,
-     "landed": {
-      "x": -1.91,
-      "z": 3.93,
-      "t": 1
-     }
+     "landed": null
     },
     "down": {
      "type": "drive",
-     "used": 6.96,
+     "used": 7.14,
      "len": 240,
      "ang": 4,
-     "targetZ": 5.17,
+     "targetZ": 5.12,
      "crossY": 1.7,
      "clear": 0.15,
-     "landed": null
+     "landed": {
+      "x": -0.03,
+      "z": 4.05,
+      "t": 0.98
+     }
     }
    }
   },
@@ -1234,16 +1234,16 @@
     "lv1": {
      "level": 1,
      "hits": 70,
-     "meanErr": 0.1246,
-     "perfectRate": 0.5,
-     "acc": 0.5
+     "meanErr": 0.1093,
+     "perfectRate": 0.6,
+     "acc": 0.6
     },
     "lv45": {
      "level": 45,
      "hits": 70,
-     "meanErr": 0.003,
-     "perfectRate": 0.957,
-     "acc": 0.957
+     "meanErr": 0.0024,
+     "perfectRate": 0.943,
+     "acc": 0.943
     },
     "curve": [
      {

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.49 검증 — 3D 체육관·관중·조명·소품 디테일 업그레이드(프레임 유지).
+"""SMASH RALLY 3D v1.28.50 검증 — 3D 체육관·관중·조명·소품 디테일 업그레이드(프레임 유지).
 
   python3 test/verify-v12841.py [--live]
 """
@@ -56,15 +56,15 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12841').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        csrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/court.js?v=1.28.49').read().decode('utf-8')
-        msrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.49').read().decode('utf-8')
+        csrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/court.js?v=1.28.50').read().decode('utf-8')
+        msrc = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.50').read().decode('utf-8')
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12841' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         csrc = open(os.path.join(ROOT, 'js/court.js'), encoding='utf-8').read()
         msrc = open(os.path.join(ROOT, 'js/main.js'), encoding='utf-8').read()
-    check('A1 index v1.28.49 + ?v=1.28.49', 'v1.28.49' in html and '?v=1.28.49' in html and 'v1.28.40' not in html, {'v': html.count('1.28.49')})
-    check('A2 package.json 1.28.49', '"version": "1.28.49"' in pkg, None)
+    check('A1 index v1.28.50 + ?v=1.28.50', 'v1.28.50' in html and '?v=1.28.50' in html and 'v1.28.40' not in html, {'v': html.count('1.28.50')})
+    check('A2 package.json 1.28.50', '"version": "1.28.50"' in pkg, None)
 
     # ---------- B. 코드 경로(디테일 요소가 실제로 들어있는지) ----------
     src_ok = {
@@ -180,7 +180,7 @@ with sync_playwright() as p:
     check('G2 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.49', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.50', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

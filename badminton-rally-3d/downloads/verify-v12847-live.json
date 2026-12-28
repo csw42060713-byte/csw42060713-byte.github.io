@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.47",
+  "version": "v1.28.49",
   "live": true,
   "pass": 11,
   "fail": 0,
@@ -47,10 +47,10 @@
   "rally": {
    "3p": {
     "view": "3p",
-    "nClean": 492,
+    "nClean": 550,
     "rotMax": 0.28,
     "over5": 0,
-    "posP95": 0.212,
+    "posP95": 0.182,
     "jMax": 26.46,
     "jSwing": 29.1,
     "calls": 319,
@@ -58,25 +58,25 @@
    },
    "1p": {
     "view": "1p",
-    "nClean": 550,
-    "rotMax": 2.57,
+    "nClean": 538,
+    "rotMax": 2.53,
     "over5": 0,
     "posP95": 0.029,
     "jMax": 26.46,
     "jSwing": 29.1,
-    "calls": 155,
-    "tris": 60981
+    "calls": 154,
+    "tris": 59849
    }
   },
   "gc": {
-   "framesPerGc": 76.8,
-   "growKBPerGcAvg": 98.1,
+   "framesPerGc": 61.6,
+   "growKBPerGcAvg": 62.4,
    "gcs": 5
   }
  },
  "res": [
   {
-   "name": "A1 index v1.28.47 + ?v=1.28.47 · 이전 ?v=1.28.46 없음",
+   "name": "A1 index v1.28.49 + ?v=1.28.49 · 이전 ?v=1.28.46 없음",
    "ok": true,
    "detail": {
     "http": 200,
@@ -84,14 +84,14 @@
    }
   },
   {
-   "name": "A2 package.json 1.28.47",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": {
     "http": 200
    }
   },
   {
-   "name": "A3 sw.js VERSION 1.28.47 · 캐시 smash-rally-3d-v1.28.47",
+   "name": "A3 sw.js VERSION 1.28.49 · 캐시 smash-rally-3d-v1.28.49",
    "ok": true,
    "detail": {
     "http": 200
@@ -149,14 +149,14 @@
    }
   },
   {
-   "name": "C1 3인칭 랠리(순간이동 제외 492프레임): 카메라 회전 최대 0.28°/f ≤ 0.6 · 위치 p95 0.212 m/f ≤ 0.45 · 관절 최대(서브 릴리스 포함) 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
+   "name": "C1 3인칭 랠리(순간이동 제외 550프레임): 카메라 회전 최대 0.28°/f ≤ 0.6 · 위치 p95 0.182 m/f ≤ 0.45 · 관절 최대(서브 릴리스 포함) 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
    "ok": true,
    "detail": {
     "view": "3p",
-    "nClean": 492,
+    "nClean": 550,
     "rotMax": 0.28,
     "over5": 0,
-    "posP95": 0.212,
+    "posP95": 0.182,
     "jMax": 26.46,
     "jSwing": 29.1,
     "calls": 319,
@@ -164,22 +164,22 @@
    }
   },
   {
-   "name": "C2 1인칭 랠리(순간이동 제외 550프레임): 카메라 회전 최대 2.57°/f ≤ 4.5 (v1.28.46: 8.29) · 5°/f 초과 0프레임 = 0 · 관절 최대 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
+   "name": "C2 1인칭 랠리(순간이동 제외 538프레임): 카메라 회전 최대 2.53°/f ≤ 4.5 (v1.28.46: 8.29) · 5°/f 초과 0프레임 = 0 · 관절 최대 26.5°/f ≤ 60 · 스윙 중 29.1°/f ≤ 45",
    "ok": true,
    "detail": {
     "view": "1p",
-    "nClean": 550,
-    "rotMax": 2.57,
+    "nClean": 538,
+    "rotMax": 2.53,
     "over5": 0,
     "posP95": 0.029,
     "jMax": 26.46,
     "jSwing": 29.1,
-    "calls": 155,
-    "tris": 60981
+    "calls": 154,
+    "tris": 59849
    }
   },
   {
-   "name": "C3 드로우콜·삼각형: 3p 319콜/95952 tris · 1p 155콜/60981 tris (≤ 345콜 · ≤ 120,000 tris)",
+   "name": "C3 드로우콜·삼각형: 3p 319콜/95952 tris · 1p 154콜/59849 tris (≤ 345콜 · ≤ 120,000 tris)",
    "ok": true,
    "detail": {
     "3p": [
@@ -187,21 +187,21 @@
      95952
     ],
     "1p": [
-     155,
-     60981
+     154,
+     59849
     ]
    }
   },
   {
-   "name": "D1 GC/할당(400프레임, 청크 4): 작은 GC 5회 · GC 사이 평균 76.8프레임 · GC당 힙 증가 평균 98.1KB",
+   "name": "D1 GC/할당(400프레임, 청크 4): 작은 GC 5회 · GC 사이 평균 61.6프레임 · GC당 힙 증가 평균 62.4KB",
    "ok": true,
    "detail": {
     "frames": 400,
     "gcs": 5,
-    "framesPerGc": 76.8,
-    "growKBPerGcAvg": 98.1,
-    "heapStartMB": 10.75,
-    "heapEndMB": 11.31
+    "framesPerGc": 61.6,
+    "growKBPerGcAvg": 62.4,
+    "heapStartMB": 10.83,
+    "heapEndMB": 11.89
    }
   },
   {

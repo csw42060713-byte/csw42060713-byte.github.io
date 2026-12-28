@@ -10,19 +10,19 @@ import {
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
-} from './config.js?v=1.28.49';
+} from './config.js?v=1.28.50';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, exportURL, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
-} from './store.js?v=1.28.49';
+} from './store.js?v=1.28.50';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.49';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.49';
-import { AI_STYLES } from './ai.js?v=1.28.49';
+} from './progress.js?v=1.28.50';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.50';
+import { AI_STYLES } from './ai.js?v=1.28.50';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -1341,6 +1341,21 @@ export class UI {
     $('#me-score').textContent = m.points.me;
     $('#ai-score').textContent = m.points.ai;
     $('#set-label').textContent = '1세트';   // v1.28.33 — 11점 단 1세트
+    /* v1.28.50 — 11점제 듀스·게임포인트 안내
+     *  규칙(rules.js): 10:10 부터 2점 차 · 14:14 면 다음 1점(15점) 선취로 끝납니다.
+     *  그런데 HUD 가 늘 '1세트' 만 보여 줘, 11:10·12:11 에 왜 안 끝나는지 알 수 없었습니다. */
+    const lab = $('#set-label');
+    if (lab) {
+      const sit = (typeof m.situation === 'function') ? m.situation() : null;
+      let txt = '1세트', mode = '';
+      if (sit && !m.ended) {
+        if (sit.deuce) { txt = (sit.hi >= sit.capAt - 1) ? (sit.capAt + '점 선취') : '듀스'; mode = 'deuce'; }
+        else if (sit.atPoint) { txt = '게임 포인트'; mode = 'gpoint'; }
+      }
+      lab.textContent = txt;
+      lab.classList.toggle('deuce', mode === 'deuce');
+      lab.classList.toggle('gpoint', mode === 'gpoint');
+    }
     const total = 1;
     const dots = (n) => {
       let s = '';
@@ -1754,7 +1769,7 @@ export class UI {
         smBox.classList.remove('hidden');
         const sk = $('#res-smash-kmh'); if (sk) sk.textContent = String(sm.kmh);
         const ss = $('#res-smash-sub');
-        /* v1.28.49 — 라벨이 이미 '내 최고 기록'이면 ' · 개인 최고'를 덧붙이지 않습니다 (중복 문구 제거) */
+        /* v1.28.50 — 라벨이 이미 '내 최고 기록'이면 ' · 개인 최고'를 덧붙이지 않습니다 (중복 문구 제거) */
         if (ss) ss.textContent = (sm.label || '스매시') + (sm.comboMax ? ' · 최고 콤보 ' + sm.comboMax : '')
           + ((sm.matchBest || sm.label === '내 최고 기록') ? '' : ' · 개인 최고');
         const rb = $('#res-replay-btn');

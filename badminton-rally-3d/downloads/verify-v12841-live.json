@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.42",
+  "version": "v1.28.49",
   "live": true,
   "pass": 12,
   "fail": 0,
@@ -9,14 +9,14 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.42 + ?v=1.28.42",
+   "name": "A1 index v1.28.49 + ?v=1.28.49",
    "ok": true,
    "detail": {
     "v": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.42",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": null
   },
@@ -175,8 +175,8 @@
    "ok": true,
    "detail": {
     "avg": [
-     241.4,
-     224.6,
+     241.5,
+     224.7,
      189.9
     ],
     "warm": 51.6
@@ -197,8 +197,8 @@
     "tris": 145084,
     "geoms": 279,
     "tex": 31,
-    "tickMs": 0.139,
-    "cheerMs": 0.162
+    "tickMs": 0.112,
+    "cheerMs": 0.122
    }
   },
   {

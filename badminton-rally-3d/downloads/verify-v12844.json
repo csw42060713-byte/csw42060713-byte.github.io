@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.44",
+  "version": "v1.28.47",
   "live": false,
   "pass": 29,
   "fail": 0,
@@ -65,15 +65,15 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.44 + ?v=1.28.44 · 이전 ?v=1.28.43 없음",
+   "name": "A1 index v1.28.47 + ?v=1.28.47 · 이전 ?v=1.28.43 없음",
    "ok": true,
    "detail": {
     "http": 200,
-    "n44": 5
+    "n44": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.44",
+   "name": "A2 package.json 1.28.47",
    "ok": true,
    "detail": {
     "http": 200
@@ -125,7 +125,7 @@
    }
   },
   {
-   "name": "C1 sw.js HTTP 200 · VERSION 1.28.44 · 캐시 smash-rally-3d-v1.28.44 · SHELL 에 ./privacy.html 포함",
+   "name": "C1 sw.js HTTP 200 · VERSION 1.28.47 · 캐시 smash-rally-3d-v1.28.47 · SHELL 에 ./privacy.html 포함",
    "ok": true,
    "detail": {
     "http": 200,
@@ -210,7 +210,7 @@
    }
   },
   {
-   "name": "E2 캐시 smash-rally-3d-v1.28.44 = 앱 셸 32개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제",
+   "name": "E2 캐시 smash-rally-3d-v1.28.47 = 앱 셸 32개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제",
    "ok": true,
    "detail": {
     "count": 32,
@@ -218,7 +218,7 @@
     "absent": [],
     "external": [],
     "keys": [
-     "smash-rally-3d-v1.28.44"
+     "smash-rally-3d-v1.28.47"
     ]
    }
   },
@@ -246,7 +246,7 @@
    }
   },
   {
-   "name": "F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 \"오프라인\" · v1.28.44 · SW 제어 유지",
+   "name": "F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 \"오프라인\" · v1.28.47 · SW 제어 유지",
    "ok": true,
    "detail": {
     "onLine": false,
@@ -255,7 +255,7 @@
     "ch": 844,
     "sub": "오프라인",
     "ctrl": true,
-    "ver": "SMASH RALLY 3D·v1.28.44",
+    "ver": "SMASH RALLY 3D·v1.28.47",
     "start": true
    }
   },
@@ -269,16 +269,16 @@
     ],
     "breaks": [],
     "rect": {
-     "l": 53.3,
-     "r": 336.7,
+     "l": 47.3,
+     "r": 342.7,
      "t": 590,
      "b": 648,
-     "w": 283.3,
+     "w": 295.3,
      "h": 58
     },
     "wordBreak": "keep-all",
     "overflowWrap": "break-word",
-    "width": "283.328px",
+    "width": "295.328px",
     "maxWidth": "351px",
     "fontSize": "12px"
    }
@@ -395,11 +395,11 @@
     ],
     "breaks": [],
     "rect": {
-     "l": 32.7,
-     "r": 287.3,
+     "l": 28.7,
+     "r": 291.3,
      "t": 317,
      "b": 372,
-     "w": 254.6,
+     "w": 262.6,
      "h": 55
     },
     "fontSize": "11px",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.49 — 모바일 5화면 캡처·점검 (390×844 · 320×568): 메인 메뉴 · 인게임 HUD · 전술 도전 시트 · 스킨창 · 결과 화면.
+"""v1.28.50 — 모바일 5화면 캡처·점검 (390×844 · 320×568): 메인 메뉴 · 인게임 HUD · 전술 도전 시트 · 스킨창 · 결과 화면.
 
   python3 test/_ui12849.py [tag]
 출력: /workspace/downloads/{tag}-{menu,hud,tactic,skin,result}-{390,320}.png + 레이아웃 json

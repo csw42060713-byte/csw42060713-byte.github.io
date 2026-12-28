@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "v1.28.44",
+  "version": "v1.28.49",
   "live": true,
   "pass": 29,
   "fail": 0,
@@ -39,8 +39,8 @@
      1266
     ],
     "frames": 6,
-    "frames2": 11,
-    "frameMs2": 67.22,
+    "frames2": 12,
+    "frameMs2": 70.39,
     "shadowOff2": false
    },
    "toast390": {
@@ -65,15 +65,15 @@
  },
  "res": [
   {
-   "name": "A1 index v1.28.44 + ?v=1.28.44 · 이전 ?v=1.28.43 없음",
+   "name": "A1 index v1.28.49 + ?v=1.28.49 · 이전 ?v=1.28.43 없음",
    "ok": true,
    "detail": {
     "http": 200,
-    "n44": 5
+    "n44": 4
    }
   },
   {
-   "name": "A2 package.json 1.28.44",
+   "name": "A2 package.json 1.28.49",
    "ok": true,
    "detail": {
     "http": 200
@@ -90,7 +90,7 @@
    "name": "A4 토스트 CSS keep-all·overflow-wrap·max-content·pre-line + 360px 이하 11px · online.js 두 줄 메시지(\\n)",
    "ok": true,
    "detail": {
-    "tw": 390,
+    "tw": 760,
     "msg": "오프라인 상태예요.\\n싱글·도장깨기·훈련장은 그대로 즐길 수 있어요"
    }
   },
@@ -125,7 +125,7 @@
    }
   },
   {
-   "name": "C1 sw.js HTTP 200 · VERSION 1.28.44 · 캐시 smash-rally-3d-v1.28.44 · SHELL 에 ./privacy.html 포함",
+   "name": "C1 sw.js HTTP 200 · VERSION 1.28.49 · 캐시 smash-rally-3d-v1.28.49 · SHELL 에 ./privacy.html 포함",
    "ok": true,
    "detail": {
     "http": 200,
@@ -210,7 +210,7 @@
    }
   },
   {
-   "name": "E2 캐시 smash-rally-3d-v1.28.44 = 앱 셸 32개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제",
+   "name": "E2 캐시 smash-rally-3d-v1.28.49 = 앱 셸 32개(privacy.html 포함) · 외부/supabase 캐시 0 · 이전 캐시 삭제",
    "ok": true,
    "detail": {
     "count": 32,
@@ -218,7 +218,7 @@
     "absent": [],
     "external": [],
     "keys": [
-     "smash-rally-3d-v1.28.44"
+     "smash-rally-3d-v1.28.49"
     ]
    }
   },
@@ -246,7 +246,7 @@
    }
   },
   {
-   "name": "F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 \"오프라인\" · v1.28.44 · SW 제어 유지",
+   "name": "F1 오프라인 새로고침 → 부팅 · 메뉴 · 3D 캔버스 390×844 · 1:1 탭 \"오프라인\" · v1.28.49 · SW 제어 유지",
    "ok": true,
    "detail": {
     "onLine": false,
@@ -255,7 +255,7 @@
     "ch": 844,
     "sub": "오프라인",
     "ctrl": true,
-    "ver": "SMASH RALLY 3D·v1.28.44",
+    "ver": "SMASH RALLY 3D·v1.28.49",
     "start": true
    }
   },
@@ -269,16 +269,16 @@
     ],
     "breaks": [],
     "rect": {
-     "l": 53.3,
-     "r": 336.7,
+     "l": 47.3,
+     "r": 342.7,
      "t": 590,
      "b": 648,
-     "w": 283.3,
+     "w": 295.3,
      "h": 58
     },
     "wordBreak": "keep-all",
     "overflowWrap": "break-word",
-    "width": "283.328px",
+    "width": "295.328px",
     "maxWidth": "351px",
     "fontSize": "12px"
    }
@@ -395,11 +395,11 @@
     ],
     "breaks": [],
     "rect": {
-     "l": 32.7,
-     "r": 287.3,
+     "l": 28.7,
+     "r": 291.3,
      "t": 317,
      "b": 372,
-     "w": 254.6,
+     "w": 262.6,
      "h": 55
     },
     "fontSize": "11px",
@@ -416,7 +416,7 @@
    }
   },
   {
-   "name": "H4 3x 기기(dpr 3.0): 렌더 DPR 1.50 ≤ 2.0 · ≥ 1.1 · 실제 모드 rAF 루프 생존(frames 6→11) · 드로우콜 323 · 삼각형 95838",
+   "name": "H4 3x 기기(dpr 3.0): 렌더 DPR 1.50 ≤ 2.0 · ≥ 1.1 · 실제 모드 rAF 루프 생존(frames 6→12) · 드로우콜 323 · 삼각형 95838",
    "ok": true,
    "detail": {
     "dpr": 1.5,
@@ -431,8 +431,8 @@
      1266
     ],
     "frames": 6,
-    "frames2": 11,
-    "frameMs2": 67.22,
+    "frames2": 12,
+    "frameMs2": 70.39,
     "shadowOff2": false
    }
   },
