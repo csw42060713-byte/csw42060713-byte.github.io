@@ -31,14 +31,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9351
-VER = '1.28.52'
+VER = '1.28.53'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12848&test=1'
+    BASE = ORIGIN + '?nocache=12853&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12848' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
 
 fails = []
 res = []
@@ -53,7 +53,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '&' if '?' in path else '?'
-    url = ORIGIN + path + (sep + 'nc=12848')
+    url = ORIGIN + path + (sep + 'nc=12853')
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')

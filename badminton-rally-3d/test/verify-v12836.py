@@ -37,11 +37,11 @@ args = ap.parse_args()
 
 PORT = 9391
 if args.live:
-    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12836&test=1'
+    BASE = 'https://csw42060713-byte.github.io/badminton-rally-3d/?nocache=12853&test=1'
     TAG = 'v12836-live'
 else:
     P.serve(PORT)
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12836' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
     TAG = 'v12836'
 
 fails = []
@@ -154,17 +154,17 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12836').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.52').read().decode('utf-8')
+        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.53').read().decode('utf-8')
     else:
-        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12836' % PORT).read().decode('utf-8')
+        html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12853' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         mainjs = open(os.path.join(ROOT, 'js/main.js'), encoding='utf-8').read()
-    check('A1 index v1.28.52 + ?v=1.28.52', 'v1.28.52' in html and '?v=1.28.52' in html, {'v': html.count('1.28.52')})
+    check('A1 index v1.28.52 + ?v=1.28.53', 'v1.28.52' in html and '?v=1.28.53' in html, {'v': html.count('1.28.52')})
     check('A2 package.json 1.28.52', '"version": "1.28.52"' in pkg, None)
 
     # ---------- B. 경제 수치 · 불변식 (v1.28.52 골드 25~35% 하향 · 🔑 열쇠 통합) ----------
     eco = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.52');
+      const C = await import('./js/config.js?v=1.28.53');
       const types = Object.keys(C.CHEST_TYPES).map((k) => {
         const t = C.CHEST_TYPES[k];
         return { id: k, coin: t.coin, shard: t.shard, skinChance: t.skinChance,
@@ -403,7 +403,7 @@ with sync_playwright() as p:
     check('E4 프리셋은 보유 스킨만 적용(미보유 스킨 무료 지급 구멍 제거): 기본 카본 → frame matte 유지 · owned 증가 없음',
           pres['frame'] == 'matte' and pres['owned'] == ['matte'] and pres['bodies'] == ['power77'], pres)
     pg.evaluate("() => window.__SR.ui.closeShop()")
-    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.52');
+    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.53');
       return { vt: !!C.partRow('stencil', 'violet_crest'), et: !!C.partRow('grip', 'emerald_towel'), coreVt: C.isCorePart('stencil', 'violet_crest'), coreEt: C.isCorePart('grip', 'emerald_towel'),
         totalParts: C.SLOTS.reduce((n, s) => n + C.PARTS[s].length, 0) + Object.keys(C.BODIES).length, coreCount: C.SLOTS.reduce((n, s) => n + C.corePartRows(s).length, 0) + C.coreBodies().length }; }""")
     check('E5 호환 보존(v1.28.52 파츠 +2: 네온 오렌지·깃털 아크): 바이올렛 크레스트·에메랄드 타월은 PARTS 에 남아 핵심 풀에는 미포함 · 전체 104종 → 진열 41종',
@@ -484,8 +484,8 @@ with sync_playwright() as p:
 
     # ---------- H. 스와이프 판정: 헤어핀/드롭 vs 언더/클리어 ----------
     h1 = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.52');
-      const C = await import('./js/config.js?v=1.28.52');
+      const SM = await import('./js/shotmap.js?v=1.28.53');
+      const C = await import('./js/config.js?v=1.28.53');
       const R = (zone, dir, power, dist, aim, contactY, air) => SM.classifyShot({ zone, dir, power, dist, aim, contactY, air });
       return {
         consts: { up: SM.POWER_STRONG_UP, minDist: SM.UP_MIN_DIST, down: SM.POWER_STRONG_DOWN, flat: SM.POWER_STRONG_FLAT },
@@ -548,7 +548,7 @@ with sync_playwright() as p:
 
     # H4/I4: 탄도 수치 보고용 (게임 밖 솔버 실측)
     traj = pg.evaluate("""async () => {
-      const PH = await import('./js/physics.js?v=1.28.52');
+      const PH = await import('./js/physics.js?v=1.28.53');
       const run = (c, t, kind, opt) => { const sol = PH.solveShot(c, t, kind, opt); if (!sol.ok) return { ok: false };
         const s = Object.assign({}, PH.makeShuttle(), { x: c.x, y: c.y, z: c.z, vx: sol.vel.vx, vy: sol.vel.vy, vz: sol.vel.vz });
         let cross = null, prev = null, maxY = 0;

@@ -7,7 +7,7 @@ import {
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
-} from './config.js?v=1.28.52';
+} from './config.js?v=1.28.53';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */

@@ -6,8 +6,8 @@
  *   · 이 모듈은 뷰어가 열려 있는 동안에만 rAF 를 돌립니다 — 경기 중에는 프레임 영향 0.
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.52';
-import { RARITY, BODIES, SLOTS, partName, partColor, partColor2, partRow } from './config.js?v=1.28.52';
+import { buildRacketModel } from './racket.js?v=1.28.53';
+import { RARITY, BODIES, SLOTS, partName, partColor, partColor2, partRow } from './config.js?v=1.28.53';
 
 const RARITY_LABEL = { c: '일반', r: '레어', e: '에픽', l: '레전드' };
 

@@ -4130,3 +4130,290 @@ body { background: #eef5fa; }
 
 /* ---------- 10) 라켓 랩(상점) 탭/가방 버튼 등 소소한 다듬기 ---------- */
 .shop-tab { transition: transform .08s cubic-bezier(.2,1.6,.4,1); }
+
+/* ============================================================
+   v1.28.53 — 🏆 클래시 로얄식 트로피 로드 스트립 · 승리 복귀 연출 · 세로 트랙 모달
+             + 비활성 난이도 버튼 글씨 대비 · 🔑 열쇠·상자 시트 다크 글래스·등급명 통일
+   ============================================================ */
+
+/* ---------- 1) 시작 화면 상단 트로피 로드 스트립 ---------- */
+#menu .tier-progress.tro-strip {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 7px;
+  width: min(356px, 100%); margin: 2px auto 0; padding: 4px 6px 4px 6px;
+  border-radius: 18px; text-align: left; cursor: pointer; pointer-events: auto;
+  background-color: #0d2136;
+  background-image: linear-gradient(180deg, #1c3a5a 0%, #102840 46%, #081a2d 100%);
+  border: 1.5px solid rgba(255, 212, 102, 0.68);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 9px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 212, 102, 0.14);
+  transition: transform .1s cubic-bezier(.2,1.6,.4,1), box-shadow .16s, border-color .16s;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+#menu .tier-progress.tro-strip:active { transform: translateY(2px) scale(.985); box-shadow: 0 2px 0 rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.45); }
+#menu .tier-progress.tro-strip:focus-visible { box-shadow: 0 0 0 2px #d6ff4f, 0 4px 0 rgba(0,0,0,.45); }
+#menu .tier-progress.tro-strip.claim-glow {
+  border-color: #ffd76a;
+  animation: trStripGlow 1.6s ease-in-out infinite;
+}
+@keyframes trStripGlow {
+  0%, 100% { box-shadow: 0 4px 0 rgba(0,0,0,.45), 0 9px 20px rgba(0,0,0,.5), 0 0 0 1px rgba(255,215,106,.3), 0 0 12px rgba(255,200,70,.28); }
+  50% { box-shadow: 0 4px 0 rgba(0,0,0,.45), 0 9px 20px rgba(0,0,0,.5), 0 0 0 1px rgba(255,215,106,.5), 0 0 22px rgba(255,200,70,.58); }
+}
+/* 안쪽 span 공통 초기화(기존 흰 알약 규칙 무력화) */
+#menu .tier-progress.tro-strip span { background: transparent; padding: 0; margin: 0; border-radius: 0; box-shadow: none; color: inherit; }
+
+#menu .tier-progress.tro-strip .tro-medal {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+  background-color: #16304a;
+  background-image: radial-gradient(circle at 50% 28%, #467aa8 0%, #17324e 58%, #08182a 100%);
+  border: 2px solid var(--tc, #c07a3e);
+  box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.3);
+}
+#menu .tier-progress.tro-strip .tro-medal i { font-style: normal; font-size: 22px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#menu .tier-progress.tro-strip .tro-medal.pop { animation: troMedalPop .55s cubic-bezier(.2,1.8,.4,1); }
+@keyframes troMedalPop { 0% { transform: scale(1); } 38% { transform: scale(1.24) rotate(-8deg); } 70% { transform: scale(.96) rotate(4deg); } 100% { transform: scale(1); } }
+
+#menu .tier-progress.tro-strip .tro-mid { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }
+#menu .tier-progress.tro-strip .tro-num { position: relative; display: inline-flex; align-self: flex-start; align-items: center; gap: 3px; line-height: 1; height: 23px; }
+#menu .tier-progress.tro-strip .tro-num .tro-t-ico { font-style: normal; font-size: 15px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255,206,84,.8)); }
+#menu .tier-progress.tro-strip #tro-big {
+  font-size: 23px; font-weight: 900; letter-spacing: -.02em; line-height: 1; color: #ffe27a;
+  font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 12px rgba(255,206,84,.45);
+}
+#menu .tier-progress.tro-strip .tro-num.pop { animation: troNumPop .3s cubic-bezier(.2,1.8,.4,1); }
+@keyframes troNumPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+#menu .tier-progress.tro-strip #tp-float.tp-float {
+  position: absolute; left: calc(100% + 4px); top: 50%; margin: 0; padding: 1px 2px; opacity: 0;
+  transform: translate(0, -50%); font-size: 13px; font-weight: 900; color: #c6ff5e; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(198,242,78,.75); pointer-events: none;
+}
+#menu .tier-progress.tro-strip #tp-float.tp-float.down { color: #ff8a7a; text-shadow: 0 1px 2px rgba(0,0,0,.9); }
+#menu .tier-progress.tro-strip #tp-float.tp-float.show { animation: tpFloatRise 1.5s ease-out forwards; }
+@keyframes tpFloatRise {
+  0% { opacity: 0; transform: translate(-5px,-50%) scale(.7); }
+  14% { opacity: 1; transform: translate(0,-50%) scale(1.18); }
+  26% { transform: translate(0,-50%) scale(1); }
+  78% { opacity: 1; transform: translate(2px,-50%) scale(1); }
+  100% { opacity: 0; transform: translate(5px,-62%) scale(.96); }
+}
+
+#menu .tier-progress.tro-strip .tro-barbox { position: relative; display: block; width: 100%; height: 9px; margin-top: 1px; }
+#menu .tier-progress.tro-strip .tp-bar { display: block; height: 9px; border-radius: 6px; background: rgba(6,16,28,.72); box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.1); overflow: hidden; }
+#menu .tier-progress.tro-strip .tp-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #f0a93a, #ffd54d 55%, #c6f24e 100%); box-shadow: 0 0 8px rgba(255,210,90,.75), inset 0 1px 0 rgba(255,255,255,.55); }
+#menu .tier-progress.tro-strip .tp-marks { position: absolute; left: 0; right: 0; top: 0; height: 9px; pointer-events: none; }
+#menu .tier-progress.tro-strip .tp-marks i { position: absolute; top: 1px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #cfe0ee; border: 1.5px solid rgba(6,16,28,.8); box-sizing: border-box; }
+#menu .tier-progress.tro-strip .tp-marks i.done { background: #86d93a; border-color: #24521a; }
+#menu .tier-progress.tro-strip .tp-marks i.ready { background: #ffd23f; border-color: #7a4a00; box-shadow: 0 0 0 3px rgba(255,210,63,.4); animation: tpPulse .9s ease-in-out infinite; }
+
+#menu .tier-progress.tro-strip .tro-footline { display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; margin-top: 1px; }
+#menu .tier-progress.tro-strip #tp-next {
+  display: block; min-width: 0; font-size: 8.5px; font-weight: 800; line-height: 1.25; color: #cfe2f3; letter-spacing: .005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+#menu .tier-progress.tro-strip .tro-go {
+  flex: 0 0 auto; display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+  font-size: 8.5px; font-weight: 900; color: #10220a; background: linear-gradient(180deg, #e8ff92, #b6ec38);
+  box-shadow: 0 2px 0 #5e8f10, 0 0 10px rgba(198,242,78,.35); white-space: nowrap;
+}
+
+#menu .tier-progress.tro-strip .tro-next {
+  position: relative; width: 48px; height: 46px; flex: 0 0 auto; padding: 0; border-radius: 13px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background-color: #132b44; background-image: linear-gradient(180deg, #2c5279 0%, #142c46 100%);
+  border: 1.5px solid rgba(190, 220, 245, 0.4);
+  box-shadow: 0 3px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .1s cubic-bezier(.2,1.6,.4,1), box-shadow .15s;
+  appearance: none; font-family: inherit;
+}
+#menu .tier-progress.tro-strip .tro-next:active { transform: translateY(2px) scale(.94); }
+#menu .tier-progress.tro-strip .tro-next .tro-next-ico { font-size: 18px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
+#menu .tier-progress.tro-strip .tro-next .tro-next-txt { font-size: 8.5px; font-weight: 900; line-height: 1.1; color: #eaf5ff; letter-spacing: -.01em; white-space: nowrap; }
+#menu .tier-progress.tro-strip .tro-next.claim {
+  background-image: linear-gradient(180deg, #fff3b0 0%, #ffcb45 55%, #e59a16 100%);
+  border-color: #fff3bd;
+  box-shadow: 0 3px 0 #9a6410, 0 0 0 2px rgba(255,214,90,.35), 0 0 16px rgba(255,200,70,.7), inset 0 1px 0 rgba(255,255,255,.75);
+  animation: trTilePulse 1s ease-in-out infinite;
+}
+#menu .tier-progress.tro-strip .tro-next.claim .tro-next-txt { color: #3a2200; }
+@keyframes trTilePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+#menu .tier-progress.tro-strip .tro-next.hit { animation: trTileHit .6s cubic-bezier(.2,1.8,.4,1); }
+@keyframes trTileHit { 0% { transform: scale(1); } 30% { transform: scale(1.32) rotate(-6deg); } 58% { transform: scale(.94) rotate(3deg); } 100% { transform: scale(1); } }
+#menu .tier-progress.tro-strip .tro-badge {
+  position: absolute; top: -8px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background-color: #e0201c; background-image: linear-gradient(180deg, #ff6a5a, #d81f1f);
+  color: #ffffff; font-size: 10.5px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+  border: 1.5px solid #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,.55), 0 0 10px rgba(255,70,60,.7);
+  animation: trBadgePop .34s cubic-bezier(.2,1.9,.4,1);
+}
+#menu .tier-progress.tro-strip .tro-badge.hidden { display: none; }
+@keyframes trBadgePop { 0% { transform: scale(.2); } 62% { transform: scale(1.3); } 100% { transform: scale(1); } }
+#menu .tier-progress.tro-strip .tro-pop {
+  position: absolute; right: 2px; top: -15px; z-index: 3; pointer-events: none;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(180deg, #fff6c4, #ffc93f); color: #3a2200;
+  font-size: 10.5px; font-weight: 900; letter-spacing: -.01em;
+  border: 1.5px solid #fffbe6; box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 14px rgba(255,206,84,.7);
+  transform-origin: 80% 100%;
+}
+#menu .tier-progress.tro-strip .tro-pop.hidden { display: none; }
+#menu .tier-progress.tro-strip .tro-pop.pop { animation: trPopBubble .5s cubic-bezier(.2,1.8,.4,1); }
+@keyframes trPopBubble { 0% { transform: scale(.3) translateY(6px); opacity: 0; } 55% { transform: scale(1.18) translateY(0); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+/* ---------- 2) 승리 복귀 연출: 플라잉 트로피 · 승급 배너 ---------- */
+#menu .tro-fly { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+#menu .tro-fly .tro-fly-i {
+  position: absolute; left: 0; top: 0; line-height: 1; will-change: transform, opacity;
+  filter: drop-shadow(0 0 8px rgba(255,214,90,.9)) drop-shadow(0 3px 3px rgba(0,0,0,.55));
+}
+#menu .tp-promo {
+  position: absolute; left: 50%; top: calc(50px + var(--sat)); z-index: 7; margin: 0; padding: 4px 14px;
+  transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  animation: tpPromoRibbon 1.7s ease-out forwards;
+}
+#menu .tp-promo.hidden { display: none; }
+@keyframes tpPromoRibbon {
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(.84); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  22% { transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -6px) scale(.96); }
+}
+
+@media (max-height: 660px) {
+  #menu .tier-progress.tro-strip { margin-top: 1px; padding: 3px 4px 3px 4px; border-radius: 14px; column-gap: 5px; }
+  #menu .tier-progress.tro-strip .tro-medal { width: 30px; height: 30px; border-width: 1.5px; }
+  #menu .tier-progress.tro-strip .tro-medal i { font-size: 17px; }
+  #menu .tier-progress.tro-strip .tro-num { height: 17px; }
+  #menu .tier-progress.tro-strip .tro-num .tro-t-ico { font-size: 11px; }
+  #menu .tier-progress.tro-strip #tro-big { font-size: 18px; }
+  #menu .tier-progress.tro-strip .tro-barbox { height: 7px; margin-top: 0; }
+  #menu .tier-progress.tro-strip .tp-bar { height: 7px; }
+  #menu .tier-progress.tro-strip .tp-marks { height: 7px; }
+  #menu .tier-progress.tro-strip .tp-marks i { top: .5px; width: 6px; height: 6px; margin-left: -3px; }
+  #menu .tier-progress.tro-strip #tp-next { font-size: 7px; }
+  #menu .tier-progress.tro-strip .tro-go { font-size: 7px; padding: 0 5px; }
+  #menu .tier-progress.tro-strip .tro-next { width: 38px; height: 34px; border-radius: 10px; gap: 1px; }
+  #menu .tier-progress.tro-strip .tro-next .tro-next-ico { font-size: 14px; }
+  #menu .tier-progress.tro-strip .tro-next .tro-next-txt { font-size: 7px; }
+  #menu .tier-progress.tro-strip .tro-badge { min-width: 15px; height: 15px; font-size: 9px; top: -6px; right: -6px; }
+  #menu .tier-progress.tro-strip .tro-pop { font-size: 9.5px; top: -13px; padding: 1px 6px; }
+}
+
+/* ---------- 3) 비활성 난이도 버튼 글씨 대비 개선 (v1.28.52: 어두운 글씨가 네이비 배경에 묻힘) ---------- */
+#menu .m-seg.four button {
+  background-color: #12263a;
+  background-image: linear-gradient(180deg, #1d3a57 0%, #0e2033 100%);
+  border: 1px solid rgba(190, 220, 245, 0.28);
+  color: #f2f8ff;
+}
+#menu .m-seg.four button b { color: #f4f9ff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+#menu .m-seg.four button span { color: #c6dbee; }
+#menu .m-seg.four button.active {
+  background-color: #b6ec38;
+  background-image: linear-gradient(180deg, #eeff9e 0%, #c8f43e 55%, #9fe026 100%);
+  border-color: #b6e83a;
+}
+#menu .m-seg.four button.active b { color: #10240a; text-shadow: none; }
+#menu .m-seg.four button.active span { color: rgba(16, 32, 8, 0.78); }
+
+/* ---------- 4) 🔑 열쇠·상자 시트 — 불투명 다크 글래스 + 등급명(일반/레어/에픽/마스터/선수) ---------- */
+#keychest { background: rgba(3, 10, 18, 0.86); backdrop-filter: blur(9px) saturate(1.1); z-index: 55; }
+#keychest:not(.hidden) > .kc-card { animation: csPopSolid .22s cubic-bezier(.2,1.4,.35,1); }
+@keyframes csPopSolid { 0% { transform: translateY(12px) scale(.96); } 100% { transform: none; } }
+#keychest > .kc-card {
+  width: min(380px, 100%); opacity: 1; border: 1.5px solid rgba(120, 190, 240, 0.35); border-radius: 22px; padding: 16px 14px 14px;
+  background-color: #0c1c2e;
+  background-image: linear-gradient(180deg, #17324e 0%, #0d2036 44%, #081625 100%);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #eaf4ff; text-align: left;
+}
+#keychest .kc-kicker { color: #ffd76a; }
+#keychest .kc-head h2 { color: #f4f9ff; font-size: 17px; }
+#keychest .kc-close { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #eaf4ff; }
+#keychest .kc-close:active { transform: scale(.94); }
+#keychest .kc-w { background-color: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255,255,255,.1); }
+#keychest .kc-w span { color: #b9d0e4; }
+#keychest .kc-w b { color: #ffe27a; }
+#keychest .kc-note { color: #c3d7e9; }
+#keychest .kc-chest { background-color: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255,255,255,.14); }
+#keychest .kc-chest.ready { border-color: #a8e02e; box-shadow: 0 0 0 2px rgba(168,224,46,.25), 0 0 16px rgba(168,224,46,.3); }
+#keychest .kc-chest.unlocking { border-color: var(--cc, #c98a4b); }
+#keychest .kc-chest.empty { opacity: .72; border-style: dashed; }
+#keychest .kcc-name { color: #f4f9ff; font-size: 11.5px; }
+#keychest .kcc-state { color: #bfd3e6; }
+#keychest .kcc-bar { background: rgba(255,255,255,.14); }
+#keychest .kc-chest.empty .kcc-box { border: 1.5px dashed rgba(190,220,245,.35); color: #9fb8cd; }
+#keychest .kcc-key { border: 0; }
+#keychest .kcc-key.poor { background: #33475c; color: #e2edf7; box-shadow: none; }
+#keychest .kcc-free { color: #c6ff5e; }
+#keychest #kc-buy:disabled { opacity: .45; }
+
+/* ---------- 5) 🏆 트로피 로드 모달 — 세로 스크롤 타임라인 ---------- */
+#trophyroad { background: rgba(3, 10, 18, 0.86); backdrop-filter: blur(9px) saturate(1.1); z-index: 56; }
+#trophyroad:not(.hidden) > .tr-card { animation: csPopSolid .22s cubic-bezier(.2,1.4,.35,1); }
+#trophyroad > .tr-card {
+  width: min(384px, 100%); max-height: calc(100% - 28px); display: flex; flex-direction: column; text-align: left; overflow: hidden;
+  opacity: 1; padding: 14px 12px 10px; border-radius: 22px;
+  background-color: #0c1c2e;
+  background-image: linear-gradient(180deg, #17324e 0%, #0d2036 40%, #081625 100%);
+  border: 1.5px solid rgba(255, 212, 102, 0.42);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #eaf4ff;
+}
+.tr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 0 2px; }
+.tr-kicker { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #ffd76a; }
+.tr-head h2 { margin: 2px 0 0; font-size: 16.5px; font-weight: 900; letter-spacing: -.02em; color: #f4f9ff; }
+.tr-close { appearance: none; font-family: inherit; cursor: pointer; width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #eaf4ff; font-size: 14px; flex: 0 0 auto; }
+.tr-close:active { transform: scale(.92); }
+.tr-now { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 9px; border-radius: 14px; background-color: rgba(255,255,255,.07); border: 1px solid rgba(255,212,102,.28); }
+.tr-now-medal { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background-color: #16304a; background-image: radial-gradient(circle at 50% 28%, #467aa8 0%, #17324e 58%, #08182a 100%); border: 2px solid rgba(255,212,102,.7); }
+.tr-now-medal i { font-style: normal; line-height: 1; }
+.tr-now-txt { display: flex; flex-direction: column; gap: 1px; }
+.tr-now-txt small { font-size: 9px; font-weight: 800; color: #b9d0e4; }
+.tr-now-txt b { font-size: 15px; font-weight: 900; color: #ffe27a; font-variant-numeric: tabular-nums; }
+.tr-now-txt b i { font-style: normal; }
+.tr-now-next { margin-left: auto; font-size: 10px; font-weight: 900; color: #cfe2f3; text-align: right; }
+.tr-now-next.hot { color: #10220a; background: linear-gradient(180deg, #fff3b0, #ffc93f); border-radius: 999px; padding: 4px 9px; box-shadow: 0 0 12px rgba(255,200,70,.5); animation: trTilePulse 1s ease-in-out infinite; }
+
+.tr-track { position: relative; flex: 1 1 auto; min-height: 0; max-height: min(56vh, 420px); margin-top: 8px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 2px 6px 0; scrollbar-width: thin; scrollbar-color: rgba(255,214,110,.4) transparent; }
+.tr-track::-webkit-scrollbar { width: 4px; }
+.tr-track::-webkit-scrollbar-thumb { background: rgba(255,214,110,.4); border-radius: 4px; }
+.tr-league { display: flex; align-items: center; gap: 6px; margin: 10px 4px 4px; padding: 3px 6px 3px 3px; border-radius: 999px; position: relative; z-index: 1; }
+.tr-league:first-child { margin-top: 2px; }
+.tr-league .tr-lg-badge { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background-color: #16304a; background-image: radial-gradient(circle at 50% 28%, #3f6f9b 0%, #16304a 60%, #08182a 100%); border: 2px solid var(--tc, #c07a3e); }
+.tr-league b { font-size: 12.5px; font-weight: 900; color: #ffe27a; letter-spacing: -.01em; }
+.tr-league small { font-size: 9px; font-weight: 800; color: #a9c2d8; }
+.tr-league em { margin-left: auto; font-style: normal; font-size: 9px; font-weight: 800; color: #9ab4ca; }
+.tr-league.cur { background: linear-gradient(90deg, rgba(255,212,102,.18), rgba(255,212,102,0)); }
+.tr-league.cur b { color: #ffffff; }
+.tr-league.cur small { color: #e2eef9; }
+.tr-league.cur em { color: #ffd76a; }
+.tr-league.cur .tr-lg-badge { box-shadow: 0 0 0 3px rgba(255,212,102,.25), 0 0 12px rgba(255,212,102,.55); }
+
+.tr-node { position: relative; display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.tr-node::before { content: ''; position: absolute; left: 16px; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; background: rgba(140,175,210,.22); border-radius: 2px; }
+.tr-node.claimed::before { background: linear-gradient(180deg, rgba(134,217,58,.85), rgba(134,217,58,.3)); }
+.tr-node.claimable::before { background: linear-gradient(180deg, rgba(255,214,90,.8), rgba(140,175,210,.22)); }
+.tr-node .tr-dot { position: relative; z-index: 1; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; background-color: #132b44; border: 2px solid rgba(150,180,210,.4); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.tr-node.claimed .tr-dot { background-color: #1c4622; border-color: #86d93a; color: #d6ffb0; }
+.tr-node.claimable .tr-dot { background-color: #6b4700; border-color: #ffd23f; box-shadow: 0 0 0 3px rgba(255,210,63,.28), 0 0 12px rgba(255,200,70,.6); animation: tpPulse 1s ease-in-out infinite; }
+.tr-node.locked .tr-dot { color: #9fb8cd; }
+.tr-node .tr-card2 { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 13px; background-color: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); }
+.tr-node.claimable .tr-card2 { background-color: rgba(255,205,80,.12); background-image: linear-gradient(180deg, rgba(255,220,120,.16), rgba(255,190,60,.05)); border-color: rgba(255,210,90,.7); box-shadow: 0 0 14px rgba(255,200,70,.22); }
+.tr-node.claimed .tr-card2 { opacity: .74; }
+.tr-node .tr-goal { display: inline-flex; align-items: baseline; gap: 2px; min-width: 58px; }
+.tr-node .tr-goal small { font-size: 10px; }
+.tr-node .tr-goal b { font-size: 13px; font-weight: 900; color: #ffe27a; font-variant-numeric: tabular-nums; }
+.tr-node .tr-reward { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.tr-node .tr-reward i { font-style: normal; font-size: 13px; }
+.tr-node .tr-reward b { font-size: 11px; font-weight: 900; color: #eaf4ff; white-space: nowrap; }
+.tr-node .tr-chip { margin-left: auto; flex: 0 0 auto; appearance: none; font-family: inherit; border: 0; border-radius: 999px; padding: 5px 9px; font-size: 9.5px; font-weight: 900; white-space: nowrap; }
+.tr-node .tr-chip.claimable { cursor: pointer; color: #3a2200; background: linear-gradient(180deg, #fff3b0, #ffc93f 60%, #e59a16); box-shadow: 0 2px 0 #9a6410, 0 0 12px rgba(255,200,70,.6); animation: trTilePulse 1s ease-in-out infinite; }
+.tr-node .tr-chip.claimable:active { transform: translateY(2px) scale(.95); }
+.tr-node .tr-chip.claimed { color: #b9f08e; background: rgba(134,217,58,.14); border: 1px solid rgba(134,217,58,.45); padding: 4px 8px; }
+.tr-node .tr-chip.locked { color: #a9c2d8; background: rgba(150,180,210,.1); border: 1px solid rgba(150,180,210,.22); padding: 4px 8px; font-weight: 800; }
+.tr-here { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 0 4px 3px; }
+.tr-here .tr-here-line { width: 28px; height: 4px; border-radius: 3px; background: linear-gradient(90deg, #d6ff4f, rgba(214,255,79,.1)); box-shadow: 0 0 10px rgba(214,255,79,.8); }
+.tr-here .tr-here-pin { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 900; color: #10220a; background: linear-gradient(180deg, #e8ff92, #b6ec38); box-shadow: 0 2px 0 #5e8f10, 0 0 14px rgba(198,242,78,.55); }
+.tr-note { margin: 6px 2px 0; font-size: 9px; line-height: 1.5; text-align: center; color: #a9c2d8; word-break: keep-all; }

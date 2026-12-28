@@ -2,7 +2,7 @@
 """코트 스매시 (COURT SMASH) v1.28.52 검증 — 브랜드 분리 · 리디자인 · 가방 · 열쇠 · 3D 라켓 뷰어 · 데이터 초기화 · 경제.
 
   python3 test/verify-v12852.py            # 로컬
-  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12852)
+  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12853)
 
   A 정적: 브랜드 교체(코트 스매시 / COURT SMASH) · 남은 셔틀릭스/Shuttlix/SMASH RALLY 0건 · 버전 통일 · 외부 스킨 가져오기 제거
   B 시작 화면 390×844: 프레이밍(full · 얼굴≥40px) · 엠블럼 · 입체 CTA · 5칸 독 · 등급 상자 슬롯 · 가로 넘침 0 · 캡처
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9354
-VER = '1.28.52'
+VER = '1.28.53'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12852&test=1'
+    BASE = ORIGIN + '?nocache=12853&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12852' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12852'
+    url = ORIGIN + path + sep + 'nc=12853'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -348,8 +348,8 @@ with sync_playwright() as p:
     cf = pg.evaluate("""() => { const ov = document.getElementById('chest-confirm'); if (!ov || ov.classList.contains('hidden')) return null;
       return { title: document.getElementById('cc-title').textContent, note: document.getElementById('cc-note').textContent, keys: document.getElementById('cc-keys').textContent,
         cost: document.getElementById('cc-cost').textContent, ok: document.getElementById('cc-ok').textContent, dis: document.getElementById('cc-ok').disabled }; }""")
-    check('F2 🔑 확인 시트: "은 상자 · N초 남음" · 보유 열쇠 × 1 · 열쇠 1개 400 G · 확인 버튼 "🔑 열쇠로 열기 (보유 1)" · 활성',
-          cf and '은 상자' in cf['title'] and '남음' in cf['title'] and '× 1' in cf['keys'] and '400 G' in cf['cost']
+    check('F2 🔑 확인 시트: "레어 상자 · N초 남음" · 보유 열쇠 × 1 · 열쇠 1개 400 G · 확인 버튼 "🔑 열쇠로 열기 (보유 1)" · 활성',
+          cf and '레어 상자' in cf['title'] and '남음' in cf['title'] and '× 1' in cf['keys'] and '400 G' in cf['cost']
           and '열쇠로 열기' in cf['ok'] and '보유 1' in cf['ok'] and cf['dis'] is False and '열쇠 1개' in cf['note'], cf)
     shot(pg, OUT + '/v12852-key-confirm-390.png')
     pg.click('#cc-ok')
@@ -358,7 +358,7 @@ with sync_playwright() as p:
       return { open: !ov.classList.contains('hidden'), title: document.getElementById('chest-title').textContent, keyopen: card.classList.contains('keyopen'),
         rewards: document.getElementById('chest-rewards').innerText.replace(/\\s+/g, ' ').trim(), keys: sv.keys, coins: sv.coins, slotEmpty: !sv.chests.slots[0],
         keyEl: !!document.getElementById('chest-key'), viewBtn: !!document.getElementById('chest-view-btn'), keyAnim: getComputedStyle(document.getElementById('chest-key')).animationName }; }""")
-    check('F3 열쇠로 바로 열기: 개봉 모달 "은 상자 · 🔑 열쇠로 열림!" · 열쇠 회전 연출(.keyopen · #chest-key keyInsert) · 열쇠 -1(→0) · 코인 +13~23 · 슬롯 비움',
+    check('F3 열쇠로 바로 열기: 개봉 모달 "레어 상자 · 🔑 열쇠로 열림!" · 열쇠 회전 연출(.keyopen · #chest-key keyInsert) · 열쇠 -1(→0) · 코인 +13~23 · 슬롯 비움',
           op['open'] and '열쇠로 열림' in op['title'] and op['keyopen'] and op['keyEl'] and 'keyInsert' in (op['keyAnim'] or '')
           and op['keys'] == 0 and 900 + 13 <= op['coins'] <= 900 + 23 and op['slotEmpty'] and '코인' in op['rewards'],
           {'title': op['title'], 'keys': op['keys'], 'coins': op['coins'], 'rewards': op['rewards'][:80], 'keyAnim': op['keyAnim']})
@@ -386,8 +386,8 @@ with sync_playwright() as p:
     pg.click('#cc-ok')
     pg.wait_for_timeout(300)
     op2 = pg.evaluate("() => ({ open: !document.getElementById('chestopen').classList.contains('hidden'), title: document.getElementById('chest-title').textContent, keys: window.__SR.save.keys })")
-    check('F6 잠긴 금 상자(에픽)도 🔑 열쇠 1개로 바로 열기: 확인 시트 보유 1 → 개봉 "금 상자 · 🔑 열쇠로 열림!" · 열쇠 0',
-          '금 상자' in cf2['title'] and '잠김' in cf2['title'] and '보유 1' in cf2['ok'] and '× 1' in cf2['keys'] and op2['open'] and '금 상자' in op2['title'] and '열쇠로 열림' in op2['title'] and op2['keys'] == 0,
+    check('F6 잠긴 에픽 상자도 🔑 열쇠 1개로 바로 열기: 확인 시트 보유 1 → 개봉 "에픽 상자 · 🔑 열쇠로 열림!" · 열쇠 0',
+          '에픽 상자' in cf2['title'] and '잠김' in cf2['title'] and '보유 1' in cf2['ok'] and '× 1' in cf2['keys'] and op2['open'] and '에픽 상자' in op2['title'] and '열쇠로 열림' in op2['title'] and op2['keys'] == 0,
           {'conf': cf2, 'opened': op2})
     pg.evaluate("() => { const b = document.getElementById('chest-ok'); if (b) b.click(); }")
     pg.wait_for_timeout(350)

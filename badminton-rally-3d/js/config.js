@@ -892,9 +892,9 @@ export const KEY = {
   maxStack: 99,
 };
 export const CHEST_TYPES = {
-  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
+  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
   master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 720,  coin: [50, 90],   shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
   pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 1500, coin: [80, 150],  shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
 };

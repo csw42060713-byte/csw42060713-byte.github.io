@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.52" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.53" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- ================= MENU (v1.28.52 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
+  <!-- ================= MENU (v1.28.53 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
   <div id="menu" class="screen hidden">
     <div class="menu-wrap">
       <header class="sb-top">
@@ -79,7 +79,6 @@
           <i id="tier-ico">🥉</i>
           <b id="tier-name">D조</b>
           <span class="tier-trophy">🏆 <b id="tier-trophy">0</b></span>
-          <span id="tp-float" class="tp-float" aria-hidden="true"></span>
         </button>
         <span class="top-wallet">
           <span class="top-coins"><i></i><b id="top-coins">420</b></span>
@@ -94,17 +93,36 @@
       </header>
 
       <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
+      <div id="tro-fly" class="tro-fly" aria-hidden="true"></div>
 
       <div class="menu-center">
         <div class="cs-emblem" aria-label="코트 스매시 COURT SMASH">
           <span class="cs-em-ico" aria-hidden="true">🏸</span>
           <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
         </div>
-        <div class="tier-progress">
-          <div class="tp-bar"><i id="tp-fill"></i></div>
-          <div id="tp-marks" class="tp-marks" aria-hidden="true"></div>
-          <span id="tp-next">다음 등급까지</span>
-          <div id="tro-road" class="tro-road" aria-label="트로피 로드 보상"></div>
+        <!-- v1.28.53 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
+        <div id="trophy-strip" class="tier-progress tro-strip" role="button" tabindex="0" aria-label="트로피 로드 열기">
+          <span class="tro-medal" aria-hidden="true"><i id="tro-medal-ico">🥉</i></span>
+          <span class="tro-mid">
+            <span class="tro-num">
+              <i class="tro-t-ico" aria-hidden="true">🏆</i><b id="tro-big">0</b>
+              <em id="tp-float" class="tp-float" aria-hidden="true"></em>
+            </span>
+            <span class="tro-barbox">
+              <span class="tp-bar"><i id="tp-fill"></i></span>
+              <span id="tp-marks" class="tp-marks" aria-hidden="true"></span>
+            </span>
+            <span class="tro-footline">
+              <span id="tp-next">다음 등급까지</span>
+              <span class="tro-go">보기 ›</span>
+            </span>
+          </span>
+          <button id="tro-next" type="button" class="tro-next" aria-label="다음 트로피 로드 보상">
+            <span class="tro-next-ico" id="tro-next-ico">🪙</span>
+            <span class="tro-next-txt" id="tro-next-txt">+10G</span>
+            <span class="tro-badge hidden" id="tro-badge">0</span>
+          </button>
+          <span id="tro-pop" class="tro-pop hidden" aria-live="polite">받기!</span>
         </div>
         <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
         <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
@@ -139,7 +157,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.52</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.53</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -546,7 +564,7 @@
         <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
         <div class="chest-burst" id="chest-burst"></div>
       </div>
-      <h2 id="chest-title">나무 상자</h2>
+      <h2 id="chest-title">일반 상자</h2>
       <div class="chest-rewards" id="chest-rewards"></div>
       <button id="chest-ok" class="primary-btn small">확인</button>
     </div>
@@ -696,8 +714,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.52" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.53" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.52"></script>
+<script type="module" src="./js/main.js?v=1.28.53"></script>
 </body>
 </html>

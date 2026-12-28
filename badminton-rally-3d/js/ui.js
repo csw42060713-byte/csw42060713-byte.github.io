@@ -11,20 +11,20 @@ import {
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
   RACKET_SKINS, skinById, KEY,
-} from './config.js?v=1.28.52';
+} from './config.js?v=1.28.53';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
-} from './store.js?v=1.28.52';
+} from './store.js?v=1.28.53';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.52';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.52';
-import { AI_STYLES } from './ai.js?v=1.28.52';
+} from './progress.js?v=1.28.53';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.53';
+import { AI_STYLES } from './ai.js?v=1.28.53';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -290,9 +290,26 @@ export class UI {
     const tierChip = $('#tier-chip');
     if (tierChip) tierChip.addEventListener('click', () => {
       g.sfx.unlock(); g.sfx.ui();
-      const ti = arenaInfo(save.trophy || 0);
-      toast(ti.next ? (ti.arena.name + ' · 🏆 ' + ti.trophy + ' — ' + ti.next.name + '까지 ' + ti.toNext + '트로피') : ('최상위 티어 · ' + ti.arena.name + ' · 🏆 ' + ti.trophy));
+      this.openTrophyRoad({ focus: 'here' });
     });
+    /* v1.28.53 — 상단 트로피 로드 스트립 · 다음 보상 타일 → 세로 타임라인 모달 */
+    const troStrip = $('#trophy-strip');
+    if (troStrip) {
+      const openTro = (focus) => { g.sfx.unlock(); g.sfx.ui(); this.openTrophyRoad({ focus }); };
+      troStrip.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('#tro-next')) return;   // 타일은 아래에서 처리
+        openTro('here');
+      });
+      troStrip.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTro('here'); }
+      });
+      const troNext = $('#tro-next');
+      if (troNext) troNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const claimables = trophyRoadRows().filter((m) => m.state === 'claimable');
+        openTro(claimables.length ? 'claim' : 'here');
+      });
+    }
 
     /* v1.28.19 — 인생 스매시 리플레이 · 9:16 공유 카드 · 건너뛰기 */
     const replayBtn = $('#res-replay-btn');
@@ -616,7 +633,7 @@ export class UI {
     if (chipIco) chipIco.textContent = cur === 'beach' ? '🏖' : cur === 'neon' ? '🌃' : '🏟';
   }
 
-  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화) ---------------- */
+  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.53 트로피 로드 스트립) ---------------- */
   _updateTopBar() {
     const ti = arenaInfo(save.trophy || 0);
     const a = ti.arena;
@@ -624,7 +641,10 @@ export class UI {
     setTxt('tier-ico', a.icon);
     setTxt('tier-name', a.name);
     setTxt('tier-trophy', String(Math.round(ti.trophy)));
+    setTxt('tro-big', String(Math.round(ti.trophy)));
+    setTxt('tro-medal-ico', a.icon);
     const tc = $('#tier-chip'); if (tc) tc.style.setProperty('--tc', a.color);
+    const strip = $('#trophy-strip'); if (strip) strip.style.setProperty('--tc', a.color);
     setTxt('top-coins', (save.coins || 0).toLocaleString());
     setTxt('top-keys', String(keysCount()));
     setTxt('bag-coins', (save.coins || 0).toLocaleString());
@@ -632,52 +652,177 @@ export class UI {
     setTxt('key-sub', '열쇠 ' + keysCount());
     setTxt('bag-sub', '스킨 ' + ownedSkins().length);
     const fill = $('#tp-fill');
-    if (fill) { fill.style.width = Math.round(ti.pct * 100) + '%'; fill.style.background = 'linear-gradient(90deg,' + a.color + ',#c6f24e)'; }
-    setTxt('tp-next', ti.next ? (a.name + ' → ' + ti.next.name + ' · 🏆 ' + ti.toNext + '개 남음') : ('최상위 티어 · ' + a.name));
+    if (fill) { fill.style.width = Math.round(ti.pct * 100) + '%'; fill.style.background = 'linear-gradient(90deg,#f0a93a,#ffd54d 55%,#c6f24e)'; }
+    /* v1.28.53 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
+    setTxt('tp-next', ti.next ? ('다음 ' + ti.next.name + '까지 ' + ti.toNext) : ('최고 등급 · ' + a.name));
     setTxt('g-coins', (save.coins || 0).toLocaleString());
-    /* v1.28.52 — 트로피 로드(구간 마일스톤) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
+    /* v1.28.53 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
     if (!this._tpAnimRun) this.renderTrophyRoad();
   }
 
-  /* ---------------- v1.28.52 — 트로피 로드(마일스톤 보상) ---------------- */
+  /* ---------------- v1.28.53 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
+  _roadRewardIcon(m) { return m.chest ? '🎁' : '🪙'; }
+
+  /* 시작 화면 상단 스트립: 진행 바 마커 · 다음 보상 타일(미수령 배지) */
   renderTrophyRoad() {
-    const wrap = document.getElementById('tro-road');
     const marks = document.getElementById('tp-marks');
     const ti = arenaInfo(save.trophy || 0);
+    const a = ti.arena;
     const rows = trophyRoadRows();
-    const cur = rows.filter((m) => m.trophy >= ti.arena.min && (ti.next ? m.trophy < ti.next.min : true));
+    const cur = rows.filter((m) => m.trophy >= a.min && (ti.next ? m.trophy < ti.next.min : true));
     if (marks) {
       marks.innerHTML = '';
       cur.forEach((m) => {
         const d = document.createElement('i');
         d.className = m.state === 'claimed' ? 'done' : (m.state === 'claimable' ? 'ready' : '');
-        d.style.left = Math.max(2, Math.min(98, ((m.trophy - ti.arena.min) / Math.max(1, ti.span)) * 100)) + '%';
+        d.style.left = Math.max(2, Math.min(98, ((m.trophy - a.min) / Math.max(1, ti.span)) * 100)) + '%';
         marks.appendChild(d);
       });
     }
-    if (wrap) {
-      wrap.innerHTML = '';
-      /* 수령 가능 칩을 먼저(알림이 보이게) → 그 다음 잠긴 구간 순서로 */
-      const ordered = cur.slice().sort((a, b) => (a.state === 'claimable' ? 0 : 1) - (b.state === 'claimable' ? 0 : 1) || a.trophy - b.trophy);
-      ordered.forEach((m) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tr-chip ' + m.state;
-        b.dataset.tr = m.id;
-        b.innerHTML = (m.state === 'claimed' ? '✓ ' : (m.state === 'claimable' ? '🎁 ' : '🔒 ')) + '🏆' + m.trophy + ' ' + m.text;
-        if (m.state === 'claimable') b.addEventListener('click', () => this.claimTrophyRoadTap(m.id));
-        wrap.appendChild(b);
-      });
-      /* 320px 폭에서도 넘치지 않게: 칩이 가로로 넘치면 뒤쪽(잠금) 칩부터 덜어냅니다 */
-      if (wrap.clientWidth > 0) {
-        let guard = 0;
-        while (wrap.children.length > 1 && wrap.scrollWidth > wrap.clientWidth + 1 && guard++ < 12) {
-          const last = wrap.lastElementChild;
-          if (!last || last.classList.contains('claimable')) break;
-          wrap.removeChild(last);
-        }
+    /* 오른쪽 '다음 보상' 타일: 받을 보상이 있으면 가장 앞의 것 + 빨간 숫자 배지·글로우,
+     * 없으면 다음 잠긴 구간의 보상을 미리 보여 줍니다. */
+    const claimables = rows.filter((m) => m.state === 'claimable');
+    const nextLocked = rows.find((m) => m.state === 'locked');
+    const tile = document.getElementById('tro-next');
+    const ico = document.getElementById('tro-next-ico');
+    const txt = document.getElementById('tro-next-txt');
+    const badge = document.getElementById('tro-badge');
+    const target = claimables[0] || nextLocked || null;
+    if (tile && ico && txt && badge) {
+      if (target) {
+        tile.dataset.tr = target.id;
+        tile.dataset.target = String(target.trophy);
+        ico.textContent = this._roadRewardIcon(target);
+        txt.textContent = target.text;
+        tile.classList.toggle('claim', claimables.length > 0);
+        tile.classList.toggle('locked', claimables.length === 0);
+        tile.setAttribute('aria-label', claimables.length
+          ? ('미수령 트로피 보상 ' + claimables.length + '개 · 🏆' + target.trophy + ' ' + target.text + ' · 눌러서 트로피 로드 열기')
+          : ('다음 보상 🏆' + target.trophy + ' ' + target.text + ' · 눌러서 트로피 로드 열기'));
+      } else {
+        tile.dataset.tr = ''; tile.dataset.target = '';
+        ico.textContent = '🏆'; txt.textContent = '완료';
+        tile.classList.remove('claim'); tile.classList.add('locked');
       }
-      wrap.scrollLeft = 0;
+      const n = claimables.length;
+      badge.textContent = String(n);
+      badge.classList.toggle('hidden', n < 1);
+      const strip = document.getElementById('trophy-strip');
+      if (strip) strip.classList.toggle('claim-glow', n > 0);
+    }
+    /* 모달이 열려 있으면 타임라인도 다시 그립니다 */
+    if (this._trOpen) this.renderTrophyRoadTrack();
+  }
+
+  _ensureTrophyRoadModal() {
+    let ov = document.getElementById('trophyroad');
+    if (ov) return ov;
+    ov = el('div', 'overlay hidden');
+    ov.id = 'trophyroad';
+    ov.innerHTML =
+      '<div class="overlay-card tr-card">' +
+        '<div class="tr-head">' +
+          '<div><div class="tr-kicker">🏆 트로피 로드</div><h2>트로피 보상을 받아 보세요</h2></div>' +
+          '<button class="tr-close" type="button" aria-label="닫기">✕</button>' +
+        '</div>' +
+        '<div class="tr-now">' +
+          '<span class="tr-now-medal"><i id="tr-now-ico">🥉</i></span>' +
+          '<span class="tr-now-txt"><small id="tr-now-arena">D조 · 브론즈</small><b>🏆 <i id="tr-now-trophy">0</i></b></span>' +
+          '<span class="tr-now-next" id="tr-now-next">다음 보상까지</span>' +
+        '</div>' +
+        '<div class="tr-track" id="tro-road" role="list" aria-label="트로피 로드 구간"></div>' +
+        '<p class="tr-note">보상은 구간마다 한 번만 받을 수 있어요 · 스킨은 상자에서 획득</p>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.tr-close').addEventListener('click', () => { try { this.game.sfx.ui(); } catch (e) { /* 무시 */ } this.closeTrophyRoad(); });
+    ov.addEventListener('click', (e) => { if (e.target === ov) this.closeTrophyRoad(); });
+    ov.querySelector('#tro-road').addEventListener('click', (e) => {
+      const b = e.target.closest('.tr-chip');
+      if (!b || b.disabled || !b.classList.contains('claimable')) return;
+      this.claimTrophyRoadTap(b.dataset.tr);
+    });
+    return ov;
+  }
+
+  /* 트로피 로드 모달 열기 — focus:'here' 현재 위치 핀 / focus:'claim' 첫 미수령 보상 */
+  openTrophyRoad(opts) {
+    const ov = this._ensureTrophyRoadModal();
+    this._trOpen = true;
+    this._trFocus = (opts && opts.focus) || 'here';
+    ov.classList.remove('hidden');
+    this.renderTrophyRoadTrack();
+    const sc = () => this._scrollTrophyRoad();
+    requestAnimationFrame(sc);
+    setTimeout(sc, 70);
+    return ov;
+  }
+
+  closeTrophyRoad() {
+    const ov = document.getElementById('trophyroad');
+    if (ov) ov.classList.add('hidden');
+    this._trOpen = false;
+  }
+
+  _scrollTrophyRoad() {
+    const track = document.getElementById('tro-road');
+    if (!track || !this._trOpen) return;
+    let target = null;
+    if (this._trFocus === 'claim') target = track.querySelector('.tr-node.claimable');
+    if (!target) target = track.querySelector('.tr-here');
+    if (!target) target = track.querySelector('.tr-node.claimable');
+    if (!target) return;
+    const mid = this._trFocus === 'claim' ? 0.16 : 0.44;
+    track.scrollTop = Math.max(0, Math.round(target.offsetTop - track.clientHeight * mid));
+  }
+
+  /* 세로 타임라인: 리그(아레나) 헤더 + 보상 노드(받기/완료/잠김) + ◀ 지금 여기 핀 */
+  renderTrophyRoadTrack() {
+    const track = document.getElementById('tro-road');
+    if (!track) return;
+    const st0 = track.scrollTop;
+    const ti = arenaInfo(save.trophy || 0);
+    const rows = trophyRoadRows();
+    const curAi = ti.index;
+    const hereHtml = '<div class="tr-here" aria-label="지금 여기"><span class="tr-here-line"></span><span class="tr-here-pin">◀ 지금 여기 · 🏆 ' + Math.round(ti.trophy) + '</span></div>';
+    let herePlaced = false;
+    let html = '';
+    ARENAS.forEach((a, ai) => {
+      const nextMin = ai < ARENAS.length - 1 ? ARENAS[ai + 1].min : Infinity;
+      const ms = rows.filter((m) => m.trophy >= a.min && m.trophy < nextMin);
+      if (!ms.length) return;
+      const cur = ai === curAi;
+      html += '<div class="tr-league' + (cur ? ' cur' : '') + '" style="--tc:' + a.color + '">' +
+        '<span class="tr-lg-badge">' + a.icon + '</span>' +
+        '<b>' + a.name + '</b><small>' + (a.sub || '') + '</small>' +
+        '<em>' + (ai === ARENAS.length - 1 ? (a.min + '+') : (a.min + ' – ' + (nextMin - 1))) + (cur ? ' · 내 리그' : '') + '</em>' +
+        '</div>';
+      ms.forEach((m) => {
+        if (!herePlaced && m.trophy > ti.trophy) { html += hereHtml; herePlaced = true; }
+        const st = m.state;
+        const stTxt = st === 'claimable' ? '받기!' : (st === 'claimed' ? '✓ 완료' : '🔒 잠김');
+        html += '<div class="tr-node ' + st + '" data-node="' + m.id + '" role="listitem">' +
+          '<span class="tr-dot" aria-hidden="true">' + (st === 'claimed' ? '✓' : (st === 'claimable' ? '🎁' : '🔒')) + '</span>' +
+          '<div class="tr-card2">' +
+            '<span class="tr-goal"><small>🏆</small><b>' + m.trophy + '</b></span>' +
+            '<span class="tr-reward"><i>' + this._roadRewardIcon(m) + '</i><b>' + m.text + '</b></span>' +
+            '<button type="button" class="tr-chip ' + st + '" data-tr="' + m.id + '"' + (st === 'claimable' ? '' : ' disabled') + '>' + stTxt + '</button>' +
+          '</div>' +
+        '</div>';
+      });
+    });
+    if (!herePlaced) html += hereHtml;
+    track.innerHTML = html;
+    track.scrollTop = st0;
+    /* 요약 줄 */
+    const ico = document.getElementById('tr-now-ico'); if (ico) ico.textContent = ti.arena.icon;
+    const ar = document.getElementById('tr-now-arena'); if (ar) ar.textContent = ti.arena.name + ' · ' + ti.arena.sub;
+    const tr = document.getElementById('tr-now-trophy'); if (tr) tr.textContent = String(Math.round(ti.trophy));
+    const nx = document.getElementById('tr-now-next');
+    if (nx) {
+      const claimables = rows.filter((m) => m.state === 'claimable');
+      const nextLocked = rows.find((m) => m.state === 'locked');
+      nx.textContent = claimables.length ? ('미수령 보상 ' + claimables.length + '개!') : (nextLocked ? ('다음 보상까지 🏆 ' + (nextLocked.trophy - Math.round(ti.trophy))) : '모든 보상 완료!');
+      nx.classList.toggle('hot', claimables.length > 0);
     }
   }
 
@@ -694,40 +839,113 @@ export class UI {
     return r;
   }
 
-  /* v1.28.52 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
+  /* v1.28.53 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
   cancelTrophyGain() {
     if (this._tpRaf) { cancelAnimationFrame(this._tpRaf); this._tpRaf = 0; }
+    if (this._tpTimers) { this._tpTimers.forEach((t) => clearTimeout(t)); this._tpTimers = []; }
     this._tpAnimRun = false;
-    const fl = document.getElementById('tp-float'), chip = document.getElementById('tier-chip'), tT = document.getElementById('tier-trophy');
+    const fl = document.getElementById('tp-float'), chip = document.getElementById('tier-chip'), tT = document.getElementById('tier-trophy'), big = document.getElementById('tro-big');
     if (fl) fl.classList.remove('show', 'down');
     if (chip) chip.classList.remove('tp-glow');
     if (tT) tT.style.color = '';
+    if (big) big.style.color = '';
     const fill = document.getElementById('tp-fill');
     if (fill) fill.style.transition = '';
+    const strip = document.getElementById('trophy-strip');
+    if (strip) strip.classList.remove('claim-glow');
+    const pop = document.getElementById('tro-pop');
+    if (pop) { pop.classList.add('hidden'); pop.classList.remove('pop'); }
+    const fly = document.getElementById('tro-fly');
+    if (fly) fly.innerHTML = '';
+    const tile = document.getElementById('tro-next');
+    if (tile) tile.classList.remove('hit');
+    const promo = document.getElementById('tp-promo');
+    if (promo) promo.classList.add('hidden');
   }
 
-  /* v1.28.52 — 경기 후 시작 화면에서 트로피 상승 연출: 숫자 카운트 + 진행 바 + '+N 🏆' 플로팅 + 승급 배지 */
+  /* 플라잉 트로피: 화면 중앙/하단에서 스트립의 🏆 아이콘으로 포물선을 그리며 날아갑니다 */
+  _spawnFlyingTrophies(n) {
+    const layer = document.getElementById('tro-fly');
+    const strip = document.getElementById('trophy-strip');
+    if (!layer || !strip || !layer.animate) return 0;
+    const menu = document.getElementById('menu');
+    const mr = (menu || layer).getBoundingClientRect();
+    const target = strip.querySelector('.tro-t-ico') || strip.querySelector('#tro-big');
+    const tr = target ? target.getBoundingClientRect() : strip.getBoundingClientRect();
+    const tx = tr.left + tr.width / 2 - mr.left, ty = tr.top + tr.height / 2 - mr.top;
+    const W = mr.width, H = mr.height;
+    layer.innerHTML = '';
+    const starts = [[0.24, 0.66], [0.76, 0.62], [0.40, 0.78], [0.62, 0.74], [0.50, 0.58]];
+    let made = 0;
+    for (let i = 0; i < Math.min(n, starts.length); i++) {
+      const s = document.createElement('span');
+      s.className = 'tro-fly-i';
+      s.textContent = '🏆';
+      s.style.fontSize = (24 + (i % 3) * 6) + 'px';
+      layer.appendChild(s);
+      const sx = starts[i][0] * W + (i % 2 ? 8 : -8), sy = starts[i][1] * H;
+      const cx = (sx + tx) / 2 + (i % 2 ? 64 : -64), cy = Math.min(sy, ty) - 84 - i * 10;
+      const rot0 = (i % 2 ? 1 : -1) * (16 + i * 8), rot1 = (i % 2 ? -1 : 1) * 38;
+      const delay = 60 + i * 95, dur = 600;
+      const frames = [
+        { transform: 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-50%) rotate(' + rot0 + 'deg) scale(.5)', opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.16 },
+        { transform: 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px) translate(-50%,-50%) rotate(' + (rot0 * 0.4).toFixed(1) + 'deg) scale(1.18)', opacity: 1, offset: 0.56 },
+        { transform: 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-50%) rotate(' + rot1 + 'deg) scale(.42)', opacity: 0.95, offset: 1 },
+      ];
+      let a = null;
+      try { a = s.animate(frames, { duration: dur, delay, easing: 'cubic-bezier(.35,.05,.45,1)', fill: 'both' }); } catch (e) { a = null; }
+      if (a) {
+        const kill = () => { this._trophyTargetPop(); if (s.parentNode) s.remove(); };
+        a.onfinish = kill;
+        this._tpTimers.push(setTimeout(kill, delay + dur + 220));   // 안전 정리(백그라운드 탭에서 onfinish 누락 대비)
+      } else {
+        this._tpTimers.push(setTimeout(() => { this._trophyTargetPop(); if (s.parentNode) s.remove(); }, delay + dur));
+      }
+      made++;
+    }
+    return made;
+  }
+
+  _trophyTargetPop() {
+    const num = document.querySelector('#trophy-strip .tro-num');
+    if (!num) return;
+    num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+  }
+
+  /* v1.28.53 — 경기 후 시작 화면 복귀 연출:
+   *  ① 플라잉 트로피 3~5개가 화면 중앙/하단 → 스트립 트로피 수로 날아감(약 0.7~1.0초)
+   *  ② 숫자 카운트업(380ms 뒤 시작 · 760ms) + 진행 바가 따라 채워짐
+   *  ③ '+N 🏆' 배지 팝(트로피 수 옆) · ④ 보상 구간 돌파 시 보상 타일 확대·글로우 + '받기!' 팝
+   *  ⑤ 승급 시 등급 메달 전환 + 승급 배너(#tp-promo) */
   playTrophyGain(anim) {
     if (!anim || !anim.delta) return false;
     const chip = document.getElementById('tier-chip'), fl = document.getElementById('tp-float');
-    const fill = document.getElementById('tp-fill'), tT = document.getElementById('tier-trophy');
-    const promo = document.getElementById('tp-promo');
-    if (!chip || !fl || !fill || !tT) return false;
+    const fill = document.getElementById('tp-fill'), tT = document.getElementById('tier-trophy'), big = document.getElementById('tro-big');
+    const promo = document.getElementById('tp-promo'), strip = document.getElementById('trophy-strip'), pop = document.getElementById('tro-pop');
+    if (!chip || !fl || !fill || !tT || !big) return false;
     this.cancelTrophyGain();
+    this._tpTimers = [];
     this._tpAnimRun = true;
     const before = anim.before, after = anim.after, delta = anim.delta;
-    const dur = 1100;
+    const up = delta > 0;
+    const COUNT_DELAY = 380, COUNT_DUR = 760, TOTAL = COUNT_DELAY + COUNT_DUR;   // 1140ms
     const t0 = performance.now();
-    tT.textContent = String(before);
-    tT.style.color = delta > 0 ? '#1f8a3a' : '#c0392b';
     const ti0 = arenaInfo(before), ti1 = arenaInfo(after);
+    /* ① 시작 상태 */
+    tT.textContent = String(before);
+    big.textContent = String(before);
+    tT.style.color = up ? '#c6ff5e' : '#ff8a7a';
+    big.style.color = up ? '#c6ff5e' : '#ff8a7a';
     fill.style.transition = 'none';
     fill.style.width = Math.round(ti0.pct * 100) + '%';
     chip.classList.remove('tp-glow'); void chip.offsetWidth; chip.classList.add('tp-glow');
     fl.classList.remove('show', 'down'); void fl.offsetWidth;
-    fl.textContent = (delta > 0 ? '+' : '−') + Math.abs(delta) + ' 🏆';
-    if (delta < 0) fl.classList.add('down');
+    fl.textContent = (up ? '+' : '−') + Math.abs(delta) + ' 🏆';
+    if (!up) fl.classList.add('down');
     fl.classList.add('show');
+    if (pop) { pop.classList.add('hidden'); pop.classList.remove('pop'); }
+    if (strip) strip.classList.remove('claim-glow');
     if (promo) {
       if (anim.arenaUp) {
         promo.classList.remove('hidden');
@@ -735,25 +953,58 @@ export class UI {
         promo.style.animation = 'none'; void promo.offsetWidth; promo.style.animation = '';
       } else promo.classList.add('hidden');
     }
+    /* ② 플라잉 트로피 */
+    const fx = this._tpFx = { flyCount: 0, hitIds: [], arenaUp: !!anim.arenaUp, done: false, before, after, delta, countDelay: COUNT_DELAY, countDur: COUNT_DUR, total: TOTAL };
+    if (up) fx.flyCount = this._spawnFlyingTrophies(Math.max(3, Math.min(5, Math.round(Math.abs(delta) / 6))));
+    /* ③ 카운트업 + 진행 바 + ④ 구간 돌파 */
+    const hit = {};
+    let prevCur = before;
     const step = (now) => {
-      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const k = Math.max(0, Math.min(1, (now - t0 - COUNT_DELAY) / COUNT_DUR));
       const e = 1 - Math.pow(1 - k, 3);
       const cur = Math.round(before + (after - before) * e);
       const ti = arenaInfo(cur);
       tT.textContent = String(cur);
+      big.textContent = String(cur);
       fill.style.width = Math.round(ti.pct * 100) + '%';
-      const tiEl = document.getElementById('tier-ico'), tnEl = document.getElementById('tier-name');
+      const tiEl = document.getElementById('tier-ico'), tnEl = document.getElementById('tier-name'), mIco = document.getElementById('tro-medal-ico');
       if (tiEl) tiEl.textContent = ti.arena.icon;
       if (tnEl) tnEl.textContent = ti.arena.name;
+      if (mIco) mIco.textContent = ti.arena.icon;
       chip.style.setProperty('--tc', ti.arena.color);
+      if (strip) strip.style.setProperty('--tc', ti.arena.color);
+      if (up && cur > prevCur) {
+        const rows = trophyRoadRows();
+        rows.forEach((m) => {
+          if (m.state === 'claimed' || hit[m.id]) return;
+          if (m.trophy > prevCur && m.trophy <= cur) {
+            hit[m.id] = true;
+            fx.hitIds.push(m.id);
+            const tile = document.getElementById('tro-next');
+            if (tile) { tile.classList.remove('hit'); void tile.offsetWidth; tile.classList.add('hit'); }
+            const ico = document.getElementById('tro-next-ico'), txt = document.getElementById('tro-next-txt'), badge = document.getElementById('tro-badge');
+            if (ico) ico.textContent = this._roadRewardIcon(m);
+            if (txt) txt.textContent = m.text;
+            if (badge) { badge.textContent = String(rows.filter((r2) => r2.state === 'claimable' || hit[r2.id]).length); badge.classList.remove('hidden'); }
+            if (strip) strip.classList.add('claim-glow');
+            if (pop) { pop.textContent = '받기! ' + m.text; pop.classList.remove('hidden'); pop.classList.remove('pop'); void pop.offsetWidth; pop.classList.add('pop'); }
+          }
+        });
+      }
+      prevCur = cur;
       if (k < 1) { this._tpRaf = requestAnimationFrame(step); return; }
-      this._tpRaf = 0; this._tpAnimRun = false;
-      tT.style.color = '';
+      this._tpRaf = 0; this._tpAnimRun = false; fx.done = true;
+      tT.style.color = ''; big.style.color = '';
       fill.style.transition = '';
       fl.classList.remove('show', 'down');
       chip.classList.remove('tp-glow');
       this._updateTopBar();
-      if (promo && anim.arenaUp) setTimeout(() => promo.classList.add('hidden'), 1700);
+      const anyClaim = trophyRoadRows().some((m) => m.state === 'claimable');
+      if (strip) strip.classList.toggle('claim-glow', anyClaim);
+      if (pop && !pop.classList.contains('hidden')) {
+        this._tpTimers.push(setTimeout(() => { pop.classList.add('hidden'); pop.classList.remove('pop'); }, 1500));
+      }
+      if (promo && anim.arenaUp) this._tpTimers.push(setTimeout(() => promo.classList.add('hidden'), 1700));
     };
     this._tpRaf = requestAnimationFrame(step);
     return true;

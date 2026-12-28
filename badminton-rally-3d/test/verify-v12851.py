@@ -2,7 +2,7 @@
 """SMASH RALLY 3D v1.28.52 검증 — 수비·사이드 수비 숙인 자세 + 헤어핀 완화 + 상자 시간 상향 + 시작 화면 트로피 상승/구간 보상.
 
   python3 test/verify-v12851.py            # 로컬
-  python3 test/verify-v12851.py --live     # 라이브 (?nocache=12851)
+  python3 test/verify-v12851.py --live     # 라이브 (?nocache=12853)
 
   A 정적 버전·소스 마커
   B 수비 준비/좌(백핸드)·우(포핸드) 사이드 수비/정타 임팩트 실측 (골반·숙임·무릎·보폭·라켓·관통·스냅)
@@ -31,14 +31,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9353
-VER = '1.28.52'
+VER = '1.28.53'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12851&test=1'
+    BASE = ORIGIN + '?nocache=12853&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12851' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
 
 fails = []
 res = []
@@ -53,7 +53,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12851'
+    url = ORIGIN + path + sep + 'nc=12853'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -70,8 +70,8 @@ def shot(pg, path):
 
 # ================= A. 정적 파일·소스 마커 =================
 st, html = get('index.html')
-check('A1 index v%s + ?v=%s + 트로피 로드/플로팅 마크업' % (VER, VER),
-      st == 200 and ('v' + VER) in html and ('?v=' + VER) in html and 'id="tro-road"' in html and 'id="tp-float"' in html and 'id="tp-promo"' in html,
+check('A1 index v%s + ?v=%s + 트로피 로드 스트립/플로잉/플로팅 마크업' % (VER, VER),
+      st == 200 and ('v' + VER) in html and ('?v=' + VER) in html and 'id="trophy-strip"' in html and 'id="tro-fly"' in html and 'id="tp-float"' in html and 'id="tp-promo"' in html,
       {'http': st, 'n': html.count(VER)})
 st, pkg = get('package.json')
 check('A2 package.json %s' % VER, st == 200 and '"version": "%s"' % VER in pkg, {'http': st})
@@ -108,7 +108,7 @@ check('A7 config.js: 상자 잠금해제 20/120/300/720/1500초 · TROPHY_ROAD �
 st, storejs = get('js/store.js')
 check('A8 store.js: claimTrophyRoad · trophyRoad.claimed 저장', st == 200 and 'export function claimTrophyRoad(id)' in storejs and 'trophyRoad: { claimed: [] }' in storejs, {'http': st})
 st, uijs = get('js/ui.js')
-check('A9 ui.js: playTrophyGain · renderTrophyRoad', st == 200 and 'playTrophyGain(anim)' in uijs and 'renderTrophyRoad()' in uijs, {'http': st})
+check('A9 ui.js: playTrophyGain · renderTrophyRoad · 세로 트랙 모달(#tro-road) · 플라잉 트로피(_spawnFlyingTrophies)', st == 200 and 'playTrophyGain(anim)' in uijs and 'renderTrophyRoad()' in uijs and 'id="tro-road"' in uijs and '_spawnFlyingTrophies(' in uijs, {'http': st})
 st, mainjs = get('js/main.js')
 check('A10 main.js: G.trophyAnim 예약 + goMenu 트로피 연출 + classifyShot dy 전달',
       st == 200 and 'G.trophyAnim = { before: trophyRes.before' in mainjs and 'ui.playTrophyGain(G.trophyAnim)' in mainjs and 'dy: sw.gesture.dy' in mainjs, {'http': st})
@@ -220,7 +220,7 @@ with sync_playwright() as p:
 
     # ================= C. 헤어핀 판정 구간 =================
     hj = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.52');
+      const SM = await import('./js/shotmap.js?v=1.28.53');
       const R = (o) => SM.classifyShot(o);
       const dampP = (speed, dist) => { const s = Math.min(1, Math.max(0, (speed - SM.SPEED_FLOOR) / (SM.SPEED_FULL - SM.SPEED_FLOOR)));
         const d = Math.min(1, Math.max(0, (dist - 45) / 210)); const gate = 0.7 + 0.3 * d;
@@ -316,7 +316,7 @@ with sync_playwright() as p:
 
     # ================= D. 상자 시간 상향 · 🔑 열쇠 즉시 열기 (v1.28.52 통합) =================
     chest = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.52');
+      const C = await import('./js/config.js?v=1.28.53');
       const rows = Object.keys(C.CHEST_TYPES).map((k) => { const t = C.CHEST_TYPES[k];
         return { id: k, sec: t.unlockSec, maxCoin: t.coin[1], minCoin: t.coin[0] }; });
       return { rows, key: C.KEY, hasGoldCost: typeof C.chestGoldCost };
@@ -410,7 +410,7 @@ with sync_playwright() as p:
           {'anim': e6['anim'], 'float': e7, 'end': e8})
 
     # ================= F. 트로피 로드 구간 보상 =================
-    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.52');
+    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.53');
       const r = C.TROPHY_ROAD; const gold = r.reduce((a, m) => a + (m.gold || 0), 0);
       const sorted = r.every((m, i) => i === 0 || m.trophy > r[i - 1].trophy);
       return { n: r.length, gold, sorted, skinFields: r.filter((m) => m.skin || m.skins).length, chests: r.filter((m) => m.chest).map((m) => [m.trophy, m.chest]),
@@ -428,13 +428,16 @@ with sync_playwright() as p:
     # 달성 → 탭 수령
     f3 = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(110); S.ui.refreshMenu();
       const before = S.save.coins; const rows = S.trophyRoad();
-      const chips = Array.from(document.querySelectorAll('#tro-road .tr-chip')).map((b) => ({ id: b.dataset.tr, cls: b.className, txt: b.textContent }));
-      return { before, s100: rows.find((r) => r.id === 'tr100').state, s200: rows.find((r) => r.id === 'tr200').state, chips }; }""")
+      /* v1.28.53 — 보상 칩은 세로 트랙 모달(#trophyroad) 안에 있습니다: 스트립을 눌러 모달을 엽니다 */
+      document.getElementById('trophy-strip').click();
+      const chips = Array.from(document.querySelectorAll('#tro-road .tr-chip')).map((b) => ({ id: b.dataset.tr, cls: b.className, txt: (b.closest('.tr-node') || b).textContent }));
+      return { before, s100: rows.find((r) => r.id === 'tr100').state, s200: rows.find((r) => r.id === 'tr200').state, chips,
+        modal: !document.getElementById('trophyroad').classList.contains('hidden'), here: !!document.querySelector('#tro-road .tr-here') }; }""")
     shot(pg, OUT + '/v12851-menu-trophy-road.png')
-    check('F3 트로피 110 → 시작 화면 진행 바에 100 구간 수령 가능 칩(🎁 🏆100 +10G) 표시 · 200 구간은 잠금',
-          f3['s100'] == 'claimable' and f3['s200'] == 'locked' and any(c['id'] == 'tr100' and 'claimable' in c['cls'] and '+10G' in c['txt'] for c in f3['chips'])
+    check('F3 트로피 110 → 트로피 스트립 탭으로 연 세로 트랙 모달에 100 구간 수령 가능 칩(받기! · +10G) 표시 · 200 구간은 잠금 · ◀ 지금 여기 핀',
+          f3['modal'] and f3['here'] and f3['s100'] == 'claimable' and f3['s200'] == 'locked' and any(c['id'] == 'tr100' and 'claimable' in c['cls'] and '+10G' in c['txt'] for c in f3['chips'])
           and any(c['id'] == 'tr200' and 'locked' in c['cls'] for c in f3['chips']),
-          {'s100': f3['s100'], 's200': f3['s200'], 'chips': f3['chips']})
+          {'s100': f3['s100'], 's200': f3['s200'], 'chips': f3['chips'][:3], 'modal': f3['modal'], 'here': f3['here']})
     pg.evaluate("() => { const c = document.querySelector('#tro-road .tr-chip[data-tr=\"tr100\"]'); if (c) c.click(); }")
     pg.wait_for_timeout(200)
     f4 = pg.evaluate("""() => { const S = window.__SR; const rows = S.trophyRoad(); const before = S.save.coins;
@@ -474,12 +477,12 @@ with sync_playwright() as p:
           f7['rFull']['ok'] is False and f7['rFull']['reason'] == 'full' and f7['st1'] == 'claimable' and f7['rOk']['ok'] is True and f7['rOk'].get('chest') == 'rare'
           and f7['st2'] == 'claimed' and f7['slot3'] == 'rare', f7)
     # DOM 칩 클릭 연동(claimable 버튼 → 실제 수령)
-    f8 = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(520); S.ui.refreshMenu();
+    f8 = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(520); S.ui.refreshMenu(); S.ui.openTrophyRoad({ focus: 'claim' });
       const chip = document.querySelector('#tro-road .tr-chip[data-tr="tr500"]'); const c0 = S.save.coins;
       if (chip) chip.click(); const rows = S.trophyRoad();
-      return { had: !!chip, cls0: chip ? chip.className : '', c0, c1: S.save.coins, st: rows.find((x) => x.id === 'tr500').state }; }""")
-    check('F8 시작 화면 칩 직접 탭: 500 구간(+20G) claimable 칩 클릭 → 코인 +20 · claimed',
-          f8['had'] and 'claimable' in f8['cls0'] and f8['c1'] == f8['c0'] + 20 and f8['st'] == 'claimed', f8)
+      return { had: !!chip, cls0: chip ? chip.className : '', c0, c1: S.save.coins, st: rows.find((x) => x.id === 'tr500').state, modal: !document.getElementById('trophyroad').classList.contains('hidden') }; }""")
+    check('F8 트로피 로드 모달 500 구간(+20G) 받기 칩 탭 → 코인 +20 · claimed(모달 유지)',
+          f8['had'] and f8['modal'] and 'claimable' in f8['cls0'] and f8['c1'] == f8['c0'] + 20 and f8['st'] == 'claimed', f8)
 
     # ================= G. 콘솔 =================
     check('G1 콘솔 오류·페이지 예외 0', len(errs) == 0, errs[:6])
