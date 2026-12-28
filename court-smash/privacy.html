@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1f1a" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="코트 스매시 (COURT SMASH) 개인정보처리방침 — 계정·광고·추적 없음, 기기 로컬 저장, 1:1 온라인 대전은 선택 시에만 일시 중계." />
+<meta property="og:title" content="개인정보처리방침 · 코트 스매시 (COURT SMASH)" />
+<meta property="og:description" content="계정·광고·추적 없음. 게임 기록은 기기 브라우저에만 저장되고, 1:1 온라인 대전을 열 때만 닉네임·경기 상태가 일시 중계됩니다." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://csw42060713-byte.github.io/court-smash/privacy.html" />
+<title>개인정보처리방침 · 코트 스매시 (COURT SMASH)</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<style>
+  :root {
+    --green: #0b1f1a;
+    --green-2: #12402f;
+    --green-3: #1c5a42;
+    --lime: #d8ff5e;
+    --ink: #16242e;
+    --dim: #465b67;
+    --line: rgba(23, 44, 56, 0.12);
+    --bg: #f2f7f4;
+    --card: #ffffff;
+    --link: #13527a;
+    --font: "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont,
+      "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic",
+      "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 15px; line-height: 1.72;
+    letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: break-word;
+  }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  a:hover { color: #0b3a59; }
+  a:focus-visible { outline: 3px solid var(--green-3); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---------- 상단 헤더 ---------- */
+  .hero {
+    position: relative; overflow: hidden; color: #ffffff;
+    background: linear-gradient(135deg, #071712 0%, var(--green) 42%, var(--green-2) 100%);
+    border-top: 4px solid var(--lime);
+    padding: 26px 20px 24px;
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px;
+    border-radius: 50%; border: 26px solid rgba(216, 255, 94, 0.07); pointer-events: none;
+  }
+  .hero-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+  .hero-icon { width: 56px; height: 56px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22); flex: 0 0 56px; }
+  .hero .eyebrow { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--lime); }
+  .hero h1 { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 900; letter-spacing: -0.02em; }
+  .hero .meta { margin: 5px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.82); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 18px 18px 44px; }
+
+  /* ---------- 요약 카드 ---------- */
+  .summary { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  @media (min-width: 560px) { .summary { grid-template-columns: 1fr 1fr; } }
+  .summary li {
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--green-3);
+    border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.55;
+    box-shadow: 0 2px 8px rgba(22, 58, 46, 0.05);
+  }
+  .summary b { display: block; font-size: 12px; letter-spacing: 0.02em; color: var(--green-2); margin-bottom: 1px; }
+
+  /* ---------- 본문 섹션 ---------- */
+  section { margin-top: 26px; }
+  h2 {
+    display: flex; align-items: center; gap: 9px; margin: 0 0 10px;
+    font-size: 17.5px; line-height: 1.35; font-weight: 900; letter-spacing: -0.02em; color: var(--green);
+  }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; padding: 0 6px; border-radius: 8px;
+    background: var(--green); color: var(--lime); font-size: 12px; font-weight: 900; letter-spacing: 0;
+  }
+  p { margin: 0 0 9px; }
+  .sub { color: var(--dim); font-size: 13.5px; }
+  ul.plain { margin: 0 0 8px; padding-left: 18px; }
+  ul.plain li { margin: 3px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;
+    background: rgba(11, 31, 26, 0.07); color: #123a2c; padding: 1px 5px; border-radius: 5px;
+    word-break: break-all;
+  }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; box-shadow: 0 2px 10px rgba(22, 58, 46, 0.04); }
+
+  /* 항목 표 */
+  .facts { margin: 0; }
+  .facts > div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .facts > div:first-child { border-top: 0; padding-top: 0; }
+  .facts > div:last-child { padding-bottom: 0; }
+  .facts dt { font-size: 12.5px; font-weight: 800; color: var(--green-2); padding-top: 1px; }
+  .facts dd { margin: 0; font-size: 13.5px; }
+  @media (max-width: 380px) { .facts > div { grid-template-columns: 72px 1fr; gap: 8px; } }
+
+  .note {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+    background: #eef6ec; border: 1px solid rgba(28, 90, 66, 0.18); font-size: 13px; color: #1d3a2f;
+  }
+  .note.warn { background: #fff8e6; border-color: rgba(181, 120, 0, 0.28); color: #5a3d00; }
+  .note b { font-weight: 800; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; padding: 0; list-style: none; }
+  .pill-row li {
+    font-size: 12.5px; font-weight: 700; color: var(--dim);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+  }
+
+  .en { margin-top: 30px; }
+  .en h2 { font-size: 15px; }
+  .en .card { background: #eaf1ed; border-color: rgba(23, 44, 56, 0.1); box-shadow: none; }
+  .en p { font-size: 13.5px; color: #24343d; line-height: 1.65; letter-spacing: 0; word-break: normal; overflow-wrap: break-word; }
+  .en p:last-child { margin-bottom: 0; }
+
+  footer {
+    border-top: 1px solid var(--line); background: var(--card);
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  .foot-inner { max-width: 720px; margin: 0 auto; text-align: center; }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    background: var(--green); color: #ffffff; font-weight: 800; font-size: 14px;
+    padding: 11px 18px; border-radius: 999px;
+  }
+  .back:hover { background: var(--green-2); color: #ffffff; }
+  .back b { color: var(--lime); font-weight: 900; }
+  .foot-meta { margin: 12px 0 0; font-size: 11.5px; color: var(--dim); line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <img class="hero-icon" src="./icons/icon-192.png" width="56" height="56" alt="코트 스매시 (COURT SMASH) 앱 아이콘" />
+    <div>
+      <p class="eyebrow">코트 스매시 (COURT SMASH)</p>
+      <h1>개인정보처리방침</h1>
+      <p class="meta">Privacy Policy · 시행일 2026-12-28 · 문서 버전 v1.28.59</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <ul class="summary" aria-label="핵심 요약">
+    <li><b>계정 없음</b>회원가입·로그인이 없고 이름·전화번호·이메일을 받지 않습니다.</li>
+    <li><b>기기 저장</b>게임 기록과 닉네임은 내 브라우저 저장소(localStorage)에만 있습니다.</li>
+    <li><b>선택형 1:1</b>온라인 대전을 직접 열 때만 닉네임·경기 상태가 실시간으로 상대에게 전달됩니다.</li>
+    <li><b>광고·추적 없음</b>광고 ID·분석 SDK·쿠키를 쓰지 않으며, 결제도 없습니다.</li>
+  </ul>
+
+  <section id="collect">
+    <h2><span class="num">1</span>수집하는 개인정보</h2>
+    <div class="card">
+      <p>코트 스매시(COURT SMASH, 이하 “게임”)는 <b>계정을 만들지 않으며</b>, 이름·전화번호·이메일·주소·연락처·위치·사진 등 개인을 식별하는 정보를 수집하지 않습니다. 위치·연락처·카메라·마이크 같은 기기 권한도 요청하지 않습니다.</p>
+      <p class="sub" style="margin-bottom:0">게임의 모든 기능은 회원가입 없이 바로 쓸 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="local">
+    <h2><span class="num">2</span>기기에 저장되는 정보 (localStorage)</h2>
+    <div class="card">
+      <dl class="facts">
+        <div>
+          <dt>저장 위치</dt>
+          <dd>이용자 기기의 브라우저 <code>localStorage</code> — 키 이름 <code>courtsmash.save.v1</code> (이전 이름 <code>smashrally3d.save.v1</code>에 저장된 기록은 처음 한 번 그대로 이어받습니다)</dd>
+        </div>
+        <div>
+          <dt>저장 내용</dt>
+          <dd>닉네임(1:1 대전 입력란에 직접 적은 최대 10자), 코인·트로피·등급·전적·능력치·스킬·라켓과 스킨·상자·미션 등 <b>게임 진행도</b>, 난이도·코트 스킨·손 설정·음소거 같은 <b>게임 설정</b></dd>
+        </div>
+        <div>
+          <dt>전송 여부</dt>
+          <dd>없음 — 이 저장소의 내용은 기기 밖으로 전송되지 않습니다.</dd>
+        </div>
+        <div>
+          <dt>삭제 방법</dt>
+          <dd>브라우저의 <b>사이트 데이터 삭제</b>(또는 저장소 지우기)로 언제든 즉시 지울 수 있습니다.</dd>
+        </div>
+      </dl>
+      <p class="note">오프라인 실행을 위해 게임 파일(HTML·CSS·JS·아이콘)을 브라우저의 Cache Storage에 보관합니다. 여기에는 개인정보가 담기지 않습니다.<br>
+      계정이 없으므로 기기를 바꾸거나 사이트 데이터를 지우면 진행도는 복구되지 않습니다.</p>
+    </div>
+  </section>
+
+  <section id="online">
+    <h2><span class="num">3</span>1:1 온라인 대전을 이용할 때 (직접 열 때만)</h2>
+    <p>싱글 시합·도장깨기·훈련장·전술 도전·상자 등은 인터넷 연결 없이 동작하며, 이때 게임은 어떤 외부 서버와도 통신하지 않습니다.</p>
+    <div class="card">
+      <p>이용자가 <b>1:1 대전을 열거나 초대 링크로 방에 들어갈 때에만</b>, 실시간 중계 서비스 <b>Supabase Realtime</b>(<code>wss://mwgpakntlollndfluwgg.supabase.co/realtime/v1/websocket</code>)에 연결합니다. 이때 같은 방 코드로 접속한 상대방에게 실시간으로 전달되는 정보는 다음과 같습니다.</p>
+      <ul class="plain">
+        <li>이용자가 입력한 <b>닉네임</b></li>
+        <li><b>라켓 설정</b>(스킨·파츠·문양 등 게임 안 설정)</li>
+        <li><b>5자리 방 코드</b>와 방장 여부</li>
+        <li><b>임시 연결 ID</b> — 무작위로 만든 8바이트 값으로, 기기에 저장하지 않고 대전 중에만 씁니다.</li>
+        <li><b>경기 중 상태</b> — 선수 위치·이동, 스윙·타격·구질, 셔틀콕 궤적, 점수·스킬·핑 시간 등</li>
+      </ul>
+      <p>게임은 이 정보를 자체 데이터베이스에 저장하지 않습니다. 방을 나가면 연결이 끊기고 대전 표시가 사라집니다. 다만 중계 서비스를 제공하는 Supabase가 연결에 필요한 접속 IP 주소·접속 시각 같은 기술 정보를 자사 개인정보처리방침(<a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">supabase.com/privacy</a>)에 따라 처리할 수 있습니다.</p>
+      <p class="note warn"><b>알아 두세요</b> — 방 코드를 아는 사람은 누구나 그 방에 들어올 수 있습니다. 닉네임에 실명·연락처 같은 개인 정보를 적지 마세요. 초대 링크에는 방 코드·닉네임·라켓 설정이 담겨 있어 링크를 받은 사람이 이를 볼 수 있습니다. 불편한 상대는 <b>나가기</b>로 언제든 나올 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="third">
+    <h2><span class="num">4</span>쿠키 · 광고 · 분석 · 제3자 제공</h2>
+    <ul class="pill-row" aria-label="사용하지 않는 것">
+      <li>쿠키 없음</li>
+      <li>광고·광고 ID 없음</li>
+      <li>분석·트래킹 SDK 없음</li>
+      <li>제3자 판매·공유 없음</li>
+      <li>인앱 결제 없음</li>
+    </ul>
+    <p>게임 파일(3D 엔진 three.js 포함)은 모두 이 사이트에서 직접 제공하며 외부 CDN·원격 글꼴·원격 이미지를 불러오지 않습니다. 외부 통신은 1:1 대전을 열었을 때의 Supabase Realtime 연결뿐입니다.</p>
+  </section>
+
+  <section id="children">
+    <h2><span class="num">5</span>아동의 개인정보</h2>
+    <p>게임은 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 계정과 수집 항목이 없으므로 아동의 개인정보 역시 저장되지 않습니다.</p>
+  </section>
+
+  <section id="rights">
+    <h2><span class="num">6</span>이용자의 선택과 삭제</h2>
+    <ul class="plain">
+      <li>1:1 대전을 쓰지 않으면 게임은 외부와 전혀 통신하지 않습니다.</li>
+      <li>저장된 기록·닉네임은 브라우저의 <b>사이트 데이터 삭제</b>(주소창의 자물쇠 아이콘 → 사이트 데이터 지우기, 또는 브라우저 설정)로 언제든 지울 수 있습니다.</li>
+      <li>1:1 대전 정보는 방을 나가는 즉시 전달이 멈추며, 게임의 데이터베이스에는 남지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section id="changes">
+    <h2><span class="num">7</span>방침의 변경</h2>
+    <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 게시합니다. 중요한 변경은 게임 업데이트 안내에 함께 적습니다.<br>
+    <span class="sub">시행일 2026년 12월 28일 · 문서 버전 v1.28.59</span></p>
+  </section>
+
+  <section id="contact">
+    <h2><span class="num">8</span>문의</h2>
+    <div class="card">
+      <p style="margin-bottom:6px">개인정보 관련 문의는 GitHub 이슈로 남겨 주세요.</p>
+      <p style="margin-bottom:0"><a href="https://github.com/csw42060713-byte/csw42060713-byte.github.io/issues" target="_blank" rel="noopener noreferrer">github.com/csw42060713-byte/csw42060713-byte.github.io/issues</a></p>
+      <p class="note">이슈는 <b>공개 게시판</b>입니다. 이름·연락처 등 개인 정보를 적지 마세요.</p>
+    </div>
+  </section>
+
+  <section class="en" id="english" lang="en">
+    <h2><span class="num">EN</span>English summary</h2>
+    <div class="card">
+      <p>코트 스매시 (COURT SMASH) is a 3D badminton game that runs in your browser. There are no accounts, no ads, no analytics, no cookies and no in-app purchases. Your game progress and the nickname you type are saved only in your browser's localStorage (key <code>courtsmash.save.v1</code>) and never leave your device.</p>
+      <p>Only when you choose to open an online 1v1 room does the game connect to Supabase Realtime (<code>wss://mwgpakntlollndfluwgg.supabase.co</code>). Your nickname, racket settings, 5-character room code and live match state (positions, swings, shots, score) are relayed to the other player in the same room. The game does not store this information in a database; leaving the room ends the relay. Supabase may process technical connection data (such as IP address) under its own privacy policy (supabase.com/privacy).</p>
+      <p>No personal data is collected, sold or shared. You can delete everything at any time by clearing this site's browser data. Contact: GitHub Issues (public — please do not post personal information). Effective: December 27, 2026.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <a class="back" href="./">← <b>코트 스매시 (COURT SMASH)</b> 게임으로 돌아가기</a>
+    <p class="foot-meta">코트 스매시 (COURT SMASH) · 개인정보처리방침 v1.28.59 · 시행일 2026-12-28<br>이 페이지는 외부 글꼴·스크립트·추적 도구를 불러오지 않습니다.</p>
+  </div>
+</footer>
+
+</body>
+</html>

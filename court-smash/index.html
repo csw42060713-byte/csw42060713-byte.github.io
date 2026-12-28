@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1f1a" />
+<meta name="color-scheme" content="light" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="COURT SMASH" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<meta name="description" content="코트 스매시 COURT SMASH — 손맛 좋은 3D 배드민턴 랠리 시합" />
+<meta property="og:title" content="코트 스매시 COURT SMASH — 3D 배드민턴 랠리 시합" />
+<meta property="og:description" content="체육관 코트에서 11점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://csw42060713-byte.github.io/court-smash/" />
+<title>코트 스매시 COURT SMASH · 3D 배드민턴 랠리 시합</title>
+<script>
+/* 부팅 실패 감시 — 스크립트 오류로 검은 화면에 멈추지 않게 하고, 오류는 모아 둡니다 */
+(function () {
+  var errs = window.__SR_ERR = [];
+  function note(msg) { if (errs.length < 20) errs.push(String(msg)); }
+  window.addEventListener('error', function (e) {
+    if (!e.message && (!e.error || !e.error.message)) return;  // 이미지·리소스 로드 실패는 제외
+    note(e.message || (e.error && e.error.message) || 'script error');
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    note('promise: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+  function showFatal() {
+    if (window.__SR_BOOTED) return;
+    var menu = document.getElementById('menu');
+    if (menu && !menu.classList.contains('hidden')) return;  // 메뉴가 떴으면 정상 부팅
+    if (!errs.length && !window.__SR_SHOW_FATAL_FORCE) return;  // 오류 없는 느린 로딩은 기다림
+    var f = document.getElementById('fatal');
+    if (!f) return;
+    f.textContent = '게임을 불러오지 못했어요.\n' + (errs[0] || '잠시 후 다시 시도해 주세요.');
+    var b = document.createElement('button');
+    b.textContent = '다시 시도';
+    b.style.cssText = 'margin-top:14px;padding:10px 16px;border-radius:10px;border:1px solid rgba(214,255,79,.5);background:rgba(214,255,79,.15);color:#d6ff4f;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;';
+    b.onclick = function () { location.reload(); };
+    f.appendChild(b);
+    f.classList.remove('hidden');
+  }
+  setTimeout(showFatal, 8000);
+  setTimeout(showFatal, 16000);
+  window.__SR_SHOW_FATAL = showFatal;
+})();
+</script>
+<link rel="stylesheet" href="./css/style.min.css?v=1.28.59" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+  <div id="skill-vignette" aria-hidden="true"></div>
+  <canvas id="swipe-trail-canvas" aria-hidden="true"></canvas>
+  <div id="swipe-badge" class="swipe-badge" aria-hidden="true">
+    <i class="swb-dot"></i><span class="swb-text"></span>
+  </div>
+
+  <!-- ================= BOOT · v1.28.57 키아트 로딩 스플래시 ================= -->
+  <div id="boot" class="screen splash" role="progressbar" aria-label="코트 스매시 로딩" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="splash-art" aria-hidden="true"></div>
+    <div class="splash-scrim" aria-hidden="true"></div>
+    <div class="splash-bottom">
+      <p id="splash-tip" class="splash-tip">셔틀콕이 높이 떴을 땐 위로 힘껏 쓸어 점프 스매시를 노려 보세요!</p>
+      <div class="splash-bar"><i id="splash-fill"></i></div>
+      <div class="splash-meta"><span class="splash-load" id="splash-load">코트 준비 중…</span><span class="splash-pct"><b id="splash-pct">0</b><em>%</em></span></div>
+    </div>
+  </div>
+  <script>
+  /* v1.28.57 — 키아트 스플래시 진행 게이지: 이미지 로드·모듈 부팅에 맞춰 0→100% → 페이드아웃.
+   *  ?test=1 에서도 검증할 수 있게 window.__SPLASH 로 상태와 즉시 닫기(finish)를 제공합니다. */
+  (function () {
+    var TIPS = [
+      '셔틀콕이 높이 떴을 땐 위로 힘껏 쓸어 점프 스매시를 노려 보세요!',
+      '네트 앞에선 살살 아래로 — 헤어핀과 푸시로 상대를 앞으로 끌어내세요.',
+      '뒤에서 대각으로 살짝 내리면 크로스 드롭! 코너를 흔들어 빈 곳을 만드세요.',
+      '수비 자세는 무릎을 굽히고 라켓을 낮게 — 상대 스매시도 천천히 받아낼 수 있어요.',
+      '서브 후 3구 이내에 마무리하면 상대가 리듬을 잡기 전에 점수를 가져옵니다.',
+      '연승과 무범실 랠리를 이어 가면 보너스 코인이 쏠쏠하게 쌓여요!'
+    ];
+    var boot = document.getElementById('boot');
+    var fill = document.getElementById('splash-fill');
+    var pctEl = document.getElementById('splash-pct');
+    var tipEl = document.getElementById('splash-tip');
+    var loadEl = document.getElementById('splash-load');
+    var S = window.__SPLASH = { pct: 0, target: 6, done: false, closed: false, tip: TIPS[Math.floor(Math.random() * TIPS.length)], api: false };
+    if (tipEl) tipEl.textContent = S.tip;
+    var last = 0, holdT = 0;
+    function paint() {
+      var p = Math.max(0, Math.min(100, Math.round(S.pct)));
+      if (fill) fill.style.width = p + '%';
+      if (pctEl) pctEl.textContent = String(p);
+      if (boot) boot.setAttribute('aria-valuenow', String(p));
+    }
+    function step(now) {
+      if (S.closed) return;
+      var dt = last ? Math.min(0.08, (now - last) / 1000) : 0.016; last = now;
+      if (S.pct < S.target) {
+        S.pct = Math.min(S.target, S.pct + Math.max(18, (S.target - S.pct) * 5.2) * dt + 0.25);
+        paint();
+      }
+      if (S.pct >= 100 && S.done) {
+        holdT += dt;
+        if (holdT > 0.18) { S.close(); return; }
+      }
+      requestAnimationFrame(step);
+    }
+    S.close = function () {
+      if (S.closed) return;
+      S.closed = true; S.pct = 100; paint();
+      if (loadEl) loadEl.textContent = '준비 완료!';
+      if (boot) boot.classList.add('splash-out');
+      setTimeout(function () { if (boot) boot.classList.add('hidden'); S.hidden = true; }, 340);
+    };
+    S.finish = function () { S.target = 100; S.pct = 100; S.done = true; paint(); S.close(); };
+    S.ready = function () { S.target = 100; S.done = true; if (loadEl) loadEl.textContent = '코트 준비 완료!'; };
+    S.stage = function (n) { S.target = Math.max(S.target, Math.min(99, n)); };
+    /* 키아트 이미지가 실제로 메모리에 올라오면 진행률이 한 단계 올라갑니다 */
+    try {
+      var img = new Image();
+      img.onload = function () { S.imgLoaded = true; S.stage(46); };
+      img.onerror = function () { S.imgError = true; };
+      img.src = 'assets/keyart-splash.jpg?v=1.28.59';
+    } catch (e) { /* 무시 */ }
+    paint();
+    requestAnimationFrame(step);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { S.stage(24); });
+    else S.stage(24);
+  })();
+  </script>
+
+  <!-- ================= MENU (v1.28.57 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-wrap">
+      <header class="sb-top">
+        <button id="tier-chip" class="tier-chip" aria-label="트로피 등급">
+          <i id="tier-ico">🥉</i>
+          <b id="tier-name">D조</b>
+          <span class="tier-trophy">🏆 <b id="tier-trophy">0</b></span>
+        </button>
+        <span class="top-wallet">
+          <span class="top-coins"><i></i><b id="top-coins">420</b></span>
+          <button id="top-keys-chip" class="top-keys" aria-label="보유 열쇠 · 눌러서 열쇠 상점"><span class="tk-ico">🔑</span><b id="top-keys">0</b></button>
+        </span>
+        <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
+          <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
+        </button>
+        <button id="m-settings" class="m-gear" aria-label="경기 설정">
+          <span></span><span></span><span></span>
+        </button>
+      </header>
+
+      <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
+      <div id="tro-fly" class="tro-fly" aria-hidden="true"></div>
+
+      <div class="menu-center">
+        <div class="cs-emblem" aria-label="코트 스매시 COURT SMASH">
+          <span class="cs-em-ico" aria-hidden="true">🏸</span>
+          <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
+        </div>
+        <!-- v1.28.57 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
+        <div id="trophy-strip" class="tier-progress tro-strip" role="button" tabindex="0" aria-label="트로피 로드 열기">
+          <span class="tro-medal" aria-hidden="true"><i id="tro-medal-ico">🥉</i></span>
+          <span class="tro-mid">
+            <span class="tro-num">
+              <i class="tro-t-ico" aria-hidden="true">🏆</i><b id="tro-big">0</b>
+              <em id="tp-float" class="tp-float" aria-hidden="true"></em>
+            </span>
+            <span class="tro-barbox">
+              <span class="tp-bar"><i id="tp-fill"></i></span>
+              <span id="tp-marks" class="tp-marks" aria-hidden="true"></span>
+            </span>
+            <span class="tro-footline">
+              <span id="tp-next">다음 등급까지</span>
+              <span class="tro-go">보기 ›</span>
+            </span>
+          </span>
+          <button id="tro-next" type="button" class="tro-next" aria-label="다음 트로피 로드 보상">
+            <span class="tro-next-ico" id="tro-next-ico">🪙</span>
+            <span class="tro-next-txt" id="tro-next-txt">+10G</span>
+            <span class="tro-badge hidden" id="tro-badge">0</span>
+          </button>
+          <span id="tro-pop" class="tro-pop hidden" aria-live="polite">받기!</span>
+        </div>
+        <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
+        <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
+      </div>
+
+      <div class="m-body">
+        <section id="chest-row" class="chest-row" aria-label="보물상자 4칸"></section>
+
+        <!-- v1.28.57 — 난이도 4칸 삭제: 내 트로피 조에 맞춰 AI가 자동 매칭되고,
+             커트라인 도달 시 승급 도전 배너가 해금됩니다 -->
+        <button id="promo-banner" class="promo-banner hidden" type="button" aria-live="polite">
+          <span class="prb-ico" aria-hidden="true">🔥</span>
+          <span class="prb-txt"><b id="promo-banner-title">상위 조 승급 도전!</b><small id="promo-banner-sub">이기면 정식 승급 · 트로피 상한 해제</small></span>
+          <span class="prb-go">도전 ›</span>
+        </button>
+
+        <button id="start-btn" class="cta">
+          <span class="pb-main" id="start-main">시합 시작 · D조 매치</span>
+          <span class="pb-sub" id="start-sub">D조 AI · 11점 · 단 1세트</span>
+        </button>
+
+        <div class="m-quick">
+          <button id="growth-btn" class="m-tab m-quick-btn"><i>⚡</i><b>강화</b><small id="growth-sub">Lv 1</small></button>
+          <button id="shop-open" class="m-tab m-quick-btn"><i>🏸</i><b>라켓 랩</b><small id="menu-racket-name">파워 77</small></button>
+          <button id="challenge-btn" class="m-tab m-quick-btn"><i>🏆</i><b>도전</b><small id="challenge-sub">D조</small></button>
+        </div>
+
+        <nav class="m-tabs m-dock" aria-label="주 메뉴">
+          <button id="bag-tab" class="m-tab dock-item"><i>🎒</i><b>가방</b><small id="bag-sub">스킨 0</small></button>
+          <button id="chest-tab" class="m-tab dock-item"><i>🔑</i><b>열쇠·상자</b><small id="key-sub">열쇠 0</small></button>
+          <button id="home-tab" class="m-tab dock-item dock-home"><i>🏸</i><b>시합</b><small>단식 11점</small></button>
+          <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
+          <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
+        </nav>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.59</span></footer>
+      </div>
+
+      <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
+      <div class="menu-pane hidden" data-pane="bag">
+        <div class="g-head bag-head">
+          <button id="bag-back" class="g-back" aria-label="시합 화면으로">‹</button>
+          <span class="g-title">🎒 가방</span>
+          <span class="g-wallet"><span class="gw-coins">🪙 <b id="bag-coins">0</b></span><span class="gw-keys">🔑 <b id="bag-keys">0</b></span></span>
+        </div>
+        <div id="bag-body" class="bag-body"></div>
+      </div>
+
+      <!-- ============ 강화 화면 (v1.28.19 단순화) ============ -->
+      <div class="menu-pane hidden" data-pane="grow">
+        <div class="g-head">
+          <button id="grow-back" class="g-back" aria-label="시합 화면으로">‹</button>
+          <span class="g-title">강화</span>
+          <span class="g-coins"><i></i><b id="g-coins">0</b></span>
+        </div>
+
+        <div class="up-hero">
+          <div class="up-hero-top"><b id="lv-badge">LV 1</b><span id="g-grade">D조 · 0🏆</span></div>
+          <div class="g-xp"><i id="lv-fill"></i></div>
+          <div class="up-hero-meta"><span id="lv-meta">EXP 0 / 120</span><span id="lv-streak">연승 0</span></div>
+        </div>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>능력치</span><small>코인으로 바로 강화</small></div>
+          <div id="up-stats" class="up-stats" data-stat-panel></div>
+        </section>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>스킬</span><button id="skill-open" class="up-more">스킬 카드 관리 ▸</button></div>
+          <div id="up-skills" class="up-skills"></div>
+        </section>
+
+        <section class="up-sec">
+          <div class="up-sec-head"><span>라켓 스킨</span><small id="up-skin-bonus">등급 보너스</small></div>
+          <div id="up-skins" class="up-skins"></div>
+          <button id="up-shop-btn" class="up-shop">라켓 랩에서 스킨 바꾸기 ▸</button>
+        </section>
+
+        <details class="g-acc" id="acc-more">
+          <summary>오늘의 미션 <b id="m-count"></b></summary>
+          <div class="g-acc-body" id="mission-list"></div>
+        </details>
+        <details class="g-acc" id="acc-more2">
+          <summary>도감 · 도장깨기 <b id="codex-pct">0%</b></summary>
+          <div class="g-acc-body">
+            <div class="codex-bar"><i id="codex-fill"></i></div>
+            <div class="codex-slots" id="codex-slots"></div>
+            <div id="rival-list"></div>
+          </div>
+        </details>
+
+        <p class="g-foot" id="record-line">전적 0승 0패</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MENU · 경기 설정 ================= -->
+  <div id="setup" class="overlay hidden">
+    <div class="overlay-card setup-card">
+      <div class="setup-head">
+        <h2>경기 설정</h2>
+        <button id="setup-close" class="setup-close" aria-label="닫기">✕</button>
+      </div>
+
+      <section class="setup-sec">
+        <h3>코트 스킨</h3>
+        <div class="skin-grid" id="skin-group"></div>
+        <p class="skin-desc" id="skin-desc">코트를 바꾸면 배경·조명이 바로 바뀌고, 다음에 열어도 그 코트로 시작합니다.</p>
+      </section>
+
+      <section class="setup-sec">
+        <h3>시합 방식</h3>
+        <div class="seg" id="mode-group">
+          <button data-mode="11" class="seg-btn active"><b>11점</b><span>단 1세트</span></button>
+        </div>
+      </section>
+
+      <section class="setup-sec">
+        <h3>상대 스타일</h3>
+        <div class="style-group" id="style-group"></div>
+        <div class="style-desc" id="style-desc"></div>
+      </section>
+
+      <section class="setup-sec">
+        <h3>라켓 손</h3>
+        <button id="hand-toggle" class="toggle-btn wide" aria-pressed="false">
+          <span class="tgl-ico">✋</span>
+          <b>오른손</b>
+          <span class="tgl-sub">탭하여 왼손 전환</span>
+        </button>
+      </section>
+
+      <section class="setup-sec">
+        <h3>스와이프 구질</h3>
+        <div class="sg-grid">
+          <div class="sg-row">
+            <span class="sg-zone">앞<small>네트 앞</small></span>
+            <span class="sg-chip"><i class="up">↑</i>살짝<b>헤어핀</b></span>
+            <span class="sg-chip"><i class="up">↑</i>세게<b>언더</b></span>
+            <span class="sg-chip"><i class="down">↓</i><b>푸시</b></span>
+          </div>
+          <div class="sg-row">
+            <span class="sg-zone">가운데<small>미드코트</small></span>
+            <span class="sg-chip"><i class="flat">→</i>빠르게<b>드라이브</b></span>
+            <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
+            <span class="sg-chip"><i class="down">↓</i>높게<b>공죽이기</b></span>
+          </div>
+          <div class="sg-row">
+            <span class="sg-zone">뒤<small>후위</small></span>
+            <span class="sg-chip"><i class="up">↑</i>올리면<b>클리어</b></span>
+            <span class="sg-chip"><i class="down">↓</i>살짝<b>드롭</b></span>
+            <span class="sg-chip"><i class="down">↓</i>세게<b>스매시</b></span>
+          </div>
+        </div>
+        <p class="sg-cross"><i>↖</i><i>↗</i> 뒤에서 대각으로 살짝 내리면 <b>크로스 드롭</b> · 앞에서 대각으로 = <b>크로스 헤어핀</b></p>
+        <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
+      </section>
+
+      <!-- v1.28.52 — 데이터 초기화(처음부터 다시): 확인 모달을 거쳐 이 기기의 저장을 비웁니다 -->
+      <section class="setup-sec">
+        <h3>데이터</h3>
+        <button id="setup-reset" class="toggle-btn wide danger" type="button">
+          <span class="tgl-ico">🗑</span>
+          <b>데이터 초기화</b>
+          <span class="tgl-sub">처음부터 다시 — 진행·스킨·열쇠 모두 지워요</span>
+        </button>
+      </section>
+
+      <!-- v1.28.44 — 개인정보처리방침 링크(공개 페이지) -->
+      <p class="setup-legal"><a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 ↗</a></p>
+    </div>
+  </div>
+
+  <!-- ================= SKILLS · 액티브 스킬 (v1.28) ================= -->
+  <div id="skills" class="overlay hidden">
+    <div class="overlay-card skill-card">
+      <div class="sk-head">
+        <div class="sk-kicker">스킬 카드</div>
+        <h2>조각과 코인으로 스킬을 키워요</h2>
+        <p class="sk-sub">상자에서 <b>스킬 조각</b>을 모아 레벨업 · 경기 중에는 <b>장착한 1개</b>만 사용할 수 있어요.</p>
+      </div>
+      <div class="sk-top">
+        <span class="sk-lv" id="sk-lv">LV 1</span>
+        <span class="sk-sp">보유 조각 <b id="sk-sp">2</b></span>
+      </div>
+      <div class="sk-list" id="sk-list"></div>
+      <p class="sk-note">버튼을 누르면 <b>시전 시간</b> 뒤에 발동 · 1:1 대전에서도 상대에게 시전이 보여요</p>
+      <div class="ov-btns">
+        <button id="sk-close" class="ghost-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TRAINING · 훈련장 6구질 3D 발사기 (v1.28.19) ================= -->
+  <div id="train" class="overlay hidden">
+    <div class="overlay-card train-card">
+      <div class="tr-head">
+        <div class="tr-kicker">훈련장</div>
+        <h2>6구질 3D 발사기</h2>
+        <p class="tr-sub">구질을 고르면 반대편 <b>피딩 머신</b>이 그 공만 반복 발사합니다 · 연속 성공할수록 빨라지고 성공할 때마다 <b>코인</b>이 쌓입니다 (목숨 3)</p>
+      </div>
+      <div class="tr-list" id="tr-list"></div>
+      <div class="ov-btns">
+        <button id="tr-close" class="ghost-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="scoreboard">
+      <div class="sb-side me">
+        <div class="sb-name">나 <i class="serve-dot" id="serve-me"></i></div>
+        <div class="sb-score" id="me-score">0</div>
+        <div class="sb-sets" id="me-sets"></div>
+      </div>
+      <div class="sb-mid">
+        <div class="sb-set-label" id="set-label">1세트</div>
+        <div class="sb-rally">랠리 <b id="rally-count">0</b></div>
+        <div class="sb-diff" id="diff-label">중급</div>
+      </div>
+      <div class="sb-side ai">
+        <div class="sb-name"><i class="serve-dot" id="serve-ai"></i><span id="ai-name">AI</span></div>
+        <div class="sb-score" id="ai-score">0</div>
+        <div class="sb-sets" id="ai-sets"></div>
+      </div>
+    </div>
+
+    <div class="vitals">
+      <div class="vital-row">
+        <span class="vital-label">체력</span>
+        <div class="stamina"><i id="stamina-fill"></i></div>
+        <span class="vital-num" id="stamina-num">100</span>
+      </div>
+      <div class="rank-chip" id="rank-chip"><b>D조</b><span>동네 체육관 새내기</span></div>
+      <div class="chips">
+        <span class="chip">체력 <b id="chip-sta">5</b></span>
+        <span class="chip">스피드 <b id="chip-spd">5</b></span>
+        <span class="chip">파워 <b id="chip-pow">5</b></span>
+      </div>
+    </div>
+
+    <div class="open-space" id="open-space"><span>찬스존</span></div>
+
+    <div class="shuttle-ind" id="shuttle-ind"><i class="ei-arrow" id="si-arrow">▲</i><span class="si-alt" id="si-alt">0.0m</span></div>
+    <div class="land-ind" id="land-ind"><i class="ei-arrow" id="land-arrow">▲</i><span class="si-alt" id="land-alt">착지 0.0m</span></div>
+
+    <div class="combo-pill" id="combo-pill"><b id="combo-num">5</b><span>COMBO</span></div>
+
+    <!-- v1.28.19 — 실전 전술 챌린지 배지 (경기 중 1줄 진행률) -->
+    <div class="tactic-hud hidden" id="tactic-hud" aria-live="polite">
+      <span class="tch-ico" id="tactic-hud-ico">🎯</span>
+      <b class="tch-name" id="tactic-hud-name">3구 압박</b>
+      <span class="tch-prog" id="tactic-hud-prog">0/1</span>
+    </div>
+    <!-- v1.28.19 — 시속 전광판(km/h) 배지 -->
+    <div class="speed-badge" id="speed-badge" aria-hidden="true">
+      <span class="spb-rec" id="speed-rec">NEW RECORD</span>
+      <div class="spb-main"><b id="speed-val">0</b><em>km/h</em></div>
+      <span class="spb-shot" id="speed-shot">스매시</span>
+    </div>
+    <!-- v1.28.19 — 전술 미션 클리어 팡파르 -->
+    <div class="tactic-clear" id="tactic-clear" aria-live="polite"></div>
+
+    <div class="callout" id="callout"></div>
+    <div class="hit-tag" id="hit-tag"></div>
+
+    <div class="serve-ui hidden" id="serve-ui">
+      <div class="serve-head">서브</div>
+      <div class="serve-btns">
+        <button id="serve-short" class="serve-btn"><b>숏 서브</b><span>네트 앞</span></button>
+        <button id="serve-long" class="serve-btn"><b>롱 서브</b><span>뒤 깊게</span></button>
+      </div>
+      <div class="serve-hint">버튼을 누르거나 위로 스와이프</div>
+    </div>
+
+    <div class="stick" id="stick" aria-hidden="true">
+      <span class="stick-ticks"><i></i><i></i><i></i><i></i></span>
+      <i class="stick-knob" id="stick-knob"><b></b></i>
+      <span class="stick-cap">이동</span>
+    </div>
+
+    <div class="top-actions">
+      <button id="view-btn" class="icon-btn wide" aria-label="시점 전환">1인칭</button>
+      <button id="btn-mute" class="icon-btn" aria-label="소리">🔊</button>
+      <button id="btn-pause" class="icon-btn" aria-label="일시정지">❚❚</button>
+    </div>
+
+    <div class="special-stack">
+      <button id="tech-btn" class="tech-btn" aria-label="시그니처 기술">
+        <span class="tb-icon" id="tech-icon">🎯</span>
+        <span class="tb-cd" id="tech-cd"></span>
+      </button>
+      <button id="fever-btn" class="fever-btn" aria-label="피버">
+        <span class="fv-ring"><i id="fever-fill"></i></span>
+        <span class="fv-txt" id="fever-txt">FEVER</span>
+      </button>
+    </div>
+
+    <button id="jump-btn" class="jump-btn" aria-label="점프 (Space)">
+      <span class="jb-ico">↑</span>
+      <span class="jb-txt">점프</span>
+      <span class="jb-cd" id="jump-cd"></span>
+    </button>
+
+    <!-- v1.28 — 장착한 액티브 스킬 1개 버튼 + 시전 게이지 -->
+    <button id="skill-btn" class="skill-btn" aria-label="액티브 스킬">
+      <span class="sk-ico" id="skill-ico">🌪️</span>
+      <span class="sk-name" id="skill-name">질풍스텝</span>
+      <span class="sk-cd" id="skill-cd"></span>
+      <span class="sk-bar"><i id="skill-fill"></i></span>
+    </button>
+    <div id="skill-cast" class="skill-cast hidden" aria-live="polite">
+      <span class="sc-ico" id="skill-cast-ico">🌪️</span>
+      <span class="sc-txt" id="skill-cast-txt">시전 중...</span>
+      <span class="sc-bar"><i id="skill-cast-fill"></i></span>
+    </div>
+
+    <div class="hint" id="hint"></div>
+
+    <!-- v1.26 — 훈련장 HUD (타수 · 획득 골드/EXP) -->
+    <div class="combo-burst" id="combo-burst" aria-hidden="true"></div>
+
+    <div class="train-hud hidden" id="train-hud">
+      <div class="th-top"><b id="th-name">훈련 코스</b><span id="th-hits">0 / 30타</span></div>
+      <div class="th-bar"><i id="th-fill"></i></div>
+      <div class="th-row">
+        <span class="th-pill">🪙 <b id="th-coin">0</b></span>
+        <span class="th-pill th-speed" id="th-speed">⚡x1.00</span>
+        <span class="th-pill th-lives" id="th-lives">❤️❤️❤️</span>
+        <button id="th-end" class="th-end">훈련 종료</button>
+      </div>
+      <div class="th-combo" id="th-combo">+1G</div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="pause" class="overlay hidden">
+    <div class="overlay-card">
+      <h2>일시정지</h2>
+      <div class="ov-btns">
+        <button id="resume-btn" class="primary-btn small">계속하기</button>
+        <button id="quit-btn" class="ghost-btn">시합 포기하고 메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SET BREAK ================= -->
+  <div id="setbreak" class="overlay hidden">
+    <div class="overlay-card narrow">
+      <div class="sb-kicker" id="sb-kicker">세트 종료</div>
+      <h2 id="sb-title">1세트</h2>
+      <div class="sb-scores" id="sb-scores">11 : 7</div>
+      <p class="sb-note" id="sb-note">체력이 회복됩니다</p>
+      <div class="set-dots" id="sb-dots"></div>
+      <div class="sb-steps" id="sb-steps"><b data-step="0">1 물 마시기</b><b data-step="1">2 땀 닦기</b></div>
+    </div>
+  </div>
+
+  <!-- ================= RESULT (v1.28.19 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ================= -->
+  <div id="result" class="overlay hidden">
+    <div class="overlay-card wide res-card">
+      <div class="res-hero" id="res-hero">
+        <div class="res-hero-top">
+          <span class="res-kicker" id="res-kicker">시합 승리</span>
+          <span class="res-opp" id="res-opp">vs 화력 공격형</span>
+        </div>
+        <div class="res-hero-main">
+          <h2 id="res-title">승리</h2>
+          <b class="res-score" id="res-score">11 : 7</b>
+        </div>
+        <div class="res-sets" id="res-sets"></div>
+      </div>
+
+      <div class="res-big">
+        <div class="res-trophy" id="res-trophy">
+          <span class="rt-ico">🏆</span>
+          <b id="res-trophy-delta">+0</b>
+          <span class="rt-total"><em id="res-trophy-total">0</em> · <i id="res-arena">D조</i></span>
+        </div>
+        <div class="res-chest" id="res-chest"></div>
+        <div class="res-coins-big"><span>🪙</span><b id="res-xp">+0</b></div>
+      </div>
+
+      <!-- v1.28.19 — 인생 스매시 · 슬로모션 리플레이 · 9:16 공유 카드 -->
+      <div class="res-smash" id="res-smash">
+        <div class="rs-info">
+          <span class="rs-k">⚡ 인생 스매시</span>
+          <b class="rs-kmh"><span id="res-smash-kmh">0</span><i>km/h</i></b>
+          <span class="rs-sub" id="res-smash-sub">스매시</span>
+        </div>
+        <div class="rs-btns">
+          <button id="res-replay-btn" class="rs-btn">▶ 리플레이</button>
+          <button id="res-share-btn" class="rs-btn gold">9:16 공유 카드</button>
+        </div>
+      </div>
+
+      <div class="ov-btns res-main-btns">
+        <button id="rematch-btn" class="primary-btn small">다시 하기</button>
+        <button id="to-menu-btn" class="ghost-btn">메뉴</button>
+      </div>
+
+      <button id="res-detail-toggle" class="res-detail-toggle" aria-expanded="false">상세 보기 ▾</button>
+
+      <div class="res-detail" id="res-detail">
+        <div class="res-rank" id="res-rank"></div>
+        <div class="res-promo hidden" id="res-promo"></div>
+        <div class="promo-celeb hidden" id="promo-celeb"></div>
+        <div class="res-dna" id="res-dna">
+          <div class="dna-head">
+            <span class="dna-kicker">경기 분석</span>
+            <b id="dna-title">올라운드 지휘관</b>
+          </div>
+          <div class="dna-body">
+            <canvas id="dna-map" width="132" height="132" aria-label="코스 히트맵"></canvas>
+            <div class="dna-bars" id="dna-bars"></div>
+          </div>
+          <div class="dna-note" id="dna-note"></div>
+        </div>
+        <div class="res-report" id="res-report"></div>
+        <div class="res-progress" id="res-progress"></div>
+        <div class="res-stat" data-stat-panel></div>
+        <div class="res-card-wrap">
+          <img id="res-card" alt="경기 결과 카드" />
+          <div class="res-card-btns">
+            <button id="card-save" class="ghost-btn">이미지 저장</button>
+            <button id="card-share" class="ghost-btn">공유</button>
+          </div>
+        </div>
+      </div>
+      <div class="res-online" id="res-online"></div>
+    </div>
+  </div>
+
+  <!-- ================= CHEST OPEN · 상자 열기 (v1.28.19) ================= -->
+  <div id="chestopen" class="overlay hidden">
+    <div class="chest-card">
+      <div class="chest-stage" id="chest-stage">
+        <div class="chest-art" id="chest-art"><span id="chest-emoji">🎁</span></div>
+        <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
+        <div class="chest-burst" id="chest-burst"></div>
+      </div>
+      <h2 id="chest-title">일반 상자</h2>
+      <div class="chest-rewards" id="chest-rewards"></div>
+      <button id="chest-ok" class="primary-btn small">확인</button>
+    </div>
+  </div>
+
+  <!-- ================= TRAINING RESULT · 훈련 결과 (v1.26) ================= -->
+  <div id="trainend" class="overlay hidden">
+    <div class="overlay-card train-end">
+      <div class="tr-kicker" id="te-kicker">훈련 완료</div>
+      <h2 id="te-title">초보 코스 · 30타</h2>
+      <div class="te-grid" id="te-grid"></div>
+      <p class="te-note" id="te-note"></p>
+      <div class="ov-btns">
+        <button id="te-again" class="primary-btn small">한 번 더</button>
+        <button id="te-menu" class="ghost-btn">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ONLINE · 1:1 대전 로비 ================= -->
+  <div id="online" class="overlay hidden">
+    <div class="overlay-card online-card">
+      <div class="oc-head">
+        <div class="oc-kicker">1:1 대전</div>
+        <h2>친구와 1:1 대전</h2>
+        <p class="oc-sub">방 코드 하나면 바로 붙습니다 · 실시간</p>
+      </div>
+
+      <div class="oc-me">
+        <canvas id="oc-racket" width="76" height="92" aria-label="내 라켓"></canvas>
+        <div class="oc-me-main">
+          <label class="oc-field">
+            <span>내 닉네임</span>
+            <input id="oc-nick" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="닉네임" />
+          </label>
+          <div class="oc-me-racket" id="oc-racket-name">기본 라켓</div>
+        </div>
+      </div>
+
+      <div class="net-state" id="oc-netstate"><i></i><span>연결 준비</span></div>
+
+      <div class="oc-block">
+        <button id="oc-create" class="primary-btn small">방 만들기</button>
+        <p class="oc-note">5자리 코드가 만들어집니다. 초대 링크를 복사해 보내면 끝.</p>
+      </div>
+
+      <div class="oc-divider"><span>또는 코드로 입장</span></div>
+
+      <div class="oc-join">
+        <input id="oc-code" class="code-input" type="text" maxlength="5" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2B3C" aria-label="방 코드 5자리" />
+        <button id="oc-join" class="ghost-btn">입장</button>
+      </div>
+      <p class="oc-err" id="oc-err"></p>
+
+      <button id="oc-close" class="ghost-btn flat">닫기</button>
+    </div>
+  </div>
+
+  <!-- ================= ONLINE · 대기실 ================= -->
+  <div id="room" class="overlay hidden">
+    <div class="overlay-card online-card room-card">
+      <div class="oc-kicker" id="room-kicker">대기실</div>
+      <div class="room-code-row">
+        <span class="rc-label">방 코드</span>
+        <b id="room-code">·····</b>
+        <button id="room-copy" class="mini-btn">초대 링크 복사</button>
+      </div>
+
+      <div class="room-vs">
+        <div class="rv-side">
+          <canvas id="rv-me" width="72" height="88" aria-label="내 라켓"></canvas>
+          <div class="rv-name" id="rv-me-name">나</div>
+          <div class="rv-state" id="rv-me-state">준비 전</div>
+        </div>
+        <div class="rv-vs">VS</div>
+        <div class="rv-side peer" id="rv-peer-side">
+          <canvas id="rv-peer" width="72" height="88" aria-label="상대 라켓"></canvas>
+          <div class="rv-name" id="rv-peer-name">기다리는 중…</div>
+          <div class="rv-state" id="rv-peer-state">상대 입장을 기다립니다</div>
+        </div>
+      </div>
+
+      <div class="room-mode" id="room-mode">
+        <span class="rm-label">경기 방식</span>
+        <div class="seg2">
+          <button data-m="11" class="on">11점 단판</button>
+        </div>
+      </div>
+
+      <div class="room-meta" id="room-meta">서버 연결 중…</div>
+      <p class="room-tip" id="room-tip">두 사람 모두 <b>준비 완료</b>를 누르면 3·2·1 후 시작합니다.</p>
+
+      <div class="ov-btns">
+        <button id="room-ready" class="primary-btn small" disabled>준비 완료</button>
+        <button id="room-leave" class="ghost-btn">나가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ONLINE · 카운트다운 ================= -->
+  <div id="netcount" class="netcount hidden" aria-live="polite"><b id="netcount-num">3</b><span id="netcount-txt">VS</span></div>
+
+  <!-- ================= ONLINE · 끊김 안내 ================= -->
+  <div id="netbanner" class="netbanner hidden">
+    <i>⚠️</i><span id="netbanner-txt">상대 연결이 끊겼어요</span>
+    <button id="netbanner-btn">메뉴로</button>
+  </div>
+
+  <!-- ================= REPLAY · 인생 스매시 슬로모션 (v1.28.19) ================= -->
+  <div id="replay-ui" class="replay-ui hidden" aria-live="polite">
+    <div class="rp-top"><span class="rp-kicker">⚡ 인생 스매시 리플레이</span><em>SLOW 0.35×</em></div>
+    <div class="rp-center">
+      <div class="rp-kmh" id="rp-kmh-box"><b id="rp-kmh">0</b><i>km/h</i></div>
+      <div class="rp-sub" id="rp-sub">스매시</div>
+    </div>
+    <div class="rp-bottom">
+      <div class="rp-prog"><i id="rp-fill"></i></div>
+      <button id="rp-skip" class="rp-skip">건너뛰기 ✕</button>
+    </div>
+  </div>
+
+  <!-- ================= SHARE CARD · 9:16 공유 카드 (v1.28.19) ================= -->
+  <div id="sharecard" class="overlay hidden">
+    <div class="share-card-box">
+      <div class="sc-head"><span>9:16 스토리 카드</span><button id="sharecard-close" class="sc-close" aria-label="닫기">✕</button></div>
+      <div class="sc-preview" id="sharecard-preview"></div>
+      <div class="sc-actions">
+        <button id="sharecard-save" class="primary-btn small">이미지 저장</button>
+        <button id="sharecard-share" class="ghost-btn">공유</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fatal" class="hidden"></div>
+</div>
+
+<script>
+/* v1.28.43 — PWA 오프라인 캐시(서비스 워커). https · localhost 에서만 등록합니다 */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var h = location.hostname;
+  var secure = location.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  if (!secure) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { /* 등록 실패해도 게임은 그대로 동작 */ });
+  });
+})();
+</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.59" } }
+</script>
+<script type="module" src="./js/app.min.js?v=1.28.59"></script>
+</body>
+</html>
