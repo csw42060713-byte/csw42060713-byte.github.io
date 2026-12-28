@@ -137,6 +137,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.goto(BASE, wait_until='load', timeout=60000)
     pg.wait_for_function('() => window.__SR_BOOTED === true', timeout=45000)
+    pg.wait_for_function('() => !window.__SPLASH || window.__SPLASH.hidden === true', timeout=8000)   # v1.28.54 스플래시 페이드아웃 완료 대기
     pg.wait_for_timeout(350)
 
     proj390 = pg.evaluate(SEED)
@@ -250,6 +251,7 @@ with sync_playwright() as p:
     pg2.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg2.goto(BASE, wait_until='load', timeout=60000)
     pg2.wait_for_function('() => window.__SR_BOOTED === true', timeout=45000)
+    pg2.wait_for_function('() => !window.__SPLASH || window.__SPLASH.hidden === true', timeout=8000)
     pg2.wait_for_timeout(350)
     proj320 = pg2.evaluate(SEED)
     pg2.wait_for_timeout(200)
