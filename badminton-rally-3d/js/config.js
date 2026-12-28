@@ -335,13 +335,13 @@ export const RANKS = [
   {
     id: 'd', name: 'D조', title: '동네 체육관 새내기', need: 9, court: 'school', diff: 'rookie', reward: 260, color: '#9aa6b0',
     tag: '동네 D조', courtName: '학교 체육관', kitName: '블루', auraName: '실버 오라',
-    kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
+    kit: { shirt: 0x18a4f0, shorts: 0x1a2d5a, accent: 0xb4f034, shoe: 0xf4f8ff, hair: 0x24262b },
     perks: ['학교 체육관', '블루 유니폼', '스탯 포인트 +1'],
   },
   {
     id: 'c', name: 'C조', title: '지역 리그 유망주', need: 12, court: 'local', diff: 'mid', reward: 480, color: '#7fd8ff',
     tag: '지역 리그', courtName: '지역 리그 무대', kitName: '코발트', auraName: '하늘 오라',
-    kit: { shirt: 0x1a5fb4, shorts: 0x0f1a24, accent: 0x7fd8ff, shoe: 0xf4f6f2, hair: 0x221810 },
+    kit: { shirt: 0x0b7ad6, shorts: 0x16294f, accent: 0xc7ff4f, shoe: 0xf4f8ff, hair: 0x24262b },
     perks: ['지역 리그 무대', '코발트 유니폼', '스탯 포인트 +1'],
   },
   {
@@ -878,6 +878,60 @@ export const TROPHY_GAIN = { rookie: 24, mid: 32, pro: 40, elite: 48 };
 export const TROPHY_LOSS = { rookie: 10, mid: 12, pro: 14, elite: 16 };
 export const TROPHY_STYLE_BONUS = { defender: 0, attacker: 2, netter: 2, allround: 4 };
 
+/* ============================================================
+ * v1.28.54 — 난이도 4칸 삭제 → 트로피 조(리그) 기반 자동 AI 매칭 + 승급 도전 + 하위 조 도전
+ *  · 시합 시작 버튼은 내 조를 표시하고, AI 실력은 내 트로피에 맞춰 4단계 파라미터를 곡선으로 보간합니다.
+ *  · 승급 커트라인(D조 300 · C조 700 · B~A조 1200 · 자강 1800)에 닿으면 트로피가 cap되고
+ *    '승급 도전전'이 해금됩니다. 승리해야 다음 조로 정식 승급 + 트로피 상한 해제.
+ * ============================================================ */
+/* 조별 기본 AI (도전 시 상대 난이도 · 승급전 상대 난이도) */
+export const LEAGUE_AI_KEY = ['rookie', 'mid', 'pro', 'pro', 'elite'];
+/* 하위 조 도전(도장깨기) 보상 — 친선 경기라 트로피 변동 0, 승리 시 소량 골드 */
+export const LEAGUE_CHALLENGE_GOLD = [16, 28, 44, 64, 90];
+/* 조별 도전 상대 스타일 */
+export const LEAGUE_CHALLENGE_STYLE = ['defender', 'netter', 'attacker', 'allround', 'allround'];
+/* 승급전 보상 골드·트로피 */
+export const LEAGUE_PROMO = { gold: 180, trophy: 12, lossDrop: 15 };
+
+const DIFF_NUM_KEYS = ['aiSpeed', 'aiAccel', 'reaction', 'reach', 'aimErr', 'smashChance', 'dropChance', 'netAttack',
+  'stamina', 'staminaDrain', 'guide', 'assist', 'aggr', 'lineMargin', 'read', 'perfectR', 'goodR', 'shuttle', 'tempo', 'aiErrMul', 'netRescue'];
+function lerpDiff(a, b, k) {
+  const out = { key: k < 0.5 ? a.key : b.key, name: b.name, tag: b.tag, short: b.short };
+  DIFF_NUM_KEYS.forEach((n) => { out[n] = a[n] + (b[n] - a[n]) * k; });
+  return out;
+}
+/* 트로피에 따른 자동 AI 난이도 — D조 rookie → C조 mid → B~A조 mid~pro → 자강 pro → 선수 elite 곡선 */
+export function autoDiff(trophy) {
+  const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
+  const pts = [
+    [0, DIFF.rookie],
+    [300, DIFF.mid],
+    [700, lerpDiff(DIFF.mid, DIFF.pro, 0.55)],
+    [1200, DIFF.pro],
+    [1800, DIFF.elite],
+  ];
+  let d;
+  if (t <= pts[0][0]) d = pts[0][1];
+  else if (t >= pts[pts.length - 1][0]) d = pts[pts.length - 1][1];
+  else {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (t >= a[0] && t <= b[0]) { d = lerpDiff(a[1], b[1], (t - a[0]) / (b[0] - a[0])); break; }
+    }
+  }
+  const key = t < 300 ? 'rookie' : (t < 700 ? 'mid' : (t < 1800 ? 'pro' : 'elite'));
+  const arena = ARENAS[arenaIndex(t)];
+  return Object.assign({}, d, { key, auto: true, name: arena.name + ' AI', short: DIFF[key].short, tag: arena.name + ' 매치' });
+}
+/* 다음 조 승급 커트라인 (최상위 조면 null) */
+export function leagueCap(unlockedLeague) {
+  const unl = Math.max(0, Math.min(ARENAS.length - 1, unlockedLeague | 0));
+  return unl < ARENAS.length - 1 ? ARENAS[unl + 1].min : null;
+}
+export function leagueDiffKey(unlockedLeague) {
+  return LEAGUE_AI_KEY[Math.max(0, Math.min(ARENAS.length - 1, unlockedLeague | 0))];
+}
+
 /* ---------------- 상자 (최대 4칸 · 1개씩 잠금 해제) ---------------- */
 export const CHEST_SLOTS = 4;
 /* v1.28.52 — 기존 '골드 즉시 열기'를 🔑 열쇠 시스템으로 통합했습니다.
@@ -1004,24 +1058,28 @@ export const SPEED_BADGE = {
  *  tier: 이 아레나 단계부터 오늘의 도전 풀에 들어옵니다 (0 D조 → 4 선수)
  *  goal: 클리어에 필요한 달성 횟수 (smash_course 는 직선 1 + 대각 1 = 2) */
 export const TACTIC_CHALLENGES = [
-  /* v1.28.52 — 일일 전술 도전 보상 약 27% 하향: 15/20/22/25/28/30 → 11/14/16/18/20/22. */
-  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 11, tier: 0, desc: '내 서브 후 3구 이내 득점' },
-  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 14, tier: 0, desc: '범실 없이 연속 3득점' },
-  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 16, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
-  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 18, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
-  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 20, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
-  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 22, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
+  /* v1.28.54 — 보상을 '오늘 3개 모두 완료 → 🔑 열쇠 1개'(하루 1한도 · 400G 가치)로 통합하고,
+   *  목표 수치를 오래 걸리는 누적형(스매시 50회 등)으로 상향했습니다. */
+  { id: 't_smash50', name: '스매시 50회', icon: '💥', goal: 50, tier: 0, desc: '싱글 경기에서 스매시·점프 스매시·점프 컷 성공 누적' },
+  { id: 't_drop15', name: '드롭·헤어핀 15득점', icon: '🪶', goal: 15, tier: 0, desc: '드롭·헤어핀·크로스로 점수 내기' },
+  { id: 't_clean5', name: '무범실 5연속', icon: '✨', goal: 5, tier: 0, desc: '범실 없이 연속 5득점 달성' },
+  { id: 't_rankwin5', name: '랭크 시합 5승', icon: '🏆', goal: 5, tier: 0, desc: '랭크 시합(자동 매칭·승급전) 5승' },
+  { id: 't_three15', name: '3구 압박 15회', icon: '⚡', goal: 15, tier: 1, desc: '내 서브 후 3구 이내 득점' },
+  { id: 't_corner20', name: '코너 흔들기 20회', icon: '🧭', goal: 20, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
+  { id: 't_defend10', name: '수비→역습 10회', icon: '🛡️', goal: 10, tier: 2, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
 ];
 export function tacticChallenge(id) { return TACTIC_CHALLENGES.find((c) => c.id === id) || null; }
-/* 아레나 단계별 오늘의 도전 풀 — D조 3개 · C조 4개 · B~A조 5개 · 자강조 이상 6개 */
+/* 아레나 단계별 오늘의 도전 풀 — D조 4개(그중 3개 뽑기) · C조 5개 · B~A조 6개 · 자강조 이상 7개 */
 export function tacticPool(arenaIdx) {
   const idx = Math.max(0, Math.min(ARENAS.length - 1, arenaIdx | 0));
   const all = TACTIC_CHALLENGES.slice().sort((a, b) => (a.tier - b.tier) || (TACTIC_CHALLENGES.indexOf(a) - TACTIC_CHALLENGES.indexOf(b)));
   const allowed = all.filter((c) => c.tier <= idx);
   const fill = all.filter((c) => c.tier > idx);
-  const take = Math.min(all.length, Math.max(3, idx + 3));
+  const take = Math.min(all.length, Math.max(4, idx + 4));
   return allowed.concat(fill).slice(0, take);
 }
+/* 오늘의 전술 도전 3개를 모두 완료하면 받는 보상 — 🔑 열쇠 1개 (하루 1한도) */
+export const TACTIC_KEY_REWARD = 1;
 function dayHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 /* 날짜·아레나 단계로 정해지는 오늘의 전술 도전 3개 (같은 날 같은 단계면 항상 같은 3개) */
 export function dailyTacticIds(dateStr, arenaIdx) {

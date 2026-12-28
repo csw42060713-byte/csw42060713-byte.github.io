@@ -10,21 +10,22 @@ import {
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
-  RACKET_SKINS, skinById, KEY,
-} from './config.js?v=1.28.53';
+  RACKET_SKINS, skinById, KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_PROMO, leagueCap, LEAGUE_AI_KEY, autoDiff,
+} from './config.js?v=1.28.54';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
-} from './store.js?v=1.28.53';
+  promoReady, unlockedLeague,
+} from './store.js?v=1.28.54';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.53';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.53';
-import { AI_STYLES } from './ai.js?v=1.28.53';
+} from './progress.js?v=1.28.54';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.54';
+import { AI_STYLES } from './ai.js?v=1.28.54';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -100,14 +101,7 @@ export class UI {
   /* ---------------- 메뉴 ---------------- */
   _bindStatic() {
     const g = this.game;
-    $$('#diff-group .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        save.settings.diff = b.dataset.diff;
-        persist();
-        this.refreshMenu();
-        g.sfx.unlock(); g.sfx.ui();
-      });
-    });
+    /* v1.28.54 — 난이도 4칸 삭제: #diff-group 버튼이 없으므로 별도 난이도 선택 리스너도 없습니다 */
     $$('#mode-group .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
         save.settings.mode = Number(b.dataset.mode);
@@ -123,7 +117,16 @@ export class UI {
       g.onHandChange();
       g.sfx.ui();
     });
-    $('#start-btn').addEventListener('click', () => { g.sfx.unlock(); g.startMatch(); });
+    $('#start-btn').addEventListener('click', () => {
+      g.sfx.unlock();
+      /* v1.28.54 — 승급 도전 자격이 있으면 시작 버튼이 곧 '승급 도전전' */
+      if (g.leaguePromoReady && g.leaguePromoReady() && g.startLeaguePromo) g.startLeaguePromo();
+      else g.startMatch();
+    });
+    const pbm = $('#promo-banner');
+    if (pbm) pbm.addEventListener('click', () => { g.sfx.unlock(); if (g.startLeaguePromo) g.startLeaguePromo(); else g.startMatch(); });
+    const cb = $('#challenge-btn');
+    if (cb) cb.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openChallengeSheet(); });
     const shopBtn = $('#shop-open');
     if (shopBtn) shopBtn.addEventListener('click', () => { g.sfx.unlock(); this.openShop(); });
 
@@ -292,7 +295,7 @@ export class UI {
       g.sfx.unlock(); g.sfx.ui();
       this.openTrophyRoad({ focus: 'here' });
     });
-    /* v1.28.53 — 상단 트로피 로드 스트립 · 다음 보상 타일 → 세로 타임라인 모달 */
+    /* v1.28.54 — 상단 트로피 로드 스트립 · 다음 보상 타일 → 세로 타임라인 모달 */
     const troStrip = $('#trophy-strip');
     if (troStrip) {
       const openTro = (focus) => { g.sfx.unlock(); g.sfx.ui(); this.openTrophyRoad({ focus }); };
@@ -633,7 +636,107 @@ export class UI {
     if (chipIco) chipIco.textContent = cur === 'beach' ? '🏖' : cur === 'neon' ? '🌃' : '🏟';
   }
 
-  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.53 트로피 로드 스트립) ---------------- */
+  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.54 트로피 로드 스트립) ---------------- */
+  /* ---------------- v1.28.54 — 조 기반 자동 매칭 · 승급 도전 배너 · 도전 시트 ---------------- */
+  _refreshLeagueUi() {
+    const ti = arenaInfo(save.trophy || 0);
+    const a = ti.arena;
+    const unl = unlockedLeague();
+    const next = ARENAS[Math.min(ARENAS.length - 1, unl + 1)];
+    const pr = promoReady();
+    const mul = (DIFF_REWARD[autoDiff(save.trophy || 0).key] || { mul: 1 }).mul;
+    const main = document.getElementById('start-main');
+    const sub = document.getElementById('start-sub');
+    const btn = document.getElementById('start-btn');
+    if (main) main.textContent = pr ? '🔥 승급 도전전!' : ('시합 시작 · ' + a.name + ' 매치');
+    if (sub) sub.textContent = pr
+      ? (next.name + ' 승급 매치 · 이기면 정식 승급 + 트로피 상한 해제')
+      : (a.name + ' AI 자동 매칭 · 11점 · 단 1세트 · 보상 ×' + mul);
+    if (btn) btn.classList.toggle('promo', pr);
+    const pb = document.getElementById('promo-banner');
+    if (pb) {
+      pb.classList.toggle('hidden', !pr);
+      const t = document.getElementById('promo-banner-title'), sm = document.getElementById('promo-banner-sub');
+      if (t) t.textContent = next.name + ' 승급 도전!';
+      if (sm) sm.textContent = '이기면 정식 승급 · 트로피 상한 해제 (+🪙 ' + LEAGUE_PROMO.gold + ')';
+    }
+    const cs = document.getElementById('challenge-sub');
+    if (cs) cs.textContent = (unl + 1) + '/5 조 도전';
+    if (this._chOpen) this.renderChallengeSheet();
+  }
+
+  _ensureChallengeSheet() {
+    let ov = document.getElementById('challenge');
+    if (ov) return ov;
+    ov = el('div', 'overlay hidden');
+    ov.id = 'challenge';
+    ov.innerHTML = '<div class="overlay-card ch-card">' +
+      '<div class="ch-head"><div><div class="ch-kicker">🏆 조 도전</div><h2>도전 · 도장깨기</h2></div><button id="ch-close" class="ch-close" type="button" aria-label="닫기">✕</button></div>' +
+      '<p class="ch-desc">아래 조는 친선 도전(트로피 변동 0 · 승리 시 🪙 소량) · 지금 내 조는 랭크전 · 위 조는 승급 도전으로 열려요</p>' +
+      '<div class="ch-list" id="ch-list"></div>' +
+      '<p class="ch-note" id="ch-note">트로피가 커트라인에 닿으면 🔥 승급 도전전이 열려요 · 승급하면 다음 조 커트라인까지 트로피를 더 올릴 수 있어요</p>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#ch-close').addEventListener('click', () => { try { this.game.sfx.ui(); } catch (e) { /* 무시 */ } this.closeChallengeSheet(); });
+    ov.addEventListener('click', (e) => { if (e.target === ov) this.closeChallengeSheet(); });
+    ov.querySelector('#ch-list').addEventListener('click', (e) => {
+      const b = e.target.closest('.ch-btn');
+      if (!b || b.disabled) return;
+      const act = b.dataset.act;
+      try { this.game.sfx.unlock(); } catch (e2) { /* 무시 */ }
+      if (act === 'go') { this.closeChallengeSheet(); if (this.game.startChallenge) this.game.startChallenge(Number(b.dataset.ch)); }
+      else if (act === 'promo') { this.closeChallengeSheet(); if (this.game.startLeaguePromo) this.game.startLeaguePromo(); }
+    });
+    return ov;
+  }
+  openChallengeSheet() { const ov = this._ensureChallengeSheet(); this._chOpen = true; ov.classList.remove('hidden'); this.renderChallengeSheet(); return ov; }
+  closeChallengeSheet() { const ov = document.getElementById('challenge'); if (ov) ov.classList.add('hidden'); this._chOpen = false; }
+  renderChallengeSheet() {
+    const list = document.getElementById('ch-list');
+    if (!list) return;
+    const ti = arenaInfo(save.trophy || 0);
+    const unl = unlockedLeague();
+    const pr = promoReady();
+    const nextA = ARENAS[Math.min(ARENAS.length - 1, unl + 1)];
+    list.innerHTML = ARENAS.map((a, i) => {
+      let cls = 'ch-row', badge = '', sub = '', btn = '';
+      if (i < unl) {
+        cls += ' done'; badge = '✓ 통과';
+        sub = '친선 도전 · 트로피 변동 0 · 승리 시 🪙 ' + LEAGUE_CHALLENGE_GOLD[i] + 'G';
+        btn = '<button type="button" class="ch-btn go" data-act="go" data-ch="' + i + '">도전하기</button>';
+      } else if (i === unl) {
+        if (pr) {
+          cls += ' cur ready'; badge = '🔥 승급 도전';
+          sub = '커트라인 도달! 승급 도전전에서 이기면 ' + nextA.name + ' 정식 승급 · 트로피 상한 해제 (+🪙 ' + LEAGUE_PROMO.gold + 'G)';
+          btn = '<button type="button" class="ch-btn promo" data-act="promo">승급 도전전</button>';
+        } else {
+          cls += ' cur'; badge = '랭크전';
+          sub = '지금 내 조 · 시합 시작에서 자동 매칭 (🏆 ' + Math.round(ti.trophy) + ')';
+          btn = '<span class="ch-chip rank">랭크전</span>';
+        }
+      } else if (i === unl + 1) {
+        if (pr) {
+          cls += ' open'; badge = '🔥 승급 도전';
+          sub = '승급 도전전에서 이기면 정식 승급 + 🪙 ' + LEAGUE_PROMO.gold + 'G';
+          btn = '<button type="button" class="ch-btn promo" data-act="promo">승급 도전전</button>';
+        } else {
+          cls += ' locked'; badge = '🔒 잠김';
+          sub = '🔒 트로피 ' + a.min + ' 도달 + 승급 도전 필요';
+          btn = '<span class="ch-chip lock">🔒 트로피 ' + a.min + ' 도달</span>';
+        }
+      } else {
+        cls += ' locked'; badge = '🔒 잠김';
+        sub = '🔒 트로피 ' + a.min + ' 도달 + 승급 도전 필요';
+        btn = '<span class="ch-chip lock">🔒 트로피 ' + a.min + '</span>';
+      }
+      return '<div class="' + cls + '" data-ch="' + i + '">' +
+        '<span class="ch-medal" style="--tc:' + a.color + '">' + a.icon + '</span>' +
+        '<div class="ch-mid"><b>' + a.name + ' <em>' + (a.sub || '') + '</em><span class="ch-badge">' + badge + '</span></b>' +
+        '<small>' + a.min + (a.max >= 99999 ? '+' : ' ~ ' + a.max) + ' 🏆 · ' + sub + '</small></div>' +
+        '<div class="ch-side">' + btn + '</div></div>';
+    }).join('');
+  }
+
   _updateTopBar() {
     const ti = arenaInfo(save.trophy || 0);
     const a = ti.arena;
@@ -653,14 +756,14 @@ export class UI {
     setTxt('bag-sub', '스킨 ' + ownedSkins().length);
     const fill = $('#tp-fill');
     if (fill) { fill.style.width = Math.round(ti.pct * 100) + '%'; fill.style.background = 'linear-gradient(90deg,#f0a93a,#ffd54d 55%,#c6f24e)'; }
-    /* v1.28.53 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
+    /* v1.28.54 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
     setTxt('tp-next', ti.next ? ('다음 ' + ti.next.name + '까지 ' + ti.toNext) : ('최고 등급 · ' + a.name));
     setTxt('g-coins', (save.coins || 0).toLocaleString());
-    /* v1.28.53 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
+    /* v1.28.54 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
     if (!this._tpAnimRun) this.renderTrophyRoad();
   }
 
-  /* ---------------- v1.28.53 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
+  /* ---------------- v1.28.54 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
   _roadRewardIcon(m) { return m.chest ? '🎁' : '🪙'; }
 
   /* 시작 화면 상단 스트립: 진행 바 마커 · 다음 보상 타일(미수령 배지) */
@@ -839,7 +942,7 @@ export class UI {
     return r;
   }
 
-  /* v1.28.53 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
+  /* v1.28.54 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
   cancelTrophyGain() {
     if (this._tpRaf) { cancelAnimationFrame(this._tpRaf); this._tpRaf = 0; }
     if (this._tpTimers) { this._tpTimers.forEach((t) => clearTimeout(t)); this._tpTimers = []; }
@@ -913,7 +1016,7 @@ export class UI {
     num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
   }
 
-  /* v1.28.53 — 경기 후 시작 화면 복귀 연출:
+  /* v1.28.54 — 경기 후 시작 화면 복귀 연출:
    *  ① 플라잉 트로피 3~5개가 화면 중앙/하단 → 스트립 트로피 수로 날아감(약 0.7~1.0초)
    *  ② 숫자 카운트업(380ms 뒤 시작 · 760ms) + 진행 바가 따라 채워짐
    *  ③ '+N 🏆' 배지 팝(트로피 수 옆) · ④ 보상 구간 돌파 시 보상 타일 확대·글로우 + '받기!' 팝
@@ -1493,10 +1596,9 @@ export class UI {
       ht.querySelector('b').textContent = s.settings.leftHand ? '왼손' : '오른손';
       ht.querySelector('.tgl-ico').textContent = s.settings.leftHand ? '🤚' : '✋';
     }
-    const d = DIFF[s.settings.diff];
+    /* v1.28.54 — 난이도 4칸 삭제 → 내 트로피 조 자동 매칭 · 승급 도전 배너/CTA */
     this.refreshSkin();
-    const sub = $('#start-sub');
-    if (sub) sub.textContent = d.name + ' AI · 11점 · 단 1세트 · 보상 ×' + (DIFF_REWARD[s.settings.diff] || { mul: 1 }).mul;
+    this._refreshLeagueUi();
 
     /* 경기 설정 시트 — 상대 스타일 칩 */
     const wrap = $('#style-group');
@@ -2236,7 +2338,12 @@ export class UI {
     if (!h || !st) return;
     const ico = $('#tactic-hud-ico'), name = $('#tactic-hud-name'), prog = $('#tactic-hud-prog');
     h.classList.remove('cleared');
-    if (st.allDone) {
+    if (st.keyReady) {
+      h.classList.add('all-done');
+      if (ico) ico.textContent = '🔑';
+      if (name) name.textContent = '오늘의 도전 3/3 완료!';
+      if (prog) prog.textContent = '열쇠 받기!';
+    } else if (st.allDone) {
       h.classList.add('all-done');
       if (ico) ico.textContent = '🏅';
       if (name) name.textContent = '오늘의 전술 미션 완료!';
@@ -2248,11 +2355,13 @@ export class UI {
       if (prog) prog.textContent = (st.active.progress || 0) + '/' + st.active.goal;
     }
   }
-  tacticClear(def) {
+  /* v1.28.54 — 개별 항목 완료: 코인 대신 3/3 완료 후 🔑 열쇠 1개로 통합 */
+  tacticClear(def, st) {
     if (!def) return;
     const c = $('#tactic-clear');
     if (c) {
-      c.innerHTML = '✓ ' + (def.icon || '🎯') + ' ' + def.name + ' 클리어! <b>+' + (def.coin || 0) + ' 코인</b>';
+      const tail = (st && st.allDone) ? ' <b>3/3 완료! 🔑 열쇠 1개 준비!</b>' : (st ? (' <b>' + st.doneCount + '/' + st.total + '</b>') : '');
+      c.innerHTML = '✓ ' + (def.icon || '🎯') + ' ' + def.name + ' 완료!' + tail;
       c.classList.remove('show');
       void c.offsetWidth;
       c.classList.add('show');
@@ -2271,19 +2380,33 @@ export class UI {
     const c = $('#tactic-clear');
     if (c) c.classList.remove('show');
   }
+  /* v1.28.54 — 메뉴 카드: 오늘의 도전 3개 진행률 + 3/3 완료 시 🔑 열쇠 1개 받기 버튼 */
   renderTacticStrip(st) {
     const box = $('#tactic-strip');
     if (!box || !st) return;
-    /* v1.28.36 — 메뉴 카드: 1줄 설명 + 진행 수(0/3) · 탭하면 오늘의 도전 3개 선택지가 열립니다 */
-    const chips = st.list.map((x) => '<span class="ts-chip' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : (x.icon || '•') + ' ') + x.name + '</span>').join('');
+    const chips = st.list.map((x) => '<span class="ts-chip' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : (x.icon || '•') + ' ') + x.name + (x.done ? '' : ' ' + (x.progress || 0) + '/' + x.goal) + '</span>').join('');
     box.classList.toggle('all-done', !!st.allDone);
+    box.classList.toggle('key-ready', !!st.keyReady);
+    const subTxt = st.keyReady ? '3/3 완료! 🔑 열쇠 1개 받기!' : (st.keyClaimed ? '오늘 도전 완료 ✓ · 내일 새 도전이 열려요' : '오늘 3개 모두 완료하면 🔑 열쇠 1개!');
     box.innerHTML = '<b class="ts-label">🎯 오늘의 전술 도전 <em>' + st.doneCount + '/' + st.total + '</em><span class="ts-go">보기 ›</span></b>' +
-      '<div class="ts-sub">실전 랠리 미션 3개를 깨고 코인·보상 받기</div>' +
-      '<div class="ts-chips">' + chips + '</div>';
+      '<div class="ts-sub">' + subTxt + '</div>' +
+      '<div class="ts-chips">' + chips + '</div>' +
+      (st.keyReady ? '<button type="button" id="ts-claim-inline" class="ts-claim-inline">🔑 열쇠 1개 받기!</button>' : '');
     box.onclick = () => { if (this.game && this.game.sfx) this.game.sfx.ui(); this.openTacticSheet(); };
+    const inl = box.querySelector('#ts-claim-inline');
+    if (inl) inl.onclick = (e) => { e.stopPropagation(); this._claimTacticKey(); };
+  }
+  _claimTacticKey() {
+    const r = this.game && this.game.claimTacticKey ? this.game.claimTacticKey() : null;
+    if (!r) return null;
+    if (r.ok) { toast('🔑 열쇠 ' + r.keysAdded + '개 획득! (보유 ' + r.keys + ')'); this._updateTopBar(); }
+    else if (r.reason === 'claimed') toast('오늘의 열쇠 보상은 이미 받았어요');
+    else toast('도전 ' + (r.done || 0) + '/' + (r.total || 3) + ' — 3개 모두 완료하면 열쇠를 받아요');
+    this.refreshTacticSheet();
+    return r;
   }
 
-  /** v1.28.36 — 오늘의 전술 도전 3개 시트(이름 · 클리어 조건 · 보상 · 완료/도전 버튼) */
+  /** v1.28.54 — 오늘의 전술 도전 3개 시트(진행률 바 · 3/3 완료 시 🔑 열쇠 1개 받기) */
   openTacticSheet() {
     const st = this.game && this.game.challengeState ? this.game.challengeState() : null;
     if (!st) return false;
@@ -2293,9 +2416,10 @@ export class UI {
       ov.id = 'tactic-sheet';
       ov.innerHTML = '<div class="overlay-card wide ts-card">' +
         '<div class="ts-head"><div><div class="ts-kicker">오늘의 실전 전술 도전</div><h2 id="ts-title">오늘의 도전 3</h2></div><b id="ts-count" class="ts-count">0/3</b></div>' +
-        '<p class="ts-desc" id="ts-desc">오늘의 실전 랠리 미션 3개 — 싱글 경기에서 조건을 달성하면 자동 클리어! 보상은 한 번만 받아요.</p>' +
+        '<p class="ts-desc" id="ts-desc">오늘의 랠리 미션 3개 — 싱글 경기에서 누적 달성하면 자동 완료! 3개를 모두 깨면 <b>🔑 열쇠 1개</b>를 받아요 (하루 1한도 · 자정 리셋).</p>' +
         '<div class="ts-list" id="ts-list"></div>' +
-        '<div class="ov-btns"><button id="ts-start" class="primary-btn small">도전 시작 · 싱글</button><button id="ts-close" class="ghost-btn">닫기</button></div>' +
+        '<div class="ts-reward" id="ts-reward"><span class="tsr-ico">🔑</span><span class="tsr-txt"><b>오늘의 보상 · 열쇠 1개</b><small id="ts-reward-sub">3개 모두 완료하면 받을 수 있어요</small></span></div>' +
+        '<div class="ov-btns"><button id="ts-claim" class="primary-btn small" type="button">🔑 열쇠 1개 받기!</button><button id="ts-start" class="primary-btn small" type="button">도전 시작 · 싱글</button><button id="ts-close" class="ghost-btn" type="button">닫기</button></div>' +
         '</div>';
       document.body.appendChild(ov);
       ov.querySelector('#ts-close').addEventListener('click', () => { this.game.sfx.ui(); this.closeTacticSheet(); });
@@ -2303,25 +2427,51 @@ export class UI {
       ov.querySelector('#ts-start').addEventListener('click', () => {
         if (this.game && this.game.startTacticChallenge) { this.game.sfx.unlock(); this.game.startTacticChallenge(); }
       });
+      ov.querySelector('#ts-claim').addEventListener('click', () => this._claimTacticKey());
     }
+    ov.classList.remove('hidden');
+    this._tsOpen = true;
+    this.refreshTacticSheet(st);
+    return true;
+  }
+  refreshTacticSheet(st) {
+    const ov = $('#tactic-sheet');
+    if (!ov) return;
+    st = st || (this.game && this.game.challengeState ? this.game.challengeState() : null);
+    if (!st) return;
     ov.querySelector('#ts-title').textContent = '오늘의 도전 ' + st.total + '개';
     ov.querySelector('#ts-count').textContent = st.doneCount + '/' + st.total;
     const list = ov.querySelector('#ts-list');
-    list.innerHTML = st.list.map((x, i) => {
+    list.innerHTML = st.list.map((x) => {
       const prog = Math.min(x.goal, x.progress || 0);
-      const goalTxt = (x.goal > 1 ? (' (' + prog + '/' + x.goal + ')') : '');
+      const pct = Math.round((prog / Math.max(1, x.goal)) * 100);
       return '<div class="ts-item' + (x.done ? ' done' : '') + '" data-tactic="' + x.id + '">' +
         '<span class="tsi-ico">' + (x.done ? '✓' : (x.icon || '🎯')) + '</span>' +
-        '<div class="tsi-mid"><b>' + x.name + '</b><small>' + x.desc + goalTxt + '</small></div>' +
-        '<div class="tsi-side"><span class="tsi-coin">🪙 +' + x.coin + '</span><em class="tsi-state">' + (x.done ? '완료' : '도전 전') + '</em></div>' +
+        '<div class="tsi-mid"><b>' + x.name + '</b><small>' + x.desc + '</small>' +
+        '<span class="tsi-bar"><i style="width:' + pct + '%"></i></span></div>' +
+        '<div class="tsi-side"><b class="tsi-prog">' + prog + '/' + x.goal + '</b><em class="tsi-state">' + (x.done ? '완료' : '진행 중') + '</em></div>' +
         '</div>';
     }).join('');
-    ov.classList.remove('hidden');
-    return true;
+    const btn = ov.querySelector('#ts-claim');
+    const sub = ov.querySelector('#ts-reward-sub');
+    const rw = ov.querySelector('#ts-reward');
+    rw.classList.toggle('ready', !!st.keyReady);
+    rw.classList.toggle('done', !!st.keyClaimed);
+    if (st.keyClaimed) {
+      btn.disabled = true; btn.textContent = '✓ 오늘 열쇠 수령 완료';
+      sub.textContent = '내일 자정에 새 도전과 함께 다시 열려요';
+    } else if (st.keyReady) {
+      btn.disabled = false; btn.textContent = '🔑 열쇠 1개 받기!';
+      sub.textContent = '3/3 완료! 지금 받을 수 있어요';
+    } else {
+      btn.disabled = true; btn.textContent = '🔒 열쇠 1개 (3/3 완료 시)';
+      sub.textContent = '남은 도전 ' + (st.total - st.doneCount) + '개 — 3개 모두 완료하면 받을 수 있어요';
+    }
   }
   closeTacticSheet() {
     const ov = $('#tactic-sheet');
     if (ov) ov.classList.add('hidden');
+    this._tsOpen = false;
   }
 
   /* ---------------- v1.28.19 — 슬로모션 리플레이 UI · 9:16 공유 카드 ---------------- */
@@ -2404,7 +2554,11 @@ export class UI {
   }
   showServe(on) { $('#serve-ui').classList.toggle('hidden', !on); }
   showHud(on) { $('#hud').classList.toggle('hidden', !on); }
-  showMenu(on) { $('#menu').classList.toggle('hidden', !on); }
+  showMenu(on) {
+    $('#menu').classList.toggle('hidden', !on);
+    /* v1.28.54 — 로비(시작 화면)에서는 3D 캔버스를 숨겨 밝은 경기장 배경이 시원하게 살아나게 함 */
+    const app = $('#app'); if (app) app.classList.toggle('menu-on', !!on);
+  }
   showBoot(on) { $('#boot').classList.toggle('hidden', !on); }
   showPause(on) { $('#pause').classList.toggle('hidden', !on); }
   showSetBreak(on) { $('#setbreak').classList.toggle('hidden', !on); }

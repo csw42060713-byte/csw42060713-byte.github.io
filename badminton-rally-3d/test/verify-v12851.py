@@ -2,7 +2,7 @@
 """SMASH RALLY 3D v1.28.52 검증 — 수비·사이드 수비 숙인 자세 + 헤어핀 완화 + 상자 시간 상향 + 시작 화면 트로피 상승/구간 보상.
 
   python3 test/verify-v12851.py            # 로컬
-  python3 test/verify-v12851.py --live     # 라이브 (?nocache=12853)
+  python3 test/verify-v12851.py --live     # 라이브 (?nocache=12854)
 
   A 정적 버전·소스 마커
   B 수비 준비/좌(백핸드)·우(포핸드) 사이드 수비/정타 임팩트 실측 (골반·숙임·무릎·보폭·라켓·관통·스냅)
@@ -31,14 +31,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9353
-VER = '1.28.53'
+VER = '1.28.54'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12853&test=1'
+    BASE = ORIGIN + '?nocache=12854&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12854' % PORT
 
 fails = []
 res = []
@@ -53,7 +53,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12853'
+    url = ORIGIN + path + sep + 'nc=12854'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -220,7 +220,7 @@ with sync_playwright() as p:
 
     # ================= C. 헤어핀 판정 구간 =================
     hj = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.53');
+      const SM = await import('./js/shotmap.js?v=1.28.54');
       const R = (o) => SM.classifyShot(o);
       const dampP = (speed, dist) => { const s = Math.min(1, Math.max(0, (speed - SM.SPEED_FLOOR) / (SM.SPEED_FULL - SM.SPEED_FLOOR)));
         const d = Math.min(1, Math.max(0, (dist - 45) / 210)); const gate = 0.7 + 0.3 * d;
@@ -316,7 +316,7 @@ with sync_playwright() as p:
 
     # ================= D. 상자 시간 상향 · 🔑 열쇠 즉시 열기 (v1.28.52 통합) =================
     chest = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.53');
+      const C = await import('./js/config.js?v=1.28.54');
       const rows = Object.keys(C.CHEST_TYPES).map((k) => { const t = C.CHEST_TYPES[k];
         return { id: k, sec: t.unlockSec, maxCoin: t.coin[1], minCoin: t.coin[0] }; });
       return { rows, key: C.KEY, hasGoldCost: typeof C.chestGoldCost };
@@ -410,7 +410,7 @@ with sync_playwright() as p:
           {'anim': e6['anim'], 'float': e7, 'end': e8})
 
     # ================= F. 트로피 로드 구간 보상 =================
-    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.53');
+    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.54');
       const r = C.TROPHY_ROAD; const gold = r.reduce((a, m) => a + (m.gold || 0), 0);
       const sorted = r.every((m, i) => i === 0 || m.trophy > r[i - 1].trophy);
       return { n: r.length, gold, sorted, skinFields: r.filter((m) => m.skin || m.skins).length, chests: r.filter((m) => m.chest).map((m) => [m.trophy, m.chest]),
@@ -428,7 +428,7 @@ with sync_playwright() as p:
     # 달성 → 탭 수령
     f3 = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(110); S.ui.refreshMenu();
       const before = S.save.coins; const rows = S.trophyRoad();
-      /* v1.28.53 — 보상 칩은 세로 트랙 모달(#trophyroad) 안에 있습니다: 스트립을 눌러 모달을 엽니다 */
+      /* v1.28.54 — 보상 칩은 세로 트랙 모달(#trophyroad) 안에 있습니다: 스트립을 눌러 모달을 엽니다 */
       document.getElementById('trophy-strip').click();
       const chips = Array.from(document.querySelectorAll('#tro-road .tr-chip')).map((b) => ({ id: b.dataset.tr, cls: b.className, txt: (b.closest('.tr-node') || b).textContent }));
       return { before, s100: rows.find((r) => r.id === 'tr100').state, s200: rows.find((r) => r.id === 'tr200').state, chips,

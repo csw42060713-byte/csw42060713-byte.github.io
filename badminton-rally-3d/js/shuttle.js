@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.53';
+import { RacketTrail } from './racket.js?v=1.28.54';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -313,7 +313,9 @@ export class ShuttleView {
     const hairK = kind === 'hairpin' || kind === 'crossHairpin' || kind === 'net';
     const soft = kind === 'drop' || kind === 'crossDrop' || kind === 'jumpDrop';
     let col = '#ffc63a', w = 3.6, op = 0.78, tk = 'normal';
-    if (hard) { col = '#ff9a1a'; w = 5.0; op = 0.95; tk = 'smash'; }
+    /* v1.28.54 — 잔상 강화: 스매시는 골드-화이트로 더 굵고 길게, 드라이브는 라임-화이트 궤적 */
+    if (hard) { col = '#ffe36a'; w = 5.8; op = 1.0; tk = 'smash'; }
+    else if (kind === 'drive') { col = '#e6ffb0'; w = 4.0; op = 0.88; tk = 'drive'; }
     else if (cutK) { col = '#aeeeff'; w = 2.7; op = 0.80; tk = 'cut'; }
     else if (hairK) { col = '#fff1c6'; w = 2.3; op = 0.72; tk = 'hairpin'; }
     else if (soft) { col = '#ffd873'; w = 3.2; op = 0.78; tk = 'drop'; }
@@ -379,7 +381,7 @@ export class ShuttleView {
      *  프레임이 밀리는 기기에서도 선이 끊기지 않게 프레임 사이를 보간해 점을 넣습니다. */
     const tNow = performance.now() / 1000;
     if (!s.landed) {
-      this.trail.maxAge = 0.15 + Math.min(0.24, sp * 0.0062);
+      this.trail.maxAge = 0.15 + Math.min(0.24, sp * 0.0062) + (this.trailKind === 'smash' ? 0.10 : (this.trailKind === 'drive' ? 0.04 : 0));
       if (sp > 2.4) {
         const stg = Math.min(1.5, 0.45 + sp / 40);
         if (this._tHas) {

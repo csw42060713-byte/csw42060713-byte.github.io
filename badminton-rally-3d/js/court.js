@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.53';
+import { COURT } from './config.js?v=1.28.54';
 
 const TAU = Math.PI * 2;
 
@@ -82,9 +82,9 @@ export function buildGym(scene, renderer) {
    *  줄이고, 은은한 벽·코트 워시(courtGlow·washBack·washFront)는 헴라이트를 1.12→1.30 으로
    *  올려 대신합니다. MeshStandardMaterial 은 픽셀마다 활성 포인트 라이트를 모두 계산하므로
    *  3개를 줄이면 경기 중 모든 픽셀의 조명 연산이 40% 가까이 가벼워집니다(실측 평균 밝기 차 <2%). */
-  const hemi = new THREE.HemisphereLight(0xf6fcff, 0xdcebe0, 1.36);
+  const hemi = new THREE.HemisphereLight(0xf0fff4, 0xc4e8cf, 1.38);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffffff, 2.22);
+  const key = new THREE.DirectionalLight(0xfff7e6, 2.3);
   key.position.set(-5, 13, 5.5);
   key.target.position.set(0, 0, 0);
   key.castShadow = true;
@@ -1301,12 +1301,12 @@ export function buildGym(scene, renderer) {
   /* ---------- 무대 단계 적용 (v1.8: D조 → C조 → B조 → A조 → 체전급) ---------- */
   const STAGE_THEME = {
     school: {
-      mat: 0x1d7d52, wall: 0xc3d7e0, line: 0xffffff, lineE: 0.1, seat: 0x9cc3d8,
+      mat: 0x149558, wall: 0xc9e0e6, line: 0xffffff, lineE: 0.14, seat: 0x9cc9dc,
       crowd: 54, far: 28, led: 'school', ledOp: 0.34, key: 2.2, glow: 0xe8ffc8, glowI: 26,
       lamp: 0xfffaf0, lampI: 112, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.14,
     },
     local: {
-      mat: 0x1b7a50, wall: 0xbcd3de, line: 0xffffff, lineE: 0.12, seat: 0x8fbad6,
+      mat: 0x139055, wall: 0xc2dbe4, line: 0xffffff, lineE: 0.15, seat: 0x8fc2dc,
       crowd: 88, far: 44, led: 'local', ledOp: 0.44, key: 2.3, glow: 0xdfffc4, glowI: 27,
       lamp: 0xfffdf6, lampI: 116, fog: 0xd6e6ee, spot: 0, gold: false, strip: 0.18,
     },
@@ -1321,7 +1321,7 @@ export function buildGym(scene, renderer) {
       lamp: 0xf6fcff, lampI: 122, fog: 0xcfe0ee, spot: 0.1, gold: false, strip: 0.3,
     },
     champ: {
-      mat: 0x177063, wall: 0xb8d3ca, line: 0xfff8de, lineE: 0.2, seat: 0x93c2b0,
+      mat: 0x11946c, wall: 0xbfdfd2, line: 0xfff8de, lineE: 0.22, seat: 0x9cd0bc,
       crowd: 150, far: 70, led: 'champ', ledOp: 0.72, key: 2.52, glow: 0xfff2c8, glowI: 30,
       lamp: 0xfffdf4, lampI: 126, fog: 0xd8eae4, spot: 0.14, gold: true, strip: 0.34,
     },
@@ -1413,12 +1413,13 @@ export function buildGym(scene, renderer) {
   neonSkin._env.renderer = renderer;
 
   function lightGym() {
-    /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정 */
-    hemi.color.setHex(0xf4fbff); hemi.groundColor.setHex(0xd8e6dc); hemi.intensity = 1.30;
-    key.color.setHex(0xffffff); key.position.set(-5, 13, 5.5); key.intensity = 2.15;
-    key.shadow.intensity = 0.55;
-    rim.color.setHex(0xdff0ff); rim.position.set(6, 8, -9); rim.intensity = 0.85;
-    windowLight.color.setHex(0xeaf6ff); windowLight.intensity = 0.65;
+    /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정
+     * v1.28.54 — 생동감 업: 따뜻한 햇살 키라이트 + 에메랄드 헴라이트로 채도·명암 대비를 올립니다 */
+    hemi.color.setHex(0xf0fff4); hemi.groundColor.setHex(0xbfe6cb); hemi.intensity = 1.38;
+    key.color.setHex(0xfff7e6); key.position.set(-5, 13, 5.5); key.intensity = 2.32;
+    key.shadow.intensity = 0.5;
+    rim.color.setHex(0xccffe6); rim.position.set(6, 8, -9); rim.intensity = 1.08;
+    windowLight.color.setHex(0xfff1d6); windowLight.intensity = 0.86;
     lampA.color.setHex(0xfffaf0); lampB.color.setHex(0xfffaf0);
   }
   function lightBeach() {

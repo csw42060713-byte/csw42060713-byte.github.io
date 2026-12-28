@@ -5,46 +5,54 @@
 import * as THREE from 'three';
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
+  autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
-  SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
+  SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy, TACTIC_KEY_REWARD,
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
-} from './config.js?v=1.28.53';
+} from './config.js?v=1.28.54';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
-} from './store.js?v=1.28.53';
+  promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
+} from './store.js?v=1.28.54';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.53';
-import { buildGym } from './court.js?v=1.28.53';
-import { mergeStaticScene } from './merge.js?v=1.28.53';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.53';
-import { Athlete } from './athlete.js?v=1.28.53';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.53';
-import { ShuttleView } from './shuttle.js?v=1.28.53';
-import { RestView } from './restview.js?v=1.28.53';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.53';
-import { Input } from './input.js?v=1.28.53';
-import { SwipeTrail } from './swipetrail.js?v=1.28.53';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.53';
-import { sfx } from './audio.js?v=1.28.53';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.53';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.53';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.53';
-import { OnlineNet } from './online.js?v=1.28.53';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.53';
-import { RacketViewer } from './viewer.js?v=1.28.53';
+} from './progress.js?v=1.28.54';
+import { buildGym } from './court.js?v=1.28.54';
+import { mergeStaticScene } from './merge.js?v=1.28.54';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.54';
+import { Athlete } from './athlete.js?v=1.28.54';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.54';
+import { ShuttleView } from './shuttle.js?v=1.28.54';
+import { RestView } from './restview.js?v=1.28.54';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.54';
+import { Input } from './input.js?v=1.28.54';
+import { SwipeTrail } from './swipetrail.js?v=1.28.54';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.54';
+import { sfx } from './audio.js?v=1.28.54';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.54';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.54';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.54';
+import { OnlineNet } from './online.js?v=1.28.54';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.54';
+import { RacketViewer } from './viewer.js?v=1.28.54';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 /* v1.26.1 — 카메라·시선 배율의 계단 현상(하이클리어 때 뚝 끊김)을 없애는 부드러운 경계 */
 const smoothstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-const activeDiff = () => DIFF[(G.training && G.training.aiDiff) || (G.rival && G.rival.diff) || save.settings.diff] || DIFF.mid;
+/* v1.28.54 — 난이도 4칸 삭제: 훈련장/도전/승급전은 지정된 난이도, 랭크전은 내 트로피 조에 맞춘 자동 AI */
+const activeDiff = () => {
+  if (G.training && G.training.aiDiff) return DIFF[G.training.aiDiff] || DIFF.mid;
+  if (G.rival && G.rival.diff) return DIFF[G.rival.diff] || DIFF.mid;
+  if (save.settings.diff && DIFF[save.settings.diff]) return DIFF[save.settings.diff];
+  return autoDiff(save.trophy || 0);
+};
 // 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
 const fov1p = () => (window.innerWidth > window.innerHeight ? 64 : 74);
 
@@ -92,7 +100,7 @@ const shuttleView = new ShuttleView(scene);
 const restView = new RestView(camera);
 
 const playerBody = new Athlete({
-  kit: { shirt: 0x1f6fd0, shorts: 0x10151f, accent: 0xd6ff4f, shoe: 0xf4f6f2, hair: 0x241a14 },
+  kit: { shirt: 0x18a4f0, shorts: 0x1a2d5a, accent: 0xb4f034, shoe: 0xf4f8ff, hair: 0x24262b },
   racket: racket(),
   onFootstep: (v) => sfx.footstep(v * 0.8),
 });
@@ -237,7 +245,11 @@ const ui = new UI({
   fever: feverTap,
   tech: techTap,
   skill: skillTap,
-  diffKey: () => (G.rival && G.rival.diff) || save.settings.diff,
+  diffKey: () => activeDiff().key,
+  diffInfo: () => activeDiff(),
+  leaguePromoReady: () => promoReady(),
+  startLeaguePromo: () => startLeaguePromo(),
+  startChallenge: (i) => startChallenge(i),
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
   pause: (on) => setPause(on),
@@ -266,6 +278,7 @@ const ui = new UI({
   openShareCard: () => openShareCard(),
   challengeState: () => challengeState(),
   startTacticChallenge: () => { ui.closeTacticSheet(); ui.hideResult(); startMatch(null); return true; },
+  claimTacticKey: () => claimTacticKey(),
   resetData: () => resetGameData(),
 });
 
@@ -996,8 +1009,16 @@ function freshRallyTrack() {
   return { serveMe: false, shots: [], defendedSmash: 0, oppLastType: null };
 }
 
+/* v1.28.54 — 오늘의 전술 도전: 누적형 장기 목표 3개(매일 랜덤) · 3/3 완료 시 🔑 열쇠 1개 수령 */
+function tacticFreshMeta(sameDay, prev) {
+  const m = (sameDay && prev && typeof prev === 'object') ? prev : {};
+  return {
+    cleanStreak: Math.max(0, m.cleanStreak | 0),
+    cleanBest: Math.max(0, m.cleanBest | 0),
+  };
+}
 function ensureTacticChallenges() {
-  const c = save.challenge || (save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } });
+  const c = save.challenge || (save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: {}, keyClaimed: false });
   const date = todayKey();
   const okIds = Array.isArray(c.ids) && c.ids.length >= 1 && c.ids.length <= 3 && c.ids.every((id) => !!tacticChallenge(id));
   if (c.date !== date || !okIds) {
@@ -1012,11 +1033,12 @@ function ensureTacticChallenges() {
       progress[id] = p;
       if (p >= def.goal) cleared.push(id);
     });
-    const meta = (sameDay && c.meta) ? c.meta : { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 };
-    if (!meta.smash_course) meta.smash_course = { straight: 0, cross: 0 };
-    save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids, progress, cleared, meta };
+    save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids, progress, cleared, meta: tacticFreshMeta(sameDay, c.meta), keyClaimed: !!(sameDay && c.keyClaimed) && sameDay && c.date === date ? !!c.keyClaimed : false };
     persist();
   }
+  if (!c.meta || typeof c.meta !== 'object') c.meta = { cleanStreak: 0, cleanBest: 0 };
+  if (c.meta.cleanBest == null) c.meta.cleanBest = 0;
+  if (typeof c.keyClaimed !== 'boolean') c.keyClaimed = false;
   return save.challenge;
 }
 
@@ -1024,17 +1046,58 @@ function challengeState() {
   const c = ensureTacticChallenges();
   const list = c.ids.map((id) => {
     const def = tacticChallenge(id);
-    let p = Math.min(def.goal, Math.max(0, c.progress[id] || 0));
-    if (id === 'smash_course') {
-      const sc = c.meta.smash_course || {};
-      p = (sc.straight > 0 ? 1 : 0) + (sc.cross > 0 ? 1 : 0);
-    }
+    const p = Math.min(def.goal, Math.max(0, c.progress[id] || 0));
     const done = c.cleared.indexOf(id) >= 0 || p >= def.goal;
-    return { id, name: def.name, icon: def.icon, desc: def.desc, goal: def.goal, coin: def.coin, tier: def.tier, progress: p, done };
+    return { id, name: def.name, icon: def.icon, desc: def.desc, goal: def.goal, tier: def.tier, progress: p, done, coin: 0 };
   });
   const active = list.find((x) => !x.done) || null;
   const doneCount = list.filter((x) => x.done).length;
-  return { date: c.date, ids: c.ids.slice(), cleared: c.cleared.slice(), list, active, doneCount, total: list.length, allDone: doneCount >= list.length };
+  const allDone = doneCount >= list.length && list.length > 0;
+  return { date: c.date, ids: c.ids.slice(), cleared: c.cleared.slice(), list, active, doneCount, total: list.length, allDone,
+    keyClaimed: !!c.keyClaimed, keyReady: allDone && !c.keyClaimed, keyReward: TACTIC_KEY_REWARD };
+}
+
+/** 오늘의 전술 도전 항목 진행률 +n — 목표 도달 시 완료 처리(보상은 3/3 완료 후 열쇠로 한 번에) */
+function bumpTactic(id, n, opt) {
+  if (G.training || !G.match || isOnline()) return false;
+  const c = ensureTacticChallenges();
+  if ((c.ids || []).indexOf(id) < 0) return false;
+  if (c.cleared.indexOf(id) >= 0) return false;
+  const def = tacticChallenge(id);
+  const before = Math.min(def.goal, Math.max(0, c.progress[id] || 0));
+  const after = Math.min(def.goal, before + (n == null ? 1 : n));
+  c.progress[id] = after;
+  if (after >= def.goal) {
+    c.cleared.push(id);
+    if (opt !== 'silent') {
+      ui.tacticClear(def, challengeState());
+      G.tacticClearUntil = (G.now || 0) + 1.8;
+      screenFlash('#ffd24a', 0.26);
+      try { sfx.combo(5); if (sfx.clap) sfx.clap(0.6); } catch (e) { /* 무음 */ }
+      if (G.matchStats) (G.matchStats.tacticCleared || (G.matchStats.tacticCleared = [])).push({ id, name: def.name, icon: def.icon, coin: 0 });
+    }
+    persist();
+    refreshTacticHud();
+    return true;
+  }
+  persist();
+  refreshTacticHud();
+  return false;
+}
+
+/** 3/3 완료 후 '🔑 열쇠 1개 받기!' — 하루 1한도 · 중복 수령 차단 · 자정 리셋(ensure 에서 새 날로) */
+function claimTacticKey() {
+  const c = ensureTacticChallenges();
+  const st = challengeState();
+  if (c.keyClaimed) return { ok: false, reason: 'claimed', keys: keysCount() };
+  if (!st.allDone) return { ok: false, reason: 'progress', done: st.doneCount, total: st.total, keys: keysCount() };
+  c.keyClaimed = true;
+  const k = addKeys(TACTIC_KEY_REWARD);
+  persist();
+  refreshTacticHud();
+  try { ui._updateTopBar(); } catch (e) { /* 무시 */ }
+  try { sfx.buy(); } catch (e) { /* 무음 */ }
+  return { ok: true, keysAdded: TACTIC_KEY_REWARD, keys: keysCount(), keyTotal: k };
 }
 
 function refreshTacticHud() {
@@ -1046,6 +1109,7 @@ function refreshTacticHud() {
     ui.showTacticHud(false);
   }
   ui.renderTacticStrip(st);
+  if (ui._tsOpen) ui.refreshTacticSheet && ui.refreshTacticSheet(st);
   return st;
 }
 
@@ -1057,6 +1121,8 @@ function trackMyHit(type, targetX, targetZ, contact) {
   t.oppLastType = null;
   t.shots.push({ type, tx: targetX, tz: targetZ, cx: contact.x });
   if (t.shots.length > 24) t.shots.shift();
+  /* v1.28.54 — '스매시 50회': 스매시 계열(점프 스매시·점프 컷 포함) 타구 성공마다 누적 */
+  if (SPEED_BADGE.smashShots.indexOf(type) >= 0) bumpTactic('t_smash50', 1);
 }
 
 /* 한 랠리가 끝나 득점이 확정된 순간 미션 진행률 판정 */
@@ -1069,73 +1135,27 @@ function tacticOnPoint(who, reason) {
   const lastType = (G.lastHit === 'me' && G.lastShotType) ? G.lastShotType : (last ? last.type : null);
   const won = who === 'me';
   const cleanWin = won && (reason === 'IN' || reason === '서브 에이스');
-  const smashWin = cleanWin && lastType && SPEED_BADGE.smashShots.indexOf(lastType) >= 0;
 
   // 무범실 연속 득점 스트릭 (실점하면 리셋 · 날짜가 바뀌면 ensure 에서 새로 시작)
   const streak = won ? ((c.meta.cleanStreak || 0) + 1) : 0;
   c.meta.cleanStreak = streak;
+  if (streak > (c.meta.cleanBest || 0)) c.meta.cleanBest = streak;
 
-  const hit = (id) => {
-    const def = tacticChallenge(id);
-    if (!def || c.cleared.indexOf(id) >= 0) return;
-    let done = false;
-    if (id === 'three_pressure') {
-      if (cleanWin && t.serveMe && (G.rallyShots || 0) <= 3 && lastType && ['push', 'drive', 'smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(lastType) >= 0) done = true;
-    } else if (id === 'clean_three') {
-      if (streak >= def.goal) done = true;
-    } else if (id === 'corner_shake') {
-      if (cleanWin && shots.length >= 3) {
-        const prev = shots.slice(0, -1);
-        const corners = {};
-        prev.forEach((s) => { if (Math.abs(s.tx) >= 0.75) corners[(s.tx >= 0 ? 'L' : 'R') + (s.tz < 2.9 ? 'F' : 'B')] = 1; });
-        const before = shots[shots.length - 2];
-        const diag = lastType === 'crossDrop' || lastType === 'crossHairpin' || lastType === 'jumpCut'
-          || (SPEED_BADGE.smashShots.indexOf(lastType) >= 0 && before && Math.sign(last.tx) !== Math.sign(before.tx) && Math.abs(last.tx) >= 1.1);
-        if (Object.keys(corners).length >= 2 && diag) done = true;
-      }
-    } else if (id === 'smash_course') {
-      const sc = c.meta.smash_course || (c.meta.smash_course = { straight: 0, cross: 0 });
-      if (smashWin && last) {
-        const cross = Math.abs(last.cx) > 0.45 ? (Math.sign(last.tx) !== Math.sign(last.cx)) : (Math.abs(last.tx) >= 1.0);
-        if (cross) { if (!sc.cross) sc.cross = 1; } else if (!sc.straight) { sc.straight = 1; }
-        if (sc.straight > 0 && sc.cross > 0) done = true;
-      }
-    } else if (id === 'net_dominate') {
-      if (cleanWin && shots.length >= 2) {
-        const a = shots[shots.length - 2], b = shots[shots.length - 1];
-        const hairpin = ['hairpin', 'crossHairpin', 'net'].indexOf(a.type) >= 0;
-        const smash = SPEED_BADGE.smashShots.indexOf(b.type) >= 0;
-        if (hairpin && smash && (G.lastShotType || '') === b.type) done = true;
-      }
-    } else if (id === 'defend_counter') {
-      if (cleanWin && (t.defendedSmash || 0) >= 2 && lastType && ['clear', 'drive', 'push', 'smash', 'jumpSmash', 'jumpCut', 'kill', 'cut'].indexOf(lastType) >= 0) done = true;
-    }
-    // 진행률 갱신
-    if (id === 'smash_course') {
-      const sc = c.meta.smash_course || {};
-      c.progress[id] = Math.min(def.goal, (sc.straight > 0 ? 1 : 0) + (sc.cross > 0 ? 1 : 0));
-    } else if (id === 'clean_three') {
-      c.progress[id] = Math.min(def.goal, streak);
-    } else if (done) {
-      c.progress[id] = def.goal;
-    }
-    if (done && c.cleared.indexOf(id) < 0) {
-      c.cleared.push(id);
-      c.progress[id] = def.goal;
-      const coin = def.coin || 0;
-      if (coin) addCoins(coin);
-      if (G.matchStats) {
-        G.matchStats.tacticCoins = (G.matchStats.tacticCoins || 0) + coin;
-        (G.matchStats.tacticCleared || (G.matchStats.tacticCleared = [])).push({ id, name: def.name, icon: def.icon, coin });
-      }
-      ui.tacticClear(def);
-      G.tacticClearUntil = (G.now || 0) + 1.8;
-      screenFlash('#ffd24a', 0.26);
-      try { sfx.combo(5); if (sfx.clap) sfx.clap(0.6); } catch (e) { /* 무음 */ }
-    }
-  };
-  // 오늘의 3개에 대해서만 진행
-  (c.ids || []).forEach((id) => hit(id));
+  const ids = c.ids || [];
+  const add = (id, n) => { if (ids.indexOf(id) >= 0 && c.cleared.indexOf(id) < 0) bumpTactic(id, n); };
+  if (ids.indexOf('t_clean5') >= 0 && c.cleared.indexOf('t_clean5') < 0) bumpTactic('t_clean5', Math.max(0, Math.min(5, (c.meta.cleanBest || 0)) - (c.progress.t_clean5 || 0)));
+  if (cleanWin && lastType && ['drop', 'crossDrop', 'jumpDrop', 'hairpin', 'crossHairpin', 'net'].indexOf(lastType) >= 0) add('t_drop15', 1);
+  if (cleanWin && t.serveMe && (G.rallyShots || 0) <= 3 && lastType && ['push', 'drive', 'smash', 'jumpSmash', 'jumpCut', 'kill'].indexOf(lastType) >= 0) add('t_three15', 1);
+  if (cleanWin && shots.length >= 3) {
+    const prev = shots.slice(0, -1);
+    const corners = {};
+    prev.forEach((s) => { if (Math.abs(s.tx) >= 0.75) corners[(s.tx >= 0 ? 'L' : 'R') + (s.tz < 2.9 ? 'F' : 'B')] = 1; });
+    const before = shots[shots.length - 2];
+    const diag = lastType === 'crossDrop' || lastType === 'crossHairpin' || lastType === 'jumpCut'
+      || (SPEED_BADGE.smashShots.indexOf(lastType) >= 0 && before && Math.sign(last.tx) !== Math.sign(before.tx) && Math.abs(last.tx) >= 1.1);
+    if (Object.keys(corners).length >= 2 && diag) add('t_corner20', 1);
+  }
+  if (cleanWin && (t.defendedSmash || 0) >= 2 && lastType && ['clear', 'drive', 'push', 'smash', 'jumpSmash', 'jumpCut', 'kill', 'cut'].indexOf(lastType) >= 0) add('t_defend10', 1);
   persist();
   refreshTacticHud();
 }
@@ -3289,6 +3309,11 @@ function startMatch(rival, onlineCfg, training) {
   if (machine) machine.group.visible = false;
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = true;
   G.training = training || null;
+  /* v1.28.54 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
+  if (!training && !onlineCfg) {
+    if (rival && rival.leaguePromo && !promoReady()) rival = null;   // 이미 승급 완료한 뒤의 재대결 → 일반 랭크전
+    if (!rival && promoReady()) rival = leaguePromoRival();
+  }
   G.rival = rival || null;
   G.peerOver = false;
   G.online = onlineCfg ? {
@@ -3409,7 +3434,8 @@ function startMatch(rival, onlineCfg, training) {
   applyView();
   beginServe();
   if (rival) {
-    after(0.5, () => toast('도장깨기 · ' + rival.name));
+    const rtag = rival.leaguePromo ? ('🔥 승급 도전전 · ' + rival.name) : (rival.challenge ? ('🏆 도전 · ' + rival.name) : ('도장깨기 · ' + rival.name));
+    after(0.5, () => toast(rtag));
     after(1.4, () => ui.hint(rival.line, 3400));
   }
   ui.setFever(0, false, false);
@@ -3452,8 +3478,11 @@ function endMatch() {
   const swings = Math.max(1, G.matchStats.hits + G.matchStats.miss);
   const perfectRate = Math.round((G.matchStats.perfect / swings) * 100);
 
-  // 레이팅 — 온라인 친선 경기는 급수(레이팅)를 건드리지 않습니다
+  // 레이팅 — 온라인·하위 조 도전(친선) 경기는 급수(레이팅)를 건드리지 않습니다
   const onl = isOnline();
+  const chInfo = (G.rival && G.rival.challenge) ? G.rival : null;
+  const lpInfo = (G.rival && G.rival.leaguePromo) ? G.rival : null;
+  const friendly = onl || !!chInfo;
   const base = { rookie: 16, mid: 30, pro: 48 }[diff.key] || 30;
   const styleMul = { defender: 1.0, attacker: 1.05, netter: 1.05, allround: 1.15 }[style.key] || 1;
   let delta = win ? base * styleMul : -base * 0.55 * styleMul;
@@ -3461,32 +3490,52 @@ function endMatch() {
   delta += G.matchStats.winners * 0.5;
   delta -= G.matchStats.miss * 1.1;
   delta = Math.round(clamp(delta, -50, 70));
-  if (onl) delta = 0;
+  if (friendly) delta = 0;
   else save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
-  /* v1.28.19 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음) */
+  /* v1.28.19 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음)
+   * v1.28.54 — 승급 도전전(leaguePromo) 승리: 정식 승급 + 상한 해제 + 보너스 / 패배: 커트라인-15
+   *            하위 조 도전(challenge): 친선 — 트로피·레이팅 변동 0, 승리 시 소량 골드 */
   let trophyRes;
-  if (!onl) {
-    const curAr = arenaOf(save.trophy || 0);
-    if (win) {
-      const gain = (TROPHY_GAIN[diff.key] || 24) + (TROPHY_STYLE_BONUS[style.key] || 0) + (perfectRate >= 55 ? 2 : 0);
-      trophyRes = addTrophy(gain);
-    } else {
-      const loss = Math.min(TROPHY_LOSS[diff.key] || 10, Math.max(0, (save.trophy || 0) - curAr.min));
-      trophyRes = addTrophy(-loss);
-    }
-  } else {
+  let promoLeagueRes = null;
+  let challengeGold = 0;
+  if (onl) {
     const t0 = save.trophy || 0;
     trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
+  } else if (chInfo) {
+    const t0 = save.trophy || 0;
+    trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
+    if (win) challengeGold = LEAGUE_CHALLENGE_GOLD[chInfo.leagueIdx | 0] || 16;
+    promoLeagueRes = { ok: true, friendly: true, gold: challengeGold, leagueIdx: chInfo.leagueIdx | 0 };
+  } else if (lpInfo) {
+    if (win) {
+      const pr = promoteLeague();
+      const r = pr.ok ? addTrophy(LEAGUE_PROMO.trophy) : { before: save.trophy || 0, after: save.trophy || 0, delta: 0, arenaBefore: arenaIndex(save.trophy || 0), arenaAfter: arenaIndex(save.trophy || 0) };
+      trophyRes = { before: r.before, after: r.after, delta: r.delta, arenaBefore: r.arenaBefore, arenaAfter: r.arenaAfter, unlockedLeague: unlockedLeague() };
+      promoLeagueRes = { ok: true, promoted: !!pr.ok, league: pr.league || null, from: pr.from || null, gold: LEAGUE_PROMO.gold, trophyBonus: r.delta };
+      if (pr.ok) { G.trophyAnim = null; }
+    } else {
+      const r = dropForPromoLoss() || { before: save.trophy || 0, after: save.trophy || 0, delta: 0 };
+      trophyRes = { before: r.before, after: r.after, delta: r.delta, arenaBefore: arenaIndex(r.before), arenaAfter: arenaIndex(r.after) };
+      promoLeagueRes = { ok: false, failed: true, lossDrop: Math.abs(r.delta || 0) };
+    }
+  } else if (win) {
+    const gain = (TROPHY_GAIN[diff.key] || 24) + (TROPHY_STYLE_BONUS[style.key] || 0) + (perfectRate >= 55 ? 2 : 0);
+    trophyRes = addTrophy(gain);
+  } else {
+    const curAr = arenaOf(save.trophy || 0);
+    const loss = Math.min(TROPHY_LOSS[diff.key] || 10, Math.max(0, (save.trophy || 0) - curAr.min));
+    trophyRes = addTrophy(-loss);
   }
   /* v1.28.52 — 경기 후 시작 화면에서 트로피 상승을 연출할 재료(세션 한정 — 새로고침/재진입 시 재발동 없음) */
-  if (!onl && trophyRes && trophyRes.delta !== 0) {
-    G.trophyAnim = { before: trophyRes.before, after: trophyRes.after, delta: trophyRes.delta, arenaUp: trophyRes.arenaAfter > trophyRes.arenaBefore };
+  const leagueUp = !!(promoLeagueRes && promoLeagueRes.ok && promoLeagueRes.promoted);
+  if (!friendly && trophyRes && (trophyRes.delta !== 0 || leagueUp)) {
+    G.trophyAnim = { before: trophyRes.before, after: trophyRes.after, delta: trophyRes.delta, arenaUp: leagueUp || trophyRes.arenaAfter > trophyRes.arenaBefore, leagueUp };
   } else {
     G.trophyAnim = null;
   }
   /* v1.28.19 — 승리 시 빈 상자 칸(최대 4칸)에 상자 1개 지급. 꽉 차면 '상자 슬롯 가득 참' */
   let chestDrop = null;
-  if (win && !onl) {
+  if (win && !friendly) {
     const ctype = rollChestForArena(arenaIndex(save.trophy || 0));
     const g = grantChest(ctype);
     chestDrop = g.ok ? { ok: true, type: ctype, def: CHEST_TYPES[ctype], slot: g.slot }
@@ -3503,11 +3552,14 @@ function endMatch() {
   };
   persist();
 
-  /* v1.26 — AI 난이도별 차등 보상: 고른 난이도가 높을수록 경기 골드·EXP가 커집니다
-   *  (초보 ×1.0 · 중수 ×1.4 · 고수 ×1.85 · 선수 ×2.35). 1:1 온라인은 친선전이라 배율 없음. */
-  const recMul = onl ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
+  /* v1.26 — AI 난이도별 차등 보상: 트로피 조가 높을수록 경기 골드·EXP가 커집니다
+   *  (자동 매칭 diff.key 기준 rookie ×1.0 · mid ×1.4 · pro ×1.85 · elite ×2.35). 온라인·도전은 배율 없음. */
+  const recMul = friendly ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
   const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul);
   addCoins(coins);
+  /* v1.28.54 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
+  const leagueBonusGold = (promoLeagueRes && promoLeagueRes.ok) ? (promoLeagueRes.gold || 0) : 0;
+  if (leagueBonusGold) addCoins(leagueBonusGold);
   G.coinsEarned = 0;
 
   // 성장 정산 — EXP·연승·미션·업적
@@ -3518,12 +3570,14 @@ function endMatch() {
   });
   let rivalClear = null;
   const isPromo = !!(G.rival && G.rival.promo);
-  if (win && G.rival && !isPromo) {
+  if (win && G.rival && !isPromo && !G.rival.leaguePromo && !G.rival.challenge) {
     rivalClear = clearRival(G.rival.id);
   }
   // v1.8 — 급수: 일반 시합은 시합 포인트 적립, 승급전은 급수 상승/재도전
   const promoRes = isPromo ? settlePromo(win) : null;
   const promoGain = (!onl && !isPromo) ? addPromoPoints(win) : null;
+  /* v1.28.54 — '랭크 시합 5승' 전술 도전: 온라인·하위 조 도전(친선)을 뺀 랭크 승리만 누적 */
+  if (win && !onl && !chInfo && !G.training) bumpTactic('t_rankwin5', 1);
   if (isPromo && win) applyRankVisuals();
 
   // 내 배드민턴 DNA
@@ -3541,7 +3595,7 @@ function endMatch() {
   // 결과 화면에는 이번 시합으로 실제 들어온 코인 총액(연승·도장·레벨업 포함)을 보여 줍니다
   const levelCoins = prog.levelUps.reduce((a, x) => a + (x.coin || 0), 0);
   const totalCoins = coins + (prog.streakBonus || 0) + (rivalClear && rivalClear.ok ? rivalClear.coin : 0) + levelCoins
-    + (promoRes && promoRes.ok && promoRes.reward ? promoRes.reward : 0) + (G.matchStats.tacticCoins || 0);
+    + (promoRes && promoRes.ok && promoRes.reward ? promoRes.reward : 0) + (G.matchStats.tacticCoins || 0) + (leagueBonusGold || 0);
   /* v1.28.19 — 인생 스매시 리플레이 캡처 마무리 (리플레이 가능 여부 확정) */
   finalizeReplayCapture();
   const data = {
@@ -3582,10 +3636,14 @@ function endMatch() {
     rank: promoInfo(),
     /* v1.28.19 — 트로피·아레나·상자·콤보 */
     trophy: trophyRes,
+    promoLeague: promoLeagueRes,
+    challenge: chInfo ? { ok: !!win, leagueIdx: chInfo.leagueIdx | 0, gold: challengeGold, trophyDelta: 0 } : null,
     arena: arenaInfo(save.trophy || 0),
     arenaBefore: ARENAS[trophyRes.arenaBefore],
     arenaAfter: ARENAS[trophyRes.arenaAfter],
-    arenaUp: trophyRes.arenaAfter > trophyRes.arenaBefore,
+    arenaUp: leagueUp || trophyRes.arenaAfter > trophyRes.arenaBefore,
+    leagueUp,
+    promoReady: promoReady(),
     chest: chestDrop,
     comboMax: G.matchStats.comboMax || 0,
     comboBonus: G.matchStats.comboBonus || 0,
@@ -5642,6 +5700,48 @@ function startRival(r) {
   startMatch(r);
 }
 
+/* ============================================================
+ * v1.28.54 — 트로피 조(리그) 기반 자동 AI 매칭 · 승급 도전전 · 하위 조 도전
+ * ============================================================ */
+/** 상위 조 승급 도전전 상대 구성 */
+function leaguePromoRival() {
+  const unl = unlockedLeague();
+  const nextIdx = Math.min(ARENAS.length - 1, unl + 1);
+  const a = ARENAS[nextIdx];
+  return {
+    id: 'league-promo-' + a.id, name: a.name + ' 승급 도전', tag: a.name + ' · 승급 도전전',
+    emoji: '🔥', style: LEAGUE_CHALLENGE_STYLE[nextIdx] || 'allround', diff: LEAGUE_AI_KEY[nextIdx] || 'mid',
+    reward: LEAGUE_PROMO.gold, line: '승리하면 ' + a.name + ' 정식 승급! 트로피 상한이 풀리고 더 올릴 수 있어요',
+    leaguePromo: true, leagueIdx: nextIdx,
+  };
+}
+/** 하위 조 도전(도장깨기) 상대 구성 — 친선이라 트로피 변동 0, 승리 시 소량 골드 */
+function challengeRival(idx) {
+  const i = Math.max(0, Math.min(ARENAS.length - 1, idx | 0));
+  const a = ARENAS[i];
+  return {
+    id: 'league-challenge-' + a.id, name: a.name + ' 도전 상대', tag: a.name + ' · 도전',
+    emoji: i === 0 ? '🥉' : (i === 1 ? '🥈' : (i === 2 ? '🥇' : (i === 3 ? '🏆' : '👑'))),
+    style: LEAGUE_CHALLENGE_STYLE[i] || 'defender', diff: LEAGUE_AI_KEY[i] || 'rookie',
+    reward: LEAGUE_CHALLENGE_GOLD[i] || 16, line: '친선 도전 · 트로피 변동 없음 · 승리하면 🪙 ' + (LEAGUE_CHALLENGE_GOLD[i] || 16) + 'G',
+    challenge: true, leagueIdx: i,
+  };
+}
+/** 시작 화면 '승급 도전' 배너·버튼에서 호출: 승급 도전전 바로 시작 */
+function startLeaguePromo() {
+  if (!promoReady()) { toast('트로피가 커트라인에 닿아야 승급 도전이 열려요'); return false; }
+  ui.hideResult();
+  startMatch(leaguePromoRival());
+  return true;
+}
+/** 도전 시트에서 아래 조/열린 상위 조 선택 → 친선 도전 시작 */
+function startChallenge(idx) {
+  const i = Math.max(0, Math.min(ARENAS.length - 1, idx | 0));
+  ui.closeChallengeSheet(); ui.hideResult();
+  startMatch(challengeRival(i));
+  return true;
+}
+
 /* v1.8 — 승급전 (급수 D조 → C조 → B조 → A조 → 체전급) */
 function startPromo() {
   const info = promoInfo();
@@ -5704,7 +5804,9 @@ window.__SR_BOOTED = true;
 })();
 
 goMenu();
-ui.showBoot(false);
+/* v1.28.54 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
+if (window.__SPLASH && window.__SPLASH.ready) window.__SPLASH.ready();
+else ui.showBoot(false);
 /* v1.28.23 — 셰이더 웜업: 첫 스매시·첫 이펙트 순간에 새 재질의 셰이더를 즉석 컴파일하며
  *  생기던 한두 프레임 끊김을 막기 위해, 로딩(메뉴) 때 씬 전체 재질을 미리 컴파일해 둡니다. */
 function warmShaders() {
@@ -6040,6 +6142,20 @@ window.__SR = {
   bounds: () => courtBounds(),
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
+  /* v1.28.54 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
+  heroCloseup: (o) => {
+    o = o || {};
+    const px = o.x != null ? o.x : P.x, pz = o.z != null ? o.z : P.z;
+    const dist = o.d != null ? o.d : 1.7, side = o.side != null ? o.side : 0.62, h = o.h != null ? o.h : 1.46, ty = o.ty != null ? o.ty : 1.34;
+    const dir = o.front ? -1 : 1;
+    rig.setVisible(false); playerBody.root.visible = true;
+    camera.position.set(px + side, h, pz + dir * dist);
+    camera.lookAt(px, ty, pz);
+    camera.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+    return { ok: true, pos: camera.position.toArray().map((n) => +n.toFixed(2)), fov: camera.fov };
+  },
   cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
   /* v1.28.50 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
   camState: () => ({ pos: camera.position.toArray(), quat: camera.quaternion.toArray(), look: [G.camLook.x, G.camLook.y, G.camLook.z],
@@ -6220,9 +6336,22 @@ window.__SR = {
   /* ============ v1.28.19 검증용 — 트로피·아레나 · 상자 · 스킬 조각 · 스킨 보너스 · 콤보 · 발사기 ============ */
   trophy: () => ({
     trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0),
+    unlockedLeague: unlockedLeague(), promoReady: promoReady(), cap: leagueCap(unlockedLeague()),
+    autoDiff: autoDiff(save.trophy || 0),
     list: ARENAS.map((a) => ({ id: a.id, name: a.name, sub: a.sub, min: a.min, max: a.max, chests: a.chests, partMax: a.partMax })),
   }),
-  setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
+  setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); syncUnlockedToTrophy(save.trophy); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
+  /* v1.28.54 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
+  league: () => ({ unlockedLeague: unlockedLeague(), promoReady: promoReady(), cap: leagueCap(unlockedLeague()), trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0), autoDiff: autoDiff(save.trophy || 0) }),
+  setUnlockedLeague: (i) => { const r = setUnlockedLeague(i); applyRankVisuals(); ui.refreshMenu(); return r; },
+  promoteLeague: () => { const r = promoteLeague(); applyRankVisuals(); ui.refreshMenu(); return r; },
+  leaguePromo: () => startLeaguePromo(),
+  startChallenge: (i) => startChallenge(i),
+  openChallengeSheet: () => ui.openChallengeSheet(),
+  closeChallengeSheet: () => ui.closeChallengeSheet(),
+  challengeSheetOpen: () => !!ui._chOpen,
+  tacticKey: () => challengeState(),
+  claimTacticKey: () => claimTacticKey(),
   addTrophy: (n) => addTrophy(n),
   trophyRoad: () => trophyRoadRows(),
   claimTrophyRoad: (id) => claimTrophyRoad(id),
@@ -6333,6 +6462,8 @@ window.__SR = {
   challenge: {
     state: () => challengeState(),
     ensure: () => ensureTacticChallenges(),
+    claimKey: () => claimTacticKey(),
+    bump: (id, n) => bumpTactic(id, n),
     evalPoint: (who, reason) => { tacticOnPoint(who || 'me', reason || 'IN'); return challengeState(); },
     pool: (i) => tacticPool(i).map((c) => c.id),
     daily: (d, i) => dailyTacticIds(d, i),
@@ -6341,12 +6472,12 @@ window.__SR = {
       const list = (ids || []).filter((id) => !!tacticChallenge(id)).slice(0, 3);
       const progress = {};
       list.forEach((id) => { progress[id] = 0; });
-      save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids: list, progress, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } };
+      save.challenge = { date, arena: arenaIndex(save.trophy || 0), ids: list, progress, cleared: [], meta: { cleanStreak: 0, cleanBest: 0 }, keyClaimed: false };
       persist(); refreshTacticHud();
       return challengeState();
     },
     reset: () => {
-      save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: { smash_course: { straight: 0, cross: 0 }, cleanStreak: 0 } };
+      save.challenge = { date: '', arena: -1, ids: [], progress: {}, cleared: [], meta: { cleanStreak: 0, cleanBest: 0 }, keyClaimed: false };
       persist(); ensureTacticChallenges(); refreshTacticHud();
       return challengeState();
     },

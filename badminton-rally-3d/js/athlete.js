@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.53';
+import { buildRacketModel } from './racket.js?v=1.28.54';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -244,6 +244,47 @@ for (const k0 in OH_POSE) {
 const SW_S0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 const SW_R0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 
+/* v1.28.54 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
+function mergeByMaterial(group) {
+  if (!group || group.children.length < 2) return;
+  group.updateMatrixWorld(true);
+  const buckets = new Map();
+  group.children.forEach((o) => {
+    if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
+    if (!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(o);
+  });
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  buckets.forEach((items, mat) => {
+    if (items.length < 2) return;
+    let total = 0; const parts = [];
+    const m4 = new THREE.Matrix4();
+    items.forEach((o) => {
+      o.updateMatrixWorld(true);
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      m4.multiplyMatrices(inv, o.matrixWorld);
+      g.applyMatrix4(m4);
+      parts.push(g); total += g.attributes.position.count;
+    });
+    const P = new Float32Array(total * 3), N = new Float32Array(total * 3);
+    let off = 0;
+    parts.forEach((g) => {
+      P.set(g.attributes.position.array, off * 3);
+      if (g.attributes.normal) N.set(g.attributes.normal.array, off * 3);
+      off += g.attributes.position.count;
+      g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = false;
+    items.forEach((o) => { group.remove(o); if (o.geometry) o.geometry.dispose(); });
+    group.add(mesh);
+  });
+}
+
 export class Athlete {
   constructor(opts) {
     opts = opts || {};
@@ -259,8 +300,14 @@ export class Athlete {
     this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.78, metalness: 0 });
     this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.5 });
     this.bandMat = mat(new THREE.Color(kit.accent || 0xd6ff4f).multiplyScalar(0.86).getHex(), { roughness: 0.8 });
-    this.eyeMat = mat(0x241a14, { roughness: 0.35 });
-    this.sockMat = mat(0xf4f6f2, { roughness: 0.74 });
+    /* v1.28.54 — 키아트 스타일 캐릭터 업그레이드: 멀티 레이어 스파이키 헤어 하이라이트 · 또렷한 눈(흰자·홍채·하이라이트) */
+    this.hairHiMat = mat(new THREE.Color(kit.hair || 0x24262b).lerp(new THREE.Color(0x6a7686), 0.38).getHex(), { roughness: 0.56, metalness: 0.02 });
+    this.eyeMat = mat(0x3a2416, { roughness: 0.28 });
+    this.eyeWhiteMat = mat(0xf8f8f2, { roughness: 0.34 });
+    this.pupilMat = mat(0x120b08, { roughness: 0.3 });
+    this.glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.mouthMat = mat(0x8a5646, { roughness: 0.6 });
+    this.sockMat = mat(kit.sock || 0xf6f8f5, { roughness: 0.74 });
 
     this.root = new THREE.Group();
     this.body = new THREE.Group();
@@ -350,6 +397,33 @@ export class Athlete {
     vNeck.castShadow = false;
     this.torso.add(vNeck);
 
+    /* v1.28.54 — 유니폼 디테일: 가슴·어깨를 감는 라임 셰브런 스트라이프 + 등 옆선 스트라이프 */
+    const chevron = lathe([[0.1688, 0.374], [0.1752, 0.392], [0.1806, 0.410], [0.1822, 0.419]], this.accentMat, 26, 0.64);
+    chevron.castShadow = false;
+    this.torso.add(chevron);
+    const chestLine = lathe([[0.1385, 0.052], [0.1408, 0.066], [0.1402, 0.080], [0.1378, 0.092]], this.shirtDark, 26, 0.62);
+    chestLine.castShadow = false;
+    this.torso.add(chestLine);
+    [-1, 1].forEach((sd) => {
+      /* 가슴 V 라임 스트라이프 (키아트 유니폼의 브이 패널) */
+      const vStripe = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.150, 0.008), this.accentMat);
+      vStripe.position.set(sd * 0.066, 0.388, 0.152);
+      vStripe.rotation.z = sd * 0.50;
+      vStripe.rotation.y = sd * 0.34;
+      vStripe.castShadow = false;
+      this.torso.add(vStripe);
+      const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.22, 0.008), this.accentMat);
+      backStripe.position.set(sd * 0.086, 0.262, -0.130);
+      backStripe.rotation.y = sd * 0.52;
+      backStripe.castShadow = false;
+      this.torso.add(backStripe);
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.24, 0.034), this.accentMat);
+      sideStripe.position.set(sd * 0.158, 0.268, -0.010);
+      sideStripe.rotation.y = sd * 0.12;
+      sideStripe.castShadow = false;
+      this.torso.add(sideStripe);
+    });
+
     // 등번호
     const num = jerseyNumber(kit.number);
     num.position.set(0, 0.345, -0.126);
@@ -408,23 +482,39 @@ export class Athlete {
     nose.position.set(0, 0.108, 0.077);
     nose.castShadow = false;
     this.head.add(nose);
-    // 눈
+    /* v1.28.54 — 또렷한 눈: 흰자 + 따뜻한 다크 브라운 홍채 + 검은 눈동자 + 하이라이트, 결의에 찬 각진 눈썹 */
     [-1, 1].forEach((side) => {
-      const eye = sphere(0.0088, this.eyeMat, 1.4, 0.8, 0.4, 10);
-      eye.position.set(side * 0.031, 0.132, 0.080);
-      this.head.add(eye);
+      const white = sphere(0.0108, this.eyeWhiteMat, 1.32, 0.82, 0.42, 12);
+      white.position.set(side * 0.031, 0.132, 0.0782);
+      this.head.add(white);
+      const iris = sphere(0.0080, this.eyeMat, 1.05, 0.95, 0.42, 12);
+      iris.position.set(side * 0.031 + side * 0.001, 0.1315, 0.0820);
+      this.head.add(iris);
+      const pupil = sphere(0.0042, this.pupilMat, 1.0, 1.0, 0.5, 10);
+      pupil.position.set(side * 0.031 + side * 0.001, 0.1315, 0.0850);
+      this.head.add(pupil);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 8, 6), this.glintMat);
+      glint.position.set(side * 0.031 - 0.0026, 0.1346, 0.0868);
+      glint.castShadow = false;
+      this.head.add(glint);
     });
-    // 눈썹
+    // 눈썹 — 굵고 각지게, 안쪽이 살짝 내려간 결의 표정
     [-1, 1].forEach((side) => {
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.005, 0.008), this.hairMat);
-      brow.position.set(side * 0.032, 0.147, 0.080);
-      brow.rotation.z = side * 0.1;
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.0068, 0.009), this.hairMat);
+      brow.position.set(side * 0.032, 0.1478, 0.0815);
+      brow.rotation.z = side * 0.20;
+      brow.rotation.y = -side * 0.10;
       this.head.add(brow);
     });
-    // 입
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.0045, 0.006), mat(0x9a6250, { roughness: 0.62 }));
-    lip.position.set(0, 0.078, 0.074);
+    // 입 — 자신감 있는 옅은 미소
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.029, 0.0048, 0.006), this.mouthMat);
+    lip.position.set(0.001, 0.0775, 0.0765);
+    lip.rotation.z = 0.07;
     this.head.add(lip);
+    const lipLow = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.0032, 0.005), this.skinMat);
+    lipLow.position.set(0.001, 0.0725, 0.0752);
+    lipLow.scale.z = 0.22; lipLow.scale.x = 0.98;
+    this.head.add(lipLow);
 
     /* 헤어 — 짧은 스포츠 컷: 정수리·뒤통수를 덮고 앞머리는 살짝 */
     const hairProfile = [
@@ -460,8 +550,44 @@ export class Athlete {
       sideHair.castShadow = false;
       this.head.add(sideHair);
     });
-    // 헤어밴드 — 앞머리 경계를 정리하고 스포츠 느낌을 줍니다
-    const bandRing = lathe([[0.0975, 0.163], [0.1000, 0.170], [0.0998, 0.181], [0.0975, 0.188]], this.bandMat, 28, 0.94);
+    /* v1.28.54 — 입체 멀티 레이어 스파이키 헤어: 윗머리·앞머리·옆머리·뒷머리 방향성 있는 뾰족 가닥 */
+    const hairG = new THREE.Group();
+    hairG.position.y = -0.036; hairG.scale.setScalar(1.18);   // 정수리(0.20) 기준으로 18% 키워 스파이크 실루엣을 키움
+    this.head.add(hairG);
+    const spike = (r, h, x, y, z, rx, ry, rz, hi) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hi ? this.hairHiMat : this.hairMat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = false;
+      hairG.add(m); return m;
+    };
+    // 윗머리 — 키아트처럼 위로 솟구쳐 옆으로 쓸린 굵은 스파이크 (앞에서도 또렷이 보이게)
+    spike(0.036, 0.128, 0.008, 0.256, 0.030, -0.16, 0, 0.14, true);
+    spike(0.032, 0.118, -0.038, 0.250, 0.024, -0.26, 0, -0.55, false);
+    spike(0.033, 0.120, 0.046, 0.250, 0.022, -0.22, 0, 0.60, true);
+    spike(0.030, 0.112, -0.016, 0.248, -0.030, -0.58, 0, -0.20, false);
+    spike(0.030, 0.112, 0.028, 0.246, -0.030, -0.56, 0, 0.24, true);
+    spike(0.028, 0.100, -0.060, 0.230, -0.008, -0.48, 0, -0.95, false);
+    spike(0.028, 0.100, 0.062, 0.228, -0.008, -0.44, 0, 0.98, true);
+    spike(0.026, 0.094, 0.000, 0.240, -0.064, -0.92, 0, 0.02, false);
+    // 앞머리 — 이마 위로 비스듬히 흘러내리는 가닥 (키아트처럼 한쪽으로 쓸어 넘김)
+    spike(0.026, 0.086, -0.058, 0.208, 0.062, 1.22, 0, -0.62, false);
+    spike(0.029, 0.096, -0.022, 0.214, 0.076, 1.20, 0, -0.48, true);
+    spike(0.029, 0.094, 0.020, 0.214, 0.078, 1.14, 0, -0.30, false);
+    spike(0.027, 0.088, 0.056, 0.208, 0.064, 1.16, 0, -0.12, true);
+    spike(0.021, 0.074, 0.000, 0.202, 0.082, 1.16, 0, -0.36, false);
+    // 옆머리 — 귀 위로 뻗는 가닥 2개씩
+    [-1, 1].forEach((sd) => {
+      spike(0.019, 0.054, sd * 0.090, 0.204, 0.020, 0.30, 0, sd * 1.18, sd < 0);
+      spike(0.017, 0.048, sd * 0.090, 0.182, -0.018, -0.34, 0, sd * 1.22, sd > 0);
+    });
+    // 뒷머리 — 뒤통수에서 목 쪽으로 살짝 튀는 가닥 3개
+    spike(0.024, 0.066, 0.000, 0.190, -0.096, -1.42, 0, 0, true);
+    spike(0.021, 0.060, -0.044, 0.172, -0.088, -1.46, 0, -0.26, false);
+    spike(0.021, 0.060, 0.044, 0.172, -0.088, -1.44, 0, 0.26, false);
+
+    mergeByMaterial(hairG);   // 스파이키 가닥 21개 → 헤어/하이라이트 2드로우콜로 병합
+    // 헤어 베이스 라인
+    /* v1.28.54 — 헤어밴드(라임) 대신 헤어 베이스 라인으로 바꿔 키아트처럼 자연스러운 머리카락 흐름 */
+    const bandRing = lathe([[0.0975, 0.166], [0.1005, 0.174], [0.1002, 0.184], [0.0975, 0.190]], this.hairMat, 28, 0.94);
     bandRing.castShadow = false;
     this.head.add(bandRing);
 
@@ -612,7 +738,10 @@ export class Athlete {
       this.rubberMat.color.setHex(kit.accent);
       this.bandMat.color.setHex(col(kit.accent, 0.86));
     }
-    if (kit.hair != null) this.hairMat.color.setHex(kit.hair);
+    if (kit.hair != null) {
+      this.hairMat.color.setHex(kit.hair);
+      this.hairHiMat.color.setHex(new THREE.Color(kit.hair).lerp(new THREE.Color(0x6a7686), 0.38).getHex());
+    }
     if (kit.shoe != null) this.shoeMat.color.setHex(kit.shoe);
     if (kit.sock != null) this.sockMat.color.setHex(kit.sock);
   }
@@ -684,9 +813,13 @@ export class Athlete {
     elbow.add(fore);
 
     // 손목 밴드
-    const wristBand = lathe([[0.034, -0.238], [0.037, -0.226], [0.037, -0.206], [0.0335, -0.196]], this.accentMat, 12);
+    const wristBand = lathe([[0.034, -0.240], [0.0378, -0.228], [0.0378, -0.214], [0.0338, -0.206]], this.accentMat, 12);
     wristBand.castShadow = false;
     elbow.add(wristBand);
+    /* v1.28.54 — 투톤 리스트밴드: 라임 밴드 위에 유니폼 색 얇은 띠 */
+    const wristBand2 = lathe([[0.0338, -0.206], [0.0376, -0.200], [0.0372, -0.188], [0.0332, -0.182]], this.shirtMat, 12);
+    wristBand2.castShadow = false;
+    elbow.add(wristBand2);
 
     const hand = new THREE.Group();
     hand.position.y = -0.252;
@@ -804,7 +937,7 @@ export class Athlete {
     sock.position.y = 0.0;
     sock.castShadow = false;
     knee.add(sock);
-    const sockBand = lathe([[0.0685, -0.132], [0.0705, -0.120], [0.0705, -0.100], [0.0680, -0.090]], this.accentMat, 26);
+    const sockBand = lathe([[0.0685, -0.132], [0.0705, -0.120], [0.0705, -0.100], [0.0680, -0.090]], this.shirtMat, 26);
     sockBand.castShadow = false;
     knee.add(sockBand);
     const sockLine = lathe([[0.0655, -0.168], [0.0665, -0.160], [0.0665, -0.148], [0.0650, -0.142]], this.accentMat, 26);
@@ -835,7 +968,7 @@ export class Athlete {
     const upper = sphere(0.050, this.shoeMat, 1.26, 0.78, 2.26, 20);
     upper.position.set(0, -0.014, 0.030);
     ankle.add(upper);
-    const heelCap = sphere(0.036, this.shoeMat, 1.18, 0.85, 0.95, 12);
+    const heelCap = sphere(0.036, this.shirtMat, 1.18, 0.85, 0.95, 12);
     heelCap.position.set(0, -0.030, -0.062);
     ankle.add(heelCap);
     // 혀

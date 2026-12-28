@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.53" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.54" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -62,16 +62,80 @@
     <i class="swb-dot"></i><span class="swb-text"></span>
   </div>
 
-  <!-- ================= BOOT ================= -->
-  <div id="boot" class="screen">
-    <div class="boot-inner">
-      <div class="boot-mark">🏸</div>
-      <div class="boot-text">코트 준비 중…</div>
-      <div class="boot-bar"><i></i></div>
+  <!-- ================= BOOT · v1.28.54 키아트 로딩 스플래시 ================= -->
+  <div id="boot" class="screen splash" role="progressbar" aria-label="코트 스매시 로딩" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="splash-art" aria-hidden="true"></div>
+    <div class="splash-scrim" aria-hidden="true"></div>
+    <div class="splash-bottom">
+      <p id="splash-tip" class="splash-tip">셔틀콕이 높이 떴을 땐 위로 힘껏 쓸어 점프 스매시를 노려 보세요!</p>
+      <div class="splash-bar"><i id="splash-fill"></i></div>
+      <div class="splash-meta"><span class="splash-load" id="splash-load">코트 준비 중…</span><span class="splash-pct"><b id="splash-pct">0</b><em>%</em></span></div>
     </div>
   </div>
+  <script>
+  /* v1.28.54 — 키아트 스플래시 진행 게이지: 이미지 로드·모듈 부팅에 맞춰 0→100% → 페이드아웃.
+   *  ?test=1 에서도 검증할 수 있게 window.__SPLASH 로 상태와 즉시 닫기(finish)를 제공합니다. */
+  (function () {
+    var TIPS = [
+      '셔틀콕이 높이 떴을 땐 위로 힘껏 쓸어 점프 스매시를 노려 보세요!',
+      '네트 앞에선 살살 아래로 — 헤어핀과 푸시로 상대를 앞으로 끌어내세요.',
+      '뒤에서 대각으로 살짝 내리면 크로스 드롭! 코너를 흔들어 빈 곳을 만드세요.',
+      '수비 자세는 무릎을 굽히고 라켓을 낮게 — 상대 스매시도 천천히 받아낼 수 있어요.',
+      '서브 후 3구 이내에 마무리하면 상대가 리듬을 잡기 전에 점수를 가져옵니다.',
+      '연승과 무범실 랠리를 이어 가면 보너스 코인이 쏠쏠하게 쌓여요!'
+    ];
+    var boot = document.getElementById('boot');
+    var fill = document.getElementById('splash-fill');
+    var pctEl = document.getElementById('splash-pct');
+    var tipEl = document.getElementById('splash-tip');
+    var loadEl = document.getElementById('splash-load');
+    var S = window.__SPLASH = { pct: 0, target: 6, done: false, closed: false, tip: TIPS[Math.floor(Math.random() * TIPS.length)], api: false };
+    if (tipEl) tipEl.textContent = S.tip;
+    var last = 0, holdT = 0;
+    function paint() {
+      var p = Math.max(0, Math.min(100, Math.round(S.pct)));
+      if (fill) fill.style.width = p + '%';
+      if (pctEl) pctEl.textContent = String(p);
+      if (boot) boot.setAttribute('aria-valuenow', String(p));
+    }
+    function step(now) {
+      if (S.closed) return;
+      var dt = last ? Math.min(0.08, (now - last) / 1000) : 0.016; last = now;
+      if (S.pct < S.target) {
+        S.pct = Math.min(S.target, S.pct + Math.max(18, (S.target - S.pct) * 5.2) * dt + 0.25);
+        paint();
+      }
+      if (S.pct >= 100 && S.done) {
+        holdT += dt;
+        if (holdT > 0.18) { S.close(); return; }
+      }
+      requestAnimationFrame(step);
+    }
+    S.close = function () {
+      if (S.closed) return;
+      S.closed = true; S.pct = 100; paint();
+      if (loadEl) loadEl.textContent = '준비 완료!';
+      if (boot) boot.classList.add('splash-out');
+      setTimeout(function () { if (boot) boot.classList.add('hidden'); S.hidden = true; }, 340);
+    };
+    S.finish = function () { S.target = 100; S.pct = 100; S.done = true; paint(); S.close(); };
+    S.ready = function () { S.target = 100; S.done = true; if (loadEl) loadEl.textContent = '코트 준비 완료!'; };
+    S.stage = function (n) { S.target = Math.max(S.target, Math.min(99, n)); };
+    /* 키아트 이미지가 실제로 메모리에 올라오면 진행률이 한 단계 올라갑니다 */
+    try {
+      var img = new Image();
+      img.onload = function () { S.imgLoaded = true; S.stage(46); };
+      img.onerror = function () { S.imgError = true; };
+      img.src = 'assets/keyart-splash.jpg?v=1.28.54';
+    } catch (e) { /* 무시 */ }
+    paint();
+    requestAnimationFrame(step);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { S.stage(24); });
+    else S.stage(24);
+  })();
+  </script>
 
-  <!-- ================= MENU (v1.28.53 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
+  <!-- ================= MENU (v1.28.54 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
   <div id="menu" class="screen hidden">
     <div class="menu-wrap">
       <header class="sb-top">
@@ -100,7 +164,7 @@
           <span class="cs-em-ico" aria-hidden="true">🏸</span>
           <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
         </div>
-        <!-- v1.28.53 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
+        <!-- v1.28.54 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
         <div id="trophy-strip" class="tier-progress tro-strip" role="button" tabindex="0" aria-label="트로피 로드 열기">
           <span class="tro-medal" aria-hidden="true"><i id="tro-medal-ico">🥉</i></span>
           <span class="tro-mid">
@@ -131,23 +195,23 @@
       <div class="m-body">
         <section id="chest-row" class="chest-row" aria-label="보물상자 4칸"></section>
 
-        <div class="m-opp">
-          <div class="m-seg four" id="diff-group">
-            <button data-diff="rookie" class="active"><b>초보</b><span>×1.0</span></button>
-            <button data-diff="mid"><b>중수</b><span>×1.4</span></button>
-            <button data-diff="pro"><b>고수</b><span>×1.85</span></button>
-            <button data-diff="elite"><b>선수</b><span>×2.35</span></button>
-          </div>
-        </div>
+        <!-- v1.28.54 — 난이도 4칸 삭제: 내 트로피 조에 맞춰 AI가 자동 매칭되고,
+             커트라인 도달 시 승급 도전 배너가 해금됩니다 -->
+        <button id="promo-banner" class="promo-banner hidden" type="button" aria-live="polite">
+          <span class="prb-ico" aria-hidden="true">🔥</span>
+          <span class="prb-txt"><b id="promo-banner-title">상위 조 승급 도전!</b><small id="promo-banner-sub">이기면 정식 승급 · 트로피 상한 해제</small></span>
+          <span class="prb-go">도전 ›</span>
+        </button>
 
         <button id="start-btn" class="cta">
-          <span class="pb-main">시합 시작</span>
-          <span class="pb-sub" id="start-sub">초보 · 11점 · 단 1세트</span>
+          <span class="pb-main" id="start-main">시합 시작 · D조 매치</span>
+          <span class="pb-sub" id="start-sub">D조 AI · 11점 · 단 1세트</span>
         </button>
 
         <div class="m-quick">
           <button id="growth-btn" class="m-tab m-quick-btn"><i>⚡</i><b>강화</b><small id="growth-sub">Lv 1</small></button>
           <button id="shop-open" class="m-tab m-quick-btn"><i>🏸</i><b>라켓 랩</b><small id="menu-racket-name">파워 77</small></button>
+          <button id="challenge-btn" class="m-tab m-quick-btn"><i>🏆</i><b>도전</b><small id="challenge-sub">D조</small></button>
         </div>
 
         <nav class="m-tabs m-dock" aria-label="주 메뉴">
@@ -157,7 +221,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.53</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.54</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -714,8 +778,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.53" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.54" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.53"></script>
+<script type="module" src="./js/main.js?v=1.28.54"></script>
 </body>
 </html>

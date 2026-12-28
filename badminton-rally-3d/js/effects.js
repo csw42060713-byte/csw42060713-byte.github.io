@@ -402,15 +402,16 @@ export class Effects {
       this.ringMat.color.set(pal.ring);
       this.ringMat.opacity = 0.86;
     } else {
-      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * p * (1 + evo * 0.06) * K * closeK };
+      const ringK = style === 'burst' ? 1.16 : 1;
+      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * ringK * p * (1 + evo * 0.06) * K * closeK };
       this.ringMat.color.set(pal.ring);
       this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
     }
     if (style === 'burst' || style === 'arc') {
       this.ring2.visible = true;
-      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.5, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1 : 0.75) * closeK };
+      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.54, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1.16 : 0.75) * closeK };
       this.ring2Mat.color.set(pal.core || WHITE);
-      this.ring2Mat.opacity = 0.7;
+      this.ring2Mat.opacity = 0.85;
     }
 
     /* 2) 진행 방향 임팩트 — 구질마다 모양이 다릅니다 */
@@ -447,6 +448,8 @@ export class Effects {
         this._spawnStreaks(pos, pal, p, d, 2 + evo);
         /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
+        /* v1.28.54 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
+        this._spawnStreaks(pos, pal, p * 1.5, d, 3, true, 2.5);
       }
     }
 
@@ -455,7 +458,7 @@ export class Effects {
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
     this.flashMat.opacity = (style === 'soft' ? 0.5 : (style === 'slice' ? 0.74 : 0.9)) * Math.min(1, 0.45 + closeK * 0.7);
-    this.flash.scale.setScalar((style === 'soft' ? 0.48 : (style === 'slice' ? 0.62 : 0.85)) * p * (1 + evo * 0.07) * closeK);
+    this.flash.scale.setScalar((style === 'soft' ? 0.48 : (style === 'slice' ? 0.62 : 0.96)) * p * (1 + evo * 0.07) * closeK);
 
     /* 4-b) v1.26 — 방사형 별 섬광(임팩트 버스트) */
     this.burst.visible = true;
@@ -466,14 +469,14 @@ export class Effects {
       t: 0,
       dur: style === 'soft' ? 0.16 : (style === 'slice' ? 0.2 : 0.24),
       s0: (style === 'soft' ? 0.26 : (style === 'slice' ? 0.34 : 0.46)) * p * closeK,
-      s1: (style === 'soft' ? 0.78 : (style === 'slice' ? 1.15 : 1.5)) * p * (1 + evo * 0.08) * closeK,
+      s1: (style === 'soft' ? 0.78 : (style === 'slice' ? 1.15 : 1.82)) * p * (1 + evo * 0.08) * closeK,
       rot: (Math.random() - 0.5) * 0.9,
     };
     this.burst.scale.setScalar(this.binfo.s0);
     this.burstMat.rotation = this.binfo.rot;
 
     /* 5) 결에 맞는 파티클 */
-    this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : (style === 'slice' ? 0.72 : 1)), shape);
+    this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : (style === 'slice' ? 0.72 : 1.18)), shape);
 
     /* 6) 결정 파편 · 번개 · 결에 맞는 추가 연출 */
     if (shape === 'ice' || shape === 'shard' || shape === 'snow') this._spawnShards(pos, pal, p * (style === 'soft' ? 0.4 : 1), (style === 'soft' ? 3 : 8) + evo * 2);
@@ -485,9 +488,9 @@ export class Effects {
     if (style === 'burst' && pos.y < 2.4) {
       this.ground.visible = true;
       this.ground.position.set(pos.x, 0.02, pos.z);
-      this.gin = { t: 0, dur: 0.66, s0: 0.25, s1: 3.0 * p * (1 + evo * 0.05) };
+      this.gin = { t: 0, dur: 0.68, s0: 0.25, s1: 3.6 * p * (1 + evo * 0.05) };
       this.groundMat.color.set(shape === 'ember' ? pal.deep : pal.mid);
-      this.groundMat.opacity = 0.55;
+      this.groundMat.opacity = 0.7;
     }
   }
 

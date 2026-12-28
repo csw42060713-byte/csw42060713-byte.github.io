@@ -3,27 +3,27 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.53';
-import { COURT, DIFF } from './config.js?v=1.28.53';
+import { Athlete } from './athlete.js?v=1.28.54';
+import { COURT, DIFF } from './config.js?v=1.28.54';
 
 export const AI_STYLES = {
   defender: {
     key: 'defender', name: '철벽 수비형', tag: '수비', emoji: '🛡',
     desc: '하이클리어·드롭으로 코트를 넓게 쓰며 체력을 뺍니다',
     speed: 1.02, reach: 1.03, smash: 0.06, drop: 0.34, drive: 0.14, net: 0.12, clear: 0.62,
-    err: 0.82, recovery: 1.05, kit: { shirt: 0x2b6f8f, shorts: 0x101820, accent: 0x7fd8ff, hair: 0x1a1512 },
+    err: 0.82, recovery: 1.05, kit: { shirt: 0x1c4f66, shorts: 0x11161c, accent: 0x7fe8ff, shoe: 0xf2f6f8, hair: 0x2a1e15 },
   },
   attacker: {
     key: 'attacker', name: '화력 공격형', tag: '공격', emoji: '⚡',
     desc: '조금이라도 높게 뜨면 스매시·드라이브로 내리칩니다',
     speed: 1.0, reach: 1.0, smash: 0.55, drop: 0.16, drive: 0.28, net: 0.16, clear: 0.3,
-    err: 1.12, recovery: 0.94, kit: { shirt: 0xb03a2e, shorts: 0x14161c, accent: 0xffc24b, hair: 0x120e0c },
+    err: 1.12, recovery: 0.94, kit: { shirt: 0xd92d3a, shorts: 0x15161a, accent: 0xff5a64, shoe: 0xf4f4f2, hair: 0x2b2018 },
   },
   netter: {
     key: 'netter', name: '네트 속공형', tag: '속공', emoji: '🎯',
     desc: '짧은 헤어핀·푸시로 앞쪽을 흔들고 달려듭니다',
     speed: 1.06, reach: 1.04, smash: 0.2, drop: 0.46, drive: 0.16, net: 0.5, clear: 0.2,
-    err: 0.95, recovery: 1.0, kit: { shirt: 0x1f8a5c, shorts: 0x0f1a16, accent: 0xd6ff4f, hair: 0x1b1510 },
+    err: 0.95, recovery: 1.0, kit: { shirt: 0x1f8a5c, shorts: 0x0f1a16, accent: 0xd6ff4f, shoe: 0xf4f8f4, hair: 0x1b1510 },
   },
   allround: {
     key: 'allround', name: '올라운더', tag: '체전급', emoji: '🏆',

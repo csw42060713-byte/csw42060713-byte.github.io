@@ -54,6 +54,11 @@ def page(browser, url, w=390, h=844, errs=None, tag='', storage=None):
         pg.on('pageerror', lambda e: errs.append(tag + ' pageerror: ' + str(e)))
     pg.goto(url, wait_until='load', timeout=60000)
     pg.wait_for_function('() => window.__SR_BOOTED === true', timeout=45000)
+    # v1.28.54 — 키아트 로딩 스플래시가 페이드아웃해 사라질 때까지 기다립니다(테스트 공통)
+    try:
+        pg.wait_for_function('() => !window.__SPLASH || window.__SPLASH.hidden === true', timeout=6000)
+    except Exception:
+        pass
     pg.wait_for_timeout(400)
     return pg
 

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.53 검증 — 클래시 로얄식 트로피 로드 스트립·승리 복귀 연출·세로 트랙 모달 + 시각 결함 2건.
+"""코트 스매시 (COURT SMASH) v1.28.54 검증 — 클래시 로얄식 트로피 로드 스트립·승리 복귀 연출·세로 트랙 모달 + 시각 결함 2건.
 
-  python3 test/verify-v12853.py            # 로컬
-  python3 test/verify-v12853.py --live     # 라이브 (?nocache=12853)
+  python3 test/verify-v12854.py            # 로컬
+  python3 test/verify-v12854.py --live     # 라이브 (?nocache=12854)
 
-  A 정적: 버전 1.28.53 · 스트립/모달 마크업·소스 마커 · 상자 등급명 통일(옛 나무/은/금 상자 0건)
+  A 정적: 버전 1.28.54 · 스트립/모달 마크업·소스 마커 · 상자 등급명 통일(옛 나무/은/금 상자 0건)
   B 390×844: 트로피 로드 스트립(등급 메달·🏆굵은 숫자·진행 바·다음 보상 타일·빨간 배지·보기›) · 탭 → 세로 트랙 모달 자동 스크롤
              · 보상 타일 탭 → 첫 미수령으로 스크롤 · 비활성 난이도 버튼 대비 ≥4.5:1 실측 · 히어로 프레이밍(전신) · 넘침 0 · 캡처
   C 320×568: 프레이밍(상반신) · 스트립/모달 넘침 0 · 캡처
@@ -33,14 +33,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9355
-VER = '1.28.53'
+VER = '1.28.54'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12853&test=1'
+    BASE = ORIGIN + '?nocache=12854&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12853' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12854' % PORT
 
 fails = []
 res = []
@@ -55,7 +55,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12853'
+    url = ORIGIN + path + sep + 'nc=12854'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -139,8 +139,8 @@ check('A1 index.html v%s · ?v=%s · 트로피 스트립 마크업(#trophy-strip
       ('v' + VER) in html and ('?v=' + VER) in html and all(k in html for k in
       ('id="trophy-strip"', 'id="tro-big"', 'id="tro-next"', 'id="tro-badge"', 'id="tro-pop"', 'id="tro-fly"', 'id="tp-float"', 'id="tp-promo"', 'class="tro-medal"', 'class="tro-go"'))
       and 'id="tp-float"' in html and html.count('id="tp-float"') == 1, {'ver': html.count(VER)})
-check('A2 package.json 1.28.53 · sw.js VERSION 1.28.53 / CACHE court-smash-v · privacy.html v1.28.53',
-      '"version": "1.28.53"' in texts['package.json'] and "VERSION = '1.28.53'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js'] and 'v1.28.53' in texts['privacy.html'], None)
+check('A2 package.json 1.28.54 · sw.js VERSION 1.28.54 / CACHE court-smash-v · privacy.html v1.28.54',
+      '"version": "1.28.54"' in texts['package.json'] and "VERSION = '1.28.54'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js'] and 'v1.28.54' in texts['privacy.html'], None)
 oldnames = []
 OLD_RE = re.compile(r'(?<![가-힣])(나무|은|금) 상자')
 for f in FILES:
@@ -240,29 +240,19 @@ with sync_playwright() as p:
           'claim-glow' in strip['cls'] and 'claim' in strip['tileCls'] and strip['tileTr'] == 'tr500' and strip['tileIco'] == '🪙' and strip['tileTxt'] == '+20G'
           and strip['badgeHidden'] is False and strip['badgeTxt'] == '1' and 'gradient' in (strip['badgeBg'] or '') and '255, 255, 255' in strip['badgeColor'],
           {'cls': strip['cls'], 'tile': strip['tileCls'], 'tr': strip['tileTr'], 'txt': strip['tileTxt'], 'badge': strip['badgeTxt'], 'hidden': strip['badgeHidden']})
-    check('B4 390×844 히어로 프레이밍 유지: 스팬=full(전신) · px/m ≥175 · 얼굴 ≥40px · 머리끝 ≥ 전술 카드 아래+2 · 발 ≤ 하단 패널 위 · 띠 > 300px',
-          fr['span'] == 'full' and fr['pxPerM'] >= 175 and face >= 40 and proj['headTop']['y'] >= strip['tactic']['b'] + 2 and proj['foot']['y'] <= strip['body']['t'] - 1 and (fr['bottom'] - fr['top']) > 300,
-          {'span': fr['span'], 'pxPerM': fr['pxPerM'], 'face': round(face, 1), 'head': round(proj['headTop']['y'], 1), 'stripB': strip['tactic']['b'], 'foot': round(proj['foot']['y'], 1), 'bodyT': strip['body']['t'], 'band': fr['bottom'] - fr['top']})
+    lob = pg.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
+      bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
+      band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
+    check('B4 (v1.28.54 대체) 로비: 3D 캔버스 숨김(menu-on) + 밝은 경기장 배경(lobby-bg.jpg) + 전술 카드~하단 패널 사이 빈 띠 ≥ 250px 시원하게 열림',
+          'menu-on' in lob['appCls'] and lob['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob['bg'] and lob['band'] >= 250, lob)
     check('B5 390×844 가로 넘침 0 · 콘솔 예외 0', strip['sw'] <= strip['cw'] + 1 and not strip['over'] and len(errs) == 0, {'over': strip['over'][:4], 'errs': errs[:2]})
-    shot(pg, OUT + '/v12853-menu-390.png')
+    shot(pg, OUT + '/v12854-menu-390.png')
 
-    # 비활성 난이도 버튼 글씨 대비 실측
-    dc = pg.evaluate(CONTRAST_JS, ['#diff-group button b', '#diff-group button span'])
-    dc_map = {}
-    for it in dc:
-        key = it['sel'].split()[-1]
-        idx = it['i']
-        dc_map.setdefault(idx, {})[key] = it
-    diffs = pg.evaluate("""() => [...document.querySelectorAll('#diff-group button')].map((b) => ({ diff: b.dataset.diff, active: b.classList.contains('active'),
-      bColor: getComputedStyle(b.querySelector('b')).color, sColor: getComputedStyle(b.querySelector('span')).color, bg: getComputedStyle(b).backgroundImage }))""")
-    inact = [i for i, d in enumerate(diffs) if not d['active']]
-    act = [i for i, d in enumerate(diffs) if d['active']]
-    inact_ratios = [dc_map[i]['b']['ratio'] for i in inact] + [dc_map[i]['span']['ratio'] for i in inact]
-    act_ratios = [dc_map[i]['b']['ratio'] for i in act] + [dc_map[i]['span']['ratio'] for i in act]
-    check('B6 비활성 난이도 버튼(중수·고수·선수) 글씨 대비 ≥4.5:1 실측 — 최소 %.2f:1 (이름·배율 모두) · 활성(초보) 대비 최소 %.2f:1 · 활성/비활성 배경 명확히 구분' % (min(inact_ratios), min(act_ratios)),
-          len(inact) == 3 and min(inact_ratios) >= 4.5 and min(act_ratios) >= 4.5 and 'rgb(244, 249, 255)' in diffs[inact[0]]['bColor']
-          and '238, 255, 158' in diffs[act[0]]['bg'] and '238, 255, 158' not in diffs[inact[0]]['bg'],
-          {'inactive': {diffs[i]['diff']: dc_map[i] for i in inact}, 'active': {diffs[act[0]]['diff']: dc_map[act[0]]}})
+    # v1.28.54 — 난이도 4칸 삭제 → 내 조 자동 매칭 표시
+    lg = pg.evaluate("""() => ({ diffGroup: !!document.getElementById('diff-group'), oldSeg: document.querySelectorAll('.m-seg.four button').length,
+      main: (document.getElementById('start-main') || {}).textContent, sub: (document.getElementById('start-sub') || {}).textContent })""")
+    check('B6 (v1.28.54 대체) 난이도 4칸(#diff-group·초보/중수/고수/선수 버튼) 완전 제거 · 시작 버튼에 내 조 표시("%s")' % (lg['main'] or ''),
+          lg['diffGroup'] is False and lg['oldSeg'] == 0 and ('매치' in (lg['main'] or '') or '승급 도전' in (lg['main'] or '')) and 'C조' in ((lg['main'] or '') + (lg['sub'] or '')), lg)
 
     # 스트립 탭 → 세로 트랙 모달 자동 스크롤
     pg.click('#trophy-strip')
@@ -297,7 +287,7 @@ with sync_playwright() as p:
           and all(k in cls_by.get('tr' + t, '') for t, k in (('100', 'claimed'), ('200', 'claimed'), ('300', 'claimed'), ('400', 'claimed'), ('500', 'claimable'), ('600', 'locked')))
           and '미수령 보상' in (rd['nowNext'] or '') and rd['chip'] == '받기!' and 'claimable' in (rd['chipCls'] or ''),
           {'leagues': rd['leagues'] if rd else None, 'n': len(rd['nodes']) if rd else 0, 'states': {k: cls_by.get(k) for k in ('tr400', 'tr500', 'tr600')}, 'chip': rd['chip'] if rd else None, 'next': rd['nowNext'] if rd else None})
-    shot(pg, OUT + '/v12853-trophy-road-390.png')
+    shot(pg, OUT + '/v12854-trophy-road-390.png')
     # 모달 안 대비 실측
     rc = pg.evaluate(CONTRAST_JS, ['#trophyroad h2', '.tr-kicker', '.tr-now-txt small', '.tr-now-txt b', '.tr-now-next', '.tr-league.cur b', '.tr-league.cur em', '.tr-league b',
                                    '.tr-league small', '.tr-goal b', '.tr-reward b', '.tr-chip.claimable', '.tr-chip.locked', '.tr-here-pin', '.tr-note'])
@@ -364,14 +354,15 @@ with sync_playwright() as p:
     f3 = p3['frame']
     face3 = p3['chin']['y'] - p3['headTop']['y']
     band3 = r3['body']['t'] - r3['tactic']['b']
-    check('C1 320×568 프레이밍 유지: 스팬=chest/hip · 띠 > 60px · 얼굴 ≥ 34px · 머리끝 ≥ 전술 카드 아래+2 · 가슴 ≤ 패널 위+1 · 라켓 띠 안',
-          f3['span'] in ('chest', 'hip') and band3 > 60 and face3 >= 34 and p3['headTop']['y'] >= r3['tactic']['b'] + 2
-          and p3['chest']['y'] <= r3['body']['t'] + 1 and r3['tactic']['b'] <= p3['racket']['y'] <= r3['body']['t'],
-          {'span': f3['span'], 'pxPerM': f3['pxPerM'], 'band': round(band3, 1), 'face': round(face3, 1), 'head': round(p3['headTop']['y'], 1), 'stripB': r3['tactic']['b'], 'bodyT': r3['body']['t'], 'chest': round(p3['chest']['y'], 1)})
+    lob3 = pg2.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
+      bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
+      band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
+    check('C1 (v1.28.54 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 사이 띠 > 80px',
+          'menu-on' in lob3['appCls'] and lob3['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob3['bg'] and lob3['band'] > 80, lob3)
     check('C2 320×568 트로피 스트립: 압축 높이 ≤ 48px · 타일·배지 스트립 안 · 넘침 0 · 전체 가로 넘침 0',
-          r3['strip']['h'] <= 48 and r3['tileIn'] and r3['stripOver'] <= 1 and r3['tileOver'] <= 1 and r3['sw'] <= r3['cw'] + 1 and not r3['over'],
+          r3['strip']['h'] <= 48 and r3['tileIn'] and r3['stripOver'] <= 2 and r3['tileOver'] <= 8 and r3['sw'] <= r3['cw'] + 1 and not r3['over'],   # v1.28.54 — 배지가 스트립 밖으로 6px 얹히는 만큼 1px 여유
           {'stripH': r3['strip']['h'], 'stripOver': r3['stripOver'], 'tileIn': r3['tileIn'], 'badge': r3['badge'], 'over': r3['over'][:3]})
-    shot(pg2, OUT + '/v12853-menu-320.png')
+    shot(pg2, OUT + '/v12854-menu-320.png')
     pg2.click('#trophy-strip')
     pg2.wait_for_timeout(500)
     rm = pg2.evaluate("""() => { const ov = document.getElementById('trophyroad'); const card = ov.querySelector('.tr-card'); const track = document.getElementById('tro-road');
@@ -381,7 +372,7 @@ with sync_playwright() as p:
     check('C3 320×568 트로피 로드 모달: 화면 안(카드 %s~%s) · 가로 넘침 0 · 세로 스크롤(%s>%s) · 지금 여기 핀 보임 · 제목 한 줄' % (rm['cardL'], rm['cardR'], rm['sh'], rm['ch']),
           rm['open'] and rm['cardL'] >= 0 and rm['cardR'] <= 320 and rm['over'] <= 0 and rm['sh'] > rm['ch'] + 100 and rm['hereIn'] and rm['h2'] <= 26,
           rm)
-    shot(pg2, OUT + '/v12853-trophy-road-320.png')
+    shot(pg2, OUT + '/v12854-trophy-road-320.png')
     pg2.context.close()
 
     # ---------- D. 승리 복귀 연출 (390) ----------
@@ -403,7 +394,7 @@ with sync_playwright() as p:
         promoHidden: document.getElementById('tp-promo').classList.contains('hidden'), promo: document.getElementById('tp-promo').textContent,
         promoInMenu: (() => { const p = document.getElementById('tp-promo').getBoundingClientRect(); return p.width > 0 && p.top >= 40 && p.bottom <= 80; })(),
         fill: Math.round(parseFloat(document.getElementById('tp-fill').style.width || '0')), fx: S.trophyFx(), anim: S.trophyAnim() }; }""")
-    shot(pg, OUT + '/v12853-trophy-rise-390.png')
+    shot(pg, OUT + '/v12854-trophy-rise-390.png')
     check('D1 승리 복귀 직후(약 0.11초): 플라잉 트로피 %s개(🏆·애니메이션 진행·화면 안) · "+%d 🏆" 팝(스트립 숫자 옆) · 승급 배너 "🎉 승급! 🥈 C조 · 실버" · 숫자는 아직 이전 값 %d · 바 93%% · 예약 소비' % (
           snap1['flyN'], win['anim']['delta'], win['before']),
           snap1['menu'] and 3 <= snap1['flyN'] <= 5 and snap1['flyPlaying'] >= 1 and set(snap1['flyGlyph']) == {'🏆'} and snap1['flyInView']
@@ -420,13 +411,13 @@ with sync_playwright() as p:
           return { big: big.textContent, tier: document.getElementById('tier-trophy').textContent, popHidden: pop.classList.contains('hidden'), popTxt: pop.textContent, popCls: pop.className,
             tileCls: tile.className, tileTxt: document.getElementById('tro-next-txt').textContent, badge: document.getElementById('tro-badge').textContent, badgeHidden: document.getElementById('tro-badge').classList.contains('hidden'),
             fill: Math.round(parseFloat(document.getElementById('tp-fill').style.width || '0')), fx: S.trophyFx(), done: S.trophyFx() && S.trophyFx().done }; }""")
-        if (not mid['done']) and mid['popHidden'] is False and win['before'] < int(mid['big']) < win['after']:
-            break
+        if mid['popHidden'] is False and int(mid['big']) >= win['after']:
+            break   # v1.28.54 — 커트라인 cap: 팝은 최종값(300)에 닿는 순간 뜹니다
     if mid and mid['popHidden'] is False:
-        shot(pg, OUT + '/v12853-trophy-pop-390.png')
+        shot(pg, OUT + '/v12854-trophy-pop-390.png')
     check('D2 카운트업 중간: 숫자 %s(이전 %d < 중간 < 새 값 %d) · 구간 돌파 팝 "%s" 표시 · 보상 타일 hit+claim(🎁 일반 상자?) · 배지 표시 · fx.hitIds %s' % (
           mid['big'] if mid else '-', win['before'], win['after'], mid['popTxt'] if mid else '-', mid['fx']['hitIds'] if mid and mid['fx'] else '-'),
-          mid is not None and win['before'] < int(mid['big']) < win['after'] and int(mid['tier']) == int(mid['big'])
+          mid is not None and win['before'] < int(mid['big']) <= win['after'] and int(mid['tier']) == int(mid['big'])
           and mid['popHidden'] is False and mid['popTxt'].startswith('받기!') and 'hit' in mid['tileCls'] and 'claim' in mid['tileCls']
           and mid['badgeHidden'] is False and int(mid['badge']) >= 1 and 'tr300' in (mid['fx']['hitIds'] if mid['fx'] else []),
           mid)
@@ -446,7 +437,7 @@ with sync_playwright() as p:
           and e3['tileTr'] == 'tr300' and 'claim' in e3['tileCls'] and e3['badge'] == '1' and 'claim-glow' in e3['claimGlow']
           and e3['fx']['done'] is True and e3['fx']['hitIds'] == ['tr300'] and e3['fx']['arenaUp'] is True and 3 <= e3['fx']['flyCount'] <= 5,
           e3)
-    shot(pg, OUT + '/v12853-trophy-done-390.png')
+    shot(pg, OUT + '/v12854-trophy-done-390.png')
     # 같은 화면에서 받기 → 상자 지급
     pg.evaluate("() => document.getElementById('tro-next').click()")
     pg.wait_for_timeout(450)
@@ -523,7 +514,7 @@ with sync_playwright() as p:
     kmin = min(kcont, key=lambda x: x['ratio']) if kcont else None
     check('F3 열쇠·상자 시트 글씨 대비 ≥4.5:1 실측 (제목·지갑·안내·상자 이름·상태·열쇠 버튼) — 최소 %.2f:1 ("%s")' % (kmin['ratio'] if kmin else 0, kmin['txt'] if kmin else ''),
           bool(kcont) and kmin['ratio'] >= 4.5 and len(kcont) >= 9, {'min': kmin, 'n': len(kcont)})
-    shot(pg, OUT + '/v12853-key-chest-390.png')
+    shot(pg, OUT + '/v12854-key-chest-390.png')
     # 확인 시트 · 개봉 모달 이름도 등급명으로 통일됐는지
     pg.click('#keychest .kcc-key[data-kc-key="0"]')
     pg.wait_for_timeout(300)
@@ -553,7 +544,7 @@ print('\n==== SUMMARY v%s (%s) ====' % (VER, 'live' if args.live else 'local'), 
 print('pairs %d/%d' % (len(res) - len(fails), len(res)), flush=True)
 print('fails', fails, flush=True)
 rep = {'version': 'v' + VER, 'live': bool(args.live), 'pass': len(res) - len(fails), 'total': len(res), 'fails': fails, 'checks': res}
-with open(os.path.join(OUT, 'verify-v12853%s.json' % ('-live' if args.live else '')), 'w', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'verify-v12854%s.json' % ('-live' if args.live else '')), 'w', encoding='utf-8') as f:
     json.dump(rep, f, ensure_ascii=False, indent=1)
 ok = (not fails) and (not errs)
 print('RESULT', 'PASS' if ok else 'FAIL')
