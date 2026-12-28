@@ -1,11 +1,11 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.56)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.57)
  *   · 앱 셸(HTML·CSS·JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.56';
+const VERSION = '1.28.57';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
@@ -44,7 +44,7 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  /* v1.28.56 — 키아트 로딩 스플래시 · 밝은 경기장 로비 배경 */
+  /* v1.28.57 — 키아트 로딩 스플래시 · 밝은 경기장 로비 배경 */
   './assets/keyart-splash.jpg',
   './assets/lobby-bg.jpg',
 ];
@@ -75,7 +75,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    /* v1.28.56 — 구 서비스 이름 시절 캐시 'smash-rally-3d-*' 까지 함께 삭제.
+    /* v1.28.57 — 구 서비스 이름 시절 캐시 'smash-rally-3d-*' 까지 함께 삭제.
      *  이전에는 'court-smash-' 접두사만 지워서, 예전 이름의 캐시가 남아 옛 로딩 화면이 보일 수 있었습니다. */
     await Promise.all(keys
       .filter((k) => k !== CACHE && (k.indexOf(CACHE_PREFIX) === 0 || k.indexOf('smash-rally-3d-') === 0))
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (passthrough(url)) return;                                       // 네트워크로 그대로
 
-  /* 화면 이동(새로고침 포함) — v1.28.56: 네트워크 우선(Network-first).
+  /* 화면 이동(새로고침 포함) — v1.28.57: 네트워크 우선(Network-first).
    *  온라인일 때는 항상 서버의 최신 HTML을 받아(HTTP 캐시 우회) 새 버전·새 로딩 화면이 즉시 반영되고,
    *  오프라인/실패 시에만 캐시로 폴백합니다(privacy.html 등 같은 사이트의 다른 페이지 → 게임 셸 → './'). */
   if (req.mode === 'navigate') {

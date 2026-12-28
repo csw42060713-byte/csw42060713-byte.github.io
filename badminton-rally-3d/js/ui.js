@@ -11,21 +11,21 @@ import {
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
   RACKET_SKINS, skinById, KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_PROMO, leagueCap, LEAGUE_AI_KEY, autoDiff,
-} from './config.js?v=1.28.56';
+} from './config.js?v=1.28.57';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   promoReady, unlockedLeague,
-} from './store.js?v=1.28.56';
+} from './store.js?v=1.28.57';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.56';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.56';
-import { AI_STYLES } from './ai.js?v=1.28.56';
+} from './progress.js?v=1.28.57';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.57';
+import { AI_STYLES } from './ai.js?v=1.28.57';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -101,7 +101,7 @@ export class UI {
   /* ---------------- 메뉴 ---------------- */
   _bindStatic() {
     const g = this.game;
-    /* v1.28.56 — 난이도 4칸 삭제: #diff-group 버튼이 없으므로 별도 난이도 선택 리스너도 없습니다 */
+    /* v1.28.57 — 난이도 4칸 삭제: #diff-group 버튼이 없으므로 별도 난이도 선택 리스너도 없습니다 */
     $$('#mode-group .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
         save.settings.mode = Number(b.dataset.mode);
@@ -119,7 +119,7 @@ export class UI {
     });
     $('#start-btn').addEventListener('click', () => {
       g.sfx.unlock();
-      /* v1.28.56 — 승급 도전 자격이 있으면 시작 버튼이 곧 '승급 도전전' */
+      /* v1.28.57 — 승급 도전 자격이 있으면 시작 버튼이 곧 '승급 도전전' */
       if (g.leaguePromoReady && g.leaguePromoReady() && g.startLeaguePromo) g.startLeaguePromo();
       else g.startMatch();
     });
@@ -258,6 +258,14 @@ export class UI {
     if (setupReset) setupReset.addEventListener('click', () => { g.sfx.ui(); this.askResetData(); });
     const bagBody = $('#bag-body');
     if (bagBody) bagBody.addEventListener('click', (e) => {
+      const gBtn = e.target.closest('[data-gender]');
+      if (gBtn) {
+        const ng = gBtn.dataset.gender === 'female' ? 'female' : 'male';
+        g.sfx.ui();
+        if (g.setGender) g.setGender(ng);
+        this.renderBag();
+        return;
+      }
       const skinEl = e.target.closest('[data-skin]');
       const act = e.target.closest('[data-bag]');
       if (act) {
@@ -295,7 +303,7 @@ export class UI {
       g.sfx.unlock(); g.sfx.ui();
       this.openTrophyRoad({ focus: 'here' });
     });
-    /* v1.28.56 — 상단 트로피 로드 스트립 · 다음 보상 타일 → 세로 타임라인 모달 */
+    /* v1.28.57 — 상단 트로피 로드 스트립 · 다음 보상 타일 → 세로 타임라인 모달 */
     const troStrip = $('#trophy-strip');
     if (troStrip) {
       const openTro = (focus) => { g.sfx.unlock(); g.sfx.ui(); this.openTrophyRoad({ focus }); };
@@ -636,8 +644,8 @@ export class UI {
     if (chipIco) chipIco.textContent = cur === 'beach' ? '🏖' : cur === 'neon' ? '🌃' : '🏟';
   }
 
-  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.56 트로피 로드 스트립) ---------------- */
-  /* ---------------- v1.28.56 — 조 기반 자동 매칭 · 승급 도전 배너 · 도전 시트 ---------------- */
+  /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.57 트로피 로드 스트립) ---------------- */
+  /* ---------------- v1.28.57 — 조 기반 자동 매칭 · 승급 도전 배너 · 도전 시트 ---------------- */
   _refreshLeagueUi() {
     const ti = arenaInfo(save.trophy || 0);
     const a = ti.arena;
@@ -756,14 +764,14 @@ export class UI {
     setTxt('bag-sub', '스킨 ' + ownedSkins().length);
     const fill = $('#tp-fill');
     if (fill) { fill.style.width = Math.round(ti.pct * 100) + '%'; fill.style.background = 'linear-gradient(90deg,#f0a93a,#ffd54d 55%,#c6f24e)'; }
-    /* v1.28.56 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
+    /* v1.28.57 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
     setTxt('tp-next', ti.next ? ('다음 ' + ti.next.name + '까지 ' + ti.toNext) : ('최고 등급 · ' + a.name));
     setTxt('g-coins', (save.coins || 0).toLocaleString());
-    /* v1.28.56 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
+    /* v1.28.57 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
     if (!this._tpAnimRun) this.renderTrophyRoad();
   }
 
-  /* ---------------- v1.28.56 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
+  /* ---------------- v1.28.57 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
   _roadRewardIcon(m) { return m.chest ? '🎁' : '🪙'; }
 
   /* 시작 화면 상단 스트립: 진행 바 마커 · 다음 보상 타일(미수령 배지) */
@@ -942,7 +950,7 @@ export class UI {
     return r;
   }
 
-  /* v1.28.56 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
+  /* v1.28.57 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
   cancelTrophyGain() {
     if (this._tpRaf) { cancelAnimationFrame(this._tpRaf); this._tpRaf = 0; }
     if (this._tpTimers) { this._tpTimers.forEach((t) => clearTimeout(t)); this._tpTimers = []; }
@@ -1016,7 +1024,7 @@ export class UI {
     num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
   }
 
-  /* v1.28.56 — 경기 후 시작 화면 복귀 연출:
+  /* v1.28.57 — 경기 후 시작 화면 복귀 연출:
    *  ① 플라잉 트로피 3~5개가 화면 중앙/하단 → 스트립 트로피 수로 날아감(약 0.7~1.0초)
    *  ② 숫자 카운트업(380ms 뒤 시작 · 760ms) + 진행 바가 따라 채워짐
    *  ③ '+N 🏆' 배지 팝(트로피 수 옆) · ④ 보상 구간 돌파 시 보상 타일 확대·글로우 + '받기!' 팝
@@ -1152,7 +1160,7 @@ export class UI {
         /* v1.28.52 — 잠김·해금 대기 중 상자에 🔑 열쇠 배지(열쇠 보유 시 바로 열기 · 없으면 열쇠 가격) */
         const keyBadge = sl.canKey ? '<span class="cs-key' + (sl.keyOk ? ' ok' : (sl.keyBuyOk ? '' : ' poor')) + '" data-key="' + sl.index + '" role="button" aria-label="열쇠로 바로 열기">' + (sl.keyOk ? '🔑 열기' : '🔑 ' + keyPrice() + 'G') + '</span>' : '';
         b.innerHTML =
-          '<span class="cs-box"><i class="cs-lid"></i><i class="cs-shine"></i><i class="cs-emblem">' + (def.tier >= 3 ? '★' : (def.tier >= 2 ? '✦' : (def.tier >= 1 ? '◆' : ''))) + '</i><i class="cs-lock">' + (sl.state === 'locked' ? '🔒' : (sl.state === 'ready' ? '✨' : '⏳')) + '</i></span>' + keyBadge +
+          '<span class="cs-box"><i class="cs-lid"></i><i class="cs-shine"></i><i class="cs-mark">' + (def.tier >= 3 ? '★' : (def.tier >= 2 ? '✦' : (def.tier >= 1 ? '◆' : ''))) + '</i><i class="cs-lock">' + (sl.state === 'locked' ? '🔒' : (sl.state === 'ready' ? '✨' : '⏳')) + '</i></span>' + keyBadge +
           '<small class="cs-name">' + def.short + '</small>' +
           (sl.state === 'unlocking' ? '<span class="cs-bar"><b style="width:' + Math.round(sl.pct * 100) + '%"></b></span>' : '') +
           '<em class="cs-state">' + stateTxt + '</em>';
@@ -1348,6 +1356,13 @@ export class UI {
     const price = keyPrice();
     const rarName = { c: '일반', r: '레어', e: '에픽', l: '레전드' };
     let html = '';
+    /* 0) v1.28.57 — 🎒 가방 상단: 캐릭터 남/여 토글(저장 playerGender · 즉시 3인칭 반영) */
+    const gNow = save.playerGender === 'female' ? 'female' : 'male';
+    html += '<section class="bag-sec bag-gender-sec"><div class="bag-sec-head"><span>캐릭터</span><small>' + (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼') + '</small></div>' +
+      '<div class="gender-toggle" role="group" aria-label="캐릭터 성별">' +
+      '<button type="button" class="gt-btn' + (gNow === 'male' ? ' active' : '') + '" data-gender="male" aria-pressed="' + (gNow === 'male') + '">👦 남</button>' +
+      '<button type="button" class="gt-btn' + (gNow === 'female' ? ' active' : '') + '" data-gender="female" aria-pressed="' + (gNow === 'female') + '">👧 여</button>' +
+      '</div></section>';
     /* 1) 현재 라켓 히어로 */
     html += '<section class="bag-hero">' +
       '<canvas id="bag-rk" width="132" height="220" aria-label="착용 중인 라켓"></canvas>' +
@@ -1391,12 +1406,14 @@ export class UI {
     /* 5) 의상 · 코트 */
     const ti = arenaInfo(save.trophy || 0);
     const curCourt = (save.settings && save.settings.court) || 'gym';
-    html += '<section class="bag-sec"><div class="bag-sec-head"><span>의상 · 코트</span><small>' + ti.arena.name + ' ' + (ti.arena.kitName || '유니폼') + '</small></div><div class="bag-outfits">';
+    html += '<section class="bag-sec"><div class="bag-sec-head"><span>의상 · 코트</span><small>' + (gNow === 'female' ? '여자 유니폼 · 네이비+민트' : (ti.arena.name + ' ' + (ti.arena.kitName || '유니폼'))) + '</small></div><div class="bag-outfits">';
     COURT_SKINS.forEach((c) => {
       const on = c.id === curCourt;
       html += '<div class="bag-outfit' + (on ? ' on' : '') + '"><i style="background:' + c.swatch + '"></i><b>' + c.short + '</b>' + (on ? '<small>사용 중</small>' : '') + '</div>';
     });
-    html += '<div class="bag-outfit kit"><i style="background:' + ti.arena.color + '"></i><b>' + (ti.arena.kitName || '기본') + '</b><small>' + ti.arena.name + ' 유니폼</small></div>';
+    html += gNow === 'female'
+      ? '<div class="bag-outfit kit on"><i style="background:linear-gradient(135deg,#16264c 55%,#1fd1b8 55%)"></i><b>네이비 + 민트</b><small>여자 유니폼</small></div>'
+      : '<div class="bag-outfit kit"><i style="background:' + ti.arena.color + '"></i><b>' + (ti.arena.kitName || '기본') + '</b><small>' + ti.arena.name + ' 유니폼</small></div>';
     html += '</div></section>';
     html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 · 🔑 열쇠는 골드로 구매(1개 ' + price + ' G) — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요</p>';
     body.innerHTML = html;
@@ -1596,7 +1613,7 @@ export class UI {
       ht.querySelector('b').textContent = s.settings.leftHand ? '왼손' : '오른손';
       ht.querySelector('.tgl-ico').textContent = s.settings.leftHand ? '🤚' : '✋';
     }
-    /* v1.28.56 — 난이도 4칸 삭제 → 내 트로피 조 자동 매칭 · 승급 도전 배너/CTA */
+    /* v1.28.57 — 난이도 4칸 삭제 → 내 트로피 조 자동 매칭 · 승급 도전 배너/CTA */
     this.refreshSkin();
     this._refreshLeagueUi();
 
@@ -2355,7 +2372,7 @@ export class UI {
       if (prog) prog.textContent = (st.active.progress || 0) + '/' + st.active.goal;
     }
   }
-  /* v1.28.56 — 개별 항목 완료: 코인 대신 3/3 완료 후 🔑 열쇠 1개로 통합 */
+  /* v1.28.57 — 개별 항목 완료: 코인 대신 3/3 완료 후 🔑 열쇠 1개로 통합 */
   tacticClear(def, st) {
     if (!def) return;
     const c = $('#tactic-clear');
@@ -2380,7 +2397,7 @@ export class UI {
     const c = $('#tactic-clear');
     if (c) c.classList.remove('show');
   }
-  /* v1.28.56 — 메뉴 카드: 오늘의 도전 3개 진행률 + 3/3 완료 시 🔑 열쇠 1개 받기 버튼 */
+  /* v1.28.57 — 메뉴 카드: 오늘의 도전 3개 진행률 + 3/3 완료 시 🔑 열쇠 1개 받기 버튼 */
   renderTacticStrip(st) {
     const box = $('#tactic-strip');
     if (!box || !st) return;
@@ -2406,7 +2423,7 @@ export class UI {
     return r;
   }
 
-  /** v1.28.56 — 오늘의 전술 도전 3개 시트(진행률 바 · 3/3 완료 시 🔑 열쇠 1개 받기) */
+  /** v1.28.57 — 오늘의 전술 도전 3개 시트(진행률 바 · 3/3 완료 시 🔑 열쇠 1개 받기) */
   openTacticSheet() {
     const st = this.game && this.game.challengeState ? this.game.challengeState() : null;
     if (!st) return false;
@@ -2556,7 +2573,7 @@ export class UI {
   showHud(on) { $('#hud').classList.toggle('hidden', !on); }
   showMenu(on) {
     $('#menu').classList.toggle('hidden', !on);
-    /* v1.28.56 — 로비(시작 화면)에서는 3D 캔버스를 숨겨 밝은 경기장 배경이 시원하게 살아나게 함 */
+    /* v1.28.57 — 로비(시작 화면)에서는 3D 캔버스를 숨겨 밝은 경기장 배경이 시원하게 살아나게 함 */
     const app = $('#app'); if (app) app.classList.toggle('menu-on', !!on);
   }
   showBoot(on) { $('#boot').classList.toggle('hidden', !on); }

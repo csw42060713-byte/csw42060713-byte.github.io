@@ -227,20 +227,24 @@ html, body {
   font-size: 10.5px; font-weight: 800; color: #16242e; letter-spacing: .02em;
 }
 .sg-zone small { font-size: 7.5px; font-weight: 600; color: #6d827a; letter-spacing: 0; }
+/* v1.28.57 — 스와이프 구질 칩: 390·320에서 "빠르게 드라이브"·"높게 공죽이기"·"올리면 클리어"가
+ *  nowrap+overflow:hidden 로 오른쪽이 잘리던 결함 → 좁으면 두 줄로 자연스럽게 접히게(flex-wrap). */
 .sg-chip {
-  display: flex; align-items: center; gap: 3px; justify-content: center;
-  font-size: 8.5px; color: #9fb4ab; background: rgba(23, 44, 56, 0.05);
+  display: flex; align-items: center; gap: 1px 3px; justify-content: center; flex-wrap: wrap;
+  font-size: 8.5px; color: #4d635a; background: rgba(23, 44, 56, 0.05);
   border: 1px solid rgba(23, 44, 56, 0.08); border-radius: 7px; padding: 4px 3px;
-  white-space: nowrap; overflow: hidden;
+  white-space: normal; overflow: visible; text-align: center; line-height: 1.18; min-width: 0;
 }
+.sg-chip b { white-space: nowrap; }
 .sg-chip b { color: #16242e; font-size: 9.5px; font-weight: 800; }
 .sg-chip i { font-style: normal; font-size: 10px; color: #5a7280; }
 .sg-chip i.up { color: var(--lime); }
 .sg-chip i.down { color: #a76b00; }
 .sg-chip i.flat { color: #0d6f96; }
 @media (max-width: 380px) {
-  .sg-chip { font-size: 8px; }
+  .sg-chip { font-size: 8px; padding: 3px 2px; }
   .sg-chip b { font-size: 9px; }
+  .sg-row { grid-template-columns: 40px repeat(3, 1fr); }
 }
 .menu-foot { display: flex; gap: 8px; justify-content: center; font-size: 10px; color: #6d827a; padding-top: 2px; }
 .menu-foot .dot { opacity: .5; }
@@ -3778,7 +3782,7 @@ body { background: #eef5fa; }
   position: absolute; left: 5px; top: -4px; width: 14px; height: 3px; border-radius: 3px;
   background: rgba(255,255,255,0.6); filter: blur(.4px);
 }
-#menu .chest-slot .cs-emblem {
+#menu .chest-slot .cs-mark {   /* v1.28.57 — 상자 슬롯 문양: 제목 배지(.cs-emblem)와 클래스 충돌 → cs-mark 분리(금테 문양이 라벨을 덮던 결함) */
   position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
   font-style: normal; font-size: 11px; line-height: 1; color: rgba(255,255,255,0.78);
   text-shadow: 0 1px 1px rgba(0,0,0,0.55);
@@ -4132,7 +4136,7 @@ body { background: #eef5fa; }
 .shop-tab { transition: transform .08s cubic-bezier(.2,1.6,.4,1); }
 
 /* ============================================================
-   v1.28.56 — 🏆 클래시 로얄식 트로피 로드 스트립 · 승리 복귀 연출 · 세로 트랙 모달
+   v1.28.57 — 🏆 클래시 로얄식 트로피 로드 스트립 · 승리 복귀 연출 · 세로 트랙 모달
              + 비활성 난이도 버튼 글씨 대비 · 🔑 열쇠·상자 시트 다크 글래스·등급명 통일
    ============================================================ */
 
@@ -4419,7 +4423,7 @@ body { background: #eef5fa; }
 .tr-note { margin: 6px 2px 0; font-size: 9px; line-height: 1.5; text-align: center; color: #a9c2d8; word-break: keep-all; }
 
 /* ============================================================
-   v1.28.56 — 밝은 햇빛 경기장 로비 · 키아트 로딩 스플래시 · 난이도 4칸 삭제 →
+   v1.28.57 — 밝은 햇빛 경기장 로비 · 키아트 로딩 스플래시 · 난이도 4칸 삭제 →
    조(리그) 자동 매칭 + 승급 도전 배너/CTA + 도전 시트 · 🔑 전술 도전 열쇠 보상 ·
    글씨 몽글몽글 제거(큰 blur text-shadow/네온 글로우 전면 제거 → 칼같은 아웃라인·베벨)
    ============================================================ */
@@ -4443,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.56");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.57");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4643,7 +4647,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.56");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.57");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -4765,7 +4769,7 @@ body { background: #eef5fa; }
   #menu .cs-em-kr { font-size: 8.5px; letter-spacing: .06em; padding: 2px 6px; }
   #menu .m-quick .m-tab small { font-size: 7.5px; }
 }
-/* v1.28.56 보정 — 좁은 화면(320)에서도 퀵 버튼 3칸 라벨이 줄바꿈되지 않게 */
+/* v1.28.57 보정 — 좁은 화면(320)에서도 퀵 버튼 3칸 라벨이 줄바꿈되지 않게 */
 #menu .m-quick .m-tab { white-space: nowrap; min-width: 0; }
 #menu .m-quick .m-tab b, #menu .m-quick .m-tab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 340px) {
@@ -4777,7 +4781,44 @@ body { background: #eef5fa; }
   #menu .m-dock .m-tab small { font-size: 6.5px; }
   #menu .m-dock .m-tab i { font-size: 13px; }
 }
-/* v1.28.56 보정 — 빈 상자 칸 라벨 대비(에메랄드 배경 위 명확한 밝은 글씨) */
+/* v1.28.57 보정 — 빈 상자 칸 라벨 대비(에메랄드 배경 위 명확한 밝은 글씨) */
 #menu .chest-slot.empty .cs-name { color: #c4e4d3; }
-/* v1.28.56 보정 — '받기!' 팝이 엠블럼을 가리지 않게 스트립 아래쪽에 띄움 */
+/* v1.28.57 보정 — '받기!' 팝이 엠블럼을 가리지 않게 스트립 아래쪽에 띄움 */
 #menu .tier-progress.tro-strip .tro-pop { top: auto; bottom: -17px; right: 4px; }
+
+
+/* ============================================================
+ * v1.28.57 — 한글 줄바꿈 전역 규칙: 단어 중간에서 끊지 않습니다(keep-all).
+ *  아주 긴 단어/URL 은 overflow-wrap: break-word 로만 비상 줄바꿈.
+ * ============================================================ */
+body, button, input, select, textarea { word-break: keep-all; overflow-wrap: break-word; }
+
+/* v1.28.57 — 320 폭: 경기 중 전술 배지 이름이 말줄임(…)으로 잘리던 것 → 여백·글자 축소로 전체 표시 */
+@media (max-width: 380px) {
+  .tactic-hud { max-width: calc(100% - 112px); padding: 4px 9px 4px 8px; gap: 4px; font-size: 10px; }
+  .tactic-hud .tch-ico { font-size: 11px; }
+  .tactic-hud .tch-name { max-width: 124px; }
+  .tactic-hud .tch-prog { font-size: 9.5px; padding: 2px 6px; }
+}
+
+
+/* ---------- v1.28.57 — 가방 상단 캐릭터 남/여 토글 ---------- */
+.bag-gender-sec { margin-bottom: 0; }
+.gender-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gt-btn {
+  appearance: none; font-family: inherit; cursor: pointer; min-height: 38px;
+  border-radius: 13px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06); color: #dcecf7;
+  font-size: 13px; font-weight: 900; letter-spacing: -.01em;
+  transition: transform .09s cubic-bezier(.2,1.6,.4,1), background .15s, color .15s, border-color .15s;
+}
+.gt-btn:active { transform: scale(.96); }
+.gt-btn.active {
+  background: linear-gradient(180deg, #ecff8f 0%, #c2f43c 55%, #9fe026 100%);
+  border-color: #b6e83a; color: #10240a;
+  box-shadow: 0 3px 0 #5c8f10, inset 0 1px 0 rgba(255,255,255,.65);
+}
+.gt-btn[data-gender="female"].active {
+  background: linear-gradient(180deg, #8ff3e2 0%, #1fd1b8 60%, #12a08c 100%);
+  border-color: #1fd1b8; color: #04231e; box-shadow: 0 3px 0 #0b6d60, inset 0 1px 0 rgba(255,255,255,.6);
+}

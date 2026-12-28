@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.56 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
+"""코트 스매시 (COURT SMASH) v1.28.57 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
 
-  python3 test/verify-v12856.py            # 로컬
-  python3 test/verify-v12856.py --live     # 라이브 (?nocache=12856)
+  python3 test/verify-v12857.py            # 로컬
+  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12857)
 
-  A 정적: 버전 1.28.56 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
+  A 정적: 버전 1.28.57 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
          구 브랜드 문구 0건 · 광고 보드 'COURT SMASH' 통일(SH… LE… 출처 제거) ·
          athlete.js 마커(큰 홍채 r19.5·하이라이트 2점·부드러운 눈썹·올린 입·둥근 정수리 돔·슬림 목)
   B 로비(390·320): 가로 넘침 0 · 3D 캔버스 숨김 · 콘솔 오류 0
   C 인게임 3D(390): 3인칭 · 드로우콜 ≤ 350 · 주인공/라이벌 얼굴 CanvasTexture 512² ·
          홍채 세로 길이 실측(≥ 34px, 눈 세로의 ~86%) · 홍채 면적 확대 실측 · 정수리 돔 실루엣 실측
-  D 히어로 근접(v12856-hero-closeup-390.png · v12856-hero-face-390.png): 픽셀 실측(셔츠·라임·머리·피부) ·
+  D 히어로 근접(v12857-hero-closeup-390.png · v12857-hero-face-390.png): 픽셀 실측(셔츠·라임·머리·피부) ·
          미소(밝은 치아) 확인 · 드로우콜 ≤ 350
-  E 라이벌 근접(v12856-rival-390.png) + 인게임(v12856-ingame-390.png): 드로우콜 ≤ 350
+  E 라이벌 근접(v12857-rival-390.png) + 인게임(v12857-ingame-390.png): 드로우콜 ≤ 350
   F 320×568 인게임: 넘침 0 · 드로우콜 ≤ 350
   G 콘솔 오류 0 · 한글 깨짐 0
 """
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9358
-VER = '1.28.56'
+VER = '1.28.57'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12856&test=1'
+    BASE = ORIGIN + '?nocache=12857&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12856' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12857' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12856'
+    url = ORIGIN + path + sep + 'nc=12857'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -107,7 +107,7 @@ hits = []
 for f in FILES:
     t = texts[f]
     if f == 'sw.js':
-        t = t.replace("'smash-rally-3d-'", '')   # v1.28.56 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
+        t = t.replace("'smash-rally-3d-'", '')   # v1.28.57 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
     for pat in OLD_BRAND:
         if pat in t:
             hits.append(f + ':' + pat)
@@ -144,7 +144,7 @@ am = {
 check('A6 athlete.js 마커: 큰 둥근 눈·홍채 r19.5(따뜻한 다크브라운·하이라이트 2점 6.4/3.2)·날카로운 눈꼬리 윙 제거·부드러운 눈썹(7.4/8.8/2.2)·올린 입(0.082) 부드러운 미소·피치 홍조 0.40·작은 콧날 · 완만한 정수리 돔(Y_DOME 0.243·H 0.0295)·둥근 턱(0.020)·슬림 목(0.0385)',
       all(am.values()), am)
 
-# v1.28.56 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
+# v1.28.57 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
 smj = texts['js/shotmap.js']
 sm_ok = {
     'up': 'export const POWER_STRONG_UP = 0.62;' in smj,
@@ -172,19 +172,19 @@ with sync_playwright() as p:
     check('B1 로비(390×844): 3D 캔버스 숨김 · 시작 버튼 "%s" · 가로 넘침 0' % lob['startMain'].strip(),
           lob['menuOn'] and lob['sceneVis'] == 'hidden' and lob['sw'] <= lob['cw'] + 1 and not lob['over'] and '시합 시작' in lob['startMain'],
           {'over': lob['over'][:4]})
-    shot(pg, OUT + '/v12856-menu-390.png')
+    shot(pg, OUT + '/v12857-menu-390.png')
 
     pg320 = P.page(br, BASE, 320, 568, errs, tag='320')
     pg320.wait_for_timeout(200)
     l3 = pg320.evaluate("""() => { const over = []; for (const el of document.querySelectorAll('body *')) { const c = getComputedStyle(el); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) continue; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; if (b.right > innerWidth + 1 || b.left < -1) over.push((el.id || el.className || el.tagName).toString().slice(0, 40)); }
       return { menuOn: document.getElementById('app').classList.contains('menu-on'), sceneVis: getComputedStyle(document.getElementById('scene')).visibility, over, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; }""")
     check('B2 로비(320×568): 3D 캔버스 숨김 · 가로 넘침 0', l3['menuOn'] and l3['sceneVis'] == 'hidden' and l3['sw'] <= l3['cw'] + 1 and not l3['over'], l3)
-    shot(pg320, OUT + '/v12856-menu-320.png')
+    shot(pg320, OUT + '/v12857-menu-320.png')
     pg320.context.close()
 
-    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.56) =================
+    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.57) =================
     cls = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.56');
+      const SM = await import('./js/shotmap.js?v=1.28.57');
       const upP = (speed, dist) => 0.2 + Math.max(0, SM.swipePower(speed, dist) - 0.2) * 0.84;   // input._classify 위 스와이프 감쇠(×0.84)
       const run = (zone, dir, power, dist, dy, aim) => SM.classifyShot({ zone, dir, power, dist, dy: dy == null ? (dir === 'up' ? -Math.max(60, dist) : Math.max(60, dist)) : dy, aim: aim || 0, contactY: 1.6 });
       const normal = upP(1.42, 220), gentle = upP(0.85, 150), hard = upP(1.70, 240);
@@ -268,8 +268,8 @@ with sync_playwright() as p:
     pg.evaluate("() => { const S = window.__SR; document.getElementById('hud').style.opacity = '0.92'; S.serve('long'); S.step(0.26); }")
     pg.wait_for_timeout(60)
     ig2 = pg.evaluate("() => { const S = window.__SR; return { phase: S.G.phase, rally: S.G.rallyShots || 0, info: S.info() }; }")
-    shot(pg, OUT + '/v12856-ingame-390.png')
-    check('C5 인게임 캡처(v12856-ingame-390.png): phase %s · 랠리 %d타 · 드로우콜 %d회(≤350) / 삼각형 %d / 텍스처 %d' % (
+    shot(pg, OUT + '/v12857-ingame-390.png')
+    check('C5 인게임 캡처(v12857-ingame-390.png): phase %s · 랠리 %d타 · 드로우콜 %d회(≤350) / 삼각형 %d / 텍스처 %d' % (
           ig2['phase'], ig2['rally'], ig2['info']['calls'], ig2['info']['tris'], ig2['info']['textures']),
           ig2['phase'] in ('serve', 'rally') and 0 < ig2['info']['calls'] <= 350 and ig2['info']['textures'] <= 40, ig2['info'])
 
@@ -280,13 +280,13 @@ with sync_playwright() as p:
       const r = S.heroCloseup({ d: 1.05, side: -0.30, h: 1.53, ty: 1.48, front: true }); window.__HC = r; }""")
     pg.wait_for_timeout(140)
     hc = pg.evaluate("() => ({ hc: window.__HC, sceneVis: getComputedStyle(document.getElementById('scene')).visibility, info: window.__SR.info() })")
-    shot(pg, OUT + '/v12856-hero-closeup-390.png')
-    check('D1 히어로 정면 근접 캡처(v12856-hero-closeup-390.png): 카메라 %s · #scene visible · 드로우콜 %d회(≤350)' % (
+    shot(pg, OUT + '/v12857-hero-closeup-390.png')
+    check('D1 히어로 정면 근접 캡처(v12857-hero-closeup-390.png): 카메라 %s · #scene visible · 드로우콜 %d회(≤350)' % (
           hc['hc']['pos'], hc['info']['calls']),
           hc['hc']['ok'] is True and hc['sceneVis'] == 'visible' and 0 < hc['info']['calls'] <= 350, hc)
     try:
         from PIL import Image
-        im = Image.open(OUT + '/v12856-hero-closeup-390.png').convert('RGB')
+        im = Image.open(OUT + '/v12857-hero-closeup-390.png').convert('RGB')
         W2, H2 = im.size
         def band(x0, x1, y0, y1, step=2):
             return [im.getpixel((x, y)) for y in range(int(H2 * y0), int(H2 * y1), step) for x in range(int(W2 * x0), int(W2 * x1), step)]
@@ -315,17 +315,17 @@ with sync_playwright() as p:
     pg.evaluate("() => window.__SR.heroCloseup({ d: 0.90, side: -0.10, h: 1.68, ty: 1.665, front: true })")
     pg.wait_for_timeout(90)
     fc = pg.evaluate("() => ({ info: window.__SR.info(), sceneVis: getComputedStyle(document.getElementById('scene')).visibility })")
-    shot(pg, OUT + '/v12856-hero-face-390.png')
+    shot(pg, OUT + '/v12857-hero-face-390.png')
     try:
         from PIL import Image
-        im = Image.open(OUT + '/v12856-hero-face-390.png').convert('RGB')
+        im = Image.open(OUT + '/v12857-hero-face-390.png').convert('RGB')
         # 얼굴 영역: 밝은 미소(치아 흰띠) 픽셀 · 눈 흰자 · 홍채 브라운 픽셀
         reg = im.crop((140, 440, 250, 640))
         px = list(reg.getdata())
         teeth = [c for c in px if c[0] > 225 and c[1] > 215 and c[2] > 190 and c[0] - c[2] < 45]
         dark = [c for c in px if sum(c) < 300]
         brown = [c for c in px if 90 <= c[0] <= 200 and c[1] < 130 and c[2] < 90 and c[0] > c[1] + 15]
-        check('D3 얼굴 초근접 캡처(v12856-hero-face-390.png): 드로우콜 %d회(≤350) · 얼굴 영역 치아 흰띠 %d픽셀(≥40) · 어두운 홍채/속눈썹 %d · 브라운 홍채 %d' % (
+        check('D3 얼굴 초근접 캡처(v12857-hero-face-390.png): 드로우콜 %d회(≤350) · 얼굴 영역 치아 흰띠 %d픽셀(≥40) · 어두운 홍채/속눈썹 %d · 브라운 홍채 %d' % (
               fc['info']['calls'], len(teeth), len(dark), len(brown)),
               fc['sceneVis'] == 'visible' and 0 < fc['info']['calls'] <= 350 and len(teeth) >= 40 and len(dark) >= 200 and len(brown) >= 60,
               {'teeth': len(teeth), 'dark': len(dark), 'brown': len(brown)})
@@ -339,12 +339,12 @@ with sync_playwright() as p:
       S.P.x = 0; S.P.z = 3.05; const c = S.heroCloseup({ d: 1.25, side: -0.2, h: 1.68, ty: 1.63, front: true }); window.__RC = c; }""")
     pg.wait_for_timeout(90)
     rc = pg.evaluate("() => ({ rc: window.__RC, info: window.__SR.info() })")
-    shot(pg, OUT + '/v12856-rival-390.png')
-    check('E1 라이벌 근접 캡처(v12856-rival-390.png): 카메라 %s · 드로우콜 %d회(≤350) · 뒤 낮은 초록 광고 보드 = COURT SMASH(정적 A5)' % (
+    shot(pg, OUT + '/v12857-rival-390.png')
+    check('E1 라이벌 근접 캡처(v12857-rival-390.png): 카메라 %s · 드로우콜 %d회(≤350) · 뒤 낮은 초록 광고 보드 = COURT SMASH(정적 A5)' % (
           rc['rc']['pos'], rc['info']['calls']),
           rc['rc']['ok'] is True and 0 < rc['info']['calls'] <= 350, rc['info'])
 
-    # ================= E2. 사이드 수비 자세 트리거 점검 + 3인칭 캡처 (v12856-side-defense-check.png) =================
+    # ================= E2. 사이드 수비 자세 트리거 점검 + 3인칭 캡처 (v12857-side-defense-check.png) =================
     sd = pg.evaluate("""() => { const S = window.__SR, G = S.G;
       S.toMenu(); S.step(0.2); S.start({ view: '3p' }); S.step(0.35);
       document.getElementById('hud').style.opacity = '0.92'; S.ui.hint(''); const t = document.getElementById('toast'); if (t) t.classList.remove('show');
@@ -355,8 +355,8 @@ with sync_playwright() as p:
         if (sdv > peak.sd) peak = { f: i, sd: sdv, sdd: +(S.body().sideDefDir || 0).toFixed(2), df: st.defend, sdfT: +(S.P.sideDefPose || 0).toFixed(2), dirT: S.P.sideDefDirPose | 0, ph: st.phase }; }
       S.render();
       return Object.assign(peak, { info: S.info(), sceneVis: getComputedStyle(document.getElementById('scene')).visibility }); }""")
-    shot(pg, OUT + '/v12856-side-defense-check.png')
-    check('E2 사이드 수비 자세 트리거(상대 스매시 → 내 백핸드 +x 옆): defend %.2f · sideDefPose %.2f · sideDefDir %d → body.sideDef %.2f / sideDefDir %.2f (3프레임 연속 수렴) · 3인칭 캡처 v12856-side-defense-check.png · 드로우콜 %d회(≤350)' % (
+    shot(pg, OUT + '/v12857-side-defense-check.png')
+    check('E2 사이드 수비 자세 트리거(상대 스매시 → 내 백핸드 +x 옆): defend %.2f · sideDefPose %.2f · sideDefDir %d → body.sideDef %.2f / sideDefDir %.2f (3프레임 연속 수렴) · 3인칭 캡처 v12857-side-defense-check.png · 드로우콜 %d회(≤350)' % (
           sd['df'], sd['sdfT'], sd['dirT'], sd['sd'], sd['sdd'], sd['info']['calls']),
           sd['ph'] == 'rally' and sd['df'] >= 0.5 and sd['sdfT'] >= 0.5 and sd['dirT'] == -1 and sd['sd'] >= 0.8 and sd['sdd'] <= -0.5 and sd['sceneVis'] == 'visible' and 0 < sd['info']['calls'] <= 350, sd)
 
@@ -367,7 +367,7 @@ with sync_playwright() as p:
     pg320.wait_for_timeout(80)
     g3 = pg320.evaluate("""() => { const over = []; for (const el of document.querySelectorAll('body *')) { const c = getComputedStyle(el); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) continue; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; if (b.right > innerWidth + 1 || b.left < -1) over.push((el.id || el.className || el.tagName).toString().slice(0, 40)); }
       return { phase: window.__SR.G.phase, sceneVis: getComputedStyle(document.getElementById('scene')).visibility, over, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, info: window.__SR.info() }; }""")
-    shot(pg320, OUT + '/v12856-ingame-320.png')
+    shot(pg320, OUT + '/v12857-ingame-320.png')
     check('F1 320×568 인게임: phase %s · #scene visible · 가로 넘침 0 · 드로우콜 %d회(≤350)' % (g3['phase'], g3['info']['calls']),
           g3['phase'] in ('serve', 'rally') and g3['sceneVis'] == 'visible' and g3['sw'] <= g3['cw'] + 1 and not g3['over'] and 0 < g3['info']['calls'] <= 350,
           {'over': g3['over'][:4], 'info': g3['info']})
@@ -383,7 +383,7 @@ print('\n==== SUMMARY v%s (%s) ====' % (VER, 'live' if args.live else 'local'), 
 print('pairs %d/%d' % (len(res) - len(fails), len(res)), flush=True)
 print('fails', fails, flush=True)
 rep = {'version': 'v' + VER, 'live': bool(args.live), 'pass': len(res) - len(fails), 'total': len(res), 'fails': fails, 'checks': res}
-with open(os.path.join(OUT, 'verify-v12856%s.json' % ('-live' if args.live else '')), 'w', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'verify-v12857%s.json' % ('-live' if args.live else '')), 'w', encoding='utf-8') as f:
     json.dump(rep, f, ensure_ascii=False, indent=1)
 ok = (not fails)
 print('RESULT', 'PASS' if ok else 'FAIL')

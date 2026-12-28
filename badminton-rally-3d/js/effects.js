@@ -38,6 +38,21 @@ export const FX_PALETTE = {
 };
 export function fxPalette(id) { return FX_PALETTE[id] || FX_PALETTE.none; }
 
+/* v1.28.57 — 스킨 등급(l 전설 · e 에픽 · r 레어 · c 기본)과 시그니처 색.
+ *  전설/에픽 스킨은 타격 순간 자기 고유 색(골드·시안·바이올렛·에메랄드…)으로 확연히 터집니다. */
+export const FX_TIER = {
+  prism: 'l', thunder: 'l', aurora: 'l', celestial: 'l',
+  spark: 'e', blaze: 'e', fire: 'e', ice: 'e', goldbolt: 'e', void: 'e', wind: 'e', blossom: 'e', snow: 'e', riptide: 'e', ember: 'e',
+  speed: 'r', none: 'c',
+};
+export function fxTier(id) { return FX_TIER[id] || 'c'; }
+export const FX_SIG = {
+  none: '#c6f24e', speed: '#7fd8ff', spark: '#9fd8ff', blaze: '#ff8a2f', prism: '#ffe07a', fire: '#ff7a2f', ice: '#a9e8ff',
+  thunder: '#8fd0ff', goldbolt: '#ffd84a', void: '#8f6bff', wind: '#45e0b0', blossom: '#ff9ec4', snow: '#dff3ff',
+  aurora: '#9be7ff', riptide: '#5ff0e6', ember: '#ff8b3c', celestial: '#a9c9ff',
+};
+export function fxSig(id) { return FX_SIG[id] || FX_PALETTE.none.ring; }
+
 /* 별 모양 임팩트 텍스처 — 타점에서 터지는 섬광(방사형)” */
 function burstTex() {
   const c = document.createElement('canvas');
@@ -110,6 +125,7 @@ const PARTICLE_N = 96;
 const SHARD_N = 20;
 const BOLT_N = 7;
 const STREAK_N = 6;
+const SPARK_N = 22;   // v1.28.57 — 방사형 스파크 버스트(풀)
 const UP = new THREE.Vector3(0, 1, 0);
 const FWD = new THREE.Vector3(0, 0, 1);
 
@@ -119,6 +135,9 @@ const _cHot = new THREE.Color();
 const _cDeep = new THREE.Color();
 const _cWhite = new THREE.Color(0xffffff);
 const _vDir = new THREE.Vector3();
+const _vSpark = new THREE.Vector3();   // v1.28.57 — 방사 스파크 방향(전역 UP 재사용 금지)
+const _sQtmp = new THREE.Quaternion();
+const _cMid2 = new THREE.Color();
 
 export class Effects {
   constructor(scene, camera) {
@@ -197,31 +216,40 @@ export class Effects {
     this.parts = [];
     for (let i = 0; i < PARTICLE_N; i++) this.parts.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, col: new THREE.Color() });
 
-    /* ---------- 결정 파편 (얼음·프리즘·셀레스티얼) ---------- */
+    /* ---------- 결정 파편 (얼음·프리즘·셀레스티얼) — v1.28.57: InstancedMesh 1 드로우콜 ---------- */
+    this._sC0 = new THREE.Color(1, 1, 1);
     const shardGeo = new THREE.ConeGeometry(0.035, 0.24, 4);
+    this.shardMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    this.shardMesh = new THREE.InstancedMesh(shardGeo, this.shardMat, SHARD_N);
+    this.shardMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.shardMesh.frustumCulled = false;
+    this.shardMesh.count = 0;
+    this.shardMesh.visible = false;
+    scene.add(this.shardMesh);
+    this.shardMesh.setColorAt(0, this._sC0);
+    this._shE = new THREE.Euler();
     this.shards = [];
     for (let i = 0; i < SHARD_N; i++) {
-      const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({
-        color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
-      }));
-      m.visible = false;
-      m.frustumCulled = false;
-      scene.add(m);
-      this.shards.push({ m, life: 0, max: 1, vx: 0, vy: 0, vz: 0, spin: 0 });
+      this.shards.push({ on: false, life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, spin: 0, sc: 1, cr: 1, cg: 1, cb: 1 });
     }
 
-    /* ---------- 번개 줄기 ---------- */
-    this.bolts = [];
-    for (let i = 0; i < BOLT_N; i++) {
+    /* ---------- 번개 줄기 — v1.28.57: BOLT_N 개를 한 LineSegments(1 드로우콜)로 합침(정점 색 페이드) ---------- */
+    {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3 * 2), 3));
-      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
-        color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      this.boltPos = new Float32Array(BOLT_N * 8 * 3 * 2);
+      this.boltCol = new Float32Array(BOLT_N * 8 * 3 * 2);
+      g.setAttribute('position', new THREE.BufferAttribute(this.boltPos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(this.boltCol, 3));
+      this.boltMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      m.visible = false;
-      m.frustumCulled = false;
-      scene.add(m);
-      this.bolts.push({ m, life: 0, max: 1 });
+      this.boltMesh.visible = false;
+      this.boltMesh.frustumCulled = false;
+      scene.add(this.boltMesh);
+      this.bolts = [];
+      for (let i = 0; i < BOLT_N; i++) this.bolts.push({ on: false, life: 0, max: 1, r: 1, g: 1, b: 1 });
     }
 
     /* ---------- 빛줄기 (셔틀 궤적 방향) ---------- */
@@ -239,7 +267,83 @@ export class Effects {
       this.streaks.push({ m, life: 0, max: 1, dir: new THREE.Vector3(0, 0, 1), at: new THREE.Vector3(), speed: 1, w: 1 });
     }
 
+    /* ---------- v1.28.57 — 3겹 충격파: 가장 바깥의 얇고 넓은 링 ---------- */
+    this.ring3Mat = this.ringMat.clone();
+    this.ring3 = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.725, 64), this.ring3Mat);
+    this.ring3.visible = false;
+    scene.add(this.ring3);
+    this.rinfo3 = null;
+
+    /* ---------- v1.28.57 — 코어 섬광: 타격 중심에서 하얗게 번쩍이는 핵 ---------- */
+    this.coreMat = new THREE.SpriteMaterial({
+      map: radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0.62)'),
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, color: 0xffffff,
+    });
+    this.core = new THREE.Sprite(this.coreMat);
+    this.core.visible = false;
+    scene.add(this.core);
+    this.cinfo = null;
+
+    /* ---------- v1.28.57 — 스킨 오라 잔광: 타격 뒤 타점에 스킨 색으로 번지는 빛 ---------- */
+    this.glowMat = new THREE.SpriteMaterial({
+      map: radialTex('rgba(255,255,255,0.95)', 'rgba(255,255,255,0.30)'),
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, color: 0xffffff,
+    });
+    this.glow = new THREE.Sprite(this.glowMat);
+    this.glow.visible = false;
+    scene.add(this.glow);
+    this.ginfo = null;
+
+    /* ---------- v1.28.57 — 방사형 스파크 버스트: 타점에서 사방으로 튀는 날카로운 빛 살 ----------
+     *  개별 메시 15개(드로우콜 15) 대신 InstancedMesh 1개(드로우콜 1)로 그립니다. */
+    const sparkGeo = new THREE.PlaneGeometry(0.05, 0.52);
+    this.sparkMat = new THREE.MeshBasicMaterial({
+      map: this.streakTex, color: 0xffffff, transparent: true, opacity: 1,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.sparkMesh = new THREE.InstancedMesh(sparkGeo, this.sparkMat, SPARK_N);
+    this.sparkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.sparkMesh.frustumCulled = false;
+    this.sparkMesh.count = 0;
+    this.sparkMesh.visible = false;
+    this.sparkMesh.renderOrder = 4;
+    scene.add(this.sparkMesh);
+    this._sC0 = new THREE.Color(1, 1, 1);
+    this.sparkMesh.setColorAt(0, this._sC0);
+    this._sM = new THREE.Matrix4(); this._sQ = new THREE.Quaternion(); this._sP = new THREE.Vector3(); this._sS = new THREE.Vector3(); this._sC = new THREE.Color();
+    this.sparks = [];
+    for (let i = 0; i < SPARK_N; i++) {
+      this.sparks.push({ on: false, life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 1, l: 1, cr: 1, cg: 1, cb: 1, qx: 0, qy: 0, qz: 0, qw: 1 });
+    }
+
     this.t = 0;
+  }
+
+  /** v1.28.57 — 방사형 스파크: 타격점에서 공 모양으로 퍼지는 가늘고 긴 빛 살(인스턴스 풀) */
+  _spawnSparks(pos, pal, power, count, sigCol) {
+    const n = Math.min(SPARK_N, count == null ? 12 : count);
+    const cHot = _cHot.set(pal.hot), cCore = _cWhite.set(pal.core || WHITE), cSig = _cMid.set(sigCol || pal.hot);
+    for (let i = 0; i < SPARK_N; i++) {
+      const s = this.sparks[i];
+      if (i >= n) { s.on = false; s.life = 0; continue; }
+      /* 황금각(골든 스파이럴)에 약간의 흔들림 — 사방으로 고르게 퍼집니다 */
+      const yy = 1 - (i + 0.5) / n * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+      const th = i * 2.39996 + Math.random() * 0.5;
+      const dx = Math.cos(th) * rr, dz = Math.sin(th) * rr, dy = yy;
+      const sp = (5.2 + Math.random() * 5.6) * (0.75 + power * 0.35);
+      s.vx = dx * sp; s.vy = dy * sp + 1.0; s.vz = dz * sp;
+      s.x = pos.x + dx * 0.14; s.y = pos.y + dy * 0.14; s.z = pos.z + dz * 0.14;
+      _sQtmp.setFromUnitVectors(FWD, _vSpark.set(dx, dy, dz).normalize());
+      s.qx = _sQtmp.x; s.qy = _sQtmp.y; s.qz = _sQtmp.z; s.qw = _sQtmp.w;
+      s.w = 0.8 + Math.random() * 0.7; s.l = 0.75 + Math.random() * 0.65;
+      const c = i % 3 === 0 ? cCore : (i % 3 === 1 ? cSig : cHot);
+      s.cr = c.r; s.cg = c.g; s.cb = c.b;
+      s.max = 0.16 + Math.random() * 0.16;
+      s.life = s.max;
+      s.on = true;
+    }
+    this.sparkMesh.visible = true;
   }
 
   _spawnParticles(pos, pal, power, shape, count) {
@@ -286,60 +390,62 @@ export class Effects {
     this.pLife = 0.75;
   }
 
-  /** 결정 파편 — 얼음·프리즘·셀레스티얼에서 방사형으로 튀는 날카로운 조각 */
+  /** 결정 파편 — 얼음·프리즘·셀레스티얼에서 방사형으로 튀는 날카로운 조각(인스턴스 풀) */
   _spawnShards(pos, pal, power, count) {
     const cols = [pal.hot, pal.mid, pal.core || WHITE];
     const n = Math.min(SHARD_N, count || 10);
     for (let i = 0; i < SHARD_N; i++) {
       const s = this.shards[i];
-      if (i >= n) { s.m.visible = false; s.life = 0; continue; }
+      if (i >= n) { s.on = false; s.life = 0; continue; }
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
       const up = (Math.random() - 0.35) * 0.9;
       const sp = (2.6 + Math.random() * 3.4) * (0.8 + power * 0.45);
-      s.m.position.copy(pos);
-      s.m.scale.setScalar(0.75 + Math.random() * 0.8);
-      s.m.material.color.set(cols[i % cols.length]);
-      s.m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      s.x = pos.x; s.y = pos.y; s.z = pos.z;
+      s.sc = 0.75 + Math.random() * 0.8;
+      _cMid2.set(cols[i % cols.length]);
+      s.cr = _cMid2.r; s.cg = _cMid2.g; s.cb = _cMid2.b;
+      s.rx = Math.random() * 3; s.ry = Math.random() * 3; s.rz = Math.random() * 3;
       s.vx = Math.cos(a) * sp;
       s.vy = up * sp + 1.1;
       s.vz = Math.sin(a) * sp;
       s.spin = (Math.random() - 0.5) * 14;
       s.max = 0.34 + Math.random() * 0.26;
       s.life = s.max;
-      s.m.material.opacity = 0.95;
-      s.m.visible = true;
+      s.on = true;
     }
+    this.shardMesh.visible = true;
   }
 
-  /** 번개 줄기 — 타점에서 사방으로 갈라지는 지그재그 빛 */
+  /** 번개 줄기 — 타점에서 사방으로 갈라지는 지그재그 빛 (한 LineSegments 버퍼에 BOLT_N 개를 씁니다) */
   _spawnBolts(pos, pal, power, count) {
     const n = Math.min(BOLT_N, count || 5);
-    const arrPos = new Float32Array(8 * 3 * 2);
+    const arrPos = this.boltPos;
+    const cCore = _cMid2.set(pal.core || WHITE), cHot = _cHot.set(pal.hot);
     for (let i = 0; i < BOLT_N; i++) {
       const b = this.bolts[i];
-      if (i >= n) { b.m.visible = false; b.life = 0; continue; }
+      if (i >= n) { b.on = false; b.life = 0; continue; }
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
       const len = (0.9 + Math.random() * 1.5) * (0.85 + power * 0.4);
       const dx = Math.cos(a), dz = Math.sin(a), dy = (Math.random() - 0.3) * 0.5;
+      const base = i * 48;
       for (let k = 0; k < 8; k++) {
         const t0 = k / 8, t1 = (k + 1) / 8;
         const j = k === 0 ? 0 : 0.16;
-        arrPos[k * 6 + 0] = pos.x + dx * len * t0 + (Math.random() - 0.5) * j;
-        arrPos[k * 6 + 1] = pos.y + dy * len * t0 + (Math.random() - 0.5) * j;
-        arrPos[k * 6 + 2] = pos.z + dz * len * t0 + (Math.random() - 0.5) * j;
-        arrPos[k * 6 + 3] = pos.x + dx * len * t1 + (Math.random() - 0.5) * j;
-        arrPos[k * 6 + 4] = pos.y + dy * len * t1 + (Math.random() - 0.5) * j;
-        arrPos[k * 6 + 5] = pos.z + dz * len * t1 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 0] = pos.x + dx * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 1] = pos.y + dy * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 2] = pos.z + dz * len * t0 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 3] = pos.x + dx * len * t1 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 4] = pos.y + dy * len * t1 + (Math.random() - 0.5) * j;
+        arrPos[base + k * 6 + 5] = pos.z + dz * len * t1 + (Math.random() - 0.5) * j;
       }
-      b.m.geometry.attributes.position.array.set(arrPos);
-      b.m.geometry.attributes.position.needsUpdate = true;
-      b.m.geometry.computeBoundingSphere();
-      b.m.material.color.set(i % 2 ? pal.hot : pal.core || WHITE);
-      b.m.material.opacity = 0.95;
-      b.m.visible = true;
+      const c = i % 2 ? cHot : cCore;
+      b.r = c.r; b.g = c.g; b.b = c.b;
       b.max = 0.16 + Math.random() * 0.12;
       b.life = b.max;
+      b.on = true;
     }
+    this.boltMesh.geometry.attributes.position.needsUpdate = true;
+    this.boltMesh.visible = true;
   }
 
   /** 빛줄기 — 셔틀이 날아가는 방향으로 뻗는 가느다란 빛 (풀에서 돌려 씁니다) */
@@ -385,6 +491,10 @@ export class Effects {
     const o = opts || {};
     const evo = Math.max(0, Math.min(3, o.evo | 0));
     const p = Math.max(0.4, Math.min(2.2, (power || 1) * (1 + evo * 0.05)));
+    /* v1.28.57 — 스킨 등급(l/e/r/c)에 따라 임팩트 겹·크기·고유 색을 키웁니다 */
+    const tier = fxTier(effectId);
+    const sig = o.sig || fxSig(effectId);
+    const tierK = tier === 'l' ? 1.22 : (tier === 'e' ? 1.10 : 1);
     // v1.9 — 구질별 임팩트: soft(헤어핀·드롭) · slice(수비 커트) · line(드라이브·푸시) · arc(클리어·리프트) · burst(스매시)
     const style = o.style || 'burst';
     const K = style === 'soft' ? 0.42 : (style === 'slice' ? 0.64 : (style === 'line' ? 0.78 : (style === 'arc' ? 0.92 : 1)));
@@ -412,6 +522,14 @@ export class Effects {
       this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.54, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1.16 : 0.75) * closeK };
       this.ring2Mat.color.set(pal.core || WHITE);
       this.ring2Mat.opacity = 0.85;
+    }
+    /* v1.28.57 — 스매시 3겹 충격파: 가장 바깥에서 천천히 퍼지는 얇은 링(전설은 코어-시그니처 색) */
+    if (style === 'burst') {
+      this.ring3.visible = true;
+      this.rinfo3 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.66, s0: 0.18 * closeK,
+        s1: 7.6 * p * (1 + evo * 0.06) * tierK * closeK };
+      this.ring3Mat.color.set(tier === 'l' ? (pal.core || WHITE) : (pal.mid || pal.ring));
+      this.ring3Mat.opacity = 0.78;
     }
 
     /* 2) 진행 방향 임팩트 — 구질마다 모양이 다릅니다 */
@@ -448,13 +566,13 @@ export class Effects {
         this._spawnStreaks(pos, pal, p, d, 2 + evo);
         /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
-        /* v1.28.56 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
-        this._spawnStreaks(pos, pal, p * 1.5, d, 3, true, 2.5);
+        /* v1.28.57 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
+        this._spawnStreaks(pos, pal, p * 1.5, d, 2, true, 2.5);   /* v1.28.57 — 방사 스파크 버스트 추가로 빛줄기 2줄기(드로우콜 절감) */
       }
     }
 
-    /* 4) 섬광 — 잔손질은 옅게 */
-    this.flash.visible = true;
+    /* 4) 섬광 — 잔손질은 옅게 (v1.28.57: 스매시 burst 는 코어 섬광+별 섬광이 대신해 flash 스프라이트 생략 → 드로우콜 절감) */
+    if (style !== 'burst') this.flash.visible = true;
     this.flash.position.copy(pos);
     this.flashMat.color.set(pal.hot);
     this.flashMat.opacity = (style === 'soft' ? 0.5 : (style === 'slice' ? 0.74 : 0.9)) * Math.min(1, 0.45 + closeK * 0.7);
@@ -474,6 +592,34 @@ export class Effects {
     };
     this.burst.scale.setScalar(this.binfo.s0);
     this.burstMat.rotation = this.binfo.rot;
+
+    /* 4-c) v1.28.57 — 코어 섬광: 타격 중심의 하얀 핵(짧고 강하게) */
+    if (style !== 'soft' && style !== 'slice') {
+      const ck = style === 'burst' ? 1 : 0.7;
+      this.core.visible = true;
+      this.core.position.copy(pos);
+      this.coreMat.color.set(pal.core || WHITE);
+      this.coreMat.opacity = style === 'burst' ? 0.82 : 0.62;
+      this.cinfo = { t: 0, dur: style === 'burst' ? 0.15 : 0.12, s0: 0.24 * p * closeK * ck, s1: 1.12 * p * (1 + evo * 0.08) * tierK * closeK * ck };
+      this.core.scale.setScalar(this.cinfo.s0);
+    }
+
+    /* 4-d) v1.28.57 — 스킨 오라 잔광: 타격 뒤 타점에 스킨 고유 색으로 번져 남는 빛 */
+    if (style === 'burst' || style === 'arc' || style === 'line') {
+      const gk = style === 'burst' ? 1 : 0.62;
+      this.glow.visible = true;
+      this.glow.position.copy(pos);
+      this.glowMat.color.set(sig);
+      this.glowMat.opacity = (style === 'burst' ? 0.62 : 0.36) * (tier === 'l' ? 1.15 : 1);
+      this.ginfo = { t: 0, dur: style === 'burst' ? 0.85 : 0.5, s0: 0.75 * p * closeK * gk, s1: 3.1 * p * (1 + evo * 0.07) * tierK * closeK * gk };
+      this.glow.scale.setScalar(this.ginfo.s0);
+    }
+
+    /* 4-e) v1.28.57 — 방사형 스파크 버스트(스매시): 사방으로 튀는 날카로운 빛 살 */
+    if (style === 'burst') {
+      const spN = 10 + evo * 2 + (tier === 'l' ? 5 : (tier === 'e' ? 2 : 0));
+      this._spawnSparks(pos, pal, p, spN, sig);
+    }
 
     /* 5) 결에 맞는 파티클 */
     this._spawnParticles(pos, pal, p * (style === 'soft' ? 0.45 : (style === 'slice' ? 0.72 : 1.18)), shape);
@@ -509,10 +655,17 @@ export class Effects {
 
   clear() {
     this.ring.visible = false; this.ring2.visible = false; this.wave.visible = false;
+    this.ring3.visible = false; this.rinfo3 = null;
+    this.core.visible = false; this.cinfo = null;
+    this.glow.visible = false; this.ginfo = null;
+    this.sparks.forEach((s) => { s.on = false; s.life = 0; });
+    this.sparkMesh.count = 0; this.sparkMesh.visible = false;
     this.ground.visible = false; this.flash.visible = false; this.points.visible = false;
     this.burst.visible = false; this.binfo = null;
-    this.shards.forEach((s) => { s.m.visible = false; s.life = 0; });
-    this.bolts.forEach((b) => { b.m.visible = false; b.life = 0; });
+    this.shards.forEach((s) => { s.on = false; s.life = 0; });
+    this.shardMesh.count = 0; this.shardMesh.visible = false;
+    this.bolts.forEach((b) => { b.on = false; b.life = 0; });
+    this.boltMesh.visible = false;
     this.streaks.forEach((s) => { s.m.visible = false; s.life = 0; });
   }
 
@@ -537,6 +690,35 @@ export class Effects {
       this.ring2.quaternion.copy(this.camera.quaternion);
       this.ring2Mat.opacity = Math.max(0, 0.5 * (1 - k));
       if (k >= 1) this.ring2.visible = false;
+    }
+    /* v1.28.57 — 3겹째 바깥 충격파 */
+    if (this.ring3.visible && this.rinfo3) {
+      const k = Math.min(1, this.rinfo3.t / this.rinfo3.dur);
+      this.rinfo3.t += dt;
+      const s = this.rinfo3.s0 + (this.rinfo3.s1 - this.rinfo3.s0) * (1 - Math.pow(1 - k, 1.7));
+      this.ring3.scale.setScalar(s);
+      this.ring3.position.set(this.rinfo3.x, this.rinfo3.y, this.rinfo3.z);
+      this.ring3.quaternion.copy(this.camera.quaternion);
+      this.ring3Mat.opacity = Math.max(0, 0.78 * Math.pow(1 - k, 1.4));
+      if (k >= 1) this.ring3.visible = false;
+    }
+    /* v1.28.57 — 코어 섬광 */
+    if (this.core.visible && this.cinfo) {
+      const k = Math.min(1, this.cinfo.t / this.cinfo.dur);
+      this.cinfo.t += dt;
+      const s = this.cinfo.s0 + (this.cinfo.s1 - this.cinfo.s0) * (1 - Math.pow(1 - k, 3));
+      this.core.scale.setScalar(s);
+      this.coreMat.opacity = Math.max(0, 0.82 * (1 - k) * (1 - k));
+      if (k >= 1) { this.core.visible = false; this.cinfo = null; }
+    }
+    /* v1.28.57 — 스킨 오라 잔광 */
+    if (this.glow.visible && this.ginfo) {
+      const k = Math.min(1, this.ginfo.t / this.ginfo.dur);
+      this.ginfo.t += dt;
+      const s = this.ginfo.s0 + (this.ginfo.s1 - this.ginfo.s0) * (1 - Math.pow(1 - k, 2.4));
+      this.glow.scale.setScalar(s);
+      this.glowMat.opacity = Math.max(0, 0.62 * Math.pow(1 - k, 2.0));
+      if (k >= 1) { this.glow.visible = false; this.ginfo = null; }
     }
     if (this.wave.visible && this.winfo) {
       const k = Math.min(1, this.winfo.t / this.winfo.dur);
@@ -569,31 +751,59 @@ export class Effects {
       if (k >= 1) this.ground.visible = false;
     }
 
-    /* 파편 */
-    const shArr = this.shards;
-    for (let si = 0; si < shArr.length; si++) {
-      const s = shArr[si];
-      if (!s.m.visible) continue;
-      s.life -= dt;
-      if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
-      s.vy -= 12 * dt;
-      s.m.position.x += s.vx * dt;
-      s.m.position.y += s.vy * dt;
-      s.m.position.z += s.vz * dt;
-      if (s.m.position.y < 0.03) { s.m.position.y = 0.03; s.vy *= -0.32; s.vx *= 0.7; s.vz *= 0.7; }
-      s.m.rotation.x += s.spin * dt;
-      s.m.rotation.z += s.spin * 0.7 * dt;
-      s.m.material.opacity = Math.max(0, 0.95 * (s.life / s.max));
+    /* 파편 — InstancedMesh 1 드로우콜 */
+    if (this.shardMesh.visible) {
+      const shArr = this.shards;
+      let scnt = 0;
+      for (let si = 0; si < shArr.length; si++) {
+        const s = shArr[si];
+        if (!s.on) continue;
+        s.life -= dt;
+        if (s.life <= 0) { s.on = false; continue; }
+        s.vy -= 12 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+        if (s.y < 0.03) { s.y = 0.03; s.vy *= -0.32; s.vx *= 0.7; s.vz *= 0.7; }
+        s.rx += s.spin * dt;
+        s.rz += s.spin * 0.7 * dt;
+        this._sP.set(s.x, s.y, s.z);
+        this._shE.set(s.rx, s.ry, s.rz);
+        this._sQ.setFromEuler(this._shE);
+        this._sS.setScalar(s.sc);
+        this._sM.compose(this._sP, this._sQ, this._sS);
+        this.shardMesh.setMatrixAt(scnt, this._sM);
+        const f = Math.max(0, 0.95 * (s.life / s.max));
+        this._sC.setRGB(s.cr * f, s.cg * f, s.cb * f);
+        this.shardMesh.setColorAt(scnt, this._sC);
+        scnt++;
+      }
+      this.shardMesh.count = scnt;
+      if (scnt > 0) {
+        this.shardMesh.instanceMatrix.needsUpdate = true;
+        if (this.shardMesh.instanceColor) this.shardMesh.instanceColor.needsUpdate = true;
+      } else {
+        this.shardMesh.visible = false;
+      }
     }
 
-    /* 번개 */
-    const boArr = this.bolts;
-    for (let bi = 0; bi < boArr.length; bi++) {
-      const b = boArr[bi];
-      if (!b.m.visible) continue;
-      b.life -= dt;
-      if (b.life <= 0) { b.m.visible = false; b.m.material.opacity = 0; continue; }
-      b.m.material.opacity = Math.max(0, 0.95 * (b.life / b.max));
+    /* 번개 — 한 LineSegments(정점 색 페이드) */
+    if (this.boltMesh.visible) {
+      const boArr = this.bolts;
+      const bc = this.boltCol;
+      let alive = 0;
+      for (let bi = 0; bi < boArr.length; bi++) {
+        const b = boArr[bi];
+        const base = bi * 48;
+        if (!b.on) continue;
+        b.life -= dt;
+        if (b.life <= 0) { b.on = false; }
+        const f = b.on ? Math.max(0, 0.95 * (b.life / b.max)) : 0;
+        if (b.on) alive++;
+        for (let v = 0; v < 16; v++) {
+          bc[base + v * 3] = b.r * f; bc[base + v * 3 + 1] = b.g * f; bc[base + v * 3 + 2] = b.b * f;
+        }
+      }
+      this.boltMesh.geometry.attributes.color.needsUpdate = true;
+      if (alive === 0) this.boltMesh.visible = false;
     }
 
     /* 빛줄기 */
@@ -608,6 +818,38 @@ export class Effects {
       s.m.scale.x = s.w * (0.6 + k * 0.8);
       s.m.scale.y = (s.m.scale.y || 1) * (1 + dt * 0.8);
       s.m.material.opacity = Math.max(0, 0.55 * k * k);
+    }
+
+    /* v1.28.57 — 방사형 스파크(InstancedMesh 1 드로우콜) */
+    if (this.sparkMesh.visible) {
+      const spArr = this.sparks;
+      let cnt = 0;
+      for (let pi = 0; pi < spArr.length; pi++) {
+        const sp = spArr[pi];
+        if (!sp.on) continue;
+        sp.life -= dt;
+        if (sp.life <= 0) { sp.on = false; continue; }
+        const k = sp.life / sp.max;
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.z += sp.vz * dt;
+        sp.vy -= 4.2 * dt;
+        sp.l *= 1 + dt * 1.7; sp.w = Math.max(0.25, sp.w * (1 - dt * 1.6));
+        this._sP.set(sp.x, sp.y, sp.z);
+        this._sQ.set(sp.qx, sp.qy, sp.qz, sp.qw);
+        this._sS.set(sp.w, sp.l, 1);
+        this._sM.compose(this._sP, this._sQ, this._sS);
+        this.sparkMesh.setMatrixAt(cnt, this._sM);
+        const f = k * k;
+        this._sC.setRGB(sp.cr * f, sp.cg * f, sp.cb * f);
+        this.sparkMesh.setColorAt(cnt, this._sC);
+        cnt++;
+      }
+      this.sparkMesh.count = cnt;
+      if (cnt > 0) {
+        this.sparkMesh.instanceMatrix.needsUpdate = true;
+        if (this.sparkMesh.instanceColor) this.sparkMesh.instanceColor.needsUpdate = true;
+      } else {
+        this.sparkMesh.visible = false;
+      }
     }
 
     /* 파티클 */
@@ -654,9 +896,13 @@ export class Effects {
     if (this.ground.visible) n++;
     if (this.burst.visible) n++;
     if (this.points.visible) n++;
-    n += this.shards.filter((s) => s.m.visible).length;
-    n += this.bolts.filter((b) => b.m.visible).length;
+    if (this.shardMesh.visible) n++;
+    if (this.boltMesh.visible) n++;
     n += this.streaks.filter((s) => s.m.visible).length;
+    if (this.ring3.visible) n++;
+    if (this.core.visible) n++;
+    if (this.glow.visible) n++;
+    if (this.sparkMesh.visible) n++;
     return n;
   }
 }

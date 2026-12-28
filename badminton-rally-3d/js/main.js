@@ -10,43 +10,43 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy, TACTIC_KEY_REWARD,
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
-} from './config.js?v=1.28.56';
+} from './config.js?v=1.28.57';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
-} from './store.js?v=1.28.56';
+} from './store.js?v=1.28.57';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.56';
-import { buildGym } from './court.js?v=1.28.56';
-import { mergeStaticScene } from './merge.js?v=1.28.56';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.56';
-import { Athlete } from './athlete.js?v=1.28.56';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.56';
-import { ShuttleView } from './shuttle.js?v=1.28.56';
-import { RestView } from './restview.js?v=1.28.56';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.56';
-import { Input } from './input.js?v=1.28.56';
-import { SwipeTrail } from './swipetrail.js?v=1.28.56';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.56';
-import { sfx } from './audio.js?v=1.28.56';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.56';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.56';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.56';
-import { OnlineNet } from './online.js?v=1.28.56';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.56';
-import { RacketViewer } from './viewer.js?v=1.28.56';
+} from './progress.js?v=1.28.57';
+import { buildGym } from './court.js?v=1.28.57';
+import { mergeStaticScene } from './merge.js?v=1.28.57';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.57';
+import { Athlete } from './athlete.js?v=1.28.57';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.57';
+import { ShuttleView } from './shuttle.js?v=1.28.57';
+import { RestView } from './restview.js?v=1.28.57';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.57';
+import { Input } from './input.js?v=1.28.57';
+import { SwipeTrail } from './swipetrail.js?v=1.28.57';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.57';
+import { sfx } from './audio.js?v=1.28.57';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.57';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.57';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.57';
+import { OnlineNet } from './online.js?v=1.28.57';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.57';
+import { RacketViewer } from './viewer.js?v=1.28.57';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 /* v1.26.1 — 카메라·시선 배율의 계단 현상(하이클리어 때 뚝 끊김)을 없애는 부드러운 경계 */
 const smoothstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-/* v1.28.56 — 난이도 4칸 삭제: 훈련장/도전/승급전은 지정된 난이도, 랭크전은 내 트로피 조에 맞춘 자동 AI */
+/* v1.28.57 — 난이도 4칸 삭제: 훈련장/도전/승급전은 지정된 난이도, 랭크전은 내 트로피 조에 맞춘 자동 AI */
 const activeDiff = () => {
   if (G.training && G.training.aiDiff) return DIFF[G.training.aiDiff] || DIFF.mid;
   if (G.rival && G.rival.diff) return DIFF[G.rival.diff] || DIFF.mid;
@@ -94,6 +94,10 @@ const skillAuraOpp = new SkillAura(scene);
 /* ---------------- 엔티티 ---------------- */
 let rig = new RacketRig(camera, racket(), save.settings.leftHand);
 const trail = new RacketTrail(scene, '#e9fbff');
+/* v1.28.57 — 3인칭 스윙 리본 트레일: 라켓 헤드 궤적을 스킨 시그니처 색의 가늘고 날카로운 빛 리본으로 남깁니다 */
+const trail3 = new RacketTrail(scene, '#c6f24e');
+trail3.maxAge = 0.17;
+trail3.widthScale = 0.74;
 /* v1.20 — 셔틀콕 시인성: 좁은 화면(320px)에서는 콕을 12% 키워 보이게 합니다 */
 const shScale = () => (typeof window !== 'undefined' && window.innerWidth < 370 ? 1.50 : 1.36);
 const shuttleView = new ShuttleView(scene);
@@ -101,6 +105,9 @@ const restView = new RestView(camera);
 
 const playerBody = new Athlete({
   kit: { shirt: 0x18a4f0, shorts: 0x1a2d5a, accent: 0xb4f034, shoe: 0xf4f8ff, hair: 0x24262b },
+  /* v1.28.57 — 내 캐릭터 성별(저장값 playerGender, 기본 남) · 여자면 네이비+민트 키트·스커트·포니테일 */
+  gender: save.playerGender === 'female' ? 'female' : 'male',
+  femaleKit: true,
   racket: racket(),
   onFootstep: (v) => sfx.footstep(v * 0.8),
 });
@@ -263,6 +270,9 @@ const ui = new UI({
   toMenu: () => { ui.hideResult(); ui.showTrainEnd(false); quitToMenu(); },
   setCourtSkin: (id) => applyCourtSkinPersist(id),
   courtSkin: () => (gym && gym.skin ? gym.skin() : 'gym'),
+  /* v1.28.57 — 🎒 가방 상단 남/여 토글: 저장(playerGender) + 3인치 캐릭터 즉시 전환 */
+  setGender: (g) => applyGenderPersist(g),
+  gender: () => (save.playerGender === 'female' ? 'female' : 'male'),
   trainingOpen: (key) => startTraining(key),
   feederOpen: (type) => startFeeder(type),
   trainingEnd: (why) => finishTraining(why || 'quit'),
@@ -384,6 +394,13 @@ function applyRacket() {
   // v1.15 — 진화·급수가 오르면 스윙 궤적(잔상)이 굵고 길게 남습니다
   const tier = (save.promo && save.promo.tier) || 0;
   trail.widthScale = 1 + cfg.evo * 0.22 + tier * 0.06;
+  /* v1.28.57 — 스킨 등급·시그니처별 스윙 리본: 전설/에픽은 고유 색·더 길고 날카롭게 */
+  const skTier = fxTier(cfg.effect);
+  const sigCol = fxSig(cfg.effect);
+  trail3.setColor(skTier === 'l' ? (pal.core || sigCol) : sigCol);
+  trail3.widthScale = 0.74 + cfg.evo * 0.08 + (skTier === 'l' ? 0.34 : (skTier === 'e' ? 0.18 : 0));
+  trail3.maxAge = skTier === 'l' ? 0.21 : (skTier === 'e' ? 0.185 : 0.16);
+  if (fxTier(cfg.effect) !== 'c') trail.setColor(new THREE.Color(sigCol).lerp(new THREE.Color(pal.core || '#ffffff'), 0.3).getStyle());
   G.racketCfg = cfg;
   G.evo = cfg.evo;
   /* v1.28.19 — 장착 스킨이 바뀌면 등급 보너스(이동·스매시·체력)를 즉시 반영 */
@@ -434,6 +451,16 @@ function applyCourtSkin(id) {
   }
   return next;
 }
+/* v1.28.57 — 남/여 캐릭터 전환(저장 + 인게임 3인칭 즉시 반영) */
+function applyGenderPersist(g) {
+  const next = g === 'female' ? 'female' : 'male';
+  save.playerGender = next;
+  persist();
+  if (playerBody.setGender) playerBody.setGender(next);
+  applyRankVisuals();          // 여자: 네이비+민트 키트로 다시(남자: 급수 키트 복원)
+  return save.playerGender;
+}
+
 function applyCourtSkinPersist(id) {
   const r = applyCourtSkin(id);
   persist();
@@ -1009,7 +1036,7 @@ function freshRallyTrack() {
   return { serveMe: false, shots: [], defendedSmash: 0, oppLastType: null };
 }
 
-/* v1.28.56 — 오늘의 전술 도전: 누적형 장기 목표 3개(매일 랜덤) · 3/3 완료 시 🔑 열쇠 1개 수령 */
+/* v1.28.57 — 오늘의 전술 도전: 누적형 장기 목표 3개(매일 랜덤) · 3/3 완료 시 🔑 열쇠 1개 수령 */
 function tacticFreshMeta(sameDay, prev) {
   const m = (sameDay && prev && typeof prev === 'object') ? prev : {};
   return {
@@ -1121,7 +1148,7 @@ function trackMyHit(type, targetX, targetZ, contact) {
   t.oppLastType = null;
   t.shots.push({ type, tx: targetX, tz: targetZ, cx: contact.x });
   if (t.shots.length > 24) t.shots.shift();
-  /* v1.28.56 — '스매시 50회': 스매시 계열(점프 스매시·점프 컷 포함) 타구 성공마다 누적 */
+  /* v1.28.57 — '스매시 50회': 스매시 계열(점프 스매시·점프 컷 포함) 타구 성공마다 누적 */
   if (SPEED_BADGE.smashShots.indexOf(type) >= 0) bumpTactic('t_smash50', 1);
 }
 
@@ -3309,7 +3336,7 @@ function startMatch(rival, onlineCfg, training) {
   if (machine) machine.group.visible = false;
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = true;
   G.training = training || null;
-  /* v1.28.56 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
+  /* v1.28.57 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
   if (!training && !onlineCfg) {
     if (rival && rival.leaguePromo && !promoReady()) rival = null;   // 이미 승급 완료한 뒤의 재대결 → 일반 랭크전
     if (!rival && promoReady()) rival = leaguePromoRival();
@@ -3356,6 +3383,14 @@ function startMatch(rival, onlineCfg, training) {
   skid.clear();
   if (restView.active) restView.hide();
   opponent.setStyle(training ? 'defender' : (rival ? rival.style : (save.settings.style || 'attacker')));
+  /* v1.28.57 — 트로피 조 매칭 AI 상대: 남/여가 번갈아 등장(키트 색은 스타일 그대로 유지) */
+  if (opponent.athlete && opponent.athlete.setGender) {
+    G.aiGenderSerial = (G.aiGenderSerial || 0) + (training ? 0 : 1);
+    const tierIdx = (arenaInfo(save.trophy || 0) || {}).index | 0;
+    const femAI = !training && !onlineCfg && ((G.aiGenderSerial + tierIdx) % 2 === 0);   // 첫 대전 남 → 다음 여 번갈아
+    opponent.athlete.setGender(femAI ? 'female' : 'male');
+    G.aiGender = femAI ? 'female' : 'male';
+  }
   opponent.reset();
   if (onlineCfg) {
     // 상대 아바타는 온라인 상대 전용 색으로 — 내 파란 유니폼과 구분
@@ -3493,7 +3528,7 @@ function endMatch() {
   if (friendly) delta = 0;
   else save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
   /* v1.28.19 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음)
-   * v1.28.56 — 승급 도전전(leaguePromo) 승리: 정식 승급 + 상한 해제 + 보너스 / 패배: 커트라인-15
+   * v1.28.57 — 승급 도전전(leaguePromo) 승리: 정식 승급 + 상한 해제 + 보너스 / 패배: 커트라인-15
    *            하위 조 도전(challenge): 친선 — 트로피·레이팅 변동 0, 승리 시 소량 골드 */
   let trophyRes;
   let promoLeagueRes = null;
@@ -3557,7 +3592,7 @@ function endMatch() {
   const recMul = friendly ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
   const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul);
   addCoins(coins);
-  /* v1.28.56 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
+  /* v1.28.57 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
   const leagueBonusGold = (promoLeagueRes && promoLeagueRes.ok) ? (promoLeagueRes.gold || 0) : 0;
   if (leagueBonusGold) addCoins(leagueBonusGold);
   G.coinsEarned = 0;
@@ -3576,7 +3611,7 @@ function endMatch() {
   // v1.8 — 급수: 일반 시합은 시합 포인트 적립, 승급전은 급수 상승/재도전
   const promoRes = isPromo ? settlePromo(win) : null;
   const promoGain = (!onl && !isPromo) ? addPromoPoints(win) : null;
-  /* v1.28.56 — '랭크 시합 5승' 전술 도전: 온라인·하위 조 도전(친선)을 뺀 랭크 승리만 누적 */
+  /* v1.28.57 — '랭크 시합 5승' 전술 도전: 온라인·하위 조 도전(친선)을 뺀 랭크 승리만 누적 */
   if (win && !onl && !chInfo && !G.training) bumpTactic('t_rankwin5', 1);
   if (isPromo && win) applyRankVisuals();
 
@@ -4929,7 +4964,14 @@ function updateTrail(dt) {
     trail.push(_hp, G.now, 1);
     trail.update(G.now);
   } else {
+    /* v1.28.57 — 3인칭에서도 스윙 중 라켓 헤드 궤적을 리본으로 */
+    const sw = playerBody.swingState;
+    if (sw && playerBody.racketHead) {
+      playerBody.racketHead.getWorldPosition(_hp);
+      trail3.push(_hp, G.now, 1);
+    }
     trail.update(G.now);
+    trail3.update(G.now);
   }
 }
 
@@ -5701,7 +5743,7 @@ function startRival(r) {
 }
 
 /* ============================================================
- * v1.28.56 — 트로피 조(리그) 기반 자동 AI 매칭 · 승급 도전전 · 하위 조 도전
+ * v1.28.57 — 트로피 조(리그) 기반 자동 AI 매칭 · 승급 도전전 · 하위 조 도전
  * ============================================================ */
 /** 상위 조 승급 도전전 상대 구성 */
 function leaguePromoRival() {
@@ -5804,7 +5846,7 @@ window.__SR_BOOTED = true;
 })();
 
 goMenu();
-/* v1.28.56 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
+/* v1.28.57 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
 if (window.__SPLASH && window.__SPLASH.ready) window.__SPLASH.ready();
 else ui.showBoot(false);
 /* v1.28.23 — 셰이더 웜업: 첫 스매시·첫 이펙트 순간에 새 재질의 셰이더를 즉석 컴파일하며
@@ -5974,12 +6016,19 @@ window.__SR = {
     };
   },
   impact: () => ({ ring: fx.ring.visible, ring2: fx.ring2.visible, burst: fx.burst.visible, flash: fx.flash.visible,
-    burstOpacity: +fx.burstMat.opacity.toFixed(2), burstScale: +fx.burst.scale.x.toFixed(2), color: '#' + fx.burstMat.color.getHexString() }),
+    burstOpacity: +fx.burstMat.opacity.toFixed(2), burstScale: +fx.burst.scale.x.toFixed(2), color: '#' + fx.burstMat.color.getHexString(),
+    /* v1.28.57 — 3겹 충격파 · 코어 섬광 · 오라 잔광 · 방사 스파크 */
+    ring3: fx.ring3.visible, ring3Color: '#' + fx.ring3Mat.color.getHexString(), core: fx.core.visible, coreColor: '#' + fx.coreMat.color.getHexString(),
+    glow: fx.glow.visible, glowColor: '#' + fx.glowMat.color.getHexString(), glowOpacity: +fx.glowMat.opacity.toFixed(2),
+    sparks: fx.sparkMesh.count,
+    tier: fxTier(racket().effect), sig: fxSig(racket().effect),
+    trail3: trail3 ? trail3.pts.length : 0, trail3Color: trail3 ? '#' + trail3.color.getHexString() : null,
+    trail3Width: trail3 ? +trail3.widthScale.toFixed(2) : 0 }),
   statsSync: () => { syncStats(); return { stepK: G.stepK, powerK: G.powerK }; },
   promoStrip: () => ({ hints: promoInfo().unlocks, tier: promoInfo().tier, ready: promoInfo().ready, remain: promoInfo().remain }),
   skin: { code: () => exportCode(), url: () => null },   // v1.28.52 — 외부 URL 스킨 가져오기 제거(라켓 코드만)
   rigInfo: () => ({ rings: rig.model && rig.model.auraExtra ? rig.model.auraExtra.length : 0, evo: rig.model ? rig.model.evo : 0, bits: !!(rig.model && rig.model.evoBits), aura: !!(rig.model && rig.model.aura) }),
-  fxInfo: () => ({ active: fx.activeCount(), ring: fx.ring.visible, wave: fx.wave.visible, streaks: fx.streaks.filter((s) => s.m.visible).length, shards: fx.shards.filter((s) => s.m.visible).length, bolts: fx.bolts.filter((b) => b.m.visible).length, pts: fx.points.visible }),
+  fxInfo: () => ({ active: fx.activeCount(), ring: fx.ring.visible, ring3: fx.ring3.visible, core: fx.core.visible, glow: fx.glow.visible, sparks: fx.sparkMesh.count, wave: fx.wave.visible, streaks: fx.streaks.filter((s) => s.m.visible).length, shards: fx.shardMesh.count, bolts: fx.bolts.filter((b) => b.on).length, pts: fx.points.visible }),
   slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl, true),
   swing: onSwing,
   pos: (x, z) => { P.x = x; P.z = z; P.vx = 0; P.vz = 0; },
@@ -6143,7 +6192,7 @@ window.__SR = {
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
-  /* v1.28.56 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
+  /* v1.28.57 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
   heroCloseup: (o) => {
     o = o || {};
     const px = o.x != null ? o.x : P.x, pz = o.z != null ? o.z : P.z;
@@ -6341,7 +6390,7 @@ window.__SR = {
     list: ARENAS.map((a) => ({ id: a.id, name: a.name, sub: a.sub, min: a.min, max: a.max, chests: a.chests, partMax: a.partMax })),
   }),
   setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); syncUnlockedToTrophy(save.trophy); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
-  /* v1.28.56 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
+  /* v1.28.57 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
   league: () => ({ unlockedLeague: unlockedLeague(), promoReady: promoReady(), cap: leagueCap(unlockedLeague()), trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0), autoDiff: autoDiff(save.trophy || 0) }),
   setUnlockedLeague: (i) => { const r = setUnlockedLeague(i); applyRankVisuals(); ui.refreshMenu(); return r; },
   promoteLeague: () => { const r = promoteLeague(); applyRankVisuals(); ui.refreshMenu(); return r; },

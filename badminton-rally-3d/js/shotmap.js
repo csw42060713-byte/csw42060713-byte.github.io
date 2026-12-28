@@ -91,7 +91,7 @@ export const POWER_STRONG = 0.66;
  *    같은 위 스와이프 규칙을 탑니다(살짝 = 크로스 헤어핀 · 세게+길게 = 언더). */
 export const POWER_STRONG_UP = 0.62;
 export const UP_MIN_DIST = 95;
-/* v1.28.56 — 사용자 제보 "이제는 다 드롭이야": v1.28.52 의 POWER_STRONG_UP 0.80·UP_MIN_DIST 160 은
+/* v1.28.57 — 사용자 제보 "이제는 다 드롭이야": v1.28.52 의 POWER_STRONG_UP 0.80·UP_MIN_DIST 160 은
  *  전위 헤어핀 완화용 값이었는데 중위·후위 클리어/드롭 판정까지 같이 쓰여 거의 모든 위 스와이프가 드롭으로 떨어졌습니다.
  *  → 전위(front) 헤어핀/언더 판정에만 넉넉한 기준을 따로 두고,
  *  → 중위·후위(mid/rear) 위 스와이프는 0.62·95px 로 되돌려 보통~빠른 위 스와이프 = 클리어, 천천히/살살 = 드롭으로 복원. */
@@ -134,13 +134,13 @@ export function classifyShot(o) {
   const dir = o.dir || 'up';
   const power = o.power == null ? 0.6 : o.power;
   const contactY = o.contactY == null ? 1.4 : o.contactY;
-  /* v1.28.56 — 위 스와이프 '세게' 기준을 구역별로 분리: 전위(헤어핀↔언더)는 넉넉하게, 중위·후위(드롭↔클리어)는 보통 세기부터 클리어 */
+  /* v1.28.57 — 위 스와이프 '세게' 기준을 구역별로 분리: 전위(헤어핀↔언더)는 넉넉하게, 중위·후위(드롭↔클리어)는 보통 세기부터 클리어 */
   const frontZone = zone === 'front';
   const upPower = frontZone ? POWER_STRONG_HAIRPIN : POWER_STRONG_UP;
   const upMinDist = frontZone ? HAIRPIN_MIN_DIST : UP_MIN_DIST;
   /* v1.24 — '세게' 판정을 방향별로 (위=드롭이 살아나게 높게, 아래=스매시가 쉽게) */
   const strongMark = dir === 'down' ? POWER_STRONG_DOWN : (dir === 'flat' ? POWER_STRONG_FLAT : upPower);
-  /* v1.28.56 — 위로 긋기만: 구역별 문턱 + 최소 스트로크 길이를 함께 봅니다(전위 0.78·150px / 중위·후위 0.62·95px) */
+  /* v1.28.57 — 위로 긋기만: 구역별 문턱 + 최소 스트로크 길이를 함께 봅니다(전위 0.78·150px / 중위·후위 0.62·95px) */
   const strongUp = power >= upPower && (o.dist == null || o.dist >= upMinDist);
   const strong = dir === 'up' ? strongUp : power >= strongMark;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;

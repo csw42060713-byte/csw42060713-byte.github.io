@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.56 검증 — 3D 머리카락 전면 재설계 · 얼굴 CanvasTexture · 유니폼 CanvasTexture · 배너 문구 통일
+"""코트 스매시 (COURT SMASH) v1.28.57 검증 — 3D 머리카락 전면 재설계 · 얼굴 CanvasTexture · 유니폼 CanvasTexture · 배너 문구 통일
 
   python3 test/verify-v12855.py            # 로컬
-  python3 test/verify-v12855.py --live     # 라이브 (?nocache=12856)
+  python3 test/verify-v12855.py --live     # 라이브 (?nocache=12857)
 
-  A 정적: 버전 1.28.56 · 구 브랜드 문구(SHUTTLE RALLY LEAGUE / SMASH RALLY / SHUTTLE LEAGUE) 잔존 0건 ·
+  A 정적: 버전 1.28.57 · 구 브랜드 문구(SHUTTLE RALLY LEAGUE / SMASH RALLY / SHUTTLE LEAGUE) 잔존 0건 ·
          헤어 셸/가닥 · 얼굴 512² · 유니폼 1024² · 콘/막대 제거 마커 · 라이벌 rival 키트
   B 로비(390·320): 가로 넘침 0 · 3D 캔버스 숨김 · 콘솔 오류 0
   C 인게임 3D(390): 3인칭 · 드로우콜 ≤ 370 · 주인공/라이벌 얼굴·유니폼 CanvasTexture 실측 ·
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9357
-VER = '1.28.56'
+VER = '1.28.57'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12856&test=1'
+    BASE = ORIGIN + '?nocache=12857&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12856' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12857' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12856'
+    url = ORIGIN + path + sep + 'nc=12857'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -102,7 +102,7 @@ for f in FILES:
 check('A3 구 브랜드 문구(SHUTTLE RALLY LEAGUE · SMASH RALLY · SHUTTLE LEAGUE) 앱 소스 잔존 0건 (파일 %d개 검사 · %s)' % (len(FILES), hits[:6]),
       len(hits) == 0, {'hits': hits[:8]})
 crt = texts['js/court.js']
-check('A4 체육관 뒷벽 배너 = COURT SMASH 통일: 스폰서 띠 "COURT SMASH LEAGUE  ·  COURT A" · 광고 보드 "COURT SMASH"(v1.28.56) · 펜스 "COURT SMASH LEAGUE" · 벽 배너 "COURT SMASH"',
+check('A4 체육관 뒷벽 배너 = COURT SMASH 통일: 스폰서 띠 "COURT SMASH LEAGUE  ·  COURT A" · 광고 보드 "COURT SMASH"(v1.28.57) · 펜스 "COURT SMASH LEAGUE" · 벽 배너 "COURT SMASH"',
       "'COURT SMASH LEAGUE  ·  COURT A'" in crt and "g.fillText('COURT SMASH', w / 2, h / 2 + 2)" in crt and "'COURT SMASH LEAGUE'" in crt
       and "g.fillText('COURT SMASH', w / 2, h / 2 + 6)" in crt
       and 'SHUTTLE' not in crt and 'RALLY' not in crt, {'court_old': [l for l in crt.splitlines() if 'SHUTTLE' in l or 'RALLY' in l][:3]})
@@ -167,7 +167,7 @@ with sync_playwright() as p:
           if (r >= 125 && g < 90 && bl < 110 && r > g + 50) red++; }
         return { w: c.width, h: c.height, blue: blue, lime: lime, dark: dark, navy: navy, white: white, red: red, n: n }; };
       const headInfo = (a) => { let cone = 0, hair = 0, meshes = 0, hairTris = 0; const mats = [];
-        a.head.traverse((m) => { if (!m.isMesh) return; meshes++; if (m.geometry && /Cone/.test(m.geometry.type || '')) cone++;
+        a.head.traverse((m) => { if (!m.isMesh) return; if (m.parent && m.parent.visible === false) return; meshes++; if (m.geometry && /Cone/.test(m.geometry.type || '')) cone++;   /* v1.28.57 — 숨겨진 여자 헤어 그룹(포니테일·여자 가닥)은 제외하고 보이는 남자 헤어만 셉니다 */
           if (m.material === a.hairMat || m.material === a.hairHiMat) { hair++; const g = m.geometry; hairTris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0); } });
         return { cone, hair, meshes, hairTris: Math.round(hairTris) }; };
       const torso = () => { let tex = 0, box = 0; b.torso.traverse((m) => { if (!m.isMesh) return; if (m.material === b.shirtTexMat) tex++; }); b.torso.children.forEach((m) => { if (m.isMesh && m.geometry && m.geometry.type === 'BoxGeometry') box++; }); return { tex, box }; };

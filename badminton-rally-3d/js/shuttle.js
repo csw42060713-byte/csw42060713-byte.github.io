@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.56';
+import { RacketTrail } from './racket.js?v=1.28.57';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -313,7 +313,7 @@ export class ShuttleView {
     const hairK = kind === 'hairpin' || kind === 'crossHairpin' || kind === 'net';
     const soft = kind === 'drop' || kind === 'crossDrop' || kind === 'jumpDrop';
     let col = '#ffc63a', w = 3.6, op = 0.78, tk = 'normal';
-    /* v1.28.56 — 잔상 강화: 스매시는 골드-화이트로 더 굵고 길게, 드라이브는 라임-화이트 궤적 */
+    /* v1.28.57 — 잔상 강화: 스매시는 골드-화이트로 더 굵고 길게, 드라이브는 라임-화이트 궤적 */
     if (hard) { col = '#ffe36a'; w = 5.8; op = 1.0; tk = 'smash'; }
     else if (kind === 'drive') { col = '#e6ffb0'; w = 4.0; op = 0.88; tk = 'drive'; }
     else if (cutK) { col = '#aeeeff'; w = 2.7; op = 0.80; tk = 'cut'; }

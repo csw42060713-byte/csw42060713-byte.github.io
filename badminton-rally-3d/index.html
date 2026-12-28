@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.56" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.57" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -62,7 +62,7 @@
     <i class="swb-dot"></i><span class="swb-text"></span>
   </div>
 
-  <!-- ================= BOOT · v1.28.56 키아트 로딩 스플래시 ================= -->
+  <!-- ================= BOOT · v1.28.57 키아트 로딩 스플래시 ================= -->
   <div id="boot" class="screen splash" role="progressbar" aria-label="코트 스매시 로딩" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="splash-art" aria-hidden="true"></div>
     <div class="splash-scrim" aria-hidden="true"></div>
@@ -73,7 +73,7 @@
     </div>
   </div>
   <script>
-  /* v1.28.56 — 키아트 스플래시 진행 게이지: 이미지 로드·모듈 부팅에 맞춰 0→100% → 페이드아웃.
+  /* v1.28.57 — 키아트 스플래시 진행 게이지: 이미지 로드·모듈 부팅에 맞춰 0→100% → 페이드아웃.
    *  ?test=1 에서도 검증할 수 있게 window.__SPLASH 로 상태와 즉시 닫기(finish)를 제공합니다. */
   (function () {
     var TIPS = [
@@ -126,7 +126,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.56';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.57';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -135,7 +135,7 @@
   })();
   </script>
 
-  <!-- ================= MENU (v1.28.56 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
+  <!-- ================= MENU (v1.28.57 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
   <div id="menu" class="screen hidden">
     <div class="menu-wrap">
       <header class="sb-top">
@@ -164,7 +164,7 @@
           <span class="cs-em-ico" aria-hidden="true">🏸</span>
           <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
         </div>
-        <!-- v1.28.56 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
+        <!-- v1.28.57 — 클래시 로얄식 트로피 로드 스트립: 등급 메달 · 🏆 트로피 수 · 진행 바 · 다음 보상 타일(미수령 배지) · 보기 › -->
         <div id="trophy-strip" class="tier-progress tro-strip" role="button" tabindex="0" aria-label="트로피 로드 열기">
           <span class="tro-medal" aria-hidden="true"><i id="tro-medal-ico">🥉</i></span>
           <span class="tro-mid">
@@ -195,7 +195,7 @@
       <div class="m-body">
         <section id="chest-row" class="chest-row" aria-label="보물상자 4칸"></section>
 
-        <!-- v1.28.56 — 난이도 4칸 삭제: 내 트로피 조에 맞춰 AI가 자동 매칭되고,
+        <!-- v1.28.57 — 난이도 4칸 삭제: 내 트로피 조에 맞춰 AI가 자동 매칭되고,
              커트라인 도달 시 승급 도전 배너가 해금됩니다 -->
         <button id="promo-banner" class="promo-banner hidden" type="button" aria-live="polite">
           <span class="prb-ico" aria-hidden="true">🔥</span>
@@ -221,7 +221,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.56</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.57</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -331,7 +331,7 @@
             <span class="sg-zone">가운데<small>미드코트</small></span>
             <span class="sg-chip"><i class="flat">→</i>빠르게<b>드라이브</b></span>
             <span class="sg-chip"><i class="up">↑</i>세게<b>클리어</b></span>
-            <span class="sg-chip"><i class="down">↓</i>높은 타점<b>공죽이기</b></span>
+            <span class="sg-chip"><i class="down">↓</i>높게<b>공죽이기</b></span>
           </div>
           <div class="sg-row">
             <span class="sg-zone">뒤<small>후위</small></span>
@@ -778,8 +778,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.56" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.57" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.56"></script>
+<script type="module" src="./js/main.js?v=1.28.57"></script>
 </body>
 </html>

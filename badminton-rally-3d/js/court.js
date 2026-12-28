@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.56';
+import { COURT } from './config.js?v=1.28.57';
 
 const TAU = Math.PI * 2;
 
@@ -493,7 +493,7 @@ export function buildGym(scene, renderer) {
     group.add(strip);
   }
 
-  /* v1.28.56 — 광고 보드 문구를 'COURT SMASH' 로 통일.
+  /* v1.28.57 — 광고 보드 문구를 'COURT SMASH' 로 통일.
    *  이전 3단 나열 문구는 관중석·선수에 가려 'SH … LE …' 조각만 보여
    *  옛 브랜드 문구가 남은 것처럼 읽혔습니다(라이벌 근접 캡처의 낮은 초록 보드). */
   const adTex = canvasTex(1024, 128, (g, w, h) => {
@@ -1416,7 +1416,7 @@ export function buildGym(scene, renderer) {
 
   function lightGym() {
     /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정
-     * v1.28.56 — 생동감 업: 따뜻한 햇살 키라이트 + 에메랄드 헴라이트로 채도·명암 대비를 올립니다 */
+     * v1.28.57 — 생동감 업: 따뜻한 햇살 키라이트 + 에메랄드 헴라이트로 채도·명암 대비를 올립니다 */
     hemi.color.setHex(0xf0fff4); hemi.groundColor.setHex(0xbfe6cb); hemi.intensity = 1.38;
     key.color.setHex(0xfff7e6); key.position.set(-5, 13, 5.5); key.intensity = 2.32;
     key.shadow.intensity = 0.5;
