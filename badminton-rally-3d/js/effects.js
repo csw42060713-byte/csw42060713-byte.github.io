@@ -448,7 +448,7 @@ export class Effects {
         this._spawnStreaks(pos, pal, p, d, 2 + evo);
         /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
-        /* v1.28.55 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
+        /* v1.28.56 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.5, d, 3, true, 2.5);
       }
     }

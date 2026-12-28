@@ -8,7 +8,7 @@ import {
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
   LEAGUE_PROMO, leagueCap,
-} from './config.js?v=1.28.55';
+} from './config.js?v=1.28.56';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -43,7 +43,7 @@ function defaultSave() {
     rating: 1000,
     flags: {},            // 첫 시합 · 온보딩 등
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0, bestSpeedKmh: 0, bestSmashKmh: 0 },
-    /* v1.28.55 — diff: null = 자동(트로피 조 기반). 예전 난이도 선택값은 별도 플래그가 있을 때만 씁니다. */
+    /* v1.28.56 — diff: null = 자동(트로피 조 기반). 예전 난이도 선택값은 별도 플래그가 있을 때만 씁니다. */
     settings: { muted: false, leftHand: false, diff: null, mode: 11, style: 'attacker', view3p: false, court: 'gym' },
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
@@ -62,7 +62,7 @@ function defaultSave() {
     skills: { sp: 1, lv: { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, shards: { gale_step: 0, flame_smash: 0, iron_defense: 0, time_freeze: 0 }, equipped: 'gale_step', spent: 0 },
     // ---- v1.28.19 트로피 · 상자 4칸 ----
     trophy: 0,
-    /* v1.28.55 — 정식 승급한 최고 조(0 D조 ~ 4 선수). 트로피는 이 조의 다음 커트라인에서 cap됩니다. */
+    /* v1.28.56 — 정식 승급한 최고 조(0 D조 ~ 4 선수). 트로피는 이 조의 다음 커트라인에서 cap됩니다. */
     unlockedLeague: 0,
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0 },
     // ---- v1.28.52 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
@@ -290,11 +290,11 @@ export const save = (() => {
   s.challenge.meta.cleanStreak = Math.max(0, Math.round(num(s.challenge.meta.cleanStreak, 0)));
   s.challenge.meta.cleanBest = Math.max(s.challenge.meta.cleanStreak, Math.round(num(s.challenge.meta.cleanBest, 0)));
   s.challenge.keyClaimed = !!s.challenge.keyClaimed;
-  /* v1.28.55 — 난이도 4칸 삭제: 저장본에 예전 난이도 선택값이 남아 있어도 자동 매칭을 기본으로 합니다.
+  /* v1.28.56 — 난이도 4칸 삭제: 저장본에 예전 난이도 선택값이 남아 있어도 자동 매칭을 기본으로 합니다.
    *  (검증용으로 명시 설정한 경우 — save.settings.diffAutoOff 가 참일 때만 — 그 값을 씁니다) */
   if (!s.settings.diffAutoOff) s.settings.diff = null;
   if (s.settings.diff != null && !DIFF_KEYS.includes(s.settings.diff)) s.settings.diff = null;
-  /* v1.28.55 — 기존 세이브 마이그레이션: unlockedLeague 가 없던 저장본은 현재 트로피에 해당하는
+  /* v1.28.56 — 기존 세이브 마이그레이션: unlockedLeague 가 없던 저장본은 현재 트로피에 해당하는
    *  하위 조들을 이미 승급 완료로 처리해 막히지 않게 합니다(예: trophy 520 → C조 승급 완료). */
   const unlRaw = Math.round(num(s.unlockedLeague, 0));
   if (!hadUnlockedLeague && hadTrophySmart) {
@@ -587,7 +587,7 @@ export function spendShards(id, n) {
 }
 
 /* ---------------- 트로피 ---------------- */
-/* v1.28.55 — 승급 도전 대기 상태: 아직 정식 승급하지 않은 다음 조 커트라인에 트로피가 닿은 상태 */
+/* v1.28.56 — 승급 도전 대기 상태: 아직 정식 승급하지 않은 다음 조 커트라인에 트로피가 닿은 상태 */
 export function promoReady() {
   const unl = Math.max(0, Math.min(ARENAS.length - 1, save.unlockedLeague | 0));
   const cap = leagueCap(unl);
@@ -601,14 +601,14 @@ export function addTrophy(delta) {
   let after = Math.max(0, Math.min(99999, Math.round(before + (delta || 0))));
   const unl = unlockedLeague();
   const cap = leagueCap(unl);
-  /* v1.28.55 — 상위 조 승급전을 통과하기 전에는 커트라인에서 트로피가 cap 됩니다 */
+  /* v1.28.56 — 상위 조 승급전을 통과하기 전에는 커트라인에서 트로피가 cap 됩니다 */
   if (cap != null && after > before) after = Math.max(before >= cap ? before : Math.min(before, cap), Math.min(after, cap));
   if (cap != null && before > cap) after = before;   // 비정상적으로 이미 커트라인을 넘긴 저장본은 깎지 않음
   save.trophy = after;
   persist();
   return { before, after, delta: after - before, arenaBefore: arenaIndex(before), arenaAfter: arenaIndex(after), unlockedLeague: unl, promoReady: promoReady(), capped: after !== Math.round(before + (delta || 0)) };
 }
-/** v1.28.55 — 승급 도전전 승리: 다음 조로 정식 승급 + 트로피 상한 해제. 보너스 골드/트로피는 호출부에서 지급 */
+/** v1.28.56 — 승급 도전전 승리: 다음 조로 정식 승급 + 트로피 상한 해제. 보너스 골드/트로피는 호출부에서 지급 */
 export function promoteLeague() {
   const unl = unlockedLeague();
   const cap = leagueCap(unl);
@@ -618,7 +618,7 @@ export function promoteLeague() {
   persist();
   return { ok: true, from: ARENAS[unl], league: ARENAS[unl + 1], unlockedLeague: save.unlockedLeague };
 }
-/** v1.28.55 — 승급 도전전 패배: 트로피가 커트라인 -15 로 내려가 재도전까지 1~2판 필요 */
+/** v1.28.56 — 승급 도전전 패배: 트로피가 커트라인 -15 로 내려가 재도전까지 1~2판 필요 */
 export function dropForPromoLoss() {
   const unl = unlockedLeague();
   const cap = leagueCap(unl);
@@ -629,7 +629,7 @@ export function dropForPromoLoss() {
   persist();
   return { before, after, delta: after - before, arenaBefore: arenaIndex(before), arenaAfter: arenaIndex(after) };
 }
-/** v1.28.55 — 디버그/마이그레이션용: 트로피에 맞는 하위 조를 승급 완료로 맞춥니다 */
+/** v1.28.56 — 디버그/마이그레이션용: 트로피에 맞는 하위 조를 승급 완료로 맞춥니다 */
 export function syncUnlockedToTrophy(n) {
   const t = (typeof n === 'number') ? n : (save.trophy || 0);
   save.unlockedLeague = Math.max(0, Math.min(ARENAS.length - 1, arenaIndex(Math.max(0, t))));

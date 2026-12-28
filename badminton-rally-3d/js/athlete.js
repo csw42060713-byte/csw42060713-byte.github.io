@@ -9,9 +9,9 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.55';
+import { buildRacketModel } from './racket.js?v=1.28.56';
 
-const SKIN = 0xb56341;   /* v1.28.55 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
+const SKIN = 0xb56341;   /* v1.28.56 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
 const _ankW = new THREE.Vector3();
 /* v1.28.8 — 최종 발 고정(IK 핀)용 임시 벡터·쿼터니언(매 프레임 재사용) */
@@ -150,7 +150,7 @@ function ring(r, tube, material, seg) {
 }
 
 /* ============================================================
- * v1.28.55 — 고해상도 CanvasTexture(얼굴 512² · 유니폼 1024²) + 밀착 스포츠 헤어
+ * v1.28.56 — 고해상도 CanvasTexture(얼굴 512² · 유니폼 1024²) + 밀착 스포츠 헤어
  *  · 밝은 경기장 조명(ACES · hemi 1.38 · key 2.32 · 노출 1.2) 아래에서도
  *    과노출 없이 진하고 선명한 색이 유지되도록 캔버스 색을 HSL 로 보정해 그립니다.
  * ============================================================ */
@@ -180,7 +180,7 @@ function toneHex(hex, dS, dL) {
   const c = hexHsl(hex);
   return hslHex(c[0], c[1] + (dS || 0), c[2] + (dL || 0));
 }
-/* v1.28.55 — 선형(linear) RGB 곱으로 색을 깊게 만듭니다 — 강한 경기장 조명 아래에서도
+/* v1.28.56 — 선형(linear) RGB 곱으로 색을 깊게 만듭니다 — 강한 경기장 조명 아래에서도
  *  유니폼 색이 허옇게 물 빠지지 않도록 캔버스·단색 재질 색을 일관되게 보정합니다. */
 function deepHex(hex, kr, kg, kb) {
   const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -191,21 +191,21 @@ function rgbCss(hex, a) {
   const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
   return a == null ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
 }
-/* v1.28.55 — 라임 포인트 공통 톤(3D 재질·캔버스 텍스처가 같은 진하기로 렌더되도록 한 곳에서 보정) */
+/* v1.28.56 — 라임 포인트 공통 톤(3D 재질·캔버스 텍스처가 같은 진하기로 렌더되도록 한 곳에서 보정) */
 function accentTone(hex) { return deepHex(hex, 0.27, 0.74, 0.35); }
 function accentToneD(hex) { return deepHex(hex, 0.20, 0.56, 0.22); }
 
-/* v1.28.55 — 두상 프로파일(아래→위). 턱선을 살짝 샤프하게 다듬고 광대·측두를 정돈 */
+/* v1.28.56 — 두상 프로파일(아래→위). v1.28.56 — 턱 밑 평평함을 없애고 아래턱을 둥글게(0.020 → 완만한 턱 곡선) */
 const HEAD_PROFILE = [
-  [0.002, 0.022],
-  [0.015, 0.028],
-  [0.024, 0.038],
-  [0.037, 0.050],
-  [0.054, 0.064],
-  [0.069, 0.085],
-  [0.081, 0.105],
-  [0.090, 0.126],
-  [0.096, 0.147],
+  [0.002, 0.020],
+  [0.014, 0.0235],
+  [0.027, 0.030],
+  [0.041, 0.041],
+  [0.054, 0.056],
+  [0.067, 0.078],
+  [0.079, 0.100],
+  [0.089, 0.124],
+  [0.095, 0.147],
   [0.096, 0.168],
   [0.093, 0.189],
   [0.086, 0.209],
@@ -214,9 +214,9 @@ const HEAD_PROFILE = [
   [0.025, 0.254],
   [0.002, 0.258],
 ];
-const HEAD_Y0 = 0.022, HEAD_Y1 = 0.258;
+const HEAD_Y0 = 0.020, HEAD_Y1 = 0.258;
 const FACE_HALF = 1.12;    /* 얼굴 텍스처가 펼쳐지는 정면 기준 좌우 반각(rad ≈ 64°) */
-/* v1.28.55 — 유니폼 몸통 프로파일(아래→위). V넥·요크를 몸통 반지름에 맞춰 그릴 때도 사용 */
+/* v1.28.56 — 유니폼 몸통 프로파일(아래→위). V넥·요크를 몸통 반지름에 맞춰 그릴 때도 사용 */
 const CHEST_PROFILE = [
   [0.070, -0.126], [0.088, -0.100], [0.128, -0.072], [0.136, -0.010], [0.138, 0.07], [0.136, 0.15],
   [0.146, 0.23], [0.164, 0.31], [0.180, 0.380], [0.186, 0.428], [0.160, 0.474], [0.105, 0.515],
@@ -247,7 +247,7 @@ function headRadius(y) {
   return P[P.length - 1][0];
 }
 
-/* v1.28.55 — 자연스러운 헤어라인: [|방위각|(rad, 0=정면·π=뒤통수), 머리카락 시작 높이] */
+/* v1.28.56 — 자연스러운 헤어라인: [|방위각|(rad, 0=정면·π=뒤통수), 머리카락 시작 높이] */
 const HAIRLINE = [
   [0.00, 0.204],
   [0.25, 0.202],
@@ -281,7 +281,7 @@ function hairlineY(a) {
   return T[T.length - 1][1];
 }
 
-/* v1.28.55 — 헤어 셸(두상을 살짝 크게 감싸는 매끄러운 헤어 캡) 표면 위의 점.
+/* v1.28.56 — 헤어 셸(두상을 살짝 크게 감싸는 매끄러운 헤어 캡) 표면 위의 점.
  *  헤어라인에서 정수리로 갈수록 두께(볼륨)가 자연스럽게 커집니다. */
 function hairShellPoint(az, y) {
   const hl = hairlineY(Math.abs(az));
@@ -292,12 +292,16 @@ function hairShellPoint(az, y) {
   return [r * Math.sin(az), y, r * zs * Math.cos(az)];
 }
 
-/* v1.28.55 — 헤어 셸 지오메트리: 방위각×헤어라인→정수리 격자 + 둥근 정수리 돔. 이음새는 뒤통수. */
+/* v1.28.56 — 헤어 셸 지오메트리: 방위각×헤어라인→정수리 격자 + 둥근 정수리 돔. 이음새는 뒤통수.
+ *  v1.28.56 — 정수리 꼭짓점 뾰족한 봉우리 제거: 헤어라인→정수리 경계(Y_DOME 0.243)에서
+ *  반지름 R_DOME(두상 0.052 + 볼륨 0.0155 = 0.0675) 위로 반타원 돔(높이 0.0295 · 꼭대기 0.2725)을
+ *  이어 붙여 넓고 완만한 머리 숏컷 볼륨으로 마감합니다. (이전: 반지름 0.0285 돔이 띄엄띄엄 솟아 뿔처럼 보임) */
 function buildHairShell() {
   const SEG = 80, ROWS = 12;
-  // 정수리 돔 행 — y, 반지름 계수(0.0285 기준) — 폭은 점은 완만한 반구형으로 이어짐
-  const CAP = [[0.2630, 0.927], [0.2690, 0.713], [0.2730, 0.394], [0.2745, 0.02]];
-  const ALL = ROWS + CAP.length - 1;   // 0..ROWS-1 = 헤어라인→정수리 직전, ROWS..ALL = 둥근 돔
+  const Y_DOME = 0.243, R_DOME = 0.0675, ZS_DOME = 0.912, H_DOME = 0.0295;
+  /* 돔 행 [cosθ(반지름 계수), sinθ(높이 계수)] — 22.5° · 45° · 67.5° · 89° */
+  const CAP = [[0.92388, 0.38268], [0.70711, 0.70711], [0.38268, 0.92388], [0.01745, 0.99985]];
+  const ALL = ROWS + CAP.length - 1;   // 0..ROWS-1 = 헤어라인→정수리 경계, ROWS..ALL = 둥근 돔
   const pos = [], idx = [];
   const col = ALL + 1;
   for (let i = 0; i <= SEG; i++) {
@@ -305,15 +309,16 @@ function buildHairShell() {
     const hl = hairlineY(Math.abs(az));
     for (let j = 0; j <= ALL; j++) {
       if (j < ROWS) {
-        const s = j / ROWS;
-        const y = hl + (0.256 - hl) * s;
+        const s = j / (ROWS - 1);
+        const y = hl + (Y_DOME - hl) * s;
         const p = hairShellPoint(az, y);
         pos.push(p[0], p[1], p[2]);
         continue;
       }
       const cap = CAP[j - ROWS];
-      const rr = j === ALL ? 0.0012 : 0.0285 * cap[1];
-      pos.push(rr * Math.sin(az), cap[0], rr * Math.cos(az));
+      const rr = R_DOME * cap[0];
+      const yy = j === ALL ? Y_DOME + H_DOME : Y_DOME + H_DOME * cap[1];
+      pos.push(rr * Math.sin(az), yy, rr * ZS_DOME * Math.cos(az));
     }
   }
   for (let i = 0; i < SEG; i++) {
@@ -339,7 +344,7 @@ function buildHairShell() {
   return geo;
 }
 
-/* v1.28.55 — 납작한 곡면 머리카락 가닥(타원체)을 두피 표면에 밀착·겹쳐 배치 */
+/* v1.28.56 — 납작한 곡면 머리카락 가닥(타원체)을 두피 표면에 밀착·겹쳐 배치 */
 let _lockSphere = null;
 const _lockV = { ta: null, tu: null, n: null, fl: null, wd: null, m: null };
 function placeLock(group, material, az, y, fAz, fUp, hLen, hWid, hThk, embed) {
@@ -366,7 +371,7 @@ function placeLock(group, material, az, y, fAz, fUp, hLen, hWid, hThk, embed) {
   return m;
 }
 
-/* v1.28.55 — 2D 캔버스 → CanvasTexture 도우미 */
+/* v1.28.56 — 2D 캔버스 → CanvasTexture 도우미 */
 function makeCanvasTex(size, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
@@ -380,8 +385,12 @@ function makeCanvasTex(size, draw) {
 }
 
 /* ============================================================
- * v1.28.55 — 얼굴 텍스처(512×512): 또렷한 눈(속눈썹·흰자·브라운 그라데이션 홍채·
- *  하이라이트 2점) · 스포츠 주인공 눈썹 · 은은한 콧날 음영 · 자신감 있는 미소
+ * v1.28.56 — 얼굴 텍스처(512×512): 순하고 밝은 호감형 스포츠 캐릭터
+ *  · 크고 둥근 눈(세로로 키운 아몬드형) + 흰자 위/아래를 거의 채우는 큰 홍채(눈 세로의 86%)
+ *  · 따뜻한 다크브라운 그라데이션 홍채 · 큰 하이라이트 2점(큰 원 + 작은 원) → 초롱초롱한 눈빛
+ *  · 부드러운 아치형 윗속눈썹(치켜올린 눈꼬리 윙 제거) · 완만한 미소형 눈썹
+ *  · 턱에서 살짝 올린 입 위치 · 날카로운 이빨 선 없는 부드럽고 밝은 미소
+ *  · 은은하고 건강한 피치 홍조 · 부드럽게 다듬은 콧날 음영
  * ============================================================ */
 function drawFace(g, o) {
   o = o || {};
@@ -394,7 +403,7 @@ function drawFace(g, o) {
   const shade = toneHex(base, 0.13, -0.11);
   const deep = toneHex(base, 0.17, -0.22);
   const blush = 0xc9775a;
-  const browCol = toneHex(hair, 0.04, -0.02);
+  const browCol = toneHex(hair, 0.05, 0.055);
   const CY = (y) => (HEAD_Y1 - y) / (HEAD_Y1 - HEAD_Y0) * S;
   const CX = (x, y) => {
     const rr = Math.max(0.01, headRadius(Math.max(HEAD_Y0, Math.min(HEAD_Y1, y))));
@@ -410,151 +419,168 @@ function drawFace(g, o) {
   g.fillStyle = rgbCss(base);
   g.fillRect(0, 0, S, S);
 
-  // 2) 입체 음영 — 정면은 밝고 옆·턱은 부드럽게 가라앉힘
+  // 2) 입체 음영 — 정면은 밝고 옆은 부드럽게 (v1.28.56: 가장자리·턱 음영을 옅게)
   let lg = g.createLinearGradient(0, 0, S, 0);
-  lg.addColorStop(0, rgbCss(shade, 0.78)); lg.addColorStop(0.16, rgbCss(shade, 0));
-  lg.addColorStop(0.84, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(shade, 0.78));
+  lg.addColorStop(0, rgbCss(shade, 0.55)); lg.addColorStop(0.16, rgbCss(shade, 0));
+  lg.addColorStop(0.84, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(shade, 0.55));
   g.fillStyle = lg; g.fillRect(0, 0, S, S);
   // 이마·미간 하이라이트
-  g.fillStyle = grad(256, 196, 6, 128, [[0, rgbCss(light, 0.62)], [1, rgbCss(light, 0)]]);
+  g.fillStyle = grad(256, 196, 6, 128, [[0, rgbCss(light, 0.58)], [1, rgbCss(light, 0)]]);
   g.fillRect(0, 50, S, 260);
-  // 볼 홍조
+  // 볼 홍조 — 은은하고 건강한 피치 (살짝 더 또렷하게 · 부드러운 3단 그라데이션)
   [-1, 1].forEach((sd) => {
-    const bx = CX(sd * 0.048, 0.104), by = CY(0.104);
-    g.fillStyle = grad(bx, by, 2, 46, [[0, rgbCss(blush, 0.24)], [1, rgbCss(blush, 0)]]);
-    g.beginPath(); g.arc(bx, by, 46, 0, 7); g.fill();
+    const bx = CX(sd * 0.050, 0.102), by = CY(0.102);
+    g.fillStyle = grad(bx, by, 2, 52, [[0, rgbCss(blush, 0.40)], [0.55, rgbCss(blush, 0.16)], [1, rgbCss(blush, 0)]]);
+    g.beginPath(); g.arc(bx, by, 52, 0, 7); g.fill();
   });
-  // 턱선·아랫면 음영
-  lg = g.createLinearGradient(0, CY(0.085), 0, S);
-  lg.addColorStop(0, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(deep, 0.55));
-  g.fillStyle = lg; g.fillRect(0, CY(0.085), S, S - CY(0.085));
-  // 헤어라인 아래 옅은 그늘 — 머리카락이 이마에 자연스럽게 내려앉음
-  g.fillStyle = grad(256, 108, 16, 180, [[0, rgbCss(deep, 0.30)], [1, rgbCss(deep, 0)]]);
+  // 턱선·아랫면 음영 — 부드럽게 (평평한 짙은 그늘 제거)
+  lg = g.createLinearGradient(0, CY(0.075), 0, S);
+  lg.addColorStop(0, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(deep, 0.30));
+  g.fillStyle = lg; g.fillRect(0, CY(0.075), S, S - CY(0.075));
+  // 헤어라인 아래 옅은 그늘
+  g.fillStyle = grad(256, 108, 16, 180, [[0, rgbCss(deep, 0.22)], [1, rgbCss(deep, 0)]]);
   g.fillRect(0, 0, S, 220);
+  // 둥근 턱 끝 은은한 하이라이트
+  g.fillStyle = grad(256, CY(0.050), 2, 40, [[0, rgbCss(light, 0.22)], [1, rgbCss(light, 0)]]);
+  g.beginPath(); g.ellipse(256, CY(0.050), 34, 20, 0, 0, 7); g.fill();
 
-  // 3) 눈 — 두꺼운 윗속눈썹 라인 · 흰자 · 다크 브라운 그라데이션 홍채 · 동공 · 하이라이트 2점
+  // 3) 눈 — 크고 둥글고 순한 눈매
   [-1, 1].forEach((sd) => {
-    const ex = CX(sd * 0.0315, 0.133), ey = CY(0.133);
-    const ix = ex - sd * 40, ox = ex + sd * 44;
-    const iy = ey + 2, oy = ey - 2;
-    // 흰자(아몬드형) — 바깥쪽이 살짝 올라간 결의 표정
+    const ex = CX(sd * 0.0315, 0.134), ey = CY(0.134);
+    const ix = ex - sd * 44, ox = ex + sd * 48;
+    const iy = ey + 4, oy = ey + 1;
+    // 흰자(둥근 아몬드형) — 윗눈꺼풀 완만한 아치 · 아랫눈꺼풀 둥근 곡선
     g.beginPath();
     g.moveTo(ix, iy);
-    g.bezierCurveTo(ix + sd * 14, iy - 16, ex + sd * 2, ey - 18.5, ex + sd * 9, ey - 17.5);
-    g.bezierCurveTo(ox - sd * 11, ey - 16, ox - sd * 2, oy - 7, ox, oy);
-    g.bezierCurveTo(ox - sd * 9, oy + 10, ex + sd * 2, ey + 14, ix + sd * 13, iy + 8);
-    g.quadraticCurveTo(ix + sd * 4, iy + 5, ix, iy);
+    g.bezierCurveTo(ix + sd * 12, ey - 32, ox - sd * 14, ey - 32, ox, oy);
+    g.bezierCurveTo(ox - sd * 12, ey + 27, ix + sd * 14, ey + 29, ix, iy);
     g.closePath();
-    g.fillStyle = '#f9f6f0'; g.fill();
+    g.fillStyle = '#fbf8f3'; g.fill();
     g.save(); g.clip();
-    g.fillStyle = 'rgba(70,45,32,0.24)'; g.fillRect(Math.min(ix, ox) - 10, ey - 22, Math.abs(ox - ix) + 20, 8);
-    const irx = ex + sd * 1.5, iry = ey + 0.5, ir = 11.5;
+    // 윗눈꺼풀 그림자 — 옅게
+    g.fillStyle = 'rgba(92,58,42,0.14)';
+    g.fillRect(Math.min(ix, ox) - 10, ey - 34, Math.abs(ox - ix) + 20, 12);
+    // 홍채 — 눈 세로(약 45px)의 86%를 채우는 큰 원(반지름 19.5 · 지름 39px)
+    const irx = ex + sd * 0.5, iry = ey - 0.8, ir = 19.5;
     const ig = g.createLinearGradient(irx, iry - ir, irx, iry + ir);
-    ig.addColorStop(0, '#2a150b'); ig.addColorStop(0.5, '#5a3417'); ig.addColorStop(1, '#a0632b');
+    ig.addColorStop(0, '#24120a'); ig.addColorStop(0.42, '#4a2812'); ig.addColorStop(0.78, '#8a4d20'); ig.addColorStop(1, '#b96f2e');
     g.fillStyle = ig; g.beginPath(); g.arc(irx, iry, ir, 0, 7); g.fill();
-    g.strokeStyle = '#1d100a'; g.lineWidth = 1.6; g.stroke();
-    g.fillStyle = '#0c0705'; g.beginPath(); g.arc(irx, iry + 0.5, 5.0, 0, 7); g.fill();
-    g.restore();
-    // 하이라이트 2점 — 생동감
+    // 홍채 테두리(진한 브라운 링)
+    g.strokeStyle = '#1b0e08'; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(irx, iry, ir - 1.2, 0, 7); g.stroke();
+    // 동공
+    g.fillStyle = '#0d0705'; g.beginPath(); g.arc(irx, iry + 0.5, 8.6, 0, 7); g.fill();
+    // 아래쪽 은은한 호박빛 반사(따뜻한 생기)
+    g.strokeStyle = 'rgba(226,150,70,0.42)'; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.arc(irx, iry, ir - 5.2, Math.PI * 0.22, Math.PI * 0.78); g.stroke();
+    // 하이라이트 2점 — 큰 원 + 작은 원, 초롱초롱한 눈빛
     g.fillStyle = '#ffffff';
-    g.beginPath(); g.arc(irx - sd * 4.2, iry - 4.8, 3.6, 0, 7); g.fill();
-    g.beginPath(); g.arc(irx + sd * 4.0, iry + 4.8, 1.9, 0, 7); g.fill();
-    // 두꺼운 윗속눈썹 라인 + 바깥 눈꼬리 윙
-    g.strokeStyle = '#1a1311'; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.lineWidth = 6.2;
+    g.beginPath(); g.arc(irx - sd * 7.0, iry - 7.8, 6.4, 0, 7); g.fill();
+    g.beginPath(); g.arc(irx + sd * 6.8, iry + 7.6, 3.2, 0, 7); g.fill();
+    g.restore();
+    // 부드러운 아치형 윗속눈썹 라인(치켜올린 눈꼬리 윙 없음)
+    g.strokeStyle = '#241814'; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.lineWidth = 5.2;
     g.beginPath();
-    g.moveTo(ix - sd * 1, iy - 0.5);
-    g.bezierCurveTo(ix + sd * 15, iy - 17.5, ex + sd * 2, ey - 20, ex + sd * 9, ey - 19);
-    g.bezierCurveTo(ox - sd * 12, ey - 17.5, ox - sd * 2, oy - 8, ox + sd * 3, oy - 1);
-    g.bezierCurveTo(ox + sd * 5, oy + 1, ox + sd * 8, oy + 1, ox + sd * 10, oy - 0.5);
+    g.moveTo(ix + sd * 1, iy - 0.5);
+    g.bezierCurveTo(ix + sd * 12, ey - 34, ox - sd * 14, ey - 34, ox + sd * 1, oy - 0.5);
     g.stroke();
-    // 아래 속눈썹 — 얇게
-    g.strokeStyle = 'rgba(58,34,24,0.5)'; g.lineWidth = 2.2;
+    // 아래 속눈썹 — 가늘고 부드럽게
+    g.strokeStyle = 'rgba(70,42,30,0.40)'; g.lineWidth = 1.9;
     g.beginPath();
-    g.moveTo(ox - sd * 3, oy + 7);
-    g.bezierCurveTo(ox - sd * 12, oy + 11, ex - sd * 2, ey + 13.5, ix + sd * 14, iy + 7.5);
+    g.moveTo(ox - sd * 3, oy + 5);
+    g.bezierCurveTo(ox - sd * 12, ey + 27, ix + sd * 14, ey + 29, ix + sd * 3, iy + 1);
     g.stroke();
-    // 눈꺼풀 주름
-    g.strokeStyle = rgbCss(shade, 0.42); g.lineWidth = 2;
+    // 눈꺼풀 주름 — 옅게
+    g.strokeStyle = rgbCss(shade, 0.30); g.lineWidth = 1.8;
     g.beginPath();
-    g.moveTo(ix + sd * 8, iy - 22);
-    g.bezierCurveTo(ex - sd * 8, ey - 28, ex + sd * 12, ey - 27, ox - sd * 8, oy - 18);
+    g.moveTo(ix + sd * 9, ey - 27);
+    g.quadraticCurveTo(ex + sd * 2, ey - 38, ox - sd * 7, ey - 26);
     g.stroke();
   });
 
-  // 4) 눈썹 — 머리카락과 같은 다크 차콜-브라운의 각지고 역동적인 스포츠 눈썹
+  // 4) 눈썹 — 완만한 미소형 아치, 부드러운 두께(각진 꺾임 제거 — 안쪽은 가늘게, 가운데 아치에서 살짝 두껍고 꼬리로 갈수록 가늘게)
   [-1, 1].forEach((sd) => {
-    const rivalB = rival;
-    const p0x = CX(sd * 0.0115, rivalB ? 0.1525 : 0.1540), p0y = CY(rivalB ? 0.1525 : 0.1540);
-    const p1x = CX(sd * 0.0305, rivalB ? 0.1600 : 0.1625), p1y = CY(rivalB ? 0.1600 : 0.1625);
-    const p2x = CX(sd * 0.0500, 0.1575), p2y = CY(0.1575);
-    const th0 = 11, th1 = 12, th2 = 3.5;
+    const y0 = rival ? 0.1588 : 0.1592, y1 = rival ? 0.1626 : 0.1632, y2 = rival ? 0.1602 : 0.1600;
+    const p0x = CX(sd * 0.0125, y0), p0y = CY(y0);
+    const p1x = CX(sd * 0.0310, y1), p1y = CY(y1);
+    const p2x = CX(sd * 0.0505, y2), p2y = CY(y2);
+    const th0 = 7.4, th1 = 8.8, th2 = 2.2;
     g.beginPath();
     g.moveTo(p0x - sd * 2, p0y - th0 * 0.5);
-    g.lineTo(p1x, p1y - th1 * 0.55);
-    g.lineTo(p2x + sd * 3, p2y - th2);
-    g.lineTo(p2x + sd * 3, p2y + th2 * 0.6);
-    g.lineTo(p1x, p1y + th1 * 0.55);
-    g.lineTo(p0x - sd * 1, p0y + th0 * 0.55);
+    g.quadraticCurveTo(p1x, p1y - th1 * 0.95, p2x + sd * 4, p2y - th2 * 0.4);
+    g.lineTo(p2x + sd * 4, p2y + th2 * 0.6);
+    g.quadraticCurveTo(p1x, p1y + th1 * 0.78, p0x - sd * 1, p0y + th0 * 0.56);
     g.closePath();
-    g.fillStyle = rgbCss(browCol); g.fill();
+    g.fillStyle = rgbCss(browCol, 0.90); g.fill();
   });
 
-  // 5) 코 — 은은한 콧날 하이라이트 + 옆면·콧방울 음영
-  const nx = 256, ny = CY(0.106);
-  g.fillStyle = grad(nx - 4, ny - 28, 1, 30, [[0, rgbCss(light, 0.5)], [1, rgbCss(light, 0)]]);
-  g.beginPath(); g.ellipse(nx - 4, ny - 28, 11, 34, 0, 0, 7); g.fill();
-  g.fillStyle = grad(nx + 18, ny - 10, 1, 22, [[0, rgbCss(shade, 0.55)], [1, rgbCss(shade, 0)]]);
-  g.beginPath(); g.ellipse(nx + 18, ny - 10, 12, 30, 0, 0, 7); g.fill();
-  g.fillStyle = grad(nx, ny + 17, 2, 28, [[0, rgbCss(deep, 0.5)], [1, rgbCss(deep, 0)]]);
-  g.beginPath(); g.ellipse(nx, ny + 17, 30, 10, 0, 0, 7); g.fill();
-  g.fillStyle = rgbCss(deep, 0.42);
-  g.beginPath(); g.ellipse(nx - 22, ny + 7, 4.5, 3, 0.3, 0, 7); g.fill();
-  g.beginPath(); g.ellipse(nx + 22, ny + 7, 4.5, 3, -0.3, 0, 7); g.fill();
+  // 5) 코 — 은은하게 부드러운 콧날 음영
+  const nx = 256, ny = CY(0.107);
+  g.fillStyle = grad(nx - 4, ny - 26, 1, 28, [[0, rgbCss(light, 0.42)], [1, rgbCss(light, 0)]]);
+  g.beginPath(); g.ellipse(nx - 4, ny - 26, 10, 30, 0, 0, 7); g.fill();
+  g.fillStyle = grad(nx + 18, ny - 10, 1, 20, [[0, rgbCss(shade, 0.36)], [1, rgbCss(shade, 0)]]);
+  g.beginPath(); g.ellipse(nx + 18, ny - 10, 11, 26, 0, 0, 7); g.fill();
+  g.fillStyle = grad(nx, ny + 15, 2, 26, [[0, rgbCss(deep, 0.34)], [1, rgbCss(deep, 0)]]);
+  g.beginPath(); g.ellipse(nx, ny + 15, 28, 9, 0, 0, 7); g.fill();
+  g.fillStyle = rgbCss(deep, 0.28);
+  g.beginPath(); g.ellipse(nx - 20, ny + 6, 4.2, 2.6, 0.3, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(nx + 20, ny + 6, 4.2, 2.6, -0.3, 0, 7); g.fill();
 
-  // 6) 입 — 자신감 있고 시원한 미소(히어로) / 진지하고 날카로운 입매(라이벌)
-  const my = CY(0.074), mx = 256;
+  // 6) 입 — 턱에서 살짝 올린 위치(0.082) · 부드럽고 밝은 미소
+  const my = CY(0.082), mx = 256;
   if (!rival) {
-    const mL = CX(-0.0215, 0.074), mR = CX(0.0215, 0.074);
+    const mL = CX(-0.0235, 0.082), mR = CX(0.0235, 0.082);
+    // 입 안(따뜻한 로즈브라운) — 둥근 미소 곡선
     g.beginPath();
-    g.moveTo(mL, my - 3);
-    g.quadraticCurveTo(mx, my + 5, mR, my - 5);
-    g.quadraticCurveTo(mx + 24, my + 12, mx + 8, my + 15);
-    g.quadraticCurveTo(mx, my + 17, mx - 8, my + 15);
-    g.quadraticCurveTo(mx - 24, my + 12, mL, my - 3);
+    g.moveTo(mL, my - 7);
+    g.quadraticCurveTo(mx, my + 9, mR, my - 7);
+    g.quadraticCurveTo(mx, my + 38, mL, my - 7);
     g.closePath();
-    g.fillStyle = '#4a211d'; g.fill();
+    g.fillStyle = '#8a4a40'; g.fill();
     g.save(); g.clip();
-    g.fillStyle = '#f7f2e8';
-    g.beginPath(); g.moveTo(mL - 4, my - 8); g.quadraticCurveTo(mx, my + 0, mR + 4, my - 10);
-    g.lineTo(mR + 4, my + 5); g.quadraticCurveTo(mx, my + 11, mL - 4, my + 5); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(120,105,90,0.35)'; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(mx, my + 0.5); g.lineTo(mx, my + 10); g.stroke();
-    g.restore();
-    g.strokeStyle = '#6f382e'; g.lineWidth = 3.4; g.lineJoin = 'round'; g.lineCap = 'round';
+    // 치아 — 날카로운 선·세로 홈 없이 부드럽게 둥근 흰 띠
+    g.fillStyle = '#fdf8ef';
     g.beginPath();
-    g.moveTo(mL, my - 3);
-    g.quadraticCurveTo(mx, my + 5, mR, my - 5);
-    g.quadraticCurveTo(mx + 24, my + 12, mx + 8, my + 15);
-    g.quadraticCurveTo(mx, my + 17, mx - 8, my + 15);
-    g.quadraticCurveTo(mx - 24, my + 12, mL, my - 3);
+    g.moveTo(mL - 4, my - 14); g.lineTo(mR + 4, my - 14); g.lineTo(mR + 4, my - 2);
+    g.quadraticCurveTo(mx, my + 26, mL - 4, my - 2); g.closePath(); g.fill();
+    // 윗입술 아래 은은한 그늘
+    g.fillStyle = 'rgba(120,70,55,0.15)';
+    g.fillRect(mL - 4, my - 14, mR - mL + 8, 8);
+    g.restore();
+    // 입술 테두리 — 부드러운 로즈브라운
+    g.strokeStyle = '#8a4a3e'; g.lineWidth = 3.0; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(mL, my - 7);
+    g.quadraticCurveTo(mx, my + 9, mR, my - 7);
+    g.quadraticCurveTo(mx, my + 38, mL, my - 7);
     g.stroke();
-    g.fillStyle = grad(mx, my + 25, 1, 22, [[0, rgbCss(light, 0.5)], [1, rgbCss(light, 0)]]);
-    g.beginPath(); g.ellipse(mx, my + 25, 26, 8, 0, 0, 7); g.fill();
+    // 아랫입술 하이라이트
+    g.fillStyle = grad(mx, my + 22, 1, 24, [[0, rgbCss(light, 0.5)], [1, rgbCss(light, 0)]]);
+    g.beginPath(); g.ellipse(mx, my + 22, 30, 8, 0, 0, 7); g.fill();
+    // 입꼬리 부드러운 볼륨
+    g.fillStyle = rgbCss(deep, 0.22);
+    g.beginPath(); g.arc(mL - 1, my - 7, 2.6, 0, 7); g.fill();
+    g.beginPath(); g.arc(mR + 1, my - 7, 2.6, 0, 7); g.fill();
   } else {
-    const mL = CX(-0.020, 0.0745), mR = CX(0.020, 0.0745);
-    g.strokeStyle = '#5e2f27'; g.lineWidth = 4.2; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(mL, my - 3); g.quadraticCurveTo(mx, my + 4, mR, my - 3); g.stroke();
-    g.strokeStyle = rgbCss(shade, 0.5); g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(mL + 14, my + 9); g.quadraticCurveTo(mx, my + 13, mR - 14, my + 9); g.stroke();
+    // 라이벌 — 살짝 올라간 다문 입매(무섭지 않은 쿨하고 깔끔한 경쟁자)
+    const mL = CX(-0.0215, 0.082), mR = CX(0.0215, 0.082);
+    g.strokeStyle = '#7a3c32'; g.lineWidth = 3.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(mL, my - 3); g.quadraticCurveTo(mx, my + 8, mR, my - 3); g.stroke();
+    g.strokeStyle = rgbCss(shade, 0.35); g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(mL + 16, my + 12); g.quadraticCurveTo(mx, my + 18, mR - 16, my + 12); g.stroke();
+    g.fillStyle = grad(mx, my + 24, 1, 20, [[0, rgbCss(light, 0.40)], [1, rgbCss(light, 0)]]);
+    g.beginPath(); g.ellipse(mx, my + 24, 26, 7, 0, 0, 7); g.fill();
   }
   // 턱 밑 옅은 그늘
-  g.fillStyle = grad(mx, CY(0.05), 2, 30, [[0, rgbCss(deep, 0.30)], [1, rgbCss(deep, 0)]]);
-  g.beginPath(); g.ellipse(mx, CY(0.05), 34, 12, 0, 0, 7); g.fill();
+  g.fillStyle = grad(mx, CY(0.042), 2, 30, [[0, rgbCss(deep, 0.22)], [1, rgbCss(deep, 0)]]);
+  g.beginPath(); g.ellipse(mx, CY(0.042), 34, 12, 0, 0, 7); g.fill();
+  /* v1.28.56 — 검증용 얼굴 스펙(텍스처 캔버스에 기록): 눈 세로 45px 중 홍채 지름 39px(86.7%) · 입 위치 0.082 */
+  if (g.canvas) g.canvas.__faceSpec = { rival: rival, eyeH: 45, irisR: 19.5, irisD: 39, irisFill: 0.867, irisY: +(CY(0.134) - 0.8).toFixed(2), blink: 0, mouthY: 0.082, browTh: [7.4, 8.8, 2.2] };
 }
 
 /* ============================================================
- * v1.28.55 — 유니폼 텍스처(1024×1024): V넥 칼라 · 어깨 배색 · 옆선 라임/네이비 · 등번호
+ * v1.28.56 — 유니폼 텍스처(1024×1024): V넥 칼라 · 어깨 배색 · 옆선 라임/네이비 · 등번호
  *  라테 둘레(u: 0.75=정면 · 0.25=뒤 · 0/1=+x 옆선 이음새)와 높이(v: 밑단→목)에 맞춰
  *  직접 그려 넣어 몸통 곡면에 빈틈없이 붙습니다(떠 있던 3D 막대 제거).
  * ============================================================ */
@@ -564,7 +590,7 @@ function drawJersey(g, S, o) {
   const cy = (y) => (Y_TOP - y) / SPAN * H;
   const degX = (d) => 768 + d * (W / 360);
   const shirt = o.shirt, accentHex = o.accent;
-  /* v1.28.55 — 강한 조명 보정: 렌더 후 진하고 선명한 스카이블루(#0c7ee0)+라임(#a6e820)이 되도록
+  /* v1.28.56 — 강한 조명 보정: 렌더 후 진하고 선명한 스카이블루(#0c7ee0)+라임(#a6e820)이 되도록
    *  선형 곱으로 깊게 보정한 색으로 캔버스를 그립니다. */
   const base = deepHex(shirt, 0.35, 0.28, 0.95);
   const baseD = deepHex(shirt, 0.35, 0.24, 0.78);
@@ -735,7 +761,7 @@ for (const k0 in OH_POSE) {
 const SW_S0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 const SW_R0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 
-/* v1.28.55 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
+/* v1.28.56 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
 function mergeByMaterial(group) {
   if (!group || group.children.length < 2) return;
   group.updateMatrixWorld(true);
@@ -780,7 +806,7 @@ export class Athlete {
   constructor(opts) {
     opts = opts || {};
     const kit = opts.kit || {};
-    /* v1.28.55 — 키트 기본 색(얼굴·유니폼 캔버스 텍스처를 다시 그릴 때 사용) */
+    /* v1.28.56 — 키트 기본 색(얼굴·유니폼 캔버스 텍스처를 다시 그릴 때 사용) */
     this.isRival = !!kit.rival;
     this.kitColors = {
       shirt: kit.shirt != null ? kit.shirt : 0x1c6fd6,
@@ -797,15 +823,15 @@ export class Athlete {
     this.shoeMat = mat(kit.shoe || 0xf6f7f4, { roughness: 0.36, metalness: 0.04 });
     this.soleMat = mat(0xe2e6e0, { roughness: 0.58 });
     this.rubberMat = mat(accentTone(this.kitColors.accent), { roughness: 0.55 });
-    /* v1.28.55 — 매트한 다크 차콜-브라운 스포츠 헤어(하이라이트 과다 · 회색빛 제거) */
+    /* v1.28.56 — 매트한 다크 차콜-브라운 스포츠 헤어(하이라이트 과다 · 회색빛 제거) */
     this.hairMat = mat(this.kitColors.hair, { roughness: 0.92, metalness: 0 });
-    /* v1.28.55 — 3D 라임 포인트(소매 커프·칼라 라인·손목·양말·허리 밴드)도 텍스처의 라임과 같은 진한 톤으로 */
+    /* v1.28.56 — 3D 라임 포인트(소매 커프·칼라 라인·손목·양말·허리 밴드)도 텍스처의 라임과 같은 진한 톤으로 */
     this.accentMat = mat(accentTone(this.kitColors.accent), { roughness: 0.5 });
     this.bandMat = mat(accentToneD(new THREE.Color(this.kitColors.accent).multiplyScalar(0.86).getHex()), { roughness: 0.8 });
     this.hairHiMat = mat(new THREE.Color(this.kitColors.hair).lerp(new THREE.Color(0x3a322c), 0.42).getHex(), { roughness: 0.88, metalness: 0 });
     this.sockMat = mat(kit.sock || 0xf6f8f5, { roughness: 0.74 });
 
-    /* v1.28.55 — 고해상도 CanvasTexture: 얼굴(512²) · 유니폼(1024²) — 3D 점·막대 얼굴/가슴선 전면 교체 */
+    /* v1.28.56 — 고해상도 CanvasTexture: 얼굴(512²) · 유니폼(1024²) — 3D 점·막대 얼굴/가슴선 전면 교체 */
     this.faceTx = makeCanvasTex(512, (g) => drawFace(g, { rival: this.isRival, skin: this.kitColors.skin, hair: this.kitColors.hair }));
     this.faceMat = new THREE.MeshStandardMaterial({ map: this.faceTx.tex, roughness: 0.62, metalness: 0 });
     this.jerseyTx = makeCanvasTex(1024, (g) => drawJersey(g, 1024, { shirt: this.kitColors.shirt, accent: this.kitColors.accent, number: this.number }));
@@ -860,7 +886,7 @@ export class Athlete {
     this.hips.add(this.torso);
 
     const chestProfile = CHEST_PROFILE;
-    /* v1.28.55 — 상의 본체: 고해상도 CanvasTexture(1024²)로 V넥 칼라·어깨 배색·옆선·등번호를
+    /* v1.28.56 — 상의 본체: 고해상도 CanvasTexture(1024²)로 V넥 칼라·어깨 배색·옆선·등번호를
      *  곡면에 직접 그려 넣습니다(몸통 밖으로 떠 있던 3D 라임 막대·셰브런·등번호 판 제거). */
     const chest = lathe(chestProfile, this.shirtTexMat, 40, 0.64);
     {
@@ -894,10 +920,12 @@ export class Athlete {
     this.head.position.y = 0.545;
     this.torso.add(this.head);
 
-    const neck = lathe([[0.046, -0.035], [0.049, 0.015], [0.047, 0.048], [0.038, 0.062], [0.018, 0.070], [0.002, 0.072]], this.skinMat, 18);
+    /* v1.28.56 — 목 기둥 슬림화(최대 반지름 0.049 → 0.0385) + 위쪽으로 갈수록 완만하게 좁아져
+     *  턱 아래에서 목이 턱을 삼키지 않도록(턱선이 목 위로 또렷하게) */
+    const neck = lathe([[0.037, -0.040], [0.0385, -0.005], [0.0385, 0.022], [0.0375, 0.044], [0.032, 0.060], [0.020, 0.070], [0.006, 0.076], [0.002, 0.077]], this.skinMat, 18);
     this.head.add(neck);
 
-    /* 머리통 — v1.28.55: 턱선을 살짝 샤프하게 다듬은 두상 + 고해상도 얼굴 CanvasTexture(512²).
+    /* 머리통 — v1.28.56: 턱선을 살짝 샤프하게 다듬은 두상 + 고해상도 얼굴 CanvasTexture(512²).
      *  작은 3D 점·막대 메시(눈·눈썹·입)는 전부 제거하고 텍스처로만 그립니다. */
     const skull = lathe(HEAD_PROFILE, this.faceMat, 64, 0.9);
     skull.castShadow = false;
@@ -928,13 +956,13 @@ export class Athlete {
       ear.castShadow = false;
       this.head.add(ear);
     });
-    // 코 — 옆모습 실루엣용 작은 3D 콧날(텍스처의 콧날 음영과 이어짐)
-    const nose = sphere(0.0078, this.skinMat, 0.86, 1.0, 1.05, 10);
-    nose.position.set(0, 0.105, 0.0715);
+    // 코 — 옆모습 실루엣용 작은 3D 콧날(텍스처의 콧날 음영과 이어짐) — v1.28.56 정면 돌출을 살짝 부드럽게
+    const nose = sphere(0.0058, this.skinMat, 0.90, 1.0, 1.0, 10);
+    nose.position.set(0, 0.108, 0.0705);
     nose.castShadow = false;
     this.head.add(nose);
 
-    /* 헤어 — v1.28.55: 뿔/콘 전면 제거. 두상을 매끄럽게 감싸는 밀착형 스포츠 숏컷.
+    /* 헤어 — v1.28.56: 뿔/콘 전면 제거. 두상을 매끄럽게 감싸는 밀착형 스포츠 숏컷.
      *  · 헤어 셸: 뒤통수·옆머리·구레나룻까지 한 장의 매끄러운 곡면으로 덮는 헤어 캡
      *  · 가닥: 납작한 곡면 타원체를 두피에 밀착·겹쳐 케이함 없이 자연스러운 결을 만듭니다 */
     const hairG = new THREE.Group();
@@ -1136,7 +1164,7 @@ export class Athlete {
     }
     if (kit.shoe != null) this.shoeMat.color.setHex(kit.shoe);
     if (kit.sock != null) this.sockMat.color.setHex(kit.sock);
-    /* v1.28.55 — 색이 바뀌면 고해상도 얼굴·유니폼 CanvasTexture 도 다시 그립니다 */
+    /* v1.28.56 — 색이 바뀌면 고해상도 얼굴·유니폼 CanvasTexture 도 다시 그립니다 */
     if (redrawJersey) this.jerseyTx.redraw((g, S) => drawJersey(g, S, { shirt: kc.shirt, accent: kc.accent, number: this.number }));
     if (redrawFace) this.faceTx.redraw((g, S) => drawFace(g, { rival: this.isRival, skin: kc.skin, hair: kc.hair }));
   }
@@ -1211,7 +1239,7 @@ export class Athlete {
     const wristBand = lathe([[0.034, -0.240], [0.0378, -0.228], [0.0378, -0.214], [0.0338, -0.206]], this.accentMat, 12);
     wristBand.castShadow = false;
     elbow.add(wristBand);
-    /* v1.28.55 — 투톤 리스트밴드: 라임 밴드 위에 유니폼 색 얇은 띠 */
+    /* v1.28.56 — 투톤 리스트밴드: 라임 밴드 위에 유니폼 색 얇은 띠 */
     const wristBand2 = lathe([[0.0338, -0.206], [0.0376, -0.200], [0.0372, -0.188], [0.0332, -0.182]], this.shirtMat, 12);
     wristBand2.castShadow = false;
     elbow.add(wristBand2);
