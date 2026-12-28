@@ -31,7 +31,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9351
-VER = '1.28.51'
+VER = '1.28.52'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
     BASE = ORIGIN + '?nocache=12848&test=1'
@@ -67,7 +67,7 @@ check('A1 index v%s + ?v=%s' % (VER, VER), st == 200 and 'v' + VER in html and '
 st, pkg = get('package.json')
 check('A2 package.json %s' % VER, st == 200 and '"version": "%s"' % VER in pkg, {'http': st})
 st, sw = get('sw.js')
-check('A3 sw.js VERSION %s · 캐시 smash-rally-3d-v%s' % (VER, VER), st == 200 and "VERSION = '%s'" % VER in sw and 'smash-rally-3d-v' in sw, {'http': st})
+check('A3 sw.js VERSION %s · 캐시 court-smash-v%s' % (VER, VER), st == 200 and "VERSION = '%s'" % VER in sw and 'court-smash-v' in sw, {'http': st})
 st, ath = get('js/athlete.js')
 marks = {
     'levelFoot': 'raw2 + (cur + 0.06) / kSd' in ath,                      # 공중 발끝 수평 보정

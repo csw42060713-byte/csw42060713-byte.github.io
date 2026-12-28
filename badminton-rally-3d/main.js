@@ -1,5 +1,5 @@
 /* ============================================================
- * main.js — 스매시 랠리 3D 게임 엔진
+ * main.js — 코트 스매시 게임 엔진
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
@@ -247,7 +247,7 @@ function syncStats() {
   // 초대 링크(?room=)로 들어온 경우 ?c= 는 '초대한 사람의 라켓' 미리보기일 뿐 — 내 라켓을 덮어쓰지 않습니다
   if (QS.has('room')) return;
   const r = readUrlSkin();
-  if (r && r.ok) setTimeout(() => toast('셔틀릭스 라켓 스킨을 불러왔어요'), 900);
+  if (r && r.ok) setTimeout(() => toast('라켓 스킨을 불러왔어요'), 900);
   else if (r && r.error) setTimeout(() => toast(r.error), 900);
 })();
 
@@ -1215,7 +1215,7 @@ function resolvePlayerHit(now) {
   }
   ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''));
 
-  // 임팩트 연출 — v1.8: 장착 라켓 effect(셔틀릭스 앱 연출)가 타점·궤적에 터집니다
+  // 임팩트 연출 — v1.8: 장착 라켓 effect(내장 스킨 연출)가 타점·궤적에 터집니다
   const hitPos = new THREE.Vector3(contact.x, contact.y, contact.z);
   const pal = fxPalette(face.effect);
   const dirV = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
@@ -2194,7 +2194,7 @@ function endMatch() {
     racketName: (BODIES[racket().body] || {}).name || '',
     date: new Date().toLocaleDateString('ko-KR'),
     url: 'csw42060713-byte.github.io/badminton-rally-3d',
-    shareText: '스매시 랠리 3D · ' + grade.name + ' · ' + dnaT.name,
+    shareText: '코트 스매시 · ' + grade.name + ' · ' + dnaT.name,
     dna,
     level: exp.level,
     levelFrac: exp.frac,

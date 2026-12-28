@@ -1,6 +1,6 @@
 /* ============================================================
  * net.js — Supabase Realtime(Broadcast · Presence) 위의 1:1 대전 통로
- *   · 별도 백엔드 없이 셔틀릭스 서울 프로젝트(mwgpakntlollndfluwgg)를 그대로 씁니다.
+ *   · 별도 백엔드 없이 Supabase Realtime(Broadcast·Presence) 시그널링 채널로 붙습니다.
  *   · Phoenix 채널 프로토콜(vsn=1.0.0)을 직접 말하는 경량 클라이언트 —
  *     외부 번들 없이 anon(publishable) 키만으로 붙습니다.
  * ============================================================ */

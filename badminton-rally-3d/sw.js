@@ -1,13 +1,13 @@
 /* ============================================================
- * sw.js — SMASH RALLY 3D 오프라인 PWA Service Worker (v1.28.51)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.52)
  *   · 앱 셸(HTML·CSS·JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.51';
-const CACHE = 'smash-rally-3d-v' + VERSION;
-const CACHE_PREFIX = 'smash-rally-3d-';
+const VERSION = '1.28.52';
+const CACHE = 'court-smash-v' + VERSION;
+const CACHE_PREFIX = 'court-smash-';
 
 /* 앱 셸 — index.html 이 실제로 불러오는 같은 출처 정적 파일 전부 */
 const SHELL = [
@@ -39,6 +39,7 @@ const SHELL = [
   './js/store.js?v=' + VERSION,
   './js/swipetrail.js?v=' + VERSION,
   './js/ui.js?v=' + VERSION,
+  './js/viewer.js?v=' + VERSION,
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

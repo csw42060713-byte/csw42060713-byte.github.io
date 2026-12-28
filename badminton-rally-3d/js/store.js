@@ -1,16 +1,18 @@
 /* ============================================================
- * store.js — 저장(localStorage) · 코인 · 스탯 · 라켓 상점 · 셔틀릭스 스킨
- *  셔틀릭스 js/racketcustom.js 의 커스텀 라켓 JSON 과 같은 모양을 씁니다:
- *  { body, frame, string, grip, stencil, charm, effect, initial, unlocked, found }
+ * store.js — 저장(localStorage) · 코인 · 🔑 열쇠 · 스탯 · 라켓 스킨 · 상자
+ *  라켓 스킨 JSON 모양: { body, frame, string, grip, stencil, charm, effect, initial }
  * ============================================================ */
 import {
-  PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
+  PARTS, SLOTS, BODIES, STAT, REWARD, KEY, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
-  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, chestGoldCost, coreSkinPool, TROPHY_ROAD,
-} from './config.js?v=1.28.51';
+  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
+} from './config.js?v=1.28.52';
 
-const KEY = 'smashrally3d.save.v1';
+/* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
+ *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
+const SAVE_KEY = 'courtsmash.save.v1';
+const OLD_SAVE_KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
 const STYLE_KEYS = ['defender', 'attacker', 'netter', 'allround'];
 const TECH_IDS = TECHNIQUES.map((t) => t.id);
@@ -25,6 +27,10 @@ function defaultSave() {
     v: 2,
     coins: REWARD.start,
     earned: 0,
+    /* v1.28.52 — 🔑 열쇠 (골드로 구매 · 상자 즉시 열기) · 보유 라켓 스킨 */
+    keys: KEY.start,
+    skins: { owned: [] },
+    equippedSkin: '',
     stats: { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE },
     racket: {
       body: 'power77', frame: 'matte', string: 'lime', grip: 'black',
@@ -55,7 +61,7 @@ function defaultSave() {
     // ---- v1.28.19 트로피 · 상자 4칸 ----
     trophy: 0,
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0 },
-    // ---- v1.28.51 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
+    // ---- v1.28.52 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
     trophyRoad: { claimed: [] },
     // ---- v1.28.19 실전 전술 챌린지 (일일 3개) ----
     challenge: {
@@ -88,11 +94,17 @@ export const save = (() => {
   let hadRaw = false;
   let hadTrophy = false;
   let hadChests = false;
+  let o0 = null;
   try {
-    const raw = localStorage.getItem(KEY);
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      const old = localStorage.getItem(OLD_SAVE_KEY);
+      if (old) { raw = old; try { localStorage.setItem(SAVE_KEY, old); } catch (e2) { /* 용량 초과 */ } }
+    }
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object') {
+        o0 = o;
         hadRaw = true;
         hadSkills = !!(o.skills && typeof o.skills === 'object' && !Array.isArray(o.skills));
         hadTrophy = typeof o.trophy === 'number' && isFinite(o.trophy);
@@ -223,6 +235,25 @@ export const save = (() => {
   s.chests.opened = Math.max(0, Math.round(num(s.chests.opened, 0)));
   if (!obj(s.owned)) s.owned = clone(base0.owned);
   if (!Array.isArray(s.bodies)) s.bodies = ['power77'];
+  /* v1.28.52 — 🔑 열쇠 · 보유 라켓 스킨 마이그레이션.
+   *  예전 저장본(skins 없음)은 지금까지 모은 파츠로 완성되는 스킨을 보유 처리합니다. */
+  const hadSkinsField = !!(o0 && o0.skins && Array.isArray(o0.skins.owned));
+  if (!hadSkinsField) {
+    const ownList = [];
+    RACKET_SKINS.forEach((sk) => {
+      const parts = skinParts(sk);
+      const okAll = parts.every((pt) => (pt.slot === 'body' ? (s.bodies || []).indexOf(pt.id) >= 0 : ((s.owned[pt.slot] || []).indexOf(pt.id) >= 0)));
+      if (okAll) ownList.push(sk.id);
+    });
+    s.skins = { owned: ownList };
+    s.equippedSkin = '';
+  }
+  if (!obj(s.skins)) s.skins = { owned: [] };
+  if (!Array.isArray(s.skins.owned)) s.skins.owned = [];
+  s.skins.owned = s.skins.owned.filter((id, i, arr) => !!skinById(id) && arr.indexOf(id) === i);
+  if (typeof s.equippedSkin !== 'string') s.equippedSkin = '';
+  if (s.equippedSkin && s.skins.owned.indexOf(s.equippedSkin) < 0) s.equippedSkin = '';
+  s.keys = Math.max(0, Math.min(KEY.maxStack, Math.round(num(s.keys, KEY.start))));
   s.coins = Math.max(0, Math.round(num(s.coins, REWARD.start)));
   s.earned = Math.max(0, Math.round(num(s.earned, 0)));
   s.rating = Math.max(0, num(s.rating, 1000));
@@ -279,15 +310,39 @@ export const save = (() => {
 })();
 
 export function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 용량 초과 등 */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 용량 초과 등 */ }
 }
 
+/** v1.28.52 — 데이터 초기화(처음부터 다시): 새 저장본으로 되돌리고 예전 키도 함께 비웁니다. */
 export function resetAll() {
   const fresh = defaultSave();
   Object.keys(save).forEach((k) => delete save[k]);
   Object.assign(save, fresh);
+  try { localStorage.removeItem(OLD_SAVE_KEY); } catch (e) { /* 무시 */ }
   persist();
   return save;
+}
+
+/* ---------------- v1.28.52 — 🔑 열쇠 ---------------- */
+export function keysCount() { return Math.max(0, Math.round(save.keys || 0)); }
+export function keyPrice() { return KEY.price; }
+/** 골드로 열쇠 n개 구매 (1개 = KEY.price 고정). 부족하면 { ok:false, reason:'coin', cost } */
+export function buyKey(n) {
+  n = Math.max(1, Math.round(n || 1));
+  const cost = KEY.price * n;
+  if ((save.coins || 0) < cost) return { ok: false, reason: 'coin', cost, coins: save.coins || 0 };
+  if (keysCount() + n > KEY.maxStack) return { ok: false, reason: 'max', cost: 0 };
+  save.coins -= cost;
+  save.keys = keysCount() + n;
+  persist();
+  return { ok: true, n, cost, keys: save.keys, coins: save.coins };
+}
+export function addKeys(n) {
+  n = Math.max(0, Math.round(n || 0));
+  if (!n) return keysCount();
+  save.keys = Math.min(KEY.maxStack, keysCount() + n);
+  persist();
+  return save.keys;
 }
 
 /* ---------------- 코인 ---------------- */
@@ -351,7 +406,7 @@ export function evoInfo() {
   };
 }
 
-/** 코인으로 라켓을 한 단계 진화시킵니다. 외형 파츠(?c= 스킨 포함)는 그대로 유지됩니다. */
+/** 코인으로 라켓을 한 단계 진화시킵니다. 외형 파츠(장착 스킨 포함)는 그대로 유지됩니다. */
 export function evolveRacket() {
   const lv = Math.max(0, Math.min(EVOLVE.length - 1, save.evo | 0));
   if (lv >= EVOLVE.length - 1) return { ok: false, reason: 'max' };
@@ -373,7 +428,7 @@ export function owns(slot, id) {
 
 /* v1.28.36 — 골드 사용처 단일화(사용자: "골드로는 상자랑 업그레이드만"):
  *  스킨(파츠·라켓 바디)은 골드로 살 수 없습니다. 상자 개봉에서만 획득합니다.
- *  (보유·?c= 임포트 스킨의 장착/렌더링은 equip·owns 그대로 유지) */
+ *  (보유 스킨의 장착·렌더링은 equip·owns 그대로 유지) */
 export function buy(slot, id) {
   if (owns(slot, id)) return { ok: false, reason: 'owned' };
   return { ok: false, reason: 'chest_only' };
@@ -406,7 +461,7 @@ export function racket() {
   return r;
 }
 
-/* ---------------- 셔틀릭스 스킨 가져오기 ---------------- */
+/* ---------------- 라켓 스킨 코드(자체 형식) 가져오기/내보내기 ---------------- */
 function textToJson(txt) {
   if (!txt) return null;
   let s = String(txt).trim();
@@ -430,14 +485,13 @@ function textToJson(txt) {
 }
 
 /**
- * 셔틀릭스 커스텀 라켓 JSON(또는 그 문자열)을 게임 라켓으로 변환.
+ * 커스텀 라켓 JSON(또는 그 문자열)을 게임 라켓으로 변환.
  * 모르는 파츠 id 는 기본 파츠로 바꾸고 missing 에 남깁니다.
  */
 export function parseRacketInput(input) {
   let o = typeof input === 'string' ? textToJson(input) : input;
   if (typeof o === 'string') o = textToJson(o);
   if (!o || typeof o !== 'object') return { ok: false, error: 'JSON 을 읽을 수 없어요' };
-  // 셔틀릭스 사용자 행 전체(theme.gear.custom)로 들어오는 경우도 허용
   if (!o.frame && o.theme && o.theme.gear && o.theme.gear.custom) o = o.theme.gear.custom;
   if (o.custom && typeof o.custom === 'object' && !o.frame) o = o.custom;
   if (!o.frame && !o.body) return { ok: false, error: '라켓 정보(frame/body)가 없어요' };
@@ -486,26 +540,6 @@ export function exportCode() {
   };
   return JSON.stringify(o);
 }
-export function exportURL(base) {
-  const b = btoa(unescape(encodeURIComponent(exportCode()))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return (base || location.origin + location.pathname) + '?c=' + b;
-}
-
-/** URL 파라미터로 들어온 스킨 자동 적용 */
-export function readUrlSkin() {
-  try {
-    const q = new URLSearchParams(location.search);
-    const raw = q.get('c') || q.get('racket') || q.get('skin') || q.get('code');
-    if (!raw) return null;
-    const parsed = parseRacketInput(raw);
-    if (!parsed.ok) return { ok: false, error: parsed.error };
-    applyImported(parsed.config, { name: parsed.name, missing: parsed.missing });
-    return parsed;
-  } catch (e) {
-    return { ok: false, error: 'URL 스킨을 읽지 못했어요' };
-  }
-}
-
 export function partLabel(slot, id) {
   if (slot === 'body') return (BODIES[id] && BODIES[id].name) || id;
   return partName(slot, id);
@@ -624,16 +658,19 @@ export function chestsTick(now) {
 export function chestSlots(now) {
   now = now || Date.now();
   chestsTick(now);
+  const kc = keysCount();
   return save.chests.slots.map((c, i) => {
     if (!c) return { index: i, empty: true };
     const t = CHEST_TYPES[c.type];
     const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
-    const goldCost = chestGoldCost(c.type, c.state, c.endsAt, now);
+    /* v1.28.52 — 골드 즉시 열기 → 🔑 열쇠 1개로 통합. 열쇠가 있으면 바로 열기, 없으면 열쇠 구매(400G) 후 열기. */
+    const canKey = c.state !== 'ready';
     return {
       index: i, empty: false, type: c.type, def: t, state: c.state, endsAt: c.endsAt, remain,
       pct: c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - remain / Math.max(1, t.unlockSec))) : (c.state === 'ready' ? 1 : 0),
-      instantCost: t.instantCost, minCost: t.minCost || t.instantCost, goldCost,
-      canGold: goldCost > 0, goldOk: goldCost > 0 && (save.coins || 0) >= goldCost,
+      canKey, keys: kc, keyPrice: KEY.price,
+      keyOk: canKey && kc > 0, keyBuyOk: canKey && kc < KEY.maxStack && (save.coins || 0) >= KEY.price,
+      canGold: canKey, goldCost: canKey ? KEY.price : 0, goldOk: canKey && ((kc > 0) || (save.coins || 0) >= KEY.price),
     };
   });
 }
@@ -653,8 +690,8 @@ export function startChestUnlock(i) {
   return { ok: true, index: i, type: c.type, unlockSec: t.unlockSec, endsAt: c.endsAt };
 }
 
-/** v1.28.36 — 상자 스킨 드롭: 슬림 핵심 풀(CORE_PARTS·CORE_BODIES) 중 유료 등급만.
- *  등급 가중치는 상자 등급(skinRarity) · 아레나 partMax 로 상한. 이미 보유 중이면 owned:true(중복 전환). */
+/** v1.28.52 — 상자 스킨 드롭: 내장 라켓 스킨 카탈로그(16종)에서 등급 가중치(skinRarity) · 아레나 partMax 로 뽑습니다.
+ *  새 스킨이면 구성 파츠·바디를 함께 해금하고 save.skins.owned 에 기록(owned:false) · 이미 보유 중이면 dup 전환. */
 function rollChestSkin(def, arenaIdx) {
   if (Math.random() >= (def.skinChance || 0)) return null;
   const table = def.skinRarity || {};
@@ -666,14 +703,56 @@ function rollChestSkin(def, arenaIdx) {
   let rarity = null;
   for (const r of keys) { if (roll < table[r]) { rarity = r; break; } roll -= table[r]; }
   if (!rarity) rarity = keys[keys.length - 1];
-  const pool = coreSkinPool().filter((x) => x.rarity === rarity);
+  const pool = skinRarityPool(rarity);
   if (!pool.length) return null;
   const pick2 = pool[Math.floor(Math.random() * pool.length)];
-  return { slot: pick2.slot, id: pick2.id, name: pick2.name, rarity: pick2.rarity, owned: owns(pick2.slot, pick2.id) };
+  return { kind: 'racket', slot: 'skin', id: pick2.id, name: pick2.name, emoji: pick2.emoji, rarity: pick2.rarity,
+    color: pick2.color, color2: pick2.color2, tag: pick2.tag, desc: pick2.desc, cfg: pick2.cfg,
+    owned: skinOwned(pick2.id) };
 }
 
-/** 상자 열기 (opt.instant 면 잠겨 있거나 해금 중인 상자도 코인으로 즉시 열기).
- *  v1.28.36 — 골드 차감·코인/조각/스킨 지급·슬롯 비움을 한 번에 반영하고 persist 1회(원자적).
+/* ---------------- v1.28.52 — 라켓 스킨 보유 · 장착 ---------------- */
+export function skinOwned(id) { return !!(save.skins && Array.isArray(save.skins.owned) && save.skins.owned.indexOf(id) >= 0); }
+export function ownedSkins() { return (save.skins && save.skins.owned ? save.skins.owned.slice() : []); }
+/** 스킨 구성 파츠·바디를 보유 처리 (상자에서 스킨을 처음 얻었을 때) */
+export function grantSkinParts(skin) {
+  if (!skin || !skin.cfg) return;
+  const cfg = skin.cfg;
+  if (BODIES[cfg.body] && save.bodies.indexOf(cfg.body) < 0) save.bodies.push(cfg.body);
+  SLOTS.forEach((slot) => {
+    const id = cfg[slot];
+    if (!id || id === 'none' || !partRow(slot, id)) return;
+    save.owned[slot] = save.owned[slot] || [];
+    if (save.owned[slot].indexOf(id) < 0) save.owned[slot].push(id);
+  });
+}
+/** 스킨 지급(보유 등록 + 구성 파츠 해금). 이미 보유 중이면 false */
+export function grantSkin(id) {
+  const sk = skinById(id);
+  if (!sk) return false;
+  save.skins = save.skins || { owned: [] };
+  if (!Array.isArray(save.skins.owned)) save.skins.owned = [];
+  if (save.skins.owned.indexOf(id) >= 0) return false;
+  save.skins.owned.push(id);
+  grantSkinParts(sk);
+  persist();
+  return true;
+}
+/** 보유 스킨 장착 — 라켓을 스킨 구성으로 바꿉니다 */
+export function equipSkin(id) {
+  const sk = skinById(id);
+  if (!sk || !skinOwned(id)) return false;
+  const c = sk.cfg;
+  save.racket = { body: c.body, frame: c.frame, string: c.string, grip: c.grip, stencil: c.stencil, charm: c.charm, effect: c.effect, initial: c.initial || '' };
+  save.racket.body = c.body;
+  save.equippedSkin = id;
+  persist();
+  return true;
+}
+
+/** 상자 열기 — v1.28.52: 잠겨 있거나 해금 중인 상자는 🔑 열쇠 1개를 꽂아 즉시 엽니다(opt.instant).
+ *  열쇠가 없거나 부족하면 { ok:false, reason:'key' } — 골드로는 바로 열지 않습니다(열쇠 구매 → 사용).
+ *  골드 차감(열쇠 소모)·코인/조각/스킨 지급·슬롯 비움을 한 번에 반영하고 persist 1회(원자적).
  *  이미 비워진 슬롯은 { ok:false, reason:'empty' } → 연타·재개봉 중복 지급 차단. */
 export function openChestSlot(i, opt) {
   opt = opt || {};
@@ -681,22 +760,20 @@ export function openChestSlot(i, opt) {
   const c = save.chests.slots[i];
   if (!c) return { ok: false, reason: 'empty' };
   const def = CHEST_TYPES[c.type];
-  let paidInstant = 0;
+  let paidKey = 0;
   if (c.state !== 'ready') {
     if (!opt.instant) return { ok: false, reason: c.state };
-    const cost = chestGoldCost(c.type, c.state, c.endsAt, Date.now());
-    if (!(cost > 0)) return { ok: false, reason: c.state };
-    if (save.coins < cost) return { ok: false, reason: 'coin', cost };
-    paidInstant = cost;
+    if (keysCount() < 1) return { ok: false, reason: 'key', cost: KEY.price };
+    paidKey = 1;
   }
   const arenaIdx = arenaIndex(save.trophy || 0);
-  const coinDef = def.coin || [8, 14];
+  const coinDef = def.coin || [6, 10];
   const coin = randInt(coinDef[0], coinDef[1]);
   const shDef = def.shard || [1, 1];
   const nSh = randInt(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(Math.random() * SKILL_IDS.length)];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
-  /* 스킨 드롭 */
+  /* 스킨 드롭 — 새 스킨이면 구성 파츠·바디까지 함께 해금 */
   const rolled = rollChestSkin(def, arenaIdx);
   let skin = null;
   if (rolled) {
@@ -705,16 +782,14 @@ export function openChestSlot(i, opt) {
       const dn = randInt(dDef[0], dDef[1]);
       skin = Object.assign({}, rolled, { dup: true, dupShards: dn });
     } else {
-      if (rolled.slot === 'body') { if (save.bodies.indexOf(rolled.id) < 0) save.bodies.push(rolled.id); }
-      else {
-        save.owned[rolled.slot] = save.owned[rolled.slot] || [];
-        if (save.owned[rolled.slot].indexOf(rolled.id) < 0) save.owned[rolled.slot].push(rolled.id);
-      }
+      save.skins = save.skins || { owned: [] };
+      save.skins.owned.push(rolled.id);
+      grantSkinParts(skinById(rolled.id));
       skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
     }
   }
-  /* ---- 원자적 반영: 골드 차감 → 보상 → 슬롯 비움 → persist 1회 ---- */
-  if (paidInstant > 0) save.coins = Math.max(0, (save.coins || 0) - paidInstant);
+  /* ---- 원자적 반영: 열쇠 소모 → 보상 → 슬롯 비움 → persist 1회 ---- */
+  if (paidKey > 0) save.keys = Math.max(0, keysCount() - paidKey);
   save.coins = (save.coins || 0) + coin;
   save.earned = (save.earned || 0) + coin;
   save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
@@ -726,7 +801,7 @@ export function openChestSlot(i, opt) {
   return {
     ok: true, index: i, type: c.type, def, coins: coin, baseCoin: coin, bonusCoin: 0,
     shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
-    skin, part: null, instant: paidInstant > 0, cost: paidInstant,
+    skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey,
   };
 }
 

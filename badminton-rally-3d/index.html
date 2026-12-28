@@ -8,16 +8,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="SMASH RALLY" />
+<meta name="apple-mobile-web-app-title" content="COURT SMASH" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-<meta name="description" content="부드러운 3D 배드민턴 랠리 시합 - 스매시 랠리 3D" />
-<meta property="og:title" content="SMASH RALLY 3D — 3D 배드민턴 랠리 시합" />
+<meta name="description" content="코트 스매시 COURT SMASH — 손맛 좋은 3D 배드민턴 랠리 시합" />
+<meta property="og:title" content="코트 스매시 COURT SMASH — 3D 배드민턴 랠리 시합" />
 <meta property="og:description" content="체육관 코트에서 11점 단식. 앞·가운데·뒤 구역과 스와이프 방향으로 9가지 구질이 갈립니다." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://csw42060713-byte.github.io/badminton-rally-3d/" />
-<title>스매시 랠리 3D · 부드러운 3D 배드민턴 시합</title>
+<title>코트 스매시 COURT SMASH · 3D 배드민턴 랠리 시합</title>
 <script>
 /* 부팅 실패 감시 — 스크립트 오류로 검은 화면에 멈추지 않게 하고, 오류는 모아 둡니다 */
 (function () {
@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.51" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.52" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- ================= MENU (v1.28.19 — 클래시 로얄식 단순화) ================= -->
+  <!-- ================= MENU (v1.28.52 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
   <div id="menu" class="screen hidden">
     <div class="menu-wrap">
       <header class="sb-top">
@@ -81,7 +81,10 @@
           <span class="tier-trophy">🏆 <b id="tier-trophy">0</b></span>
           <span id="tp-float" class="tp-float" aria-hidden="true"></span>
         </button>
-        <span class="top-coins"><i></i><b id="top-coins">420</b></span>
+        <span class="top-wallet">
+          <span class="top-coins"><i></i><b id="top-coins">420</b></span>
+          <button id="top-keys-chip" class="top-keys" aria-label="보유 열쇠 · 눌러서 열쇠 상점"><span class="tk-ico">🔑</span><b id="top-keys">0</b></button>
+        </span>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
           <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
         </button>
@@ -93,13 +96,17 @@
       <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
 
       <div class="menu-center">
+        <div class="cs-emblem" aria-label="코트 스매시 COURT SMASH">
+          <span class="cs-em-ico" aria-hidden="true">🏸</span>
+          <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
+        </div>
         <div class="tier-progress">
           <div class="tp-bar"><i id="tp-fill"></i></div>
           <div id="tp-marks" class="tp-marks" aria-hidden="true"></div>
           <span id="tp-next">다음 등급까지</span>
           <div id="tro-road" class="tro-road" aria-label="트로피 로드 보상"></div>
         </div>
-        <!-- v1.28.19 — 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
+        <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
         <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
       </div>
 
@@ -120,13 +127,29 @@
           <span class="pb-sub" id="start-sub">초보 · 11점 · 단 1세트</span>
         </button>
 
-        <nav class="m-tabs">
-          <button id="growth-btn" class="m-tab"><i>⚡</i><b>강화</b><small id="growth-sub">Lv 1</small></button>
-          <button id="train-open" class="m-tab"><i>🎯</i><b>훈련장</b><small>6구질 발사기</small></button>
-          <button id="shop-open" class="m-tab"><i>🏸</i><b>라켓</b><small id="menu-racket-name">파워 77</small></button>
-          <button id="online-duel-btn" class="m-tab"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
+        <div class="m-quick">
+          <button id="growth-btn" class="m-tab m-quick-btn"><i>⚡</i><b>강화</b><small id="growth-sub">Lv 1</small></button>
+          <button id="shop-open" class="m-tab m-quick-btn"><i>🏸</i><b>라켓 랩</b><small id="menu-racket-name">파워 77</small></button>
+        </div>
+
+        <nav class="m-tabs m-dock" aria-label="주 메뉴">
+          <button id="bag-tab" class="m-tab dock-item"><i>🎒</i><b>가방</b><small id="bag-sub">스킨 0</small></button>
+          <button id="chest-tab" class="m-tab dock-item"><i>🔑</i><b>열쇠·상자</b><small id="key-sub">열쇠 0</small></button>
+          <button id="home-tab" class="m-tab dock-item dock-home"><i>🏸</i><b>시합</b><small>단식 11점</small></button>
+          <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
+          <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.51</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.52</span></footer>
+      </div>
+
+      <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
+      <div class="menu-pane hidden" data-pane="bag">
+        <div class="g-head bag-head">
+          <button id="bag-back" class="g-back" aria-label="시합 화면으로">‹</button>
+          <span class="g-title">🎒 가방</span>
+          <span class="g-wallet"><span class="gw-coins">🪙 <b id="bag-coins">0</b></span><span class="gw-keys">🔑 <b id="bag-keys">0</b></span></span>
+        </div>
+        <div id="bag-body" class="bag-body"></div>
       </div>
 
       <!-- ============ 강화 화면 (v1.28.19 단순화) ============ -->
@@ -237,6 +260,16 @@
         </div>
         <p class="sg-cross"><i>↖</i><i>↗</i> 뒤에서 대각으로 살짝 내리면 <b>크로스 드롭</b> · 앞에서 대각으로 = <b>크로스 헤어핀</b></p>
         <p class="sg-cross jump"><b>점프</b> 중 ↓ = 점프 스매시 · 네트 앞에서는 공죽이기</p>
+      </section>
+
+      <!-- v1.28.52 — 데이터 초기화(처음부터 다시): 확인 모달을 거쳐 이 기기의 저장을 비웁니다 -->
+      <section class="setup-sec">
+        <h3>데이터</h3>
+        <button id="setup-reset" class="toggle-btn wide danger" type="button">
+          <span class="tgl-ico">🗑</span>
+          <b>데이터 초기화</b>
+          <span class="tgl-sub">처음부터 다시 — 진행·스킨·열쇠 모두 지워요</span>
+        </button>
       </section>
 
       <!-- v1.28.44 — 개인정보처리방침 링크(공개 페이지) -->
@@ -510,6 +543,7 @@
     <div class="chest-card">
       <div class="chest-stage" id="chest-stage">
         <div class="chest-art" id="chest-art"><span id="chest-emoji">🎁</span></div>
+        <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
         <div class="chest-burst" id="chest-burst"></div>
       </div>
       <h2 id="chest-title">나무 상자</h2>
@@ -662,8 +696,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.51" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.52" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.51"></script>
+<script type="module" src="./js/main.js?v=1.28.52"></script>
 </body>
 </html>

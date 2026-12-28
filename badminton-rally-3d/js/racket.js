@@ -1,10 +1,10 @@
 /* ============================================================
- * racket.js — 셔틀릭스 커스텀 라켓을 3D 로 (프레임·거트·그립·스텐실·참·효과)
+ * racket.js — 내장 라켓 스킨을 3D 로 (프레임·거트·그립·스텐실·참·효과)
  *  1인칭 스윙 리그: 오버헤드/언더/백핸드 모션, 헤드 궤적 트레일
  * ============================================================ */
 import * as THREE from 'three';
-import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.51';
-import { canvasTex } from './court.js?v=1.28.51';
+import { BODIES, partColor, partColor2, partRow, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.52';
+import { canvasTex } from './court.js?v=1.28.52';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /* v1.28.23 — 1인칭 팔 갱신용 재사용 버퍼 */
@@ -17,6 +17,11 @@ function stringTexture(cfg) {
   const sCol = st ? st[2] : '#ffffff';
   return canvasTex(256, 320, (g, w, h) => {
     g.clearRect(0, 0, w, h);
+    /* v1.28.52 — 거트 결을 헤드 타원 안으로 클립(평면 네 모서리로 줄이 삐져나오지 않게) */
+    g.save();
+    g.beginPath();
+    g.ellipse(w / 2, h / 2, w * 0.47, h * 0.47, 0, 0, Math.PI * 2);
+    g.clip();
     g.strokeStyle = col;
     g.globalAlpha = 0.92;
     g.lineWidth = 1.15;
@@ -45,18 +50,39 @@ function stringTexture(cfg) {
       else if (cfg.stencil === 'crown') P([[-0.4, 0.22], [-0.4, -0.2], [-0.17, 0.03], [0, -0.34], [0.17, 0.03], [0.4, -0.2], [0.4, 0.22], [-0.4, 0.22]]);
       else if (cfg.stencil === 'shuttle') { P([[-0.28, -0.34], [0.28, -0.34], [0.13, 0.12], [-0.13, 0.12], [-0.28, -0.34]]); P([[0, 0.42], [0, 0.16]]); }
       else if (cfg.stencil === 'wing') {
-        /* 셔틀릭스 bm-v1.142.0 — 스피드 윙: 헤드 양옆으로 뻗은 두 깃 날개
-         *  (셔틀릭스 WING_FEATHERS 좌표를 거트 면 안쪽으로 줄여 그립니다) */
-        [1, -1].forEach((s) => {
+        /* 스피드 윙 — 헤드 양옆으로 뻗은 두 깃 날개(거트 면 안쪽으로 줄인 좌표) */
+                [1, -1].forEach((s) => {
           P([[s * 0.07, -0.06], [s * 0.53, -0.62], [s * 0.92, -0.78], [s * 0.48, -0.10], [s * 0.07, -0.06]]);
           P([[s * 0.07, 0.13], [s * 0.48, -0.06], [s * 0.83, 0.19], [s * 0.40, 0.36], [s * 0.07, 0.13]]);
         });
       }
+      else if (cfg.stencil === 'feather') {
+        /* v1.28.52 — 깃털 아크: 화이트 아크 세 겹(셔틀 깃털 곡선) + 끝마다 라임 깃꼬리(보조색) */
+        const lime = partColor2('stencil', 'feather') || '#c6f24e';
+        const fk = { cx: w / 2, cy: h * 0.48, wx: w * 0.44, wy: h * 0.42 };
+        const FP = (p) => [fk.cx + p[0] * fk.wx, fk.cy + p[1] * fk.wy];
+        const arcs = [
+          { a: [-0.78, 0.16], c: [0.00, -1.02], b: [0.78, 0.16], w: 8 },
+          { a: [-0.62, 0.50], c: [0.00, -0.48], b: [0.62, 0.50], w: 6 },
+          { a: [-0.44, 0.76], c: [0.00, 0.00], b: [0.44, 0.76], w: 5 },
+        ];
+        arcs.forEach((f) => {
+          const A = FP(f.a), Cc = FP(f.c), B = FP(f.b);
+          g.strokeStyle = sCol; g.lineWidth = f.w;
+          g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(Cc[0], Cc[1], B[0], B[1]); g.stroke();
+          [f.a, f.b].forEach((p) => {
+            const dx = p[0] - f.c[0], dy = p[1] - f.c[1], d = Math.hypot(dx, dy) || 1;
+            const P0 = FP(p), P1 = FP([p[0] + (dx / d) * 0.16, p[1] + (dy / d) * 0.16]);
+            g.strokeStyle = lime; g.lineWidth = f.w * 0.8;
+            g.beginPath(); g.moveTo(P0[0], P0[1]); g.lineTo(P1[0], P1[1]); g.stroke();
+          });
+        });
+        g.strokeStyle = sCol;
+      }
       else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest' || cfg.stencil === 'violet_crest') {
-        /* 셔틀릭스 bm-v1.178.0 에메랄드 크레스트 / v1.28.3 코발트 크레스트(bm-v1.199.0) / v1.28.9 크림슨 크레스트(bm-v1.208.0):
-         *  방패 판 + 밝은 테두리 + V자 날개 아크 두 겹. 셔틀릭스 EMERALD_CREST 좌표를 헤드 면에 맞게
-         *  줄여 그대로 그리고, 색은 각 파츠(코발트 판 #1e4fa3 · 아이스 실버 선 #e8f3ff)를 씁니다. */
-        const white = partColor2('stencil', cfg.stencil) || '#e9fff6';
+        /* 에메랄드·코발트·크림슨·바이올렛 크레스트 — 방패 판 + 밝은 테두리 + V자 날개 아크 두 겹.
+         *  방패 좌표를 헤드 면에 맞게 줄여 그리고, 색은 각 파츠(판 색 · 테두리 보조색)를 씁니다. */
+                const white = partColor2('stencil', cfg.stencil) || '#e9fff6';
         const kx = w / 2, ky = h * 0.48, kw = w * 0.39, kh = h * 0.34;
         const C = (p) => [kx + p[0] * kw, ky + p[1] * kh];
         const plate = [[-0.44, -0.50], [0.44, -0.50], [0.44, -0.06], [0.30, 0.20], [0, 0.52], [-0.30, 0.20], [-0.44, -0.06]];
@@ -100,6 +126,7 @@ function stringTexture(cfg) {
         }
       }
     }
+    g.restore();
   });
 }
 
@@ -121,9 +148,8 @@ function gripTexture(cfg) {
       }
       g.restore();
     } else if (cfg.grip === 'towel' || cfg.grip === 'white' || cfg.grip === 'mintcushion' || cfg.grip === 'cobalt_towel' || cfg.grip === 'crimson_towel' || cfg.grip === 'emerald_towel') {
-      /* 민트 쿠션(셔틀릭스 bm-v1.164.0)은 타월 결 — 말랑한 논슬립 오버그립으로 보이게.
-       * 코발트 타월(bm-v1.192.0) · 크림슨 타월(v1.28.14 · bm-v1.218.0) · 에메랄드 타월(v1.28.32 · bm-v1.226.0)도 같은 보풀 결입니다. */
-      g.globalAlpha = 0.1;
+      /* 민트 쿠션·코발트/크림슨/에메랄드 타월은 타월 결 — 말랑한 논슬립 오버그립으로 보이게 */
+            g.globalAlpha = 0.1;
       g.fillStyle = '#000';
       for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
       g.globalAlpha = 1;
@@ -319,9 +345,8 @@ export function buildRacketModel(cfg) {
     else if (cfg.charm === 'pearl' || cfg.charm === 'streak') shape = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), chMat);
     else if (cfg.charm === 'goldshuttle') shape = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.026, 8, 1, true), chMat);
     else if (cfg.charm === 'bolt_tag') {
-      /* 셔틀릭스 bm-v1.146.0 — 번개 태그: 금빛 메탈 태그 위에 라임 번개 두 마디.
-       *  스킨 코드(?c=)에 charm:'bolt_tag' 가 와도 기본 상자로 보이지 않게 모양을 맞춥니다. */
-      shape = new THREE.Group();
+      /* 번개 태그 — 금빛 메탈 태그 위에 라임 번개 두 마디 */
+            shape = new THREE.Group();
       const tag = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.034, 0.005), chMat);
       shape.add(tag);
       const limeCol = partColor2('charm', 'bolt_tag') || '#c6f24e';
@@ -336,11 +361,9 @@ export function buildRacketModel(cfg) {
       shape.add(b1); shape.add(b2);
     }
     else if (cfg.charm === 'wing_tag' || cfg.charm === 'cobalt_wing' || cfg.charm === 'crimson_wing' || cfg.charm === 'emerald_wing') {
-      /* 셔틀릭스 bm-v1.174.0 에메랄드 윙 / v1.28.5 코발트 윙(bm-v1.201.0) / v1.28.11 크림슨 윙(bm-v1.214.0) /
-       * v1.28.19 에메랄드 윙(emerald_wing · bm-v1.221.0): 메탈 태그(둥근 사각) + 깃털 세 장씩 부채꼴.
-       *  태그 색은 파츠 대표색(chMat), 깃 색은 보조색입니다. 스킨 코드(?c=)에 charm:'emerald_wing' 이 와도
-       *  기본 상자로 보이지 않게 모양을 맞춥니다. */
-      shape = new THREE.Group();
+      /* 윙 태그·코발트 윙·크림슨 윙·에메랄드 윙 — 메탈 태그(둥근 사각) + 깃털 세 장씩 부채꼴.
+       *  태그 색은 파츠 대표색(chMat), 깃 색은 보조색입니다. */
+            shape = new THREE.Group();
       const tag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.034, 0.005), chMat);
       shape.add(tag);
       const featherCol = partColor2('charm', cfg.charm) || '#e9fff6';
@@ -348,7 +371,7 @@ export function buildRacketModel(cfg) {
         color: new THREE.Color(featherCol), metalness: 0.25, roughness: 0.35,
         emissive: new THREE.Color(featherCol).multiplyScalar(0.28)
       });
-      /* 셔틀릭스 WING_TAG_FEATHERS(±3.2,±1.4 → ±7.4) 를 태그 크기에 맞게 줄인 좌표 */
+      /* 깃털 좌표(±3.2,±1.4 → ±7.4)를 태그 크기에 맞게 줄인 값 */
       [[-0.008, -0.009, -0.019, -0.022], [-0.008, -0.001, -0.020, -0.004], [-0.008, 0.007, -0.018, 0.014],
         [0.008, -0.009, 0.019, -0.022], [0.008, -0.001, 0.020, -0.004], [0.008, 0.007, 0.018, 0.014]].forEach((fe) => {
         const dx = fe[2] - fe[0], dy = fe[3] - fe[1];

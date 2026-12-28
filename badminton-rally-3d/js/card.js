@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.51';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.52';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -89,15 +89,32 @@ export function drawRacket(canvas, cfg, opt) {
     else if (cfg.stencil === 'crown') P([[-0.55, 0.3], [-0.55, -0.28], [-0.22, 0.05], [0, -0.45], [0.22, 0.05], [0.55, -0.28], [0.55, 0.3], [-0.55, 0.3]]);
     else if (cfg.stencil === 'shuttle') { P([[-0.4, -0.45], [0.4, -0.45], [0.18, 0.16], [-0.18, 0.16], [-0.4, -0.45]]); P([[0, 0.6], [0, 0.22]]); }
     else if (cfg.stencil === 'wing') {
-      /* 셔틀릭스 bm-v1.142.0 — 스피드 윙: 헤드 양옆 두 깃 날개 */
+      /* 스피드 윙 — 헤드 양옆 두 깃 날개 */
       [1, -1].forEach((s) => {
         P([[s * 0.08, -0.07], [s * 0.60, -0.72], [s * 1.02, -0.90], [s * 0.54, -0.12], [s * 0.08, -0.07]]);
         P([[s * 0.08, 0.15], [s * 0.54, -0.07], [s * 0.94, 0.22], [s * 0.46, 0.42], [s * 0.08, 0.15]]);
       });
     }
+    else if (cfg.stencil === 'feather') {
+      /* v1.28.52 — 깃털 아크: 화이트 아크 세 겹 + 끝마다 라임 깃꼬리 */
+      const lime = partColor2('stencil', 'feather') || '#c6f24e';
+      const F = (p) => [p[0] * rx * 0.86, headCy + p[1] * ry * 0.86];
+      const arcs = [{ a: [-0.78, 0.16], c: [0.00, -1.02], b: [0.78, 0.16], w: 3.2 }, { a: [-0.62, 0.50], c: [0.00, -0.48], b: [0.62, 0.50], w: 2.4 }, { a: [-0.44, 0.76], c: [0.00, 0.00], b: [0.44, 0.76], w: 2.0 }];
+      arcs.forEach((f) => {
+        const A = F(f.a), Cc = F(f.c), B = F(f.b);
+        g.strokeStyle = partColor('stencil', 'feather'); g.lineWidth = f.w;
+        g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(Cc[0], Cc[1], B[0], B[1]); g.stroke();
+        [f.a, f.b].forEach((p) => {
+          const dx = p[0] - f.c[0], dy = p[1] - f.c[1], d = Math.hypot(dx, dy) || 1;
+          const P0 = F(p), P1 = F([p[0] + (dx / d) * 0.16, p[1] + (dy / d) * 0.16]);
+          g.strokeStyle = lime; g.lineWidth = f.w * 0.8;
+          g.beginPath(); g.moveTo(P0[0], P0[1]); g.lineTo(P1[0], P1[1]); g.stroke();
+        });
+      });
+      g.strokeStyle = sc;
+    }
     else if (cfg.stencil === 'emerald_crest' || cfg.stencil === 'cobalt_crest' || cfg.stencil === 'crimson_crest' || cfg.stencil === 'violet_crest') {
-      /* 셔틀릭스 bm-v1.178.0 에메랄드 크레스트 / v1.28.3 코발트 크레스트 / v1.28.9 크림슨 크레스트: 방패 판 + 밝은 테두리·V자 날개 아크 두 겹
-       *  (색은 각 파츠 — 크림슨 판 #9e1f24 · 핑크 실버 선 #ffe4e6) */
+      /* 에메랄드·코발트·크림슨·바이올렛 크레스트 — 방패 판 + 밝은 테두리·V자 날개 아크 두 겹(색은 각 파츠) */
       const white = partColor2('stencil', cfg.stencil) || '#e9fff6';
       const C = (p) => [p[0] * rx * 0.8, headCy + p[1] * ry * 0.8];
       const plate = [[-0.44, -0.50], [0.44, -0.50], [0.44, -0.06], [0.30, 0.20], [0, 0.52], [-0.30, 0.20], [-0.44, -0.06]];
@@ -229,7 +246,7 @@ export function renderResultCard(data) {
   g.fillRect(72, 76, 96, 8);
   g.font = '900 34px ' + FONT;
   g.fillStyle = '#7d94a1';
-  g.fillText('SMASH RALLY 3D', 72, 140);
+  g.fillText('COURT SMASH', 72, 140);
   g.font = '700 26px ' + FONT;
   g.fillStyle = 'rgba(95,168,12,0.9)';
   g.fillText('1:1 단식 경기 결과', 72, 182);
@@ -498,7 +515,7 @@ export function renderShareCard(data) {
   g.fillRect(72, 82, 112, 9);
   g.font = '900 36px ' + FONT;
   g.fillStyle = '#7d94a1';
-  g.fillText('SMASH RALLY 3D', 72, 150);
+  g.fillText('COURT SMASH', 72, 150);
   g.font = '800 27px ' + FONT;
   g.fillStyle = 'rgba(95,168,12,0.95)';
   g.fillText('인생 스매시 · 시속 전광판', 72, 196);

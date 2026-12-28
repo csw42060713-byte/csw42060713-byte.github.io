@@ -60,7 +60,7 @@ with sync_playwright() as p:
         html = page.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=1261' % PORT).read().decode('utf-8')
-    check('1.1 index.html v1.28.51 + ?v=1.28.51', 'v1.28.51' in html and '?v=1.28.51' in html, html.count('v=1.28.3'))
+    check('1.1 index.html v1.28.52 + ?v=1.28.52', 'v1.28.52' in html and '?v=1.28.52' in html, html.count('v=1.28.3'))
     check('1.2 게임 부팅', page.evaluate("() => !!window.__SR"))
 
     # ---------- 2. 경제(골드) 수치 ----------
@@ -70,12 +70,13 @@ with sync_playwright() as p:
         training: C.TRAINING.map(t => ({ key: t.key, fee: t.fee, coin: t.coin, clear: t.clearCoin })),
         normal: C.NORMAL_PER_HIT, level2: C.LEVEL.coinsFor(2) };
     }""")
-    # v1.28.51 — 코인 수급 추가 하향(사용자: "코인 적게 주게"): matchWin 50→25 · point 2→1 · winner 4→2
-    check('2.1 경기 보상 하향', eco['reward']['matchWin'] == 25 and eco['reward']['point'] == 1 and eco['reward']['winner'] == 2, eco['reward'])
+    # v1.28.52 — 골드 수급 한 단계 더 축소(사용자: "그리고 골드 적게 주자"): matchWin 25→18 · matchLose 12→8 · quit 5→3 · setWin 8→6 · winner 2→1
+    check('2.1 경기 보상 하향(v1.28.52: 18/8/3/6/1)', eco['reward']['matchWin'] == 18 and eco['reward']['matchLose'] == 8 and eco['reward']['quit'] == 3
+          and eco['reward']['setWin'] == 6 and eco['reward']['winner'] == 1 and eco['reward']['point'] == 1, eco['reward'])
     check('2.2 스탯 비용 상향', eco['statCost'] == [250, 350, 2750, 19850], eco['statCost'])
     net = [(t['coin'] * 30 - t['fee'] + t['clear']) for t in eco['training']]
-    # v1.28.51 — 일반 타구 3→2골드 · 코스 순이익 135→90골드(일반 30타 60의 1.5배)
-    check('2.3 훈련장 순이익 = 일반의 1.5배(90)', all(abs(n - 90) <= 1 for n in net), {'net': net, 'normal30': eco['normal']['coin'] * 30})
+    # v1.28.52 — 훈련장 골드 약 33% 하향: 코스 순이익 90→60골드 · 기준 타구 2→1골드(일반 30타 30의 2배)
+    check('2.3 훈련장 순이익 60(일반 30타 30의 2.0배)', all(abs(n - 60) <= 1 for n in net) and eco['normal']['coin'] == 1, {'net': net, 'normal30': eco['normal']['coin'] * 30})
     check('2.4 레벨업 보너스 축소', eco['level2'] == 80, eco['level2'])
 
     # ---------- 3. 시작 화면 단순화 (v1.28.28 — 상단 1줄 · 상자 4칸 · 난이도 · 시작 · 하단 탭 4) ----------
@@ -102,9 +103,10 @@ with sync_playwright() as p:
     check('3.1 시작 화면 상단 1줄(트로피·등급·코인)', menu['tier'] == 'D조' and menu['trophy'] == '0'
           and menu['coins'].replace(',', '') == str(menu['totalCoins']) and 0 < menu['topH'] <= 64,
           {k: menu[k] for k in ('topH', 'tier', 'trophy', 'coins', 'totalCoins')})
-    check('3.2 상자 4칸 · 난이도 4개 · 시작 버튼 · 하단 탭 4개(강화·훈련장·라켓·1:1) · 가로 넘침 0',
+    # v1.28.52 — 하단 탭 4개 → 하단 독 5개(가방 · 열쇠·상자 · 시합 · 훈련장 · 1:1)로 리디자인
+    check('3.2 상자 4칸 · 난이도 4개 · 시작 버튼 · 하단 독 5개(가방·열쇠/상자·시합·훈련장·1:1) · 가로 넘침 0',
           menu['slots'] == 4 and menu['slotStates'][0] == 'locked' and menu['diffs'] == 4 and menu['start']
-          and menu['tabs'] == ['growth-btn', 'train-open', 'shop-open', 'online-duel-btn'] and not menu['overflow'],
+          and menu['tabs'] == ['bag-tab', 'chest-tab', 'home-tab', 'train-open', 'online-duel-btn'] and not menu['overflow'],
           {k: menu[k] for k in ('slots', 'slotStates', 'diffs', 'tabs', 'start', 'overflow')})
     check('3.3 시작 버튼에 난이도·점수·보상 표시', '초보' in menu['startText'] and '11점' in menu['startText'] and '단 1세트' in menu['startText'] and '보상' in menu['startText'], menu['startText'])
 
@@ -214,7 +216,7 @@ with sync_playwright() as p:
       return { ...S.perf(), dpr: S.pace().dpr };
     }""")
     check('6.1 드로우콜(참고 · perf1261 기준 141→148)', perf['calls'] <= 500, perf)
-    # v1.28.51 — 해상도 상한 상향(일반 2.0 · 저코어 1.5): 이 테스트 기기(device_scale_factor=1.5)는 1.5 유지, 상한은 2.0 이하
+    # v1.28.52 — 해상도 상한 상향(일반 2.0 · 저코어 1.5): 이 테스트 기기(device_scale_factor=1.5)는 1.5 유지, 상한은 2.0 이하
     check('6.2 픽셀비 상한 ≤ 2.0 (저코어 1.5)', perf['dpr'] <= 2.0, {'dpr': perf['dpr']})
 
     # ---------- 7. 시합 진행·콘솔 ----------

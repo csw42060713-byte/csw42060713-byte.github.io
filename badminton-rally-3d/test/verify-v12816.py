@@ -78,9 +78,9 @@ with sync_playwright() as p:
         html = pg.evaluate("() => document.documentElement.outerHTML")
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12816' % PORT).read().decode('utf-8')
-    check('1.1 index v1.28.51 + ?v=1.28.51', 'v1.28.51' in html and '?v=1.28.51' in html, {'count': html.count('1.28.28')})
+    check('1.1 index v1.28.52 + ?v=1.28.52', 'v1.28.52' in html and '?v=1.28.52' in html, {'count': html.count('1.28.28')})
     cfg = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.51');
+      const C = await import('./js/config.js?v=1.28.52');
       return {
         arenas: C.ARENAS.map(a => ({ name: a.name, min: a.min, max: a.max, chests: Object.keys(a.chests), partMax: a.partMax })),
         at: [0, 299, 300, 699, 700, 1199, 1200, 1799, 1800].map(t => C.arenaOf(t).name),
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     }""")
     check('1.2 아레나 5구간: 0~299 D조 · 300~699 C조 · 700~1199 B~A조 · 1200~1799 자강조 · 1800+ 선수',
           cfg['at'] == ['D조', 'D조', 'C조', 'C조', 'B~A조', 'B~A조', '자강조', '자강조', '선수'], cfg['at'])
-    check('1.3 상자 5종(나무·은·금·마스터·선수) · 4칸 · 잠금 해제 초(v1.28.51 시간 상향: 20/120/300/720/1500) · 즉시 열기 코인',
+    check('1.3 상자 5종(나무·은·금·마스터·선수) · 4칸 · 잠금 해제 초(v1.28.52 시간 상향: 20/120/300/720/1500) · 즉시 열기 코인',
           cfg['slots'] == 4 and len(cfg['chests']) == 5 and [c['id'] for c in cfg['chests']] == ['wood', 'rare', 'epic', 'master', 'pro']
           and [c['sec'] for c in cfg['chests']] == [20, 120, 300, 720, 1500] and all(c['cost'] > 0 for c in cfg['chests']), cfg['chests'])
     check('1.4 스킬 조각 비용(1·2·4·8·14) · 코인 비용(120…1600)',
@@ -166,7 +166,7 @@ with sync_playwright() as p:
       const st = S.chests.slots();
       return { a, b, s0: st[0].state, s1: st[1].state, remain: st[0].remain, unlockSec: st[0].def.unlockSec };
     }""")
-    check('3.3 상자 탭 → 잠금 해제 타이머 시작(일반 20초 · v1.28.51 10→20초) · 한 번에 1개만(두 번째는 busy)',
+    check('3.3 상자 탭 → 잠금 해제 타이머 시작(일반 20초 · v1.28.52 10→20초) · 한 번에 1개만(두 번째는 busy)',
           ul['a']['ok'] and ul['b']['ok'] is False and ul['b']['reason'] == 'busy' and ul['s0'] == 'unlocking' and ul['s1'] == 'locked'
           and 1 <= ul['remain'] <= 20 and ul['unlockSec'] == 20, {k: ul[k] for k in ('a', 'b', 's0', 's1', 'remain')})
     pgc.evaluate("() => { window.__SR.save.coins = 5000; }")

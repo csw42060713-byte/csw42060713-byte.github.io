@@ -1,5 +1,5 @@
 /* ============================================================
- * main.js — 스매시 랠리 3D 게임 엔진
+ * main.js — 코트 스매시 (COURT SMASH) 게임 엔진
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
@@ -8,34 +8,37 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.51';
+  KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
+} from './config.js?v=1.28.52';
 import {
-  save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
+  save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
-} from './store.js?v=1.28.51';
+  keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
+} from './store.js?v=1.28.52';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.51';
-import { buildGym } from './court.js?v=1.28.51';
-import { mergeStaticScene } from './merge.js?v=1.28.51';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.51';
-import { Athlete } from './athlete.js?v=1.28.51';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.51';
-import { ShuttleView } from './shuttle.js?v=1.28.51';
-import { RestView } from './restview.js?v=1.28.51';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.51';
-import { Input } from './input.js?v=1.28.51';
-import { SwipeTrail } from './swipetrail.js?v=1.28.51';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.51';
-import { sfx } from './audio.js?v=1.28.51';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.51';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.51';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.51';
-import { OnlineNet } from './online.js?v=1.28.51';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.51';
+} from './progress.js?v=1.28.52';
+import { buildGym } from './court.js?v=1.28.52';
+import { mergeStaticScene } from './merge.js?v=1.28.52';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.52';
+import { Athlete } from './athlete.js?v=1.28.52';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.52';
+import { ShuttleView } from './shuttle.js?v=1.28.52';
+import { RestView } from './restview.js?v=1.28.52';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.52';
+import { Input } from './input.js?v=1.28.52';
+import { SwipeTrail } from './swipetrail.js?v=1.28.52';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.52';
+import { sfx } from './audio.js?v=1.28.52';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.52';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.52';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.52';
+import { OnlineNet } from './online.js?v=1.28.52';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.52';
+import { RacketViewer } from './viewer.js?v=1.28.52';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -263,7 +266,24 @@ const ui = new UI({
   openShareCard: () => openShareCard(),
   challengeState: () => challengeState(),
   startTacticChallenge: () => { ui.closeTacticSheet(); ui.hideResult(); startMatch(null); return true; },
+  resetData: () => resetGameData(),
 });
+
+/* v1.28.52 — 고퀄 3D 라켓 360° 뷰어 (상자에서 새 스킨을 뽑았거나 가방에서 라켓을 누르면 엽니다).
+ *  뷰어가 열려 있는 동안에만 자체 rAF 를 돌리고, 경기장 캔버스는 잠시 숨깁니다. */
+const viewer = new RacketViewer({
+  onEquip: (id) => {
+    if (!equipSkin(id)) return false;
+    applyRacket();
+    ui.refreshMenu();
+    try { sfx.buy(); } catch (e) { /* 무시 */ }
+    toast((skinById(id) || {}).name + ' 스킨을 장착했어요');
+    return true;
+  },
+  onClose: () => { if (ui.menuTab === 'bag') ui.renderBag(); },
+});
+ui.game.viewer = viewer;
+ui.viewer = viewer;
 
 /* ---------------- 1:1 온라인 대전 연결 (v1.5) ---------------- */
 const isOnline = () => !!(G.online && G.online.active);
@@ -324,7 +344,7 @@ function syncStats() {
   ui.setChips();
 }
 
-/* 첫 진입 스킨 (?c= / ?racket=) */
+/* 첫 진입 마이그레이션 */
 (function initMigration() {
   // v1.7 — 기본 시점을 안정적인 3인칭 코트 뷰로 바꿉니다(기존 저장본도 한 번만 적용)
   if (!save.flags.v17cam) {
@@ -339,16 +359,8 @@ function syncStats() {
   }
 })();
 
-(function initSkin() {
-  // 초대 링크(?room=)로 들어온 경우 ?c= 는 '초대한 사람의 라켓' 미리보기일 뿐 — 내 라켓을 덮어쓰지 않습니다
-  if (QS.has('room')) return;
-  const r = readUrlSkin();
-  if (r && r.ok) setTimeout(() => toast('셔틀릭스 라켓 스킨을 불러왔어요'), 900);
-  else if (r && r.error) setTimeout(() => toast(r.error), 900);
-})();
-
 function applyRacket() {
-  // v1.8 — 진화 단계는 외형 파츠(?c= 스킨 포함) 위에 얹히기만 합니다(파츠는 그대로)
+  // v1.8 — 진화 단계는 외형 파츠(장착 스킨 포함) 위에 얹히기만 합니다(파츠는 그대로)
   const cfg = Object.assign(racket(), { evo: save.evo | 0 });
   rig.setConfig(cfg);
   rig.setLeftHand(save.settings.leftHand);
@@ -2081,8 +2093,13 @@ function resolvePlayerHit(now) {
   }
   ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''));
   if (type === 'cut') ui.callout('커트!', 'good small', 640);   // v1.28.36 — 수비 커트 콜아웃
+  /* v1.28.52 — 주스감: 스매시·킬 임팩트에 짧은 히트스톱(kill/jumpCut 38ms · 그 외 스매시 28ms) + 미세 카메라 킥 */
+  if ((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') && q !== 'late' && !G.training && !isOnline()) {
+    G.hitstopT = Math.max(G.hitstopT || 0, (type === 'kill' || type === 'jumpCut') ? 0.038 : 0.028);
+    G.kick = Math.max(G.kick || 0, (type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 0.22 : 0.16);
+  }
 
-  // 임팩트 연출 — v1.8: 장착 라켓 effect(셔틀릭스 앱 연출)가 타점·궤적에 터집니다
+  // 임팩트 연출 — v1.8: 장착 라켓 effect(내장 스킨 오라)가 타점·궤적에 터집니다
   const hitPos = new THREE.Vector3(contact.x, contact.y, contact.z);
   const pal = fxPalette(face.effect);
   const dirV = new THREE.Vector3(vel.vx, vel.vy, vel.vz).normalize();
@@ -3265,7 +3282,7 @@ function setDots() {
 function startMatch(rival, onlineCfg, training) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
-  /* v1.28.51 — 지난 경기의 트로피 상승 연출 예약은 새 시합을 시작하면 폐기 */
+  /* v1.28.52 — 지난 경기의 트로피 상승 연출 예약은 새 시합을 시작하면 폐기 */
   G.trophyAnim = null;
   /* v1.28.19 — 발사기 훈련 상태 정리 */
   G.feeder = null;
@@ -3461,7 +3478,7 @@ function endMatch() {
     const t0 = save.trophy || 0;
     trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
   }
-  /* v1.28.51 — 경기 후 시작 화면에서 트로피 상승을 연출할 재료(세션 한정 — 새로고침/재진입 시 재발동 없음) */
+  /* v1.28.52 — 경기 후 시작 화면에서 트로피 상승을 연출할 재료(세션 한정 — 새로고침/재진입 시 재발동 없음) */
   if (!onl && trophyRes && trophyRes.delta !== 0) {
     G.trophyAnim = { before: trophyRes.before, after: trophyRes.after, delta: trophyRes.delta, arenaUp: trophyRes.arenaAfter > trophyRes.arenaBefore };
   } else {
@@ -3549,7 +3566,7 @@ function endMatch() {
     racketName: (BODIES[racket().body] || {}).name || '',
     date: new Date().toLocaleDateString('ko-KR'),
     url: 'csw42060713-byte.github.io/badminton-rally-3d',
-    shareText: '스매시 랠리 3D · ' + grade.name + ' · ' + dnaT.name,
+    shareText: '코트 스매시 · ' + grade.name + ' · ' + dnaT.name,
     dna,
     level: exp.level,
     levelFrac: exp.frac,
@@ -3703,7 +3720,12 @@ function goMenu() {
   applyRankVisuals();
   ui.refreshMenu();
   ui.setChips();
-  /* v1.28.51 — 경기 후 시작 화면 복귀: 직전 매치 트로피 변화를 칩·진행 바·+N 플로팅으로 올립니다 */
+  /* v1.28.52 — 시작 화면 복귀 즉시 '정면 히어로' 구도를 고정합니다.
+   *  (v1.28.52 은 경기 중 카메라·선수 방향이 남은 채 다음 rAF 프레임까지 측면으로 보였습니다) */
+  updatePlayerBody(0, 0);
+  updateMenuCam(0);
+  if (!viewer.open) renderer.render(scene, camera);
+  /* v1.28.52 — 경기 후 시작 화면 복귀: 직전 매치 트로피 변화를 칩·진행 바·+N 플로팅으로 올립니다 */
   if (G.trophyAnim) { try { ui.playTrophyGain(G.trophyAnim); } catch (e) {} G.trophyAnim = null; }
 }
 
@@ -3825,6 +3847,13 @@ function stepGame(rawDt) {
   G.hitstop = 0;
   G.timeScale = 1;
   G.menuT += rawDt;
+  /* v1.28.52 — 주스감: 스매시·킬 임팩트 직후 짧은 히트스톱(25~40ms). 게임 시간만 잠깐 멈춥니다. */
+  if (G.hitstopT > 0) {
+    G.hitstopT = Math.max(0, G.hitstopT - rawDt);
+    if (G.shake > 0) G.shake *= Math.pow(0.01, rawDt);
+    updateCamera(rawDt);
+    return;
+  }
 
   if (G.phase === 'menu') {
     /* v1.28.50 — 순서 교정: updatePlayerBody 가 선수를 P(0,-2.6)에 세운 뒤 updateMenuCam 이
@@ -3887,7 +3916,9 @@ function frame() {
     _frameNo += 1;
     renderer.shadowMap.autoUpdate = (_frameNo % 2) === 0;
   }
-  renderer.render(scene, camera);
+  if (!viewer.open) {
+    renderer.render(scene, camera);
+  }
   adaptQuality(raw);
 }
 
@@ -5690,6 +5721,23 @@ if (TESTMODE) {
   requestAnimationFrame(raf);
 }
 
+/* v1.28.52 — 설정 시트 '데이터 초기화(처음부터 다시)': 저장을 기본값으로 되돌리고 화면·라켓·랭크를 즉시 재적용 */
+function resetGameData() {
+  resetAll();
+  G.trophyAnim = null;
+  G.rival = null; G.online = null; G.match = null; G.matchStats = null;
+  G.coinsEarned = 0; G.hitstopT = 0;
+  applyRankVisuals();
+  applyRacket();
+  syncStats();
+  ui.closeSetup();
+  ui.showPane('play');
+  ui.refreshMenu();
+  ui.setChips();
+  if (!viewer.open) { updatePlayerBody(0, 0); updateMenuCam(0); renderer.render(scene, camera); }
+  return { coins: save.coins, keys: save.keys, trophy: save.trophy, skins: ownedSkins().length };
+}
+
 /* 디버그·검증용 */
 window.__ONLINE = online;
 window.__SR = {
@@ -5827,7 +5875,7 @@ window.__SR = {
     burstOpacity: +fx.burstMat.opacity.toFixed(2), burstScale: +fx.burst.scale.x.toFixed(2), color: '#' + fx.burstMat.color.getHexString() }),
   statsSync: () => { syncStats(); return { stepK: G.stepK, powerK: G.powerK }; },
   promoStrip: () => ({ hints: promoInfo().unlocks, tier: promoInfo().tier, ready: promoInfo().ready, remain: promoInfo().remain }),
-  skin: { code: () => exportCode(), url: () => exportURL(location.origin + location.pathname) },
+  skin: { code: () => exportCode(), url: () => null },   // v1.28.52 — 외부 URL 스킨 가져오기 제거(라켓 코드만)
   rigInfo: () => ({ rings: rig.model && rig.model.auraExtra ? rig.model.auraExtra.length : 0, evo: rig.model ? rig.model.evo : 0, bits: !!(rig.model && rig.model.evoBits), aura: !!(rig.model && rig.model.aura) }),
   fxInfo: () => ({ active: fx.activeCount(), ring: fx.ring.visible, wave: fx.wave.visible, streaks: fx.streaks.filter((s) => s.m.visible).length, shards: fx.shards.filter((s) => s.m.visible).length, bolts: fx.bolts.filter((b) => b.m.visible).length, pts: fx.points.visible }),
   slideTo: (x, z, ttl) => startSlide(x == null ? P.x : x, z == null ? -1.4 : z, ttl, true),
@@ -6189,6 +6237,34 @@ window.__SR = {
     open: (i, instant) => openChestSlot(i, { instant: !!instant }),
     types: () => Object.keys(CHEST_TYPES).map((k) => ({ id: k, ...CHEST_TYPES[k] })),
   },
+  /* v1.28.52 — 🔑 열쇠 · 내장 라켓 스킨 · 3D 뷰어 · 데이터 초기화 검증용 */
+  keys: {
+    price: () => keyPrice(),
+    count: () => keysCount(),
+    buy: (n) => buyKey(n == null ? 1 : n),
+    add: (n) => addKeys(n == null ? 1 : n),
+    rule: () => ({ price: KEY.price, maxStack: KEY.maxStack, start: KEY.start }),
+  },
+  viewerObj: viewer,
+  viewerState: () => viewer.state(),
+  openViewer: (o) => {
+    if (typeof o === 'string') {
+      const sk = skinById(o);
+      if (!sk) return null;
+      return ui.openSkinViewer(sk.id);
+    }
+    return viewer.openWith(o || { name: '내 라켓', rarity: racketGrade(), owned: true, cfg: racket() });
+  },
+  closeViewer: () => viewer.close(),
+  resetData: () => resetGameData(),
+  economy: () => ({
+    reward: Object.assign({}, REWARD), combo: Object.assign({}, COMBO_COINS), key: Object.assign({}, KEY),
+    missions: MISSIONS.map((m) => ({ id: m.id, coin: m.coin })), tactics: TACTIC_CHALLENGES.map((c) => ({ id: c.id, coin: c.coin })),
+    chests: Object.keys(CHEST_TYPES).map((k) => ({ id: k, coin: CHEST_TYPES[k].coin.slice(), unlockSec: CHEST_TYPES[k].unlockSec, skinChance: CHEST_TYPES[k].skinChance, dupShards: CHEST_TYPES[k].dupShards.slice(), skinRarity: Object.assign({}, CHEST_TYPES[k].skinRarity) })),
+    training: TRAINING.map((t) => ({ key: t.key, fee: t.fee, coin: t.coin, clearCoin: t.clearCoin, net: t.target * t.coin - t.fee + t.clearCoin })),
+    feeder: { hitGold: FEEDER.hitGold, step: FEEDER.comboGoldStep, cap: FEEDER.hitGoldCap },
+    normal: Object.assign({}, NORMAL_PER_HIT),
+  }),
   /* v1.28.36 — 전술 도전 3개 시트 검증용 */
   challengeState: () => challengeState(),
   /* v1.28.36 — 스킨 슬림화 · 상자 전용 획득 검증용 */
@@ -6197,6 +6273,13 @@ window.__SR = {
     coreBodies: () => CORE_BODIES.slice(),
     pool: () => coreSkinPool(),
     buy: (slot, id) => buySkin(slot, id),
+    catalog: () => RACKET_SKINS.map((k) => ({ id: k.id, name: k.name, emoji: k.emoji, rarity: k.rarity, hidden: k.hidden, color: k.color, color2: k.color2, tag: k.tag, cfg: Object.assign({}, k.cfg) })),
+    skinsPool: () => RACKET_SKINS.filter((k) => k.rarity !== 'c').map((k) => ({ id: k.id, name: k.name, rarity: k.rarity, hidden: k.hidden })),
+    owned: () => ownedSkins(),
+    ownedOf: (id) => skinOwned(id),
+    grant: (id) => grantSkin(id),
+    equip: (id) => { const ok = equipSkin(id); if (ok) { applyRacket(); ui.refreshMenu(); ui.renderBag && ui.renderBag(); } return ok; },
+    byRarity: (r) => skinRarityPool(r).map((k) => k.id),
   },
   shards: (id, n) => {
     save.skills.shards = save.skills.shards || {};

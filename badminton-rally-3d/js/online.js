@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.51';
-import { drawRacket } from './card.js?v=1.28.51';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.52';
+import { drawRacket } from './card.js?v=1.28.52';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -166,10 +166,10 @@ export class OnlineNet {
   peerNick() { return (this.peer && this.peer.nick) || this._lastNick || '상대'; }
   peerRacket() { return (this.peer && this.peer.racket) || null; }
 
-  /* ---------------- 부팅 (?room= / ?c= / ?n=) ---------------- */
+  /* ---------------- 부팅 (?room= 초대 코드 · ?n= 초대 닉네임) ---------------- */
   boot(opts) {
     opts = opts || {};
-    // ?n= · ?c= 는 '초대한 사람'의 정보입니다 — 내 닉네임·라켓은 건드리지 않습니다
+    // ?n= · ?r= 은 '초대한 사람'의 정보입니다 — 내 닉네임·라켓은 건드리지 않습니다
     if (opts.nick || opts.racket) this._invite = { nick: str(opts.nick, 10), racket: opts.racket || null };
     if (opts.room) {
       const code = normalizeCode(opts.room);

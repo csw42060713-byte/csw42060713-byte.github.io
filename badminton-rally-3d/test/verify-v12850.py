@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.51 검증 — 월요일 '1. 게임 기획' 딥다이브 + 메인 메뉴 3D 프레이밍 수정.
+"""SMASH RALLY 3D v1.28.52 검증 — 월요일 '1. 게임 기획' 딥다이브 + 메인 메뉴 3D 프레이밍 수정.
 
   python3 test/verify-v12850.py            # 로컬
   python3 test/verify-v12850.py --live     # 라이브
@@ -29,7 +29,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
-VER = '1.28.51'
+VER = '1.28.52'
 PORT = 9381
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
@@ -66,7 +66,7 @@ check('A1 index.html v%s + ?v=%s (구버전 1.28.49 없음)' % (VER, VER),
 st, pkg = get('package.json')
 check('A2 package.json %s' % VER, st == 200 and '"version": "%s"' % VER in pkg, {'http': st})
 st, sw = get('sw.js')
-check('A3 sw.js VERSION %s · 캐시 smash-rally-3d-v%s · privacy.html 셸' % (VER, VER),
+check('A3 sw.js VERSION %s · 캐시 court-smash-v%s · privacy.html 셸' % (VER, VER),
       st == 200 and "VERSION = '%s'" % VER in sw and './privacy.html' in sw, {'http': st})
 st, priv = get('privacy.html')
 check('A4 privacy.html %s' % VER, st == 200 and VER in priv and '1.28.49' not in priv, {'http': st})
@@ -107,7 +107,7 @@ SEED = """() => {
   S.save.stats = { stamina: 10, speed: 10, power: 10 }; S.statsSync();
   S.save.coins = 480; S.setTrophy(320);
   S.toMenu(); S.ui.showMenu(true); S.ui.refreshMenu();
-  S.step(0.25);            // v1.28.51 — 실제 로비 카메라(updateMenuCam)가 도는 상태로 캡처
+  S.step(0.25);            // v1.28.52 — 실제 로비 카메라(updateMenuCam)가 도는 상태로 캡처
   return window.__SR.menuProj();
 }"""
 

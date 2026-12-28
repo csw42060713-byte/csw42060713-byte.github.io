@@ -1,6 +1,6 @@
 /* ============================================================
  * config.js — 코트 규격 · 물리 · 난이도 · 파츠 카탈로그 · 스탯
- *  ※ 셔틀릭스(js/racketcustom.js)의 파츠 id·색을 그대로 씁니다.
+ *  ※ 파츠 카탈로그는 이 게임 자체 내장 스킨(프레임·거트·그립·스텐실·참·효과)입니다.
  * ============================================================ */
 
 export const COURT = {
@@ -96,23 +96,24 @@ export const DIFF_REWARD = {
 /* v1.28.36 — 코인 수급 하향(사용자: "코인 적게 주게") + 상자 우선 경제.
  *  일반 경기 타구 1회 기대 수익 3→2골드, 코스 순이익 135→90골드(일반 30타 60의 1.5배).
  *  훈련장 6구질 발사기도 이제 '1타 1G + 콤보당 +1G(최대 5G)' 기준입니다(FEEDER 참고). */
-export const NORMAL_PER_HIT = { coin: 2, exp: 5 };
+export const NORMAL_PER_HIT = { coin: 1, exp: 5 };
 export const TRAINING_MULT = 1.5;
-/* v1.28.36 — 코스별 순이익 = 타수(30) × coin − fee + clearCoin = 90골드 (일반 30타 = 60의 1.5배). */
+/* v1.28.52 — 훈련장 골드 약 33% 하향: 코스 순이익 90 → 60골드(초보 60−50+50 · 중수 90−60+30 · 고수 120−70+10).
+ *  기준값(일반 타구 기대 수익)도 2→1골드로 낮춰 훈련장 우대(1.5배 이상)는 그대로 유지합니다. */
 export const TRAINING = [
   {
     key: 'rookie', name: '초보 코스', tag: '기본기', icon: '🌱', aiDiff: 'rookie',
-    fee: 60, target: 30, coin: 3, exp: 6, clearCoin: 60, clearExp: 25,
+    fee: 50, target: 30, coin: 2, exp: 6, clearCoin: 50, clearExp: 25,
     line: '클리어·리프트를 정확히 — 천천히 오는 공으로 타점을 잡습니다',
   },
   {
     key: 'mid', name: '중수 코스', tag: '랠리', icon: '🌿', aiDiff: 'mid',
-    fee: 70, target: 30, coin: 4, exp: 9, clearCoin: 40, clearExp: 45,
+    fee: 60, target: 30, coin: 3, exp: 9, clearCoin: 30, clearExp: 45,
     line: '좌우로 흔드는 랠리 — 풋워크로 자리를 잡고 각도 있게 되돌립니다',
   },
   {
     key: 'pro', name: '고수 코스', tag: '실전', icon: '🔥', aiDiff: 'pro',
-    fee: 80, target: 30, coin: 5, exp: 12, clearCoin: 20, clearExp: 65,
+    fee: 70, target: 30, coin: 4, exp: 12, clearCoin: 10, clearExp: 65,
     line: '스매시·드롭이 섞인 실전 템포 — 수비 자세와 리커버리까지',
   },
 ];
@@ -165,10 +166,11 @@ export function growthStage(level) {
 /* 일일 미션 — 날마다 리셋 */
 export const MISSIONS = [
   /* v1.26.1 — 일일 미션 보상도 한 판 보상(90~210)보다 크지 않게 낮췄습니다(하루 4개 합계 150). */
-  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 18, icon: '💥' },
-  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 15, icon: '🔁' },
-  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 22, icon: '🏆' },
-  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 20, icon: '🎯' },
+  /* v1.28.52 — 일일 미션 보상 약 28% 하향: 18/15/22/20 → 13/11/16/14 (합 75→54). */
+  { id: 'smash', name: '스매시로 3점 뽑기', hint: '아래로 강하게 스와이프', target: 3, coin: 13, icon: '💥' },
+  { id: 'rally', name: '8타 이상 랠리 2회', hint: '꾸준히 주고받기', target: 2, coin: 11, icon: '🔁' },
+  { id: 'win', name: '시합 2승', hint: '오늘의 승리', target: 2, coin: 16, icon: '🏆' },
+  { id: 'perfect', name: 'PERFECT 판정 12회', hint: '타이밍 정확히', target: 12, coin: 14, icon: '🎯' },
 ];
 
 /* 업적 — 한 번 달성하면 영구 */
@@ -276,7 +278,7 @@ export const DNA_TITLES = [
  *  · 헤드 주변 오라가 커지고 겹(이중 링·결정)이 붙습니다
  *  · 타구음에 단계별 배음이 얹힙니다
  *  · 스매시·점프 스매시 각도/구속이 실제로 조금씩 세집니다(angle: 내리꽂는 각 추가 도, speed: 구속 배율)
- * 셔틀릭스에서 가져온 ?c= 스킨(프레임·거트·그립·스텐실·참·효과)은 그대로 두고 단계만 위에 얹힙니다.
+ * 내장 스킨(프레임·거트·그립·스텐실·참·효과)은 그대로 두고 진화 단계만 위에 얹힙니다.
  */
 export const EVOLVE = [
   { id: 'normal', name: '일반', color: '#9aa6b0', cost: 0, aura: 1.0, rings: 1, sound: 0, angle: 0, speed: 1.0, glow: 0.16, note: '기본 라켓 · 오라 없음' },
@@ -459,14 +461,16 @@ export function fx(s) {
  *  21점 한 판에 500~700골드가 들어와 스탯이 두세 판 만에 만렙이 됐습니다.
  *  이제 한 판(초보 기준) ≈ 90골드, 난이도 배율을 곱해도 90~210골드입니다. */
 export const REWARD = {
+  /* v1.28.52 — 골드 수급 한 단계 더 축소(사용자: "그리고 골드 적게 주자"): 승리 25→18 · 패배 12→8 ·
+   *  포기 5→3 · 세트승 8→6 · 위너 2→1 (포인트·퍼펙트·랠리 1G 는 최소 단위라 유지). */
   rally: 1,
   point: 1,
   perfect: 1,
-  winner: 2,
-  setWin: 8,
-  matchWin: 25,
-  matchLose: 12,
-  quit: 5,
+  winner: 1,
+  setWin: 6,
+  matchWin: 18,
+  matchLose: 8,
+  quit: 3,
   start: 300, // v1.28.36 — 첫 시작 코인 420→300: 스탯 1칸(250) 또는 일반 상자(40) 여유
 };
 
@@ -478,7 +482,7 @@ export const BODIES = {
   smash:   { id: 'smash', name: '스매시 맥스', note: '콤팩트 헤드 · 극공격', price: 560, rx: 0.0925, ry: 0.118, hoop: 0.0112, shaftR: 0.0038, shaftLen: 0.245, gripLen: 0.194, gripR: 0.0139, tJoint: 0.028 },
 };
 
-/* ---------------- 파츠 (셔틀릭스 호환) ----------------
+/* ---------------- 파츠 (자체 내장 스킨 카탈로그) ----------------
  * [id, 이름, 색, 색2, 가격, 등급]  c=common r=rare e=epic l=legend
  */
 export const PARTS = {
@@ -498,13 +502,11 @@ export const PARTS = {
     ['copper', '코퍼 브론즈', '#a8653a', '', 320, 'e'],
     ['silver', '매트 실버', '#b7bec6', '', 320, 'e'],
     ['celestia', '셀레스티얼 오팔', '#3c3f8e', '', 560, 'l'],
-    /* 셔틀릭스 bm-v1.170.0 신규 프레임 — 짙은 숲빛 무광 카본(2❤ 레어). ?c= 스킨에 이 id 가 와도 빠지지 않게 */
+    /* 포레스트 카본 — 짙은 숲빛 무광 카본(레어) */
     ['forest', '포레스트 카본', '#1e4d3b', '', 150, 'r'],
-    /* v1.28.3 — 셔틀릭스 bm-v1.196.0 '코발트 카본' 동기화(짙은 코발트 무광 카본 · 3❤ 에픽).
-     *  셔틀릭스에서 코발트 라켓을 입고 게임에 오면(?c=) 기본 매트 블랙으로 떨어지지 않습니다. */
+    /* 코발트 카본 — 짙은 코발트 무광 카본(에픽) */
     ['cobalt_carbon', '코발트 카본', '#1e4fa3', '', 320, 'e'],
-    /* v1.28.7 — 셔틀릭스 bm-v1.204.0 '크림슨 카본' 프레임 동기화(짙은 크림슨 무광 카본 · 3❤ 에픽).
-     *  셔틀릭스에서 크림슨 라켓을 입고 게임에 오면(?c=) 기본 매트 블랙으로 떨어지지 않습니다. */
+    /* 크림슨 카본 — 짙은 크림슨 무광 카본(에픽) */
     ['crimson_carbon', '크림슨 카본', '#9e1f24', '', 320, 'e'],
   ],
   string: [
@@ -520,10 +522,12 @@ export const PARTS = {
     ['emerald', '에메랄드', '#2fd6a5', '', 150, 'r'],
     ['aqua', '아쿠아', '#7ff0e6', '', 150, 'r'],
     ['copper', '코퍼', '#e08a4a', '', 150, 'r'],
-    /* 셔틀릭스 bm-v1.139.0 신규 거트 — ?c= 스킨 연결에서 그대로 입히기 */
+    /* 티타늄 그레이 — 메탈릭 은회색 고반발 거트(레어) */
     ['titanium', '티타늄 그레이', '#b9c2cc', '', 150, 'r'],
+    /* 네온 오렌지 — 다크·메탈 프레임과 대비가 큰 형광 오렌지 고반발 거트(레어) */
+    ['orange', '네온 오렌지', '#ff7a1a', '', 150, 'r'],
     ['starlight', '스타라이트 프리즘', '#dbe6ff', '', 560, 'l'],
-    /* v1.27.1 — 셔틀릭스 bm-v1.188.0 신규 거트 '에메랄드 나노' 동기화(짙은 에메랄드 고반발 나노 거트 · 2❤ 레어) */
+    /* 에메랄드 나노 — 짙은 에메랄드 고반발 나노 거트(레어) */
     ['emerald_nano', '에메랄드 나노', '#28b884', '', 150, 'r'],
   ],
   grip: [
@@ -546,15 +550,13 @@ export const PARTS = {
     ['copper', '코퍼', '#b97247', '', 150, 'r'],
     ['royalaurora', '로열 오로라', '#4b45b5', '', 560, 'l'],
     ['neon2tone', '네온 투톤', '#c6f24e', '#20252b', 150, 'r'],
-    /* 셔틀릭스 bm-v1.164.0 신규 그립 — 말랑한 민트 논슬립 오버그립(2❤ 레어 · 타월 결) */
+    /* 민트 쿠션 — 말랑한 민트 논슬립 오버그립(레어 · 타월 결) */
     ['mintcushion', '민트 쿠션', '#7fe3c4', '', 150, 'r'],
-    /* v1.28.3 — 셔틀릭스 bm-v1.192.0 '코발트 타월' 그립 동기화(딥 코발트 타월 오버그립 · 2❤ 레어) */
+    /* 코발트 타월 — 딥 코발트 타월 오버그립(레어) */
     ['cobalt_towel', '코발트 타월', '#2356b8', '', 150, 'r'],
-    /* v1.28.14 — 셔틀릭스 bm-v1.218.0 '크림슨 타월' 그립 동기화(딥 크림슨 타월 오버그립 #8e1e23 · 2❤ 레어).
-     *  코발트 타월과 대칭 — 셔틀릭스 106품목과 1:1, ?c= 스킨에서 missing 으로 떨어지지 않습니다. */
+    /* 크림슨 타월 — 딥 크림슨 타월 오버그립 #8e1e23(레어) */
     ['crimson_towel', '크림슨 타월', '#8e1e23', '', 150, 'r'],
-    /* v1.28.32 — 셔틀릭스 bm-v1.226.0 '에메랄드 타월(emerald_towel)' 그립 동기화(딥 에메랄드 타월 오버그립 #17684a · 2❤ 레어).
-     *  크림슨 타월·코발트 타월과 대칭 — 셔틀릭스 108품목과 1:1, ?c= 스킨에서 missing 으로 떨어지지 않습니다. */
+    /* 에메랄드 타월 — 딥 에메랄드 타월 오버그립 #17684a(레어) */
     ['emerald_towel', '에메랄드 타월', '#17684a', '', 150, 'r'],
   ],
   stencil: [
@@ -565,17 +567,16 @@ export const PARTS = {
     ['shuttle', '셔틀콕', '#eef2f4', '', 150, 'r'],
     ['star', '챔피언 스타', '#ffd84a', '', 320, 'e'],
     ['wing', '스피드 윙', '#e8c86a', '#dfe7ef', 150, 'r'],
+    /* 깃털 아크 — 셔틀 깃털 곡선을 본뜬 화이트·라임 헤드 마크(레어) */
+    ['feather', '깃털 아크', '#f3f7ef', '#c6f24e', 150, 'r'],
     ['starcrown', '스타 크라운', '#efe6ff', '', 560, 'l'],
-    /* 셔틀릭스 bm-v1.178.0 신규 스텐실 — 에메랄드 방패 판 + 화이트 V자 날개 아크(2❤ 레어) */
+    /* 에메랄드 크레스트 — 에메랄드 방패 판 + 화이트 V자 날개 아크(레어) */
     ['emerald_crest', '에메랄드 크레스트', '#1e7f5c', '#e9fff6', 150, 'r'],
-    /* v1.28.3 — 셔틀릭스 bm-v1.199.0 '코발트 크레스트' 동기화(코발트 방패 #1e4fa3 + 아이스 실버 #e8f3ff · 2❤ 레어).
-     *  모양은 에메랄드 크레스트와 같은 방패·V자 날개 좌표를 쓰고 색만 코발트입니다. */
+    /* 코발트 크레스트 — 코발트 방패 #1e4fa3 + 아이스 실버 #e8f3ff(레어) */
     ['cobalt_crest', '코발트 크레스트', '#1e4fa3', '#e8f3ff', 150, 'r'],
-    /* v1.28.9 — 셔틀릭스 bm-v1.208.0 '크림슨 크레스트' 스텐실 동기화(크림슨 방패 #9e1f24 + 핑크 실버 #ffe4e6 · 2❤ 레어).
-     *  모양은 에메랄드·코발트 크레스트와 같은 방패·V자 날개 좌표를 쓰고 색만 크림슨입니다. ?c= 스킨에서 빠지지 않습니다. */
+    /* 크림슨 크레스트 — 크림슨 방패 #9e1f24 + 핑크 실버 #ffe4e6(레어) */
     ['crimson_crest', '크림슨 크레스트', '#9e1f24', '#ffe4e6', 150, 'r'],
-    /* v1.28.36 — 셔틀릭스 bm-v1.229.0 '바이올렛 크레스트' 스텐실 동기화(바이올렛 방패 #4a3aa8 + 연보라 실버 #ede8ff · 2❤ 레어).
-     *  모양은 에메랄드·코발트·크림슨 크레스트와 같은 방패·V자 날개 좌표를 쓰고 색만 바이올렛입니다. ?c= 스킨에서 빠지지 않습니다. */
+    /* 바이올렛 크레스트 — 바이올렛 방패 #4a3aa8 + 연보라 실버 #ede8ff(레어) */
     ['violet_crest', '바이올렛 크레스트', '#4a3aa8', '#ede8ff', 150, 'r'],
   ],
   charm: [
@@ -587,18 +588,15 @@ export const PARTS = {
     ['pearl', '심해 진주', '#dff6ff', '', 320, 'e'],
     ['comet', '프리즘 코멧', '#bfe3ff', '', 560, 'l'],
     ['goldshuttle', '골드 셔틀 참', '#f2c14e', '', 320, 'e'],
-    /* 셔틀릭스 bm-v1.146.0 — 번개 태그(골드 태그 + 라임 번개). ?c= 스킨에 이 id 가 와도 빠지지 않게 */
+    /* 번개 태그 — 골드 태그 + 라임 번개(레어) */
     ['bolt_tag', '번개 태그', '#f2c14e', '#c6f24e', 150, 'r'],
-    /* 셔틀릭스 bm-v1.174.0 신규 참 — 에메랄드 메탈 태그에 화이트 깃털 날개(2❤ 레어) */
+    /* 윙 태그 — 에메랄드 메탈 태그에 화이트 깃털 날개(레어) */
     ['wing_tag', '에메랄드 윙', '#1e7f5c', '#e9fff6', 150, 'r'],
-    /* v1.28.5 — 셔틀릭스 bm-v1.201.0 '코발트 윙' 참 동기화(코발트 태그 #1e4fa3 + 아이스 실버 깃털 #e8f3ff · 2❤ 레어).
-     *  모양은 에메랄드 윙과 같은 태그·깃 좌표를 쓰고 색만 코발트입니다. ?c= 스킨에서 빠지지 않습니다. */
+    /* 코발트 윙 — 코발트 태그 #1e4fa3 + 아이스 실버 깃털 #e8f3ff(레어) */
     ['cobalt_wing', '코발트 윙', '#1e4fa3', '#e8f3ff', 150, 'r'],
-    /* v1.28.11 — 셔틀릭스 bm-v1.214.0 '크림슨 윙' 참 동기화(크림슨 태그 #9e1f24 + 핑크 실버 깃털 #ffe4e6 · 2❤ 레어).
-     *  모양은 에메랄드 윙·코발트 윙과 같은 태그·깃 좌표를 쓰고 색만 크림슨입니다. ?c= 스킨에서 빠지지 않습니다. */
+    /* 크림슨 윙 — 크림슨 태그 #9e1f24 + 핑크 실버 깃털 #ffe4e6(레어) */
     ['crimson_wing', '크림슨 윙', '#9e1f24', '#ffe4e6', 150, 'r'],
-    /* v1.28.19 — 셔틀릭스 bm-v1.221.0 '에메랄드 윙(emerald_wing)' 참 동기화(에메랄드 태그 #1e7f5c + 화이트 깃털 #e9fff6 · 2❤ 레어).
-     *  모양은 wing_tag·코발트 윙·크림슨 윙과 같은 태그·깃 좌표를 씁니다. 셔틀릭스 107품목과 1:1, ?c= 스킨에서 missing 으로 떨어지지 않습니다. */
+    /* 에메랄드 윙 — 에메랄드 태그 #1e7f5c + 화이트 깃털 #e9fff6(레어) */
     ['emerald_wing', '에메랄드 윙', '#1e7f5c', '#e9fff6', 150, 'r'],
   ],
   effect: [
@@ -623,7 +621,7 @@ export const PARTS = {
 };
 
 /* ---------------- v1.28.36 — 스킨 슬림화: 상점·상자 노출 '핵심 세트' ----------------
- *  PARTS(105) · BODIES(4) 전체는 ?c= 셔틀릭스 임포트·기존 보유 스킨 렌더링 호환을 위해 그대로 둡니다.
+ *  PARTS · BODIES 전체는 내장 스킨 카탈로그로, 기존 보유 스킨의 장착·렌더링 호환을 위해 그대로 둡니다.
  *  상점 진열과 상자 드롭에는 3D에서 확실히 구분되는 핵심(시그니처) 스킨만 노출합니다.
  *  (보유 중인 비핵심 파츠는 상점에 '보유'로 계속 보여 재장착 가능) */
 export const CORE_PARTS = {
@@ -714,12 +712,98 @@ export const FX_STYLE = {
   celestial: { style: 'shard', c: '#a9c9ff' },
 };
 
-/* 프리셋 (셔틀릭스 기본 조합 느낌) */
+/* 프리셋 (기본 조합 카탈로그) */
 export const PRESETS = [
   { name: '기본 카본', c: { body: 'power77', frame: 'matte', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { name: '네온 스트라이커', c: { body: 'aero', frame: 'onyx', string: 'lime', grip: 'neon2tone', stencil: 'bolt', charm: 'none', effect: 'wind', initial: 'SW' } },
   { name: '챔피언 골드', c: { body: 'control', frame: 'gold', string: 'gold', grip: 'gold', stencil: 'star', charm: 'medal', effect: 'prism', initial: 'ACE' } },
 ];
+
+/* ============================================================
+ * v1.28.52 — 코트 스매시 내장 '라켓 스킨' 카탈로그 (16종)
+ *   프레임·거트·그립·스텐실·참·효과 조합을 한 벌의 라켓 스킨으로 묶었습니다.
+ *   · 공개 6종 + 히든 10종(보유 전에는 ??? 로 보이고 힌트만 보여 줍니다)
+ *   · 스킨은 상자에서만 획득합니다(골드 구매 불가). 처음 얻으면 구성 파츠·바디가 함께 해금됩니다.
+ *   · rarity: r(레어) 2종 · e(에픽) 6종 · l(레전드) 8종 — 상자 등급 가중치(skinRarity)와 짝을 이룹니다.
+ * ============================================================ */
+export const RACKET_SKINS = [
+  /* ---------- 공개 6종 ---------- */
+  { id: 'thunderGold', name: '썬더 골드', emoji: '⚡', hidden: false, rarity: 'l', color: '#ffd200', color2: '#fff6c2',
+    tag: '금빛 낙뢰', hint: '챔피언 골드 프레임 · 골드 거트·그립 · 번개·골드 번개',
+    desc: '금빛 프레임에 골드 거트·그립, 번개 스텐실과 골드 번개 오라가 어울리는 우승자 스킨',
+    cfg: { body: 'power77', frame: 'gold', string: 'gold', grip: 'gold', stencil: 'bolt', charm: 'none', effect: 'goldbolt', initial: '' } },
+  { id: 'blazeRed', name: '블레이즈 레드', emoji: '🔥', hidden: false, rarity: 'e', color: '#ff5a2f', color2: '#ffc36b',
+    tag: '불꽃 오라', hint: '파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 블레이즈 오라',
+    desc: '붉은 프레임과 크림슨 거트, 블레이즈 오라가 타오르는 공격형 스킨',
+    cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'none', charm: 'none', effect: 'blaze', initial: '' } },
+  { id: 'frostIce', name: '프로스트 아이스', emoji: '❄', hidden: false, rarity: 'r', color: '#a9e8ff', color2: '#ffffff',
+    tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크',
+    desc: '아크 화이트 프레임에 아이스 블루 거트와 깃털 아크가 서리처럼 내려앉은 스킨',
+    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'darkOnyx', name: '다크 오닉스', emoji: '🌑', hidden: false, rarity: 'l', color: '#8a6cff', color2: '#d9ccff',
+    tag: '어둠 스파크', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트·그립 · 보이드 스파크',
+    desc: '검은 티타늄 프레임과 미드나잇 블랙 거트, 보랏빛 보이드 스파크가 감도는 스킨',
+    cfg: { body: 'power77', frame: 'onyx', string: 'black', grip: 'black', stencil: 'x', charm: 'none', effect: 'void', initial: '' } },
+  { id: 'aquaRipple', name: '아쿠아 리프', emoji: '💧', hidden: false, rarity: 'l', color: '#4ad9e6', color2: '#cdfbff',
+    tag: '물결 파문', hint: '딥 틸 티탄 프레임 · 아쿠아 거트·그립 · 아쿠아 리플',
+    desc: '깊은 바다빛 틸 프레임에 아쿠아 거트·그립, 물결 파문 오라가 퍼지는 스킨',
+    cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'aqua', stencil: 'shuttle', charm: 'none', effect: 'riptide', initial: '' } },
+  { id: 'copperForge', name: '코퍼 포지', emoji: '🔥', hidden: false, rarity: 'e', color: '#e2743a', color2: '#ffd9a0',
+    tag: '용암 열기', hint: '코퍼 브론즈 프레임 · 코퍼 거트·그립 · 용암 균열',
+    desc: '구리빛 프레임과 코퍼 거트·그립에 용암 균열 오라가 번지는 스킨',
+    cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'copper', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
+  /* ---------- 히든 10종 ---------- */
+  { id: 'phantom', name: '팬텀 라이트닝', emoji: '🌩', hidden: true, rarity: 'l', color: '#a487ff', color2: '#efe6ff',
+    tag: '보랏빛 낙뢰', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트 · 바이올렛 그립 · 번개 셔틀 오라',
+    desc: '보랏빛 번개가 어둠 속에서 라켓으로 떨어지는 히든 스킨',
+    cfg: { body: 'power77', frame: 'onyx', string: 'black', grip: 'violet', stencil: 'bolt', charm: 'none', effect: 'thunder', initial: '' } },
+  { id: 'blizzard', name: '블리자드', emoji: '🌨', hidden: true, rarity: 'e', color: '#d5f0ff', color2: '#9ed8ff',
+    tag: '절대영도 눈보라', hint: '글레이셔 블루 프레임 · 화이트 거트·그립 · 깃털 아크 · 심해 진주 · 스노우 스톰',
+    desc: '쇼룸 전체에 눈보라가 몰아치고 바닥이 얼어붙는 히든 스킨',
+    cfg: { body: 'control', frame: 'ice', string: 'white', grip: 'white', stencil: 'feather', charm: 'pearl', effect: 'snow', initial: '' } },
+  { id: 'phoenix', name: '불사조', emoji: '🔥', hidden: true, rarity: 'e', color: '#ff8a2f', color2: '#ffd166',
+    tag: '불꽃 기둥', hint: '파이어 레드 프레임 · 크림슨 거트·그립 · 왕관 스텐실 · 불꽃 스매시',
+    desc: '바닥에서 불꽃 기둥이 솟아오르고 불티가 흩날리는 히든 스킨',
+    cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'crimson', stencil: 'crown', charm: 'streak', effect: 'fire', initial: '' } },
+  { id: 'cyclone', name: '사이클론', emoji: '🌪', hidden: true, rarity: 'e', color: '#45e0b0', color2: '#c6ffe9',
+    tag: '태풍 소용돌이', hint: '에메랄드 티탄 프레임·그립 · 형광 라임 거트 · 에메랄드 윈드',
+    desc: '라켓 둘레로 바람 링이 돌고 초록 소용돌이가 솟는 히든 스킨',
+    cfg: { body: 'aero', frame: 'emerald', string: 'lime', grip: 'emerald', stencil: 'shuttle', charm: 'none', effect: 'wind', initial: '' } },
+  { id: 'champion', name: '챔피언 골드', emoji: '🏆', hidden: true, rarity: 'l', color: '#ffd166', color2: '#fff3c4',
+    tag: '금가루 컨페티', hint: '아크 화이트 프레임 · 골드 거트·그립 · 챔피언 스타 · 체전 메달 · 챔피언 프리즘',
+    desc: '금가루가 눈처럼 내리고 챔피언 메달이 빛나는 히든 스킨',
+    cfg: { body: 'control', frame: 'white', string: 'gold', grip: 'gold', stencil: 'star', charm: 'medal', effect: 'prism', initial: '' } },
+  { id: 'cyber', name: '네온 사이버', emoji: '🟩', hidden: true, rarity: 'r', color: '#7cffd4', color2: '#c6f24e',
+    tag: '네온 그리드', hint: '스텔스 카본 프레임 · 형광 라임 거트 · 파스텔 민트 그립 · 번개 · 스피드 링',
+    desc: '스텔스 카본 프레임에 라임 거트와 민트 그립, 스피드 링이 도는 히든 스킨',
+    cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'mint', stencil: 'bolt', charm: 'none', effect: 'speed', initial: '' } },
+  { id: 'aurora', name: '프리즘 오로라', emoji: '🌌', hidden: true, rarity: 'l', color: '#9be7ff', color2: '#b48cff',
+    tag: '오로라 커튼', hint: '미드나잇 바이올렛 프레임·거트·그립 · 오로라',
+    desc: '라켓 뒤로 초록·보라 오로라 커튼이 흐르는 히든 스킨',
+    cfg: { body: 'control', frame: 'violet', string: 'violet', grip: 'violet', stencil: 'none', charm: 'comet', effect: 'aurora', initial: '' } },
+  { id: 'abyss', name: '심연의 왕관', emoji: '🌊', hidden: true, rarity: 'l', color: '#4ad9e6', color2: '#cdfbff',
+    tag: '심해의 물결', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 파스텔 민트 그립 · 심해 진주 · 아쿠아 리플',
+    desc: '라켓 아래로 물결이 번지고 진주빛 물방울이 떠오르는 히든 스킨',
+    cfg: { body: 'power77', frame: 'teal', string: 'aqua', grip: 'mint', stencil: 'shuttle', charm: 'pearl', effect: 'riptide', initial: '' } },
+  { id: 'magmaCore', name: '마그마 코어', emoji: '🌋', hidden: true, rarity: 'e', color: '#ff7a2f', color2: '#ffcf8a',
+    tag: '갈라진 용암', hint: '코퍼 브론즈 프레임·거트 · 크림슨 그립 · 용암 균열',
+    desc: '바닥이 갈라지고 용암 불티가 라켓을 감싸는 히든 스킨',
+    cfg: { body: 'smash', frame: 'copper', string: 'copper', grip: 'crimson', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
+  { id: 'celestialCrown', name: '셀레스티얼 크라운', emoji: '👑', hidden: true, rarity: 'l', color: '#a9c9ff', color2: '#e8eeff',
+    tag: '별빛 왕관', hint: '셀레스티얼 오팔 프레임 · 스타라이트 거트 · 로열 오로라 그립 · 스타 크라운 · 셀레스티얼 프리즘',
+    desc: '라켓을 감싸 올라가는 별빛 리본이 왕관처럼 빛나는 최상위 히든 스킨',
+    cfg: { body: 'control', frame: 'celestia', string: 'starlight', grip: 'royalaurora', stencil: 'starcrown', charm: 'comet', effect: 'celestial', initial: '' } },
+];
+export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
+export function skinById(id) { return RACKET_SKINS.find((k) => k.id === id) || null; }
+export function skinRarityPool(rarity) { return RACKET_SKINS.filter((k) => k.rarity === rarity); }
+/** 스킨 구성 파츠 목록 — [{slot, id}] (body 포함) */
+export function skinParts(skin) {
+  if (!skin || !skin.cfg) return [];
+  const out = [{ slot: 'body', id: skin.cfg.body }];
+  SLOTS.forEach((slot) => { if (skin.cfg[slot] && skin.cfg[slot] !== 'none') out.push({ slot, id: skin.cfg[slot] }); });
+  return out;
+}
 
 /* ============================================================
  * v1.28.19 — 클래시 로얄식 트로피 · 아레나(등급) · 상자 4칸 · 스킬 조각 · 스킨 등급 보너스
@@ -744,7 +828,7 @@ export const ARENAS = [
   { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
     chests: { wood: 15, rare: 30, epic: 32, master: 18, pro: 5 }, partMax: 'l', unlockText: '선수 상자 등장' },
 ];
-/* v1.28.51 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
+/* v1.28.52 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
  *  탭해서 받습니다. 절제된 보상 — 초반 10~20G · 중반 25~40G · 승급 구간은 상자(핵심 스킨은 상자 드롭 전용).
  *  중복 수령은 save.trophyRoad.claimed 로 영구 차단합니다. */
 export const TROPHY_ROAD = [
@@ -796,34 +880,24 @@ export const TROPHY_STYLE_BONUS = { defender: 0, attacker: 2, netter: 2, allroun
 
 /* ---------------- 상자 (최대 4칸 · 1개씩 잠금 해제) ---------------- */
 export const CHEST_SLOTS = 4;
-export const CHEST_TYPES = {
-  /* v1.28.36 — 상자 골드 즉시 열기 + 슬림 스킨 드롭.
-   *  · instantCost: 잠긴 상자를 골드로 바로 열 때의 최대 비용(해금 대기 중이면 남은 시간 비례 할인).
-   *  · minCost: 할인 바닥(즉시 열기 비용의 40%). 어떤 경우에도 coin 최대 반환 < 비용 불변식 유지
-   *    (wood 16>14 · rare 40>32 · epic 88>66 · master 168>126 · pro 280>210).
-   *  · skinChance: 개봉 시 스킨(핵심 풀) 등장 확률 · skinRarity: 스킨 등급 가중치(아레나 partMax 로 상한).
-   *  · dupShards: 이미 보유한 스킨이 나오면 헛탕 없이 스킬 조각으로 전환(골드 반환 없음 — 무한 골드 차단).
-   *  · v1.28.51 — 잠금해제 시간을 등급별 약 1.5~2배로 늘립니다(클래시 로얄식 템포):
-   *    일반 10→20초 · 레어 60→120초 · 에픽 180→300초 · 마스터 420→720초 · 선수 900→1500초.
-   *    즉시 열기 비용(instantCost)·바닥(minCost)은 그대로 — 최대 반환 코인 < 즉시 열기 바닥 불변식 유지. */
-  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   instantCost: 40,  minCost: 16,  coin: [8, 14],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  instantCost: 100, minCost: 40,  coin: [18, 32],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  instantCost: 220, minCost: 88,  coin: [38, 66],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 720,  instantCost: 420, minCost: 168, coin: [70, 126],  shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 1500, instantCost: 700, minCost: 280, coin: [110, 210], shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
+/* v1.28.52 — 기존 '골드 즉시 열기'를 🔑 열쇠 시스템으로 통합했습니다.
+ *  · 열쇠 1개 가격은 고정 400G (골드로 구매: buyKey). 어떤 상자든 열쇠 1개를 꽂으면 기다리지 않고 바로 열립니다.
+ *  · 불변식: 열쇠 가격(400G) > 최대 반환 코인(선수 상자 150G) · > 몇 판 승리 골드(초보 승리 ≈ 45~50G → 8판 안팎).
+ *  · 상자는 여전히 상자에서만 스킨이 나옵니다(스킨 골드 구매 불가 · 핵심 스킨 = 상자 드롭 전용).
+ *  · v1.28.52 — 상자 반환 코인도 약 28% 하향: 8~14/18~32/38~66/70~126/110~210 → 6~10/13~23/27~47/50~90/80~150.
+ *  · 잠금해제 시간(v1.28.52): 20/120/300/720/1500초 그대로. */
+export const KEY = {
+  price: 400,        // 골드로 사는 🔑 열쇠 1개 가격 (고정)
+  start: 0,
+  maxStack: 99,
 };
-/** v1.28.36 — 상자 골드 열기 비용(해금 대기 중이면 남은 시간 비례, minCost 바닥). */
-export function chestGoldCost(type, state, endsAt, now) {
-  const t = CHEST_TYPES[type];
-  if (!t) return 0;
-  if (state === 'locked') return t.instantCost;
-  if (state === 'unlocking') {
-    const remain = Math.max(0, ((endsAt || 0) - (now || Date.now())) / 1000);
-    const ratio = Math.max(0, Math.min(1, remain / Math.max(1, t.unlockSec)));
-    return Math.max(t.minCost, Math.min(t.instantCost, Math.ceil(t.instantCost * ratio)));
-  }
-  return 0;
-}
+export const CHEST_TYPES = {
+  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 720,  coin: [50, 90],   shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 1500, coin: [80, 150],  shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
+};
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro'];
 export const PART_RARITY_ORDER = ['c', 'r', 'e', 'l'];
 export function rarityAllowed(rarity, arenaIdx) {
@@ -865,7 +939,7 @@ export function partBonusText(slot, rarity) {
 /* ---------------- 콤보 발동 (3 · 5 · 10) ----------------
  *  시각·타격 효과 + 코인 보너스 + 짧은 리듬 버프(이동·스매시) */
 export const COMBO_STEPS = [3, 5, 10];
-export const COMBO_COINS = { 3: 2, 5: 5, 10: 12 };   // v1.28.36 코인 수급 하향(약 50%)
+export const COMBO_COINS = { 3: 1, 5: 4, 10: 8 };    // v1.28.52 코인 수급 추가 하향(2/5/12 → 1/4/8)
 export const COMBO_BUFF = { 3: 0.02, 5: 0.04, 10: 0.07 };
 export const COMBO_COLORS = { c: '#c6f24e', r: '#4aa3ff', e: '#a678ff', l: '#ffd24a' };
 
@@ -883,7 +957,7 @@ export const FEEDER = {
   lives: 3,
   hitGold: 1,          // v1.28.36 — 정상 타구 1회 기본 1골드
   comboGoldStep: 1,    // 콤보가 쌓일 때마다 +1골드 (1콤보 1G · 2콤보 2G · 3콤보 3G …)
-  hitGoldCap: 5,       // 1타 최대 5골드(5콤보 이상은 5G 유지 — 인플레이션 상한)
+  hitGoldCap: 4,       // v1.28.52 — 1타 최대 5→4골드(훈련장 골드 약 28% 하향 · 4콤보 이상 4G 유지)
   baseDelay: 1.35, minDelay: 0.62,   // 발사 간격(초)
   speedStep: 0.035,                  // 콤보 1당 구속 +3.5%
   maxSpeedMult: 1.5,                 // 최대 x1.5
@@ -930,12 +1004,13 @@ export const SPEED_BADGE = {
  *  tier: 이 아레나 단계부터 오늘의 도전 풀에 들어옵니다 (0 D조 → 4 선수)
  *  goal: 클리어에 필요한 달성 횟수 (smash_course 는 직선 1 + 대각 1 = 2) */
 export const TACTIC_CHALLENGES = [
-  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 15, tier: 0, desc: '내 서브 후 3구 이내 득점' },
-  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 20, tier: 0, desc: '범실 없이 연속 3득점' },
-  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 22, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
-  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 25, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
-  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 28, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
-  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 30, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
+  /* v1.28.52 — 일일 전술 도전 보상 약 27% 하향: 15/20/22/25/28/30 → 11/14/16/18/20/22. */
+  { id: 'three_pressure', name: '3구 압박', icon: '⚡', goal: 1, coin: 11, tier: 0, desc: '내 서브 후 3구 이내 득점' },
+  { id: 'clean_three', name: '무범실 3연속', icon: '✨', goal: 3, coin: 14, tier: 0, desc: '범실 없이 연속 3득점' },
+  { id: 'corner_shake', name: '코너 흔들기', icon: '🧭', goal: 1, coin: 16, tier: 1, desc: '서로 다른 코너 2곳을 찌른 뒤 대각 마무리' },
+  { id: 'smash_course', name: '스매시 코스', icon: '🎯', goal: 2, coin: 18, tier: 2, desc: '직선·대각 스매시로 각각 1득점' },
+  { id: 'net_dominate', name: '네트 제압', icon: '🪶', goal: 1, coin: 20, tier: 3, desc: '헤어핀으로 유도한 뒤 스매시 마무리' },
+  { id: 'defend_counter', name: '수비→역습', icon: '🛡️', goal: 1, coin: 22, tier: 4, desc: '상대 스매시 2회를 받아낸 뒤 득점' },
 ];
 export function tacticChallenge(id) { return TACTIC_CHALLENGES.find((c) => c.id === id) || null; }
 /* 아레나 단계별 오늘의 도전 풀 — D조 3개 · C조 4개 · B~A조 5개 · 자강조 이상 6개 */

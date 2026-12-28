@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.51';
+import { COURT } from './config.js?v=1.28.52';
 
 const TAU = Math.PI * 2;
 
@@ -420,7 +420,7 @@ export function buildGym(scene, renderer) {
       g.fillStyle = 'rgba(214,255,79,0.85)';
       g.font = '900 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
       g.textBaseline = 'middle';
-      g.fillText('SMASH RALLY 3D', 26, h * 0.38);
+      g.fillText('COURT SMASH', 26, h * 0.38);
       g.fillStyle = 'rgba(255,255,255,0.34)';
       g.font = '700 20px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
       g.fillText('SHUTTLE LEAGUE', 30, h * 0.75);
@@ -453,7 +453,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = '#d6ff4f';
     g.font = '900 112px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SMASH RALLY 3D', w / 2, h / 2 + 6);
+    g.fillText('COURT SMASH', w / 2, h / 2 + 6);
     g.strokeStyle = 'rgba(214,255,79,.35)';
     g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
   });
@@ -1001,7 +1001,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = 'rgba(214,255,79,0.82)';
     g.font = '800 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SMASH RALLY 3D', w / 2, h / 2 + 2);
+    g.fillText('COURT SMASH', w / 2, h / 2 + 2);
     g.strokeStyle = 'rgba(255,255,255,0.16)';
     g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
   });
@@ -1209,10 +1209,10 @@ export function buildGym(scene, renderer) {
     g.font = '600 44px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.fillText(sub, w / 2, h * 0.75);
   });
-  ledTextures.school = makeLed('SMASH RALLY 3D', 'SCHOOL GYM · COURT A', '#d6ff4f');
+  ledTextures.school = makeLed('COURT SMASH', 'SCHOOL GYM · COURT A', '#d6ff4f');
   ledTextures.local = makeLed('지역 리그', 'LOCAL LEAGUE · ROUND 8', '#8fe1ff');
   ledTextures.national = makeLed('전국 대회', 'NATIONAL OPEN · COURT 1', '#ffd84a');
-  ledTextures.arena = makeLed('ARENA NIGHT', 'SMASH RALLY 3D · ROUND 16', '#c6f24e');
+  ledTextures.arena = makeLed('ARENA NIGHT', 'COURT SMASH · ROUND 16', '#c6f24e');
   ledTextures.champ = makeLed('체전 결승', 'FINAL · CENTER COURT', '#f2c14e');
   const ledMat = new THREE.MeshBasicMaterial({ map: ledTextures.school, transparent: true, opacity: 0.62 });
   const led = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.0), ledMat);
@@ -1845,7 +1845,7 @@ function buildBeachCourt(scene, root) {
     c.fillStyle = '#d6ff4f';
     c.font = '900 54px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('SMASH RALLY 3D', w / 2, h * 0.42);
+    c.fillText('COURT SMASH', w / 2, h * 0.42);
     c.fillStyle = 'rgba(255,255,255,0.72)';
     c.font = '700 28px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.fillText('BEACH COURT', w / 2, h * 0.78);
@@ -2135,7 +2135,7 @@ function buildNeonCourt(scene, root) {
     c.font = '900 64px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.shadowColor = '#ff4fd8'; c.shadowBlur = 24;
-    c.fillText('SMASH RALLY 3D', w / 2, h * 0.44);
+    c.fillText('COURT SMASH', w / 2, h * 0.44);
     c.shadowBlur = 12;
     c.fillStyle = '#4fe0ff';
     c.font = '700 26px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';

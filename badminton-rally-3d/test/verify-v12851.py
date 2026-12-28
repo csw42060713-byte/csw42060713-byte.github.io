@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.51 검증 — 수비·사이드 수비 숙인 자세 + 헤어핀 완화 + 상자 시간 상향 + 시작 화면 트로피 상승/구간 보상.
+"""SMASH RALLY 3D v1.28.52 검증 — 수비·사이드 수비 숙인 자세 + 헤어핀 완화 + 상자 시간 상향 + 시작 화면 트로피 상승/구간 보상.
 
   python3 test/verify-v12851.py            # 로컬
   python3 test/verify-v12851.py --live     # 라이브 (?nocache=12851)
@@ -31,7 +31,7 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9353
-VER = '1.28.51'
+VER = '1.28.52'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
     BASE = ORIGIN + '?nocache=12851&test=1'
@@ -76,7 +76,7 @@ check('A1 index v%s + ?v=%s + 트로피 로드/플로팅 마크업' % (VER, VER)
 st, pkg = get('package.json')
 check('A2 package.json %s' % VER, st == 200 and '"version": "%s"' % VER in pkg, {'http': st})
 st, sw = get('sw.js')
-check('A3 sw.js VERSION %s · 캐시 v%s' % (VER, VER), st == 200 and "VERSION = '%s'" % VER in sw and "CACHE = 'smash-rally-3d-v'" in sw, {'http': st})
+check('A3 sw.js VERSION %s · 캐시 v%s' % (VER, VER), st == 200 and "VERSION = '%s'" % VER in sw and "CACHE = 'court-smash-v'" in sw, {'http': st})
 st, priv = get('privacy.html')
 check('A4 privacy.html %s' % VER, st == 200 and VER in priv, {'http': st})
 st, ath = get('js/athlete.js')
@@ -220,7 +220,7 @@ with sync_playwright() as p:
 
     # ================= C. 헤어핀 판정 구간 =================
     hj = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.51');
+      const SM = await import('./js/shotmap.js?v=1.28.52');
       const R = (o) => SM.classifyShot(o);
       const dampP = (speed, dist) => { const s = Math.min(1, Math.max(0, (speed - SM.SPEED_FLOOR) / (SM.SPEED_FULL - SM.SPEED_FLOOR)));
         const d = Math.min(1, Math.max(0, (dist - 45) / 210)); const gate = 0.7 + 0.3 * d;
@@ -314,30 +314,35 @@ with sync_playwright() as p:
           and swipe_rows[2]['type'] in ('hairpin', 'crossHairpin') and swipe_rows[3]['type'] == 'under' and (swipe_rows[3]['cross'] or 0) > 1.0,
           swipe_rows)
 
-    # ================= D. 상자 시간 상향 · 즉시 열기 =================
+    # ================= D. 상자 시간 상향 · 🔑 열쇠 즉시 열기 (v1.28.52 통합) =================
     chest = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.51');
+      const C = await import('./js/config.js?v=1.28.52');
       const rows = Object.keys(C.CHEST_TYPES).map((k) => { const t = C.CHEST_TYPES[k];
-        return { id: k, sec: t.unlockSec, instant: t.instantCost, min: t.minCost, maxCoin: t.coin[1],
-          lockedCost: C.chestGoldCost(k, 'locked', 0, Date.now()),
-          half: C.chestGoldCost(k, 'unlocking', Date.now() + t.unlockSec * 500, Date.now()),
-          quarter: C.chestGoldCost(k, 'unlocking', Date.now() + t.unlockSec * 250, Date.now()),
-          nearEnd: C.chestGoldCost(k, 'unlocking', Date.now() + 500, Date.now()),
-          ready: C.chestGoldCost(k, 'ready', 0, Date.now()) }; });
-      return rows;
+        return { id: k, sec: t.unlockSec, maxCoin: t.coin[1], minCoin: t.coin[0] }; });
+      return { rows, key: C.KEY, hasGoldCost: typeof C.chestGoldCost };
     }""")
-    cmap = {r['id']: r for r in chest}
+    chest = chest['rows']
+    keyc = pg.evaluate("() => window.__SR.keys.rule()")
     check('D1 상자 잠금해제 시간 상향(전→후): 일반 10→20 · 레어 60→120 · 에픽 180→300 · 마스터 420→720 · 선수 900→1500초 (1.67~2.0배)',
           [r['sec'] for r in chest] == [20, 120, 300, 720, 1500], {r['id']: r['sec'] for r in chest})
-    check('D2 즉시 열기 비용·바닥 유지 + 불변식: 최대 반환 코인 < 최소 비용 ≤ 즉시 열기 (40/16 · 100/40 · 220/88 · 420/168 · 700/280)',
-          all(r['instant'] == [40, 100, 220, 420, 700][i] and r['min'] == [16, 40, 88, 168, 280][i] for i, r in enumerate(chest))
-          and all(r['maxCoin'] < r['min'] <= r['instant'] for r in chest),
-          [{k: r[k] for k in ('id', 'maxCoin', 'min', 'instant')} for r in chest])
-    check('D3 즉시 열기 비용은 남은 시간 비례(해금 시간 기준): 잠김=최대 · 절반 남음=50%%(20/50/110/210/350) · 1/4=25%%(바닥 적용) · 거의 끝=바닥 · 열림=0',
-          all(r['lockedCost'] == r['instant'] for r in chest) and cmap['wood']['half'] == 20 and cmap['rare']['half'] == 50 and cmap['epic']['half'] == 110
-          and cmap['master']['half'] == 210 and cmap['pro']['half'] == 350 and cmap['rare']['quarter'] == 40 and cmap['epic']['quarter'] == 88 - 1 + 1
-          and all(r['nearEnd'] == r['min'] and r['ready'] == 0 for r in chest),
-          {r['id']: {k: r[k] for k in ('sec', 'lockedCost', 'half', 'quarter', 'nearEnd', 'ready')} for r in chest})
+    check('D2 v1.28.52 🔑 열쇠 통합: 열쇠 1개 고정 400G · 최대 반환 코인(150G) < 열쇠 가격 · 골드 즉시 열기(chestGoldCost) 제거',
+          keyc.get('price') == 400 and all(r['maxCoin'] < keyc['price'] for r in chest) and max(r['maxCoin'] for r in chest) == 150,
+          {'key': keyc, 'maxCoins': [r['maxCoin'] for r in chest]})
+    # 열쇠로 바로 열기: 잠금/해금 중 상자 → 열쇠 1개 소모 · 열쇠 없으면 거부(key) · 코인 변동 0
+    d3 = pg.evaluate("""() => {
+      const S = window.__SR, sv = S.save;
+      sv.coins = 1000; sv.keys = 0; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
+      const noKey = S.chests.open(0, true);
+      const afterNo = { coins: sv.coins, keys: sv.keys, still: !!sv.chests.slots[0], reason: noKey.reason };
+      sv.keys = 1;
+      const ok = S.chests.open(0, true);
+      const afterOk = { keys: sv.keys, coins: sv.coins, empty: !sv.chests.slots[0], keyUsed: ok.keyUsed, coin: ok.coins };
+      return { afterNo, ok: { ok: ok.ok, keyUsed: ok.keyUsed }, afterOk };
+    }""")
+    check('D3 🔑 열쇠 즉시 열기: 열쇠 0개 → 거부(reason key · 코인/슬롯 변화 0) · 열쇠 1개 → 상자 열림(열쇠 -1 · 코인 +6~10)',
+          d3['afterNo']['reason'] == 'key' and d3['afterNo']['coins'] == 1000 and d3['afterNo']['still'] and d3['ok']['ok'] and d3['ok']['keyUsed'] == 1
+          and d3['afterOk']['keys'] == 0 and d3['afterOk']['empty'] and 6 <= d3['afterOk']['coin'] <= 10 and d3['afterOk']['coins'] == 1000 + d3['afterOk']['coin'],
+          d3)
 
     # ================= E. 시작 화면 트로피 상승 연출 =================
     def start_rival_match():
@@ -405,7 +410,7 @@ with sync_playwright() as p:
           {'anim': e6['anim'], 'float': e7, 'end': e8})
 
     # ================= F. 트로피 로드 구간 보상 =================
-    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.51');
+    road = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.52');
       const r = C.TROPHY_ROAD; const gold = r.reduce((a, m) => a + (m.gold || 0), 0);
       const sorted = r.every((m, i) => i === 0 || m.trophy > r[i - 1].trophy);
       return { n: r.length, gold, sorted, skinFields: r.filter((m) => m.skin || m.skins).length, chests: r.filter((m) => m.chest).map((m) => [m.trophy, m.chest]),

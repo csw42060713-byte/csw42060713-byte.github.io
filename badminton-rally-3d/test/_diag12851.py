@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.28.51 진단·캡처 — 수비 준비 / 좌(백핸드)·우(포핸드) 사이드 수비 / 정타 임팩트.
+"""v1.28.52 진단·캡처 — 수비 준비 / 좌(백핸드)·우(포핸드) 사이드 수비 / 정타 임팩트.
 
   python3 test/_diag12851.py before <root>   # 이전 버전(v1.28.50 worktree) 캡처 + 수치
   python3 test/_diag12851.py after           # 현재 작업본 캡처 + 수치
@@ -300,7 +300,7 @@ def compose():
     order = [('defend', '수비 준비'), ('sideL', '사이드 수비 좌(백핸드)'), ('sideR', '사이드 수비 우(포핸드)'), ('impactL', '정타 임팩트(백핸드)')]
     cw, ch, bar = 300, 286, 20
     blocks = []
-    for tag, lab in (('v12850before', 'BEFORE  v1.28.50'), ('v12851after', 'AFTER  v1.28.51')):
+    for tag, lab in (('v12850before', 'BEFORE  v1.28.50'), ('v12851after', 'AFTER  v1.28.52')):
         meta = json.load(open(os.path.join(OUT, '_diag12851-%s.json' % tag), encoding='utf-8'))
         summ, shots = meta['summary'], meta['shots']
         im = Image.new('RGB', (cw * len(order), bar + ch * 2), (238, 242, 245))
@@ -326,7 +326,7 @@ def compose():
     out = Image.new('RGB', (W, H), (238, 242, 245))
     dr = ImageDraw.Draw(out)
     dr.rectangle([0, 0, W, title_h], fill=(22, 44, 78))
-    dr.text((8, 4), 'SMASH RALLY 3D v1.28.51 — 수비 준비·사이드 수비(좌 백핸드 / 우 포핸드 / 정타 임팩트): BEFORE(v1.28.50) vs AFTER(v1.28.51)', font=f2, fill=(255, 255, 255))
+    dr.text((8, 4), 'SMASH RALLY 3D v1.28.52 — 수비 준비·사이드 수비(좌 백핸드 / 우 포핸드 / 정타 임팩트): BEFORE(v1.28.50) vs AFTER(v1.28.52)', font=f2, fill=(255, 255, 255))
     out.paste(blocks[0], (0, title_h))
     out.paste(blocks[1], (0, title_h + blocks[0].height + 4))
     dr.text((8, H - note_h + 2),

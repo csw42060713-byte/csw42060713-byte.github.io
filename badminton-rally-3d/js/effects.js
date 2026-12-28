@@ -1,7 +1,7 @@
 /* ============================================================
- * effects.js — 라켓 임팩트 (셔틀릭스 앱의 효과 팔레트 이식 + v1.8 확장)
+ * effects.js — 라켓 임팩트 (내장 스킨 효과 팔레트 + v1.8 확장)
  *
- *  셔틀릭스 앱(js/racketcustom.js 의 PARTS.effect, js/racket3d.js 의 smashPalette)에 있는
+ *  내장 스킨 카탈로그(PARTS.effect)와 스매시 팔레트에 있는
  *  효과 13종(스피드 링·스파크·블레이즈·프리즘·불꽃·얼음·번개·골드 번개·보이드·윈드·
  *  블라썸·스노우·오로라·아쿠아·용암·셀레스티얼)을 게임 타점에서 그대로 터뜨립니다.
  *
@@ -374,7 +374,7 @@ export class Effects {
   /**
    * 임팩트 발동.
    * @param {THREE.Vector3} pos  타점
-   * @param {string} effectId    라켓 effect id (셔틀릭스 PARTS.effect)
+   * @param {string} effectId    라켓 effect id (PARTS.effect)
    * @param {number} power       세기(0.4~2.2)
    * @param {THREE.Vector3} dir  셔틀이 날아가는 방향
    * @param {object} opts        { evo: 0~3 진화 단계, light: bool }

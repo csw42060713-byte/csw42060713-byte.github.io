@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.51 검증 — 점프스매시·가위차기·스텝 · 경제 재편 · 상자 골드/스킨 · 훈련장 콤보 · 전술 도전 3개 ·
+"""SMASH RALLY 3D v1.28.52 검증 — 점프스매시·가위차기·스텝 · 경제 재편 · 상자 골드/스킨 · 훈련장 콤보 · 전술 도전 3개 ·
 스킨 슬림/밝은 스킨창 · 스와이프 판정(헤어핀/드롭 vs 언더/클리어) · 상대 스매시 수비 커트 · 조준 정확도(기술) · 그래픽.
 
   python3 test/verify-v12836.py [--live]
 
 검사
- A. 버전 v1.28.51
+ A. 버전 v1.28.52
  B. 경제 수치 · 불변식 (보상 하향 · 훈련 순이익 90 · 상자 최대 반환 < 골드 비용 · 발사기 1~15콤보 표)
  C. 상자 골드 즉시 열기 (잠김/해금 중 할인/바닥 · 부족 차단 · 연타 원자성 · UI 확인→개봉 캡처)
  D. 상자 스킨 드롭 (슬림 핵심 풀만 · 새 스킨 지급 · 중복 → 스킬 조각 전환 · 임포트 전용 스킨 드롭 0)
@@ -154,55 +154,50 @@ with sync_playwright() as p:
     if args.live:
         html = urllib.request.urlopen(BASE.split('?')[0] + '?nc=html12836').read().decode('utf-8')
         pkg = urllib.request.urlopen(BASE.split('?')[0] + 'package.json').read().decode('utf-8')
-        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.51').read().decode('utf-8')
+        mainjs = urllib.request.urlopen(BASE.split('?')[0] + 'js/main.js?v=1.28.52').read().decode('utf-8')
     else:
         html = urllib.request.urlopen('http://127.0.0.1:%d/index.html?nc=12836' % PORT).read().decode('utf-8')
         pkg = open(os.path.join(ROOT, 'package.json'), encoding='utf-8').read()
         mainjs = open(os.path.join(ROOT, 'js/main.js'), encoding='utf-8').read()
-    check('A1 index v1.28.51 + ?v=1.28.51', 'v1.28.51' in html and '?v=1.28.51' in html, {'v': html.count('1.28.51')})
-    check('A2 package.json 1.28.51', '"version": "1.28.51"' in pkg, None)
+    check('A1 index v1.28.52 + ?v=1.28.52', 'v1.28.52' in html and '?v=1.28.52' in html, {'v': html.count('1.28.52')})
+    check('A2 package.json 1.28.52', '"version": "1.28.52"' in pkg, None)
 
-    # ---------- B. 경제 수치 · 불변식 ----------
+    # ---------- B. 경제 수치 · 불변식 (v1.28.52 골드 25~35% 하향 · 🔑 열쇠 통합) ----------
     eco = pg.evaluate("""async () => {
-      const C = await import('./js/config.js?v=1.28.51');
+      const C = await import('./js/config.js?v=1.28.52');
       const types = Object.keys(C.CHEST_TYPES).map((k) => {
         const t = C.CHEST_TYPES[k];
-        return { id: k, instantCost: t.instantCost, minCost: t.minCost, coin: t.coin, shard: t.shard, skinChance: t.skinChance,
-          maxCoin: t.coin[1], dupShards: t.dupShards, unlockSec: t.unlockSec, halfCost: C.chestGoldCost(k, 'unlocking', 0, -t.unlockSec * 500) };
+        return { id: k, coin: t.coin, shard: t.shard, skinChance: t.skinChance,
+          maxCoin: t.coin[1], dupShards: t.dupShards, unlockSec: t.unlockSec };
       });
       const sim = [];
       for (let cb = 1; cb <= 15; cb++) sim.push({ combo: cb, gold: C.feederHitGold(cb), mult: +C.feederSpeedMult(cb).toFixed(3), delay: +C.feederDelay(cb).toFixed(3) });
       const net = C.TRAINING.map((t) => t.target * t.coin - t.fee + t.clearCoin);
       const miss = C.feederMissReset({ lives: 3, combo: 7, speedLv: 6, speedMult: 1.21 });
       return {
-        reward: C.REWARD, combo: C.COMBO_COINS, normal: C.NORMAL_PER_HIT,
-        missions: C.MISSIONS.map((m) => m.coin), ach: C.ACHIEVEMENTS.map((a) => a.coin), rivals: C.RIVALS.map((r) => r.reward),
-        training: C.TRAINING.map((t) => ({ key: t.key, fee: t.fee, coin: t.coin, clearCoin: t.clearCoin, fee2: null })), net,
+        reward: C.REWARD, combo: C.COMBO_COINS, normal: C.NORMAL_PER_HIT, key: C.KEY, hasGoldCost: typeof C.chestGoldCost,
+        missions: C.MISSIONS.map((m) => m.coin), tactics: C.TACTIC_CHALLENGES.map((c) => c.coin), ach: C.ACHIEVEMENTS.map((a) => a.coin), rivals: C.RIVALS.map((r) => r.reward),
+        training: C.TRAINING.map((t) => ({ key: t.key, fee: t.fee, coin: t.coin, clearCoin: t.clearCoin })), net,
         types, sim, feeder: { cap: C.FEEDER.hitGoldCap, maxMult: C.FEEDER.maxSpeedMult, minDelay: C.FEEDER.minDelay, maxLv: C.FEEDER.maxSpeedLv },
         miss, stats: [5, 6, 10, 19].map((l) => C.statCost(l)), skillCost: C.SKILL_COIN_COST,
         acc: [1, 5, 10, 15, 20, 30, 40, 50].map((l) => ({ lv: l, acc: +(C.aimAccuracy(l) * 100).toFixed(1) })),
       };
     }""")
     rw = eco['reward']
-    check('B1 코인 수급 하향: matchWin 25 · point 1 · winner 2 · setWin 8 · matchLose 12 · quit 5 · start 300 · 콤보 2/5/12 · 미션 합 75 · 도전장 최대 150 · 라이벌 최대 125',
-          rw['matchWin'] == 25 and rw['point'] == 1 and rw['winner'] == 2 and rw['setWin'] == 8 and rw['matchLose'] == 12 and rw['quit'] == 5 and rw['start'] == 300
-          and eco['combo'] == {'3': 2, '5': 5, '10': 12} and sum(eco['missions']) == 75 and max(eco['ach']) == 150 and max(eco['rivals']) == 125,
-          {'reward': rw, 'combo': eco['combo'], 'missions': eco['missions'], 'ach': eco['ach'], 'rivals': eco['rivals']})
-    check('B2 훈련 코스 순이익 = 90G 전 코스(일반 30타 60G의 1.5배) · 타구 2G',
-          all(abs(n - 90) <= 1 for n in eco['net']) and eco['normal']['coin'] == 2, {'net': eco['net'], 'normal': eco['normal']})
-    inv_bad = []
-    for t in eco['types']:
-        half = math.ceil(t['instantCost'] * 0.5) if False else max(t['minCost'], math.ceil(t['instantCost'] * 0.5))
-        if not (t['maxCoin'] < t['minCost'] <= t['instantCost']):
-            inv_bad.append(t['id'])
-        if half <= t['maxCoin']:
-            inv_bad.append(t['id'] + ':half')
-    check('B3 상자 불변식: 모든 등급 최대 반환 코인(보너스 0) < 할인 바닥(minCost) ≤ 즉시 열기 비용',
-          not inv_bad and all(t['skinChance'] > 0 and t['dupShards'][1] <= 12 for t in eco['types']),
-          [{k: t[k] for k in ('id', 'instantCost', 'minCost', 'maxCoin', 'skinChance', 'dupShards')} for t in eco['types']])
+    check('B1 v1.28.52 골드 수급 추가 하향: matchWin 18 · matchLose 8 · quit 3 · setWin 6 · winner 1 · point 1 · start 300 · 콤보 1/4/8 · 미션 합 54 · 전술 최대 22 · 라이벌 최대 125 유지',
+          rw['matchWin'] == 18 and rw['matchLose'] == 8 and rw['quit'] == 3 and rw['setWin'] == 6 and rw['winner'] == 1 and rw['point'] == 1 and rw['start'] == 300
+          and eco['combo'] == {'3': 1, '5': 4, '10': 8} and sum(eco['missions']) == 54 and max(eco['tactics']) == 22 and max(eco['ach']) == 150 and max(eco['rivals']) == 125,
+          {'reward': rw, 'combo': eco['combo'], 'missions': eco['missions'], 'tactics': eco['tactics']})
+    check('B2 훈련 코스 순이익 = 60G 전 코스(일반 30타 30G의 2.0배) · 기준 타구 1G', 
+          all(abs(n - 60) <= 1 for n in eco['net']) and eco['normal']['coin'] == 1, {'net': eco['net'], 'normal': eco['normal']})
+    check('B3 상자 불변식(v1.28.52): 모든 등급 최대 반환 코인 < 🔑 열쇠 가격 400G (일반 10 · 레어 23 · 에픽 47 · 마스터 90 · 선수 150) · 골드 즉시 열기 제거(chestGoldCost 없음)',
+          all(t['maxCoin'] < eco['key']['price'] for t in eco['types']) and [t['maxCoin'] for t in eco['types']] == [10, 23, 47, 90, 150]
+          and eco['key']['price'] == 400 and eco['hasGoldCost'] == 'undefined'
+          and all(t['skinChance'] > 0 and t['dupShards'][1] <= 12 for t in eco['types']),
+          [{k: t[k] for k in ('id', 'maxCoin', 'skinChance', 'dupShards')} for t in eco['types']])
     sim = eco['sim']
-    exp_gold = [1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
-    check('B4 발사기 1~15콤보: 타격 골드 1→2→3→4→5 후 캡 5 · 속도 배율 ↑(1.00→x1.49) · 간격 ↓(1.35→0.72초 · 하한 0.62는 18콤보부터)',
+    exp_gold = [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+    check('B4 발사기 1~15콤보: 타격 골드 1→2→3→4 후 캡 4 · 속도 배율 ↑(1.00→x1.49) · 간격 ↓(1.35→0.72초 · 하한 0.62는 18콤보부터)',
           [s['gold'] for s in sim] == exp_gold and sim[0]['mult'] == 1.0 and abs(sim[-1]['mult'] - 1.49) < 1e-6
           and all(sim[i + 1]['mult'] >= sim[i]['mult'] and sim[i + 1]['delay'] <= sim[i]['delay'] for i in range(14))
           and abs(sim[14]['delay'] - 0.72) < 1e-6 and abs(sim[1]['delay'] - 1.305) < 1e-6,
@@ -211,117 +206,125 @@ with sync_playwright() as p:
           eco['miss']['lives'] == 2 and eco['miss']['combo'] == 0 and eco['miss']['speedLv'] == 0 and eco['miss']['speedMult'] == 1 and eco['stats'] == [250, 350, 2750, 19850],
           {'miss': eco['miss'], 'stats': eco['stats']})
 
-    # ---------- C. 상자 골드 즉시 열기 ----------
+    # ---------- C. 상자 🔑 열쇠 즉시 열기 (v1.28.52 — 골드 즉시 열기 통합) ----------
     c1 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 500; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
+      sv.coins = 500; sv.keys = 1; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
       const r = S.chests.open(0, true);
-      const after1 = { coins: sv.coins, empty: !sv.chests.slots[0], opened: sv.chests.opened };
+      const after1 = { coins: sv.coins, keys: sv.keys, empty: !sv.chests.slots[0], opened: sv.chests.opened };
       const r2 = S.chests.open(0, true);
-      const after2 = { coins: sv.coins, opened: sv.chests.opened };
-      return { r: { ok: r.ok, cost: r.cost, coins: r.coins, instant: r.instant, shards: r.shards && r.shards.n, skin: r.skin && { id: r.skin.id, dup: r.skin.dup } }, after1, r2: { ok: r2.ok, reason: r2.reason }, after2 };
+      const after2 = { coins: sv.coins, keys: sv.keys, opened: sv.chests.opened };
+      return { r: { ok: r.ok, keyUsed: r.keyUsed, cost: r.cost, coins: r.coins, instant: r.instant, shards: r.shards && r.shards.n, skin: r.skin && { id: r.skin.id, dup: r.skin.dup } }, after1, r2: { ok: r2.ok, reason: r2.reason }, after2 };
     }""")
-    check('C1 잠긴 나무 상자 골드 즉시 열기: -40G 차감 + 코인(8~14)·조각 지급 · 슬롯 비움 · 재개봉 차단(empty, 추가 차감 0)',
-          c1['r']['ok'] and c1['r']['cost'] == 40 and c1['r']['instant'] and 8 <= c1['r']['coins'] <= 14
-          and c1['after1']['coins'] == 500 - 40 + c1['r']['coins'] and c1['after1']['empty'] and not c1['r2']['ok'] and c1['r2']['reason'] == 'empty'
-          and c1['after2']['coins'] == c1['after1']['coins'],
+    check('C1 잠긴 나무 상자 🔑 열쇠로 열기: 열쇠 -1 · 코인 변동 없음 · 코인(6~10)·조각 지급 · 슬롯 비움 · 재개봉 차단(empty · 열쇠 추가 소모 0)',
+          c1['r']['ok'] and c1['r']['keyUsed'] == 1 and c1['r']['instant'] and 6 <= c1['r']['coins'] <= 10
+          and c1['after1']['keys'] == 0 and c1['after1']['coins'] == 500 + c1['r']['coins'] and c1['after1']['empty']
+          and not c1['r2']['ok'] and c1['r2']['reason'] == 'empty' and c1['after2']['keys'] == 0 and c1['after2']['coins'] == c1['after1']['coins'],
           c1)
     c3 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 10; sv.chests.slots = [null, { type: 'epic', state: 'locked', endsAt: 0 }, null, null];
+      sv.coins = 10; sv.keys = 0; sv.chests.slots = [null, { type: 'epic', state: 'locked', endsAt: 0 }, null, null];
       const r = S.chests.open(1, true);
-      return { ok: r.ok, reason: r.reason, cost: r.cost, coins: sv.coins, still: !!sv.chests.slots[1], slot1: S.chests.slots()[1] };
+      const slot1 = S.chests.slots()[1];
+      return { ok: r.ok, reason: r.reason, cost: r.cost, coins: sv.coins, keys: sv.keys, still: !!sv.chests.slots[1],
+        canKey: slot1.canKey, keyPrice: slot1.keyPrice, keyOk: slot1.keyOk, keyBuyOk: slot1.keyBuyOk };
     }""")
-    check('C2 골드 부족: 즉시 열기 거부(reason coin) · 차감 0 · 슬롯 유지 · 안내 비용 220G',
-          (not c3['ok']) and c3['reason'] == 'coin' and c3['cost'] == 220 and c3['coins'] == 10 and c3['still'],
-          {'reason': c3['reason'], 'cost': c3['cost'], 'coins': c3['coins'], 'goldCost': c3['slot1'].get('goldCost')})
+    check('C2 열쇠 없음: 즉시 열기 거부(reason key · 안내 비용 = 열쇠 가격 400G) · 코인·열쇠·슬롯 변화 0 · 슬롯 표시(keyPrice 400 · keyOk false)',
+          (not c3['ok']) and c3['reason'] == 'key' and c3['cost'] == 400 and c3['coins'] == 10 and c3['keys'] == 0 and c3['still']
+          and c3['canKey'] and c3['keyPrice'] == 400 and c3['keyOk'] is False,
+          c3)
     c4 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 1000; sv.chests.slots = [null, null, { type: 'rare', state: 'locked', endsAt: 0 }, null]; sv.chests.unlocking = -1;
+      sv.coins = 1000; sv.keys = 1; sv.chests.slots = [null, null, { type: 'rare', state: 'locked', endsAt: 0 }, null]; sv.chests.unlocking = -1;
       S.chests.unlock(2);
-      const a = S.chests.slots()[2];
-      sv.chests.slots[2].endsAt = Date.now() + 60000;      // v1.28.51 해금 120초 중 60초 남음
+      sv.chests.slots[2].endsAt = Date.now() + 60000;      // 해금 120초 중 60초 남음
       const b = S.chests.slots()[2];
-      sv.chests.slots[2].endsAt = Date.now() + 500;        // 거의 끝(바닥 적용)
-      const c = S.chests.slots()[2];
       const r = S.chests.open(2, true);
-      return { startCost: a.goldCost, halfCost: b.goldCost, floorCost: c.goldCost, r: { ok: r.ok, cost: r.cost, coins: r.coins, type: r.type }, coins: sv.coins };
+      return { half: { remain: b.remain, keyOk: b.keyOk, keyPrice: b.keyPrice, state: b.state }, r: { ok: r.ok, keyUsed: r.keyUsed, coin: r.coins, type: r.type }, coins: sv.coins, keys: sv.keys };
     }""")
-    check('C3 해금 대기 중 할인(v1.28.51 해금 120초 기준): 시작 100G → 60초 남음 50G → 거의 끝 바닥 40G · 바닥가로 열면 -40G + 코인(18~32)',
-          c4['startCost'] == 100 and c4['halfCost'] == 50 and c4['floorCost'] == 40 and c4['r']['ok'] and c4['r']['cost'] == 40
-          and c4['coins'] == 1000 - 40 + c4['r']['coins'] and 18 <= c4['r']['coins'] <= 32,
+    check('C3 해금 대기 중 상자도 🔑 열쇠 1개로 즉시 열기(시간 비례 골드 할인 없음 — 고정 가격) · 열쇠 -1 · 코인 = 1000 + 코인(13~23)',
+          c4['half']['keyOk'] is True and c4['half']['keyPrice'] == 400 and c4['half']['state'] == 'unlocking' and 40 < c4['half']['remain'] <= 60
+          and c4['r']['ok'] and c4['r']['keyUsed'] == 1 and c4['r']['type'] == 'rare'
+          and c4['coins'] == 1000 + c4['r']['coin'] and 13 <= c4['r']['coin'] <= 23 and c4['keys'] == 0,
           c4)
     c5 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 600; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
+      sv.coins = 600; sv.keys = 2; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
       const before = sv.chests.opened;
       const a = S.chests.open(0, true), b2 = S.chests.open(0, true), c2 = S.chests.open(0, true);   // 연타 3회
-      return { a: a.ok, b: b2.reason, c: c2.reason, delta: 600 - sv.coins, coin: a.coins, openedDelta: sv.chests.opened - before };
+      return { a: a.ok, b: b2.reason, c: c2.reason, coins: sv.coins, keys: sv.keys, coin: a.coins, openedDelta: sv.chests.opened - before };
     }""")
-    check('C4 연타 원자성: 같은 슬롯 3연속 호출 → 성공 1회 + empty 2회 · 차감·지급 1회분만 · opened +1',
-          c5['a'] and c5['b'] == 'empty' and c5['c'] == 'empty' and c5['delta'] == 40 - c5['coin'] and c5['openedDelta'] == 1,
+    check('C4 연타 원자성: 같은 슬롯 3연속 호출 → 성공 1회 + empty 2회 · 열쇠 1개만 소모 · 지급 1회분만 · opened +1',
+          c5['a'] and c5['b'] == 'empty' and c5['c'] == 'empty' and c5['keys'] == 1 and c5['coins'] == 600 + c5['coin'] and 6 <= c5['coin'] <= 10 and c5['openedDelta'] == 1,
           c5)
 
-    # ---------- C6. UI: 골드 배지 → 확인 시트 → 개봉 · 캡처 ----------
+    # ---------- C6. UI: 🔑 배지 → 확인 시트 → 열쇠 사서 바로 열기 · 캡처 ----------
     pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 260; sv.chests.slots = [{ type: 'rare', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
+      sv.coins = 460; sv.keys = 0; sv.chests.slots = [{ type: 'rare', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
       S.ui.refreshMenu(); S.render();
     }""")
     pg.wait_for_timeout(200)
-    badge = pg.evaluate("() => { const g = document.querySelector('#chest-row .chest-slot[data-slot=\"0\"] .cs-gold'); return g ? g.textContent : null; }")
-    pg.click('#chest-row .chest-slot[data-slot="0"] .cs-gold')
+    badge = pg.evaluate("() => { const g = document.querySelector('#chest-row .chest-slot[data-slot=\"0\"] .cs-key'); return g ? g.textContent : null; }")
+    pg.click('#chest-row .chest-slot[data-slot="0"] .cs-key')
     pg.wait_for_timeout(200)
     confirm = pg.evaluate("""() => { const ov = document.getElementById('chest-confirm'); if (!ov || ov.classList.contains('hidden')) return null;
-      return { title: document.getElementById('cc-title').textContent, cost: document.getElementById('cc-cost').textContent, ok: document.getElementById('cc-ok').textContent, disabled: document.getElementById('cc-ok').disabled }; }""")
+      return { title: document.getElementById('cc-title').textContent, cost: document.getElementById('cc-cost').textContent, keys: document.getElementById('cc-keys').textContent,
+        ok: document.getElementById('cc-ok').textContent, disabled: document.getElementById('cc-ok').disabled }; }""")
     shot(pg, OUT + '/v12836-chest-gold-open.png')
     pg.click('#cc-ok')
     pg.wait_for_timeout(350)
     opened = pg.evaluate("""() => { const ov = document.getElementById('chestopen'); const sv = window.__SR.save;
-      return { open: ov && !ov.classList.contains('hidden'), title: document.getElementById('chest-title').textContent, rewards: document.getElementById('chest-rewards').textContent, coins: sv.coins,
+      return { open: ov && !ov.classList.contains('hidden'), title: document.getElementById('chest-title').textContent, rewards: document.getElementById('chest-rewards').textContent, coins: sv.coins, keys: sv.keys,
         skin: document.getElementById('chest-rewards').textContent.includes('획득!') || document.getElementById('chest-rewards').textContent.includes('조각') }; }""")
-    check('C5 UI: 잠긴 상자에 ⚡100 G 배지 · 탭 → 확인 시트(비용·골드로 열기 · 260G 충분) · 확인 → 개봉 모달(보상 표시 · 잔고 차감)',
-          badge is not None and '100' in badge and confirm and '100 G' in confirm['cost'] and confirm['disabled'] is False
-          and opened['open'] and ('🪙' in opened['rewards'] or '조각' in opened['rewards']) and opened['coins'] < 260,
+    check('C5 UI: 잠긴 상자에 🔑 400G 배지 · 탭 → 확인 시트(열쇠 0개·열쇠 400G·"열쇠 사서 바로 열기") · 확인 → 열쇠 구매(-400G) 후 개봉 모달(보상 표시 · 잔고 < 60+코인)',
+          badge is not None and '400' in badge and confirm and '400 G' in confirm['cost'] and '× 0' in confirm['keys'] and confirm['disabled'] is False
+          and '열쇠' in confirm['ok'] and opened['open'] and ('🪙' in opened['rewards'] or '조각' in opened['rewards'])
+          and opened['keys'] == 0 and opened['coins'] < 460 - 400 + 24 and opened['coins'] > 460 - 400 + 12,
           {'badge': badge, 'confirm': confirm, 'opened': opened})
     pg.evaluate("() => { const b = document.getElementById('chest-ok'); if (b) b.click(); }")
+    pg.wait_for_timeout(300)
+    pg.evaluate("() => { try { window.__SR.closeViewer(); } catch (e) {} }")
 
-    # ---------- D. 상자 스킨 드롭 ----------
-    pool = pg.evaluate("() => window.__SR.skins.pool()")
-    bad_ids = ['emerald_towel', 'violet_crest', 'cobalt_towel', 'crimson_towel', 'cobalt_carbon', 'crimson_carbon', 'forest', 'cobalt_crest', 'crimson_crest', 'emerald_crest', 'control']
-    ids = [x['slot'] + ':' + x['id'] for x in pool]
-    d1_ok = len(pool) > 0 and all(x['rarity'] in ('r', 'e', 'l') for x in pool) and not any(x['id'] in bad_ids for x in pool) and all(x['id'] not in bad_ids for x in pool)
-    check('D1 상자 드롭 풀 = 슬림 핵심 스킨(유료 등급 r/e/l)만 · 임포트 전용(에메랄드 타월·바이올렛 크레스트 등) 0', d1_ok,
-          {'n': len(pool), 'byRarity': {r: sum(1 for x in pool if x['rarity'] == r) for r in ('r', 'e', 'l')}, 'ids': ids[:12]})
+    # ---------- D. 상자 라켓 스킨 드롭 (v1.28.52 — 내장 라켓 스킨 16종 카탈로그 · 상자 전용) ----------
+    pool = pg.evaluate("() => window.__SR.skins.skinsPool()")
+    ids = [x['id'] for x in pool]
+    d1_ok = len(pool) == 16 and all(x['rarity'] in ('r', 'e', 'l') for x in pool) and {'r': 2, 'e': 6, 'l': 8} == {r: sum(1 for x in pool if x['rarity'] == r) for r in ('r', 'e', 'l')}
+    check('D1 상자 스킨 풀 = 내장 라켓 스킨 카탈로그 16종(레어 2 · 에픽 6 · 레전드 8) · 일반 등급 0(핵심 스킨 = 상자 전용)', d1_ok,
+          {'n': len(pool), 'byRarity': {r: sum(1 for x in pool if x['rarity'] == r) for r in ('r', 'e', 'l')}, 'ids': ids[:16]})
     d2 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      sv.coins = 500; sv.owned = { frame: ['matte'], string: ['lime'], grip: ['black'], stencil: ['none'], charm: ['none'], effect: ['none'] };
+      sv.coins = 500; sv.keys = 2; sv.skins = { owned: [] };
+      sv.owned = { frame: ['matte'], string: ['lime'], grip: ['black'], stencil: ['none'], charm: ['none'], effect: ['none'] };
       sv.bodies = ['power77']; sv.chests.slots = [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null]; sv.chests.unlocking = -1;
-      const orig = Math.random; Math.random = () => 0;      // 결정적: 스킨 확률 통과 + r 등급 첫 항목
+      const orig = Math.random; Math.random = () => 0;      // 결정적: 스킨 확률 통과 + r 등급 첫 항목(frostIce)
       const sh0 = JSON.stringify(sv.skills.shards);
       const r = S.chests.open(0, true);
-      const granted = { skin: r.skin, ownedFrame: sv.owned.frame.slice(), body: sv.bodies.slice() };
+      const granted = { skin: r.skin, ownedFrame: sv.owned.frame.slice(), ownedString: sv.owned.string.slice(), ownedStencil: sv.owned.stencil.slice(), body: sv.bodies.slice(), skins: sv.skins.owned.slice() };
       const shAfter1 = JSON.parse(JSON.stringify(sv.skills.shards));
       sv.chests.slots[0] = { type: 'wood', state: 'locked', endsAt: 0 }; sv.chests.unlocking = -1;
-      const coinsBefore = sv.coins;
+      const coinsBefore = sv.coins, keysBefore = sv.keys;
       const r2 = S.chests.open(0, true);
-      const dup = { skin: r2.skin, coinsDelta: sv.coins - coinsBefore, bonusCoin: r2.bonusCoin, shards0: shAfter1, shards1: Object.assign({}, sv.skills.shards), boxShard: r2.shards.n, coin: r2.coins };
+      const dup = { skin: r2.skin, coinsDelta: sv.coins - coinsBefore, keysDelta: sv.keys - keysBefore, bonusCoin: r2.bonusCoin, shards0: shAfter1, shards1: Object.assign({}, sv.skills.shards), boxShard: r2.shards.n, coin: r2.coins };
       Math.random = orig;
       return { first: r.skin, granted, dup, coin2: r2.coins };
     }""")
     f = d2['first'] or {}
-    check('D2 결정적 드롭: 새 스킨(frame:carbon) 지급 + 보유 등록(owned·dup=false)',
-          f.get('slot') == 'frame' and f.get('id') == 'carbon' and f.get('dup') is False and 'carbon' in d2['granted']['ownedFrame'], d2['first'])
+    check('D2 결정적 드롭: 새 라켓 스킨 frostIce(레어) 지급 + 보유 등록(skins.owned) + 구성 파츠·바디 함께 해금(white/ice/feather/aero) · dup=false',
+          f.get('kind') == 'racket' and f.get('id') == 'frostIce' and f.get('dup') is False and 'frostIce' in d2['granted']['skins']
+          and 'white' in d2['granted']['ownedFrame'] and 'ice' in d2['granted']['ownedString'] and 'feather' in d2['granted']['ownedStencil'] and 'aero' in d2['granted']['body'],
+          d2['first'])
     dup = d2['dup']
     sh_gain = sum(dup['shards1'].values()) - sum(dup['shards0'].values())
-    check('D3 중복 스킨: dup=true → 스킬 조각으로 전환(상자 조각 + dupShards 추가 · 골드 보너스 0) · 잔고 변화 = -40G(재개봉 비용) + 상자 코인(8~14)뿐',
-          (dup['skin'] or {}).get('dup') is True and (dup['skin'] or {}).get('id') == 'carbon' and 1 <= (dup['skin'] or {}).get('dupShards', 0) <= 2
+    check('D3 중복 스킨: dup=true → 스킬 조각으로 전환(상자 조각 + dupShards 추가 · 골드 보너스 0) · 잔고 변화 = 코인(6~10)뿐 · 열쇠 -1',
+          (dup['skin'] or {}).get('dup') is True and (dup['skin'] or {}).get('id') == 'frostIce' and 1 <= (dup['skin'] or {}).get('dupShards', 0) <= 2
           and dup['bonusCoin'] == 0 and sh_gain == dup['boxShard'] + dup['skin']['dupShards']
-          and dup['coinsDelta'] == -40 + dup['coin'] and 8 <= dup['coin'] <= 14,
-          {'skin': dup['skin'], 'coinsDelta': dup['coinsDelta'], 'coin': dup['coin'], 'boxShard': dup['boxShard'], 'shardGain': sh_gain, 'bonusCoin': dup['bonusCoin']})
+          and dup['coinsDelta'] == dup['coin'] and 6 <= dup['coin'] <= 10 and dup['keysDelta'] == -1,
+          {'skin': dup['skin'], 'coinsDelta': dup['coinsDelta'], 'coin': dup['coin'], 'keyDelta': dup['keysDelta'], 'boxShard': dup['boxShard'], 'shardGain': sh_gain, 'bonusCoin': dup['bonusCoin']})
     d4 = pg.evaluate("""() => {
       const S = window.__SR, sv = S.save;
-      const pool = S.skins.pool(); const allowed = new Set(pool.map((x) => x.slot + ':' + x.id));
+      const pool = S.skins.skinsPool(); const allowed = new Set(pool.map((x) => x.id));
+      sv.skins = { owned: [] }; sv.keys = 100;
       sv.owned = { frame: ['matte'], string: ['lime'], grip: ['black'], stencil: ['none'], charm: ['none'], effect: ['none'] };
       sv.bodies = ['power77']; sv.coins = 100000; sv.trophy = 2000;
       let seed = 12345; const orig = Math.random; Math.random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -332,20 +335,18 @@ with sync_playwright() as p:
         if (!r.ok) { got.bad.push('openfail'); continue; }
         got.n += 1;
         if (r.skin) {
-          const key = r.skin.slot + ':' + r.skin.id;
-          if (!allowed.has(key)) got.bad.push(key);
+          if (!allowed.has(r.skin.id)) got.bad.push(r.skin.id);
           if (r.skin.dup) got.dups += 1;
           else {
             got.newSkins += 1;
-            const owned = r.skin.slot === 'body' ? sv.bodies.includes(r.skin.id) : (sv.owned[r.skin.slot] || []).includes(r.skin.id);
-            if (!owned) got.notOwned.push(key);
+            if (!sv.skins.owned.includes(r.skin.id)) got.notOwned.push(r.skin.id);
           }
         }
       }
       Math.random = orig;
       return got;
     }""")
-    check('D4 무작위 60회 개봉: 드롭 전부 핵심 풀 안 · 새 스킨은 즉시 보유 등록 · 중복은 dup 전환 · 잘못된 드롭 0',
+    check('D4 무작위 60회 개봉: 드롭 전부 라켓 스킨 16종 안 · 새 스킨은 즉시 보유 등록 · 중복은 dup 전환 · 잘못된 드롭 0',
           d4['n'] == 60 and not d4['bad'] and not d4['notOwned'] and d4['newSkins'] > 0 and d4['dups'] > 0,
           d4)
 
@@ -402,11 +403,11 @@ with sync_playwright() as p:
     check('E4 프리셋은 보유 스킨만 적용(미보유 스킨 무료 지급 구멍 제거): 기본 카본 → frame matte 유지 · owned 증가 없음',
           pres['frame'] == 'matte' and pres['owned'] == ['matte'] and pres['bodies'] == ['power77'], pres)
     pg.evaluate("() => window.__SR.ui.closeShop()")
-    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.51');
+    compat = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.52');
       return { vt: !!C.partRow('stencil', 'violet_crest'), et: !!C.partRow('grip', 'emerald_towel'), coreVt: C.isCorePart('stencil', 'violet_crest'), coreEt: C.isCorePart('grip', 'emerald_towel'),
         totalParts: C.SLOTS.reduce((n, s) => n + C.PARTS[s].length, 0) + Object.keys(C.BODIES).length, coreCount: C.SLOTS.reduce((n, s) => n + C.corePartRows(s).length, 0) + C.coreBodies().length }; }""")
-    check('E5 임포트 호환 보존: 바이올렛 크레스트·에메랄드 타월은 PARTS 에 남아(렌더/장착 가능) 핵심 풀에는 미포함 · 전체 102종 → 진열 41종',
-          compat['vt'] and compat['et'] and not compat['coreVt'] and not compat['coreEt'] and compat['totalParts'] == 102 and compat['coreCount'] == 41, compat)
+    check('E5 호환 보존(v1.28.52 파츠 +2: 네온 오렌지·깃털 아크): 바이올렛 크레스트·에메랄드 타월은 PARTS 에 남아 핵심 풀에는 미포함 · 전체 104종 → 진열 41종',
+          compat['vt'] and compat['et'] and not compat['coreVt'] and not compat['coreEt'] and compat['totalParts'] == 104 and compat['coreCount'] == 41, compat)
 
     # ---------- F. 훈련장 발사기 콤보 골드 ----------
     f1 = pg.evaluate("""() => {
@@ -425,8 +426,8 @@ with sync_playwright() as p:
       return { seq, coinsAtStart, coinsMid: sv.coins, hudAt3 };
     }""")
     gains = [x['gain'] for x in f1['seq']]
-    check('F1 발사기 6연속: 타격 골드 1·2·3·4·5·5 누적 20G(세션 누적만 · 지급 전 잔고 불변) · 속도 배율 1.175',
-          gains == [1, 2, 3, 4, 5, 5] and f1['seq'][-1]['total'] == 20 and f1['coinsMid'] == f1['coinsAtStart'] and abs(f1['seq'][-1]['mult'] - 1.175) < 1e-6,
+    check('F1 발사기 6연속(v1.28.52 캡 4): 타격 골드 1·2·3·4·4·4 누적 18G(세션 누적만 · 지급 전 잔고 불변) · 속도 배율 1.175',
+          gains == [1, 2, 3, 4, 4, 4] and f1['seq'][-1]['total'] == 18 and f1['coinsMid'] == f1['coinsAtStart'] and abs(f1['seq'][-1]['mult'] - 1.175) < 1e-6,
           {'gains': gains, 'total': f1['seq'][-1]['total'], 'mult': f1['seq'][-1]['mult']})
     check('F2 HUD: 3콤보 시 ⚡x1.07 · "🔥 3콤보 · +3G" · 세션 누적 +6G 표시',
           f1['hudAt3'] and f1['hudAt3']['speed'] == '⚡x1.07' and '3콤보' in f1['hudAt3']['combo'] and '+3G' in f1['hudAt3']['combo'] and f1['hudAt3']['coin'] == '+6',
@@ -467,7 +468,7 @@ with sync_playwright() as p:
     check('G2 카드 탭 → 오늘의 도전 3개 시트: 카드 3장(이름 · 클리어 조건 1줄 · 조정된 코인 보상 · 상태) · 0/3 표시',
           sheet['open'] and len(sheet['items']) == 3 and sheet['count'] == '0/3' and coin_ok
           and all(it['name'] and it['desc'] and it['state'] in ('도전 전', '완료') for it in sheet['items'])
-          and all(s['coin'] in (15, 20, 22, 25, 28, 30) for s in sheet['stList']),
+          and all(s['coin'] in (11, 14, 16, 18, 20, 22) for s in sheet['stList']),   # v1.28.52 전술 보상 약 27% 하향(15/20/22/25/28/30→11/14/16/18/20/22)
           {'count': sheet['count'], 'items': sheet['items'], 'start': sheet['start']})
     shot(pg, OUT + '/v12836-tactics-3.png')
     pg.evaluate("() => document.getElementById('ts-start').click()")
@@ -483,8 +484,8 @@ with sync_playwright() as p:
 
     # ---------- H. 스와이프 판정: 헤어핀/드롭 vs 언더/클리어 ----------
     h1 = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.51');
-      const C = await import('./js/config.js?v=1.28.51');
+      const SM = await import('./js/shotmap.js?v=1.28.52');
+      const C = await import('./js/config.js?v=1.28.52');
       const R = (zone, dir, power, dist, aim, contactY, air) => SM.classifyShot({ zone, dir, power, dist, aim, contactY, air });
       return {
         consts: { up: SM.POWER_STRONG_UP, minDist: SM.UP_MIN_DIST, down: SM.POWER_STRONG_DOWN, flat: SM.POWER_STRONG_FLAT },
@@ -498,7 +499,7 @@ with sync_playwright() as p:
       function LD(speed, dist) { const s = Math.min(1, Math.max(0, (speed - SM.SPEED_FLOOR) / (SM.SPEED_FULL - SM.SPEED_FLOOR))); const d = Math.min(1, Math.max(0, (dist - 45) / 210)); const gate = 0.7 + 0.3 * d; let p = Math.min(1, Math.max(0.2, 0.2 + 0.74 * Math.pow(s, 1.05) * gate)); return { power: 0.2 + Math.max(0, p - 0.2) * 0.84 }; }
     }""")
     m = h1['m']
-    check('H1 판정 임계(v1.28.51 헤어핀 완화 — 세게 문턱 0.76→0.80(실질 0.95 상당) · 길이 130→160px): 전위 살짝~보통(0.79)=헤어핀·확실히 세게(0.82)=언더 / 후위=드롭·클리어 (짧게 세게도 드롭/헤어핀)',
+    check('H1 판정 임계(v1.28.52 헤어핀 완화 — 세게 문턱 0.76→0.80(실질 0.95 상당) · 길이 130→160px): 전위 살짝~보통(0.79)=헤어핀·확실히 세게(0.82)=언더 / 후위=드롭·클리어 (짧게 세게도 드롭/헤어핀)',
           h1['consts']['up'] == 0.80 and h1['consts']['minDist'] == 160
           and m['frontGentle'] == 'hairpin' and m['frontNormal'] == 'hairpin' and m['frontMod'] == 'hairpin' and m['frontStrong'] == 'under' and m['frontStrongShort'] == 'hairpin'
           and m['rearGentle'] == 'drop' and m['rearNormal'] == 'drop' and m['rearStrong'] == 'clear'
@@ -547,7 +548,7 @@ with sync_playwright() as p:
 
     # H4/I4: 탄도 수치 보고용 (게임 밖 솔버 실측)
     traj = pg.evaluate("""async () => {
-      const PH = await import('./js/physics.js?v=1.28.51');
+      const PH = await import('./js/physics.js?v=1.28.52');
       const run = (c, t, kind, opt) => { const sol = PH.solveShot(c, t, kind, opt); if (!sol.ok) return { ok: false };
         const s = Object.assign({}, PH.makeShuttle(), { x: c.x, y: c.y, z: c.z, vx: sol.vel.vx, vy: sol.vel.vy, vz: sol.vel.vz });
         let cross = null, prev = null, maxY = 0;
@@ -649,7 +650,7 @@ with sync_playwright() as p:
     check('K4 콘솔/페이지 예외 0', len(errs) == 0, errs[:3])
     b.close()
 
-summary = {'version': 'v1.28.51', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
+summary = {'version': 'v1.28.52', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails,
            'economy': {'reward': rw, 'trainingNet': eco['net'], 'sim15': sim, 'chests': eco['types'], 'aimCurve': eco['acc']},
            'feeder': f1['seq'], 'accuracy': {'lv1': j_lo, 'lv45': j_hi}, 'traj': traj, 'swing': {'front': [short(hf1), short(hf2), short(hf3)], 'rear': [short(hr1), short(hr2), short(hr3)]},
            'defense': {'cut': {**short(i1), 'clear': i1['clear'], 'landed': i1['landed']}, 'cut2': {**short(i2), 'clear': i2['clear'], 'landed': i2['landed']},

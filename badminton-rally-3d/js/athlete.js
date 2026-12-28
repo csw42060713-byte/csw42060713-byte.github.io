@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.51';
+import { buildRacketModel } from './racket.js?v=1.28.52';
 
 const SKIN = 0xe0b189;
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -62,7 +62,7 @@ function _homeOfW(key, fc) {
   const side = key === 'L' ? -1 : 1;
   const lg = key === 'L' ? 0.40 : -0.34;
   const lf = fc.lgK * (1 - 0.9 * fc.recovK) * lg;
-  /* v1.28.51 — 수비 준비·사이드 수비 발 자리(실제 경기·코칭 영상 참고).
+  /* v1.28.52 — 수비 준비·사이드 수비 발 자리(실제 경기·코칭 영상 참고).
    *  · 수비 준비: 라켓 쪽 발(L)을 2cm 뒤·반대발을 2cm 앞에 둔 평행 와이드 스탠스.
    *  · 사이드 수비: 나가는 쪽 발(isLead)을 옆으로 크게(0.38m) + 살짝 앞(0.10m) 디디고,
    *    남는 발은 반대쪽에 두어 다리를 낮고 길게 편 사이드 런지가 됩니다. */
@@ -1287,7 +1287,7 @@ export class Athlete {
     const clamp01 = _c01;
     /* v1.28.2 — 준비·수비 스탠스를 실제 선수처럼 발 간격을 어깨보다 조금 넓게(0.39 → 0.45m).
      *  기준 영상의 선수는 두 발을 어깨 밖으로 벌리고 무게중심을 낮게 깔고 기다립니다. */
-    /* v1.28.51 — 수비 스탠스: 어깨 1.5배 이상 와이드(약 0.71m) + 사이드 수비는 나가는 발을 더 크게.
+    /* v1.28.52 — 수비 스탠스: 어깨 1.5배 이상 와이드(약 0.71m) + 사이드 수비는 나가는 발을 더 크게.
      *  달리며 옆으로 샤세하는 중(speed)에는 런지 자리를 접고(발이 몸과 함께 미끄러지지 않게)
      *  멈춰 디딘 순간에만 사이드 런지 자리를 씁니다. */
     const defK51 = clamp01(s.defend || 0);
@@ -1524,7 +1524,7 @@ export class Athlete {
             /* v1.28.6 — 런지 중 발을 되돌릴 때도 대각 방향으로 발끝을 맞춥니다. */
             let aIdle = (key === 'L' ? -1 : 1) * 0.10;
             if (lgK > 0.05) aIdle = key === 'L' ? (lungeTurn * 1.12 - 0.05) : (lungeTurn * 0.55 + 0.30);
-            /* v1.28.51 — 수비·사이드 수비 자리로 옮기는 잔발은 조금 천천히(무릎 스냅 방지) */
+            /* v1.28.52 — 수비·사이드 수비 자리로 옮기는 잔발은 조금 천천히(무릎 스냅 방지) */
             const defStepDur = 0.13 + 0.14 * Math.max(defK51, sdK51);
             const defStepLift = 0.022 + 0.012 * sdK51;
             _startStep(st, key, h.x, h.z, defStepDur, 0.84, defStepLift, aIdle, '');
@@ -1620,7 +1620,7 @@ export class Athlete {
      *  남아 있던 바운스가 idleT 위상에 따라 첫 걸음 무릎 스냅을 ±1.2°/f 흔들었습니다
      *  (verify-v12820 4.6 diagFwdR/L 11.6~13.9°/f 변동의 원인). */
     const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0)) * Math.max(0, 1 - speed / 0.55);
-    /* v1.28.51 — 수비 준비(defK)·사이드 수비(sdK51)는 골반을 실제 선수 높이까지 내립니다.
+    /* v1.28.52 — 수비 준비(defK)·사이드 수비(sdK51)는 골반을 실제 선수 높이까지 내립니다.
      *  · 수비 준비: hipY ≈ 0.63~0.66m(무릎 약 90°) — 허벅지·정강이·무릎이 함께 굽는 앉은 자세.
      *  · 사이드 수비: 나가는 발이 멀어 maxH 가 커지면서 골반이 바닥(약 0.53m)까지 내려가고,
      *    나가는 무릎은 깊게 굽고 남는 다리는 길게 펴집니다.
@@ -1630,7 +1630,7 @@ export class Athlete {
     const hipT = Math.min(0.998, 0.10 + Math.sqrt(Math.max(0.10, REACH * REACH - maxH * maxH)) - 0.02 * defK51 - chasseDrop
       - 0.055 * clamp01(this.recvK || 0) - 0.095 * lgK
       /* v1.28.27 — 준비·수비 스탠스 실전 높이: 골반을 4.3cm 더 낮춰 무릎을 굽히고(낮은 중심) */
-      - 0.085 * standReady - 0.014 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 5.0))
+      - 0.085 * standReady - 0.020 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 5.0)) - 0.007 * bobK * (0.5 + 0.5 * Math.sin(this.idleT * 7.8 + 0.9))
       - 0.012 * (st.landPulse || 0)
       - 0.088 * underK
       - 0.03 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)
@@ -2314,7 +2314,7 @@ export class Athlete {
     } else if (!(sideDef > 0.01)) {
       this.hipsX *= 1 - Math.min(1, 9 * dt);
     }
-    /* v1.28.51 — 사이드 수비: 골반이 나가는 쪽으로 실립니다(사이드 런지).
+    /* v1.28.52 — 사이드 수비: 골반이 나가는 쪽으로 실립니다(사이드 런지).
      *  달리며 옆으로 샤세하는 중에는 골반이동을 접습니다(발이 몸과 함께 미끄러지지 않게). */
     if (sideDef > 0.01) {
       const sdSig = (s.sideDefDir || 0) >= 0 ? 1 : -1;
@@ -2411,7 +2411,7 @@ export class Athlete {
       }
     }
 
-    /* ---------------- v1.28.51 사이드 수비 다리(포즈 경로 — IK 가 꺼진 순간) ----------------
+    /* ---------------- v1.28.52 사이드 수비 다리(포즈 경로 — IK 가 꺼진 순간) ----------------
      *  실제 사이드 수비(코칭 영상): 나가는 쪽 다리는 옆으로 크게 벌려 무릎을 깊게 굽히고
      *  (무릎 약 1.5rad), 반대쪽 다리는 옆으로 길게 뻗어 무릎을 거의 펴 받칩니다.
      *  골반은 나가는 쪽으로 실리고(별도 hipsX), 상체는 앞으로 숙입니다. */
@@ -2769,7 +2769,7 @@ export class Athlete {
      *  정지 자세가 조각상처럼 굳어 보이지 않게 합니다. */
     const swayK = still * calm * (0.35 + 0.65 * Math.max(readyK, defK)) * (1 - airK) * (1 - Math.min(1, speed));
     this.hips.position.x += Math.sin(this.idleT * 0.62) * 0.006 * swayK;
-    this.hips.position.z = 0.004 * swayK * Math.cos(this.idleT * 0.47) - 0.055 * defK - 0.045 * sideDef;   // v1.28.51 — 수비는 엉덩이를 뒤로 빼 힙 힌지
+    this.hips.position.z = 0.004 * swayK * Math.cos(this.idleT * 0.47) - 0.055 * defK - 0.045 * sideDef;   // v1.28.52 — 수비는 엉덩이를 뒤로 빼 힙 힌지
 
     // 발(신발) — 무릎 각의 반대로 발목을 펴 발바닥이 바닥을 향하게
     /* v1.16 — 런지·가위차기처럼 앞뒤 다리가 비대칭일 때는 짧아진 쪽 발을
@@ -2907,7 +2907,7 @@ export class Athlete {
     /* v1.21 — 몸통 상하 흔들림을 줄였습니다(보폭 0.028→0.010m, 스플릿 스텝 0.018→0).
      *  실제 선수는 중심 높이가 거의 일정하고 발만 코트를 스칩니다. */
     const bob = Math.abs(sw) * 0.010 * runK * (1 - 0.5 * footAct);
-    const breathe = (Math.sin(this.idleT * 2.1) * 0.006 + Math.sin(this.idleT * 0.83) * 0.004) * still * calm;
+    const breathe = (Math.sin(this.idleT * 2.1) * 0.008 + Math.sin(this.idleT * 0.83) * 0.005) * still * calm;   // v1.28.52 — 대기 호흡 바운스 강화
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
@@ -3183,7 +3183,7 @@ export class Athlete {
     sx = L(sx, -0.72, rK2); sz = L(sz, 0.10, rK2); ex = L(ex, -1.00, rK2);
     wr = L(wr, 0.04, rK2); byw = L(byw, -0.35, rK2);
     // 수비자세 — 준비자세 위에 덮어쓥니다 (팔꿈치는 몸 앞, 손·라켓 헤드는 배~무릎 앞 낮게)
-    /* v1.28.51 — 실제 수비 준비(코칭 영상): 라켓을 몸 앞 멀리 뻗어 들지 않고 팔꿈치를 몸 옆·앞에
+    /* v1.28.52 — 실제 수비 준비(코칭 영상): 라켓을 몸 앞 멀리 뻗어 들지 않고 팔꿈치를 몸 옆·앞에
      *  둔 채 손은 배 앞, 라켓 헤드는 무릎~허리 높이로 낮춥니다(내려오는 스매시 바로 밑에서 걷어올림). */
     sx = L(sx, -0.26, defK); sz = L(sz, 0.20, defK); ex = L(ex, -1.14, defK);
     wr = L(wr, -0.10, defK); byw = L(byw, 0.22, defK);
@@ -3306,7 +3306,7 @@ export class Athlete {
       sx = pose.sx; sz = pose.sz;
       ex = elbowPose.ex; wr = wristPose.wr; rollT = pose.roll; yawT = (pose.byw == null ? 0 : pose.byw);
       if (pose.sy != null) syA = pose.sy;
-      /* v1.28.51 — 사이드 수비 스윙(리프트·언더): 상체를 숙인 사이드 런지에서 팔을 옆·앞으로 낮게
+      /* v1.28.52 — 사이드 수비 스윙(리프트·언더): 상체를 숙인 사이드 런지에서 팔을 옆·앞으로 낮게
        *  뻗어 받아넘깁니다(포핸드는 라켓 쪽으로, 백핸드는 몸 앞을 가로질러). */
       if (sideDef > 0.01 && (st.type === 'lift' || st.type === 'under') && !st.fake) {
         const wS = Math.min(1, sideDef) * Math.sin(Math.min(1, p / 0.62) * Math.PI * 0.5)
