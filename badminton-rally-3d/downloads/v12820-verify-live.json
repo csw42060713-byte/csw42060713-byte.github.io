@@ -1,12 +1,12 @@
 {
- "version": "v1.28.49",
+ "version": "v1.28.50",
  "live": true,
  "pass": 19,
  "fail": 0,
  "fails": [],
  "recover_snap_28_33": {
-  "diagFwdR": 9.11,
-  "diagFwdL": 9.68
+  "diagFwdR": 9.05,
+  "diagFwdL": 9.63
  },
  "both_sole_08": {
   "diagFwdR": 0,
@@ -20,53 +20,53 @@
  },
  "settle_73_90": {
   "diagFwdR": -0.0,
-  "diagFwdL": 0
+  "diagFwdL": -0.0
  },
  "entry": {
   "diagFwdR": 0,
   "diagFwdL": 0,
-  "frontLunge": 0
+  "frontLunge": -0.0
  },
  "knee_min": {
-  "jumpSmash": 0.652,
-  "scissor": 0.692,
-  "frontLunge": 0.394,
+  "jumpSmash": 0.649,
+  "scissor": 0.697,
+  "frontLunge": 0.381,
   "diagFwdR": 0.374,
   "diagFwdL": 0.365
  },
  "knee_snap_deg": {
-  "jumpSmash": 11.0,
-  "scissor": 9.6,
-  "frontLunge": 13.6,
+  "jumpSmash": 11.1,
+  "scissor": 9.7,
+  "frontLunge": 12.9,
   "diagFwdR": 13.5,
-  "diagFwdL": 13.4
+  "diagFwdL": 13.1
  },
  "low_min": {
   "jumpSmash": -0.0004,
   "scissor": 0,
-  "frontLunge": 0,
-  "diagFwdR": -0.0005,
-  "diagFwdL": -0.0002
+  "frontLunge": -0.0,
+  "diagFwdR": -0.0,
+  "diagFwdL": -0.0001
  },
  "slide": {
   "diagFwdR": {
-   "L_cm": 8.5,
+   "L_cm": 7.9,
    "R_cm": 0.0,
-   "total_cm": 8.5,
-   "max_cm": 4.6,
+   "total_cm": 7.9,
+   "max_cm": 4.3,
    "limit": 20
   },
   "diagFwdL": {
-   "L_cm": 6.0,
-   "R_cm": 2.0,
-   "total_cm": 7.9,
-   "max_cm": 3.7,
+   "L_cm": 5.6,
+   "R_cm": 2.1,
+   "total_cm": 7.7,
+   "max_cm": 3.4,
    "limit": 20
   },
   "frontLunge": {
-   "L_cm": 1.7,
+   "L_cm": 1.8,
    "R_cm": 0.0,
-   "total_cm": 1.7,
+   "total_cm": 1.8,
    "max_cm": 0.6,
    "limit": 8
   }
@@ -84,17 +84,17 @@
    {
     "i": 18,
     "lowL": 0,
-    "lowR": 0.0413
+    "lowR": 0.0411
    },
    {
     "i": 19,
     "lowL": 0,
-    "lowR": 0.047
+    "lowR": 0.0469
    },
    {
     "i": 20,
     "lowL": 0,
-    "lowR": 0.0169
+    "lowR": 0.0168
    },
    {
     "i": 21,
@@ -104,12 +104,12 @@
    {
     "i": 22,
     "lowL": 0,
-    "lowR": 0.0376
+    "lowR": 0.0375
    },
    {
     "i": 23,
     "lowL": 0,
-    "lowR": -0.0
+    "lowR": 0
    },
    {
     "i": 24,
@@ -118,12 +118,12 @@
    },
    {
     "i": 25,
-    "lowL": 0,
+    "lowL": -0.0,
     "lowR": 0
    },
    {
     "i": 26,
-    "lowL": -0.0,
+    "lowL": 0,
     "lowR": -0.0
    }
   ],
@@ -131,63 +131,63 @@
    {
     "i": 18,
     "lowL": 0,
-    "lowR": 0.0364
+    "lowR": 0.0345
    },
    {
     "i": 19,
     "lowL": 0,
-    "lowR": 0.0408
+    "lowR": 0.0391
    },
    {
     "i": 20,
     "lowL": 0,
-    "lowR": 0.0376
+    "lowR": 0.0366
    },
    {
     "i": 21,
     "lowL": 0,
-    "lowR": 0.0436
+    "lowR": 0.0427
    },
    {
     "i": 22,
     "lowL": 0,
-    "lowR": 0.0488
+    "lowR": 0.0484
    },
    {
     "i": 23,
-    "lowL": 0,
-    "lowR": -0.0
+    "lowL": -0.0,
+    "lowR": 0
    },
    {
     "i": 24,
     "lowL": 0,
-    "lowR": 0
+    "lowR": -0.0
    },
    {
     "i": 25,
     "lowL": 0,
-    "lowR": -0.0
+    "lowR": 0
    },
    {
     "i": 26,
     "lowL": 0,
-    "lowR": -0.0
+    "lowR": 0
    }
   ],
   "frontLunge": [
    {
     "i": 0,
-    "lowL": 0,
-    "lowR": -0.0
-   },
-   {
-    "i": 1,
-    "lowL": 0.0031,
+    "lowL": -0.0,
     "lowR": 0
    },
    {
+    "i": 1,
+    "lowL": 0.0025,
+    "lowR": -0.0
+   },
+   {
     "i": 2,
-    "lowL": 0,
+    "lowL": -0.0,
     "lowR": 0
    },
    {
@@ -197,23 +197,23 @@
    },
    {
     "i": 4,
-    "lowL": 0,
+    "lowL": -0.0,
     "lowR": -0.0
    },
    {
     "i": 5,
-    "lowL": -0.0,
-    "lowR": -0.0
+    "lowL": 0,
+    "lowR": 0
    },
    {
     "i": 6,
     "lowL": -0.0,
-    "lowR": -0.0
+    "lowR": 0
    },
    {
     "i": 7,
-    "lowL": 0,
-    "lowR": 0
+    "lowL": -0.0,
+    "lowR": -0.0
    },
    {
     "i": 8,
@@ -223,26 +223,26 @@
    {
     "i": 9,
     "lowL": 0.0463,
-    "lowR": 0
+    "lowR": -0.0
    },
    {
     "i": 10,
     "lowL": 0.0533,
-    "lowR": -0.0
+    "lowR": 0
    },
    {
     "i": 11,
     "lowL": 0.0503,
-    "lowR": 0
+    "lowR": -0.0
    },
    {
     "i": 12,
-    "lowL": 0.0361,
+    "lowL": 0.0366,
     "lowR": 0
    },
    {
     "i": 13,
-    "lowL": 0.0121,
+    "lowL": 0.0127,
     "lowR": 0
    },
    {

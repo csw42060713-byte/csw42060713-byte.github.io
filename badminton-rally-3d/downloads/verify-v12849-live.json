@@ -1,26 +1,26 @@
 {
- "version": "v1.28.49",
+ "version": "v1.28.50",
  "live": true,
  "pass": 17,
  "fail": 0,
  "fails": [],
  "results": [
   {
-   "name": "A1 index v1.28.49 + ?v=1.28.49",
+   "name": "A1 index v1.28.50 + ?v=1.28.50",
    "ok": true,
    "detail": {
     "http": 200
    }
   },
   {
-   "name": "A2 package.json 1.28.49",
+   "name": "A2 package.json 1.28.50",
    "ok": true,
    "detail": {
     "http": 200
    }
   },
   {
-   "name": "A3 sw.js VERSION 1.28.49",
+   "name": "A3 sw.js VERSION 1.28.50",
    "ok": true,
    "detail": {
     "http": 200

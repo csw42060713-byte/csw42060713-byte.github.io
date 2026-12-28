@@ -1,13 +1,13 @@
 {
  "live": true,
- "at": "2026-12-28 00:39:02",
+ "at": "2026-12-28 10:09:48",
  "pass": 35,
  "fail": 0,
  "total": 35,
  "fails": [],
  "checks": [
   {
-   "name": "A1 index v1.28.49 + ?v=1.28.49",
+   "name": "A1 index v1.28.50 + ?v=1.28.50",
    "ok": true,
    "detail": {
     "v1284": 0,
@@ -444,7 +444,7 @@
      "aimErrX": 0,
      "aimPerfect": true,
      "aimWantX": -0.01,
-     "speed": 40.2
+     "speed": 40.1
     },
     "missDelta": 0,
     "moved": 1.48
