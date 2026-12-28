@@ -12,7 +12,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.58';
+} from './config.js?v=1.28.59';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -20,30 +20,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.58';
+} from './store.js?v=1.28.59';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.58';
-import { buildGym } from './court.js?v=1.28.58';
-import { mergeStaticScene } from './merge.js?v=1.28.58';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.58';
-import { Athlete } from './athlete.js?v=1.28.58';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.58';
-import { ShuttleView } from './shuttle.js?v=1.28.58';
-import { RestView } from './restview.js?v=1.28.58';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.58';
-import { Input } from './input.js?v=1.28.58';
-import { SwipeTrail } from './swipetrail.js?v=1.28.58';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.58';
-import { sfx } from './audio.js?v=1.28.58';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.58';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.58';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.58';
-import { OnlineNet } from './online.js?v=1.28.58';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.58';
-import { RacketViewer } from './viewer.js?v=1.28.58';
+} from './progress.js?v=1.28.59';
+import { buildGym } from './court.js?v=1.28.59';
+import { mergeStaticScene } from './merge.js?v=1.28.59';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.59';
+import { Athlete } from './athlete.js?v=1.28.59';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.59';
+import { ShuttleView } from './shuttle.js?v=1.28.59';
+import { RestView } from './restview.js?v=1.28.59';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.59';
+import { Input } from './input.js?v=1.28.59';
+import { SwipeTrail } from './swipetrail.js?v=1.28.59';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.59';
+import { sfx } from './audio.js?v=1.28.59';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.59';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.59';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.59';
+import { OnlineNet } from './online.js?v=1.28.59';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.59';
+import { RacketViewer } from './viewer.js?v=1.28.59';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -6421,7 +6421,7 @@ window.__SR = {
     finish: (i) => { const c = save.chests.slots[i]; if (c && c.state === 'unlocking') { c.endsAt = Date.now() - 1; chestsTick(); persist(); } return chestSlots(); },
     open: (i, instant, opt) => openChestSlot(i, Object.assign({ instant: !!instant }, opt || {})),
     types: () => Object.keys(CHEST_TYPES).map((k) => ({ id: k, ...CHEST_TYPES[k] })),
-    /* v1.28.58 — 6등급 상자 확률표·추첨 검증용 */
+    /* v1.28.59 — 6등급 상자 확률표·추첨 검증용 */
     odds: () => chestOddsTable(),
     legendOdds: () => chestLegendOdds(),
     grades: () => SKIN_GRADES.map((g) => Object.assign({}, g)),

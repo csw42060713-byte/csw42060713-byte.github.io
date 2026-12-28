@@ -10,7 +10,7 @@ import {
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.58';
+} from './config.js?v=1.28.59';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -763,7 +763,7 @@ export function startChestUnlock(i) {
 }
 
 /* ============================================================
- * v1.28.58 — 6등급 상자 추첨 (사용자 확정 수치)
+ * v1.28.59 — 6등급 상자 추첨 (사용자 확정 수치)
  *   ① 상자 등급 50 / 20 / 12 / 10 / 7 / 1 %  (합계 100%)
  *   ② 등급별 스킨 등급 확률표(CHEST_GRADE_SKIN_PCT) → 전설/히든 4등급 10% · 5등급 25% · 6등급 100% (판당 3.75%)
  *   ③ 아직 없는 스킨에서만 추첨(중복 방지) · 해당 등급 스킨이 전부 보유(소진)면 보너스 스킬 조각 + 골드로 자동 전환
@@ -804,7 +804,7 @@ export function chestOddsTable() {
 /** 판당 기대 전설/히든 확률(%) — 3.75 */
 export function chestLegendOdds() { return +chestLegendOddsPct().toFixed(4); }
 
-/** v1.28.58 — 상자 스킨 추첨: 등급(1~6) → 스킨 등급 확률표 → 아직 없는 스킨에서만 추첨(중복 없음).
+/** v1.28.59 — 상자 스킨 추첨: 등급(1~6) → 스킨 등급 확률표 → 아직 없는 스킨에서만 추첨(중복 없음).
  *  해당 등급 스킨을 전부 보유(소진)하면 { kind:'exhausted', bonusShard, bonusGold } 로 자동 전환. */
 export function rollChestSkin(def, arenaIdx, rng) {
   const rnd = typeof rng === 'function' ? rng : Math.random;
@@ -890,7 +890,7 @@ export function openChestSlot(i, opt) {
   let nSh = rint(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(rnd() * SKILL_IDS.length) % SKILL_IDS.length];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
-  /* v1.28.58 — 6등급 스킨 추첨: 중복 없음 · 소진 등급은 보너스 스킬 조각 + 골드로 전환 */
+  /* v1.28.59 — 6등급 스킨 추첨: 중복 없음 · 소진 등급은 보너스 스킬 조각 + 골드로 전환 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);
   let skin = null;
   let bonusCoin = 0, bonusShards = 0;

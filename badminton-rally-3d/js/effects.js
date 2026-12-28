@@ -149,7 +149,7 @@ export class Effects {
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
-    /* v1.28.58 — 충격 링을 날렵한 띠로: 띠 폭 0.06(도넛) → 0.027(약 8% 선폭). 선수를 가리지 않고 스킨 색 고리가 선명하게 보입니다 */
+    /* v1.28.59 — 충격 링을 날렵한 띠로: 띠 폭 0.06(도넛) → 0.027(약 8% 선폭). 선수를 가리지 않고 스킨 색 고리가 선명하게 보입니다 */
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.285, 0.312, 64), this.ringMat);
     this.ring.visible = false;
     scene.add(this.ring);
@@ -164,7 +164,7 @@ export class Effects {
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
-    /* v1.28.58 — 진행 방향 원판도 두꺼운 띠(0.12) → 얇은 띠(0.028)로 */
+    /* v1.28.59 — 진행 방향 원판도 두꺼운 띠(0.12) → 얇은 띠(0.028)로 */
     this.wave = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.428, 48), this.waveMat);
     this.wave.visible = false;
     scene.add(this.wave);
@@ -506,7 +506,7 @@ export class Effects {
     const closeK = Math.max(0.34, Math.min(1, camD / 2.7));
     this.t = 0;
 
-    /* 1) 화면을 향하는 충격 링 — v1.28.58: 흰 도넛 과포화 제거 · 스킨 고유 색(sig) 글로우로 선명하게 */
+    /* 1) 화면을 향하는 충격 링 — v1.28.59: 흰 도넛 과포화 제거 · 스킨 고유 색(sig) 글로우로 선명하게 */
     this.ring.visible = true;
     if (style === 'slice') {
       /* v1.28.37 — 수비 커트: 얇고 빠른 한 겹 링(강한 보라-민트 대신 옅은 소프트와 구분되는 선명한 호) */
@@ -525,11 +525,11 @@ export class Effects {
       this.ring2.visible = true;
       this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.54, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1.16 : 0.75) * closeK,
         a0: style === 'burst' ? 0.36 : 0.30 };
-      /* v1.28.58 — 흰색(0.85) → 스킨 색 계열의 옅은 중간 링(0.36) */
+      /* v1.28.59 — 흰색(0.85) → 스킨 색 계열의 옅은 중간 링(0.36) */
       this.ring2Mat.color.set(style === 'burst' ? (pal.mid || sig) : (pal.hot || sig));
       this.ring2Mat.opacity = this.rinfo2.a0;
     }
-    /* v1.28.57 — 스매시 3겹 충격파: 가장 바깥에서 천천히 퍼지는 얇은 링(전설은 코어-시그니처 색) · v1.28.58 두께·투명도 교정 */
+    /* v1.28.57 — 스매시 3겹 충격파: 가장 바깥에서 천천히 퍼지는 얇은 링(전설은 코어-시그니처 색) · v1.28.59 두께·투명도 교정 */
     if (style === 'burst') {
       this.ring3.visible = true;
       this.rinfo3 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.66, s0: 0.18 * closeK,
@@ -569,7 +569,7 @@ export class Effects {
         this._spawnStreaks(pos, pal, p * 1.0, sliceD, 3 + evo, false, 1.3);
         this._spawnStreaks(pos, pal, p * 0.5, sliceD, 1, true, 0.8);
       } else {
-        /* v1.28.58 — 방사 스파크·코어·3겹 링이 대신하므로 빛줄기는 3줄기 고정(드로우콜 여유 4~6 확보) */
+        /* v1.28.59 — 방사 스파크·코어·3겹 링이 대신하므로 빛줄기는 3줄기 고정(드로우콜 여유 4~6 확보) */
         this._spawnStreaks(pos, pal, p, d, 1);
         /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
@@ -589,7 +589,7 @@ export class Effects {
     this.burst.visible = true;
     this.burst.position.copy(pos);
     this.burstMat.color.set(style === 'soft' ? pal.hot : (pal.core || WHITE));
-    this.burstMat.opacity = (style === 'soft' ? 0.52 : (style === 'slice' ? 0.82 : 0.74)) * Math.min(1, 0.45 + closeK * 0.7);   /* v1.28.58 — 백색 별섬광 과포화 축소 */
+    this.burstMat.opacity = (style === 'soft' ? 0.52 : (style === 'slice' ? 0.82 : 0.74)) * Math.min(1, 0.45 + closeK * 0.7);   /* v1.28.59 — 백색 별섬광 과포화 축소 */
     this.binfo = {
       t: 0,
       dur: style === 'soft' ? 0.16 : (style === 'slice' ? 0.2 : 0.22),
@@ -607,7 +607,7 @@ export class Effects {
       this.core.position.copy(pos);
       this.coreMat.color.set(pal.core || WHITE);
       this.coreMat.opacity = style === 'burst' ? 0.68 : 0.55;
-      this.cinfo = { t: 0, dur: style === 'burst' ? 0.15 : 0.12, s0: 0.18 * p * closeK * ck, s1: 0.56 * p * (1 + evo * 0.08) * tierK * closeK * ck }; // v1.28.58 — 과한 백색 확산 축소(선명한 코어 섬광)
+      this.cinfo = { t: 0, dur: style === 'burst' ? 0.15 : 0.12, s0: 0.18 * p * closeK * ck, s1: 0.56 * p * (1 + evo * 0.08) * tierK * closeK * ck }; // v1.28.59 — 과한 백색 확산 축소(선명한 코어 섬광)
       this.core.scale.setScalar(this.cinfo.s0);
     }
 

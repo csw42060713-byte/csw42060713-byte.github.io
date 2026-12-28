@@ -12,21 +12,21 @@ import {
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
   RACKET_SKINS, skinById, KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_PROMO, leagueCap, LEAGUE_AI_KEY, autoDiff,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, skinGradeOf, skinGradeNum, CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT,
-} from './config.js?v=1.28.58';
+} from './config.js?v=1.28.59';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
-} from './store.js?v=1.28.58';
+} from './store.js?v=1.28.59';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.58';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.58';
-import { AI_STYLES } from './ai.js?v=1.28.58';
+} from './progress.js?v=1.28.59';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.59';
+import { AI_STYLES } from './ai.js?v=1.28.59';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -94,7 +94,7 @@ export class UI {
     this.game = game;
     this.shopTab = 'frame';
     this.menuTab = 'play';
-    this.bagFilter = 'all';        /* v1.28.58 — 가방 스킨 6등급 필터(전체/일반/고급/레어/에픽/레전드/히든) */
+    this.bagFilter = 'all';        /* v1.28.59 — 가방 스킨 6등급 필터(전체/일반/고급/레어/에픽/레전드/히든) */
     this._bindStatic();
     this._buildShop();
     this.refreshMenu();
@@ -1314,7 +1314,7 @@ export class UI {
   }
   closeKeyChest() { const ov = $('#keychest'); if (ov) ov.classList.add('hidden'); this._kcOpen = false; }
 
-  /* v1.28.58 — 6등급 상자 확률표: 상자 등급 드롭 확률(%) + 각 등급 상자의 스킨 등급 확률(%) */
+  /* v1.28.59 — 6등급 상자 확률표: 상자 등급 드롭 확률(%) + 각 등급 상자의 스킨 등급 확률(%) */
   _oddsHtml() {
     const rows = chestOddsTable();
     const gm = SKIN_GRADE_BY_KEY;
@@ -1413,7 +1413,7 @@ export class UI {
       '<div class="bw-item keys"><span>🔑 열쇠</span><b>' + kc + '개</b></div>' +
       '<button class="bw-buy" data-bag="buykey"' + (((save.coins || 0) < price || kc >= KEY.maxStack) ? ' disabled' : '') + '>+ 열쇠 사기 · ' + price + 'G</button>' +
     '</section>';
-    /* 3) 라켓 스킨 컬렉션 — v1.28.58: 6등급 필터 탭 + 등급별 보유 현황(n/N) + 등급 배지 */
+    /* 3) 라켓 스킨 컬렉션 — v1.28.59: 6등급 필터 탭 + 등급별 보유 현황(n/N) + 등급 배지 */
     const bf = (this.bagFilter === 'all' || SKIN_GRADE_BY_KEY[this.bagFilter]) ? this.bagFilter : 'all';
     const gradeCounts = SKIN_GRADES.map((gd) => {
       const list = RACKET_SKINS.filter((sk) => sk.rarity === gd.key);
@@ -1438,7 +1438,7 @@ export class UI {
       const gd = skinGradeOf(sk.rarity);
       html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
         '<span class="bs-swatch"><i>' + (own ? sk.emoji : (hidden ? '❓' : sk.emoji)) + '</i></span>' +
-        '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 히든' : sk.name) + '</b>' +
+        '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
         '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (own ? '' : '상자') + '</small></span></span>' +
         (eq ? '<span class="bs-eq">장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착</span>' : '<span class="bs-lock">🔒</span>')) +
         '</button>';
@@ -1469,7 +1469,7 @@ export class UI {
     html += '</div></section>';
     html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 · 🔑 열쇠는 골드로 구매(1개 ' + price + ' G) — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요</p>';
     body.innerHTML = html;
-    /* v1.28.58 — 필터 전환 시 가로 스크롤 위치 유지 */
+    /* v1.28.59 — 필터 전환 시 가로 스크롤 위치 유지 */
     const fWrap = body.querySelector('.bag-filters');
     if (fWrap) {
       fWrap.scrollLeft = this._bagFilterScroll || 0;
@@ -1507,7 +1507,7 @@ export class UI {
     const own = skinOwned(id);
     const gd = skinGradeOf(sk.rarity);
     return v.openWith({
-      skinId: id, name: own ? sk.name : '??? (미보유)', rarity: sk.rarity, gradeName: gd.name, gradeNum: gd.grade, emoji: own ? sk.emoji : '🔒',
+      skinId: id, name: own ? sk.name : '??? 미보유', rarity: sk.rarity, gradeName: gd.name, gradeNum: gd.grade, emoji: own ? sk.emoji : '🔒',
       color: sk.color, color2: sk.color2, tag: sk.tag,
       desc: own ? sk.desc : ('🔒 ' + sk.hint + ' — 상자에서 획득하면 장착할 수 있어요'),
       cfg: sk.cfg, owned: own, equipped: save.equippedSkin === id,
@@ -1586,7 +1586,7 @@ export class UI {
       if (r.skin) {
         const rn = (r.skin.gradeName || (RARITY[r.skin.rarity] || {}).name || r.skin.rarity);
         if (r.exhausted || r.skin.exhausted) {
-          /* v1.28.58 — 등급 스킨을 전부 보유(소진) → 보너스 스킬 조각 + 골드로 자동 전환 */
+          /* v1.28.59 — 등급 스킨을 전부 보유(소진) → 보너스 스킬 조각 + 골드로 자동 전환 */
           items.push('<div class="cr-item part dup exhausted gr-' + r.skin.rarity + '" style="--gc:' + (SKIN_GRADE_BY_KEY[r.skin.rarity] || {}).color + '"><i>♻️</i><b>' + rn + ' 등급 소진 전환</b><span>보너스 스킬 조각 +' + r.bonusShards + ' · 골드 +' + r.bonusCoin + '</span></div>');
         } else if (r.skin.dup) {
           items.push('<div class="cr-item part rar-' + r.skin.rarity + ' dup"><i>🧩</i><b>' + r.skin.name + ' × 중복</b><span>' + rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환</span></div>');
