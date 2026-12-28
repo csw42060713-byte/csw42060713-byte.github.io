@@ -4132,7 +4132,7 @@ body { background: #eef5fa; }
 .shop-tab { transition: transform .08s cubic-bezier(.2,1.6,.4,1); }
 
 /* ============================================================
-   v1.28.54 — 🏆 클래시 로얄식 트로피 로드 스트립 · 승리 복귀 연출 · 세로 트랙 모달
+   v1.28.55 — 🏆 클래시 로얄식 트로피 로드 스트립 · 승리 복귀 연출 · 세로 트랙 모달
              + 비활성 난이도 버튼 글씨 대비 · 🔑 열쇠·상자 시트 다크 글래스·등급명 통일
    ============================================================ */
 
@@ -4419,7 +4419,7 @@ body { background: #eef5fa; }
 .tr-note { margin: 6px 2px 0; font-size: 9px; line-height: 1.5; text-align: center; color: #a9c2d8; word-break: keep-all; }
 
 /* ============================================================
-   v1.28.54 — 밝은 햇빛 경기장 로비 · 키아트 로딩 스플래시 · 난이도 4칸 삭제 →
+   v1.28.55 — 밝은 햇빛 경기장 로비 · 키아트 로딩 스플래시 · 난이도 4칸 삭제 →
    조(리그) 자동 매칭 + 승급 도전 배너/CTA + 도전 시트 · 🔑 전술 도전 열쇠 보상 ·
    글씨 몽글몽글 제거(큰 blur text-shadow/네온 글로우 전면 제거 → 칼같은 아웃라인·베벨)
    ============================================================ */
@@ -4443,7 +4443,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.54");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.55");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4643,7 +4643,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.54");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.55");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -4765,7 +4765,7 @@ body { background: #eef5fa; }
   #menu .cs-em-kr { font-size: 8.5px; letter-spacing: .06em; padding: 2px 6px; }
   #menu .m-quick .m-tab small { font-size: 7.5px; }
 }
-/* v1.28.54 보정 — 좁은 화면(320)에서도 퀵 버튼 3칸 라벨이 줄바꿈되지 않게 */
+/* v1.28.55 보정 — 좁은 화면(320)에서도 퀵 버튼 3칸 라벨이 줄바꿈되지 않게 */
 #menu .m-quick .m-tab { white-space: nowrap; min-width: 0; }
 #menu .m-quick .m-tab b, #menu .m-quick .m-tab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 340px) {
@@ -4777,7 +4777,7 @@ body { background: #eef5fa; }
   #menu .m-dock .m-tab small { font-size: 6.5px; }
   #menu .m-dock .m-tab i { font-size: 13px; }
 }
-/* v1.28.54 보정 — 빈 상자 칸 라벨 대비(에메랄드 배경 위 명확한 밝은 글씨) */
+/* v1.28.55 보정 — 빈 상자 칸 라벨 대비(에메랄드 배경 위 명확한 밝은 글씨) */
 #menu .chest-slot.empty .cs-name { color: #c4e4d3; }
-/* v1.28.54 보정 — '받기!' 팝이 엠블럼을 가리지 않게 스트립 아래쪽에 띄움 */
+/* v1.28.55 보정 — '받기!' 팝이 엠블럼을 가리지 않게 스트립 아래쪽에 띄움 */
 #menu .tier-progress.tro-strip .tro-pop { top: auto; bottom: -17px; right: 4px; }

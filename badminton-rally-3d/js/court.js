@@ -2,7 +2,7 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.54';
+import { COURT } from './config.js?v=1.28.55';
 
 const TAU = Math.PI * 2;
 
@@ -423,7 +423,7 @@ export function buildGym(scene, renderer) {
       g.fillText('COURT SMASH', 26, h * 0.38);
       g.fillStyle = 'rgba(255,255,255,0.34)';
       g.font = '700 20px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
-      g.fillText('SHUTTLE LEAGUE', 30, h * 0.75);
+      g.fillText('COURT SMASH LEAGUE', 30, h * 0.75);
       g.fillStyle = 'rgba(214,255,79,0.16)';
       g.fillRect(0, h - 10, w, 10);
     }, { repeat: [3, 1] });
@@ -499,7 +499,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = '#d6ff4f';
     g.font = '800 58px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SHUTTLE  ·  RALLY  ·  SMASH', w / 2, h / 2);
+    g.fillText('COURT  ·  SMASH  ·  LEAGUE', w / 2, h / 2);
   });
   const adMat = new THREE.MeshStandardMaterial({ map: adTex, emissive: 0x2a4a2a, emissiveIntensity: 0.35, roughness: 0.7 });
   // 평면 보드 — 상자(Box)를 돌리면 뒷면 UV로 글자가 거울처럼 보입니다
@@ -520,7 +520,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = '#93b07a';
     g.font = '700 46px "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", Arial, "Liberation Sans", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SHUTTLE RALLY LEAGUE  ·  COURT A', w / 2, h / 2 + 2);
+    g.fillText('COURT SMASH LEAGUE  ·  COURT A', w / 2, h / 2 + 2);
     g.strokeStyle = 'rgba(214,255,79,.22)';
     g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
   });
@@ -1414,7 +1414,7 @@ export function buildGym(scene, renderer) {
 
   function lightGym() {
     /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정
-     * v1.28.54 — 생동감 업: 따뜻한 햇살 키라이트 + 에메랄드 헴라이트로 채도·명암 대비를 올립니다 */
+     * v1.28.55 — 생동감 업: 따뜻한 햇살 키라이트 + 에메랄드 헴라이트로 채도·명암 대비를 올립니다 */
     hemi.color.setHex(0xf0fff4); hemi.groundColor.setHex(0xbfe6cb); hemi.intensity = 1.38;
     key.color.setHex(0xfff7e6); key.position.set(-5, 13, 5.5); key.intensity = 2.32;
     key.shadow.intensity = 0.5;

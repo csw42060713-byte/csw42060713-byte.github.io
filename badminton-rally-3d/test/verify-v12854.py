@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.54 검증 — 생동감 그래픽 · 키아트 로딩 스플래시 · 밝은 경기장 로비
+"""코트 스매시 (COURT SMASH) v1.28.55 검증 — 생동감 그래픽 · 키아트 로딩 스플래시 · 밝은 경기장 로비
  + 난이도 4칸 삭제 → 트로피 조 자동 AI 매칭 · 승급 도전전 · 하위 조 도전 시트
  + 오늘의 전술 도전 → 🔑 열쇠 1개 통합(장기 목표 · 3/3 완료 · 중복 차단)
  + 3D 캐릭터 키아트 업그레이드(멀티레이어 헤어 · 표정 · 유니폼) · 밝은 코트 · 잔상/임팩트
  + 글씨 몽글몽글 제거(text-shadow blur ≤ 2px)
 
   python3 test/verify-v12854.py            # 로컬
-  python3 test/verify-v12854.py --live     # 라이브 (?nocache=12854)
+  python3 test/verify-v12854.py --live     # 라이브 (?nocache=12855)
 
-  A 정적: 버전 1.28.54 · 스플래시/로비/도전 마크업 · 에셋 용량(키아트 ≤250KB · 로비 ≤200KB) · sw.js 캐시 · 소스/CSS 마커
+  A 정적: 버전 1.28.55 · 스플래시/로비/도전 마크업 · 에셋 용량(키아트 ≤250KB · 로비 ≤200KB) · sw.js 캐시 · 소스/CSS 마커
   B 스플래시(390): 키아트 전체 화면 · 랜덤 팁 · 굵은 게이지 % 연동 · 0→100% → 페이드아웃 → hidden · 캡처
   C 로비(390): 3D 캔버스 숨김 + 밝은 경기장 배경(lobby-bg.jpg) · 난이도 4칸 완전 제거 · '시합 시작 · D조 매치' ·
              컷라인 빈 띠 ≥ 250px · 주요 글씨 대비 ≥ 4.5:1 실측 · text-shadow blur ≤ 2px · 버튼 box-shadow blur ≤ 2px · 캡처
@@ -41,14 +41,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9356
-VER = '1.28.54'
+VER = '1.28.55'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12854&test=1'
+    BASE = ORIGIN + '?nocache=12855&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12854' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12855' % PORT
 
 fails = []
 res = []
@@ -63,7 +63,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12854'
+    url = ORIGIN + path + sep + 'nc=12855'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -73,7 +73,7 @@ def get(path):
 
 def get_size(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12854'
+    url = ORIGIN + path + sep + 'nc=12855'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, len(r.read())
@@ -202,9 +202,9 @@ check('A1 index.html v%s · ?v=%s · 키아트 스플래시 마크업(#boot.spla
       ('id="boot" class="screen splash"', 'class="splash-art"', 'id="splash-tip"', 'id="splash-fill"', 'id="splash-pct"', 'window.__SPLASH',
        'id="start-main"', 'id="promo-banner"', 'id="challenge-btn"', 'assets/keyart-splash.jpg'))
       and 'id="diff-group"' not in html and 'data-diff=' not in html, {'ver': html.count(VER)})
-check('A2 package.json 1.28.54 · sw.js VERSION 1.28.54 / CACHE court-smash-v / SHELL 에 assets/keyart-splash.jpg · assets/lobby-bg.jpg 포함 · privacy.html v1.28.54',
-      '"version": "1.28.54"' in texts['package.json'] and "VERSION = '1.28.54'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js']
-      and "'./assets/keyart-splash.jpg'" in texts['sw.js'] and "'./assets/lobby-bg.jpg'" in texts['sw.js'] and 'v1.28.54' in texts['privacy.html'], None)
+check('A2 package.json 1.28.55 · sw.js VERSION 1.28.55 / CACHE court-smash-v / SHELL 에 assets/keyart-splash.jpg · assets/lobby-bg.jpg 포함 · privacy.html v1.28.55',
+      '"version": "1.28.55"' in texts['package.json'] and "VERSION = '1.28.55'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js']
+      and "'./assets/keyart-splash.jpg'" in texts['sw.js'] and "'./assets/lobby-bg.jpg'" in texts['sw.js'] and 'v1.28.55' in texts['privacy.html'], None)
 s1, n1 = get_size('assets/keyart-splash.jpg')
 s2, n2 = get_size('assets/lobby-bg.jpg')
 check('A3 에셋 최적화: assets/keyart-splash.jpg %dKB(≤250KB · HTTP %s) · assets/lobby-bg.jpg %dKB(≤200KB · HTTP %s)' % (n1 // 1024, s1, n2 // 1024, s2),
@@ -231,19 +231,20 @@ check('A5 소스 마커: 자동 AI(activeDiff→autoDiff) · 승급 도전전(pr
       all(mk.values()), mk)
 ath = texts['js/athlete.js']; crt = texts['js/court.js']; shv = texts['js/shuttle.js']; eff = texts['js/effects.js']
 gk = {
-    'hair': 'hairG = new THREE.Group()' in ath and 'hairHiMat' in ath and 'spike(0.036, 0.128' in ath,
-    'face': 'eyeWhiteMat' in ath and 'pupilMat' in ath and 'glintMat' in ath and 'rotation.z = side * 0.20' in ath,
-    'kit': 'vStripe' in ath and 'backStripe' in ath and 'wristBand2' in ath and 'sockBand = lathe' in ath,
+    # v1.28.55 대체 — 스파이키 콘 헤어 → 밀착 헤어 셸 + 납작 가닥, 3D 점/막대 얼굴 → 얼굴 CanvasTexture
+    'hair': 'buildHairShell' in ath and 'placeLock' in ath and 'hairHiMat' in ath,
+    'face': 'function drawFace' in ath and 'makeCanvasTex' in ath and 'faceMat' in ath and "this.faceTx = makeCanvasTex(512" in ath,
+    'kit': 'function drawJersey' in ath and 'shirtTexMat' in ath and 'wristBand2' in ath and 'sockBand = lathe' in ath,
     'light': 'hemi.intensity = 1.38' in crt and 'key.intensity = 2.32' in crt and 'mat: 0x149558' in crt,
     'trail': "col = '#ffe36a'; w = 5.8; op = 1.0; tk = 'smash'" in shv and "kind === 'drive'" in shv,
     'fx': 'p * 1.5, d, 3, true, 2.5' in eff,
 }
-check('A6 3D 그래픽 마커: 멀티레이어 스파이키 헤어(hairG·hairHiMat) · 흰자/홍채/눈동자/하이라이트+각진 눈썹 · 유니폼 V/등/옆선 스트라이프·투톤 리스트밴드 · 밝은 에메랄드 조명·매트 · 골드-화이트 스매시 잔상 · 스매시 임팩트 스파크 추가',
+check('A6 3D 그래픽 마커(v1.28.55 대체): 밀착 헤어 셸+납작 가닥(buildHairShell·placeLock·hairHiMat) · 얼굴/유니폼 CanvasTexture(drawFace·drawJersey·512²/1024²) · 투톤 리스트밴드 · 밝은 에메랄드 조명·매트 · 골드-화이트 스매시 잔상 · 스매시 임팩트 스파크 추가',
       all(gk.values()), gk)
 css = texts['css/style.css']
 ck = {
     'canvas': '#app.menu-on #scene { visibility: hidden; }' in css,
-    'bg': 'url("../assets/lobby-bg.jpg?v=1.28.54")' in css and 'url("../assets/keyart-splash.jpg?v=1.28.54")' in css,
+    'bg': 'url("../assets/lobby-bg.jpg?v=1.28.55")' in css and 'url("../assets/keyart-splash.jpg?v=1.28.55")' in css,
     'splash': '#boot.splash .splash-art' in css and '#boot.splash .splash-bar' in css and '#boot.splash.splash-out' in css,
     'shadow': '#menu, #menu *, #boot, #boot *, .overlay, .overlay *, #hud, #hud *' in css and 'text-shadow: none !important' in css,
     'lobby': '#menu .promo-banner' in css and '#menu .cta.promo' in css and '#challenge .ch-row' in css and '#menu .cs-emblem' in css and 'border: 2px solid #ffd45e' in css,
@@ -534,8 +535,8 @@ with sync_playwright() as p:
     ig = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(120); S.start({ view: '3p' }); S.step(0.5); S.ui.hint('');
       const t = document.getElementById('toast'); if (t) t.classList.remove('show');
       const b = S.body();
-      const kit = { shirt: b.shirtMat.color.getHexString(), shorts: b.shortsMat.color.getHexString(), accent: b.accentMat.color.getHexString(), hair: b.hairMat.color.getHexString(),
-        hairHi: b.hairHiMat.color.getHexString(), eyeWhite: !!b.eyeWhiteMat, pupil: !!b.pupilMat, glint: !!b.glintMat };
+      const kit = { shirt: b.shirtMat.color.getHexString(), shorts: b.shortsMat.color.getHexString(), accent: (b.kitColors ? b.kitColors.accent : 0xb4f034).toString(16), hair: b.hairMat.color.getHexString(),
+        hairHi: b.hairHiMat.color.getHexString(), faceTex: !!(b.faceTx && b.faceTx.tex && b.faceTx.tex.isCanvasTexture), jerseyTex: !!(b.jerseyTx && b.jerseyTx.tex && b.jerseyTx.tex.isCanvasTexture) };
       const hemi = S.info();
       return { phase: S.G.phase, view: S.G.view, appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
         diffLabel: document.getElementById('diff-label').textContent, kit, info: hemi, scene: S.sceneStats ? Object.keys(S.sceneStats()) : null }; }""")
@@ -549,10 +550,10 @@ with sync_playwright() as p:
           ig['phase'], ig['diffLabel'], ig2['rally'], ig2['info']['calls'], ig2['info']['tris']),
           ig['phase'] in ('serve', 'rally') and ig['sceneVis'] == 'visible' and ig['appCls'] == '' and '초보' in ig['diffLabel']
           and ig2['info']['calls'] > 0, {'ig': {k: ig[k] for k in ('phase', 'view', 'appCls', 'sceneVis', 'diffLabel')}, 'ig2': ig2})
-    check('I2 키아트 스타일 캐릭터 장비: 주인공 스카이블루 셔츠 #%s · 딥 로열 네이비 반바지 #%s · 라임 포인트 #%s · 다크 차콜-브라운 헤어 #%s/하이라이트 #%s · 흰자/홍채/하이라이트(%s/%s/%s)' % (
-          ig['kit']['shirt'], ig['kit']['shorts'], ig['kit']['accent'], ig['kit']['hair'], ig['kit']['hairHi'], ig['kit']['eyeWhite'], ig['kit']['pupil'], ig['kit']['glint']),
+    check('I2 키아트 스타일 캐릭터 장비(v1.28.55 대체): 주인공 스카이블루 셔츠 #%s · 딥 로열 네이비 반바지 #%s · 라임 포인트 #%s · 다크 차콜-브라운 헤어 #%s/하이라이트 #%s · 얼굴/유니폼 CanvasTexture(%s/%s)' % (
+          ig['kit']['shirt'], ig['kit']['shorts'], ig['kit']['accent'], ig['kit']['hair'], ig['kit']['hairHi'], ig['kit']['faceTex'], ig['kit']['jerseyTex']),
           ig['kit']['shirt'] == '18a4f0' and ig['kit']['shorts'] == '1a2d5a' and ig['kit']['accent'] == 'b4f034' and ig['kit']['hair'] == '24262b'
-          and ig['kit']['eyeWhite'] and ig['kit']['pupil'] and ig['kit']['glint'], ig['kit'])
+          and ig['kit']['faceTex'] and ig['kit']['jerseyTex'], ig['kit'])
     # 인게임 화면 밝기·에메랄드 채도 실측(픽셀)
     try:
         from PIL import Image

@@ -10,43 +10,43 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy, TACTIC_KEY_REWARD,
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
-} from './config.js?v=1.28.54';
+} from './config.js?v=1.28.55';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
-} from './store.js?v=1.28.54';
+} from './store.js?v=1.28.55';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.54';
-import { buildGym } from './court.js?v=1.28.54';
-import { mergeStaticScene } from './merge.js?v=1.28.54';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.54';
-import { Athlete } from './athlete.js?v=1.28.54';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.54';
-import { ShuttleView } from './shuttle.js?v=1.28.54';
-import { RestView } from './restview.js?v=1.28.54';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.54';
-import { Input } from './input.js?v=1.28.54';
-import { SwipeTrail } from './swipetrail.js?v=1.28.54';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.54';
-import { sfx } from './audio.js?v=1.28.54';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.54';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.54';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.54';
-import { OnlineNet } from './online.js?v=1.28.54';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.54';
-import { RacketViewer } from './viewer.js?v=1.28.54';
+} from './progress.js?v=1.28.55';
+import { buildGym } from './court.js?v=1.28.55';
+import { mergeStaticScene } from './merge.js?v=1.28.55';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.55';
+import { Athlete } from './athlete.js?v=1.28.55';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.55';
+import { ShuttleView } from './shuttle.js?v=1.28.55';
+import { RestView } from './restview.js?v=1.28.55';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.55';
+import { Input } from './input.js?v=1.28.55';
+import { SwipeTrail } from './swipetrail.js?v=1.28.55';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.55';
+import { sfx } from './audio.js?v=1.28.55';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.55';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.55';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.55';
+import { OnlineNet } from './online.js?v=1.28.55';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.55';
+import { RacketViewer } from './viewer.js?v=1.28.55';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 /* v1.26.1 — 카메라·시선 배율의 계단 현상(하이클리어 때 뚝 끊김)을 없애는 부드러운 경계 */
 const smoothstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-/* v1.28.54 — 난이도 4칸 삭제: 훈련장/도전/승급전은 지정된 난이도, 랭크전은 내 트로피 조에 맞춘 자동 AI */
+/* v1.28.55 — 난이도 4칸 삭제: 훈련장/도전/승급전은 지정된 난이도, 랭크전은 내 트로피 조에 맞춘 자동 AI */
 const activeDiff = () => {
   if (G.training && G.training.aiDiff) return DIFF[G.training.aiDiff] || DIFF.mid;
   if (G.rival && G.rival.diff) return DIFF[G.rival.diff] || DIFF.mid;
@@ -1009,7 +1009,7 @@ function freshRallyTrack() {
   return { serveMe: false, shots: [], defendedSmash: 0, oppLastType: null };
 }
 
-/* v1.28.54 — 오늘의 전술 도전: 누적형 장기 목표 3개(매일 랜덤) · 3/3 완료 시 🔑 열쇠 1개 수령 */
+/* v1.28.55 — 오늘의 전술 도전: 누적형 장기 목표 3개(매일 랜덤) · 3/3 완료 시 🔑 열쇠 1개 수령 */
 function tacticFreshMeta(sameDay, prev) {
   const m = (sameDay && prev && typeof prev === 'object') ? prev : {};
   return {
@@ -1121,7 +1121,7 @@ function trackMyHit(type, targetX, targetZ, contact) {
   t.oppLastType = null;
   t.shots.push({ type, tx: targetX, tz: targetZ, cx: contact.x });
   if (t.shots.length > 24) t.shots.shift();
-  /* v1.28.54 — '스매시 50회': 스매시 계열(점프 스매시·점프 컷 포함) 타구 성공마다 누적 */
+  /* v1.28.55 — '스매시 50회': 스매시 계열(점프 스매시·점프 컷 포함) 타구 성공마다 누적 */
   if (SPEED_BADGE.smashShots.indexOf(type) >= 0) bumpTactic('t_smash50', 1);
 }
 
@@ -3309,7 +3309,7 @@ function startMatch(rival, onlineCfg, training) {
   if (machine) machine.group.visible = false;
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = true;
   G.training = training || null;
-  /* v1.28.54 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
+  /* v1.28.55 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
   if (!training && !onlineCfg) {
     if (rival && rival.leaguePromo && !promoReady()) rival = null;   // 이미 승급 완료한 뒤의 재대결 → 일반 랭크전
     if (!rival && promoReady()) rival = leaguePromoRival();
@@ -3493,7 +3493,7 @@ function endMatch() {
   if (friendly) delta = 0;
   else save.rating = Math.max(700, Math.round((save.rating || 1000) + delta));
   /* v1.28.19 — 트로피 & 아레나(등급): 승리 상승 · 패배 소폭 하락(현재 아레나 아래로는 내려가지 않음)
-   * v1.28.54 — 승급 도전전(leaguePromo) 승리: 정식 승급 + 상한 해제 + 보너스 / 패배: 커트라인-15
+   * v1.28.55 — 승급 도전전(leaguePromo) 승리: 정식 승급 + 상한 해제 + 보너스 / 패배: 커트라인-15
    *            하위 조 도전(challenge): 친선 — 트로피·레이팅 변동 0, 승리 시 소량 골드 */
   let trophyRes;
   let promoLeagueRes = null;
@@ -3557,7 +3557,7 @@ function endMatch() {
   const recMul = friendly ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
   const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul);
   addCoins(coins);
-  /* v1.28.54 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
+  /* v1.28.55 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
   const leagueBonusGold = (promoLeagueRes && promoLeagueRes.ok) ? (promoLeagueRes.gold || 0) : 0;
   if (leagueBonusGold) addCoins(leagueBonusGold);
   G.coinsEarned = 0;
@@ -3576,7 +3576,7 @@ function endMatch() {
   // v1.8 — 급수: 일반 시합은 시합 포인트 적립, 승급전은 급수 상승/재도전
   const promoRes = isPromo ? settlePromo(win) : null;
   const promoGain = (!onl && !isPromo) ? addPromoPoints(win) : null;
-  /* v1.28.54 — '랭크 시합 5승' 전술 도전: 온라인·하위 조 도전(친선)을 뺀 랭크 승리만 누적 */
+  /* v1.28.55 — '랭크 시합 5승' 전술 도전: 온라인·하위 조 도전(친선)을 뺀 랭크 승리만 누적 */
   if (win && !onl && !chInfo && !G.training) bumpTactic('t_rankwin5', 1);
   if (isPromo && win) applyRankVisuals();
 
@@ -5701,7 +5701,7 @@ function startRival(r) {
 }
 
 /* ============================================================
- * v1.28.54 — 트로피 조(리그) 기반 자동 AI 매칭 · 승급 도전전 · 하위 조 도전
+ * v1.28.55 — 트로피 조(리그) 기반 자동 AI 매칭 · 승급 도전전 · 하위 조 도전
  * ============================================================ */
 /** 상위 조 승급 도전전 상대 구성 */
 function leaguePromoRival() {
@@ -5804,7 +5804,7 @@ window.__SR_BOOTED = true;
 })();
 
 goMenu();
-/* v1.28.54 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
+/* v1.28.55 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
 if (window.__SPLASH && window.__SPLASH.ready) window.__SPLASH.ready();
 else ui.showBoot(false);
 /* v1.28.23 — 셰이더 웜업: 첫 스매시·첫 이펙트 순간에 새 재질의 셰이더를 즉석 컴파일하며
@@ -6143,7 +6143,7 @@ window.__SR = {
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
-  /* v1.28.54 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
+  /* v1.28.55 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
   heroCloseup: (o) => {
     o = o || {};
     const px = o.x != null ? o.x : P.x, pz = o.z != null ? o.z : P.z;
@@ -6341,7 +6341,7 @@ window.__SR = {
     list: ARENAS.map((a) => ({ id: a.id, name: a.name, sub: a.sub, min: a.min, max: a.max, chests: a.chests, partMax: a.partMax })),
   }),
   setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); syncUnlockedToTrophy(save.trophy); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
-  /* v1.28.54 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
+  /* v1.28.55 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
   league: () => ({ unlockedLeague: unlockedLeague(), promoReady: promoReady(), cap: leagueCap(unlockedLeague()), trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0), autoDiff: autoDiff(save.trophy || 0) }),
   setUnlockedLeague: (i) => { const r = setUnlockedLeague(i); applyRankVisuals(); ui.refreshMenu(); return r; },
   promoteLeague: () => { const r = promoteLeague(); applyRankVisuals(); ui.refreshMenu(); return r; },

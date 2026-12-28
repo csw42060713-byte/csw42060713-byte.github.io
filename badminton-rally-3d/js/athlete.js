@@ -9,9 +9,9 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.54';
+import { buildRacketModel } from './racket.js?v=1.28.55';
 
-const SKIN = 0xe0b189;
+const SKIN = 0xb56341;   /* v1.28.55 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
 const _ankW = new THREE.Vector3();
 /* v1.28.8 — 최종 발 고정(IK 핀)용 임시 벡터·쿼터니언(매 프레임 재사용) */
@@ -149,28 +149,519 @@ function ring(r, tube, material, seg) {
   return m;
 }
 
-/* 등번호 텍스처 — 유니폼 뒷면에만 붙습니다 */
-let numberTex = null;
-function jerseyNumber(n) {
-  if (!numberTex) {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 160;
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, 128, 160);
-    g.fillStyle = 'rgba(255,255,255,0.92)';
-    g.font = 'bold 118px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String(n == null ? 7 : n), 64, 84);
-    numberTex = new THREE.CanvasTexture(c);
-    numberTex.colorSpace = THREE.SRGBColorSpace;
-    numberTex.anisotropy = 4;
+/* ============================================================
+ * v1.28.55 — 고해상도 CanvasTexture(얼굴 512² · 유니폼 1024²) + 밀착 스포츠 헤어
+ *  · 밝은 경기장 조명(ACES · hemi 1.38 · key 2.32 · 노출 1.2) 아래에서도
+ *    과노출 없이 진하고 선명한 색이 유지되도록 캔버스 색을 HSL 로 보정해 그립니다.
+ * ============================================================ */
+function hexHsl(hex) {
+  const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.145), new THREE.MeshBasicMaterial({
-    map: numberTex, transparent: true, depthWrite: false, opacity: 0.92,
-  }));
-  m.castShadow = false;
+  return [h, s, l];
+}
+function hslHex(h, s, l) {
+  h = ((h % 1) + 1) % 1; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = (t) => { t = ((t % 1) + 1) % 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 0.5) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+  const to = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  return (to(f(h + 1 / 3)) << 16) | (to(f(h)) << 8) | to(f(h - 1 / 3));
+}
+function toneHex(hex, dS, dL) {
+  const c = hexHsl(hex);
+  return hslHex(c[0], c[1] + (dS || 0), c[2] + (dL || 0));
+}
+/* v1.28.55 — 선형(linear) RGB 곱으로 색을 깊게 만듭니다 — 강한 경기장 조명 아래에서도
+ *  유니폼 색이 허옇게 물 빠지지 않도록 캔버스·단색 재질 색을 일관되게 보정합니다. */
+function deepHex(hex, kr, kg, kb) {
+  const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const g = (v) => { v = Math.max(0, Math.min(1, v)); const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, s)) * 255); };
+  return (g(f((hex >> 16) & 255) * kr) << 16) | (g(f((hex >> 8) & 255) * kg) << 8) | g(f(hex & 255) * kb);
+}
+function rgbCss(hex, a) {
+  const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+  return a == null ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+/* v1.28.55 — 라임 포인트 공통 톤(3D 재질·캔버스 텍스처가 같은 진하기로 렌더되도록 한 곳에서 보정) */
+function accentTone(hex) { return deepHex(hex, 0.27, 0.74, 0.35); }
+function accentToneD(hex) { return deepHex(hex, 0.20, 0.56, 0.22); }
+
+/* v1.28.55 — 두상 프로파일(아래→위). 턱선을 살짝 샤프하게 다듬고 광대·측두를 정돈 */
+const HEAD_PROFILE = [
+  [0.002, 0.022],
+  [0.015, 0.028],
+  [0.024, 0.038],
+  [0.037, 0.050],
+  [0.054, 0.064],
+  [0.069, 0.085],
+  [0.081, 0.105],
+  [0.090, 0.126],
+  [0.096, 0.147],
+  [0.096, 0.168],
+  [0.093, 0.189],
+  [0.086, 0.209],
+  [0.073, 0.227],
+  [0.052, 0.243],
+  [0.025, 0.254],
+  [0.002, 0.258],
+];
+const HEAD_Y0 = 0.022, HEAD_Y1 = 0.258;
+const FACE_HALF = 1.12;    /* 얼굴 텍스처가 펼쳐지는 정면 기준 좌우 반각(rad ≈ 64°) */
+/* v1.28.55 — 유니폼 몸통 프로파일(아래→위). V넥·요크를 몸통 반지름에 맞춰 그릴 때도 사용 */
+const CHEST_PROFILE = [
+  [0.070, -0.126], [0.088, -0.100], [0.128, -0.072], [0.136, -0.010], [0.138, 0.07], [0.136, 0.15],
+  [0.146, 0.23], [0.164, 0.31], [0.180, 0.380], [0.186, 0.428], [0.160, 0.474], [0.105, 0.515],
+  [0.078, 0.545], [0.040, 0.572], [0.002, 0.568],
+];
+function chestRadius(y) {
+  const P = CHEST_PROFILE;
+  if (y <= P[0][1]) return P[0][0];
+  for (let i = 1; i < P.length; i++) {
+    if (P[i][1] < P[i - 1][1]) break;
+    if (y <= P[i][1]) {
+      const a = P[i - 1], b = P[i];
+      return a[0] + (b[0] - a[0]) * ((y - a[1]) / Math.max(1e-6, b[1] - a[1]));
+    }
+  }
+  return P[P.length - 1][0];
+}
+function headRadius(y) {
+  const P = HEAD_PROFILE;
+  if (y <= P[0][1]) return P[0][0];
+  for (let i = 1; i < P.length; i++) {
+    if (y <= P[i][1]) {
+      const a = P[i - 1], b = P[i];
+      const t = (y - a[1]) / Math.max(1e-6, b[1] - a[1]);
+      return a[0] + (b[0] - a[0]) * t;
+    }
+  }
+  return P[P.length - 1][0];
+}
+
+/* v1.28.55 — 자연스러운 헤어라인: [|방위각|(rad, 0=정면·π=뒤통수), 머리카락 시작 높이] */
+const HAIRLINE = [
+  [0.00, 0.204],
+  [0.25, 0.202],
+  [0.55, 0.194],
+  [0.85, 0.180],
+  [1.08, 0.163],
+  [1.18, 0.146],
+  [1.26, 0.124],
+  [1.36, 0.116],
+  [1.46, 0.128],
+  [1.54, 0.152],
+  [1.66, 0.160],
+  [1.80, 0.150],
+  [1.92, 0.118],
+  [2.10, 0.100],
+  [2.40, 0.084],
+  [2.75, 0.078],
+  [Math.PI, 0.075],
+];
+function hairlineY(a) {
+  const T = HAIRLINE;
+  if (a <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) {
+    if (a <= T[i][0]) {
+      const p = T[i - 1], q = T[i];
+      const t = (a - p[0]) / (q[0] - p[0]);
+      const e = t * t * (3 - 2 * t);
+      return p[1] + (q[1] - p[1]) * e;
+    }
+  }
+  return T[T.length - 1][1];
+}
+
+/* v1.28.55 — 헤어 셸(두상을 살짝 크게 감싸는 매끄러운 헤어 캡) 표면 위의 점.
+ *  헤어라인에서 정수리로 갈수록 두께(볼륨)가 자연스럽게 커집니다. */
+function hairShellPoint(az, y) {
+  const hl = hairlineY(Math.abs(az));
+  const s = Math.max(0, Math.min(1, (y - hl) / Math.max(0.02, 0.256 - hl)));
+  const vol = 0.003 + 0.0125 * Math.pow(Math.min(1, s * 2.2), 0.8);
+  const r = headRadius(Math.max(HEAD_Y0, Math.min(0.256, y))) + vol;
+  const zs = 0.90 + 0.012 * s;
+  return [r * Math.sin(az), y, r * zs * Math.cos(az)];
+}
+
+/* v1.28.55 — 헤어 셸 지오메트리: 방위각×헤어라인→정수리 격자 + 둥근 정수리 돔. 이음새는 뒤통수. */
+function buildHairShell() {
+  const SEG = 80, ROWS = 12;
+  // 정수리 돔 행 — y, 반지름 계수(0.0285 기준) — 폭은 점은 완만한 반구형으로 이어짐
+  const CAP = [[0.2630, 0.927], [0.2690, 0.713], [0.2730, 0.394], [0.2745, 0.02]];
+  const ALL = ROWS + CAP.length - 1;   // 0..ROWS-1 = 헤어라인→정수리 직전, ROWS..ALL = 둥근 돔
+  const pos = [], idx = [];
+  const col = ALL + 1;
+  for (let i = 0; i <= SEG; i++) {
+    const az = -Math.PI + (i / SEG) * Math.PI * 2;
+    const hl = hairlineY(Math.abs(az));
+    for (let j = 0; j <= ALL; j++) {
+      if (j < ROWS) {
+        const s = j / ROWS;
+        const y = hl + (0.256 - hl) * s;
+        const p = hairShellPoint(az, y);
+        pos.push(p[0], p[1], p[2]);
+        continue;
+      }
+      const cap = CAP[j - ROWS];
+      const rr = j === ALL ? 0.0012 : 0.0285 * cap[1];
+      pos.push(rr * Math.sin(az), cap[0], rr * Math.cos(az));
+    }
+  }
+  for (let i = 0; i < SEG; i++) {
+    for (let j = 0; j < ALL; j++) {
+      const a0 = i * col + j, a1 = (i + 1) * col + j, b0 = a0 + 1, b1 = a1 + 1;
+      idx.push(a0, a1, b1, a0, b1, b0);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // 뒤통수 이음새 법선 스무딩
+  const nrm = geo.attributes.normal;
+  for (let j = 0; j <= ALL; j++) {
+    const i0 = j, i1 = SEG * col + j;
+    let nx = nrm.getX(i0) + nrm.getX(i1), ny = nrm.getY(i0) + nrm.getY(i1), nz = nrm.getZ(i0) + nrm.getZ(i1);
+    const L = Math.hypot(nx, ny, nz) || 1;
+    nx /= L; ny /= L; nz /= L;
+    nrm.setXYZ(i0, nx, ny, nz); nrm.setXYZ(i1, nx, ny, nz);
+  }
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/* v1.28.55 — 납작한 곡면 머리카락 가닥(타원체)을 두피 표면에 밀착·겹쳐 배치 */
+let _lockSphere = null;
+const _lockV = { ta: null, tu: null, n: null, fl: null, wd: null, m: null };
+function placeLock(group, material, az, y, fAz, fUp, hLen, hWid, hThk, embed) {
+  if (!_lockSphere) _lockSphere = new THREE.SphereGeometry(1, 14, 10);
+  const e = 0.02;
+  const p = hairShellPoint(az, y);
+  const pa = hairShellPoint(az + e, y);
+  const pb = hairShellPoint(az, Math.min(0.254, y + e));
+  const pc = hairShellPoint(az, Math.max(0.02, y - e));
+  const ta = new THREE.Vector3(pa[0] - p[0], pa[1] - p[1], pa[2] - p[2]).normalize();
+  const tu = new THREE.Vector3(pb[0] - pc[0], pb[1] - pc[1], pb[2] - pc[2]).normalize();
+  const n = new THREE.Vector3().crossVectors(ta, tu).normalize();
+  const fl = new THREE.Vector3().addScaledVector(ta, fAz).addScaledVector(tu, fUp);
+  if (fl.lengthSq() < 1e-6) fl.copy(ta);
+  fl.normalize();
+  const wd = new THREE.Vector3().crossVectors(n, fl).normalize();
+  const m = new THREE.Mesh(_lockSphere, material);
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fl, wd, n));
+  const off = embed == null ? 0.0045 : embed;
+  m.position.set(p[0] - n.x * off, p[1] - n.y * off, p[2] - n.z * off);
+  m.scale.set(hLen, hWid, hThk);
+  m.castShadow = false; m.receiveShadow = false;
+  group.add(m);
   return m;
+}
+
+/* v1.28.55 — 2D 캔버스 → CanvasTexture 도우미 */
+function makeCanvasTex(size, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const o = { canvas, ctx, tex, redraw(fn) { ctx.clearRect(0, 0, size, size); fn(ctx, size); tex.needsUpdate = true; } };
+  draw(ctx, size);
+  return o;
+}
+
+/* ============================================================
+ * v1.28.55 — 얼굴 텍스처(512×512): 또렷한 눈(속눈썹·흰자·브라운 그라데이션 홍채·
+ *  하이라이트 2점) · 스포츠 주인공 눈썹 · 은은한 콧날 음영 · 자신감 있는 미소
+ * ============================================================ */
+function drawFace(g, o) {
+  o = o || {};
+  const S = 512;
+  const rival = !!o.rival;
+  const skin = o.skin != null ? o.skin : SKIN;
+  const hair = o.hair != null ? o.hair : 0x1e1c1e;
+  const base = toneHex(skin, -0.02, 0.06);   /* 얼굴은 수직면이라 살짝 밝게 — 목·팔과 같은 톤으로 보이게 */
+  const light = toneHex(base, -0.04, 0.08);
+  const shade = toneHex(base, 0.13, -0.11);
+  const deep = toneHex(base, 0.17, -0.22);
+  const blush = 0xc9775a;
+  const browCol = toneHex(hair, 0.04, -0.02);
+  const CY = (y) => (HEAD_Y1 - y) / (HEAD_Y1 - HEAD_Y0) * S;
+  const CX = (x, y) => {
+    const rr = Math.max(0.01, headRadius(Math.max(HEAD_Y0, Math.min(HEAD_Y1, y))));
+    return S / 2 + Math.asin(Math.max(-1, Math.min(1, x / rr))) * (S / (2 * FACE_HALF));
+  };
+  const grad = (x0, y0, r0, r1, stops) => {
+    const gr = g.createRadialGradient(x0, y0, r0, x0, y0, r1);
+    stops.forEach((st) => gr.addColorStop(st[0], st[1]));
+    return gr;
+  };
+
+  // 1) 피부 바탕 — 건강한 웜 피치 톤
+  g.fillStyle = rgbCss(base);
+  g.fillRect(0, 0, S, S);
+
+  // 2) 입체 음영 — 정면은 밝고 옆·턱은 부드럽게 가라앉힘
+  let lg = g.createLinearGradient(0, 0, S, 0);
+  lg.addColorStop(0, rgbCss(shade, 0.78)); lg.addColorStop(0.16, rgbCss(shade, 0));
+  lg.addColorStop(0.84, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(shade, 0.78));
+  g.fillStyle = lg; g.fillRect(0, 0, S, S);
+  // 이마·미간 하이라이트
+  g.fillStyle = grad(256, 196, 6, 128, [[0, rgbCss(light, 0.62)], [1, rgbCss(light, 0)]]);
+  g.fillRect(0, 50, S, 260);
+  // 볼 홍조
+  [-1, 1].forEach((sd) => {
+    const bx = CX(sd * 0.048, 0.104), by = CY(0.104);
+    g.fillStyle = grad(bx, by, 2, 46, [[0, rgbCss(blush, 0.24)], [1, rgbCss(blush, 0)]]);
+    g.beginPath(); g.arc(bx, by, 46, 0, 7); g.fill();
+  });
+  // 턱선·아랫면 음영
+  lg = g.createLinearGradient(0, CY(0.085), 0, S);
+  lg.addColorStop(0, rgbCss(shade, 0)); lg.addColorStop(1, rgbCss(deep, 0.55));
+  g.fillStyle = lg; g.fillRect(0, CY(0.085), S, S - CY(0.085));
+  // 헤어라인 아래 옅은 그늘 — 머리카락이 이마에 자연스럽게 내려앉음
+  g.fillStyle = grad(256, 108, 16, 180, [[0, rgbCss(deep, 0.30)], [1, rgbCss(deep, 0)]]);
+  g.fillRect(0, 0, S, 220);
+
+  // 3) 눈 — 두꺼운 윗속눈썹 라인 · 흰자 · 다크 브라운 그라데이션 홍채 · 동공 · 하이라이트 2점
+  [-1, 1].forEach((sd) => {
+    const ex = CX(sd * 0.0315, 0.133), ey = CY(0.133);
+    const ix = ex - sd * 40, ox = ex + sd * 44;
+    const iy = ey + 2, oy = ey - 2;
+    // 흰자(아몬드형) — 바깥쪽이 살짝 올라간 결의 표정
+    g.beginPath();
+    g.moveTo(ix, iy);
+    g.bezierCurveTo(ix + sd * 14, iy - 16, ex + sd * 2, ey - 18.5, ex + sd * 9, ey - 17.5);
+    g.bezierCurveTo(ox - sd * 11, ey - 16, ox - sd * 2, oy - 7, ox, oy);
+    g.bezierCurveTo(ox - sd * 9, oy + 10, ex + sd * 2, ey + 14, ix + sd * 13, iy + 8);
+    g.quadraticCurveTo(ix + sd * 4, iy + 5, ix, iy);
+    g.closePath();
+    g.fillStyle = '#f9f6f0'; g.fill();
+    g.save(); g.clip();
+    g.fillStyle = 'rgba(70,45,32,0.24)'; g.fillRect(Math.min(ix, ox) - 10, ey - 22, Math.abs(ox - ix) + 20, 8);
+    const irx = ex + sd * 1.5, iry = ey + 0.5, ir = 11.5;
+    const ig = g.createLinearGradient(irx, iry - ir, irx, iry + ir);
+    ig.addColorStop(0, '#2a150b'); ig.addColorStop(0.5, '#5a3417'); ig.addColorStop(1, '#a0632b');
+    g.fillStyle = ig; g.beginPath(); g.arc(irx, iry, ir, 0, 7); g.fill();
+    g.strokeStyle = '#1d100a'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#0c0705'; g.beginPath(); g.arc(irx, iry + 0.5, 5.0, 0, 7); g.fill();
+    g.restore();
+    // 하이라이트 2점 — 생동감
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(irx - sd * 4.2, iry - 4.8, 3.6, 0, 7); g.fill();
+    g.beginPath(); g.arc(irx + sd * 4.0, iry + 4.8, 1.9, 0, 7); g.fill();
+    // 두꺼운 윗속눈썹 라인 + 바깥 눈꼬리 윙
+    g.strokeStyle = '#1a1311'; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.lineWidth = 6.2;
+    g.beginPath();
+    g.moveTo(ix - sd * 1, iy - 0.5);
+    g.bezierCurveTo(ix + sd * 15, iy - 17.5, ex + sd * 2, ey - 20, ex + sd * 9, ey - 19);
+    g.bezierCurveTo(ox - sd * 12, ey - 17.5, ox - sd * 2, oy - 8, ox + sd * 3, oy - 1);
+    g.bezierCurveTo(ox + sd * 5, oy + 1, ox + sd * 8, oy + 1, ox + sd * 10, oy - 0.5);
+    g.stroke();
+    // 아래 속눈썹 — 얇게
+    g.strokeStyle = 'rgba(58,34,24,0.5)'; g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(ox - sd * 3, oy + 7);
+    g.bezierCurveTo(ox - sd * 12, oy + 11, ex - sd * 2, ey + 13.5, ix + sd * 14, iy + 7.5);
+    g.stroke();
+    // 눈꺼풀 주름
+    g.strokeStyle = rgbCss(shade, 0.42); g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(ix + sd * 8, iy - 22);
+    g.bezierCurveTo(ex - sd * 8, ey - 28, ex + sd * 12, ey - 27, ox - sd * 8, oy - 18);
+    g.stroke();
+  });
+
+  // 4) 눈썹 — 머리카락과 같은 다크 차콜-브라운의 각지고 역동적인 스포츠 눈썹
+  [-1, 1].forEach((sd) => {
+    const rivalB = rival;
+    const p0x = CX(sd * 0.0115, rivalB ? 0.1525 : 0.1540), p0y = CY(rivalB ? 0.1525 : 0.1540);
+    const p1x = CX(sd * 0.0305, rivalB ? 0.1600 : 0.1625), p1y = CY(rivalB ? 0.1600 : 0.1625);
+    const p2x = CX(sd * 0.0500, 0.1575), p2y = CY(0.1575);
+    const th0 = 11, th1 = 12, th2 = 3.5;
+    g.beginPath();
+    g.moveTo(p0x - sd * 2, p0y - th0 * 0.5);
+    g.lineTo(p1x, p1y - th1 * 0.55);
+    g.lineTo(p2x + sd * 3, p2y - th2);
+    g.lineTo(p2x + sd * 3, p2y + th2 * 0.6);
+    g.lineTo(p1x, p1y + th1 * 0.55);
+    g.lineTo(p0x - sd * 1, p0y + th0 * 0.55);
+    g.closePath();
+    g.fillStyle = rgbCss(browCol); g.fill();
+  });
+
+  // 5) 코 — 은은한 콧날 하이라이트 + 옆면·콧방울 음영
+  const nx = 256, ny = CY(0.106);
+  g.fillStyle = grad(nx - 4, ny - 28, 1, 30, [[0, rgbCss(light, 0.5)], [1, rgbCss(light, 0)]]);
+  g.beginPath(); g.ellipse(nx - 4, ny - 28, 11, 34, 0, 0, 7); g.fill();
+  g.fillStyle = grad(nx + 18, ny - 10, 1, 22, [[0, rgbCss(shade, 0.55)], [1, rgbCss(shade, 0)]]);
+  g.beginPath(); g.ellipse(nx + 18, ny - 10, 12, 30, 0, 0, 7); g.fill();
+  g.fillStyle = grad(nx, ny + 17, 2, 28, [[0, rgbCss(deep, 0.5)], [1, rgbCss(deep, 0)]]);
+  g.beginPath(); g.ellipse(nx, ny + 17, 30, 10, 0, 0, 7); g.fill();
+  g.fillStyle = rgbCss(deep, 0.42);
+  g.beginPath(); g.ellipse(nx - 22, ny + 7, 4.5, 3, 0.3, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(nx + 22, ny + 7, 4.5, 3, -0.3, 0, 7); g.fill();
+
+  // 6) 입 — 자신감 있고 시원한 미소(히어로) / 진지하고 날카로운 입매(라이벌)
+  const my = CY(0.074), mx = 256;
+  if (!rival) {
+    const mL = CX(-0.0215, 0.074), mR = CX(0.0215, 0.074);
+    g.beginPath();
+    g.moveTo(mL, my - 3);
+    g.quadraticCurveTo(mx, my + 5, mR, my - 5);
+    g.quadraticCurveTo(mx + 24, my + 12, mx + 8, my + 15);
+    g.quadraticCurveTo(mx, my + 17, mx - 8, my + 15);
+    g.quadraticCurveTo(mx - 24, my + 12, mL, my - 3);
+    g.closePath();
+    g.fillStyle = '#4a211d'; g.fill();
+    g.save(); g.clip();
+    g.fillStyle = '#f7f2e8';
+    g.beginPath(); g.moveTo(mL - 4, my - 8); g.quadraticCurveTo(mx, my + 0, mR + 4, my - 10);
+    g.lineTo(mR + 4, my + 5); g.quadraticCurveTo(mx, my + 11, mL - 4, my + 5); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(120,105,90,0.35)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(mx, my + 0.5); g.lineTo(mx, my + 10); g.stroke();
+    g.restore();
+    g.strokeStyle = '#6f382e'; g.lineWidth = 3.4; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(mL, my - 3);
+    g.quadraticCurveTo(mx, my + 5, mR, my - 5);
+    g.quadraticCurveTo(mx + 24, my + 12, mx + 8, my + 15);
+    g.quadraticCurveTo(mx, my + 17, mx - 8, my + 15);
+    g.quadraticCurveTo(mx - 24, my + 12, mL, my - 3);
+    g.stroke();
+    g.fillStyle = grad(mx, my + 25, 1, 22, [[0, rgbCss(light, 0.5)], [1, rgbCss(light, 0)]]);
+    g.beginPath(); g.ellipse(mx, my + 25, 26, 8, 0, 0, 7); g.fill();
+  } else {
+    const mL = CX(-0.020, 0.0745), mR = CX(0.020, 0.0745);
+    g.strokeStyle = '#5e2f27'; g.lineWidth = 4.2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(mL, my - 3); g.quadraticCurveTo(mx, my + 4, mR, my - 3); g.stroke();
+    g.strokeStyle = rgbCss(shade, 0.5); g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(mL + 14, my + 9); g.quadraticCurveTo(mx, my + 13, mR - 14, my + 9); g.stroke();
+  }
+  // 턱 밑 옅은 그늘
+  g.fillStyle = grad(mx, CY(0.05), 2, 30, [[0, rgbCss(deep, 0.30)], [1, rgbCss(deep, 0)]]);
+  g.beginPath(); g.ellipse(mx, CY(0.05), 34, 12, 0, 0, 7); g.fill();
+}
+
+/* ============================================================
+ * v1.28.55 — 유니폼 텍스처(1024×1024): V넥 칼라 · 어깨 배색 · 옆선 라임/네이비 · 등번호
+ *  라테 둘레(u: 0.75=정면 · 0.25=뒤 · 0/1=+x 옆선 이음새)와 높이(v: 밑단→목)에 맞춰
+ *  직접 그려 넣어 몸통 곡면에 빈틈없이 붙습니다(떠 있던 3D 막대 제거).
+ * ============================================================ */
+function drawJersey(g, S, o) {
+  const W = S, H = S;
+  const Y_TOP = 0.568, Y_HEM = -0.126, SPAN = Y_TOP - Y_HEM;
+  const cy = (y) => (Y_TOP - y) / SPAN * H;
+  const degX = (d) => 768 + d * (W / 360);
+  const shirt = o.shirt, accentHex = o.accent;
+  /* v1.28.55 — 강한 조명 보정: 렌더 후 진하고 선명한 스카이블루(#0c7ee0)+라임(#a6e820)이 되도록
+   *  선형 곱으로 깊게 보정한 색으로 캔버스를 그립니다. */
+  const base = deepHex(shirt, 0.35, 0.28, 0.95);
+  const baseD = deepHex(shirt, 0.35, 0.24, 0.78);
+  const yoke = deepHex(shirt, 0.30, 0.17, 0.60);
+  const trim = deepHex(shirt, 0.25, 0.08, 0.30);
+  const accent = accentTone(accentHex);
+  const accentD = accentToneD(accentHex);
+
+  g.fillStyle = rgbCss(base); g.fillRect(0, 0, W, H);
+
+  const pattern = () => {
+    // 1) 어깨 요크(짙은 로열 블루 배색) + 라임 파이핑
+    const yokeY = (d) => 0.424 + 0.030 * Math.abs(Math.sin(d * Math.PI / 180));
+    g.beginPath();
+    g.moveTo(degX(-180), 0);
+    for (let d = -180; d <= 180; d += 3) g.lineTo(degX(d), cy(yokeY(d)));
+    g.lineTo(degX(180), 0); g.closePath();
+    g.fillStyle = rgbCss(yoke); g.fill();
+    g.beginPath();
+    for (let d = -180; d <= 180; d += 3) {
+      const X = degX(d), Y = cy(yokeY(d));
+      if (d === -180) g.moveTo(X, Y); else g.lineTo(X, Y);
+    }
+    g.strokeStyle = rgbCss(accent); g.lineWidth = 5; g.stroke();
+
+    // 2) 옆선 네이비 패널 + 라임 스트라이프 (±90°) — 바닥 밴드 위부터 겨드랑이까지
+    const yTop = 0.452, yBot = -0.094;
+    const hh = cy(yBot) - cy(yTop);
+    [-1, 1].forEach((sd) => {
+      const d0 = sd * 77, d1 = sd * 103;
+      const x0 = Math.min(degX(d0), degX(d1)), wN = Math.abs(degX(d1) - degX(d0));
+      g.fillStyle = rgbCss(yoke); g.fillRect(x0, cy(yTop), wN, hh);
+      const s0 = sd * 85, s1 = sd * 95;
+      const sx0 = Math.min(degX(s0), degX(s1)), wS = Math.abs(degX(s1) - degX(s0));
+      g.fillStyle = rgbCss(accent); g.fillRect(sx0, cy(yTop), wS, hh);
+      // 스트라이프 가장자리 짙은 라인
+      g.fillStyle = rgbCss(accentD);
+      g.fillRect(sx0 - 2, cy(yTop), 2, hh); g.fillRect(sx0 + wS, cy(yTop), 2, hh);
+    });
+
+    // 3) V넥 칼라 — 네이비 트림 + 라임 파이핑 (몸통 반지름에 맞춰 실제 x 폭 기준으로 연결)
+    const degAtX = (x, y) => Math.asin(Math.max(-1, Math.min(1, x / Math.max(0.02, chestRadius(y))))) * 180 / Math.PI;
+    const vEdge = (xTop, yTop, xTip, yTip) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10, y = yTop + (yTip - yTop) * t, x = xTop + (xTip - xTop) * t;
+        pts.push([degX(degAtX(x, y)), cy(y)]);
+      }
+      return pts;
+    };
+    const vy0 = 0.536, vTip = 0.432, vIn = 0.478;
+    const oL = vEdge(-0.064, vy0, 0, vTip), oR = vEdge(0.064, vy0, 0, vTip);
+    const iL = vEdge(-0.044, vy0, 0, vIn), iR = vEdge(0.044, vy0, 0, vIn);
+    g.beginPath();
+    oL.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    for (let i = oR.length - 1; i >= 0; i--) g.lineTo(oR[i][0], oR[i][1]);
+    g.closePath();
+    g.fillStyle = rgbCss(trim); g.fill();
+    g.beginPath();
+    iL.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    for (let i = iR.length - 1; i >= 0; i--) g.lineTo(iR[i][0], iR[i][1]);
+    g.closePath();
+    g.fillStyle = rgbCss(baseD); g.fill();
+    g.strokeStyle = rgbCss(accent); g.lineWidth = 7; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath();
+    iL.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    for (let i = iR.length - 1; i >= 0; i--) g.lineTo(iR[i][0], iR[i][1]);
+    g.stroke();
+
+    // 4) 가슴 옆 사선 라임 스우시 (키아트 유니폼의 사이드 커브) — 아래로 갈수록 뾰족하게
+    [-1, 1].forEach((sd) => {
+      g.beginPath();
+      g.moveTo(degX(sd * 78), cy(0.385));
+      g.quadraticCurveTo(degX(sd * 56), cy(0.24), degX(sd * 33), cy(0.105));
+      g.quadraticCurveTo(degX(sd * 47), cy(0.245), degX(sd * 69), cy(0.385));
+      g.closePath();
+      g.fillStyle = rgbCss(accent); g.fill();
+    });
+
+    // 5) 등번호 (뒤통수 = deg 180 → 잘못된 쪽 deg -180 자리에 그립니다)
+    g.save();
+    g.font = '900 236px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 14; g.strokeStyle = rgbCss(trim, 0.92); g.lineJoin = 'round';
+    g.strokeText(String(o.number == null ? 7 : o.number), degX(-180), cy(0.315));
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.fillText(String(o.number == null ? 7 : o.number), degX(-180), cy(0.315));
+    g.restore();
+  };
+  g.save(); pattern(); g.restore();
+  g.save(); g.translate(-W, 0); pattern(); g.restore();
+
+  // 밑단 트림 (둘레 전체)
+  g.fillStyle = rgbCss(trim);
+  g.fillRect(0, cy(-0.094), W, H - cy(-0.094) + 2);
+  g.fillStyle = rgbCss(accent);
+  g.fillRect(0, cy(-0.088), W, 4);
 }
 
 const OH_POSE = {
@@ -244,7 +735,7 @@ for (const k0 in OH_POSE) {
 const SW_S0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 const SW_R0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 
-/* v1.28.54 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
+/* v1.28.55 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
 function mergeByMaterial(group) {
   if (!group || group.children.length < 2) return;
   group.updateMatrixWorld(true);
@@ -289,25 +780,39 @@ export class Athlete {
   constructor(opts) {
     opts = opts || {};
     const kit = opts.kit || {};
-    this.skinMat = mat(kit.skin || SKIN, { roughness: 0.50, metalness: 0 });
+    /* v1.28.55 — 키트 기본 색(얼굴·유니폼 캔버스 텍스처를 다시 그릴 때 사용) */
+    this.isRival = !!kit.rival;
+    this.kitColors = {
+      shirt: kit.shirt != null ? kit.shirt : 0x1c6fd6,
+      accent: kit.accent != null ? kit.accent : 0xd6ff4f,
+      hair: kit.hair != null ? kit.hair : 0x17120f,
+      skin: kit.skin != null ? kit.skin : SKIN,
+    };
+    this.number = kit.number == null ? 7 : kit.number;
+    this.skinMat = mat(this.kitColors.skin, { roughness: 0.50, metalness: 0 });
     /* v1.28.36 — 그래픽 현실감: 유니폼은 스포츠 저지 특유의 약한 광택(roughness 0.64 · metalness 0.04) */
-    this.shirtMat = mat(kit.shirt || 0x1c6fd6, { roughness: 0.64, metalness: 0.04 });
-    this.shirtDark = mat(new THREE.Color(kit.shirt || 0x1c6fd6).multiplyScalar(0.72).getHex(), { roughness: 0.8 });
+    this.shirtMat = mat(this.kitColors.shirt, { roughness: 0.64, metalness: 0.04 });
+    this.shirtDark = mat(new THREE.Color(this.kitColors.shirt).multiplyScalar(0.72).getHex(), { roughness: 0.8 });
     this.shortsMat = mat(kit.shorts || 0x14161c, { roughness: 0.68, metalness: 0.03 });
     this.shoeMat = mat(kit.shoe || 0xf6f7f4, { roughness: 0.36, metalness: 0.04 });
     this.soleMat = mat(0xe2e6e0, { roughness: 0.58 });
-    this.rubberMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.55 });
-    this.hairMat = mat(kit.hair || 0x17120f, { roughness: 0.78, metalness: 0 });
-    this.accentMat = mat(kit.accent || 0xd6ff4f, { roughness: 0.5 });
-    this.bandMat = mat(new THREE.Color(kit.accent || 0xd6ff4f).multiplyScalar(0.86).getHex(), { roughness: 0.8 });
-    /* v1.28.54 — 키아트 스타일 캐릭터 업그레이드: 멀티 레이어 스파이키 헤어 하이라이트 · 또렷한 눈(흰자·홍채·하이라이트) */
-    this.hairHiMat = mat(new THREE.Color(kit.hair || 0x24262b).lerp(new THREE.Color(0x6a7686), 0.38).getHex(), { roughness: 0.56, metalness: 0.02 });
-    this.eyeMat = mat(0x3a2416, { roughness: 0.28 });
-    this.eyeWhiteMat = mat(0xf8f8f2, { roughness: 0.34 });
-    this.pupilMat = mat(0x120b08, { roughness: 0.3 });
-    this.glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    this.mouthMat = mat(0x8a5646, { roughness: 0.6 });
+    this.rubberMat = mat(accentTone(this.kitColors.accent), { roughness: 0.55 });
+    /* v1.28.55 — 매트한 다크 차콜-브라운 스포츠 헤어(하이라이트 과다 · 회색빛 제거) */
+    this.hairMat = mat(this.kitColors.hair, { roughness: 0.92, metalness: 0 });
+    /* v1.28.55 — 3D 라임 포인트(소매 커프·칼라 라인·손목·양말·허리 밴드)도 텍스처의 라임과 같은 진한 톤으로 */
+    this.accentMat = mat(accentTone(this.kitColors.accent), { roughness: 0.5 });
+    this.bandMat = mat(accentToneD(new THREE.Color(this.kitColors.accent).multiplyScalar(0.86).getHex()), { roughness: 0.8 });
+    this.hairHiMat = mat(new THREE.Color(this.kitColors.hair).lerp(new THREE.Color(0x3a322c), 0.42).getHex(), { roughness: 0.88, metalness: 0 });
     this.sockMat = mat(kit.sock || 0xf6f8f5, { roughness: 0.74 });
+
+    /* v1.28.55 — 고해상도 CanvasTexture: 얼굴(512²) · 유니폼(1024²) — 3D 점·막대 얼굴/가슴선 전면 교체 */
+    this.faceTx = makeCanvasTex(512, (g) => drawFace(g, { rival: this.isRival, skin: this.kitColors.skin, hair: this.kitColors.hair }));
+    this.faceMat = new THREE.MeshStandardMaterial({ map: this.faceTx.tex, roughness: 0.62, metalness: 0 });
+    this.jerseyTx = makeCanvasTex(1024, (g) => drawJersey(g, 1024, { shirt: this.kitColors.shirt, accent: this.kitColors.accent, number: this.number }));
+    this.shirtTexMat = new THREE.MeshStandardMaterial({ map: this.jerseyTx.tex, roughness: 0.72, metalness: 0 });
+    /* 소매·승모근은 유니폼 텍스처의 바탕/요크 색과 같은 단색(면 이음새가 어긋나 보이지 않게) */
+    this.shirtSolidMat = mat(deepHex(this.kitColors.shirt, 0.35, 0.28, 0.95), { roughness: 0.72, metalness: 0 });
+    this.shirtYokeMat = mat(deepHex(this.kitColors.shirt, 0.30, 0.17, 0.60), { roughness: 0.74, metalness: 0 });
 
     this.root = new THREE.Group();
     this.body = new THREE.Group();
@@ -354,84 +859,33 @@ export class Athlete {
     this.torso.position.y = 0.04;
     this.hips.add(this.torso);
 
-    const chestProfile = [
-      /* v1.28.29 — 유니폼 밑단을 아래로 갈수록 안쪽으로 모읍니다(0.070).
-       *  전에는 밑단 원(0.104)이 가랑이 패널(앞뒤 두께 0.0825)보다 넓어서, 몸통을 43° 이상
-       *  비틀면(스매시·클리어·드롭 로드) 밑단 모서리가 가랑이 패널 밖으로 삐져나와
-       *  반바지 가랑이에 파란 점이 보였습니다. */
-      [0.070, -0.126],
-      [0.088, -0.100],  // 반바지 안으로 깊게 들어간 밑단(허리를 굽혀도 반바지 밖으로 나오지 않게)
-      [0.128, -0.072],
-      [0.136, -0.010],
-      [0.138, 0.07],
-      [0.136, 0.15],
-      [0.146, 0.23],
-      [0.164, 0.31],
-      [0.180, 0.380],
-      [0.186, 0.428],
-      [0.160, 0.474],
-      [0.105, 0.515],
-      [0.078, 0.545],
-      [0.040, 0.572],
-      [0.002, 0.568],
-    ];
-    const chest = lathe(chestProfile, this.shirtMat, 26, 0.64);
+    const chestProfile = CHEST_PROFILE;
+    /* v1.28.55 — 상의 본체: 고해상도 CanvasTexture(1024²)로 V넥 칼라·어깨 배색·옆선·등번호를
+     *  곡면에 직접 그려 넣습니다(몸통 밖으로 떠 있던 3D 라임 막대·셰브런·등번호 판 제거). */
+    const chest = lathe(chestProfile, this.shirtTexMat, 40, 0.64);
+    {
+      // 라테 UV(둘레 u · 점 인덱스 v)의 v 를 실제 높이 기준으로 재매핑 — 캔버스 세로 = 몸통 높이
+      const geo = chest.geometry;
+      const pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const v = Math.max(0, Math.min(1, (y + 0.126) / (0.568 + 0.126)));
+        uv.setXY(i, uv.getX(i), v);
+      }
+      uv.needsUpdate = true;
+    }
     this.torso.add(chest);
 
-    // 어깨 요크(옷 어깨 라인) — 색 대비로 실루엣을 잡아 줍니다
-    const yoke = lathe([[0.170, 0.44], [0.178, 0.405], [0.166, 0.373]], this.shirtDark, 26, 0.64);
-    this.torso.add(yoke);
-
-    // 깃 — 어두운 카라 + 얇은 포인트 라인
-    const collar = lathe([[0.066, 0.532], [0.075, 0.540], [0.074, 0.556], [0.068, 0.564]], this.shirtDark, 22, 0.8);
+    // 깃 — 어두운 카라 + 얇은 포인트 라인 (목 둘레만 3D 링으로 남김)
+    const collar = lathe([[0.066, 0.532], [0.075, 0.540], [0.074, 0.556], [0.068, 0.564]], this.shirtYokeMat, 22, 0.8);
     collar.castShadow = false;
     this.torso.add(collar);
     const collarLine = lathe([[0.0755, 0.540], [0.0780, 0.545], [0.0765, 0.551]], this.accentMat, 22, 0.8);
     collarLine.castShadow = false;
     this.torso.add(collarLine);
-    // 브이넥 포인트
-    const vNeck = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.052, 3), this.accentMat);
-    vNeck.rotation.x = Math.PI;
-    vNeck.position.set(0, 0.520, 0.094);
-    vNeck.scale.z = 0.35;
-    vNeck.castShadow = false;
-    this.torso.add(vNeck);
 
-    /* v1.28.54 — 유니폼 디테일: 가슴·어깨를 감는 라임 셰브런 스트라이프 + 등 옆선 스트라이프 */
-    const chevron = lathe([[0.1688, 0.374], [0.1752, 0.392], [0.1806, 0.410], [0.1822, 0.419]], this.accentMat, 26, 0.64);
-    chevron.castShadow = false;
-    this.torso.add(chevron);
-    const chestLine = lathe([[0.1385, 0.052], [0.1408, 0.066], [0.1402, 0.080], [0.1378, 0.092]], this.shirtDark, 26, 0.62);
-    chestLine.castShadow = false;
-    this.torso.add(chestLine);
-    [-1, 1].forEach((sd) => {
-      /* 가슴 V 라임 스트라이프 (키아트 유니폼의 브이 패널) */
-      const vStripe = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.150, 0.008), this.accentMat);
-      vStripe.position.set(sd * 0.066, 0.388, 0.152);
-      vStripe.rotation.z = sd * 0.50;
-      vStripe.rotation.y = sd * 0.34;
-      vStripe.castShadow = false;
-      this.torso.add(vStripe);
-      const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.22, 0.008), this.accentMat);
-      backStripe.position.set(sd * 0.086, 0.262, -0.130);
-      backStripe.rotation.y = sd * 0.52;
-      backStripe.castShadow = false;
-      this.torso.add(backStripe);
-      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.24, 0.034), this.accentMat);
-      sideStripe.position.set(sd * 0.158, 0.268, -0.010);
-      sideStripe.rotation.y = sd * 0.12;
-      sideStripe.castShadow = false;
-      this.torso.add(sideStripe);
-    });
-
-    // 등번호
-    const num = jerseyNumber(kit.number);
-    num.position.set(0, 0.345, -0.126);
-    num.rotation.y = Math.PI;
-    this.torso.add(num);
-
-    // 승모근 — 목과 어깨 사이를 채워 목이 붕 뜨지 않게
-    const trap = sphere(0.085, this.shirtMat, 1.55, 0.52, 0.85, 14);
+    // 승모근 — 목과 어깨 사이를 채워 목이 붕 뜨지 않게(어깨 요크 색과 일치)
+    const trap = sphere(0.085, this.shirtYokeMat, 1.55, 0.52, 0.85, 14);
     trap.position.set(0, 0.505, -0.01);
     this.torso.add(trap);
 
@@ -443,153 +897,76 @@ export class Athlete {
     const neck = lathe([[0.046, -0.035], [0.049, 0.015], [0.047, 0.048], [0.038, 0.062], [0.018, 0.070], [0.002, 0.072]], this.skinMat, 18);
     this.head.add(neck);
 
-    /* 머리통 — 턱→광대→이마→정수리를 한 곡면으로 (이음새 없이) */
-    const headProfile = [
-      [0.002, 0.030],
-      [0.018, 0.034],
-      [0.030, 0.041],
-      [0.042, 0.052],
-      [0.058, 0.063],
-      [0.070, 0.083],
-      [0.080, 0.103],
-      [0.088, 0.124],
-      [0.093, 0.146],
-      [0.095, 0.167],
-      [0.093, 0.188],
-      [0.086, 0.208],
-      [0.073, 0.226],
-      [0.052, 0.242],
-      [0.026, 0.252],
-      [0.002, 0.256],
-    ];
-    const skull = lathe(headProfile, this.skinMat, 24, 0.9);
+    /* 머리통 — v1.28.55: 턱선을 살짝 샤프하게 다듬은 두상 + 고해상도 얼굴 CanvasTexture(512²).
+     *  작은 3D 점·막대 메시(눈·눈썹·입)는 전부 제거하고 텍스처로만 그립니다. */
+    const skull = lathe(HEAD_PROFILE, this.faceMat, 64, 0.9);
     skull.castShadow = false;
+    {
+      // 라테 UV(둘레 전체 0..1)를 얼굴 정면 ±FACE_HALF 구간에 512px 을 몰아주도록 재매핑
+      //  (뒤통수·옆머리는 같은 피부색으로 클램프 — 이음새는 머리카락이 덮음)
+      const geo = skull.geometry;
+      const pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const beta = Math.atan2(x, z / 0.9);            // 정면(+z) 기준 좌우 각
+        const u = Math.max(0.002, Math.min(0.998, 0.5 + beta / (2 * FACE_HALF)));
+        const v = Math.max(0, Math.min(1, (y - HEAD_Y0) / (HEAD_Y1 - HEAD_Y0)));
+        uv.setXY(i, u, v);
+      }
+      uv.needsUpdate = true;
+    }
     this.head.add(skull);
-    // 뒤통수 살짝 — 납작해 보이지 않게
-    const occiput = sphere(0.084, this.skinMat, 1.0, 0.9, 0.95, 16);
-    occiput.position.set(0, 0.160, -0.020);
+    // 뒤통수 살짝 — 납작해 보이지 않게(헤어 셸 안에 안전하게 묻히도록 살짝만)
+    const occiput = sphere(0.082, this.skinMat, 1.0, 0.9, 0.95, 16);
+    occiput.position.set(0, 0.155, -0.014);
     occiput.castShadow = false;
     this.head.add(occiput);
-    // 귀
+    // 귀 — 눈엿선 아래·턱선 위에 자연스럽게, 새 헤어(구레나룻·귀 위 라인)와 일체감 있게
     [-1, 1].forEach((side) => {
-      const ear = sphere(0.021, this.skinMat, 0.45, 1.0, 0.8, 10);
-      ear.position.set(side * 0.089, 0.138, 0.002);
+      const ear = sphere(0.022, this.skinMat, 0.40, 1.0, 0.70, 12);
+      ear.position.set(side * 0.091, 0.128, 0.002);
       ear.castShadow = false;
       this.head.add(ear);
     });
-    // 코
-    const nose = sphere(0.0105, this.skinMat, 0.95, 1.15, 1.4, 10);
-    nose.position.set(0, 0.108, 0.077);
+    // 코 — 옆모습 실루엣용 작은 3D 콧날(텍스처의 콧날 음영과 이어짐)
+    const nose = sphere(0.0078, this.skinMat, 0.86, 1.0, 1.05, 10);
+    nose.position.set(0, 0.105, 0.0715);
     nose.castShadow = false;
     this.head.add(nose);
-    /* v1.28.54 — 또렷한 눈: 흰자 + 따뜻한 다크 브라운 홍채 + 검은 눈동자 + 하이라이트, 결의에 찬 각진 눈썹 */
-    [-1, 1].forEach((side) => {
-      const white = sphere(0.0108, this.eyeWhiteMat, 1.32, 0.82, 0.42, 12);
-      white.position.set(side * 0.031, 0.132, 0.0782);
-      this.head.add(white);
-      const iris = sphere(0.0080, this.eyeMat, 1.05, 0.95, 0.42, 12);
-      iris.position.set(side * 0.031 + side * 0.001, 0.1315, 0.0820);
-      this.head.add(iris);
-      const pupil = sphere(0.0042, this.pupilMat, 1.0, 1.0, 0.5, 10);
-      pupil.position.set(side * 0.031 + side * 0.001, 0.1315, 0.0850);
-      this.head.add(pupil);
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 8, 6), this.glintMat);
-      glint.position.set(side * 0.031 - 0.0026, 0.1346, 0.0868);
-      glint.castShadow = false;
-      this.head.add(glint);
-    });
-    // 눈썹 — 굵고 각지게, 안쪽이 살짝 내려간 결의 표정
-    [-1, 1].forEach((side) => {
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.0068, 0.009), this.hairMat);
-      brow.position.set(side * 0.032, 0.1478, 0.0815);
-      brow.rotation.z = side * 0.20;
-      brow.rotation.y = -side * 0.10;
-      this.head.add(brow);
-    });
-    // 입 — 자신감 있는 옅은 미소
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.029, 0.0048, 0.006), this.mouthMat);
-    lip.position.set(0.001, 0.0775, 0.0765);
-    lip.rotation.z = 0.07;
-    this.head.add(lip);
-    const lipLow = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.0032, 0.005), this.skinMat);
-    lipLow.position.set(0.001, 0.0725, 0.0752);
-    lipLow.scale.z = 0.22; lipLow.scale.x = 0.98;
-    this.head.add(lipLow);
 
-    /* 헤어 — 짧은 스포츠 컷: 정수리·뒤통수를 덮고 앞머리는 살짝 */
-    const hairProfile = [
-      [0.1015, 0.178],
-      [0.1040, 0.186],
-      [0.1015, 0.202],
-      [0.0965, 0.218],
-      [0.0900, 0.232],
-      [0.0790, 0.245],
-      [0.0530, 0.248],
-      [0.0260, 0.254],
-      [0.0020, 0.258],
-    ];
-    const hairCap = lathe(hairProfile, this.hairMat, 24, 0.93);
-    hairCap.castShadow = false;
-    this.head.add(hairCap);
-    // 뒤통수 헤어 — 두피를 덮는 둥근 덩어리 (두개골보다 살짝 크게 잡아 톱니처럼 파고들지 않게)
-    const backHair = sphere(0.094, this.hairMat, 1.0, 0.92, 1.0, 18);
-    backHair.position.set(0, 0.150, -0.035);
-    backHair.castShadow = false;
-    this.head.add(backHair);
-    // 앞머리 — 이마 위로 살짝 흘러내리는 볼륨
-    const fringe = sphere(0.046, this.hairMat, 1.7, 0.34, 0.85, 14);
-    fringe.position.set(0.006, 0.190, 0.062);
-    fringe.rotation.x = -0.42;
-    fringe.rotation.z = 0.08;
-    fringe.castShadow = false;
-    this.head.add(fringe);
-    // 옆머리
-    [-1, 1].forEach((side) => {
-      const sideHair = sphere(0.024, this.hairMat, 0.45, 0.9, 0.62, 10);
-      sideHair.position.set(side * 0.076, 0.160, 0.008);
-      sideHair.castShadow = false;
-      this.head.add(sideHair);
-    });
-    /* v1.28.54 — 입체 멀티 레이어 스파이키 헤어: 윗머리·앞머리·옆머리·뒷머리 방향성 있는 뾰족 가닥 */
+    /* 헤어 — v1.28.55: 뿔/콘 전면 제거. 두상을 매끄럽게 감싸는 밀착형 스포츠 숏컷.
+     *  · 헤어 셸: 뒤통수·옆머리·구레나룻까지 한 장의 매끄러운 곡면으로 덮는 헤어 캡
+     *  · 가닥: 납작한 곡면 타원체를 두피에 밀착·겹쳐 케이함 없이 자연스러운 결을 만듭니다 */
     const hairG = new THREE.Group();
-    hairG.position.y = -0.036; hairG.scale.setScalar(1.18);   // 정수리(0.20) 기준으로 18% 키워 스파이크 실루엣을 키움
     this.head.add(hairG);
-    const spike = (r, h, x, y, z, rx, ry, rz, hi) => {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), hi ? this.hairHiMat : this.hairMat);
-      m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = false;
-      hairG.add(m); return m;
-    };
-    // 윗머리 — 키아트처럼 위로 솟구쳐 옆으로 쓸린 굵은 스파이크 (앞에서도 또렷이 보이게)
-    spike(0.036, 0.128, 0.008, 0.256, 0.030, -0.16, 0, 0.14, true);
-    spike(0.032, 0.118, -0.038, 0.250, 0.024, -0.26, 0, -0.55, false);
-    spike(0.033, 0.120, 0.046, 0.250, 0.022, -0.22, 0, 0.60, true);
-    spike(0.030, 0.112, -0.016, 0.248, -0.030, -0.58, 0, -0.20, false);
-    spike(0.030, 0.112, 0.028, 0.246, -0.030, -0.56, 0, 0.24, true);
-    spike(0.028, 0.100, -0.060, 0.230, -0.008, -0.48, 0, -0.95, false);
-    spike(0.028, 0.100, 0.062, 0.228, -0.008, -0.44, 0, 0.98, true);
-    spike(0.026, 0.094, 0.000, 0.240, -0.064, -0.92, 0, 0.02, false);
-    // 앞머리 — 이마 위로 비스듬히 흘러내리는 가닥 (키아트처럼 한쪽으로 쓸어 넘김)
-    spike(0.026, 0.086, -0.058, 0.208, 0.062, 1.22, 0, -0.62, false);
-    spike(0.029, 0.096, -0.022, 0.214, 0.076, 1.20, 0, -0.48, true);
-    spike(0.029, 0.094, 0.020, 0.214, 0.078, 1.14, 0, -0.30, false);
-    spike(0.027, 0.088, 0.056, 0.208, 0.064, 1.16, 0, -0.12, true);
-    spike(0.021, 0.074, 0.000, 0.202, 0.082, 1.16, 0, -0.36, false);
-    // 옆머리 — 귀 위로 뻗는 가닥 2개씩
-    [-1, 1].forEach((sd) => {
-      spike(0.019, 0.054, sd * 0.090, 0.204, 0.020, 0.30, 0, sd * 1.18, sd < 0);
-      spike(0.017, 0.048, sd * 0.090, 0.182, -0.018, -0.34, 0, sd * 1.22, sd > 0);
-    });
-    // 뒷머리 — 뒤통수에서 목 쪽으로 살짝 튀는 가닥 3개
-    spike(0.024, 0.066, 0.000, 0.190, -0.096, -1.42, 0, 0, true);
-    spike(0.021, 0.060, -0.044, 0.172, -0.088, -1.46, 0, -0.26, false);
-    spike(0.021, 0.060, 0.044, 0.172, -0.088, -1.44, 0, 0.26, false);
-
-    mergeByMaterial(hairG);   // 스파이키 가닥 21개 → 헤어/하이라이트 2드로우콜로 병합
-    // 헤어 베이스 라인
-    /* v1.28.54 — 헤어밴드(라임) 대신 헤어 베이스 라인으로 바꿔 키아트처럼 자연스러운 머리카락 흐름 */
-    const bandRing = lathe([[0.0975, 0.166], [0.1005, 0.174], [0.1002, 0.184], [0.0975, 0.190]], this.hairMat, 28, 0.94);
-    bandRing.castShadow = false;
-    this.head.add(bandRing);
+    const hairShell = new THREE.Mesh(buildHairShell(), this.hairMat);
+    hairShell.castShadow = false; hairShell.receiveShadow = false;
+    hairG.add(hairShell);
+    // [az(정면0·+뒤), y, 흐름 방향(방위각, 위), 반길이, 반넓이, 반두께, 하이라이트]
+    const locks = [
+      // 앞머리 — 이마 위를 옆으로 쓸어 넘기는 겹친 가닥(얇고 넓적하게 밀착)
+      [-0.66, 0.212, 0.90, -0.42, 0.052, 0.021, 0.0065, false],
+      [-0.33, 0.216, 0.95, -0.30, 0.058, 0.022, 0.0070, true],
+      [0.00, 0.218, 0.97, -0.26, 0.062, 0.023, 0.0070, false],
+      [0.33, 0.216, 0.95, -0.30, 0.058, 0.022, 0.0070, true],
+      [0.66, 0.210, 0.90, -0.42, 0.052, 0.021, 0.0065, false],
+      // 정수리 위 — 옆으로 쓸어 넘긴 납작한 가닥(매끄러운 실루엣)
+      [-0.78, 0.226, 0.85, 0.26, 0.050, 0.021, 0.0050, false],
+      [-0.16, 0.234, 0.92, 0.22, 0.056, 0.022, 0.0050, true],
+      [0.46, 0.228, 0.88, 0.24, 0.050, 0.021, 0.0050, false],
+      // 옆머리 귀 위 — 작게
+      [-1.30, 0.190, 0.55, 0.82, 0.040, 0.017, 0.0050, false],
+      [1.30, 0.190, 0.55, 0.82, 0.040, 0.017, 0.0050, true],
+      // 뒷머리·뒷목
+      [2.45, 0.206, 0.15, 0.98, 0.044, 0.021, 0.0060, false],
+      [-2.45, 0.206, 0.15, 0.98, 0.044, 0.021, 0.0060, true],
+      [Math.PI, 0.208, 0.00, 1.00, 0.046, 0.022, 0.0060, false],
+      [-2.62, 0.128, 0.10, -0.95, 0.036, 0.018, 0.0055, false],
+      [2.62, 0.128, 0.10, -0.95, 0.036, 0.018, 0.0055, true],
+      [Math.PI, 0.124, 0.00, -1.00, 0.038, 0.019, 0.0055, false],
+    ];
+    locks.forEach((L) => placeLock(hairG, L[7] ? this.hairHiMat : this.hairMat, L[0], L[1], L[2], L[3], L[4], L[5], L[6], 0.003));
+    mergeByMaterial(hairG);   // 헤어 셸+가닥 → 헤어/하이라이트 2드로우콜로 병합
 
     /* ---------------- 팔 ---------------- */
     this.armL = this._makeArm(-1);
@@ -728,22 +1105,40 @@ export class Athlete {
   setKit(kit) {
     if (!kit) return;
     const col = (hex, mul) => new THREE.Color(hex).multiplyScalar(mul || 1).getHex();
+    const kc = this.kitColors;
+    let redrawJersey = false, redrawFace = false;
     if (kit.shirt != null) {
+      kc.shirt = kit.shirt;
       this.shirtMat.color.setHex(kit.shirt);
       this.shirtDark.color.setHex(col(kit.shirt, 0.72));
+      this.shirtSolidMat.color.setHex(deepHex(kit.shirt, 0.35, 0.28, 0.95));
+      this.shirtYokeMat.color.setHex(deepHex(kit.shirt, 0.30, 0.17, 0.60));
+      redrawJersey = true;
     }
     if (kit.shorts != null) this.shortsMat.color.setHex(kit.shorts);
     if (kit.accent != null) {
-      this.accentMat.color.setHex(kit.accent);
-      this.rubberMat.color.setHex(kit.accent);
-      this.bandMat.color.setHex(col(kit.accent, 0.86));
+      kc.accent = kit.accent;
+      this.accentMat.color.setHex(accentTone(kit.accent));
+      this.rubberMat.color.setHex(accentTone(kit.accent));
+      this.bandMat.color.setHex(accentToneD(col(kit.accent, 0.86)));
+      redrawJersey = true;
     }
     if (kit.hair != null) {
+      kc.hair = kit.hair;
       this.hairMat.color.setHex(kit.hair);
-      this.hairHiMat.color.setHex(new THREE.Color(kit.hair).lerp(new THREE.Color(0x6a7686), 0.38).getHex());
+      this.hairHiMat.color.setHex(new THREE.Color(kit.hair).lerp(new THREE.Color(0x3a322c), 0.42).getHex());
+      redrawFace = true;
+    }
+    if (kit.skin != null) {
+      kc.skin = kit.skin;
+      this.skinMat.color.setHex(kit.skin);
+      redrawFace = true;
     }
     if (kit.shoe != null) this.shoeMat.color.setHex(kit.shoe);
     if (kit.sock != null) this.sockMat.color.setHex(kit.sock);
+    /* v1.28.55 — 색이 바뀌면 고해상도 얼굴·유니폼 CanvasTexture 도 다시 그립니다 */
+    if (redrawJersey) this.jerseyTx.redraw((g, S) => drawJersey(g, S, { shirt: kc.shirt, accent: kc.accent, number: this.number }));
+    if (redrawFace) this.faceTx.redraw((g, S) => drawFace(g, { rival: this.isRival, skin: kc.skin, hair: kc.hair }));
   }
 
   /** 스플릿 스텝 — 상대가 칠 때 톡 튀어 준비하는 동작 */
@@ -793,7 +1188,7 @@ export class Athlete {
 
     // 반소매 — 어깨 관절을 둥글게 덮되, 어깨 패드처럼 부풀지 않게 살을 맞춥니다
     const sleeve = lathe([[0.060, -0.132], [0.062, -0.115], [0.064, -0.080], [0.066, -0.040],
-      [0.062, 0.000], [0.052, 0.022], [0.032, 0.034], [0.002, 0.038]], this.shirtMat, 18, 0.97);
+      [0.062, 0.000], [0.052, 0.022], [0.032, 0.034], [0.002, 0.038]], this.shirtYokeMat, 18, 0.97);
     sleeve.position.y = 0.005;
     sleeve.castShadow = false;
     shoulder.add(sleeve);
@@ -816,7 +1211,7 @@ export class Athlete {
     const wristBand = lathe([[0.034, -0.240], [0.0378, -0.228], [0.0378, -0.214], [0.0338, -0.206]], this.accentMat, 12);
     wristBand.castShadow = false;
     elbow.add(wristBand);
-    /* v1.28.54 — 투톤 리스트밴드: 라임 밴드 위에 유니폼 색 얇은 띠 */
+    /* v1.28.55 — 투톤 리스트밴드: 라임 밴드 위에 유니폼 색 얇은 띠 */
     const wristBand2 = lathe([[0.0338, -0.206], [0.0376, -0.200], [0.0372, -0.188], [0.0332, -0.182]], this.shirtMat, 12);
     wristBand2.castShadow = false;
     elbow.add(wristBand2);
