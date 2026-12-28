@@ -7,8 +7,8 @@ import {
   PARTS, SLOTS, BODIES, STAT, REWARD, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
-  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, chestGoldCost, coreSkinPool,
-} from './config.js?v=1.28.50';
+  SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, chestGoldCost, coreSkinPool, TROPHY_ROAD,
+} from './config.js?v=1.28.51';
 
 const KEY = 'smashrally3d.save.v1';
 const DIFF_KEYS = ['rookie', 'mid', 'pro', 'elite'];
@@ -55,6 +55,8 @@ function defaultSave() {
     // ---- v1.28.19 트로피 · 상자 4칸 ----
     trophy: 0,
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0 },
+    // ---- v1.28.51 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
+    trophyRoad: { claimed: [] },
     // ---- v1.28.19 실전 전술 챌린지 (일일 3개) ----
     challenge: {
       date: '', arena: -1, ids: [], progress: {}, cleared: [],
@@ -537,6 +539,43 @@ export function addTrophy(delta) {
   save.trophy = after;
   persist();
   return { before, after, delta: after - before, arenaBefore: arenaIndex(before), arenaAfter: arenaIndex(after) };
+}
+
+/* ---------------- 트로피 로드(구간 마일스톤 보상) ---------------- */
+export function trophyRoadClaimed() {
+  if (!save.trophyRoad || !Array.isArray(save.trophyRoad.claimed)) save.trophyRoad = { claimed: [] };
+  return save.trophyRoad.claimed;
+}
+export function rewardText(m) {
+  return m.chest ? ((CHEST_TYPES[m.chest] && CHEST_TYPES[m.chest].short) || m.chest) + ' 상자' : ('+' + (m.gold || 0) + 'G');
+}
+/** 현재 트로피 기준 각 마일스톤 상태: claimed | claimable | locked */
+export function trophyRoadRows() {
+  const t = save.trophy || 0;
+  const claimed = trophyRoadClaimed();
+  return TROPHY_ROAD.map((m) => ({
+    id: m.id, trophy: m.trophy, gold: m.gold || 0, chest: m.chest || null, text: rewardText(m),
+    state: claimed.indexOf(m.id) >= 0 ? 'claimed' : (t >= m.trophy ? 'claimable' : 'locked'),
+  }));
+}
+/** 마일스톤 수령 — 달성 + 미수령일 때만 지급(골드 또는 상자 · 상자 칸이 가득 차면 수령 보류) */
+export function claimTrophyRoad(id) {
+  const m = TROPHY_ROAD.find((x) => x.id === id);
+  if (!m) return { ok: false, reason: 'unknown' };
+  if (trophyRoadClaimed().indexOf(id) >= 0) return { ok: false, reason: 'claimed' };
+  if ((save.trophy || 0) < m.trophy) return { ok: false, reason: 'locked' };
+  if (m.chest) {
+    const g = grantChest(m.chest);
+    if (!g.ok) return { ok: false, reason: g.reason || 'full', chest: m.chest };
+    save.trophyRoad.claimed.push(id);
+    persist();
+    return { ok: true, id, chest: m.chest, slot: g.slot, text: rewardText(m) };
+  }
+  save.trophyRoad.claimed.push(id);
+  save.coins += m.gold || 0;
+  save.earned += m.gold || 0;
+  persist();
+  return { ok: true, id, gold: m.gold || 0, text: rewardText(m) };
 }
 
 /* ---------------- 상자 ---------------- */

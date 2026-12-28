@@ -744,6 +744,29 @@ export const ARENAS = [
   { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
     chests: { wood: 15, rare: 30, epic: 32, master: 18, pro: 5 }, partMax: 'l', unlockText: '선수 상자 등장' },
 ];
+/* v1.28.51 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
+ *  탭해서 받습니다. 절제된 보상 — 초반 10~20G · 중반 25~40G · 승급 구간은 상자(핵심 스킨은 상자 드롭 전용).
+ *  중복 수령은 save.trophyRoad.claimed 로 영구 차단합니다. */
+export const TROPHY_ROAD = [
+  { id: 'tr100',  trophy: 100,  gold: 10 },
+  { id: 'tr200',  trophy: 200,  gold: 15 },
+  { id: 'tr300',  trophy: 300,  chest: 'wood' },     // C조 승급
+  { id: 'tr400',  trophy: 400,  gold: 15 },
+  { id: 'tr500',  trophy: 500,  gold: 20 },
+  { id: 'tr600',  trophy: 600,  gold: 20 },
+  { id: 'tr700',  trophy: 700,  chest: 'rare' },     // B~A조 승급
+  { id: 'tr800',  trophy: 800,  gold: 20 },
+  { id: 'tr1000', trophy: 1000, gold: 25 },
+  { id: 'tr1200', trophy: 1200, chest: 'rare' },     // 자강조 승급
+  { id: 'tr1400', trophy: 1400, gold: 25 },
+  { id: 'tr1600', trophy: 1600, gold: 25 },
+  { id: 'tr1800', trophy: 1800, chest: 'epic' },     // 선수 승급
+  { id: 'tr2000', trophy: 2000, gold: 30 },
+  { id: 'tr2400', trophy: 2400, gold: 30 },
+  { id: 'tr3000', trophy: 3000, gold: 40 },
+  { id: 'tr4000', trophy: 4000, gold: 40 },
+  { id: 'tr5000', trophy: 5000, chest: 'master' },
+];
 export const TROPHY_MAX = 99999;
 export function arenaIndex(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
@@ -779,12 +802,15 @@ export const CHEST_TYPES = {
    *  · minCost: 할인 바닥(즉시 열기 비용의 40%). 어떤 경우에도 coin 최대 반환 < 비용 불변식 유지
    *    (wood 16>14 · rare 40>32 · epic 88>66 · master 168>126 · pro 280>210).
    *  · skinChance: 개봉 시 스킨(핵심 풀) 등장 확률 · skinRarity: 스킨 등급 가중치(아레나 partMax 로 상한).
-   *  · dupShards: 이미 보유한 스킨이 나오면 헛탕 없이 스킬 조각으로 전환(골드 반환 없음 — 무한 골드 차단). */
-  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 10,  instantCost: 40,  minCost: 16,  coin: [8, 14],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 60,  instantCost: 100, minCost: 40,  coin: [18, 32],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 180, instantCost: 220, minCost: 88,  coin: [38, 66],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 420, instantCost: 420, minCost: 168, coin: [70, 126],  shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 900, instantCost: 700, minCost: 280, coin: [110, 210], shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
+   *  · dupShards: 이미 보유한 스킨이 나오면 헛탕 없이 스킬 조각으로 전환(골드 반환 없음 — 무한 골드 차단).
+   *  · v1.28.51 — 잠금해제 시간을 등급별 약 1.5~2배로 늘립니다(클래시 로얄식 템포):
+   *    일반 10→20초 · 레어 60→120초 · 에픽 180→300초 · 마스터 420→720초 · 선수 900→1500초.
+   *    즉시 열기 비용(instantCost)·바닥(minCost)은 그대로 — 최대 반환 코인 < 즉시 열기 바닥 불변식 유지. */
+  wood:   { id: 'wood',   name: '나무 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   instantCost: 40,  minCost: 16,  coin: [8, 14],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '은 상자',     short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  instantCost: 100, minCost: 40,  coin: [18, 32],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '금 상자',     short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  instantCost: 220, minCost: 88,  coin: [38, 66],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 720,  instantCost: 420, minCost: 168, coin: [70, 126],  shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 1500, instantCost: 700, minCost: 280, coin: [110, 210], shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
 };
 /** v1.28.36 — 상자 골드 열기 비용(해금 대기 중이면 남은 시간 비례, minCost 바닥). */
 export function chestGoldCost(type, state, endsAt, now) {

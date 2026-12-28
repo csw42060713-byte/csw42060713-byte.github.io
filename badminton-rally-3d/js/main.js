@@ -8,33 +8,34 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy,
-} from './config.js?v=1.28.50';
+} from './config.js?v=1.28.51';
 import {
   save, persist, racket, addCoins, readUrlSkin, parseRacketInput, applyImported, exportCode, exportURL, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
-} from './store.js?v=1.28.50';
+  trophyRoadRows, claimTrophyRoad,
+} from './store.js?v=1.28.51';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.50';
-import { buildGym } from './court.js?v=1.28.50';
-import { mergeStaticScene } from './merge.js?v=1.28.50';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.50';
-import { Athlete } from './athlete.js?v=1.28.50';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.50';
-import { ShuttleView } from './shuttle.js?v=1.28.50';
-import { RestView } from './restview.js?v=1.28.50';
-import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.50';
-import { Input } from './input.js?v=1.28.50';
-import { SwipeTrail } from './swipetrail.js?v=1.28.50';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.50';
-import { sfx } from './audio.js?v=1.28.50';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.50';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.50';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.50';
-import { OnlineNet } from './online.js?v=1.28.50';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.50';
+} from './progress.js?v=1.28.51';
+import { buildGym } from './court.js?v=1.28.51';
+import { mergeStaticScene } from './merge.js?v=1.28.51';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.51';
+import { Athlete } from './athlete.js?v=1.28.51';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.51';
+import { ShuttleView } from './shuttle.js?v=1.28.51';
+import { RestView } from './restview.js?v=1.28.51';
+import { Effects, fxPalette, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.51';
+import { Input } from './input.js?v=1.28.51';
+import { SwipeTrail } from './swipetrail.js?v=1.28.51';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.51';
+import { sfx } from './audio.js?v=1.28.51';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.51';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.51';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.51';
+import { OnlineNet } from './online.js?v=1.28.51';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.51';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1519,6 +1520,7 @@ function onSwing(sw) {
       dir: sw.gesture.dir,
       power: sw.power,
       dist: sw.gesture.dist,
+      dy: sw.gesture.dy,
       aim: sw.gesture.aim != null ? sw.gesture.aim : (sw.aim || 0),
       contactY: pred0.y,
       air,
@@ -1543,6 +1545,7 @@ function onSwing(sw) {
       dir: sw.gesture.dir,
       power: sw.power,
       dist: sw.gesture.dist,
+      dy: sw.gesture.dy,
       aim: sw.gesture.aim != null ? sw.gesture.aim : aim,
       contactY: contact.y,
       air,
@@ -3262,6 +3265,8 @@ function setDots() {
 function startMatch(rival, onlineCfg, training) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
+  /* v1.28.51 — 지난 경기의 트로피 상승 연출 예약은 새 시합을 시작하면 폐기 */
+  G.trophyAnim = null;
   /* v1.28.19 — 발사기 훈련 상태 정리 */
   G.feeder = null;
   if (machine) machine.group.visible = false;
@@ -3455,6 +3460,12 @@ function endMatch() {
   } else {
     const t0 = save.trophy || 0;
     trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
+  }
+  /* v1.28.51 — 경기 후 시작 화면에서 트로피 상승을 연출할 재료(세션 한정 — 새로고침/재진입 시 재발동 없음) */
+  if (!onl && trophyRes && trophyRes.delta !== 0) {
+    G.trophyAnim = { before: trophyRes.before, after: trophyRes.after, delta: trophyRes.delta, arenaUp: trophyRes.arenaAfter > trophyRes.arenaBefore };
+  } else {
+    G.trophyAnim = null;
   }
   /* v1.28.19 — 승리 시 빈 상자 칸(최대 4칸)에 상자 1개 지급. 꽉 차면 '상자 슬롯 가득 참' */
   let chestDrop = null;
@@ -3692,6 +3703,8 @@ function goMenu() {
   applyRankVisuals();
   ui.refreshMenu();
   ui.setChips();
+  /* v1.28.51 — 경기 후 시작 화면 복귀: 직전 매치 트로피 변화를 칩·진행 바·+N 플로팅으로 올립니다 */
+  if (G.trophyAnim) { try { ui.playTrophyGain(G.trophyAnim); } catch (e) {} G.trophyAnim = null; }
 }
 
 function setPause(on) {
@@ -6163,6 +6176,9 @@ window.__SR = {
   }),
   setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
   addTrophy: (n) => addTrophy(n),
+  trophyRoad: () => trophyRoadRows(),
+  claimTrophyRoad: (id) => claimTrophyRoad(id),
+  trophyAnim: () => G.trophyAnim || null,
   chests: {
     slots: () => chestSlots(),
     grant: (type) => grantChest(type || rollChestForArena()),

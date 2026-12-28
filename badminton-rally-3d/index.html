@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.50" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.51" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -79,6 +79,7 @@
           <i id="tier-ico">🥉</i>
           <b id="tier-name">D조</b>
           <span class="tier-trophy">🏆 <b id="tier-trophy">0</b></span>
+          <span id="tp-float" class="tp-float" aria-hidden="true"></span>
         </button>
         <span class="top-coins"><i></i><b id="top-coins">420</b></span>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
@@ -89,10 +90,14 @@
         </button>
       </header>
 
+      <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
+
       <div class="menu-center">
         <div class="tier-progress">
           <div class="tp-bar"><i id="tp-fill"></i></div>
+          <div id="tp-marks" class="tp-marks" aria-hidden="true"></div>
           <span id="tp-next">다음 등급까지</span>
+          <div id="tro-road" class="tro-road" aria-label="트로피 로드 보상"></div>
         </div>
         <!-- v1.28.19 — 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
         <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
@@ -121,7 +126,7 @@
           <button id="shop-open" class="m-tab"><i>🏸</i><b>라켓</b><small id="menu-racket-name">파워 77</small></button>
           <button id="online-duel-btn" class="m-tab"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.50</span></footer>
+        <footer class="m-foot"><span>SMASH RALLY 3D</span><span class="dot">·</span><span>v1.28.51</span></footer>
       </div>
 
       <!-- ============ 강화 화면 (v1.28.19 단순화) ============ -->
@@ -657,8 +662,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.50" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.51" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.50"></script>
+<script type="module" src="./js/main.js?v=1.28.51"></script>
 </body>
 </html>

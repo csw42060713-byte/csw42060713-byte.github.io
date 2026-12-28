@@ -82,8 +82,15 @@ export const POWER_STRONG = 0.66;
  *  · 위 스와이프 세기는 입력 단계에서 한 번 감쇠(_classify: excess ×0.84)되고,
  *  · '세게' 문턱을 0.74 → 0.76(감쇠 후 기준: 원래 곡선 0.90 상당)으로 올리고 · 짧은 스트로크(UP_MIN_DIST 130px 미만)는 세게로 보지 않습니다.
  *  → 일상적인 살살/짧은 위 스와이프 = 헤어핀(전위)·드롭(후위) / 의식적으로 빠르고 길게 그을 때만 언더·클리어. */
-export const POWER_STRONG_UP = 0.76;
-export const UP_MIN_DIST = 130;
+/* v1.28.51 — 헤어핀 완화: "헤어핀이 너무 작아 좀 더 스윙해도 헤어핀되게".
+ *  · 위 스와이프 '세게' 문턱을 0.76 → 0.80(입력 감쇠 후 기준; 최대 감쇠값 0.822의 97%)으로 올려,
+ *    조금 더 크고 빠르게 그어도 헤어핀(전위)/드롭(후위)이 유지되고,
+ *    정말 의식적으로 세게·길게 그은 스와이프만 언더/클리어로 나갑니다.
+ *  · 최소 길이도 130 → 160px — 짧은 플릭은 세게 그어도 헤어핀.
+ *  · 전위에서 위로 기울어 그은 대각 스와이프(↖↗)는 '플랫(푸시)'으로 새지 않고
+ *    같은 위 스와이프 규칙을 탑니다(살짝 = 크로스 헤어핀 · 세게+길게 = 언더). */
+export const POWER_STRONG_UP = 0.80;
+export const UP_MIN_DIST = 160;
 export const POWER_STRONG_DOWN = 0.56;
 export const POWER_STRONG_FLAT = 0.70;
 /* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
@@ -128,6 +135,9 @@ export function classifyShot(o) {
     ? (power >= POWER_STRONG_UP && (o.dist == null || o.dist >= UP_MIN_DIST))
     : power >= strongMark;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;
+  /* v1.28.51 — 위로 향하는 성분이 있는 스와이프(dy < 0)인가 — 전위에서 대각 위 스와이프(↖↗)를 헤어핀/언더로 판정 */
+  const upTilt = o.dy != null && o.dy < 0;
+  const strongUp = power >= POWER_STRONG_UP && (o.dist == null || o.dist >= UP_MIN_DIST);
   /* (v1.21 — highContact 판정은 더 이상 구질을 바꾸지 않습니다. 타점 높이보다
      '스와이프 세기'가 드롭/클리어를 가릅니다.) */
   /* 스매시가 물리적으로 불가능한 낮은 타점 — 이 아래에서만 드라이브로 바뀝니다.
@@ -143,8 +153,8 @@ export function classifyShot(o) {
   if (o.air) {
     if (zone === 'front') {
       if (dir === 'down') return strong ? 'kill' : 'push';
-      if (dir === 'flat') return strong ? 'push' : (cross ? 'crossHairpin' : 'hairpin');
-      return strong ? 'under' : (cross ? 'crossHairpin' : 'hairpin');
+      if (dir === 'flat' && !upTilt) return strong ? 'push' : (cross ? 'crossHairpin' : 'hairpin');
+      return strongUp ? 'under' : (cross ? 'crossHairpin' : 'hairpin');
     }
     if (dir === 'down') {
       if (strong) return cross ? 'jumpCut' : 'jumpSmash';
@@ -163,11 +173,12 @@ export function classifyShot(o) {
   if (zone === 'front') {
     /* 앞 — 드라이브 없음 */
     if (dir === 'down') return 'push';
-    if (dir === 'flat') {
+    if (dir === 'flat' && !upTilt) {
       if (strong) return 'push';
       return cross ? 'crossHairpin' : 'hairpin';
     }
-    if (strong) return 'under';
+    /* 위로 그은 스와이프(수직 또는 완만한 대각): 세게+길게 = 언더, 그 외 = 헤어핀 */
+    if (strongUp) return 'under';
     return cross ? 'crossHairpin' : 'hairpin';
   }
 

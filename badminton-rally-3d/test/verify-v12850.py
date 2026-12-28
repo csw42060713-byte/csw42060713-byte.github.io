@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SMASH RALLY 3D v1.28.50 검증 — 월요일 '1. 게임 기획' 딥다이브 + 메인 메뉴 3D 프레이밍 수정.
+"""SMASH RALLY 3D v1.28.51 검증 — 월요일 '1. 게임 기획' 딥다이브 + 메인 메뉴 3D 프레이밍 수정.
 
   python3 test/verify-v12850.py            # 로컬
   python3 test/verify-v12850.py --live     # 라이브
@@ -29,7 +29,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
-VER = '1.28.50'
+VER = '1.28.51'
 PORT = 9381
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
@@ -107,7 +107,7 @@ SEED = """() => {
   S.save.stats = { stamina: 10, speed: 10, power: 10 }; S.statsSync();
   S.save.coins = 480; S.setTrophy(320);
   S.toMenu(); S.ui.showMenu(true); S.ui.refreshMenu();
-  S.step(0.25);            // v1.28.50 — 실제 로비 카메라(updateMenuCam)가 도는 상태로 캡처
+  S.step(0.25);            // v1.28.51 — 실제 로비 카메라(updateMenuCam)가 도는 상태로 캡처
   return window.__SR.menuProj();
 }"""
 

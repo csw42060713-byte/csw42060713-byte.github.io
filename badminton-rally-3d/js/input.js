@@ -34,7 +34,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.28.50';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.28.51';
 
 /* 스와이프 시작 잡음(손가락이 닿을 때의 흔들림)으로 보지 않을 최소 이동량 */
 const NOISE_PX = 5;
@@ -344,6 +344,7 @@ export class Input {
       speed = dec.final.speed;
     }
     const cls = this._classify(dx, dy, speed, dist);
+    cls.dy = dy;                                   // v1.28.51 — 위로 향하는 성분(전위 대각 위 스와이프 판정용)
     cls.fake = dec ? { kind: dec.kind, side: dec.side, angle: dec.angle } : null;
     cls.stroke = {
       len: +st.len.toFixed(1), dur: Math.round(st.dur),
@@ -505,7 +506,8 @@ export class Input {
     let power = swipePower(speed, dist);
     /* v1.28.36 — 위로 긋기(헤어핀·드롭 vs 언더·클리어)는 세기 곡선을 완만하게(초과분 ×0.84):
      *  손가락을 조금 빠르게 올려도 리프트·클리어로 덮이지 않고 헤어핀·드롭이 살아납니다. */
-    if (dy < 0 && ady >= adx * 0.85) power = 0.20 + Math.max(0, power - 0.20) * 0.84;
+    /* v1.28.51 — 위로 기운 스와이프면 대각(완만한 각도, adx*0.55 이상)까지 모두 이 곡선을 씁니다 */
+    if (dy < 0 && ady >= adx * 0.55) power = 0.20 + Math.max(0, power - 0.20) * 0.84;
     // 좌우 각도(연속) — 수직에서 기운 만큼(sin) 그대로 코스가 됩니다.
     //  작은 기울기 = 직선에 가깝게, 45° 이상 = 대각(크로스)
     const aim = Math.max(-1, Math.min(1, dx / Math.max(22, dist)));
@@ -516,7 +518,7 @@ export class Input {
     if (dir === 'down') type = 'smash';
     else if (dir === 'flat') type = 'drive';
     else type = power >= 0.55 ? 'clear' : 'drop';
-    return { dir, power, aim, speed, dist, type };   /* v1.28.36 — dist(px)도 classifier 로 전달해 위 스트로크 길이를 함께 봅니다 */
+    return { dir, power, aim, speed, dist, type, dy };   /* v1.28.36 — dist(px)도 classifier 로 전달해 위 스트로크 길이를 함께 봅니다 */
   }
 
   _fire(type, aim, power, gesture) {
