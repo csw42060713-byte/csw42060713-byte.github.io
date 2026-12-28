@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.57';
+import { buildRacketModel } from './racket.js?v=1.28.58';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -342,6 +342,55 @@ function buildHairShell() {
     nx /= L; ny /= L; nz /= L;
     nrm.setXYZ(i0, nx, ny, nz); nrm.setXYZ(i1, nx, ny, nz);
   }
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/* v1.28.58 — 여자 캐릭터 포니테일: 구슬 3~5개를 쌓은 경단 모양을 버리고,
+ *  머리끈에서 매끈하게 흘러내려 아래로 갈수록 날렵하게 좁아지는 단일 곡선 테이퍼 메쉬.
+ *  Catmull-Rom 곡선을 따라 원형 단면(좌우로 살짝 납작)을 쓸어 올립니다 — 한 덩어리(1 드로우콜). */
+function buildPonytailGeometry() {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.014, 0.002),
+    new THREE.Vector3(0, -0.014, -0.030),
+    new THREE.Vector3(0, -0.062, -0.058),
+    new THREE.Vector3(0, -0.122, -0.067),
+    new THREE.Vector3(0, -0.184, -0.055),
+    new THREE.Vector3(0, -0.238, -0.032),
+    new THREE.Vector3(0, -0.276, -0.006),
+  ], false, 'catmullrom', 0.5);
+  const ROWS = 32, RAD = 16;
+  /* 단면 반지름 프로필 — 머리끈 아래에서 살짝 퍼졌다가(0.046) 끝(0.0014)으로 뾰족하게 모입니다 */
+  const PROFILE = [0.020, 0.036, 0.044, 0.046, 0.044, 0.039, 0.032, 0.024, 0.0145, 0.0062, 0.0014];
+  const pos = [], idx = [];
+  const P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3();
+  const side = new THREE.Vector3(1, 0, 0);
+  for (let r = 0; r <= ROWS; r++) {
+    const t = r / ROWS;
+    curve.getPoint(t, P);
+    curve.getTangent(t, T).normalize();
+    N.crossVectors(side, T).normalize();
+    const f = t * (PROFILE.length - 1);
+    const i0 = Math.min(PROFILE.length - 2, Math.floor(f));
+    const k = f - i0;
+    const rad = PROFILE[i0] + (PROFILE[i0 + 1] - PROFILE[i0]) * (k * k * (3 - 2 * k));
+    for (let j = 0; j <= RAD; j++) {
+      const a = (j / RAD) * Math.PI * 2;
+      const cx = Math.cos(a) * rad * 0.90;
+      const cy = Math.sin(a) * rad;
+      pos.push(P.x + side.x * cx + N.x * cy, P.y + side.y * cx + N.y * cy, P.z + side.z * cx + N.z * cy);
+    }
+  }
+  for (let r = 0; r < ROWS; r++) {
+    for (let j = 0; j < RAD; j++) {
+      const a = r * (RAD + 1) + j, b = (r + 1) * (RAD + 1) + j;
+      idx.push(a, b, b + 1, a, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
 }
@@ -1181,25 +1230,17 @@ export class Athlete {
     pony.position.set(0, 0.205, -0.070);
     this.head.add(pony);
     {
-      const pg0 = new THREE.SphereGeometry(1, 14, 10);
-      const seg = (y, z, r, sy) => {
-        const m = new THREE.Mesh(pg0, this.hairMat);
-        m.position.set(0, y, z); m.scale.set(r, r * sy, r * 0.92);
-        m.castShadow = false; m.receiveShadow = false;
-        pony.add(m);
-      };
-      seg(-0.004, -0.026, 0.041, 0.95);
-      seg(-0.060, -0.052, 0.044, 1.05);
-      seg(-0.126, -0.060, 0.039, 1.15);
-      seg(-0.188, -0.050, 0.029, 1.15);
-      seg(-0.236, -0.036, 0.016, 1.10);
-      mergeByMaterial(pony);
+      /* v1.28.58 — 매끈한 단일 곡선 포니테일(구슬 경단 제거) */
+      const tail = new THREE.Mesh(buildPonytailGeometry(), this.hairMat);
+      tail.castShadow = false; tail.receiveShadow = false;
+      pony.add(tail);
       /* 머리끈(민트 포인트) */
       const tie = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0085, 8, 18), this.accentMat);
       tie.position.set(0, 0.012, -0.030); tie.rotation.x = 1.22; tie.castShadow = false;
       pony.add(tie);
     }
-    this.pony = pony;
+    this.pony = pony;    /* v1.28.58 — pony.tail = 단일 테이퍼 곡선 메쉬(포니테일) */
+    this.ponyTail = pony.children[0];
     this.hairF.visible = this._isFemale;
     this.pony.visible = this._isFemale;
     this.hairG.visible = !this._isFemale;

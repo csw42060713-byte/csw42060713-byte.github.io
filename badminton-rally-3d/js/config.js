@@ -662,7 +662,64 @@ export function coreSkinPool() {
 
 export const SLOTS = ['frame', 'string', 'grip', 'stencil', 'charm', 'effect'];
 export const SLOT_LABEL = { frame: '프레임', string: '거트', grip: '그립', stencil: '스텐실', charm: '참', effect: '효과' };
-export const RARITY = { c: { name: '일반', color: '#9aa6b0' }, r: { name: '레어', color: '#4aa3ff' }, e: { name: '에픽', color: '#a678ff' }, l: { name: '레전드', color: '#f2c14e' } };
+export const RARITY = { c: { name: '일반', color: '#9aa6b0' }, n: { name: '일반', color: '#9aa6b0' }, a: { name: '고급', color: '#4fd08b' }, r: { name: '레어', color: '#4aa3ff' }, e: { name: '에픽', color: '#a678ff' }, l: { name: '레전드', color: '#f2c14e' }, h: { name: '히든', color: '#ff6bd6' } };
+
+/* ============================================================
+ * v1.28.58 — 스킨 6등급 체계 ("좀더 등급 나눠서 볼수있게")
+ *   1 일반(n) · 2 고급(a) · 3 레어(r) · 4 에픽(e) · 5 레전드(l) · 6 히든(h)
+ *   등급별 고유 배지색·테두리색을 스킨 카드·뷰어·상자 확률표가 함께 씁니다.
+ * ============================================================ */
+export const SKIN_GRADES = [
+  { key: 'n', grade: 1, name: '일반',   color: '#9aa6b0', edge: 'rgba(154,166,176,.55)', glow: '#c7d3dd' },
+  { key: 'a', grade: 2, name: '고급',   color: '#4fd08b', edge: 'rgba(79,208,139,.60)',  glow: '#7cf0b4' },
+  { key: 'r', grade: 3, name: '레어',   color: '#4aa3ff', edge: 'rgba(74,163,255,.65)', glow: '#8fc9ff' },
+  { key: 'e', grade: 4, name: '에픽',   color: '#a678ff', edge: 'rgba(166,120,255,.70)', glow: '#c9b2ff' },
+  { key: 'l', grade: 5, name: '레전드', color: '#f2c14e', edge: 'rgba(242,193,78,.75)',  glow: '#ffd76a' },
+  { key: 'h', grade: 6, name: '히든',   color: '#ff6bd6', edge: 'rgba(255,107,214,.78)', glow: '#ff9be8' },
+];
+export const SKIN_GRADE_BY_KEY = SKIN_GRADES.reduce((m, g) => { m[g.key] = g; return m; }, {});
+export const SKIN_GRADE_BY_NUM = SKIN_GRADES.reduce((m, g) => { m[g.grade] = g; return m; }, {});
+export function skinGradeOf(key) { return SKIN_GRADE_BY_KEY[key] || SKIN_GRADE_BY_KEY.n; }
+export function skinGradeNum(key) { return skinGradeOf(key).grade; }
+
+/* ============================================================
+ * v1.28.58 — 6등급 상자 확률표 (사용자 확정 수치 — 변경 금지!)
+ *   ① 상자 등급 드롭 확률 합계 정확히 100%: 50 / 20 / 12 / 10 / 7 / 1
+ *   ② 등급별 스킨 등급 확률(%): 각 행 합계 100 · 전설/히든 획득 확률
+ *      4등급 10% (8+2) · 5등급 25% (20+5) · 6등급 100% (40+60)
+ *      → 판당 기대값 = 0.10×0.10 + 0.07×0.25 + 0.01×1.00 = 3.75%
+ *   ③ 해당 등급 스킨을 전부 보유하면(소진) 보너스 스킬 조각 + 골드로 자동 전환
+ * ============================================================ */
+export const CHEST_GRADE_DROP = [
+  { grade: 1, key: 'n', name: '일반',   pct: 50 },
+  { grade: 2, key: 'a', name: '고급',   pct: 20 },
+  { grade: 3, key: 'r', name: '레어',   pct: 12 },
+  { grade: 4, key: 'e', name: '에픽',   pct: 10 },
+  { grade: 5, key: 'l', name: '레전드', pct: 7 },
+  { grade: 6, key: 'h', name: '히든',   pct: 1 },
+];
+export const CHEST_GRADE_SKIN_PCT = {
+  1: { 1: 75, 2: 25 },
+  2: { 1: 40, 2: 50, 3: 10 },
+  3: { 2: 25, 3: 55, 4: 20 },
+  4: { 3: 25, 4: 65, 5: 8, 6: 2 },
+  5: { 4: 75, 5: 20, 6: 5 },
+  6: { 5: 40, 6: 60 },
+};
+/* 등급 소진(해당 등급 스킨 전부 보유) 시 자동 전환 보너스 */
+export const CHEST_GRADE_BONUS = {
+  1: { shard: 2,  gold: 12 },
+  2: { shard: 3,  gold: 24 },
+  3: { shard: 4,  gold: 40 },
+  4: { shard: 6,  gold: 70 },
+  5: { shard: 8,  gold: 110 },
+  6: { shard: 12, gold: 180 },
+};
+/* 판당 전설/히든 스킨 기대 확률(%) — 확률표·검증 공용 */
+export function chestLegendOddsPct() {
+  const h = (g) => (CHEST_GRADE_SKIN_PCT[g][5] || 0) + (CHEST_GRADE_SKIN_PCT[g][6] || 0);
+  return CHEST_GRADE_DROP.reduce((s, d) => s + d.pct * h(d.grade) / 100, 0);
+}
 
 export function partRow(slot, id) {
   const list = PARTS[slot] || [];
@@ -720,11 +777,12 @@ export const PRESETS = [
 ];
 
 /* ============================================================
- * v1.28.52 — 코트 스매시 내장 '라켓 스킨' 카탈로그 (16종)
+ * v1.28.58 — 코트 스매시 내장 '라켓 스킨' 카탈로그 (16종 · 6등급 균형 배치)
  *   프레임·거트·그립·스텐실·참·효과 조합을 한 벌의 라켓 스킨으로 묶었습니다.
  *   · 공개 6종 + 히든 10종(보유 전에는 ??? 로 보이고 힌트만 보여 줍니다)
  *   · 스킨은 상자에서만 획득합니다(골드 구매 불가). 처음 얻으면 구성 파츠·바디가 함께 해금됩니다.
- *   · rarity: r(레어) 2종 · e(에픽) 6종 · l(레전드) 8종 — 상자 등급 가중치(skinRarity)와 짝을 이룹니다.
+ *   · rarity = 6등급 키: n 일반 3종 · a 고급 3종 · r 레어 3종 · e 에픽 3종 · l 레전드 2종 · h 히든 2종
+ *     (6등급 상자 확률표 CHEST_GRADE_DROP / CHEST_GRADE_SKIN_PCT 와 짝을 이룹니다)
  * ============================================================ */
 export const RACKET_SKINS = [
   /* ---------- 공개 6종 ---------- */
@@ -732,7 +790,7 @@ export const RACKET_SKINS = [
     tag: '금빛 낙뢰', hint: '챔피언 골드 프레임 · 골드 거트·그립 · 번개·골드 번개',
     desc: '금빛 프레임에 골드 거트·그립, 번개 스텐실과 골드 번개 오라가 어울리는 우승자 스킨',
     cfg: { body: 'power77', frame: 'gold', string: 'gold', grip: 'gold', stencil: 'bolt', charm: 'none', effect: 'goldbolt', initial: '' } },
-  { id: 'blazeRed', name: '블레이즈 레드', emoji: '🔥', hidden: false, rarity: 'e', color: '#ff5a2f', color2: '#ffc36b',
+  { id: 'blazeRed', name: '블레이즈 레드', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff5a2f', color2: '#ffc36b',
     tag: '불꽃 오라', hint: '파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 블레이즈 오라',
     desc: '붉은 프레임과 크림슨 거트, 블레이즈 오라가 타오르는 공격형 스킨',
     cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'none', charm: 'none', effect: 'blaze', initial: '' } },
@@ -740,44 +798,44 @@ export const RACKET_SKINS = [
     tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크',
     desc: '아크 화이트 프레임에 아이스 블루 거트와 깃털 아크가 서리처럼 내려앉은 스킨',
     cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'darkOnyx', name: '다크 오닉스', emoji: '🌑', hidden: false, rarity: 'l', color: '#8a6cff', color2: '#d9ccff',
+  { id: 'darkOnyx', name: '다크 오닉스', emoji: '🌑', hidden: false, rarity: 'r', color: '#8a6cff', color2: '#d9ccff',
     tag: '어둠 스파크', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트·그립 · 보이드 스파크',
     desc: '검은 티타늄 프레임과 미드나잇 블랙 거트, 보랏빛 보이드 스파크가 감도는 스킨',
     cfg: { body: 'power77', frame: 'onyx', string: 'black', grip: 'black', stencil: 'x', charm: 'none', effect: 'void', initial: '' } },
-  { id: 'aquaRipple', name: '아쿠아 리프', emoji: '💧', hidden: false, rarity: 'l', color: '#4ad9e6', color2: '#cdfbff',
+  { id: 'aquaRipple', name: '아쿠아 리프', emoji: '💧', hidden: false, rarity: 'e', color: '#4ad9e6', color2: '#cdfbff',
     tag: '물결 파문', hint: '딥 틸 티탄 프레임 · 아쿠아 거트·그립 · 아쿠아 리플',
     desc: '깊은 바다빛 틸 프레임에 아쿠아 거트·그립, 물결 파문 오라가 퍼지는 스킨',
     cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'aqua', stencil: 'shuttle', charm: 'none', effect: 'riptide', initial: '' } },
-  { id: 'copperForge', name: '코퍼 포지', emoji: '🔥', hidden: false, rarity: 'e', color: '#e2743a', color2: '#ffd9a0',
+  { id: 'copperForge', name: '코퍼 포지', emoji: '🔥', hidden: false, rarity: 'n', color: '#e2743a', color2: '#ffd9a0',
     tag: '용암 열기', hint: '코퍼 브론즈 프레임 · 코퍼 거트·그립 · 용암 균열',
     desc: '구리빛 프레임과 코퍼 거트·그립에 용암 균열 오라가 번지는 스킨',
     cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'copper', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
   /* ---------- 히든 10종 ---------- */
-  { id: 'phantom', name: '팬텀 라이트닝', emoji: '🌩', hidden: true, rarity: 'l', color: '#a487ff', color2: '#efe6ff',
+  { id: 'phantom', name: '팬텀 라이트닝', emoji: '🌩', hidden: true, rarity: 'e', color: '#a487ff', color2: '#efe6ff',
     tag: '보랏빛 낙뢰', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트 · 바이올렛 그립 · 번개 셔틀 오라',
     desc: '보랏빛 번개가 어둠 속에서 라켓으로 떨어지는 히든 스킨',
     cfg: { body: 'power77', frame: 'onyx', string: 'black', grip: 'violet', stencil: 'bolt', charm: 'none', effect: 'thunder', initial: '' } },
-  { id: 'blizzard', name: '블리자드', emoji: '🌨', hidden: true, rarity: 'e', color: '#d5f0ff', color2: '#9ed8ff',
+  { id: 'blizzard', name: '블리자드', emoji: '🌨', hidden: true, rarity: 'a', color: '#d5f0ff', color2: '#9ed8ff',
     tag: '절대영도 눈보라', hint: '글레이셔 블루 프레임 · 화이트 거트·그립 · 깃털 아크 · 심해 진주 · 스노우 스톰',
     desc: '쇼룸 전체에 눈보라가 몰아치고 바닥이 얼어붙는 히든 스킨',
     cfg: { body: 'control', frame: 'ice', string: 'white', grip: 'white', stencil: 'feather', charm: 'pearl', effect: 'snow', initial: '' } },
-  { id: 'phoenix', name: '불사조', emoji: '🔥', hidden: true, rarity: 'e', color: '#ff8a2f', color2: '#ffd166',
+  { id: 'phoenix', name: '불사조', emoji: '🔥', hidden: true, rarity: 'a', color: '#ff8a2f', color2: '#ffd166',
     tag: '불꽃 기둥', hint: '파이어 레드 프레임 · 크림슨 거트·그립 · 왕관 스텐실 · 불꽃 스매시',
     desc: '바닥에서 불꽃 기둥이 솟아오르고 불티가 흩날리는 히든 스킨',
     cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'crimson', stencil: 'crown', charm: 'streak', effect: 'fire', initial: '' } },
-  { id: 'cyclone', name: '사이클론', emoji: '🌪', hidden: true, rarity: 'e', color: '#45e0b0', color2: '#c6ffe9',
+  { id: 'cyclone', name: '사이클론', emoji: '🌪', hidden: true, rarity: 'n', color: '#45e0b0', color2: '#c6ffe9',
     tag: '태풍 소용돌이', hint: '에메랄드 티탄 프레임·그립 · 형광 라임 거트 · 에메랄드 윈드',
     desc: '라켓 둘레로 바람 링이 돌고 초록 소용돌이가 솟는 히든 스킨',
     cfg: { body: 'aero', frame: 'emerald', string: 'lime', grip: 'emerald', stencil: 'shuttle', charm: 'none', effect: 'wind', initial: '' } },
-  { id: 'champion', name: '챔피언 골드', emoji: '🏆', hidden: true, rarity: 'l', color: '#ffd166', color2: '#fff3c4',
+  { id: 'champion', name: '챔피언 골드', emoji: '🏆', hidden: true, rarity: 'h', color: '#ffd166', color2: '#fff3c4',
     tag: '금가루 컨페티', hint: '아크 화이트 프레임 · 골드 거트·그립 · 챔피언 스타 · 체전 메달 · 챔피언 프리즘',
     desc: '금가루가 눈처럼 내리고 챔피언 메달이 빛나는 히든 스킨',
     cfg: { body: 'control', frame: 'white', string: 'gold', grip: 'gold', stencil: 'star', charm: 'medal', effect: 'prism', initial: '' } },
-  { id: 'cyber', name: '네온 사이버', emoji: '🟩', hidden: true, rarity: 'r', color: '#7cffd4', color2: '#c6f24e',
+  { id: 'cyber', name: '네온 사이버', emoji: '🟩', hidden: true, rarity: 'n', color: '#7cffd4', color2: '#c6f24e',
     tag: '네온 그리드', hint: '스텔스 카본 프레임 · 형광 라임 거트 · 파스텔 민트 그립 · 번개 · 스피드 링',
     desc: '스텔스 카본 프레임에 라임 거트와 민트 그립, 스피드 링이 도는 히든 스킨',
     cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'mint', stencil: 'bolt', charm: 'none', effect: 'speed', initial: '' } },
-  { id: 'aurora', name: '프리즘 오로라', emoji: '🌌', hidden: true, rarity: 'l', color: '#9be7ff', color2: '#b48cff',
+  { id: 'aurora', name: '프리즘 오로라', emoji: '🌌', hidden: true, rarity: 'e', color: '#9be7ff', color2: '#b48cff',
     tag: '오로라 커튼', hint: '미드나잇 바이올렛 프레임·거트·그립 · 오로라',
     desc: '라켓 뒤로 초록·보라 오로라 커튼이 흐르는 히든 스킨',
     cfg: { body: 'control', frame: 'violet', string: 'violet', grip: 'violet', stencil: 'none', charm: 'comet', effect: 'aurora', initial: '' } },
@@ -785,11 +843,11 @@ export const RACKET_SKINS = [
     tag: '심해의 물결', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 파스텔 민트 그립 · 심해 진주 · 아쿠아 리플',
     desc: '라켓 아래로 물결이 번지고 진주빛 물방울이 떠오르는 히든 스킨',
     cfg: { body: 'power77', frame: 'teal', string: 'aqua', grip: 'mint', stencil: 'shuttle', charm: 'pearl', effect: 'riptide', initial: '' } },
-  { id: 'magmaCore', name: '마그마 코어', emoji: '🌋', hidden: true, rarity: 'e', color: '#ff7a2f', color2: '#ffcf8a',
+  { id: 'magmaCore', name: '마그마 코어', emoji: '🌋', hidden: true, rarity: 'r', color: '#ff7a2f', color2: '#ffcf8a',
     tag: '갈라진 용암', hint: '코퍼 브론즈 프레임·거트 · 크림슨 그립 · 용암 균열',
     desc: '바닥이 갈라지고 용암 불티가 라켓을 감싸는 히든 스킨',
     cfg: { body: 'smash', frame: 'copper', string: 'copper', grip: 'crimson', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
-  { id: 'celestialCrown', name: '셀레스티얼 크라운', emoji: '👑', hidden: true, rarity: 'l', color: '#a9c9ff', color2: '#e8eeff',
+  { id: 'celestialCrown', name: '셀레스티얼 크라운', emoji: '👑', hidden: true, rarity: 'h', color: '#a9c9ff', color2: '#e8eeff',
     tag: '별빛 왕관', hint: '셀레스티얼 오팔 프레임 · 스타라이트 거트 · 로열 오로라 그립 · 스타 크라운 · 셀레스티얼 프리즘',
     desc: '라켓을 감싸 올라가는 별빛 리본이 왕관처럼 빛나는 최상위 히든 스킨',
     cfg: { body: 'control', frame: 'celestia', string: 'starlight', grip: 'royalaurora', stencil: 'starcrown', charm: 'comet', effect: 'celestial', initial: '' } },

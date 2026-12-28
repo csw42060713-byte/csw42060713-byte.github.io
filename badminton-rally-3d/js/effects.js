@@ -149,12 +149,13 @@ export class Effects {
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.34, 48), this.ringMat);
+    /* v1.28.58 — 충격 링을 날렵한 띠로: 띠 폭 0.06(도넛) → 0.027(약 8% 선폭). 선수를 가리지 않고 스킨 색 고리가 선명하게 보입니다 */
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.285, 0.312, 64), this.ringMat);
     this.ring.visible = false;
     scene.add(this.ring);
 
     this.ring2Mat = this.ringMat.clone();
-    this.ring2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.52, 48), this.ring2Mat);
+    this.ring2 = new THREE.Mesh(new THREE.RingGeometry(0.50, 0.515, 64), this.ring2Mat);
     this.ring2.visible = false;
     scene.add(this.ring2);
 
@@ -163,7 +164,8 @@ export class Effects {
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
-    this.wave = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), this.waveMat);
+    /* v1.28.58 — 진행 방향 원판도 두꺼운 띠(0.12) → 얇은 띠(0.028)로 */
+    this.wave = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.428, 48), this.waveMat);
     this.wave.visible = false;
     scene.add(this.wave);
 
@@ -172,7 +174,7 @@ export class Effects {
       color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
     });
-    this.ground = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 40), this.groundMat);
+    this.ground = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.442, 48), this.groundMat);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.visible = false;
     scene.add(this.ground);
@@ -269,7 +271,7 @@ export class Effects {
 
     /* ---------- v1.28.57 — 3겹 충격파: 가장 바깥의 얇고 넓은 링 ---------- */
     this.ring3Mat = this.ringMat.clone();
-    this.ring3 = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.725, 64), this.ring3Mat);
+    this.ring3 = new THREE.Mesh(new THREE.RingGeometry(0.70, 0.713, 64), this.ring3Mat);
     this.ring3.visible = false;
     scene.add(this.ring3);
     this.rinfo3 = null;
@@ -504,32 +506,36 @@ export class Effects {
     const closeK = Math.max(0.34, Math.min(1, camD / 2.7));
     this.t = 0;
 
-    /* 1) 화면을 향하는 충격 링 — 스매시는 2겹, 잔손질은 한 겹만 */
+    /* 1) 화면을 향하는 충격 링 — v1.28.58: 흰 도넛 과포화 제거 · 스킨 고유 색(sig) 글로우로 선명하게 */
     this.ring.visible = true;
     if (style === 'slice') {
       /* v1.28.37 — 수비 커트: 얇고 빠른 한 겹 링(강한 보라-민트 대신 옅은 소프트와 구분되는 선명한 호) */
-      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.25, s0: 0.30 * closeK, s1: 3.3 * p * (1 + evo * 0.06) * closeK };
+      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.25, s0: 0.30 * closeK, s1: 3.3 * p * (1 + evo * 0.06) * closeK, a0: 0.80 };
       this.ringMat.color.set(pal.ring);
-      this.ringMat.opacity = 0.86;
+      this.ringMat.opacity = 0.80;
     } else {
       const ringK = style === 'burst' ? 1.16 : 1;
-      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * ringK * p * (1 + evo * 0.06) * K * closeK };
-      this.ringMat.color.set(pal.ring);
-      this.ringMat.opacity = style === 'soft' ? 0.55 : 1;
+      this.rinfo = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: style === 'soft' ? 0.2 : 0.34, s0: 0.4 * K * closeK, s1: 4.0 * ringK * p * (1 + evo * 0.06) * K * closeK,
+        a0: style === 'burst' ? 0.62 : (style === 'soft' ? 0.45 : 0.66) };
+      /* 스매시는 스킨 시그니처 색(골드·시안·바이올렛·에메랄드…)으로 — 흰색 대신 고유 색 글로우 */
+      this.ringMat.color.set(style === 'burst' ? sig : pal.ring);
+      this.ringMat.opacity = this.rinfo.a0;
     }
     if (style === 'burst' || style === 'arc') {
       this.ring2.visible = true;
-      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.54, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1.16 : 0.75) * closeK };
-      this.ring2Mat.color.set(pal.core || WHITE);
-      this.ring2Mat.opacity = 0.85;
+      this.rinfo2 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.54, s0: 0.22 * closeK, s1: 6.2 * p * (1 + evo * 0.06) * (style === 'burst' ? 1.16 : 0.75) * closeK,
+        a0: style === 'burst' ? 0.36 : 0.30 };
+      /* v1.28.58 — 흰색(0.85) → 스킨 색 계열의 옅은 중간 링(0.36) */
+      this.ring2Mat.color.set(style === 'burst' ? (pal.mid || sig) : (pal.hot || sig));
+      this.ring2Mat.opacity = this.rinfo2.a0;
     }
-    /* v1.28.57 — 스매시 3겹 충격파: 가장 바깥에서 천천히 퍼지는 얇은 링(전설은 코어-시그니처 색) */
+    /* v1.28.57 — 스매시 3겹 충격파: 가장 바깥에서 천천히 퍼지는 얇은 링(전설은 코어-시그니처 색) · v1.28.58 두께·투명도 교정 */
     if (style === 'burst') {
       this.ring3.visible = true;
       this.rinfo3 = { x: pos.x, y: pos.y, z: pos.z, t: 0, dur: 0.66, s0: 0.18 * closeK,
-        s1: 7.6 * p * (1 + evo * 0.06) * tierK * closeK };
-      this.ring3Mat.color.set(tier === 'l' ? (pal.core || WHITE) : (pal.mid || pal.ring));
-      this.ring3Mat.opacity = 0.78;
+        s1: 7.6 * p * (1 + evo * 0.06) * tierK * closeK, a0: tier === 'l' ? 0.62 : 0.50 };
+      this.ring3Mat.color.set(tier === 'l' ? sig : (pal.mid || pal.ring));
+      this.ring3Mat.opacity = this.rinfo3.a0;
     }
 
     /* 2) 진행 방향 임팩트 — 구질마다 모양이 다릅니다 */
@@ -545,8 +551,8 @@ export class Effects {
           s0: 0.25 * K,
           s1: (style === 'line' ? 4.2 : (style === 'arc' ? 3.4 : 3.1)) * p * K,
         };
-        this.waveMat.color.set(pal.mid);
-        this.waveMat.opacity = style === 'line' ? 0.95 : 0.85;
+        this.waveMat.color.set(style === 'burst' ? sig : pal.mid);
+        this.waveMat.opacity = style === 'line' ? 0.72 : 0.58;
       }
       if (style === 'line') {
         // 드라이브·푸시 — 직선으로 뻗는 날카로운 빛줄기
@@ -563,11 +569,12 @@ export class Effects {
         this._spawnStreaks(pos, pal, p * 1.0, sliceD, 3 + evo, false, 1.3);
         this._spawnStreaks(pos, pal, p * 0.5, sliceD, 1, true, 0.8);
       } else {
-        this._spawnStreaks(pos, pal, p, d, 2 + evo);
+        /* v1.28.58 — 방사 스파크·코어·3겹 링이 대신하므로 빛줄기는 3줄기 고정(드로우콜 여유 4~6 확보) */
+        this._spawnStreaks(pos, pal, p, d, 1);
         /* v1.28.37 — 스매시 임팩트 스파크 한 겹 더: 중심에서 하얗게 튀는 핵 빛줄기 */
         this._spawnStreaks(pos, pal, p * 1.25, d, 1, true, 1.9);
         /* v1.28.57 — 스매시·점프스매시 임팩트 강화: 골드-화이트 스파크 한 겹 더 + 길게 뻗는 빛줄기 */
-        this._spawnStreaks(pos, pal, p * 1.5, d, 2, true, 2.5);   /* v1.28.57 — 방사 스파크 버스트 추가로 빛줄기 2줄기(드로우콜 절감) */
+        this._spawnStreaks(pos, pal, p * 1.5, d, 1, true, 2.5);
       }
     }
 
@@ -582,12 +589,12 @@ export class Effects {
     this.burst.visible = true;
     this.burst.position.copy(pos);
     this.burstMat.color.set(style === 'soft' ? pal.hot : (pal.core || WHITE));
-    this.burstMat.opacity = (style === 'soft' ? 0.52 : (style === 'slice' ? 0.82 : 0.95)) * Math.min(1, 0.45 + closeK * 0.7);
+    this.burstMat.opacity = (style === 'soft' ? 0.52 : (style === 'slice' ? 0.82 : 0.74)) * Math.min(1, 0.45 + closeK * 0.7);   /* v1.28.58 — 백색 별섬광 과포화 축소 */
     this.binfo = {
       t: 0,
-      dur: style === 'soft' ? 0.16 : (style === 'slice' ? 0.2 : 0.24),
-      s0: (style === 'soft' ? 0.26 : (style === 'slice' ? 0.34 : 0.46)) * p * closeK,
-      s1: (style === 'soft' ? 0.78 : (style === 'slice' ? 1.15 : 1.82)) * p * (1 + evo * 0.08) * closeK,
+      dur: style === 'soft' ? 0.16 : (style === 'slice' ? 0.2 : 0.22),
+      s0: (style === 'soft' ? 0.26 : (style === 'slice' ? 0.34 : 0.42)) * p * closeK,
+      s1: (style === 'soft' ? 0.78 : (style === 'slice' ? 1.15 : 1.18)) * p * (1 + evo * 0.08) * closeK,
       rot: (Math.random() - 0.5) * 0.9,
     };
     this.burst.scale.setScalar(this.binfo.s0);
@@ -599,8 +606,8 @@ export class Effects {
       this.core.visible = true;
       this.core.position.copy(pos);
       this.coreMat.color.set(pal.core || WHITE);
-      this.coreMat.opacity = style === 'burst' ? 0.82 : 0.62;
-      this.cinfo = { t: 0, dur: style === 'burst' ? 0.15 : 0.12, s0: 0.24 * p * closeK * ck, s1: 1.12 * p * (1 + evo * 0.08) * tierK * closeK * ck };
+      this.coreMat.opacity = style === 'burst' ? 0.68 : 0.55;
+      this.cinfo = { t: 0, dur: style === 'burst' ? 0.15 : 0.12, s0: 0.18 * p * closeK * ck, s1: 0.56 * p * (1 + evo * 0.08) * tierK * closeK * ck }; // v1.28.58 — 과한 백색 확산 축소(선명한 코어 섬광)
       this.core.scale.setScalar(this.cinfo.s0);
     }
 
@@ -678,7 +685,7 @@ export class Effects {
       this.ring.scale.setScalar(s);
       this.ring.position.set(this.rinfo.x, this.rinfo.y, this.rinfo.z);
       this.ring.quaternion.copy(this.camera.quaternion);
-      this.ringMat.opacity = Math.max(0, 0.95 * (1 - k));
+      this.ringMat.opacity = Math.max(0, (this.rinfo.a0 == null ? 0.80 : this.rinfo.a0) * Math.pow(1 - k, 1.35));
       if (k >= 1) this.ring.visible = false;
     }
     if (this.ring2.visible && this.rinfo2) {
@@ -688,7 +695,7 @@ export class Effects {
       this.ring2.scale.setScalar(s);
       this.ring2.position.set(this.rinfo2.x, this.rinfo2.y, this.rinfo2.z);
       this.ring2.quaternion.copy(this.camera.quaternion);
-      this.ring2Mat.opacity = Math.max(0, 0.5 * (1 - k));
+      this.ring2Mat.opacity = Math.max(0, (this.rinfo2.a0 == null ? 0.36 : this.rinfo2.a0) * Math.pow(1 - k, 1.35));
       if (k >= 1) this.ring2.visible = false;
     }
     /* v1.28.57 — 3겹째 바깥 충격파 */
@@ -699,7 +706,7 @@ export class Effects {
       this.ring3.scale.setScalar(s);
       this.ring3.position.set(this.rinfo3.x, this.rinfo3.y, this.rinfo3.z);
       this.ring3.quaternion.copy(this.camera.quaternion);
-      this.ring3Mat.opacity = Math.max(0, 0.78 * Math.pow(1 - k, 1.4));
+      this.ring3Mat.opacity = Math.max(0, (this.rinfo3.a0 == null ? 0.5 : this.rinfo3.a0) * Math.pow(1 - k, 1.5));
       if (k >= 1) this.ring3.visible = false;
     }
     /* v1.28.57 — 코어 섬광 */
@@ -708,7 +715,7 @@ export class Effects {
       this.cinfo.t += dt;
       const s = this.cinfo.s0 + (this.cinfo.s1 - this.cinfo.s0) * (1 - Math.pow(1 - k, 3));
       this.core.scale.setScalar(s);
-      this.coreMat.opacity = Math.max(0, 0.82 * (1 - k) * (1 - k));
+      this.coreMat.opacity = Math.max(0, 0.68 * (1 - k) * (1 - k));
       if (k >= 1) { this.core.visible = false; this.cinfo = null; }
     }
     /* v1.28.57 — 스킨 오라 잔광 */
@@ -725,7 +732,7 @@ export class Effects {
       this.winfo.t += dt;
       const s = this.winfo.s0 + (this.winfo.s1 - this.winfo.s0) * k;
       this.wave.scale.setScalar(s);
-      this.waveMat.opacity = Math.max(0, 0.75 * (1 - k));
+      this.waveMat.opacity = Math.max(0, 0.58 * (1 - k));
       if (k >= 1) this.wave.visible = false;
     }
     if (this.flash.visible) {
@@ -738,7 +745,7 @@ export class Effects {
       this.binfo.t += dt;
       const s = this.binfo.s0 + (this.binfo.s1 - this.binfo.s0) * (1 - Math.pow(1 - k, 2.2));
       this.burst.scale.setScalar(s);
-      this.burstMat.opacity = Math.max(0, 0.95 * (1 - k) * (1 - k));
+      this.burstMat.opacity = Math.max(0, 0.74 * (1 - k) * (1 - k));
       this.burstMat.rotation = this.binfo.rot + k * 0.5;
       if (k >= 1) { this.burst.visible = false; this.binfo = null; }
     }

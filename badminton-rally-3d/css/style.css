@@ -4005,9 +4005,9 @@ body { background: #eef5fa; }
 .bag-sec-head span { font-size: 12.5px; font-weight: 900; color: #f2f9ff; }
 .bag-sec-head small { font-size: 9px; font-weight: 800; color: rgba(200,226,244,.62); }
 .bag-more { appearance: none; font-family: inherit; cursor: pointer; border: 0; background: transparent; font-size: 9.5px; font-weight: 900; color: #d6ff4f; }
-.bag-skins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.bag-skins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .bag-skin {
-  appearance: none; font-family: inherit; cursor: pointer; position: relative; text-align: left;
+  appearance: none; font-family: inherit; cursor: pointer; position: relative; text-align: left; min-width: 0;
   display: flex; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 14px;
   background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
   border: 1px solid rgba(255,255,255,.12); color: #eaf6ff;
@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.57");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.58");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4647,7 +4647,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.57");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.58");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -4821,4 +4821,132 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .gt-btn[data-gender="female"].active {
   background: linear-gradient(180deg, #8ff3e2 0%, #1fd1b8 60%, #12a08c 100%);
   border-color: #1fd1b8; color: #04231e; box-shadow: 0 3px 0 #0b6d60, inset 0 1px 0 rgba(255,255,255,.6);
+}
+
+
+/* ============================================================
+ * v1.28.58 — 6등급 스킨(일반·고급·레어·에픽·레전드·히든) · 가방 등급 필터 · 상자 확률표 · 3D 뷰어 등급 배지
+ * ============================================================ */
+:root { --gr-n: #9aa6b0; --gr-a: #4fd08b; --gr-r: #4aa3ff; --gr-e: #a678ff; --gr-l: #f2c14e; --gr-h: #ff6bd6; }
+
+/* 가방: 6등급 필터 탭 — 가로 스크롤(넘침 0 · 잘림 0) */
+.bag-filters {
+  display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+  max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden;
+  padding: 2px 1px 6px; margin: 0 -1px 4px;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.bag-filters::-webkit-scrollbar { display: none; }
+.bag-filters { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%); }
+.bag-skin { padding: 6px 6px; gap: 5px; }
+.bag-skin .bs-name { font-size: 10.5px; }
+.bag-skin .bs-equip { padding: 3px 5px; font-size: 8px; }
+.bf-tab {
+  appearance: none; font-family: inherit; cursor: pointer; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
+  color: #dcecf7; font-size: 10.5px; font-weight: 900; white-space: nowrap; line-height: 1.15;
+  transition: transform .09s cubic-bezier(.2,1.6,.4,1), background .15s, color .15s, border-color .15s;
+}
+.bf-tab:active { transform: scale(.95); }
+.bf-tab b { font-weight: 900; }
+.bf-tab i { font-style: normal; font-size: 9px; font-weight: 800; color: rgba(210,232,248,.68); font-variant-numeric: tabular-nums; }
+.bf-tab.gr-n { border-color: color-mix(in srgb, var(--gr-n) 55%, transparent); }
+.bf-tab.gr-a { border-color: color-mix(in srgb, var(--gr-a) 55%, transparent); }
+.bf-tab.gr-r { border-color: color-mix(in srgb, var(--gr-r) 55%, transparent); }
+.bf-tab.gr-e { border-color: color-mix(in srgb, var(--gr-e) 60%, transparent); }
+.bf-tab.gr-l { border-color: color-mix(in srgb, var(--gr-l) 65%, transparent); }
+.bf-tab.gr-h { border-color: color-mix(in srgb, var(--gr-h) 65%, transparent); }
+.bf-tab.active {
+  color: #08141c; background: var(--gc, #c6f24e); border-color: var(--gc, #c6f24e);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gc, #c6f24e) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.bf-tab.active i { color: rgba(8,20,28,.75); }
+
+/* 가방 스킨 카드 — 6등급 고유 테두리·배지 */
+.bag-skin .bs-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 1px 3px; min-width: 0; }
+.bag-skin .bs-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.16; overflow-wrap: anywhere; }
+.bag-skin .bs-main { overflow: hidden; }
+.bag-skin .bs-grade {
+  display: inline-block; font-size: 8px; font-weight: 900; line-height: 1.35;
+  padding: 1px 5px; border-radius: 999px; color: #08141c; background: var(--gc, #9aa6b0); white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.bag-skin .bs-rar { font-size: 8px; font-weight: 800; letter-spacing: .02em; color: rgba(210,232,248,.66); white-space: nowrap; }
+.bag-skin.gr-n { border-color: rgba(154,166,176,.5); }
+.bag-skin.gr-a { border-color: rgba(79,208,139,.6); }
+.bag-skin.gr-r { border-color: rgba(74,163,255,.62); }
+.bag-skin.gr-e { border-color: rgba(166,120,255,.68); box-shadow: 0 0 0 1px rgba(166,120,255,.18) inset; }
+.bag-skin.gr-l { border-color: rgba(242,193,78,.72); box-shadow: 0 0 10px rgba(242,193,78,.16); }
+.bag-skin.gr-h { border-color: rgba(255,107,214,.78); box-shadow: 0 0 12px rgba(255,107,214,.22), 0 0 0 1px rgba(255,107,214,.22) inset; }
+.bag-skin.gr-h .bs-grade { background: linear-gradient(100deg, #ff6bd6, #ffb36b, #ffe27a, #ff6bd6); background-size: 220% 100%; animation: grHolo 4s linear infinite; }
+.bag-skin.owned.gr-l { background: linear-gradient(160deg, rgba(242,193,78,.16), rgba(255,255,255,.03)); }
+.bag-skin.owned.gr-h { background: linear-gradient(160deg, rgba(255,107,214,.16), rgba(255,255,255,.03)); }
+.bag-empty { margin: 6px 2px; font-size: 10px; font-weight: 800; color: rgba(200,226,244,.66); text-align: center; }
+@keyframes grHolo { 0% { background-position: 0% 0; } 100% { background-position: 220% 0; } }
+
+/* 열쇠·상자 시트 — 확률표 + 세로 스크롤(390/320 모두 잘림 0) */
+#keychest > .kc-card { max-height: calc(100% - 20px); max-height: calc(100dvh - 22px); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.kc-odds { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.14); }
+.ko-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.ko-head b { font-size: 11.5px; font-weight: 900; color: #ffe27a; }
+.ko-head span { font-size: 8.5px; font-weight: 800; color: #a9c2d8; white-space: nowrap; }
+.ko-drop { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.ko-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 999px;
+  font-size: 8.5px; font-weight: 800; color: #eaf4ff; background: rgba(255,255,255,.06);
+  border: 1px solid color-mix(in srgb, var(--gc, #9aa6b0) 55%, transparent); white-space: nowrap;
+}
+.ko-chip b { color: var(--gc, #9aa6b0); font-weight: 900; }
+.ko-chip i { font-style: normal; font-weight: 900; color: #ffe27a; font-variant-numeric: tabular-nums; }
+.ko-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; }
+.ko-table th, .ko-table td { padding: 4px 3px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: middle; text-align: left; }
+.ko-table thead th { font-size: 8px; font-weight: 900; color: #9fb8cd; border-bottom: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
+.ko-table thead th:nth-child(1) { width: 32%; }
+.ko-table thead th:nth-child(2) { width: 15%; text-align: center; }
+.ko-table thead th:nth-child(3) { width: 53%; }
+.ko-table tbody th { font-weight: 800; color: #eaf4ff; white-space: nowrap; }
+.ko-badge { display: inline-block; font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 6px; background: var(--gc, #9aa6b0); color: #08141c; margin-right: 2px; }
+.ko-table tbody th span { font-size: 9px; font-weight: 800; }
+.ko-pct { text-align: center !important; font-weight: 900; color: #ffe27a; font-variant-numeric: tabular-nums; }
+.ko-skin { white-space: normal; word-break: keep-all; }
+.ko-s { display: inline-block; margin: 1px 3px 1px 0; font-size: 8.5px; font-weight: 800; color: #eaf4ff; white-space: nowrap; }
+.ko-s em { font-style: normal; color: var(--gc, #9aa6b0); margin-right: 2px; font-weight: 900; }
+.ko-foot { margin: 6px 0 0; font-size: 8.5px; line-height: 1.5; color: #a9c2d8; text-align: center; word-break: keep-all; }
+.ko-foot b { color: #ffe27a; }
+
+/* 상자 보상 모달 — 6등급 스킨·소진 전환 */
+.cr-item.part.exhausted { background: rgba(255,107,214,.12); }
+.cr-item.part.gr-h { background: rgba(255,107,214,.12); }
+
+/* 3D 뷰어 상단 — 6등급 배지 선명하게 */
+.rv-title { flex-wrap: nowrap; gap: 6px; }
+.rv-rarity {
+  font-size: 11px !important; font-weight: 900 !important; letter-spacing: .04em; padding: 4px 10px !important;
+  border-radius: 999px; color: #07131a; background: var(--rv-r, #9aa6b0);
+  border: 1px solid rgba(255,255,255,.38);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rv-r, #9aa6b0) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.5);
+  flex: 0 0 auto;
+}
+.rv-grade-num {
+  font-size: 9px; font-weight: 900; letter-spacing: .02em; padding: 3px 7px; border-radius: 999px;
+  color: var(--rv-r, #c6f24e); background: rgba(6,18,28,.72);
+  border: 1px solid color-mix(in srgb, var(--rv-r, #c6f24e) 55%, transparent); white-space: nowrap; flex: 0 0 auto;
+}
+.rv-overlay.gr-n .rv-rarity { color: #0a1218; }
+.rv-overlay.gr-h .rv-rarity { background: linear-gradient(100deg, #ff6bd6, #ffb36b, #ffe27a, #ff6bd6); background-size: 220% 100%; animation: grHolo 4s linear infinite; color: #1a0614; }
+.rv-overlay.gr-h .rv-grade-num { color: #ffd0f1; border-color: rgba(255,107,214,.7); box-shadow: 0 0 10px rgba(255,107,214,.35); }
+.rv-actions { flex-wrap: wrap; row-gap: 6px; }
+.rv-btn.rv-impact { border-color: rgba(214,255,79,.42); color: #eaffc4; }
+@media (max-width: 360px) {
+  /* v1.28.58 — 320 가방: 카드 안쪽 여백·스와치 축소로 이름이 줄바꿈 없이도/보기 좋게 들어가고 잘림 0 */
+  .bag-skin { padding: 5px 5px; gap: 4px; }
+  .bag-skin .bs-swatch { flex-basis: 28px; width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
+  .bag-skin .bs-name { font-size: 9.5px; }
+  .bag-skin .bs-grade { font-size: 7.5px; padding: 1px 4px; }
+  .bag-skin .bs-equip { font-size: 7.5px; padding: 2px 4px; }
+  .rv-desc { font-size: 10px; top: calc(58px + var(--sat)); }
+  .rv-rarity { font-size: 10px !important; padding: 3px 8px !important; }
+  #rv-name { font-size: 16px; }
+  .rv-btn { padding: 8px 9px; font-size: 10px; }
 }
