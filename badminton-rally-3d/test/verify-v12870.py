@@ -156,11 +156,19 @@ if not args.live:
     import re as _re
     _att_m = _re.search(r'ATTENDANCE_MILESTONES\s*=\s*\[(.*?)\];', cfg, _re.S)
     _att = _re.findall(r"id:\s*'(att\d+)'\s*,\s*days:\s*(\d+)\s*,\s*keys:\s*(\d+)", _att_m.group(1)) if _att_m else []
+    _dk = _re.search(r"rookie:\s*\{(.*?)\}", cfg, _re.S)
+    _dr = _dk.group(1) if _dk else ''
+    def _num(nm):
+        mm = _re.search(nm + r":\s*([0-9.]+)", _dr)
+        return float(mm.group(1)) if mm else None
     check('A5 연승 상수 — STREAK_KEY_EVERY = 15 · STREAK_KEY_REWARD = 1 · 출석 마일스톤 5/10/30 → 2/3/5',
           'STREAK_KEY_EVERY = 15' in cfg and 'STREAK_KEY_REWARD = 1' in cfg and _att == [('att5', '5', '2'), ('att10', '10', '3'), ('att30', '30', '5')], _att)
     import re as _re
     _strip = lambda s: _re.sub(r'/\*.*?\*/', '', s, flags=_re.S)
     _u0, _s0, _h0 = _strip(uij), _strip(stc), _strip(html)
+    check('A5b 🎮 초보 난이도 소폭 완화 — DIFF.rookie dropChance 0.36(기존 85%) · reaction 0.56 · aiSpeed 3.45 · tempo 1.0 유지',
+          _num('dropChance') == 0.36 and _num('reaction') == 0.56 and _num('aiSpeed') == 3.45 and _num('tempo') == 1.0,
+          {'dropChance': _num('dropChance'), 'reaction': _num('reaction'), 'aiSpeed': _num('aiSpeed'), 'tempo': _num('tempo')})
     check('A6 골드 열쇠 구매 폐지(정적) — buyKey disabled 반환 · 상단 열쇠 사기 버튼/열쇠 시트/코트 해금 시트 구매 버튼 없음 · 400G 문자열 없음',
           "reason: 'disabled'" in stc and 'id="bag-buykey"' not in html and 'id="kc-buy"' not in html and 'id="cu-buy"' not in uij
           and ('+ 열쇠' not in html) and ('400 G' not in _h0 + _u0 + _s0) and ('400G' not in (_h0 + _u0 + _s0)) and ('열쇠 사기' not in (_h0 + _u0 + _s0)) and ('열쇠 구매' not in (_h0 + _u0 + _s0)))
@@ -405,9 +413,13 @@ with sync_playwright() as p:
       const before=S.keys.count(); if(okBtn && !okBtn.disabled) okBtn.click(); const after=S.keys.count(); const owned=S.emotes.owned(); const eq=S.emotes.equipped();
       return { open, nm, cost, before, after, owned, eq, closed: ov.classList.contains('hidden') }; }""")
     check('G4 가방 잠긴 감정표현 카드 탭 → 해금 확인 모달(🔑 15) → 해금 시 15 차감·보유·장착', r['open'] and r['nm'] and r['cost'] == '15개' and r['after'] == r['before'] - 15 and len(r['owned']) >= 3 and r['eq'] == r['owned'][-1] and r['closed'], r)
-    # 가방 캡처 (v12870-bag-celebs-390.png) — 세리머니 섹션 + 보라 썸네일
-    pg.evaluate("""() => { const S=window.__SR; S.ui.bagMainTab='court'; S.ui.renderBag({resetScroll:true}); const el=document.querySelector('.cos-grid.celebs'); if(el) el.scrollIntoView({block:'center'}); }""")
-    pg.wait_for_timeout(200)
+    # 가방 캡처 (v12870-bag-celebs-390.png) — 토스트가 사라진 뒤 세리머니 섹션 / 상단 세트(보라 썸네일) 캡처
+    pg.wait_for_timeout(2600)
+    pg.evaluate("""() => { const S=window.__SR; S.ui.bagMainTab='court'; S.ui.renderBag({resetScroll:true}); const b=document.getElementById('bag-body'); if(b) b.scrollTop=0; }""")
+    pg.wait_for_timeout(250)
+    shot(pg, os.path.join(OUT, 'v12870-bag-set-390.png'))
+    pg.evaluate("""() => { const S=window.__SR; const el=document.querySelector('.cos-grid.celebs'); if(el) el.scrollIntoView({block:'center'}); }""")
+    pg.wait_for_timeout(250)
     shot(pg, os.path.join(OUT, 'v12870-bag-celebs-390.png'))
     audit(pg, 'bag-court-390', audit_logs)
     r = pg.evaluate("""() => { const S=window.__SR; S.ui.bagMainTab='racket'; S.ui.bagTab='owned'; S.ui.bagFilter='all'; S.ui.renderBag({resetScroll:true}); window.scrollTo(0,0); const b=document.getElementById('bag-body'); if(b) b.scrollTop=0; return true; }""")
@@ -462,7 +474,8 @@ with sync_playwright() as p:
     check('H4 2·3번째 카드도 순차 팝아웃 · 감정표현 보상 카드가 마지막에 표시', emo_ok and ('emote' in r3['kinds']) and len(r3['kinds']) == 3, {'r3': r3, 'last_txt': last_txt, 'lastpop': lastpop})
 
     # ===== I. 글씨 감사 (390) — 모든 화면 =====
-    pg.evaluate("""() => { const S=window.__SR; S.toMenu(); S.step(0.1); S.save.profile.level=12; S.save.profile.exp=200; S.save.profile.streak=14; S.save.trophy=320; S.save.unlockedLeague=1; S.save.keys=20; S.save.coins=1500; S.ui.refreshMenu(); }""")
+    pg.evaluate("""() => { const S=window.__SR; S.ui.showPane('play'); S.toMenu(); S.step(0.1); S.save.profile.level=12; S.save.profile.exp=200; S.save.profile.streak=14; S.save.trophy=320; S.save.unlockedLeague=1; S.save.keys=20; S.save.coins=1500; S.ui.refreshMenu(); window.scrollTo(0,0); }""")
+    pg.wait_for_timeout(150)
     audit(pg, 'lobby-390', audit_logs)
     shot(pg, os.path.join(OUT, 'v12870-lobby-390.png'))
     # 필수 캡처: 열쇠·출석·연승
@@ -545,9 +558,9 @@ with sync_playwright() as p:
 
     # ===== 캡처 확인 =====
     want = ['v12870-attendance-streak-390.png', 'v12870-emote-ingame-390.png', 'v12870-victory-toss-390.png',
-            'v12870-bag-celebs-390.png', 'v12870-lobby-390.png', 'v12870-chest-popout-390.png', 'v12870-bag-racket-320.png']
+            'v12870-bag-celebs-390.png', 'v12870-bag-set-390.png', 'v12870-lobby-390.png', 'v12870-chest-popout-390.png', 'v12870-bag-racket-320.png']
     sz = {f: (os.path.getsize(os.path.join(OUT, f)) if os.path.exists(os.path.join(OUT, f)) else 0) for f in want}
-    check('J1 캡처 7종 /workspace/downloads 저장 (>5KB)', all(v > 5000 for v in sz.values()), sz)
+    check('J1 캡처 8종 /workspace/downloads 저장 (>5KB)', all(v > 5000 for v in sz.values()), sz)
 
     # ===== K. 라이브/독립 앱 =====
     if args.live:

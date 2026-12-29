@@ -3531,7 +3531,7 @@ function startVictoryCeleb(def, data) {
    *  · 바닥/무릎 포효는 카메라를 낮추어 바닥과 상반신이 보이게 · 라켓 던지기는 하늘(3.8m)까지 올려다보게 */
   if (def.id === 'knee_roar') G.camOrbit = { a: 0.22, d: 2.5, h: 1.12, lookY: 0.78, fov: 62, maxZ: -0.45 };
   else if (def.id === 'floor_roar') G.camOrbit = { a: 0.24, d: 2.7, h: 1.32, lookY: 1.12, fov: 60, maxZ: -0.45 };
-  else G.camOrbit = { a: 0.20, d: 2.9, h: 1.50, lookY: 2.05, fov: 66, maxZ: -0.45 };
+  else G.camOrbit = { a: 0.20, d: 2.9, h: 1.50, lookY: 2.05, fov: 66, maxZ: -0.45, keepTop: true };
   try { playerBody.victory(def.id); } catch (e) { /* 무시 */ }
   showEmoteBubble('me', def);
   ui.showHud(false);
@@ -4058,6 +4058,9 @@ function goMenu() {
   setTempo(1);
   G.phase = 'menu';
   if (G.victory) { G.victory = null; try { ui.showVictory(null); } catch (e) { /* 무시 */ } }
+  /* v1.28.70 — 메뉴로 돌아가면 감정표현 말풍선도 함께 닦음 */
+  G.emoteFxSelf = null;
+  try { ui.setEmoteBubble('me', '', false); ui.setEmoteBubble('ai', '', false); } catch (e) { /* 무시 */ }
   G.camOrbit = null;
   G.rival = null;
   G.online = null;
@@ -5176,16 +5179,27 @@ function updateCamera(dt) {
   if (G.camOrbit) {
     const o = G.camOrbit;
     const a = o.a || 0;
-    let d = o.d || 3.2;
+    const d0 = o.d || 3.2;
+    let d = d0;
     const h = o.h == null ? 1.2 : o.h;
-    /* v1.28.70 — maxZ: 세리머니 카메라가 네트(z=0) 너머로 넘어가 네트에 가리지 않게 내 진영 안으로 제한 */
+    let lookY = o.lookY == null ? 1.0 : o.lookY;
+    let fovEff = o.fov || 40;
+    /* v1.28.70 — maxZ: 세리머니 카메라가 네트(z=0) 너머로 넘어가 네트에 가리지 않게 내 진영 안으로 제한.
+     *  keepTop: 거리가 줄어도 라켓 정점이 프레임 밖으로 나가지 않게 시선을 올리고 화각을 넓힘(선수 상반신도 함께 남김) */
     if (o.maxZ != null) {
       const cz0 = P.z + Math.cos(a) * d;
-      if (cz0 > o.maxZ) d = Math.max(1.35, (o.maxZ - P.z) / Math.max(0.25, Math.cos(a)));
+      if (cz0 > o.maxZ) {
+        d = Math.max(1.35, (o.maxZ - P.z) / Math.max(0.25, Math.cos(a)));
+        if (o.keepTop) {
+          const k = d0 - d;
+          lookY += k * Math.tan(fovEff * Math.PI / 360) * 0.80;
+          fovEff = Math.min(80, fovEff + k * 10);
+        }
+      }
     }
     camera.position.set(P.x + Math.sin(a) * d, h, P.z + Math.cos(a) * d);
-    camera.lookAt(P.x, o.lookY == null ? 1.0 : o.lookY, P.z);
-    camera.fov = o.fov || 40;
+    camera.lookAt(P.x, lookY, P.z);
+    camera.fov = fovEff;
     camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();

@@ -32,13 +32,15 @@ export const PHYS = {
 export const DIFF = {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(사용자 확정: "1.0으로 통일해도"): tempo 0.82 → 1.0.
    *  중수·고수·선수와 같이 셔틀 시간이 1.0배 정속으로 흐르고,
-   *  초보 배려는 그대로 유지합니다 — 반응 0.45초(reaction) · 목표 정확도 ↓(aimErr 0.88) ·
+   *  초보 배려는 그대로 유지합니다 — 반응 0.56초(reaction) · 목표 정확도 ↓(aimErr 0.88) ·
    *  스매시 3%(smashChance) · 판정 반경 넓게(perfectR 0.64 · goodR 1.16) · 네트 구제 0.95(netRescue)
-   *  · AI 이동 3.85(aiSpeed 3.85 · aiAccel 10.0) · 타구 속도 배율 1.0(shuttle). */
+   *  · AI 이동 3.45(aiSpeed 3.45 · aiAccel 10.0) · 타구 속도 배율 1.0(shuttle).
+   *  v1.28.70 — 초보 난이도 소폭 완화(사용자 확정 "드롭 지금의 85퍼로 줄이자"):
+   *  dropChance 0.42 → 0.36(85%) · reaction 0.45 → 0.56 · aiSpeed 3.85 → 3.45 · tempo 1.0 유지. */
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    aiSpeed: 3.85, aiAccel: 10.0, reaction: 0.45, reach: 1.66,
-    aimErr: 0.88, smashChance: 0.03, dropChance: 0.42, netAttack: 0.0,
+    aiSpeed: 3.45, aiAccel: 10.0, reaction: 0.56, reach: 1.66,
+    aimErr: 0.88, smashChance: 0.03, dropChance: 0.36, netAttack: 0.0,
     stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.45,
     aggr: 0.25, lineMargin: 1.2, read: 0.12,
     perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.95,
