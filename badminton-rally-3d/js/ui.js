@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.75';
+} from './config.js?v=1.28.76';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -27,14 +27,14 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.75';
+} from './store.js?v=1.28.76';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.75';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.75';
-import { AI_STYLES } from './ai.js?v=1.28.75';
+} from './progress.js?v=1.28.76';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.76';
+import { AI_STYLES } from './ai.js?v=1.28.76';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -97,14 +97,15 @@ export function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
 }
 
-/* v1.28.75 — 가방 캐릭터 4종(남자·여자·시우·하린): save.avatar 가 단일 진실원, 없으면 예전 playerGender 로 보정 */
+/* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 'siwoo'|'harin' 2종. save.avatar 가 단일 진실원 */
 function curAvatarId() {
   const a = save.avatar;
-  if (a === 'm' || a === 'f' || a === 'siwoo' || a === 'harin') return a;
-  return save.playerGender === 'female' ? 'f' : 'm';
+  if (a === 'harin' || a === 'f') return 'harin';
+  if (a === 'siwoo' || a === 'm') return 'siwoo';
+  return save.playerGender === 'female' ? 'harin' : 'siwoo';
 }
-const AVATAR_NAME = { m: '남자 선수', f: '여자 선수', siwoo: '시우', harin: '하린' };
-const AVATAR_ICON = { m: '👦', f: '👧', siwoo: '🧑', harin: '👩' };
+const AVATAR_NAME = { siwoo: '시우', harin: '하린' };
+const AVATAR_ICON = { siwoo: '🧑', harin: '👩' };
 
 export class UI {
   constructor(game) {
@@ -321,7 +322,7 @@ export class UI {
     const topKeys = $('#top-keys-chip');
     if (topKeys) topKeys.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openKeyInfo(); });
     /* v1.28.70 — 📅 출석 스트립 · 🔥 연승 배지 · 경기 설정/인게임 감정표현 차단 토글 · 인게임 감정표현 버튼 · 승리 세리머니 캡션 */
-    /* v1.28.75 — 로비 좌/우 컴팩트 칩(전술 도전·출석·튜토리얼·연승): 탭하면 기존 시트가 그대로 열립니다 */
+    /* v1.28.76 — 로비 좌/우 컴팩트 칩(전술 도전·출석·튜토리얼·연승): 탭하면 기존 시트가 그대로 열립니다 */
     const attendStrip = $('#attend-strip');
     if (attendStrip) {
       attendStrip.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openKeyInfo(); });
@@ -424,15 +425,15 @@ export class UI {
       if (cosBtn) { g.sfx.unlock(); this.openCosConfirm(cosBtn.dataset.cosunlock, cosBtn.dataset.cosid); return; }
       const avBtn = e.target.closest('[data-avatar], [data-gender]');
       if (avBtn) {
-        /* v1.28.75 — 캐릭터 4종 카드: 남자(m)·여자(f)·시우(siwoo)·하린(harin). 시우·하린은 그 순간에만 지연 로딩 */
-        const id = avBtn.dataset.avatar || (avBtn.dataset.gender === 'female' ? 'f' : 'm');
+        /* v1.28.76 — 캐릭터 2종 카드: 시우(siwoo)·하린(harin). 구 [data-gender] 호출도 시우/하린으로 매핑 */
+        const id = avBtn.dataset.avatar || (avBtn.dataset.gender === 'female' ? 'harin' : 'siwoo');
         g.sfx.ui();
         if (g.setAvatar) {
           const pr = g.setAvatar(id);
           this.renderBag();
           if (pr && pr.then) pr.then(() => { try { this.renderBag(); } catch (err) { /* 화면이 닫혔으면 무시 */ } });
         } else if (g.setGender) {
-          g.setGender(id === 'f' ? 'female' : 'male');
+          g.setGender(id === 'harin' ? 'female' : 'male');
           this.renderBag();
         }
         return;
@@ -1989,7 +1990,7 @@ export class UI {
       '<div class="att-list">' + ms + '</div>' +
       '<p class="att-note">매일 첫 접속에 1일 누적(한국 시간 기준) · 매일 무료 출석 열쇠는 없어요 — 하루 1개는 오직 오늘의 전술 도전 3/3!</p>';
   }
-  /* v1.28.75 — 로비 좌측 컴팩트 칩(출석): n일째 · 진행 바 · 받을 보상 있으면 빨간 배지 '!' · 탭 → 열쇠·출석 시트 */
+  /* v1.28.76 — 로비 좌측 컴팩트 칩(출석): n일째 · 진행 바 · 받을 보상 있으면 빨간 배지 '!' · 탭 → 열쇠·출석 시트 */
   renderAttendanceStrip() {
     const box = $('#attend-strip');
     if (!box) return;
@@ -2004,7 +2005,7 @@ export class UI {
       '<span class="lc-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
       (claim ? '<i class="lc-badge" aria-hidden="true">!</i>' : '');
   }
-  /* v1.28.75 — 로비 우측 컴팩트 칩(연승): 🔥 n연승 · 15연승까지 남은 승 · 10연승 이상이면 빨간 점 */
+  /* v1.28.76 — 로비 우측 컴팩트 칩(연승): 🔥 n연승 · 15연승까지 남은 승 · 10연승 이상이면 빨간 점 */
   renderStreakBadge() {
     const el2 = $('#streak-badge');
     if (!el2) return;
@@ -2269,7 +2270,7 @@ export class UI {
       '</button>' +
       '<button type="button" class="bset-slot" data-bagjump="gender" aria-label="캐릭터 슬롯 — 코트·의상 탭으로 이동">' +
         '<span class="bsl-top"><i>' + AVATAR_ICON[avNow] + '</i><em>캐릭터</em><u>›</u></span>' +
-        '<b>' + AVATAR_NAME[avNow] + '</b><small>' + ((avNow === 'siwoo' || avNow === 'harin') ? '3D · 변경' : '남 / 여 변경') + '</small>' +
+        '<b>' + AVATAR_NAME[avNow] + '</b><small>3D · 변경</small>' +
       '</button>' +
     '</div>';
     /* 4행 — 빠른 액션 2개 */
@@ -2339,28 +2340,33 @@ export class UI {
     const curCourt = (save.settings && save.settings.court) || 'gym';
     const rank = RANKS[Math.min(RANKS.length - 1, ti.index)] || RANKS[0];
     const nextRank = ti.next ? (RANKS[Math.min(RANKS.length - 1, ti.index + 1)] || null) : null;
-    /* v1.28.75 — 캐릭터 4종(남자·여자·시우·하린) 카드 + VRM 지연 로딩 상태 */
+    /* v1.28.76 — 캐릭터 2톱(시우·하린): 큰 썸네일 카드 2열. 구형 도형 캐릭터(남자/여자 기본)는 선택창에서 제거 */
     const avNow = curAvatarId();
     const vs = (this.game && this.game.vrmState) ? this.game.vrmState() : null;
     const vstat = vs ? vs.status : 'idle';
-    const avTop = avNow === 'siwoo' ? '🧑 시우 · 3D' : avNow === 'harin' ? '👩 하린 · 3D' : (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼');
-    const avHead = avNow === 'siwoo' ? '시우 3D · 내 라켓 연동' : avNow === 'harin' ? '하린 3D · 내 라켓 연동' : (gNow === 'female' ? '여자 선수 · 네이비+민트' : ('남자 선수 · ' + rank.name + ' ' + rank.kitName + ' 유니폼'));
-    const vSub = (id) => (avNow === id && vstat === 'loading' ? '로딩 중…' : avNow === id && vstat === 'error' ? '실패 · 기본' : '3D');
+    const avTop = avNow === 'harin' ? '👩 하린 · 3D' : '🧑 시우 · 3D';
+    const avHead = (avNow === 'harin' ? '하린' : '시우') + ' 3D · 내 라켓 연동';
+    const avSub = (id) => {
+      if (avNow !== id) return '탭해서 변경';
+      if (vstat === 'loading') return '불러오는 중…';
+      if (vstat === 'error') return '오프라인 · 기본 선수로 진행';
+      return '✓ 사용 중';
+    };
     let html = '<section class="bag-sec bag-panel bag-court-sec" id="bag-panel-court" data-bagpanel="court" role="tabpanel" aria-labelledby="bag-tab-court">' +
       '<div class="bag-sec-head"><span>👕 코트 · 의상</span><small>' + avHead + '</small></div>';
-    /* v1.28.75 — 캐릭터 선택 카드 4장: 남자 선수(기본) · 여자 선수(기본) · 시우(3D) · 하린(3D) — 시우·하린은 실제 썸네일 */
+    /* v1.28.76 — 시우 · 하린 2종만 큰 썸네일 카드 2열로 노출 */
     html += '<div class="bag-gender-card bag-avatar-card"><div class="bgc-head"><b>🧍 캐릭터</b><small>' + avTop + '</small></div>' +
-      '<div class="avatar-grid" role="group" aria-label="캐릭터 선택">' +
-      '<button type="button" class="av-card' + (avNow === 'm' ? ' active' : '') + '" data-avatar="m" data-gender="male" aria-pressed="' + (avNow === 'm') + '" aria-label="남자 선수 기본">' +
-        '<span class="av-face av-face-m" aria-hidden="true">👦</span><b>남자 선수</b><small>기본</small></button>' +
-      '<button type="button" class="av-card' + (avNow === 'f' ? ' active' : '') + '" data-avatar="f" data-gender="female" aria-pressed="' + (avNow === 'f') + '" aria-label="여자 선수 기본">' +
-        '<span class="av-face av-face-f" aria-hidden="true">👧</span><b>여자 선수</b><small>기본</small></button>' +
-      '<button type="button" class="av-card' + (avNow === 'siwoo' ? ' active' : '') + '" data-avatar="siwoo" aria-pressed="' + (avNow === 'siwoo') + '" aria-label="시우 3D 캐릭터">' +
-        '<span class="av-face av-img"><img src="./assets/vrm/siwoo-thumb.jpg?v=1.28.75" alt="" width="256" height="256" loading="lazy"></span><b>시우</b><small>' + vSub('siwoo') + '</small></button>' +
-      '<button type="button" class="av-card' + (avNow === 'harin' ? ' active' : '') + '" data-avatar="harin" aria-pressed="' + (avNow === 'harin') + '" aria-label="하린 3D 캐릭터">' +
-        '<span class="av-face av-img"><img src="./assets/vrm/harin-thumb.jpg?v=1.28.75" alt="" width="256" height="256" loading="lazy"></span><b>하린</b><small>' + vSub('harin') + '</small></button>' +
-      '</div></div>';
-    /* 코트 스킨 5종 (v1.28.75) — 사용 중 / 탭해서 착용 / 🔒 🔑 10 해금 */
+      '<div class="avatar-grid" role="group" aria-label="캐릭터 선택 — 시우 · 하린">' +
+      ['siwoo', 'harin'].map((id) => {
+        const on = avNow === id;
+        const nm = AVATAR_NAME[id];
+        return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.76" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
+          '<small>' + avSub(id) + '</small></button>';
+      }).join('') +
+      '</div><p class="av-hint">시우 ↔ 하린 — 상대 AI 는 크림슨/블랙 라이벌로 나와요</p></div>';
+    /* 코트 스킨 5종 (v1.28.76) — 사용 중 / 탭해서 착용 / 🔒 🔑 10 해금 */
     html += '<div class="bag-subhead"><span>🏟 코트 스킨</span><small>' + COURT_SKINS.length + '종 · 열쇠 10개로 영구 해금</small></div>';
     html += '<div class="bag-outfits bag-courts3">';
     COURT_SKINS.forEach((c) => {
@@ -2376,9 +2382,9 @@ export class UI {
     html += '<div class="bag-kit-card" style="--kc:' + (rank.color || '#9aa6b0') + '">' +
       '<i style="background:linear-gradient(160deg, ' + (rank.color || '#9aa6b0') + ', rgba(4,18,14,.92))"></i>' +
       '<div class="bkc-main"><b>👕 ' + rank.name + ' 유니폼 · ' + rank.kitName + '</b>' +
-      '<small>' + ((avNow === 'siwoo' || avNow === 'harin') ? (AVATAR_NAME[avNow] + ' 3D 캐릭터를 쓰는 중 — 라켓·포즈·표정 자동 연동') : (gNow === 'female' ? '여자 선수 전용 네이비+민트 유니폼을 입고 있어요' : (nextRank ? ('트로피 ' + ti.next.min + '점 달성 시 ' + nextRank.name + ' ' + nextRank.kitName + ' 유니폼으로 승급') : '최고 등급 유니폼을 입고 있어요'))) + '</small></div>' +
+      '<small>' + (AVATAR_NAME[avNow] + ' 3D 캐릭터를 쓰는 중 — 라켓·포즈·표정 자동 연동') + '</small></div>' +
       '</div>';
-    html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🎨 시우·하린 3D는 고를 때만 불러와요(기본 남·여 선수는 그대로!) · 🏖 해변·🌃 네온·🌇 선셋·🌸 블로섬 코트는 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료) · 🔑 열쇠는 골드로 살 수 없고 플레이 보상으로만 얻어요</p>';
+    html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🧍 캐릭터는 시우·하린 2종 — 탭하면 바로 갈아입고 상대 AI 는 반대편 라이벌로 나와요 · 🏖 해변·🌃 네온·🌇 선셋·🌸 블로섬 코트는 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료) · 🔑 열쇠는 골드로 살 수 없고 플레이 보상으로만 얻어요</p>';
     /* v1.28.70 — 🎭 감정표현 장착 + 🏆 승리 세리머니 장착 */
     html += this._bagCosPanelHtml();
     html += '</section>';
@@ -2768,7 +2774,7 @@ export class UI {
     const okBtn = $('#chest-ok');
     const newSkin = !!(r.skin && !r.skin.dup && !r.exhausted);
     const cards = this._chestRewardCards(r);
-    /* v1.28.75 — 최상위 등급(스킨 > 감정표현 > 세리머니) 과 골드 총액 — 등급별 빛기둥·슬로우·히트스톱·진동 */
+    /* v1.28.76 — 최상위 등급(스킨 > 감정표현 > 세리머니) 과 골드 총액 — 등급별 빛기둥·슬로우·히트스톱·진동 */
     const topDrop = (r.skin && !r.skin.dup && !r.exhausted && r.skin.rarity) ? r.skin.rarity
       : r.emote ? (r.emote.rarity || 'e') : r.celeb ? (r.celeb.rarity || 'l') : 'n';
     const grade = topDrop;
@@ -2836,13 +2842,13 @@ export class UI {
       /* v1.28.69 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
       st.card.style.setProperty('--crack', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('crack');
-      /* v1.28.75 — 탭마다 금 균열이 뻗어 나감 + 진동 */
+      /* v1.28.76 — 탭마다 금 균열이 뻗어 나감 + 진동 */
       this._drawChestCrack(st, st.tap);
       this._vibrateChest(st, st.tap >= st.taps ? [16, 26, 46] : [11]);
       try { g.sfx.chestTap(st.tap); } catch (e) { /* 무시 */ }
       if (st.tap >= st.taps) {
         st.stage = 2;
-        /* v1.28.75 — 마지막 탭: 금 균열이 100% 까지 번진 채 80ms 버틴 뒤(깨지기 직전) 뚜껑이 터짐.
+        /* v1.28.76 — 마지막 탭: 금 균열이 100% 까지 번진 채 80ms 버틴 뒤(깨지기 직전) 뚜껑이 터짐.
          *  뚜껑·상단 파편만 위로 터져 날아가고 하단 열린 상자 몸통이 남습니다(opened). */
         st.card.style.setProperty('--leak', '100%');
         this._drawChestCrack(st, st.taps);
@@ -2882,7 +2888,7 @@ export class UI {
       for (let c = 0; c < NCOLS; c++) {
         const i = r * NCOLS + c;
         const sh = document.createElement('i');
-        /* v1.28.75 — 행별 파편: 위(top)=뚜껑 터져 날아감 · 가운데(mid)=옆으로 튐 · 아래(low)=안으로 꺼지며 열린 몸통을 드러냄 */
+        /* v1.28.76 — 행별 파편: 위(top)=뚜껑 터져 날아감 · 가운데(mid)=옆으로 튐 · 아래(low)=안으로 꺼지며 열린 몸통을 드러냄 */
         sh.className = 'co-shard ' + (r === 0 ? 'top' : (r === 1 ? 'mid' : 'low')); sh.dataset.i = String(i);
         sh.style.left = (c * 100 / NCOLS) + '%';
         sh.style.top = (r * 100 / NROWS) + '%';
@@ -2929,7 +2935,7 @@ export class UI {
     return st.shardCount;
   }
 
-  /* v1.28.75 — 균열 캔버스 준비(빈 캔버스) · 탭마다 금빛 균열을 다시 그립니다 */
+  /* v1.28.76 — 균열 캔버스 준비(빈 캔버스) · 탭마다 금빛 균열을 다시 그립니다 */
   _buildChestCrack(st) {
     const host = st.crackEl || document.getElementById('co-crack');
     if (!host) return;
@@ -2976,7 +2982,7 @@ export class UI {
     return st.crackInfo;
   }
 
-  /* v1.28.75 — 진동(햅틱): 지원 기기에서만 조용히 호출, 호출 횟수/패턴은 검증용으로 기록 */
+  /* v1.28.76 — 진동(햅틱): 지원 기기에서만 조용히 호출, 호출 횟수/패턴은 검증용으로 기록 */
   _vibrateChest(st, pattern) {
     try {
       if (st) { st.vib = (st.vib || 0) + 1; st.lastVib = pattern; }
@@ -2986,7 +2992,7 @@ export class UI {
     return pattern;
   }
 
-  /* v1.28.75 — 실제 재화가 열린 상자 입구(50%, 47%)에서 뿅! 팡! 솟구쳐 나옴
+  /* v1.28.76 — 실제 재화가 열린 상자 입구(50%, 47%)에서 뿅! 팡! 솟구쳐 나옴
    *   · 골드: 동전 아이콘 6~10개가 좌우 포물선 분수처럼 튕겨 올라갔다 떨어짐 + 카운터 0→N
    *   · 스킬 조각: 조각 카드가 상자 안쪽에서 3D 플립(앞면 공개)으로 솟아오름
    *   · 스킨·감정표현·세리머니: 등급 색 빛기둥이 상자 안에서 뿜어져 나온 뒤 카드 공개 */
@@ -3069,12 +3075,12 @@ export class UI {
     const card = st.card;
     st.stage = 3;
     card.classList.remove('stage-1'); card.classList.add('stage-2');
-    /* v1.28.69 — 파편 폭발 후 히트스톱(상자 카드 미세 정지) · v1.28.75 등급별 길이
+    /* v1.28.69 — 파편 폭발 후 히트스톱(상자 카드 미세 정지) · v1.28.76 등급별 길이
      *  (히든 150ms · 레전드 120ms · 에픽 80ms · 일반 88ms) */
     const stopMs = st.grade === 'h' ? 150 : st.grade === 'l' ? 120 : st.grade === 'e' ? 80 : 88;
     card.classList.add('hitstop');
     st.timers.push(setTimeout(() => { if (this._co === st) card.classList.remove('hitstop'); }, stopMs));
-    /* v1.28.75 — 열린 상자 입구에서 실제 재화(동전·조각·카드)가 솟구쳐 나옴 + 등급별 진동 */
+    /* v1.28.76 — 열린 상자 입구에서 실제 재화(동전·조각·카드)가 솟구쳐 나옴 + 등급별 진동 */
     st.lootInfo = this._chestLoot(st);
     this._vibrateChest(st, st.hi ? [30, 40, 80, 160] : (st.grade === 'e' ? [24, 30, 70] : [26, 46]));
     if (st.flash) { st.flash.className = 'co-flash show' + (st.hi ? ' hi' : ''); }
@@ -3150,7 +3156,7 @@ export class UI {
     }
     void elc.offsetWidth;
     elc.classList.add('show');
-    /* v1.28.75 — 보상 카드가 상자 입구에서 튀어나오는 순간, 입구의 재화 카드/빛기둥은 카드로 자리이동(제거)하고
+    /* v1.28.76 — 보상 카드가 상자 입구에서 튀어나오는 순간, 입구의 재화 카드/빛기둥은 카드로 자리이동(제거)하고
      *  동전은 남은 궤적을 마저 그리고 사라집니다 */
     if (st.lootEl && st.looted) {
       st.lootEl.querySelectorAll('.co-lootcard, .co-pillar').forEach((x) => x.remove());
@@ -4077,7 +4083,7 @@ export class UI {
     const c = $('#tactic-clear');
     if (c) c.classList.remove('show');
   }
-  /* v1.28.75 — 로비 좌측 컴팩트 칩(전술 도전): 오늘 진행 n/3 · 3/3 완료(🔑 받기 가능)면 빨간 배지 '!' · 탭 → 전술 도전 시트 */
+  /* v1.28.76 — 로비 좌측 컴팩트 칩(전술 도전): 오늘 진행 n/3 · 3/3 완료(🔑 받기 가능)면 빨간 배지 '!' · 탭 → 전술 도전 시트 */
   renderTacticStrip(st) {
     const box = $('#tactic-strip');
     if (!box || !st) return;

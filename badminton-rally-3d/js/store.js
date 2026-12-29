@@ -14,7 +14,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.75';
+} from './config.js?v=1.28.76';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -55,8 +55,9 @@ function defaultSave() {
     settings: { muted: false, leftHand: false, diff: null, mode: 11, style: 'attacker', view3p: false, court: 'gym', emoteBlock: false },
     /* v1.28.57 — 내 캐릭터 성별('male' | 'female'). 가방 상단 토글로 바꾸고 저장됩니다. */
     playerGender: 'male',
-    /* v1.28.75 — 가방 캐릭터 4종: 'm'(남자 기본) | 'f'(여자 기본) | 'siwoo'(시우 3D) | 'harin'(하린 3D). 기본은 m */
-    avatar: 'm',
+    /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 'siwoo'(시우 3D) | 'harin'(하린 3D) 2종. 신규 기본은 siwoo
+     *  (기존 'm'/'f' 저장본은 아래 마이그레이션에서 siwoo/harin 으로 자동 전환) */
+    avatar: 'siwoo',
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
     daily: { date: '', c: { smash: 0, rally: 0, win: 0, perfect: 0 }, claimed: [] },
@@ -113,6 +114,7 @@ function mergeDeep(base, extra) {
 export const save = (() => {
   let s = defaultSave();
   let hadSkills = false;
+  /* v1.28.76 — 기존 세이브의 avatar('m'|'f')를 시우·하린으로 옮기는 마이그레이션 판별용(o0 = 저장된 원본) */
   let hadRaw = false;
   let hadTrophy = false;
   let hadChests = false;
@@ -166,8 +168,25 @@ export const save = (() => {
   if (!obj(s.record)) s.record = clone(base0.record);
   if (!obj(s.settings)) s.settings = clone(base0.settings);
   if (s.playerGender !== 'female' && s.playerGender !== 'male') s.playerGender = 'male';   // v1.28.57 — 손상/구 저장본 보정
-  /* v1.28.75 — avatar 보정: 없으면 예전 playerGender 로 이어받고, 모르는 값은 m/f 로 */
-  if (s.avatar !== 'm' && s.avatar !== 'f' && s.avatar !== 'siwoo' && s.avatar !== 'harin') s.avatar = s.playerGender === 'female' ? 'f' : 'm';
+  /* v1.28.76 — 시우·하린 2톱 기본 승격 마이그레이션(멱등):
+   *  · 신규 유저(localStorage 비어 있음) → defaultSave().avatar = 'siwoo'
+   *  · 기존 세이브: 'm' 또는 avatar 미설정 → 'siwoo' · 'f' → 'harin' · 이미 'siwoo'/'harin' 이면 그대로 유지
+   *  · playerGender 도 캐릭터에 맞춰 동기화(하린=female · 시우=male) */
+  {
+    const hasRaw = hadRaw && o0 && typeof o0 === 'object';
+    const rawAv = hasRaw ? o0.avatar : null;
+    const rawG = hasRaw ? o0.playerGender : null;
+    const gHint = (rawG === 'female' || s.playerGender === 'female') ? 'female' : 'male';
+    let av;
+    if (rawAv === 'siwoo' || rawAv === 'harin') av = rawAv;
+    else if (rawAv === 'f') av = 'harin';
+    else if (rawAv === 'm') av = 'siwoo';
+    else if (rawAv == null) av = gHint === 'female' ? 'harin' : 'siwoo';      // 아주 옛 저장본(avatar 없음)
+    else av = gHint === 'female' ? 'harin' : 'siwoo';                       // 모르는 값
+    s.avatar = av;
+    s.playerGender = av === 'harin' ? 'female' : 'male';
+    if (hasRaw && rawAv !== av) { s.flags = s.flags || {}; s.flags.avatar76Migrated = true; }
+  }
   if (!obj(s.stats)) s.stats = { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE };
   if (!obj(s.daily)) s.daily = clone(base0.daily);
   if (!obj(s.daily.c)) s.daily.c = { smash: 0, rally: 0, win: 0, perfect: 0 };

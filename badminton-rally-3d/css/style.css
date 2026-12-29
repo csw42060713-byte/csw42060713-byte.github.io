@@ -4650,11 +4650,11 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.75");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.76");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
-/* v1.28.75 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
+/* v1.28.76 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
 #boot.splash .splash-topscrim {
   position: absolute; left: 0; right: 0; top: 0; height: 30%; pointer-events: none;
   background: linear-gradient(180deg, rgba(4,22,16,.90) 0%, rgba(4,22,16,.58) 34%, rgba(4,22,16,0) 100%);
@@ -4688,7 +4688,7 @@ body { background: #eef5fa; }
   font-size: 13px; font-weight: 800; line-height: 1.38; color: #ffffff; word-break: keep-all;
 }
 #boot.splash .splash-bar {
-  /* v1.28.75 — 얇은 네온 라임 로딩 바 */
+  /* v1.28.76 — 얇은 네온 라임 로딩 바 */
   height: 9px; border-radius: 999px; padding: 1px;
   background: rgba(4, 20, 15, .82); border: 1.5px solid rgba(214, 255, 79, .42);
   box-shadow: 0 0 12px rgba(201, 255, 67, .32), inset 0 1px 0 rgba(255, 255, 255, .10);
@@ -4828,33 +4828,46 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 }
 
 
-/* ---------- v1.28.72 — 가방 캐릭터 4종(남자·여자·시우·하린) 선택 카드 ---------- */
-.avatar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+/* ---------- v1.28.76 — 가방 캐릭터 2톱(시우·하린) 선택 카드: 큰 썸네일 2열 (구형 도형 캐릭터 카드 제거) ---------- */
+.avatar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .av-card {
   appearance: none; font-family: inherit; cursor: pointer; min-width: 0;
-  padding: 4px 3px 5px; border-radius: 13px; border: 2px solid rgba(120, 230, 190, 0.2);
-  background: linear-gradient(180deg, rgba(16, 52, 40, 0.8), rgba(4, 22, 17, 0.9));
-  color: #e9fff6; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  padding: 6px 6px 7px; border-radius: 16px; border: 2px solid rgba(120, 230, 190, 0.22);
+  background: linear-gradient(180deg, rgba(16, 52, 40, 0.82), rgba(4, 22, 17, 0.92));
+  color: #e9fff6; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
   transition: transform .09s cubic-bezier(.2, 1.6, .4, 1), border-color .15s, box-shadow .15s;
 }
-.av-card:active { transform: translateY(1px) scale(0.97); }
+.av-card:active { transform: translateY(1px) scale(0.98); }
 .av-face {
-  width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden;
-  display: flex; align-items: center; justify-content: center; font-size: 27px; line-height: 1;
+  width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1;
   background: radial-gradient(circle at 50% 35%, rgba(120, 230, 190, 0.28), rgba(4, 22, 17, 0.7));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.av-face-m { background: radial-gradient(circle at 50% 35%, rgba(84, 168, 255, 0.35), rgba(4, 22, 17, 0.75)); }
-.av-face-f { background: radial-gradient(circle at 50% 35%, rgba(31, 209, 184, 0.35), rgba(4, 22, 17, 0.75)); }
 .av-img { background: #bfe6f2; padding: 0; }
 .av-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.av-card b { font-size: 10.5px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; color: #f2fff9; }
-.av-card small { font-size: 8.5px; font-weight: 800; color: #a9c9bd; white-space: nowrap; line-height: 1.15; }
-.av-card.active { border-color: #c9ff43; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(201, 255, 67, 0.45); }
+.av-name { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 1px; }
+.av-card b { font-size: 14px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; color: #f2fff9; }
+.av-name em {
+  font-style: normal; font-size: 8.5px; font-weight: 900; line-height: 1;
+  padding: 3px 6px; border-radius: 999px; color: #10240a;
+  background: linear-gradient(180deg, #eeff9e, #c8f43e); border: 1px solid #6d9a12; white-space: nowrap;
+}
+.av-card small { font-size: 9.5px; font-weight: 800; color: #a9c9bd; white-space: nowrap; line-height: 1.15; text-align: center; }
+.av-card.active { border-color: #c9ff43; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(201, 255, 67, 0.45), 0 0 14px rgba(201, 255, 67, 0.18); }
 .av-card.active small { color: #d6ff4f; }
-.av-card[data-avatar="harin"].active { border-color: #1fd1b8; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(31, 209, 184, 0.5); }
+.av-card[data-avatar="harin"].active { border-color: #1fd1b8; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(31, 209, 184, 0.5), 0 0 14px rgba(31, 209, 184, 0.18); }
 .av-card[data-avatar="harin"].active small { color: #8ff3e2; }
+.av-hint { margin: 6px 2px 0; font-size: 9px; font-weight: 800; color: #a9c9bd; line-height: 1.3; text-align: center; word-break: keep-all; }
+@media (max-width: 340px) {
+  .avatar-grid { gap: 6px; }
+  .av-card { padding: 5px 5px 6px; border-radius: 14px; }
+  .av-card b { font-size: 12.5px; }
+  .av-card small { font-size: 9px; }
+  .av-name em { font-size: 8px; padding: 2px 5px; }
+  .av-hint { font-size: 8.5px; }
+}
 
 /* ---------- v1.28.57 — 가방 상단 캐릭터 남/여 토글 ---------- */
 .bag-gender-sec { margin-bottom: 0; }
@@ -7538,7 +7551,7 @@ button, input, select, textarea { font-synthesis: none; }
 }
 
 /* ============================================================
-   v1.28.75 — 상자 개봉 손맛 대개편
+   v1.28.76 — 상자 개봉 손맛 대개편
    · 뚜껑·상단 파편만 위로 터져 날아가고 하단 열린 상자 몸통이 남아 빛이 솟아오름
    · 실제 재화가 상자 입구에서: 골드 동전 6~10개 분수 · 스킬 조각 카드 3D 플립 · 등급 색 빛기둥
    · 탭마다 금 균열 확대 + 스쿼시·스트레치 · 등급별 히트스톱/슬로우 · 진동(navigator.vibrate)
@@ -7651,11 +7664,11 @@ button, input, select, textarea { font-synthesis: none; }
   100% { transform: scale(1, 1) rotate(0deg); }
 }
 .co-card.stage-1.crack .co-artwrap { transition: filter .12s linear; }
-/* v1.28.75 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
+/* v1.28.76 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
 #chestopen .co-card.looting .co-artwrap { z-index: 6; }
 
 /* ============================================================
-   v1.28.75 — 시원한 로비(시작화면) 리뉴얼 · 브롤스타즈/클래시 로얄식 3단 구조
+   v1.28.76 — 시원한 로비(시작화면) 리뉴얼 · 브롤스타즈/클래시 로얄식 3단 구조
    · 상단: 재화 바 + LV·XP 바 + 엠블렘·트로피 스트립(.lobby-head)
    · 중앙: 넓게 비운 라이브 3D 코트 + 주인공! 배너 4줄은 좌/우 컴팩트 아이콘 칩(.lobby-chips)으로
    · 하단: 상자 4칸 + 시합 시작 + 5탭 (.m-body — 그대로)
@@ -7746,7 +7759,7 @@ button, input, select, textarea { font-synthesis: none; }
   #menu .lc-chip .lc-ico { font-size: 17px; }
 }
 
-/* v1.28.75 — 가방 코트·의상 탭: 코트 카드 5종(체육관·해변·네온·선셋·블로섬) — 3 + 2(가운데 정렬) 그리드 */
+/* v1.28.76 — 가방 코트·의상 탭: 코트 카드 5종(체육관·해변·네온·선셋·블로섬) — 3 + 2(가운데 정렬) 그리드 */
 .bag-outfits.bag-courts3 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .bag-courts3 .bag-outfit { grid-column: span 2; min-width: 0; }
 .bag-courts3 .bag-outfit:nth-child(4) { grid-column: 2 / span 2; }
