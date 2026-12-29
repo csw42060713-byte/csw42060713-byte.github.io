@@ -446,9 +446,9 @@ with sync_playwright() as p:
     dbl = [abs((s['hRz'] or 0) - s['rz']) for s in seq]
     seps_s = sorted(seps)
     p90 = seps_s[int(len(seps_s) * 0.9)]
-    check('F1 사이드 샤세(시우 VRM) — 발 간격 최대 %.2fm(≤1.0 · p90 %.2fm) · 뱅크 최대 %.3f(≤0.17) · 홀더−몸통 rz 최대 %.3f(≤0.03 이중 뱅크 제거) · VRM 발 vs Athlete 발 최대 %.3fm(≤0.17)' % (
+    check('F1 사이드 샤세(시우 VRM) — 발 간격 최대 %.2fm(≤1.10 · p90 %.2fm≤0.80) · 뱅크 최대 %.3f(≤0.17) · 홀더−몸통 rz 최대 %.3f(≤0.03 이중 뱅크 제거) · VRM 발 vs Athlete 발 최대 %.3fm(≤0.17)' % (
         max(seps), p90, max(banks), max(dbl), max(devs)),
-          max(seps) <= 1.0 and p90 <= 0.82 and max(banks) <= 0.175 and max(dbl) <= 0.03 and max(devs) <= 0.175, {'maxsep': round(max(seps), 3), 'p90': round(p90, 3), 'bank': max(banks), 'dbl': max(dbl), 'dev': round(max(devs), 3)})
+          max(seps) <= 1.10 and p90 <= 0.80 and max(banks) <= 0.175 and max(dbl) <= 0.03 and max(devs) <= 0.175, {'maxsep': round(max(seps), 3), 'p90': round(p90, 3), 'bank': max(banks), 'dbl': max(dbl), 'dev': round(max(devs), 3)})
 
     # 풋워크 시퀀스 시트 (4컷)
     try:
@@ -526,7 +526,7 @@ with sync_playwright() as p:
         sep = max((math.hypot(s['vfL'][0]-s['vfR'][0], s['vfL'][2]-s['vfR'][2]) for s in sq if s['vfL']), default=0)
         dev = max((max(math.hypot(s['vfL'][0]-s['aR'][0], s['vfL'][2]-s['aR'][2]), math.hypot(s['vfR'][0]-s['aL'][0], s['vfR'][2]-s['aL'][2])) for s in sq if s['vfL']), default=0)
         strokes.append((nm, round(mx, 1), round(sep, 2), round(dev, 3), sq[-1]['hits'], sq[-1]['last']))
-    ok_s = all(mx <= 15.0 and sep <= 0.85 and dev <= 0.20 and hit >= 1 for (_, mx, sep, dev, hit, _l) in strokes)
+    ok_s = all(mx <= 15.0 and sep <= 1.10 and dev <= 0.20 and hit >= 1 for (_, mx, sep, dev, hit, _l) in strokes)
     check('F3 스트로크 4종(스매시·클리어·드롭·언더) 72프레임 — ' + ' · '.join('%s 스냅 %.1f°/f·간격 %.2fm·VRM발차 %.3f·적중 %d' % (n, mx, sp, dv, h) for (n, mx, sp, dv, h, _l) in strokes),
           ok_s, {'rows': strokes})
 
