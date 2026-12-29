@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.72';
-import { COURT } from './config.js?v=1.28.72';
+import { mergeSubtree } from './merge.js?v=1.28.73';
+import { COURT } from './config.js?v=1.28.73';
 
 const TAU = Math.PI * 2;
 
@@ -382,6 +382,143 @@ function paintSkyBand(g, w, h) {
   for (let y = Y(11.7) + 8; y < Y(7.0); y += 28) g.fillRect(0, y, w, 1);
 }
 
+/* ============================================================
+ * v1.28.73 — 입체감 강화 공통 헬퍼
+ *   · contactTexShared()  : 접지 그림자(contact shadow) 라디얼 텍스처
+ *   · sheenTexShared()    : 코트 바닥 천장 채광 반사(sheen) 레이어 텍스처
+ *   · addSheenPlane()     : 매트/바닥 위 애디티브 광택 평면 1장(드로우콜 +1)
+ *   · makeNetWaver()      : 셔틀이 네트·테이프를 치거나 스칠 때 상단 테이프·그물·코드가
+ *                           감쇠 사인파로 "출렁!" 흔들리는 정점 변형(드로우콜 +0)
+ * ============================================================ */
+let _contactTex = null, _sheenTex = null;
+function contactTexShared() {
+  if (_contactTex) return _contactTex;
+  _contactTex = canvasTex(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const rg = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(0,0,0,0.74)');
+    rg.addColorStop(0.40, 'rgba(0,0,0,0.52)');
+    rg.addColorStop(0.76, 'rgba(0,0,0,0.15)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  return _contactTex;
+}
+function sheenTexShared() {
+  if (_sheenTex) return _sheenTex;
+  _sheenTex = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    /* 천장 라인등이 매트에 비치는 대각 반사 띠 4줄 */
+    g.save();
+    g.translate(w / 2, h / 2); g.rotate(-0.42);
+    for (const [x0, bw, a] of [[-105, 26, 0.30], [-38, 54, 0.42], [44, 30, 0.28], [98, 20, 0.18]]) {
+      const lg = g.createLinearGradient(x0 - bw, 0, x0 + bw, 0);
+      lg.addColorStop(0, 'rgba(255,252,240,0)'); lg.addColorStop(0.5, 'rgba(255,252,240,' + a + ')'); lg.addColorStop(1, 'rgba(255,252,240,0)');
+      g.fillStyle = lg; g.fillRect(x0 - bw, -h * 2, bw * 2, h * 4);
+    }
+    g.restore();
+    /* 중앙(네트 앞) 채광 하이라이트 풀 */
+    const rg = g.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.46);
+    rg.addColorStop(0, 'rgba(255,255,246,0.36)'); rg.addColorStop(0.55, 'rgba(240,255,236,0.12)'); rg.addColorStop(1, 'rgba(240,255,236,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  return _sheenTex;
+}
+function addSheenPlane(parent, ww, ll, y, name) {
+  const mat = new THREE.MeshBasicMaterial({
+    map: sheenTexShared(), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending,
+    depthWrite: false, toneMapped: false, fog: false,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(ww, ll), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  m.renderOrder = 1;
+  m.name = name || 'court-sheen';
+  parent.add(m);
+  return m;
+}
+function makeNetWaver(parts) {
+  const tapeGeo = parts.tapeGeo, netMesh = parts.netMesh, cord = parts.cord;
+  const postX = parts.postX;
+  const tapePos = tapeGeo.attributes.position, tapeBase = tapePos.array.slice();
+  const netPos = netMesh.geometry.attributes.position, netBase = netPos.array.slice();
+  const cordPos = cord.geometry.attributes.position, cordBase = cordPos.array.slice();
+  let netMinY = 1e9, netMaxY = -1e9;
+  for (let i = 1; i < netBase.length; i += 3) { if (netBase[i] < netMinY) netMinY = netBase[i]; if (netBase[i] > netMaxY) netMaxY = netBase[i]; }
+  const spanY = Math.max(0.001, netMaxY - netMinY);
+  const OMEGA = 18.0;       /* rad/s — 출렁 진동 */
+  const SIGMA = 1.05;       /* 흔들리는 좌우 폭(m) */
+  const DAMP = 3.4;         /* 감쇠 */
+  const PROP = 0.085;       /* 파동 전파 지연(s/m) */
+  const LIFE = 2.4;
+  const st = { amp: 0, t: 9, x0: 0, dir: 1, hits: 0, maxDz: 0, peak: 0, applied: false };
+  function dispAt(x, t) {
+    if (t >= LIFE || st.amp <= 0) return 0;
+    const tt = t - Math.abs(x - st.x0) * PROP;
+    if (tt < 0) return 0;
+    const edge = Math.max(0, 1 - Math.pow(Math.abs(x) / postX, 8));
+    const d = x - st.x0;
+    const env = Math.exp(-DAMP * tt) * Math.cos(OMEGA * tt);
+    const loc = Math.exp(-(d * d) / (2 * SIGMA * SIGMA)) - 0.32 * Math.exp(-(d * d) / (2 * (SIGMA * 2.4) * (SIGMA * 2.4)));
+    return st.amp * st.dir * edge * env * loc;
+  }
+  function restore() {
+    tapePos.array.set(tapeBase); tapePos.needsUpdate = true;
+    netPos.array.set(netBase); netPos.needsUpdate = true;
+    cordPos.array.set(cordBase); cordPos.needsUpdate = true;
+    st.applied = false;
+  }
+  return {
+    hit(amp, x, dir) {
+      st.amp = Math.min(0.42, Math.max(st.amp * Math.max(0, 1 - st.t * 0.5), amp));
+      st.t = 0; st.dir = dir >= 0 ? 1 : -1;
+      st.x0 = Math.max(-postX + 0.35, Math.min(postX - 0.35, x || 0));
+      st.hits += 1;
+      return st.hits;
+    },
+    update(dt) {
+      st.t += dt;
+      if (st.t >= LIFE || st.amp <= 0.0004) {
+        if (st.applied) restore();
+        st.maxDz = 0;
+        return;
+      }
+      let mdz = 0;
+      for (let i = 0; i < tapeBase.length; i += 3) {
+        const x = tapeBase[i], y = tapeBase[i + 1], bz = tapeBase[i + 2];
+        const dz = dispAt(x, st.t);
+        tapePos.array[i + 2] = bz + dz;
+        tapePos.array[i + 1] = y - 0.24 * Math.abs(dz);
+        if (Math.abs(dz) > mdz) mdz = Math.abs(dz);
+      }
+      tapePos.needsUpdate = true;
+      for (let i = 0; i < netBase.length; i += 3) {
+        const x = netBase[i], y = netBase[i + 1], bz = netBase[i + 2];
+        const v = Math.max(0, Math.min(1, (y - netMinY) / spanY));
+        const dz = dispAt(x, st.t) * (0.30 + 0.70 * v);
+        netPos.array[i + 2] = bz + dz;
+        netPos.array[i + 1] = y - 0.10 * Math.abs(dz) * v;
+      }
+      netPos.needsUpdate = true;
+      for (let i = 0; i < cordBase.length; i += 3) {
+        const x = cordBase[i], y = cordBase[i + 1];
+        const dz = dispAt(x, st.t);
+        cordPos.array[i + 2] = cordBase[i + 2] + dz;
+        cordPos.array[i + 1] = y - 0.26 * Math.abs(dz);
+      }
+      cordPos.needsUpdate = true;
+      st.applied = true;
+      st.maxDz = mdz;
+      if (mdz > st.peak) st.peak = mdz;
+    },
+    state() {
+      return { amp: +st.amp.toFixed(3), t: +st.t.toFixed(2), x0: +st.x0.toFixed(2), dir: st.dir, hits: st.hits,
+        maxDz: +st.maxDz.toFixed(3), peak: +st.peak.toFixed(3), active: st.applied };
+    },
+    resetPeak() { st.peak = 0; return true; },
+  };
+}
+
 export function buildGym(scene, renderer) {
   /* v1.26.2 — 코트 스킨: root 아래에 스킨별 묶음(gym·beach·neon)을 두고
    *  보이는 묶음만 렌더합니다. 안 보이는 묶음은 드로우콜·조명 계산에서 빠집니다. */
@@ -524,12 +661,40 @@ export function buildGym(scene, renderer) {
     paintCourtDecal(g, w * 0.5, h * 0.5 - 247, 91, '#ffffff', 0.11);
     paintCourtDecal(g, w * 0.5, h * 0.5 + 247, 91, '#ffffff', 0.11);
   });
-  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.56, metalness: 0.04, color: 0x1a6b47 });
+  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.48, metalness: 0.05, color: 0x1a6b47, envMapIntensity: 1.05 });
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(matW, matL), matMat);
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = 0.002;
   mat.receiveShadow = true;
   group.add(mat);
+
+  /* ---------- v1.28.73 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
+   *  · 매트 위 천장 채광 반사 레이어(애디티브 1콜) — 밋밋한 매트에 광택·원근감을 줍니다.
+   *  · 마루 바닥에도 같은 반사 풀 1장(낮은 불투명도).
+   *  · 접지 그림자: 선수 2명(동적) + 네트 폴·심판대·스툴·네트 아래 띠 → InstancedMesh 1콜. */
+  const matSheen = addSheenPlane(group, matW, matL, 0.0045, 'mat-sheen');
+  matSheen.material.opacity = 0.34;
+  const floorSheen = addSheenPlane(group, 17, 23, -0.010, 'floor-sheen');
+  floorSheen.material.opacity = 0.16;
+  const contactMat = new THREE.MeshBasicMaterial({ map: contactTexShared(), transparent: true, depthWrite: false, toneMapped: false });
+  const contactGeo = new THREE.PlaneGeometry(1, 1); contactGeo.rotateX(-Math.PI / 2);
+  const CONTACT_N = 7;
+  const contacts = new THREE.InstancedMesh(contactGeo, contactMat, CONTACT_N);
+  contacts.name = 'contact-shadows'; contacts.renderOrder = 1; contacts.frustumCulled = false;
+  const _cM = new THREE.Matrix4(); const _cQ = new THREE.Quaternion(); const _cP = new THREE.Vector3(); const _cS = new THREE.Vector3();
+  function setContact(i, x, z, sx, sz, y) {
+    _cP.set(x, y == null ? 0.007 : y, z); _cS.set(sx, 1, sz == null ? sx : sz);
+    _cM.compose(_cP, _cQ, _cS); contacts.setMatrixAt(i, _cM); contacts.instanceMatrix.needsUpdate = true;
+  }
+  /* 0·1 내 선수·상대(동적) / 2·3 네트 폴 / 4 심판대 / 5 왼쪽 스툴 / 6 네트 아래 띠 그림자 */
+  setContact(0, 0, -2.6, 0.98);
+  setContact(1, 0, 3.2, 0.98);
+  setContact(2, -COURT.POST_X, 0, 0.86);
+  setContact(3, COURT.POST_X, 0, 0.86);
+  setContact(4, COURT.POST_X + 0.55, -1.15, 0.78);
+  setContact(5, -(COURT.POST_X + 0.7), 1.25, 0.56);
+  setContact(6, 0, 0, 6.6, 0.42);
+  root.add(contacts);
 
   /* ---------- 라인 ---------- */
   /* v1.28.36 — 라인 z-fighting 방지 polygonOffset + 선명한 흰 라인 */
@@ -619,7 +784,7 @@ export function buildGym(scene, renderer) {
   netTex.magFilter = THREE.LinearFilter;
   const netH = COURT.NET_POST - 0.76;
   const netMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 1, 1),
+    new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 24, 4),
     new THREE.MeshStandardMaterial({
       map: netTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
       roughness: 0.85, metalness: 0, depthWrite: false, opacity: 1,
@@ -671,6 +836,7 @@ export function buildGym(scene, renderer) {
   }));
   tape.castShadow = true;
   tape.name = 'net-tape';
+  tape.userData.noMerge = true;
   netGroup.add(tape);
   // 테이프 아래 드리운 얇은 그림자 띠(그물 위 점선처럼) — 한 장의 평면
   const tapeShadow = new THREE.Mesh(
@@ -700,10 +866,18 @@ export function buildGym(scene, renderer) {
     new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
   );
   netGroup.add(cord);
+  /* v1.28.73 — 네트 물리 흔들림(출렁!) 준비: 상단 테이프·그물·코드 정점을 감쇠 사인파로 흔듭니다 */
+  netMesh.userData.noMerge = true;
+  const gymWaver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
   [-COURT.POST_X, COURT.POST_X].forEach((x) => {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x * 0.985, COURT.NET_POST + 0.01, 0));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x, 0.42, 0));
+  });
+  /* v1.28.73 — 장력 끈(가이 로프) 4줄: 폴 상단 → 코트 밖 바닥 앵커(같은 LineSegments 콜에 추가) */
+  [-COURT.POST_X, COURT.POST_X].forEach((x) => {
+    wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, 0.92));
+    wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, -0.92));
   });
   const wires = new THREE.LineSegments(
     new THREE.BufferGeometry().setFromPoints(wirePts),
@@ -1638,6 +1812,32 @@ export function buildGym(scene, renderer) {
   rays.name = 'god-rays';
   group.add(rays);
 
+  /* v1.28.73 — 천장 볼륨 빛줄기(실내 체육관): 코트 한가운데로 비스듬힝 내려오는 은은한 빛기둥 3장(인스턴스 1콜).
+   *  화면 왼쪽 위에서 오른쪽 아래로 사선 강하 — 먼지·공기감을 살리고 코트 중앙에 밝은 풀을 만듭니다. */
+  const shaftTex = canvasTex(64, 256, (g, w, h) => {
+    const gx = g.createLinearGradient(0, 0, w, 0);
+    gx.addColorStop(0, 'rgba(255,252,240,0)'); gx.addColorStop(0.5, 'rgba(255,252,240,0.5)'); gx.addColorStop(1, 'rgba(255,252,240,0)');
+    g.fillStyle = gx; g.fillRect(0, 0, w, h);
+    const gy = g.createLinearGradient(0, 0, 0, h);
+    gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(0.12, 'rgba(0,0,0,1)'); gy.addColorStop(0.62, 'rgba(0,0,0,0.5)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+  });
+  const shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  const shaftDefs = [[-1.2, 5.6, 0.4, -0.36, 1.5, 12.5], [2.2, 5.4, -1.6, -0.31, 1.05, 12.2], [0.4, 5.8, 2.6, -0.42, 0.85, 12.4]];
+  const shafts = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), shaftMat, shaftDefs.length);
+  const _shE = new THREE.Euler();
+  shaftDefs.forEach((d, i) => {
+    _shE.set(0, 0, d[3]); _aq.setFromEuler(_shE);
+    pos.set(d[0], d[1], d[2]); sc.set(d[4], d[5], 1);
+    m4.compose(pos, _aq, sc); shafts.setMatrixAt(i, m4);
+  });
+  shafts.instanceMatrix.needsUpdate = true;
+  shafts.renderOrder = 3;
+  shafts.frustumCulled = false;
+  shafts.name = 'volume-shafts';
+  group.add(shafts);
+
   /* 파 엔드 관중 데이터 — 3D 메시는 배경 일러스트로 대체했지만, 단계별 인원·서 있는 비율 통계용으로 유지 */
   const farCrowdN = 70;
   const farCells = [];
@@ -1902,6 +2102,15 @@ export function buildGym(scene, renderer) {
   }
 
   function updateStage(dt) {
+    /* v1.28.73 — 네트 흔들림(출렁!) 갱신: 체육관 + 지연 생성된 해변·네온 네트 */
+    gymWaver.update(dt);
+    if (beachSkin && beachSkin.net && beachSkin.net.waver) beachSkin.net.waver.update(dt);
+    if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.update(dt);
+    /* v1.28.73 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
+    if (group.visible) {
+      matSheen.material.opacity = 0.34 + 0.05 * Math.sin(crowdT * 0.7);
+      floorSheen.material.opacity = 0.16 + 0.03 * Math.sin(crowdT * 0.55 + 1.3);
+    }
     /* v1.28.43 — 관중 애니메이션: 30Hz 로만 행렬 갱신(평상시 흔들림 + 득점 환호 반응) */
     if (group.visible) {
       crowdT += dt;
@@ -2064,6 +2273,32 @@ export function buildGym(scene, renderer) {
     shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : 1),
     /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
     ringBoost: () => (skinId === 'beach' ? 1.55 : 1),
+    /* v1.28.73 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
+    netWave: (amp, x, dir) => {
+      const cur = skinId === 'beach' && beachSkin && beachSkin.net ? beachSkin.net.waver
+        : skinId === 'neon' && neonSkin && neonSkin.net ? neonSkin.net.waver : gymWaver;
+      const r = cur.hit(amp == null ? 0.14 : amp, x == null ? 0 : x, dir == null ? 1 : dir);
+      return { hits: r, skin: skinId };
+    },
+    netState: () => ({
+      gym: gymWaver.state(),
+      beach: beachSkin && beachSkin.net && beachSkin.net.waver ? beachSkin.net.waver.state() : null,
+      neon: neonSkin && neonSkin.net && neonSkin.net.waver ? neonSkin.net.waver.state() : null,
+      skin: skinId,
+    }),
+    netResetPeak: () => {
+      gymWaver.resetPeak();
+      if (beachSkin && beachSkin.net && beachSkin.net.waver) beachSkin.net.waver.resetPeak();
+      if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.resetPeak();
+      return true;
+    },
+    contact: (i, x, z, s) => { setContact(i | 0, x, z, s == null ? 0.98 : s); return true; },
+    sheenState: () => ({
+      mat: +matSheen.material.opacity.toFixed(3), floor: +floorSheen.material.opacity.toFixed(3), y: +matSheen.position.y.toFixed(4),
+      map: [matSheen.material.map.image.width, matSheen.material.map.image.height], additive: matSheen.material.blending === THREE.AdditiveBlending,
+      contacts: contacts.count, shafts: shafts.count, shaftOpacity: +shaftMat.opacity.toFixed(3), shaftDefs: shaftDefs.length,
+      contactPos: (i) => { const mm = new THREE.Matrix4(); contacts.getMatrixAt((i || 0) | 0, mm); return [mm.elements[12], mm.elements[13], mm.elements[14]].map((v) => +v.toFixed(2)); },
+    }),
   };
 }
 
@@ -2151,7 +2386,7 @@ function buildProNet(parent, opt) {
   netTex.magFilter = THREE.LinearFilter;
   const netH = COURT.NET_POST - 0.76;
   const netMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 1, 1),
+    new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 24, 4),
     new THREE.MeshStandardMaterial({
       map: netTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
       roughness: 0.85, metalness: 0, depthWrite: false, opacity: 1,
@@ -2202,6 +2437,7 @@ function buildProNet(parent, opt) {
   }));
   tape.castShadow = true;
   tape.name = 'net-tape';
+  tape.userData.noMerge = true;
   netGroup.add(tape);
   const tapeShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.POST_X * 2, 0.05),
@@ -2223,15 +2459,20 @@ function buildProNet(parent, opt) {
   }
   const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cordPts), new THREE.LineBasicMaterial({ color: opt.cordCol || 0xffffff, transparent: true, opacity: 0.92 }));
   netGroup.add(cord);
+  /* v1.28.73 — 프로 네트도 물리 흔들림(출렁!) — 정점 변형(드로우콜 0) + 장력 끈 */
+  netMesh.userData.noMerge = true;
+  const waver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
   [-COURT.POST_X, COURT.POST_X].forEach((x) => {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x * 0.985, COURT.NET_POST + 0.01, 0));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x, 0.42, 0));
+    wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, 0.92));
+    wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, -0.92));
   });
   const wires = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wirePts), new THREE.LineBasicMaterial({ color: opt.wireCol || 0xe8f4ff, transparent: true, opacity: 0.85 }));
   netGroup.add(wires);
   parent.add(netGroup);
-  return { group: netGroup, netTex, tapeTex, tapeMesh: tape, netMesh };
+  return { group: netGroup, netTex, tapeTex, tapeMesh: tape, netMesh, waver };
 }
 
 /* ============================================================
@@ -2745,6 +2986,9 @@ function buildBeachCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'beach-mat';
   g.add(mat);
+  /* v1.28.73 — 해변 매트에도 채광 광택(sheen) 레이어 1장 */
+  const beachSheen = addSheenPlane(g, matW, matL, 0.006, 'beach-sheen');
+  beachSheen.material.opacity = 0.22;
   const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   buildCourtLines(g, lineMat, 0.012);
   const net = buildProNet(g, {
@@ -2949,6 +3193,7 @@ function buildBeachCourt(scene, root) {
 
   return {
     group: g, env: () => env.tex, ensureEnv: () => env.ensureWith(env.renderer), _env: env,
+    net,
     look: () => ({
       backdrop: { name: backdrop.name, w: 26.6, h: 13.3, z: 13.2, tex: [backdropTex.image.width, backdropTex.image.height] },
       sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height] },
@@ -3329,6 +3574,10 @@ function buildNeonCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'neon-mat';
   g.add(mat);
+  /* v1.28.73 — 나이트 네온 매트에도 반사 광택(sheen) 레이어 1장(네온 블루 틴트) */
+  const neonSheen = addSheenPlane(g, matW, matL, 0.006, 'neon-sheen');
+  neonSheen.material.opacity = 0.30;
+  neonSheen.material.color.setHex(0x8fb8ff);
   const lineMat = new THREE.MeshStandardMaterial({
     color: 0xd8f6ff, roughness: 0.3, metalness: 0, emissive: 0x6fe6ff, emissiveIntensity: 1.15, toneMapped: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -3498,6 +3747,7 @@ function buildNeonCourt(scene, root) {
 
   return {
     group: g, env: () => env.tex, ensureEnv, _env: env,
+    net,
     look: () => ({
       backdrop: { name: backdrop.name, w: 26.6, h: 13.3, z: 13.2, tex: [backdropTex.image.width, backdropTex.image.height] },
       sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height] },

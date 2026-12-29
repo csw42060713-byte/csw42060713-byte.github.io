@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.72" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.73" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -63,9 +63,11 @@
     <i class="swb-dot"></i><span class="swb-text"></span>
   </div>
 
-  <!-- ================= BOOT · v1.28.57 키아트 로딩 스플래시 ================= -->
+  <!-- ================= BOOT · v1.28.73 시우 & 하린 투샷 키아트 로딩 스플래시 ================= -->
   <div id="boot" class="screen splash" role="progressbar" aria-label="코트 스매시 로딩" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="splash-art" aria-hidden="true"></div>
+    <div class="splash-topscrim" aria-hidden="true"></div>
+    <div class="splash-logo" aria-hidden="true"><b class="spl-en">COURT <em>SMASH</em></b><span class="spl-kr">코트 스매시</span></div>
     <div class="splash-scrim" aria-hidden="true"></div>
     <div class="splash-bottom">
       <p id="splash-tip" class="splash-tip">셔틀콕이 높이 떴을 땐 위로 힘껏 쓸어 점프 스매시를 노려 보세요!</p>
@@ -138,6 +140,8 @@
       }, 340);
     };
     S.finish = function () { S.target = 100; S.pct = 100; S.done = true; paint(); S.close(); };
+    /* v1.28.73 — 스플래시 캡처용: ?splashhold=1 이면 자동으로 닫히지 않습니다(검증 스크린샷 전용) */
+    if (location.search.indexOf('splashhold') >= 0) { S.close = function () { S.closed = false; }; }
     S.ready = function () { S.target = 100; S.done = true; if (loadEl) loadEl.textContent = '코트 준비 완료!'; };
     S.stage = function (n) { S.target = Math.max(S.target, Math.min(99, n)); };
     /* 키아트 이미지가 실제로 메모리에 올라오면 진행률이 한 단계 올라갑니다 */
@@ -145,7 +149,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.72';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.73';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -256,7 +260,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.72</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.73</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -776,11 +780,19 @@
         <div class="co-rays" id="co-rays"></div>
         <div class="co-glow" id="co-glow"></div>
         <div class="co-artwrap" id="co-artwrap">
+          <div class="co-base" id="co-base" aria-hidden="true">
+            <img id="co-base-img" alt="" draggable="false" />
+            <i class="co-open-dark"></i>
+            <i class="co-open-glow"></i>
+          </div>
           <div class="chest-art co-art" id="chest-art"><img id="co-img" class="co-img" src="assets/chests/chest-wood.png" alt="상자" draggable="false" /></div>
           <div class="co-shards" id="co-shards" aria-hidden="true"></div>
+          <div class="co-crack" id="co-crack" aria-hidden="true"></div>
           <div class="co-core" id="co-core" aria-hidden="true"><i></i></div>
           <div class="co-leak" id="co-leak"></div>
+          <div class="co-loot" id="co-loot" aria-hidden="true"></div>
         </div>
+        <div class="co-count" id="co-count" aria-hidden="true"></div>
         <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
         <div class="co-parts" id="co-parts"></div>
         <div class="co-flash" id="co-flash"></div>
@@ -980,8 +992,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.72" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.73" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.72"></script>
+<script type="module" src="./js/main.js?v=1.28.73"></script>
 </body>
 </html>

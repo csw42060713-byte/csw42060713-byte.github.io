@@ -14,7 +14,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.72';
+} from './config.js?v=1.28.73';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -55,7 +55,7 @@ function defaultSave() {
     settings: { muted: false, leftHand: false, diff: null, mode: 11, style: 'attacker', view3p: false, court: 'gym', emoteBlock: false },
     /* v1.28.57 — 내 캐릭터 성별('male' | 'female'). 가방 상단 토글로 바꾸고 저장됩니다. */
     playerGender: 'male',
-    /* v1.28.72 — 가방 캐릭터 4종: 'm'(남자 기본) | 'f'(여자 기본) | 'siwoo'(시우 3D) | 'harin'(하린 3D). 기본은 m */
+    /* v1.28.73 — 가방 캐릭터 4종: 'm'(남자 기본) | 'f'(여자 기본) | 'siwoo'(시우 3D) | 'harin'(하린 3D). 기본은 m */
     avatar: 'm',
     // ---- 성장 ----
     profile: { level: 1, exp: 0, totalExp: 0, streak: 0, bestStreak: 0, smashes: 0, tokens: 0, nick: '' },
@@ -166,7 +166,7 @@ export const save = (() => {
   if (!obj(s.record)) s.record = clone(base0.record);
   if (!obj(s.settings)) s.settings = clone(base0.settings);
   if (s.playerGender !== 'female' && s.playerGender !== 'male') s.playerGender = 'male';   // v1.28.57 — 손상/구 저장본 보정
-  /* v1.28.72 — avatar 보정: 없으면 예전 playerGender 로 이어받고, 모르는 값은 m/f 로 */
+  /* v1.28.73 — avatar 보정: 없으면 예전 playerGender 로 이어받고, 모르는 값은 m/f 로 */
   if (s.avatar !== 'm' && s.avatar !== 'f' && s.avatar !== 'siwoo' && s.avatar !== 'harin') s.avatar = s.playerGender === 'female' ? 'f' : 'm';
   if (!obj(s.stats)) s.stats = { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE };
   if (!obj(s.daily)) s.daily = clone(base0.daily);

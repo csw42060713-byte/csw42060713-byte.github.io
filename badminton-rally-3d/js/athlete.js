@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.72';
+import { buildRacketModel } from './racket.js?v=1.28.73';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1324,6 +1324,9 @@ export class Athlete {
     this.jumpY = 0;
     this.swingState = null;
     this.lean = 0;
+    /* v1.28.73 — 이동 뱅크·스윙 후 착지 복원 상태 */
+    this.bank = 0; this.pitchDyn = 0; this._swRec = 0; this._swPrev = null;
+    this._pvR = null; this._pvF = null; this._bankT = 0; this._pitchDynT = 0;
     this.footstep = 0;
     this.onFootstep = opts.onFootstep || null;
     this.gait = 0;         // 이동 거리로 돌아가는 보폭 위상(미끄러짐 방지)
@@ -2998,6 +3001,36 @@ export class Athlete {
     const rxv = -fz, rzv = fx;                       // 몸 기준 오른쪽
     const fwd = vx * fx + vz * fz;
     const side = vx * rxv + vz * rzv;
+    /* v1.28.73 — 이동 뱅크(가속 기울기 + 급정지 반대 브레이크): 절차형 남/여 선수도
+     *  실제 이동 속도·가속도를 몸 기준 오른쪽/앞으로 읽어 기울기를 보강합니다.
+     *   · 이동 중: 가속·속도 방향으로 roll(좌우) · 달리면 앞으로 pitch
+     *   · 급정지·방향 전환: 감속 가속도의 반대쪽으로 관성 브레이크 기울기 */
+    {
+      const dtB = dt > 0.0002 ? dt : 0.016;
+      const rxp = this.root.position.x, rzp = this.root.position.z;
+      if (this._prx == null) { this._prx = rxp; this._prz = rzp; this._bvR = 0; this._bvF = 0; this._baR = 0; this._baF = 0; }
+      const dxb = rxp - this._prx, dzb = rzp - this._prz;
+      this._prx = rxp; this._prz = rzp;
+      if (Math.hypot(dxb, dzb) > Math.max(0.6, dtB * 10)) {
+        /* 순간이동·재배치: 속도/가속도 리셋(헛 기울기 방지) */
+        this._bvR = 0; this._bvF = 0; this._baR = 0; this._baF = 0;
+      } else {
+        const vRr = (dxb * rxv + dzb * rzv) / dtB, vFr = (dxb * fx + dzb * fz) / dtB;
+        const kv = 1 - Math.exp(-14 * dtB), ka = 1 - Math.exp(-8 * dtB);
+        const pvR = this._bvR, pvF = this._bvF;
+        this._bvR += (vRr - this._bvR) * kv;
+        this._bvF += (vFr - this._bvF) * kv;
+        const aRb = Math.max(-16, Math.min(16, (this._bvR - pvR) / dtB));
+        const aFb = Math.max(-16, Math.min(16, (this._bvF - pvF) / dtB));
+        this._baR += (aRb - this._baR) * ka;
+        this._baF += (aFb - this._baF) * ka;
+      }
+      /* roll + = 오른쪽으로 기움, pitch + = 앞으로 숙임 (VRM 쏠림과 같은 공식) */
+      this._bankT = Math.max(-0.22, Math.min(0.22, this._bvR * 0.050 + this._baR * 0.022));
+      this._pitchDynT = Math.max(-0.15, Math.min(0.17, this._bvF * 0.030 + this._baF * 0.020));
+    }
+    this.bank = this._spr('bank', this._bankT, 11, 0.9, dt);
+    this.pitchDyn = this._spr('pitchDyn', this._pitchDynT, 11, 0.9, dt);
     const mag = Math.hypot(vx, vz) || 0.0001;
     const fbK = Math.abs(fwd) / mag, lrK = Math.abs(side) / mag;
     const backK = fwd < 0 ? Math.min(1, -fwd / mag) : 0;
@@ -3190,12 +3223,25 @@ export class Athlete {
      *   ③ 팔로우스루(0.60~) 오른발이 앞으로 넘어와 교차 착지(scTl 0→1, 스텝스루)
      *  jumpSmash(공중 가위차기)는 기존 곡선을 그대로 둡니다. */
     let wtLoad = 0, wtPush = 0;
-    if (this.swingState && this.swingState.type === 'smash' && !this.swingState.backhand && !this.swingState.fake) {
-      const pw2 = Math.min(1, this.swingState.t / this.swingState.dur);
-      wtLoad = pw2 < 0.30 ? _e0c01(pw2 / 0.30) : (pw2 < 0.36 ? 1 : Math.max(0, 1 - _e0c01((pw2 - 0.36) / 0.14)));
-      wtPush = pw2 < 0.38 ? 0 : (pw2 < 0.62 ? _e0c01((pw2 - 0.38) / 0.24) : (pw2 < 0.80 ? 1 : Math.max(0, 1 - _e0c01((pw2 - 0.80) / 0.20))));
+    if (this.swingState && !this.swingState.fake) {
+      /* v1.28.73 — 체중 이동을 모든 오버해드 빅 스윙으로 확장: 스매시 1.0 · 클리어/드롭/점프 커트 0.55
+       *  (백핸드 스매시는 기존처럼 0 · 점프 스매시는 공중이라 제외) */
+      const wt = this.swingState.type;
+      const wtW = wt === 'smash' && !this.swingState.backhand ? 1.0
+        : (wt === 'clear' || wt === 'drop' || wt === 'crossDrop' || wt === 'jumpCut' || wt === 'jumpDrop') ? 0.55 : 0;
+      if (wtW > 0) {
+        const pw2 = Math.min(1, this.swingState.t / this.swingState.dur);
+        wtLoad = wtW * (pw2 < 0.30 ? _e0c01(pw2 / 0.30) : (pw2 < 0.36 ? 1 : Math.max(0, 1 - _e0c01((pw2 - 0.36) / 0.14))));
+        wtPush = wtW * (pw2 < 0.38 ? 0 : (pw2 < 0.62 ? _e0c01((pw2 - 0.38) / 0.24) : (pw2 < 0.80 ? 1 : Math.max(0, 1 - _e0c01((pw2 - 0.80) / 0.20)))));
+      }
     }
     this._wtLoad = wtLoad; this._wtPush = wtPush;
+    /* v1.28.73 — 스윙 종료 감지 → 착지 복원 settle 트리거 */
+    if (this._swPrev && !this.swingState && this._swPrev !== 'fake') {
+      const pt = this._swPrev;
+      if (pt === 'smash' || pt === 'clear' || pt === 'drop' || pt === 'jumpSmash' || pt === 'jumpCut' || pt === 'serveLong') this._swRec = 1;
+    }
+    this._swPrev = this.swingState ? (this.swingState.fake ? 'fake' : this.swingState.type) : null;
     /* v1.28.5 — 하이클리어: 임팩트(0.62) 이후 오른발(라켓발)에서 왼발(앞발)로 체중이
      *  실리며 몸이 앞으로 한 걸음 따라 들어갑니다(0.56~0.80 상승, 0.80~1.0 복귀). */
     let wFollow = 0;
@@ -4019,7 +4065,7 @@ export class Athlete {
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
-      + scHop - scDip * 0.045 - 0.030 * wtLoad + 0.040 * wtPush;
+      + scHop - scDip * 0.045 - 0.030 * wtLoad + 0.040 * wtPush - 0.026 * (this._swRec || 0);
     this.body.position.z = lg * 0.20 + sd * 0.08 + 0.085 * wShift + 0.075 * scW * scTl
       - 0.045 * scW * (1 - scTl) + 0.05 * defPush + 0.055 * wFollow + 0.065 * undK - 0.050 * wtLoad + 0.045 * wtPush;
 
@@ -4031,12 +4077,15 @@ export class Athlete {
       + 0.06 * serveK + 0.12 * recvK + 0.12 * wFollow + 0.10 * undK * (1 - 0.6 * Math.min(1, sideDef))
       - 0.08 * Math.min(1, sideDef);   // v1.28.57 — 사이드 수비는 상체를 덜 숙이고 옆으로 기입니다
     this.lean = this._spr('lean', leanT, 2.7, 0.5, dt);
+    /* v1.28.73 — 스윙 후 착지 복원(감쇠 settle): 스윙이 끝나는 순간 무게중심이 살짝 가라앉았다 올라오듯 부드럽게 정착 */
+    this._swRec = Math.max(0, (this._swRec || 0) - dt * 2.8);
     /* v1.18 — 몸 기울기를 전신에 그대로 주면 몸을 축으로 발이 공중/지하로 돌아갑니다.
      *  실제 선수도 골반은 수직에 가깝고 가슴이 앞으로 숙으므로, 기울기의 35%만
      *  몸 전체에 주고 나머지는 척추(위 torso.rotation.x)로 넘깁니다. */
-    this.body.rotation.x = this.lean * 0.35;
+    this.body.rotation.x = this.lean * 0.35 + this.pitchDyn * 0.50 + 0.045 * this._swRec;
     this.body.rotation.z = -side * 0.020 - Math.cos(this.gait * 0.5) * 0.018 * runK
-      - this.sideDir * 0.055 * this.sideK + sDir * 0.05 * sideDef + slideArm * 0.10 * sd;
+      - this.sideDir * 0.055 * this.sideK + sDir * 0.05 * sideDef + slideArm * 0.10 * sd
+      + this.bank * 0.55;   /* v1.28.73 — 이동 뱅크(급정지 브레이크 포함) */
 
     if (s.faceYaw != null) this.root.rotation.y = s.faceYaw;
     /* v1.17 — 수비 자세에서는 상체를 숙인 만큼 목을 앞으로 내밀어
@@ -4754,7 +4803,7 @@ export class Athlete {
       + 0.16 * recvK - 0.02 * serveK + 0.20 * undK * (1 - 0.6 * Math.min(1, sideDef)) + 0.05 * wFollow
       + smashArch
       - 0.08 * overK * (this.swingState ? 0 : 1)
-      + this.lean * 0.55;
+      + this.lean * 0.55 + this.pitchDyn * 0.55;
     const ovSw = this.swingState && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash'
       || this.swingState.type === 'clear' || this.swingState.type === 'drop'
       || this.swingState.type === 'serveLong' || this.swingState.type === 'crossDrop'
@@ -4784,7 +4833,7 @@ export class Athlete {
       spineT = BASE_OV + sv;
     }
     this.torso.rotation.x = this._spr('spine', spineT, 5.2, 0.8, dt);
-    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still * calm + sideBendT;
+    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still * calm + sideBendT + this.bank * 0.60;   /* v1.28.73 — 가슴·어깨가 골반보다 더 기움 */
     /* v1.19 — 시선. 이제까지 머리는 늘 정면을 봤습니다(인형 같음).
      *  main.js/ai.js가 셔틀 방향을 '몸 기준 좌우·상하'로 넘겨 주면 목이 그쪽으로
      *  따라가고, 어깨 회전은 목이 일부만 상쇄합니다. 급격한 전환은 제한합니다. */
@@ -4943,7 +4992,7 @@ export class Athlete {
     }
     /* v1.28.70 — 승리 세리머니 라켓 던지기/바닥 배치 진행 */
     this._updateToss(dt);
-    /* v1.28.72 — 지연 로딩 VRM 아바타(시우·하린)가 붙어 있으면 같은 포즈를 VRM 본에 리타게팅 */
+    /* v1.28.73 — 지연 로딩 VRM 아바타(시우·하린)가 붙어 있으면 같은 포즈를 VRM 본에 리타게팅 */
     if (this.onAfterUpdate) this.onAfterUpdate(this, dt, s);
   }
 }

@@ -4650,9 +4650,30 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.67");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.73");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
+}
+/* v1.28.73 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
+#boot.splash .splash-topscrim {
+  position: absolute; left: 0; right: 0; top: 0; height: 30%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(4,22,16,.90) 0%, rgba(4,22,16,.58) 34%, rgba(4,22,16,0) 100%);
+}
+#boot.splash .splash-logo {
+  position: absolute; left: 0; right: 0; top: calc(18px + var(--sat));
+  display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none;
+}
+#boot.splash .spl-en {
+  font-size: 37px; font-weight: 900; font-style: italic; letter-spacing: -.015em; line-height: 1;
+  color: #f6fff8; -webkit-text-stroke: 1.2px #062019;
+  text-shadow: 0 3px 0 #04160f, 0 6px 0 rgba(0,0,0,.45), 0 0 1px #04160f !important;
+}
+#boot.splash .spl-en em { font-style: italic; color: #c9ff43; }
+#boot.splash .spl-kr {
+  display: inline-block; padding: 2px 10px 3px; border-radius: 999px;
+  font-size: 11px; font-weight: 900; letter-spacing: .22em; color: #06231a;
+  background: linear-gradient(180deg, #e8ff92, #b6ec38); border: 1.5px solid #4f7c0a;
+  box-shadow: 0 2px 0 #33540a;
 }
 #boot.splash .splash-scrim {
   position: absolute; inset: 0;
@@ -4667,14 +4688,15 @@ body { background: #eef5fa; }
   font-size: 13px; font-weight: 800; line-height: 1.38; color: #ffffff; word-break: keep-all;
 }
 #boot.splash .splash-bar {
-  height: 18px; border-radius: 999px; padding: 2px;
-  background: #071c15; border: 2px solid #0a2018;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+  /* v1.28.73 — 얇은 네온 라임 로딩 바 */
+  height: 9px; border-radius: 999px; padding: 1px;
+  background: rgba(4, 20, 15, .82); border: 1.5px solid rgba(214, 255, 79, .42);
+  box-shadow: 0 0 12px rgba(201, 255, 67, .32), inset 0 1px 0 rgba(255, 255, 255, .10);
 }
 #boot.splash .splash-bar i {
   display: block; height: 100%; width: 0%; border-radius: 999px;
-  background: linear-gradient(180deg, #f2ff9a 0%, #c2f43c 55%, #8ad91c 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
+  background: linear-gradient(90deg, #9dff3f 0%, #d6ff4f 55%, #f2ff9a 100%);
+  box-shadow: 0 0 10px #c9ff43, 0 0 20px rgba(201, 255, 67, .55), inset 0 1px 0 rgba(255, 255, 255, .55);
 }
 #boot.splash .splash-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 #boot.splash .splash-load { font-size: 11px; font-weight: 800; color: #d6f5e3; letter-spacing: .02em; }
@@ -4765,7 +4787,8 @@ body { background: #eef5fa; }
   #menu .m-quick .m-tab small { font-size: 7.5px; }
   #menu .menu-center .tactic-strip { padding: 4px 8px 5px; }
   #boot.splash .splash-tip { font-size: 12px; min-height: 32px; }
-  #boot.splash .splash-bar { height: 15px; }
+  #boot.splash .splash-bar { height: 8px; }
+  #boot.splash .spl-en { font-size: 30px; }
 }
 @media (max-width: 340px) {
   #menu .cs-em-en { font-size: 18px; }
@@ -7513,3 +7536,120 @@ button, input, select, textarea { font-synthesis: none; }
   #menu .lobby-xp .lx-txt { font-size: 8.5px; }
   #menu .lobby-xp .lx-bar { height: 7px; min-width: 30px; }
 }
+
+/* ============================================================
+   v1.28.73 — 상자 개봉 손맛 대개편
+   · 뚜껑·상단 파편만 위로 터져 날아가고 하단 열린 상자 몸통이 남아 빛이 솟아오름
+   · 실제 재화가 상자 입구에서: 골드 동전 6~10개 분수 · 스킬 조각 카드 3D 플립 · 등급 색 빛기둥
+   · 탭마다 금 균열 확대 + 스쿼시·스트레치 · 등급별 히트스톱/슬로우 · 진동(navigator.vibrate)
+   ============================================================ */
+/* ① 열린 상자 하단 몸통(뚜껑이 날아간 뒤 남는 베이스) */
+.co-base { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; transition: opacity .05s linear; }
+.co-base > img { width: 100%; height: 100%; object-fit: contain; display: block; clip-path: inset(46% 0 0 0); filter: drop-shadow(0 9px 11px rgba(0, 0, 0, .55)); }
+.co-open-dark { position: absolute; left: 22%; right: 22%; top: 46%; height: 10%; border-radius: 50%; background: radial-gradient(ellipse at 50% 42%, #1a0f26 0%, #0c0614 58%, rgba(8, 4, 14, 0) 100%); box-shadow: inset 0 4px 7px rgba(0, 0, 0, .85); opacity: .95; }
+.co-open-glow { position: absolute; left: 6%; right: 6%; top: 6%; height: 48%; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 84%, #ffffff 0%, color-mix(in srgb, var(--gcol, #ffd24a) 88%, #ffffff) 26%, color-mix(in srgb, var(--gcol, #ffd24a) 55%, transparent) 56%, transparent 78%); }
+#chestopen .co-card.open .co-base { opacity: 1; }
+#chestopen .co-card.open .co-open-glow { animation: coOpenGlow .95s ease-out .03s both; }
+@keyframes coOpenGlow { 0% { opacity: 0; transform: scale(.45) translateY(12px); } 20% { opacity: 1; transform: scale(1.06) translateY(0); } 62% { opacity: .82; } 100% { opacity: .58; transform: scale(1.12); } }
+/* 열린 상자 몸통은 살짝 눌린 채 굳어 있음(터진 반동) */
+#chestopen .co-card.open .co-base { animation: coBaseSettle .42s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes coBaseSettle { 0% { transform: scale(1.14, .84) translateY(4px); } 42% { transform: scale(.95, 1.07) translateY(-2px); } 100% { transform: scale(1, 1) translateY(0); } }
+
+/* ② 뚜껑(상단·중단 파편)은 위로 터져 날아가고, 하단 파편은 안으로 꺼지며 자리를 내줌 */
+.co-card.shatter .co-shard.top { animation: coShardFlyTop .82s cubic-bezier(.12, .75, .3, 1) var(--dly, 0ms) forwards; }
+.co-card.shatter .co-shard.mid { animation: coShardFlyMid .82s cubic-bezier(.12, .75, .3, 1) var(--dly, 0ms) forwards; }
+.co-card.shatter .co-shard.low { animation: coShardFall .30s ease-in both; }
+@keyframes coShardFlyTop {
+  0% { transform: translate(calc(var(--dx) * 0.035), calc(var(--dy) * 0.035)) rotate(calc(var(--rot) * 0.035)); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 0.86), calc(var(--dy) - 78px)) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes coShardFlyMid {
+  0% { transform: translate(calc(var(--dx) * 0.035), calc(var(--dy) * 0.035)) rotate(calc(var(--rot) * 0.035)); opacity: 1; }
+  30% { opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 0.92), calc(var(--dy) * 1.1 - 34px)) rotate(calc(var(--rot) * 0.9)); opacity: 0; }
+}
+@keyframes coShardFall { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--dx) * -0.10), calc(var(--dy) * 0.26)) scale(.84); } }
+/* 등급별 슬로우 모션 — 에픽/레전드/히든 파편이 천천히 흩어지며 카드를 예고 */
+.co-card.slowmo-lite .co-shard.top, .co-card.slowmo-lite .co-shard.mid { animation-duration: .92s; }
+.co-card.slowmo .co-shard.top, .co-card.slowmo .co-shard.mid { animation-duration: 1.12s; }
+
+/* ③ 금 균열 캔버스 (탭마다 균열이 뻗고 금빛으로 번짐) */
+.co-crack { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .1s linear;
+  filter: drop-shadow(0 0 4px var(--gcol, #ffd24a)) drop-shadow(0 0 8px color-mix(in srgb, var(--gcol, #ffd24a) 70%, transparent)); }
+.co-card.crack .co-crack { opacity: 1; }
+.co-crack canvas { width: 100%; height: 100%; display: block; }
+.co-card.open .co-crack { opacity: 0; transition: opacity .08s linear; }
+
+/* ④ 재화 분수 — 상자 입구(50%, 47%)에서 튀어나옴 */
+.co-loot { position: absolute; inset: 0; z-index: 6; pointer-events: none; perspective: 480px; }
+.co-coin {
+  position: absolute; left: 50%; top: 47%; font-style: normal; font-size: var(--sz, 18px); line-height: 1;
+  will-change: transform, opacity; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
+  animation: coCoinFly .94s cubic-bezier(.22, .62, .4, 1) var(--dly, 0ms) both;
+}
+@keyframes coCoinFly {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(0, 8px) scale(.3) rotate(0deg); }
+  10% { opacity: 1; }
+  24% { transform: translate(-50%, -50%) translate(calc(var(--cx) * .62), calc(var(--up) * -0.78)) scale(1.16) rotate(calc(var(--rot) * .26)); }
+  46% { transform: translate(-50%, -50%) translate(calc(var(--cx) * .96), calc(var(--up) * -1)) scale(1.02) rotate(calc(var(--rot) * .5)); }
+  72% { transform: translate(-50%, -50%) translate(calc(var(--cx) * 1.1), calc(var(--up) * -0.42)) scale(.94) rotate(calc(var(--rot) * .8)); }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(calc(var(--cx) * 1.16), 52px) scale(.78) rotate(var(--rot)); }
+}
+.co-lootcard {
+  position: absolute; left: 50%; top: 47%; width: 68px; height: 58px; margin: -29px 0 0 -34px;
+  display: flex; align-items: center; justify-content: center; border-radius: 13px; font-size: 27px; line-height: 1;
+  background: linear-gradient(180deg, #16324d 0%, #0a1c30 100%); border: 2px solid var(--gc, #9aa6b0);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 0 16px color-mix(in srgb, var(--gc, #9aa6b0) 64%, transparent);
+  opacity: 0; transform-style: preserve-3d; will-change: transform, opacity;
+}
+.co-lootcard > span:not(.co-ring) { pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.co-lootcard b { position: absolute; right: -7px; bottom: -7px; font-size: 11px; font-weight: 900; color: #10240a; background: linear-gradient(180deg, #e8ff92, #a8e02e); border-radius: 999px; padding: 1px 6px; border: 1.5px solid #6d9a12; }
+.co-lootcard.shard { border-color: #4fc3f7; }
+.co-lootcard.hi { box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 0 22px var(--gc, #ffd24a), 0 0 46px color-mix(in srgb, var(--gc, #ffd24a) 62%, transparent); }
+.co-lootcard .co-ring { position: absolute; inset: -13px; border-radius: 50%; border: 2.5px solid var(--gc, #ffd24a); opacity: 0; }
+.co-lootcard.show { animation: coCardRise .68s cubic-bezier(.2, .8, .3, 1) both; }
+.co-lootcard.show .co-ring { animation: coLootRing .72s ease-out both; }
+@keyframes coCardRise {
+  0% { opacity: 0; transform: translateY(32px) scale(.2) rotateY(180deg); }
+  28% { opacity: 1; transform: translateY(-4px) scale(.84) rotateY(90deg); }
+  50% { transform: translateY(-64px) scale(1.26) rotateY(0deg); }
+  70% { transform: translateY(-55px) scale(1.06) rotateY(0deg); }
+  100% { opacity: 1; transform: translateY(-59px) scale(1) rotateY(0deg); }
+}
+@keyframes coLootRing { 0% { opacity: .95; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.55); } }
+/* 등급 색 빛기둥 — 상자 입구에서 위로 뿜어져 나옴 */
+.co-pillar {
+  position: absolute; left: 50%; top: 47%; width: 66px; height: 136px; margin: -136px 0 0 -33px; transform-origin: 50% 100%; opacity: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--gcol, #ffd24a) 94%, #fff) 0%, color-mix(in srgb, var(--gcol, #ffd24a) 62%, transparent) 46%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 30%, #000 70%, transparent 100%);
+}
+.co-pillar.show { animation: coPillar .74s cubic-bezier(.16, .8, .3, 1) both; }
+.co-pillar.hi.show { animation: coPillarHi .88s cubic-bezier(.16, .8, .3, 1) both; }
+@keyframes coPillar { 0% { opacity: 0; transform: scale(.25, .05); } 18% { opacity: 1; transform: scale(1.15, 1.04); } 55% { opacity: .9; transform: scale(1, 1); } 100% { opacity: 0; transform: scale(.75, 1.16); } }
+@keyframes coPillarHi { 0% { opacity: 0; transform: scale(.25, .05); } 14% { opacity: 1; transform: scale(1.45, 1.12); } 46% { opacity: .95; transform: scale(1.2, 1.06); } 100% { opacity: 0; transform: scale(.9, 1.24); } }
+
+/* ⑤ 골드 카운터 0 → N */
+.co-count {
+  position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 7; pointer-events: none;
+  padding: 2px 13px 3px; border-radius: 999px; font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums;
+  color: #fff6c8; background: rgba(6, 22, 34, .84); border: 1.5px solid #ffd24a; box-shadow: 0 2px 0 #5a3a00;
+  opacity: 0; white-space: nowrap;
+}
+.co-count.show { opacity: 1; animation: coCountPop .34s ease-out both; }
+@keyframes coCountPop { 0% { transform: translateX(-50%) scale(.6); opacity: 0; } 60% { transform: translateX(-50%) scale(1.14); opacity: 1; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* ⑥ 탭 스쿼시 강화 — 눌림 → 튀어오름이 더 또렷하게 */
+@keyframes coShake {
+  0% { transform: scale(1, 1) rotate(0deg); }
+  12% { transform: scale(1.17, 0.83) rotate(-7deg); }
+  26% { transform: scale(0.89, 1.13) rotate(6deg); }
+  42% { transform: scale(1.11, 0.89) rotate(-5deg); }
+  58% { transform: scale(0.95, 1.06) rotate(4deg); }
+  76% { transform: scale(1.05, 0.96) rotate(-2deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+.co-card.stage-1.crack .co-artwrap { transition: filter .12s linear; }
+/* v1.28.73 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
+#chestopen .co-card.looting .co-artwrap { z-index: 6; }
