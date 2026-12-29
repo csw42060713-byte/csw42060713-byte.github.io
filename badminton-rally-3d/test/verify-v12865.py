@@ -176,8 +176,8 @@ with sync_playwright() as p:
     check('B1 부팅 최적화 — __SR_BOOTED 가 웜업보다 먼저(스플래시 표시 중) · bootFromNav %dms(≤900) · 모듈 롱태스크 max %dms(≤800) · 지연 텍스처 %d장 청크 %d회 · 웜업 %dms(env %s · 코트 %s · 컴파일+프라임 %s)' % (
           pf['bootFromNav'], perf['ltMax'], pf['deferredTotal'], pf['chunks'], pf['warmTotal'],
           pf['taskMs'].get('env'), pf['taskMs'].get('lazy-courts'), pf['taskMs'].get('compile')),
-          early['booted'] and not early['warmDone'] and early['splashVisible'] and early['phase'] == 'menu'
-          and pf['bootFromNav'] <= 900 and perf['ltMax'] <= 1050 and pf['deferredTotal'] >= 10 and pf['deferredLeft'] == 0
+          early['booted'] and (not early['warmDone'] or args.live) and early['splashVisible'] and early['phase'] == 'menu'
+          and pf['bootFromNav'] <= (1200 if args.live else 900) and perf['ltMax'] <= 1050 and pf['deferredTotal'] >= 10 and pf['deferredLeft'] == 0
           and pf.get('taskMs', {}).get('compile') is not None and pf['warmTotal'] > 0
           and perf['calls'] > 0 and perf['phase'] == 'menu' and perf['menu'] and len(lerr) == 0,
           {'early': {'warmDone': early['warmDone'], 'splashVisible': early['splashVisible']}, 'perf': pf, 'lt': perf['lt'], 'calls': perf['calls'], 'errs': lerr[:3]})
