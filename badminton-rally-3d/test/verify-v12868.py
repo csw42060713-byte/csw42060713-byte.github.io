@@ -308,7 +308,7 @@ with sync_playwright() as p:
         bg2['n'] == 31 and bg2['empty'] == 0 and '이속 +6%' in bg2['aur']['stat'] and '스매시 +6%' in bg2['aur']['stat'] and '체력 +6%' in bg2['aur']['stat']
         and 'EXP +10%' in bg2['aur']['pass'] and '오로라' in bg2['aur']['pass']
         and '골드 +20%' in bg2['champ']['pass'] and 'EXP +10%' in bg2['champ']['pass'] and '듀스' in bg2['champ']['pass']
-        and '%' in bg2['copper']['stat'] and bg2['over'] == 0 and bg2['sw'] <= bg2['cw'] + 1 and ok_sp, bg2)
+        and bg2['copper']['stat'] == '📊 외형 전용' and bg2['over'] == 0 and bg2['sw'] <= bg2['cw'] + 1 and ok_sp, bg2)
 
     # ---------- F. 상자 파쇄 개봉 & 미등장 숨김 ----------
     pg.evaluate("""() => { const S = window.__SR; S.toMenu(); S.step(0.08); S.ui.showPane('bag'); S.ui.showPane('play'); S.step(0.05);

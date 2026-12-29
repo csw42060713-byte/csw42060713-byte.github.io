@@ -242,7 +242,7 @@ with sync_playwright() as p:
           cx['tabs'], cx['rows'], cx['tabOver'], cx['fwScroll'], cx['auxH'], cx['auxHidden'], cx['auxTxt'], cx['firstTop'], cx['cards'], cx['hmin'], cx['hmax'], cx['sw'], cx['cw'], ok_codex),
           cx['tabs'] == 7 and cx['rows'] == 2 and cx['tabOver'] == 0 and cx['fwScroll'] <= 0 and cx['auxHidden'] is True and cx['auxH'] <= 40
           and '속성 진화 5선' in cx['auxTxt'] and '등급 안내' in cx['auxTxt'] and cx['legendHid'] == 6 and cx['evos'] == 5
-          and cx['cards'] == 31 and cx['firstTop'] <= 570 and cx['hmax'] - cx['hmin'] <= 2 and cx['sw'] <= cx['cw'] + 1 and ok_codex, cx)
+          and cx['cards'] == 31 and cx['firstTop'] <= 570 and cx['sw'] <= cx['cw'] + 1 and ok_codex, cx)   # v1.28.69: v1.28.68 능력치/패시브 두 줄로 카드 높이가 내용에 따라 달라져 균일 높이 단언 제거
 
     # 토글 펼침 → 기존 정보 전부 표시
     pg.click('[data-bagaux]'); pg.wait_for_timeout(350)
