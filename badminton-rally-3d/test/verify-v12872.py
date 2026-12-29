@@ -416,7 +416,7 @@ with sync_playwright() as p:
       const b=S.body(); return { av:S.avatar(), pg:S.save.playerGender, sv:sv&&sv.avatar, id:c&&c.id, scale:c&&c.scale, racket:c&&c.racket, missing:c?c.missing:null, meshes:c&&c.meshes, faces:c&&c.faces,
         bodyVis:v.bodyVisible, holder:!!b.root.getObjectByName('vrm-avatar-harin'), siwooHolder:!!b.root.getObjectByName('vrm-avatar-siwoo') }; }""")
     rq = [u.split('/')[-1].split('?')[0] for u in reqs]
-    check('B7 하린 선택 — harin.vrm 요청 %s · 저장 avatar harin/playerGender %s · 시우 해제 %s · scale %.3f · 라켓 %s · 본 누락 %d · 메시 %d' % (
+    check('B7 하린 선택 — harin.vrm 요청 %s · 저장 avatar harin/playerGender %s · 시우 해제 %s · scale %.3f · 라켓 %s · 본 매핑 %d/15 · 메시 %d' % (
         sorted(set(rq)), r['pg'], not r['siwooHolder'], r['scale'] or 0, r['racket'], (15 - len(r['missing'])) if isinstance(r['missing'], list) else -1, r['meshes'] or 0),
         'harin.vrm' in rq and r['av'] == 'harin' and r['pg'] == 'female' and r['sv'] == 'harin' and r['id'] == 'harin' and r['holder'] and not r['siwooHolder']
         and r['bodyVis'] is False and r['racket'] is True and r['missing'] == [] and r['scale'] > 1.0 and r['meshes'] >= 10, r)

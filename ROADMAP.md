@@ -170,3 +170,15 @@
 - 검증 `test/verify-v12871.py` **24/24 로컬 · 23/23 라이브** · 회귀 verify-v12870(현행화 사본) 66/66 · daily1272 14/14 · dist smoke 5/5 · 라이브 `/court-smash/` L1~L6·L8 PASS(L7 구 문구 기대값만 노후) · Actions `52531130306` success.
 - 캡처 `downloads/v12871-victory-toss-390.png` · `v12871-compare-victory.png` · `v12871-smash-land-390.png` · `v12871-rally-crowd-390.png`.
 - 남은 과제: 실기기 60fps·셰이크 강도 취향·로비 상단 과밀 정리(프레이밍 테스트 보호로 보류)·온라인 리그/랭킹·아레나 확충·선수 커스터마이징·초보 자동 이동 보조.
+
+## v1.28.72 — 시우·하린 VRM 1.0 선택형(지연 로딩) 3D 캐릭터 + 몸 쏠림·키네틱 체인 (2026-12-29)
+- **요청**: "그냥 내가 캐릭만들고 그거 바탕화면 해주면 안될까?" · "이름 잘어울리는걸로 둘다 해줘" → **시우(남, minteoni.vrm)·하린(여, harin.vrm)** · "너가 잘어울리게"(현재 장착 라켓 그대로) · **"게임 해끼치지않게"** + 스티어링 "스윙자세 움직일때 몸 쏠림 집중적으로 봐줘".
+- **경량 VRM**: `assets/vrm/siwoo.vrm` 14.75→**2.68MB**(−82%) · `harin.vrm` 16.40→**2.79MB**(−83%) — 텍스처 512px(불투명 JPEG q86·알파 PNG, 얼굴/몸/상의 트루컬러·눈/머리 256색) + 표정 모프 57→4종(Fun/Joy/Surprised/Close) + 지오메트리·본·VRMC_vrm·thumbnailImage 보존. 썸네일 256px jpg 16/15KB.
+- **지연 로딩 어댑터 `js/vrm-avatar.js`**: `import('./vrm-avatar.js?v=1.28.72')` 선택 시에만 로드(GLTFLoader r160 vendored, `@pixiv/three-vrm` 미사용). humanBones 15본 리타게팅(Athlete 휴식=항등 → VRM 휴식 월드 회전 합성, 팔 T-포즈→아래 C 보정), torso 를 spine 55%+chest 45% slerp 분리, rightHand 에 `buildRacketModel(cfg)` 그립 부착(스케일 1/s), 표정 blink/happy/surprised/relaxed, 실패 시 기본 선수 폴백+토스트. `Athlete.update()` 끝 `onAfterUpdate` 훅 1줄(절차형 무변경).
+- **몸 쏠림(Lean & Bank)**: 루트 속도·가속도(캐릭터 우/전방) → roll=clamp(vR·0.050+aR·0.022, ±0.22)·pitch=clamp(vF·0.030+aF·0.020) 11/s 스무딩 → 홀더(골반) 55% + 척추/흉추 60%. 실측 오른쪽 이동 +0.198 → 급정지 브레이크 −0.088(15f) → 정지 −0.001 / 왼쪽 −0.198.
+- **스윙 키네틱 체인**: shLoad/shPush(+ Athlete wtLoad/wtPush) → 홀더 y −0.018/+0.010·z −0.012/+0.014·상체 pitch −0.05/+0.10·roll +0.085·load(백핸드 반전). 실측 로딩 p0.33 라켓 hips+1.13m·pitch 0.044 → 임팩트 p0.70 골반 앞 +0.78m·머리 앞 +0.18m·pitch 0.102 → 팔로우 머리 앞 +0.25m → 복귀 roll 0.002·pitch 0.044·골반 0.87m.
+- **가방 캐릭터 4종**: 남자 선수(기본)·여자 선수(기본)·시우(3D)·하린(3D) 카드(실썸네일) — 390 76×105 / 320 58×87 · `save.avatar`('m'|'f'|'siwoo'|'harin') 저장·보정·새로고침 유지 · 옛 `[data-gender]`/`setGender` 호환 · sw SHELL 에 VRM/로더 미포함.
+- **검증**: `test/verify-v12872.py` 로컬 **36/36** · 라이브 **32/32** · 기본 m/f VRM fetch 0건·드로우콜 312~346(≤360)·시우 인게임 244·하린 247 · v1.28.71 회귀(히트스톱 28ms·kick 0.15·착지 임팩트·세리머니 캡션 35px·겹침 0·간격 205px) PASS · 콘솔 오류 0.
+- **독립 앱 `/court-smash/`** 동기화(app.min.js 901KB, vrm-avatar/GLTFLoader/VRM 에셋 별도 파일) · 커밋 `940b9de` · Actions `52538073792` success · 문서 `badminton-rally-3d/QA_V12872.md`.
+- **캡처**: `downloads/v12872-bag-chars-390.png` · `v12872-siwoo-ingame-390.png` · `v12872-harin-ingame-390.png` · `v12872-siwoo-smash-390.png` · `v12872-siwoo-smash-seq.png` · `v12872-siwoo-lean-390.png`.
+- **다음**: 폰 라이브 바탕화면 `.apk`(시우·하린 + 터치 스매시/인사 + 거트 D-day) 미착수 — VRM 압축·로더·썸네일 재사용 가능, `work/court-smash-android` WebView 래퍼는 versionName 만 올리면 라이브 v1.28.72 즉시 사용 · 실기기 VRM 60fps 미확인 · harin.vrm 원본 메타 modification: prohibited(VRoid 샘플 기본값) 배포 전 라이선스 확인 필요.
