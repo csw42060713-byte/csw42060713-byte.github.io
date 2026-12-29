@@ -14,7 +14,8 @@ import {
   SKIN_GRADES, SKIN_GRADE_BY_KEY, skinGradeOf, skinGradeNum, CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT,
   CHEST_NOSKIN_BONUS, chestTypeOdds, arenaChestOdds,
   ADMIN_AUTH, SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank,
-} from './config.js?v=1.28.67';
+  skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
+} from './config.js?v=1.28.68';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -22,14 +23,14 @@ import {
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   courtOwned, unlockCourt, courtsState, courtCost,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
-} from './store.js?v=1.28.67';
+} from './store.js?v=1.28.68';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.67';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.67';
-import { AI_STYLES } from './ai.js?v=1.28.67';
+} from './progress.js?v=1.28.68';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.68';
+import { AI_STYLES } from './ai.js?v=1.28.68';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -1888,7 +1889,9 @@ export class UI {
       html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
         '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<canvas class="bs-thumb" data-thumb="' + sk.id + '" width="40" height="48" aria-hidden="true"></canvas>') + '</span>' +
         '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
-        '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
+        '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span>' +
+        (() => { const bl = skinBonusLines(sk.id); return '<span class="bs-bonus"><span class="bs-stat">📊 ' + bl.stat + '</span><span class="bs-pass">✦ ' + bl.passive + '</span></span>'; })() +
+        '</span>' +
         (eq ? '<span class="bs-eq">장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착</span>' : '<span class="bs-lock">🔒</span>')) +
         '</button>';
     });
@@ -1923,7 +1926,10 @@ export class UI {
       : '<div class="bag-outfit kit"><i style="background:' + ti.arena.color + '"></i><b>' + (ti.arena.kitName || '기본') + '</b><small>' + ti.arena.name + ' 유니폼</small></div>';
     html += '</div></section>';
     html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 · 🔑 열쇠는 골드로 구매(1개 ' + price + ' G) — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🏖 해변 코트·🌃 나이트 네온은 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료)</p>';
+    /* v1.28.68 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage 저장) */
+    html += this._gutCardHtml();
     body.innerHTML = html;
+    this._bindGut();
     /* v1.28.60 — 필터 전환 시 가로 스크롤 위치 유지 */
     const fWrap = body.querySelector('.bag-filters');
     if (fWrap) {
@@ -1965,6 +1971,82 @@ export class UI {
     }
   }
 
+  /* ============================================================
+   * v1.28.68 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage: courtsmash.gut.v1)
+   *   라켓 이름 · 거트 종류 · 장력 lbs · 교체일 · 교체 주기(30/45/60/90일) · D-day 자동 계산 & 상태 배지
+   * ============================================================ */
+  _todayStr() {
+    const d = new Date(); const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  gutState() {
+    let st = null;
+    try {
+      const raw = localStorage.getItem('courtsmash.gut.v1');
+      if (raw) st = JSON.parse(raw);
+    } catch (e) { st = null; }
+    st = Object.assign({ name: '', str: 'BG65', tension: 26, date: '', cycle: 45 }, st || {});
+    if (!st.date) st.date = this._todayStr();
+    return st;
+  }
+  gutSave(patch) {
+    const s = Object.assign(this.gutState(), patch || {});
+    s.cycle = [30, 45, 60, 90].includes(Number(s.cycle)) ? Number(s.cycle) : 45;
+    s.tension = Math.max(18, Math.min(35, Number(s.tension) || 26));
+    try { localStorage.setItem('courtsmash.gut.v1', JSON.stringify(s)); } catch (e) { /* 무시 */ }
+    return s;
+  }
+  gutDday(st) {
+    st = st || this.gutState();
+    const base = st.date ? new Date(st.date + 'T00:00:00') : new Date();
+    if (isNaN(base.getTime())) return { days: 0, label: 'D-DAY', status: 'soon', due: '' };
+    const cycle = Number(st.cycle) || 45;
+    const due = new Date(base.getTime() + cycle * 86400000);
+    const p = (n) => String(n).padStart(2, '0');
+    const dueStr = due.getFullYear() + '-' + p(due.getMonth() + 1) + '-' + p(due.getDate());
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dueDay = new Date(due.getTime()); dueDay.setHours(0, 0, 0, 0);
+    const days = Math.round((dueDay.getTime() - today.getTime()) / 86400000);
+    const label = days > 0 ? ('D-' + days) : (days === 0 ? 'D-DAY' : ('D+' + (-days) + ' 초과'));
+    const status = days < 0 ? 'over' : (days <= 7 ? 'soon' : 'ok');
+    return { days, label, status, due: dueStr };
+  }
+  _gutCardHtml() {
+    const st = this.gutState(); const dd = this.gutDday(st);
+    const opt = (v) => '<option value="' + v + '"' + (Number(st.cycle) === v ? ' selected' : '') + '>' + v + '일</option>';
+    const strs = ['BG65', 'BG66UM', 'BG80', 'EXBOLT 65', 'AEROBITE', '기타'];
+    return '<section class="bag-sec bag-gut-sec" id="bag-gut"><div class="bag-sec-head"><span>🏸 내 라켓 거트 D-day</span>' +
+      '<small class="gut-badge ' + dd.status + '" id="gut-badge">' + dd.label + '</small></div>' +
+      '<div class="gut-card">' +
+      '<label class="gut-f"><span>라켓</span><input id="gut-name" type="text" maxlength="18" value="' + this._esc(st.name) + '" placeholder="예: 아크세이버 11" /></label>' +
+      '<label class="gut-f"><span>거트</span><select id="gut-str">' + strs.map((v) => '<option value="' + v + '"' + (st.str === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
+      '<label class="gut-f"><span>장력(lbs)</span><input id="gut-tension" type="number" min="18" max="35" step="0.5" value="' + this._esc(st.tension) + '" /></label>' +
+      '<label class="gut-f"><span>교체일</span><input id="gut-date" type="date" value="' + this._esc(st.date) + '" /></label>' +
+      '<label class="gut-f"><span>주기</span><select id="gut-cycle">' + [30, 45, 60, 90].map(opt).join('') + '</select></label>' +
+      '</div>' +
+      '<div class="gut-foot"><span id="gut-due">다음 교체 예정일 <b>' + dd.due + '</b></span><span id="gut-sum">' + this._esc(st.str) + ' · ' + this._esc(st.tension) + 'lbs</span></div></section>';
+  }
+  _esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  _bindGut() {
+    const body = $('#bag-body'); if (!body) return;
+    const sec = body.querySelector('#bag-gut'); if (!sec) return;
+    const apply = () => {
+      const patch = {
+        name: (sec.querySelector('#gut-name') || {}).value || '',
+        str: (sec.querySelector('#gut-str') || {}).value || 'BG65',
+        tension: (sec.querySelector('#gut-tension') || {}).value,
+        date: (sec.querySelector('#gut-date') || {}).value || '',
+        cycle: (sec.querySelector('#gut-cycle') || {}).value,
+      };
+      const st = this.gutSave(patch); const dd = this.gutDday(st);
+      const b = sec.querySelector('#gut-badge'); if (b) { b.textContent = dd.label; b.className = 'gut-badge ' + dd.status; }
+      const due = sec.querySelector('#gut-due'); if (due) due.innerHTML = '다음 교체 예정일 <b>' + dd.due + '</b>';
+      const sum = sec.querySelector('#gut-sum'); if (sum) sum.textContent = st.str + ' · ' + st.tension + 'lbs';
+    };
+    sec.addEventListener('change', apply);
+    sec.addEventListener('input', apply);
+  }
+
   equipSkinTap(id) {
     const ok = equipSkin(id);
     if (ok) {
@@ -2000,7 +2082,9 @@ export class UI {
     const rk = racket();
     const sk = save.equippedSkin ? skinById(save.equippedSkin) : null;
     return v.openWith({
-      skinId: sk ? sk.id : null, name: sk ? sk.name : ((BODIES[rk.body] || {}).name || '내 라켓'), rarity: racketGrade(),
+      skinId: sk ? sk.id : null, name: sk ? sk.name : ((BODIES[rk.body] || {}).name || '내 라켓'),
+      /* v1.28.68 — 등급 1:1: 장착 스킨의 고유 rarity 우선 */
+      rarity: sk ? sk.rarity : racketGrade(),
       emoji: sk ? sk.emoji : '🏸', color: sk ? sk.color : '#c6f24e', color2: sk ? sk.color2 : '#7fd8ff',
       desc: (BODIES[rk.body] || {}).note || '내가 조합한 커스텀 라켓', cfg: rk, owned: true, equipped: true,
     });
@@ -2050,8 +2134,11 @@ export class UI {
    * ============================================================ */
   _chestRewardCards(r) {
     const items = [];
-    items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드', kind: 'gold' });
-    if (r.shards) items.push({ cls: 'shard', icon: r.shards.icon || '🧩', main: '+' + r.shards.n, sub: r.shards.name + ' 조각', kind: 'shard' });
+    /* v1.28.68 — 스킨 미등장 상자의 '스킨은 다음 기회에!' 카드(kind:'miss')는 숨기고
+     *  골드(+보너스) · 스킬 조각(+보너스)만 깔끔하게 표시합니다. */
+    const noSkin = r.skinKind === 'none';
+    items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : ''), kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
+    if (r.shards) items.push({ cls: 'shard', icon: r.shards.icon || '🧩', main: '+' + r.shards.n, sub: r.shards.name + ' 조각' + (noSkin && r.bonusShards ? ' · 보너스 +' + r.bonusShards : ''), kind: 'shard', bonus: noSkin ? (r.bonusShards || 0) : 0 });
     if (r.skin) {
       const rn = (r.skin.gradeName || (RARITY[r.skin.rarity] || {}).name || r.skin.rarity);
       if (r.exhausted || r.skin.exhausted) {
@@ -2060,12 +2147,12 @@ export class UI {
       } else if (r.skin.dup) {
         items.push({ cls: 'part dup', icon: '🧩', main: r.skin.name + ' × 중복', sub: rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환', kind: 'dup', rarity: r.skin.rarity });
       } else {
+        /* v1.28.68 — 스킨 획득 카드에 능력치 보너스 · 속성 패시브 두 줄 */
+        const bl = r.skinBonus || skinBonusLines(r.skin.id);
         items.push({ cls: 'part skin gr-' + r.skin.rarity + ' rar-' + r.skin.rarity, icon: r.skin.emoji || '🏸', main: r.skin.name, sub: rn + ' 라켓 스킨 획득!',
           sc: r.skin.color || '#c6f24e', sc2: r.skin.color2 || '#7fd8ff', gc: (SKIN_GRADE_BY_KEY[r.skin.rarity] || {}).color,
-          kind: 'skin', rarity: r.skin.rarity, skin: r.skin });
+          kind: 'skin', rarity: r.skin.rarity, skin: r.skin, lines: bl });
       }
-    } else if (r.skinKind === 'none') {
-      items.push({ cls: 'none-skin', icon: '✨', main: '스킨은 다음 기회에!', sub: '골드 +' + (r.bonusCoin || 0) + ' · 스킬 조각 +' + (r.bonusShards || 0) + ' 추가 보상', kind: 'miss' });
     }
     if (r.part) {
       const rn = (RARITY[r.part.rarity] || {}).name || r.part.rarity;
@@ -2097,11 +2184,11 @@ export class UI {
     /* 등급 색 — 상자 기본색 / 스킨 등급 색 */
     const col = hi ? gc : (r.skin && r.skin.rarity ? gc : def.color);
     const taps = hi ? 3 : 2;                         /* 2~3탭 뒤 마지막 탭에서 오픈 */
-    const st = { r, def, cards, stage: 1, taps, tap: 0, cardIdx: 0, hi, col, card, img, title, rew, prompt, left, flash, rays, glow, parts, okBtn, newSkin, timers: [] };
+    const st = { r, def, cards, stage: 1, taps, tap: 0, cardIdx: 0, hi, col, card, img, title, rew, prompt, left, flash, rays, glow, parts, okBtn, newSkin, timers: [], shardCount: 0 };
     this._co = st;
     if (card) {
       card.style.setProperty('--cc', def.color); card.style.setProperty('--ce', def.edge); card.style.setProperty('--gcol', col);
-      card.classList.remove('open', 'burst', 'shake', 'keyopen', 'stage-1', 'stage-2', 'stage-3', 'hi');
+      card.classList.remove('open', 'burst', 'shake', 'keyopen', 'stage-1', 'stage-2', 'stage-3', 'hi', 'crack', 'shatter', 'hitstop');
       void card.offsetWidth;
       card.classList.add('stage-1');
       if (r.keyUsed) card.classList.add('keyopen');
@@ -2109,6 +2196,10 @@ export class UI {
     }
     ov.style.setProperty('--gcol', col);
     if (img) { img.src = def.img || ''; img.alt = def.name; img.className = 'co-img chest-' + r.type; }
+    /* v1.28.68 — 상자 파쇄 개봉: 실제 chest-*.png 를 오프스크린 캔버스로 15조각으로 쪼개 탭마다 빛 새는 균열 → 마지막 탭 파편 폭발(추가 이미지 0B) */
+    this._buildChestShards(st, def.img || '');
+    const shockEl = $('#co-shock');
+    if (shockEl) shockEl.className = 'co-shock';
     if (title) title.textContent = def.name + (r.keyUsed ? ' · 🔑 열쇠로 열림!' : '');
     if (rew) rew.innerHTML = '';
     if (flash) flash.className = 'co-flash';
@@ -2138,10 +2229,15 @@ export class UI {
       st.card.classList.add('shake');
       st.card.style.setProperty('--leak', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('leak');
+      /* v1.28.68 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
+      st.card.style.setProperty('--crack', String(Math.round((st.tap / st.taps) * 100)));
+      st.card.classList.add('crack');
       try { g.sfx.chestTap(st.tap); } catch (e) { /* 무시 */ }
       if (st.tap >= st.taps) {
         st.stage = 2;
-        st.card.classList.add('open');
+        st.card.classList.add('open', 'shatter');
+        const shk = document.getElementById('co-shock');
+        if (shk) { shk.className = 'co-shock'; void shk.offsetWidth; shk.classList.add('show'); }
         const burstDelay = st.r.keyUsed && st.tap === st.taps ? 140 : 0;
         const tm = setTimeout(() => { this._chestBurst(st); }, burstDelay);
         st.timers.push(tm);
@@ -2158,12 +2254,72 @@ export class UI {
     return { stage: st.stage };
   }
 
+  /* v1.28.68 — 상자 파쇄 조각 15장(5×3): 실제 chest-*.png 를 오프스크린 캔버스로 잘라 조각 캔버스에 그립니다(추가 이미지 0B) */
+  _buildChestShards(st, src) {
+    const box = document.getElementById('co-shards');
+    if (!box) return 0;
+    box.innerHTML = '';
+    const NCOLS = 5, NROWS = 3;
+    const srcUrl = src || (st.img && st.img.src) || '';
+    for (let r = 0; r < NROWS; r++) {
+      for (let c = 0; c < NCOLS; c++) {
+        const i = r * NCOLS + c;
+        const sh = document.createElement('i');
+        sh.className = 'co-shard'; sh.dataset.i = String(i);
+        sh.style.left = (c * 100 / NCOLS) + '%';
+        sh.style.top = (r * 100 / NROWS) + '%';
+        sh.style.width = (100 / NCOLS + 1.2) + '%';
+        sh.style.height = (100 / NROWS + 1.2) + '%';
+        if (srcUrl) {
+          sh.style.backgroundImage = 'url("' + srcUrl + '")';
+          sh.style.backgroundSize = (NCOLS * 100) + '% ' + (NROWS * 100) + '%';
+          sh.style.backgroundPosition = (c / (NCOLS - 1) * 100) + '% ' + (r / (NROWS - 1) * 100) + '%';
+        }
+        /* 균열면이 빛나도록 조각 모양을 제각각 쐐기형으로 */
+        sh.style.clipPath = ['polygon(0 0,100% 9%,93% 100%,4% 91%)', 'polygon(6% 0,100% 0,89% 94%,0 100%)', 'polygon(0 10%,94% 0,100% 88%,12% 100%)'][i % 3];
+        sh.style.setProperty('--dx', Math.round((c - (NCOLS - 1) / 2) * (34 + (i % 3) * 12)) + 'px');
+        sh.style.setProperty('--dy', Math.round((r - (NROWS - 1) / 2) * 46 - 26 - (i % 4) * 8) + 'px');
+        sh.style.setProperty('--rot', (((i * 47) % 120) - 60) + 'deg');
+        sh.style.setProperty('--dly', ((i % 5) * 12) + 'ms');
+        const cv = document.createElement('canvas');
+        cv.className = 'co-shard-cv'; cv.width = 64; cv.height = 64;
+        sh.appendChild(cv);
+        box.appendChild(sh);
+      }
+    }
+    st.shardCount = NCOLS * NROWS;
+    if (srcUrl && typeof Image !== 'undefined') {
+      const im = new Image();
+      im.onload = () => {
+        if (this._co !== st) return;
+        try {
+          const srcCv = document.createElement('canvas');
+          srcCv.width = im.naturalWidth || 256; srcCv.height = im.naturalHeight || 256;
+          const sg = srcCv.getContext('2d'); sg.drawImage(im, 0, 0);
+          const sw = srcCv.width / NCOLS, shh = srcCv.height / NROWS;
+          box.querySelectorAll('.co-shard').forEach((sh) => {
+            const idx = Number(sh.dataset.i) | 0; const c = idx % NCOLS, r = Math.floor(idx / NCOLS);
+            const cv = sh.querySelector('canvas'); if (!cv) return;
+            const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+            g.drawImage(srcCv, c * sw, r * shh, sw, shh, 0, 0, cv.width, cv.height);
+            cv.dataset.drawn = '1';
+          });
+        } catch (e) { /* 캔버스 그리기 실패해도 CSS 배경 조각은 그대로 */ }
+      };
+      im.src = srcUrl;
+    }
+    return st.shardCount;
+  }
+
   _chestBurst(st) {
     if (this._co !== st) return;
     const g = this.game;
     const card = st.card;
     st.stage = 3;
     card.classList.remove('stage-1'); card.classList.add('stage-2');
+    /* v1.28.68 — 파편 폭발 후 88ms 히트스톱(상자 카드 미세 정지) 연출 */
+    card.classList.add('hitstop');
+    st.timers.push(setTimeout(() => { if (this._co === st) card.classList.remove('hitstop'); }, 88));
     if (st.flash) { st.flash.className = 'co-flash show' + (st.hi ? ' hi' : ''); }
     if (st.rays) { st.rays.className = 'co-rays show' + (st.hi ? ' hi' : ''); }
     if (st.glow) { st.glow.className = 'co-glow show' + (st.hi ? ' hi' : ''); }
@@ -2205,7 +2361,9 @@ export class UI {
     if (c.gc) elc.style.setProperty('--gc', c.gc);
     if (c.sc) elc.style.setProperty('--sc', c.sc);
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
-    elc.innerHTML = '<i class="cr-ico">' + c.icon + '</i><div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span></div>' + (c.kind === 'skin' ? '<em class="cr-new">NEW!</em>' : '');
+    elc.innerHTML = '<i class="cr-ico">' + c.icon + '</i><div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
+      (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
+      '</div>' + (c.kind === 'skin' ? '<em class="cr-new">NEW!</em>' : '');
     st.rew.appendChild(elc);
     void elc.offsetWidth;
     elc.classList.add('show');
@@ -2251,7 +2409,9 @@ export class UI {
     this._co = null;
     if (ov) ov.classList.add('hidden');
     const card = ov && ov.querySelector('.chest-card');
-    if (card) card.classList.remove('open', 'shake', 'burst', 'keyopen', 'leak', 'squash', 'stage-1', 'stage-2', 'stage-3', 'hi');
+    if (card) card.classList.remove('open', 'shake', 'burst', 'keyopen', 'leak', 'squash', 'stage-1', 'stage-2', 'stage-3', 'hi', 'crack', 'shatter', 'hitstop');
+    const shardsEl = $('#co-shards'); if (shardsEl) shardsEl.innerHTML = '';
+    const shockEl = $('#co-shock'); if (shockEl) shockEl.className = 'co-shock';
     this.refreshMenu();
     /* 열쇠 시트에서 열었으면 보상 모달이 닫힌 뒤 시트를 다시 보여 줍니다 */
     if (this._kcOpen) {
@@ -3374,6 +3534,17 @@ export class UI {
       rkeys.textContent = '+' + lvKeysR;
       const kt = rkeys.closest('.t-key'); if (kt) kt.classList.toggle('zero', lvKeysR <= 0);
     }
+    /* v1.28.68 — 결과 화면에 스킨 보너스 수치 별도 표기(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) */
+    const sbEl = $('#res-skinbonus');
+    if (sbEl) {
+      const sb = data.skinBonus;
+      if (sb && (sb.expPct > 0 || sb.goldPct > 0)) {
+        sbEl.classList.remove('hidden');
+        sbEl.innerHTML = '<span class="rsb-name">🏸 ' + (data.skinName || '스킨') + '</span><b class="rsb-k">스킨 보너스</b>' +
+          (sb.goldPct > 0 ? '<em class="rsb-g">골드 +' + (sb.gold || 0).toLocaleString() + ' <i>(+' + Math.round(sb.goldPct * 100) + '%)</i></em>' : '') +
+          (sb.expPct > 0 ? '<em class="rsb-e">EXP +' + (sb.exp || 0) + ' <i>(+' + Math.round(sb.expPct * 100) + '%)</i></em>' : '');
+      } else sbEl.classList.add('hidden');
+    }
 
     /* v1.28.19 — 인생 스매시(시속) · 슬로모션 리플레이 · 9:16 공유 카드 */
     const sm = data.smash || null;
@@ -3537,7 +3708,7 @@ export class UI {
     if (data.levelUps && data.levelUps.length) this.showLevelUp(data.levelUps);
     else this.hideLevelUp();
   }
-  /* v1.28.61 — 레벨업 축하 팝업: LV X → LV Y · 골드 총합 · 스킬 조각(이름·개수) · 5레벨 마일스톤 🔑 열쇠 */
+  /* v1.28.61 — 레벨업 축하 팝업 · v1.28.68 — 골드(+150+LV×40) · 스킬 조각 2~5장 · 5레벨 🔑2개(LV100 🔑10개) · 10레벨 상자 보상 */
   showLevelUp(levelUps) {
     const ov = $('#levelup');
     if (!ov || !levelUps || !levelUps.length) return false;
@@ -3547,12 +3718,12 @@ export class UI {
     const totalKeys = levelUps.reduce((a, x) => a + (x.keys || 0), 0);
     const lvEl = $('#lu-lv');
     if (lvEl) lvEl.innerHTML = '<span class="lu-old">LV ' + from + '</span><i>→</i><b class="lu-new">LV ' + to + '</b>';
-    /* 스킬 조각 — 같은 조각은 이름·개수로 묶습니다(다중 레벨업 대비) */
+    /* 스킬 조각 — 레벨업마다 2~5장 · 같은 조각은 이름·개수로 묶습니다 */
     const order = [], cnt = {};
+    let totalShards = 0;
     levelUps.forEach((x) => {
-      const id = x.shard || 'gale_step';
-      if (!cnt[id]) { cnt[id] = 0; order.push(id); }
-      cnt[id] += 1;
+      const list = Array.isArray(x.shards) ? x.shards : [x.shard || 'gale_step'];
+      list.forEach((id) => { if (!cnt[id]) { cnt[id] = 0; order.push(id); } cnt[id] += 1; totalShards += 1; });
     });
     const shardHtml = order.map((id) => {
       const sk = SKILLS.find((s) => s.id === id) || { icon: '🧩', name: '스킬 조각' };
@@ -3560,19 +3731,30 @@ export class UI {
     }).join('');
     const rw = [];
     rw.push('<div class="lu-rw lu-rw-coin"><span class="lu-ico">🪙</span><div class="lu-rw-body"><span class="lu-rw-k">골드</span><b class="lu-rw-v" id="lu-coin">+' + totalCoin.toLocaleString() + '</b></div></div>');
-    rw.push('<div class="lu-rw lu-rw-shard"><span class="lu-ico">🧩</span><div class="lu-rw-body"><span class="lu-rw-k">스킬 조각 +' + levelUps.length + '장</span><div class="lu-shard-list" id="lu-shards">' + shardHtml + '</div></div></div>');
+    rw.push('<div class="lu-rw lu-rw-shard"><span class="lu-ico">🧩</span><div class="lu-rw-body"><span class="lu-rw-k">스킬 조각 +' + totalShards + '장</span><div class="lu-shard-list" id="lu-shards">' + shardHtml + '</div></div></div>');
     if (totalKeys > 0) {
-      const top = to >= LEVEL.MAX;
-      const miles = levelUps.filter((x) => (x.keys || 0) > 0).map((x) => 'LV ' + x.level).join(' · ');
-      rw.push('<div class="lu-rw lu-rw-key" id="lu-key"><span class="lu-ico">🔑</span><div class="lu-rw-body"><span class="lu-rw-k">' + (top ? '최고 레벨 달성 보상' : '5레벨 마일스톤 열쇠') + '</span><b class="lu-rw-v">' + (top ? 'LV 50 · 만렙' : miles) + '</b></div><span class="lu-key-badge" id="lu-key-badge">+' + totalKeys + '</span></div>');
+      const top = levelUps.some((x) => x.level >= LEVEL.MAX);
+      const miles = levelUps.filter((x) => (x.keys || 0) > 0).map((x) => 'LV ' + x.level + ' · 🔑' + x.keys).join(' / ');
+      rw.push('<div class="lu-rw lu-rw-key" id="lu-key"><span class="lu-ico">🔑</span><div class="lu-rw-body"><span class="lu-rw-k">' + (top ? 'LV 100 만렙 달성 보상' : '5레벨 마일스톤 열쇠') + '</span><b class="lu-rw-v">' + miles + '</b></div><span class="lu-key-badge" id="lu-key-badge">+' + totalKeys + '</span></div>');
+    }
+    /* v1.28.68 — 10레벨 마일스톤 상자 보상(빈 슬롯 또는 보관함 inbox 로 안전 지급) */
+    const chests = levelUps.map((x) => x.chest).filter(Boolean);
+    if (chests.length) {
+      const chHtml = chests.map((c) => {
+        const cd = CHEST_TYPES[c.type] || { name: c.name || '상자', color: '#c98a4b', img: '' };
+        return '<span class="lu-chest-item" data-chest="' + c.type + '" style="--cc:' + (cd.color || '#c98a4b') + '"><i>' + (cd.img ? '<img src="' + cd.img + '" alt="" />' : '🎁') + '</i><b>' + (cd.name || c.name || '상자') + '</b><small>' + (c.inbox ? '보관함 입고' : '상자 슬롯 지급') + '</small></span>';
+      }).join('');
+      rw.push('<div class="lu-rw lu-rw-chest" id="lu-chest"><span class="lu-ico">🎁</span><div class="lu-rw-body"><span class="lu-rw-k">10레벨 마일스톤 상자</span><div class="lu-chest-list" id="lu-chests">' + chHtml + '</div></div></div>');
     }
     const box = $('#lu-rewards');
     if (box) box.innerHTML = rw.join('');
     const nx = $('#lu-next');
     if (nx) {
       const nextLv = LEVEL.nextKeyLevel(to);
-      if (!nextLv) nx.innerHTML = '최고 레벨 달성! 🔑 열쇠 보상을 모두 받았어요';
-      else nx.innerHTML = '다음 🔑 열쇠 보상: <b>LV ' + nextLv + '</b> · ' + (nextLv - to) + '레벨 남음';
+      const nextChest = (Math.floor(to / 10) + 1) * 10;
+      const chestTip = nextChest <= LEVEL.MAX ? (' · 🎁 LV ' + nextChest + ' ' + ((CHEST_TYPES[LEVEL.chestFor(nextChest) || ''] || {}).short || '') + ' 상자') : '';
+      if (!nextLv) nx.innerHTML = '최고 레벨 LV ' + LEVEL.MAX + ' 달성! 🔑 10개 + 🎁 레전드 상자 보상을 모두 받았어요';
+      else nx.innerHTML = '다음 🔑 열쇠 보상: <b>LV ' + nextLv + '</b> · ' + (nextLv - to) + '레벨 남음' + chestTip;
     }
     ov.classList.remove('hidden');
     return true;

@@ -144,21 +144,44 @@ export const REACH = {
  *  초반은 빠르게 오르고(1~2판에 한 레벨), 뒤로 갈수록 한 레벨의 무게가 커져
  *  하루 7판(≈600~1,000 EXP) 기준 Lv.10 ≈ 1주 · Lv.20 ≈ 1~1.5개월 · Lv.50 ≈ 1년 안팎입니다.
  *  v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급: 5·10·15…45 = 1개, 최고 레벨 50 = 3개. */
+/* v1.28.68 — 레벨 MAX 50 → 100 + 쉬운 경험치 곡선(사용자 확정)
+ *  expFor = 90 + 18 × level^1.38 → Lv.1→2 108 · Lv.10 522 · Lv.30 2,057 · Lv.50 4,070 · Lv.100 10,448
+ *  스킬 해금 레벨(1 · 16 · 30 · 44)은 그대로 유지합니다.
+ *  레벨업 보상: coinsFor = 150 + level×40 (Lv.2 230G · Lv.10 550G · Lv.50 2,150G · Lv.100 4,150G)
+ *  스킬 조각 2~5장(레벨 구간 비례 · 해금된 스킬 풀에서만) · 5레벨마다 🔑 2개(Lv.100 만렙 🔑 10개)
+ *  10레벨 마일스톤 상자: Lv.10 에픽 · Lv.20~30 마스터 · Lv.40~60 선수 · Lv.70~100 레전드 */
 export const LEVEL = {
-  MAX: 50,
-  expFor(level) { return Math.round(120 + 28 * Math.pow(Math.max(1, level), 1.65)); },
-  coinsFor(level) { return 50 + level * 15; },
+  MAX: 100,
+  expFor(level) { return Math.round(90 + 18 * Math.pow(Math.max(1, level), 1.38)); },
+  coinsFor(level) { return 150 + (level | 0) * 40; },
   keyMilestoneEvery: 5,    // 5레벨마다 🔑 열쇠 마일스톤
   keysFor(level) {
     const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
-    if (lv === LEVEL.MAX) return 3;
-    return lv % LEVEL.keyMilestoneEvery === 0 ? 1 : 0;
+    if (lv === LEVEL.MAX) return 10;
+    return lv % LEVEL.keyMilestoneEvery === 0 ? 2 : 0;
   },
   /* 현재 레벨 다음의 🔑 마일스톤 레벨(없으면 0 = 만렙) */
   nextKeyLevel(level) {
     const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
     if (lv >= LEVEL.MAX) return 0;
     return Math.min(LEVEL.MAX, Math.ceil((lv + 1) / LEVEL.keyMilestoneEvery) * LEVEL.keyMilestoneEvery);
+  },
+  /* v1.28.68 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) */
+  shardsFor(level) {
+    const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
+    if (lv >= 44) return 5;
+    if (lv >= 30) return 4;
+    if (lv >= 16) return 3;
+    return 2;
+  },
+  /* v1.28.68 — 10레벨 마일스톤 상자 보상(없으면 null) */
+  chestFor(level) {
+    const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
+    if (lv % 10 !== 0) return null;
+    if (lv === 10) return 'epic';
+    if (lv <= 30) return 'master';
+    if (lv <= 60) return 'pro';
+    return 'legend';
   },
   tokenEvery: 1,           // 레벨업마다 무료 스탯 포인트
 };
@@ -168,7 +191,7 @@ export const GROWTH_STAGES = [
   { id: 'rookie', name: '초보', from: 1, to: 9, days: 30, line: '약 1개월 · 기본기를 익히는 시기', color: '#7ecb1e' },
   { id: 'mid', name: '중수', from: 10, to: 23, days: 90, line: '약 3개월 · 랠리가 길어지고 스킬 2종', color: '#2fa8d6' },
   { id: 'pro', name: '고수', from: 24, to: 39, days: 180, line: '약 6개월 · 스매시·수비 완성, 스킬 3종', color: '#d99b1a' },
-  { id: 'vet', name: '고인물', from: 40, to: 50, days: 365, line: '약 1년 · 모든 스킬·스탯 풀업', color: '#8a5bd6' },
+  { id: 'vet', name: '고인물', from: 40, to: 100, days: 365, line: '약 1년 · 모든 스킬·스탯 풀업', color: '#8a5bd6' },
 ];
 export function growthStage(level) {
   const lv = Math.max(1, level | 0);
@@ -1404,3 +1427,101 @@ export const ADMIN_AUTH = {
   hash: '05123483e9163c062cc6f7acb664bb1ade4ae0d16af6c7fa8a45ebd93a09fd0b',
   grants: { gold: 10000, keys: 10, shards: 5, trophy: 300, skills: { lv: 1, shards: 20 } },
 };
+
+/* ============================================================
+ * v1.28.68 — 스킨 속성 패시브 + 성장형 EXP/골드 보너스 (사용자 확정)
+ *   · 기본 스탯 보너스 상한 +10% 는 그대로 (skinStatBonus 가 RACKET_BONUS_CAP 적용)
+ *   · 속성/테마별 조건부·소폭 패시브:
+ *       fire    🔥 연속 스매시 구속 +2% (최대 +6%)
+ *       ice     ❄ 강한 샷(스매시·드라이브·푸시) 적중 시 상대 이속 -5% (0.5초)
+ *       thunder ⚡ PERFECT 판정 시 스킬 쿨타임 -0.4초 추가 단축
+ *       water   💧 8타 이상 랠리에서 매 샷 체력 소모 -10%
+ *       wind    🌪 수비 첫 스텝 이속 +7% (0.4초)
+ *       light   ✨ EXP +5~10% (파밍용)
+ *       hidden  👑 듀스·매치포인트 전 능력치 +5% · 골드 +20% · EXP +10%
+ *   · 상자 획득 카드 · 가방 스킨 카드 · 3D 뷰어에 이 두 줄(능력치 · 패시브)을 그대로 노출합니다.
+ * ============================================================ */
+export const SKIN_PASSIVE_THEMES = {
+  fire:    { icon: '🔥', name: '불꽃', text: '연속 스매시 구속 +2%(최대 +6%)' },
+  ice:     { icon: '❄', name: '서리', text: '강한 샷 적중 시 상대 이속 -5%(0.5초)' },
+  thunder: { icon: '⚡', name: '번개', text: 'PERFECT 판정 시 스킬 쿨타임 -0.4초' },
+  water:   { icon: '💧', name: '물결', text: '8타 이상 랠리에서 매 샷 체력 소모 -10%' },
+  wind:    { icon: '🌪', name: '바람', text: '수비 첫 스텝 이속 +7%(0.4초)' },
+  light:   { icon: '✨', name: '빛',   text: 'EXP 파밍 보너스' },
+  hidden:  { icon: '👑', name: '히든', text: '듀스·매치포인트 전 능력치 +5% · 골드 +20% · EXP +10%' },
+};
+/* 31종 전수 속성 테마 */
+export const SKIN_THEME_BY_ID = {
+  /* 공개 6종 */
+  thunderGold: 'thunder', blazeRed: 'fire', frostIce: 'ice', darkOnyx: 'thunder', aquaRipple: 'water', copperForge: 'fire',
+  /* 히든 10종 */
+  phantom: 'thunder', blizzard: 'ice', phoenix: 'fire', cyclone: 'wind', champion: 'hidden', cyber: 'thunder',
+  aurora: 'light', abyss: 'water', magmaCore: 'fire', celestialCrown: 'hidden',
+  /* 신규 5종 */
+  emeraldWing: 'wind', cobaltWing: 'wind', crimsonWing: 'fire', violetCrest: 'light', skyCloud: 'wind',
+  /* v1.28.66 신규 10종 */
+  emberSpark: 'fire', dewDrop: 'water', iceShard: 'ice', leafWind: 'wind', moonSilver: 'light',
+  flameStripe: 'fire', waveLine: 'water', frostBloom: 'ice', galeLine: 'wind', dawnLine: 'light',
+};
+/* 빛/구름 계열 EXP +5~10% · 히든 골드 +20% · EXP +10% */
+export const SKIN_EXP_BY_ID = {
+  moonSilver: 0.05, dawnLine: 0.08, violetCrest: 0.08, aurora: 0.10, skyCloud: 0.06,
+  champion: 0.10, celestialCrown: 0.10,
+};
+export const SKIN_GOLD_BY_ID = { champion: 0.20, celestialCrown: 0.20 };
+export const SKIN_AURA_NAME = {
+  none: '', speed: '스피드 링', spark: '스파크', blaze: '불꽃 오라', prism: '프리즘 오라', fire: '불꽃 오라',
+  ice: '서리 오라', thunder: '번개 오라', goldbolt: '골드 번개 오라', void: '보이드 스파크', wind: '바람 링',
+  blossom: '꽃잎 오라', snow: '눈보라', aurora: '오로라 커튼', riptide: '물결 파문', ember: '용암 균열',
+  celestial: '셀레스티얼 프리즘', cloud: '구름 오라',
+};
+/* 스킨의 패시브 정보 — { id, theme, icon, name, text, expPct, goldPct, aura } */
+export function skinPassive(id) {
+  const sk = skinById(id);
+  if (!sk) return null;
+  const theme = SKIN_THEME_BY_ID[id] || 'light';
+  const th = SKIN_PASSIVE_THEMES[theme] || SKIN_PASSIVE_THEMES.light;
+  const expPct = SKIN_EXP_BY_ID[id] || 0;
+  const goldPct = SKIN_GOLD_BY_ID[id] || 0;
+  const aura = SKIN_AURA_NAME[(sk.cfg && sk.cfg.effect) || 'none'] || '';
+  let text;
+  if (theme === 'hidden') text = th.text;
+  else {
+    text = th.text;
+    if (theme === 'light' && expPct > 0) text = 'EXP +' + Math.round(expPct * 100) + '% (파밍 보너스)';
+    if (expPct > 0 && theme !== 'light') text += ' · EXP +' + Math.round(expPct * 100) + '%';
+  }
+  if (aura && theme !== 'hidden') text += ' · ' + aura;
+  else if (aura && theme === 'hidden') text += ' · ' + aura;
+  return { id, theme, icon: th.icon, name: th.name, base: th.text, text, expPct, goldPct, aura };
+}
+export function skinPassiveText(id) {
+  const p = skinPassive(id);
+  return p ? (p.icon + ' ' + p.text) : '외형 전용';
+}
+/* 스킨 한 벌의 실제 능력치 보너스(파츠 등급 합산 · 능력치별 +10% 상한) */
+export function skinStatBonus(idOrCfg) {
+  const cfg = typeof idOrCfg === 'string' ? ((skinById(idOrCfg) || {}).cfg) : idOrCfg;
+  const totals = { speed: 0, smash: 0, stamina: 0 };
+  if (!cfg) return { speed: 0, smash: 0, stamina: 0, any: false };
+  SLOTS.forEach((slot) => {
+    const row = partRow(slot, cfg[slot]);
+    if (!row) return;
+    partBonusList(slot, row[5]).forEach((b) => { totals[b.stat] += b.pct; });
+  });
+  const out = {}; let any = false;
+  ['speed', 'smash', 'stamina'].forEach((k) => {
+    const v = Math.min(RACKET_BONUS_CAP, +totals[k].toFixed(4));
+    out[k] = v; if (v > 0) any = true;
+  });
+  return Object.assign(out, { any });
+}
+export function skinStatText(idOrCfg) {
+  const b = skinStatBonus(idOrCfg);
+  if (!b.any) return '외형 전용';
+  return ['speed', 'smash', 'stamina'].filter((k) => b[k] > 0).map((k) => BONUS_STAT_NAME[k] + ' +' + Math.round(b[k] * 100) + '%').join(' · ');
+}
+/* 가방 · 뷰어 · 상자 카드 공용 — 스킨 능력치 + 패시브 두 줄 */
+export function skinBonusLines(id) {
+  return { stat: skinStatText(id), passive: skinPassiveText(id) };
+}

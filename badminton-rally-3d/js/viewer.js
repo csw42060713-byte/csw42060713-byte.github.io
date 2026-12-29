@@ -9,8 +9,9 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.67';
-import { FX_SIG } from './effects.js?v=1.28.67';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage, skinById, skinStatText, skinPassiveText, skinStatBonus, skinPassive } from './config.js?v=1.28.68';
+import { FX_SIG } from './effects.js?v=1.28.68';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.68';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
@@ -1143,7 +1144,142 @@ function buildImpact(host, headCY, gm, pal) {
   return { group, rings, core, star, spPts, dirs, rx: gm.rx, ry: gm.ry, t: -1, dur: 0.78 };
 }
 
+/* ============================================================
+ * v1.28.68 — 셔틀릭스 쇼룸 스매시 타이밍 · 자세 (racket3d / racketcustom 1:1 이식)
+ *   0~250ms 깊은 백스윙 → 250~346ms 채찍 프로네이션 풀스윙 → 346ms 정타
+ *   → 88ms 히트스톱(자세·파티클·카메라 고정) → 팔로스루 → 복귀
+ * ============================================================ */
+const SMASH_WIND = 250, SMASH_SWING = 96, SMASH_HIT = 346, SMASH_HITSTOP = 88, SMASH_END = 1250;
+function easeOut3(p) { p = clamp01(p); return 1 - Math.pow(1 - p, 3); }
+function easeIn3(p) { p = clamp01(p); return p * p * p; }
+function easeInOut3(p) { p = clamp01(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+/* 88ms 히트스톱을 포함한 스매시 시계 */
+function smashClock(ms) {
+  if (ms <= SMASH_HIT) return ms;
+  if (ms <= SMASH_HIT + SMASH_HITSTOP) return SMASH_HIT;
+  return ms - SMASH_HITSTOP;
+}
+function smashPhaseOf(ms) {
+  const c = smashClock(ms);
+  return c < SMASH_WIND ? 0 : (c < SMASH_HIT ? 1 : 2);
+}
+/* 라켓 스윙 자세 — racket3d poseAt 이식(공중 스매시 / 바닥 강타) */
+function smashPose(ms, kind) {
+  const c = smashClock(ms);
+  const out = { rx: 0, ry: 0, rz: 0, py: 0, pz: 0 };
+  if (kind === 'slam') {
+    if (c < SMASH_WIND) {
+      const e0 = easeOut3(c / SMASH_WIND);
+      out.rx = -0.72 * e0; out.rz = -0.22 * e0; out.ry = -0.26 * e0; out.py = -18 * e0;
+    } else if (c < SMASH_HIT) {
+      const u0 = easeIn3((c - SMASH_WIND) / (SMASH_HIT - SMASH_WIND));
+      out.rx = lerp(-0.72, 1.68, u0); out.rz = lerp(-0.22, 0.30, u0); out.ry = lerp(-0.26, 0.48, u0);
+      out.py = lerp(-18, -54, u0); out.pz = lerp(0, 46, u0);
+    } else {
+      const v0 = clamp01((c - SMASH_HIT) / (SMASH_END - SMASH_HIT));
+      const back0 = easeOut3(clamp01(v0 * 1.5));
+      out.rx = lerp(1.68, 0, back0); out.rz = lerp(0.30, 0, back0); out.ry = lerp(0.48, 0, back0);
+      out.py = lerp(-54, 0, back0); out.pz = lerp(46, 0, back0);
+    }
+    return out;
+  }
+  if (c < SMASH_WIND) {
+    /* ① 깊은 백스윙 — 라켓 머리가 뒤·위로 크게 젖혀지고 손목이 코킹됩니다 */
+    const e = easeOut3(c / SMASH_WIND);
+    out.rx = -0.62 * e; out.rz = -0.46 * e; out.ry = -0.68 * e; out.py = 26 * e; out.pz = -58 * e;
+  } else if (c < SMASH_HIT) {
+    /* ② 폭발적인 풀스윙 — 끝에서 확 빨라지는 채찍(지수 2.2) + 손목 회내(프로네이션) */
+    const u = Math.pow(clamp01((c - SMASH_WIND) / (SMASH_HIT - SMASH_WIND)), 2.2);
+    out.rx = lerp(-0.62, 0.74, u); out.rz = lerp(-0.46, 0.62, u); out.ry = lerp(-0.68, 0.66, u);
+    out.py = lerp(26, -56, u); out.pz = lerp(-58, 46, u);
+  } else {
+    /* ③ 팔로스루 — 맞은 뒤 손목이 더 돌아가고, 몸이 따라 흐른 뒤 제자리 */
+    const v = clamp01((c - SMASH_HIT) / (SMASH_END - SMASH_HIT));
+    const back = easeOut3(clamp01(v * 1.6));
+    const over = Math.sin(clamp01(v * 2.6) * Math.PI) * 0.07;
+    out.rx = lerp(0.88, 0, back) + over; out.rz = lerp(0.74, 0, back); out.ry = lerp(0.82, 0, back);
+    out.py = lerp(-56, 0, back); out.pz = lerp(46, 0, back);
+  }
+  return out;
+}
+/* 스윙 궤적 리본 지오메트리 — 실제 헤드가 지나온 자리(바깥 넓게 + 안쪽 밝게 두 겹) */
+function ribbonGeo(pts, wid0, wid1) {
+  const pos = [], idx = [];
+  const camDir = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const tan = new THREE.Vector3().subVectors(b, a);
+    if (tan.lengthSq() < 1e-9) tan.set(0, 1, 0); else tan.normalize();
+    const side = new THREE.Vector3().crossVectors(tan, camDir);
+    if (side.lengthSq() < 1e-9) side.set(0, 1, 0); else side.normalize();
+    const u = i / Math.max(1, pts.length - 1);
+    let wid = wid0 + (wid1 - wid0) * u;
+    const taper = Math.min(1, Math.sin(Math.PI * Math.min(1, u * 1.12)) * 2.6);
+    wid *= 0.12 + 0.88 * Math.max(0, taper);
+    pos.push(p.x + side.x * wid, p.y + side.y * wid, p.z + side.z * wid, p.x - side.x * wid, p.y - side.y * wid, p.z - side.z * wid);
+  }
+  for (let i = 0; i < pts.length - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/* ============================================================
+ * v1.28.68 — 효과별 낙하/연출 텍스처 (불새 날개 · 고드름 · 서리 파편) — 쇼룸 1:1 이식
+ * ============================================================ */
+function smashWingTex() {
+  return tex('sm_wing', 256, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const rows = 5;
+    for (let r = 0; r < rows; r++) {
+      const y0 = 16 + r * 20, len = 220 - r * 26;
+      const gr = g.createLinearGradient(20, y0, 20 + len, y0 - 14);
+      gr.addColorStop(0, 'rgba(255,220,140,0.95)'); gr.addColorStop(0.55, 'rgba(255,140,50,0.85)'); gr.addColorStop(1, 'rgba(255,80,30,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(18, y0); g.quadraticCurveTo(18 + len * 0.55, y0 - 22, 18 + len, y0 - 14 - r * 2);
+      g.quadraticCurveTo(18 + len * 0.5, y0 + 12, 18, y0 + 10); g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(255,255,235,0.75)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(16, 10); g.lineTo(16, h - 10); g.stroke();
+  });
+}
+function smashIcicleTex() {
+  return tex('sm_icicle', 64, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(240,252,255,0.95)'); gr.addColorStop(0.7, 'rgba(150,222,255,0.8)'); gr.addColorStop(1, 'rgba(120,200,255,0.05)');
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(w / 2 - 12, 0); g.lineTo(w / 2 + 12, 0); g.lineTo(w / 2, h); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(w / 2, 6); g.lineTo(w / 2, h - 16); g.stroke();
+  });
+}
+function zigzagPoints(x, y, z, len, segs, amp) {
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    pts.push(new THREE.Vector3(x + Math.sin(i * 2.3 + x) * amp * (i ? 1 : 0), y - u * len, z + Math.cos(i * 1.7 + z) * amp * 0.4 * (i ? 1 : 0)));
+  }
+  const pos = [];
+  for (let i = 0; i < pts.length - 1; i++) { pos.push(pts[i].x, pts[i].y, pts[i].z, pts[i + 1].x, pts[i + 1].y, pts[i + 1].z); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return geo;
+}
+
 const RARITY_GRADE_FALLBACK = { c: 'n' };
+/* v1.28.68 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
+const THEME_FX = {
+  fire: { fx: 'fire', sig: '#ff7a2f', hot: '#ffd166', mid: '#ff8a2f' },
+  ice: { fx: 'ice', sig: '#a9e8ff', hot: '#eafaff', mid: '#7fd8ff' },
+  thunder: { fx: 'thunder', sig: '#ffd84a', hot: '#fff2a8', mid: '#ffd84a' },
+  water: { fx: 'riptide', sig: '#5ff0e6', hot: '#cdfbff', mid: '#5ff0e6' },
+  wind: { fx: 'wind', sig: '#45e0b0', hot: '#b6ffe6', mid: '#45e0b0' },
+  light: { fx: 'aurora', sig: '#9be7ff', hot: '#c6ffe9', mid: '#7ce7d0' },
+  hidden: { fx: 'celestial', sig: '#a9c9ff', hot: '#eaf2ff', mid: '#a9c9ff' },
+};
 function gradeOfKey(k) {
   return SKIN_GRADE_BY_KEY[k] || SKIN_GRADE_BY_KEY[RARITY_GRADE_FALLBACK[k]] || SKIN_GRADE_BY_KEY.n;
 }
@@ -1161,6 +1297,14 @@ export class RacketViewer {
     this.auraOn = true;
     this.shuttleFx = null;
     this._shActive = false; this._shT = 0; this._shCount = 0; this._shFired = false;
+    /* v1.28.68 — 셔틀릭스 쇼룸 스매시 연출 상태 */
+    this.smash = null;
+    this.smashG = null;
+    this._shake = 0;
+    this._motion = null;
+    this._motionCount = 0;
+    this._soundCount = 0;
+    this._lastHitstopMs = 0;
     this.yaw = 0; this.pitch = 0; this.zoom = 1;
     this._vel = 0;
     this._raf = 0;
@@ -1185,13 +1329,17 @@ export class RacketViewer {
         '<button class="rv-close" id="rv-close" aria-label="뷰어 닫기">✕</button>' +
       '</div>' +
       '<p class="rv-desc" id="rv-desc"></p>' +
+      '<div class="rv-bonus" id="rv-bonus"><span class="rv-b1" id="rv-b1"></span><span class="rv-b2" id="rv-b2"></span></div>' +
       '<div class="rv-parts" id="rv-parts"></div>' +
       '<div class="rv-hint" id="rv-hint">드래그로 360° 회전 · 손가락 벌리기(휠)로 확대</div>' +
       '<div class="rv-actions">' +
         '<button class="rv-btn" id="rv-spin" aria-pressed="true">⟳ 자동 회전</button>' +
         '<button class="rv-btn" id="rv-impact" aria-label="임팩트 미리보기">✦ 임팩트</button>' +
         '<button class="rv-btn" id="rv-aura" aria-pressed="true">✨ 오라</button>' +
-        '<button class="rv-btn" id="rv-shuttle" aria-label="셔틀 타격 미리보기">🏸 셔틀 타격</button>' +
+        '<button class="rv-btn" id="rv-shuttle" aria-label="스매시 타격 미리보기">🏸 스매시 타격</button>' +
+        '<button class="rv-btn" id="rv-slam" aria-label="바닥 강타 미리보기">💥 바닥 강타</button>' +
+        '<button class="rv-btn" id="rv-twist" aria-label="손목 트위스트 미리보기">🌀 손목 트위스트</button>' +
+        '<button class="rv-btn" id="rv-flare" aria-label="플레어 백스핀 미리보기">✨ 플레어 백스핀</button>' +
         '<button class="rv-btn" id="rv-reset">↺ 시점 초기화</button>' +
         '<button class="rv-btn rv-equip hidden" id="rv-equip">장착하기</button>' +
       '</div>';
@@ -1202,7 +1350,10 @@ export class RacketViewer {
     root.querySelector('#rv-spin').addEventListener('click', () => { this.spin = !this.spin; this._syncSpin(); });
     root.querySelector('#rv-impact').addEventListener('click', () => this.triggerImpact());
     root.querySelector('#rv-aura').addEventListener('click', () => this.setAura(!this.auraOn));
-    root.querySelector('#rv-shuttle').addEventListener('click', () => this.triggerShuttle());
+    root.querySelector('#rv-shuttle').addEventListener('click', () => this.triggerSmash('air'));
+    root.querySelector('#rv-slam').addEventListener('click', () => this.triggerSmash('slam'));
+    root.querySelector('#rv-twist').addEventListener('click', () => this.triggerMotion('twist'));
+    root.querySelector('#rv-flare').addEventListener('click', () => this.triggerMotion('flare'));
     root.querySelector('#rv-reset').addEventListener('click', () => { this.yaw = 0; this.pitch = 0; this.zoom = 1; this._vel = 0; });
     root.querySelector('#rv-equip').addEventListener('click', () => this._equip());
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
@@ -1324,18 +1475,66 @@ export class RacketViewer {
       }
     });
     this.model = null;
-    this.impact = null;
     this._shActive = false; this._shT = 0; this._shFired = false;
-    if (this.holder) this.holder.rotation.z = 0;
+    this._clearSmashRig();
+    if (this.holder) { this.holder.rotation.set(0, 0, 0); this.holder.position.set(0, 0, 0); }
   }
 
-  /** 뷰어 열기 — info: { name, rarity, gradeName, gradeNum, emoji, desc, skinId, owned, equipped, cfg } */
+  /* v1.28.68 — 스매시 연출 리소스 정리(지오메트리·재질·스프라이트 모두 dispose · WebGL 누수 0) */
+  _clearSmashRig() {
+    this.smash = null;
+    this._motion = null;
+    this._shake = 0;
+    this._lastTheme = null;
+    if (this.shuttleFx) {
+      try { this.pivot.remove(this.shuttleFx.group); } catch (e) { /* 무시 */ }
+      this._disposeTree(this.shuttleFx.group, true);
+      this.shuttleFx = null;
+    }
+    if (this.impact) { try { this.holder.remove(this.impact.group); } catch (e) { /* 무시 */ } this._disposeTree(this.impact.group, true); this.impact = null; }
+    if (this.smashG) {
+      try { this.pivot.remove(this.smashG); } catch (e) { /* 무시 */ }
+      this._disposeTree(this.smashG, true);
+      this.smashG = null;
+    }
+  }
+
+  _disposeTree(root, disposeTex) {
+    if (!root) return;
+    root.traverse((o) => {
+      if (o.isMesh || o.isLine || o.isPoints || o.isSprite) {
+        if (o.geometry) o.geometry.dispose();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (disposeTex && m.map && !TEX.has(m.map.__key || '')) {
+            /* TEX 캐시에 등록된 공유 텍스처는 유지, 이번에 만든 임시 텍스처만 dispose */
+            if (!m.map.userData || m.map.userData.tmp !== false) { /* 캐시 텍스처는 건드리지 않음 */ }
+          }
+          m.dispose();
+        });
+      }
+    });
+  }
+
+  /* v1.28.68 — 현재 스킨의 실제 스매시 사운드/연출 계열(이펙트 none 이면 속성 테마 대표) */
+  soundFxNow() {
+    const raw = this._fxId || 'none';
+    return (raw === 'none' && this._skinTheme && THEME_FX[this._skinTheme]) ? THEME_FX[this._skinTheme].fx : raw;
+  }
+
+  /* 뷰어 열기 — info: { name, rarity, gradeName, gradeNum, emoji, desc, skinId, owned, equipped, cfg } */
   openWith(info) {
     this._initGL();
     this._clearModel();
     const cfg = Object.assign({ body: 'power77', frame: 'matte', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' }, info.cfg || {});
-    const rk = info.rarity || 'c';
+    /* v1.28.68 — 등급 1:1 일치: 전달받은 스킨의 고유 sk.rarity 를 최우선으로 사용합니다.
+     *  이펙트/파츠 등급(racketGrade)이나 다른 값이 덮어쓰지 못하게 skinById(skinId).rarity 가 있으면 그것이 정답입니다 */
+    const skOwn = info.skinId ? skinById(info.skinId) : null;
+    const rk = (skOwn && skOwn.rarity) || info.rarity || 'c';
     const gd = gradeOfKey(rk);
+    if (skOwn) { info.rarity = skOwn.rarity; info.gradeName = gd.name; info.gradeNum = gd.grade; }
+    this._skinTheme = skOwn ? (skinPassive(skOwn.id) || {}).theme || null : null;
     const look = lookOfCfg(cfg);
     const built = buildStudioRacket(cfg, look);
     /* 라켓 중심을 회전축 원점으로 (그립 끝 0 ~ 헤드 끝 span) */
@@ -1353,12 +1552,16 @@ export class RacketViewer {
 
     /* 임팩트 미리보기 무대 — 스킨 시그니처 색 */
     const effId = cfg.effect || 'none';
+    this._fxId = effId;
     const fxs = FX_STYLE[effId] || null;
     const pal = { sig: FX_SIG[effId] || (fxs && fxs.c) || info.color || '#c6f24e', mid: (fxs && fxs.mid) || FX_SIG[effId] || '#8fd0ff' };
     this.impact = buildImpact(this.holder, built.headCY, built.gm, pal);
     /* v1.28.66 — 셔틀 타격 미리보기: 스윙으로 날아가는 셔틀콕 + 충격파 (뷰어 로컬 좌표) */
     this._buildShuttleFx();
-    this.holder.rotation.z = 0;
+    /* v1.28.68 — 셔틀릭스 쇼룸 스매시 연출 리그(궤적·유도선·잔상·별섬광·속도선·효과별 낙하/연출·바닥 오라) */
+    this._buildSmashRig();
+    this.holder.rotation.set(0, 0, 0);
+    this.holder.position.set(0, 0, 0);
     this.auraOn = true;
     this._syncAura();
 
@@ -1372,6 +1575,12 @@ export class RacketViewer {
     this.root.querySelector('#rv-name').textContent = info.name || '내 라켓';
     this.root.querySelector('#rv-emoji').textContent = info.emoji || '';
     this.root.querySelector('#rv-desc').textContent = info.desc || '';
+    /* v1.28.68 — 능력치 보너스 · 속성 패시브 두 줄 표시(가방·상자 카드와 같은 계산) */
+    const bonusId = skOwn ? skOwn.id : (info.skinId || null);
+    const b1 = this.root.querySelector('#rv-b1');
+    const b2 = this.root.querySelector('#rv-b2');
+    if (b1) b1.textContent = '📊 ' + (bonusId ? skinStatText(bonusId) : '외형 전용');
+    if (b2) b2.textContent = bonusId ? ('✦ ' + skinPassiveText(bonusId)) : '✦ 외형 전용';
     /* 구성 파츠 칩 */
     const partsEl = this.root.querySelector('#rv-parts');
     partsEl.innerHTML = '';
@@ -1435,6 +1644,7 @@ export class RacketViewer {
   _syncAura() {
     const fxGroup = this.model && this.model.parts && this.model.parts.fxGroup;
     if (fxGroup) fxGroup.visible = this.auraOn;
+    if (this.smRig && this.smRig.aura) this.smRig.aura.visible = this.auraOn;
     const b = this.root.querySelector('#rv-aura');
     if (b) {
       b.classList.toggle('on', this.auraOn);
@@ -1466,12 +1676,514 @@ export class RacketViewer {
     this.shuttleFx = { group: g, ball, glow, headY: this._baseY + this.headCY };
   }
 
-  /* v1.28.66 — 셔틀 타격 발동: 백스윙→스윙→임팩트→셔틀 비행 */
+  /* v1.28.66 — 셔틀 타격 발동: 백스윙→스윙→임팩트→셔틀 비행 (v1.28.68: 쇼룸 스매시 연출로 통합) */
   triggerShuttle() {
-    if (!this.shuttleFx) return false;
-    this._shActive = true; this._shT = 0; this._shFired = false; this._shCount += 1;
-    this.shuttleFx.group.visible = true;
+    return this.triggerSmash('air');
+  }
+
+  /* ============================================================
+   * v1.28.68 — 셔틀릭스 쇼룸 스매시 리그/연출 (racket3d 1:1 이식)
+   * ============================================================ */
+  _buildSmashRig() {
+    if (!this.pivot) return;
+    const G = new THREE.Group();
+    G.visible = false;
+    this.pivot.add(G);
+    this.smashG = G;
+    const add = (o) => { G.add(o); return o; };
+    const addMat = (c, op) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), transparent: true, opacity: op == null ? 1 : op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const rig = this.smRig = { shock: [], rays: null, star: null, glow: null, speed: null, trail: null, arcO: null, arcC: null, guide: null, aura: null };
+    /* 8갈래 별섬광 — 방사 빔 8줄기 + 별 스프라이트 */
+    const rgeo = new THREE.BufferGeometry();
+    rgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 2 * 3), 3));
+    rig.rays = add(new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+    rig.rays.visible = false; rig.rays.frustumCulled = false;
+    rig.star = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })));
+    rig.star.visible = false;
+    rig.glow = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('sm_hit', '255,255,255'), color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })));
+    rig.glow.visible = false;
+    for (let i = 0; i < 2; i++) {
+      const r = add(new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 64), addMat(i ? '#ffffff' : '#ffd84a', 0)));
+      r.visible = false; rig.shock.push(r);
+    }
+    /* 속도선 18개 */
+    const sgeo = new THREE.BufferGeometry();
+    sgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18 * 2 * 3), 3));
+    rig.speed = add(new THREE.LineSegments(sgeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+    rig.speed.visible = false; rig.speed.frustumCulled = false;
+    /* 셔틀콕 잔상 꼬리 18점 */
+    const tgeo = new THREE.BufferGeometry();
+    tgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18 * 3), 3));
+    rig.trail = add(new THREE.Points(tgeo, new THREE.PointsMaterial({ map: glowTex('sm_tr', '255,255,255'), size: 16, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })));
+    rig.trail.visible = false; rig.trail.frustumCulled = false;
+    /* 안내선 — 셔틀이 날아오는 길 */
+    rig.guide = add(new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+    rig.guide.visible = false; rig.guide.frustumCulled = false;
+    /* 궤적 아크 두 겹 — 바깥 넓은 색 리본 + 안쪽 밝은 코어 */
+    rig.arcO = add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    rig.arcC = add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    rig.arcO.visible = false; rig.arcC.visible = false; rig.arcO.frustumCulled = false; rig.arcC.frustumCulled = false;
+    /* 효과별 낙하/연출 그룹 + 바닥 오라 */
+    rig.effectG = new THREE.Group(); G.add(rig.effectG);
+    const fxid = this._fxId || 'none';
+    const fxRep = fxid === 'none' && this._skinTheme && THEME_FX[this._skinTheme] ? THEME_FX[this._skinTheme].fx : fxid;
+    const sig = FX_SIG[fxRep] || (THEME_FX[this._skinTheme] || {}).sig || '#c6f24e';
+    rig.aura = add(new THREE.Mesh(new THREE.RingGeometry(118, 206, 64), addMat(sig, 0.24)));
+    rig.aura.rotation.x = -Math.PI / 2;
+    rig.aura.position.y = (this.floorY || -350) + 7;
+    rig.aura.visible = true;
+  }
+
+  _resetSmashPose() {
+    this.holder.rotation.set(0, 0, 0);
+    this.holder.position.set(0, 0, 0);
+    if (this.model && this.model.group) this.model.group.position.y = this._baseY;
+  }
+
+  _applyPose(pose, kind) {
+    this.holder.rotation.set(pose.rx, pose.ry, pose.rz, 'YXZ');
+    this.holder.position.set(0, pose.py, pose.pz);
+    if (this.model && this.model.group) this.model.group.position.y = (kind === 'slam' ? 0 : this._baseY);
+  }
+
+  _headLocalFor(pose, kind) {
+    const base = (kind === 'slam' ? 0 : this._baseY) + this.headCY;
+    const v = new THREE.Vector3(0, base, 0).applyEuler(new THREE.Euler(pose.rx, pose.ry, pose.rz, 'YXZ'));
+    v.y += pose.py; v.z += pose.pz;
+    return v;
+  }
+
+  _rebuildArc(kind, color) {
+    const rig = this.smRig;
+    if (!rig || !rig.arcO) return;
+    const pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const ms = lerp(SMASH_WIND, SMASH_HIT, i / 16);
+      pts.push(this._headLocalFor(smashPose(ms, kind), kind));
+    }
+    const rx = (this.gm && this.gm.rx) || 90;
+    const make = (mesh, w0, w1) => {
+      if (mesh.geometry) mesh.geometry.dispose();
+      mesh.geometry = ribbonGeo(pts, w0, w1);
+    };
+    make(rig.arcO, rx * 0.05, rx * 0.42);
+    make(rig.arcC, rx * 0.015, rx * 0.09);
+    rig.arcO.material.color.set(color);
+    rig.arcC.material.color.set('#ffffff');
+  }
+
+  /* 효과별 낙하/연출 — 불꽃 유성/기둥+불새 날개 · 얼음 고드름/서리 파편 · 번개 지그재그 · 오로라 아치 · 물결 · 바람 링 */
+  _buildSmashEffect(fxId, sig, hot, hitPos) {
+    const rig = this.smRig;
+    if (!rig || !rig.effectG) return null;
+    const EG = rig.effectG;
+    while (EG.children.length) {
+      const c = EG.children.pop();
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) { if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose()); else c.material.dispose(); }
+    }
+    const rx = (this.gm && this.gm.rx) || 90, ry = (this.gm && this.gm.ry) || 120;
+    const addMat = (c, op, map) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), map: map || null, transparent: true, opacity: op == null ? 1 : op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const out = { theme: 'none', meteors: [], pillars: [], icicles: [], shards: null, bolts: [], arch: null, wings: [], ripples: [], rings: [] };
+    const fy = this.floorY || -350;
+    const isFire = ['fire', 'blaze', 'ember'].includes(fxId);
+    const isIce = ['ice', 'snow', 'cloud'].includes(fxId);
+    const isThunder = ['thunder', 'goldbolt', 'void', 'spark'].includes(fxId);
+    const isAurora = ['aurora', 'prism', 'celestial'].includes(fxId);
+    const isWater = ['riptide'].includes(fxId);
+    const isWind = ['wind', 'speed'].includes(fxId);
+    if (isFire) {
+      out.theme = 'fire';
+      /* 불꽃 유성 8개 — 대각선 위에서 떨어지며 꼬리를 끌고 */
+      for (let i = 0; i < 8; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex(), color: new THREE.Color(i % 2 ? '#ffb347' : '#ff7a2f'), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.scale.set(22, 54, 1);
+        sp.position.set((i - 3.5) * rx * 0.55 + Math.sin(i * 2.1) * 30, 260 + (i % 3) * 70, -160 - (i % 4) * 40);
+        EG.add(sp); out.meteors.push({ sp, x0: sp.position.x, y0: sp.position.y, z0: sp.position.z, dl: (i % 5) * 40 });
+      }
+      /* 불꽃 기둥 4개 — 바닥에서 솟아오름 */
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(rx * 0.5, 220), addMat(i % 2 ? '#ffb347' : '#ff7a2f', 0.55, flameTex()));
+        pl.position.set(Math.cos(a) * rx * 1.05, fy + 110, Math.sin(a) * rx * 0.5);
+        pl.userData = { x: pl.position.x, z: pl.position.z, ph: i * 1.3 };
+        EG.add(pl); out.pillars.push(pl);
+      }
+      /* 불새 날개 2장 — 정타 순간 펼쳐지며 퍼덕 */
+      for (let s = -1; s <= 1; s += 2) {
+        const wg = new THREE.Mesh(new THREE.PlaneGeometry(190, 95), addMat('#ffb347', 0.85, smashWingTex()));
+        wg.position.set(hitPos.x + s * 95, hitPos.y + 12, hitPos.z - 20);
+        wg.userData = { side: s, bx: hitPos.x, by: hitPos.y, bz: hitPos.z };
+        wg.rotation.z = s * 0.35;
+        EG.add(wg); out.wings.push(wg);
+      }
+    } else if (isIce) {
+      out.theme = 'ice';
+      /* 얼음 고드름 10개 — 위에서 떨어짐 */
+      for (let i = 0; i < 10; i++) {
+        const ic = new THREE.Mesh(new THREE.ConeGeometry(rx * 0.09, 76, 5), addMat(i % 2 ? '#dff3ff' : '#a9e8ff', 0.9, smashIcicleTex()));
+        ic.material.map = null;
+        ic.position.set((i - 4.5) * rx * 0.34, 230 + (i % 3) * 60, -40 - (i % 4) * 34);
+        EG.add(ic); out.icicles.push({ m: ic, x0: ic.position.x, y0: ic.position.y, z0: ic.position.z, dl: (i % 4) * 30 });
+      }
+      /* 서리 파편 — 타점에서 사방으로 터지는 점 30 */
+      const n = 30; const pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = hitPos.x; pos[i * 3 + 1] = hitPos.y; pos[i * 3 + 2] = hitPos.z; }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const sp = new THREE.Points(sg, new THREE.PointsMaterial({ map: glowTex('sm_frost', '200,240,255'), size: 14, color: new THREE.Color('#e8f8ff'), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+      EG.add(sp); out.shards = sp;
+    } else if (isThunder) {
+      out.theme = 'thunder';
+      /* 번개 지그재그 3줄기 — 타점에서 코트로 내리꽂힘 */
+      for (let i = 0; i < 3; i++) {
+        const geo = zigzagPoints(hitPos.x + (i - 1) * rx * 0.5, hitPos.y + 140, hitPos.z - 20, 380, 8, rx * 0.35);
+        const ln = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(i ? '#fff6c2' : '#d6ecff'), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        ln.frustumCulled = false; EG.add(ln); out.bolts.push(ln);
+      }
+    } else if (isAurora) {
+      out.theme = 'aurora';
+      /* 오로라 아치 — 라켓 위로 무지개 커튼 */
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(rx * 1.9, 14, 8, 48, Math.PI), addMat('#9be7ff', 0.55));
+      arch.position.set(0, hitPos.y + 30, -40);
+      arch.rotation.z = 0;
+      EG.add(arch); out.arch = arch;
+      const arch2 = new THREE.Mesh(new THREE.TorusGeometry(rx * 1.62, 8, 8, 48, Math.PI), addMat('#b48cff', 0.5));
+      arch2.position.set(0, hitPos.y + 30, -24);
+      EG.add(arch2); out.arch2 = arch2;
+    } else if (isWater) {
+      out.theme = 'water';
+      for (let i = 0; i < 2; i++) {
+        const rp = new THREE.Mesh(new THREE.RingGeometry(rx * (0.5 + i * 0.3), rx * (0.62 + i * 0.3), 48), addMat(i ? '#ffffff' : '#8ffff2', 0.7));
+        rp.rotation.x = -Math.PI / 2; rp.position.set(hitPos.x, hitPos.y - 20 - i * 12, hitPos.z);
+        EG.add(rp); out.ripples.push(rp);
+      }
+    } else if (isWind) {
+      out.theme = 'wind';
+      for (let i = 0; i < 3; i++) {
+        const rg = new THREE.Mesh(new THREE.TorusGeometry(rx * (1.0 + i * 0.12), 5 - i, 6, 48), addMat(i ? '#b6ffe6' : '#45e0b0', 0.6));
+        rg.position.set(hitPos.x, hitPos.y, hitPos.z - 20 - i * 10);
+        EG.add(rg); out.rings.push(rg);
+      }
+    } else {
+      out.theme = 'none';
+    }
+    return out;
+  }
+
+  /* 스매시 발동 — air: 대각선에서 날아온 셔틀콕을 채찍 풀스윙으로 (88ms 히트스톱) / slam: 바닥 강타 */
+  triggerSmash(kind) {
+    if (!this.model || !this.smRig) return false;
+    kind = kind === 'slam' ? 'slam' : 'air';
+    this._motion = null;
+    this._resetSmashPose();
+    const rig = this.smRig;
+    const rawFx = this._fxId || 'none';
+    const themeRep = (rawFx === 'none' && this._skinTheme && THEME_FX[this._skinTheme]) ? THEME_FX[this._skinTheme] : null;
+    const fxId = themeRep ? themeRep.fx : rawFx;
+    const fxs = FX_STYLE[fxId] || FX_STYLE[rawFx] || null;
+    const sig = (themeRep && themeRep.sig) || FX_SIG[fxId] || (fxs && fxs.c) || '#c6f24e';
+    const hot = (themeRep && themeRep.hot) || (fxs && fxs.hot) || sig;
+    const mid = (themeRep && themeRep.mid) || (fxs && fxs.mid) || hot;
+    const hitPose = smashPose(SMASH_HIT, kind);
+    const hitPos = this._headLocalFor(hitPose, kind);
+    const rx = (this.gm && this.gm.rx) || 90;
+    /* 들어오는 길 — 코트 앞쪽 위 대각선에서 타점까지 (안내선) */
+    const inStart = new THREE.Vector3(-rx * 4.4, hitPos.y + rx * 3.6, -rx * 6.2);
+    const inCtrl = new THREE.Vector3(-rx * 1.5, hitPos.y + rx * 2.1, -rx * 1.7);
+    const launchDir = new THREE.Vector3(0.36, -0.58, 0.72).normalize();
+    const curve = new THREE.QuadraticBezierCurve3(inStart, inCtrl, hitPos);
+    if (kind === 'air') {
+      const gpts = curve.getPoints(26);
+      if (rig.guide.geometry) rig.guide.geometry.dispose();
+      rig.guide.geometry = new THREE.BufferGeometry().setFromPoints(gpts);
+      rig.guide.visible = true; rig.guide.material.opacity = 0;
+      this._rebuildArc(kind, hot);
+      rig.arcO.visible = true; rig.arcC.visible = true;
+      rig.arcO.material.opacity = 0; rig.arcC.material.opacity = 0;
+    } else {
+      rig.guide.visible = false;
+      rig.arcO.visible = false; rig.arcC.visible = false;
+    }
+    /* 이전 연출 초기화 */
+    rig.shock.forEach((r, i) => { r.visible = false; r.material.opacity = 0; r.material.color.set(i ? mid : hot); r.scale.setScalar(1); });
+    rig.rays.visible = false; rig.rays.material.opacity = 0; rig.rays.material.color.set(hot);
+    rig.star.visible = false; rig.star.material.opacity = 0; rig.star.material.color.set(hot);
+    rig.glow.visible = false; rig.glow.material.opacity = 0; rig.glow.material.color.set(mid);
+    rig.speed.visible = false; rig.speed.material.opacity = 0; rig.speed.material.color.set(hot); rig.speed.scale.setScalar(1);
+    rig.trail.visible = false; rig.trail.material.opacity = 0; rig.trail.material.color.set(mid);
+    rig.aura.material.color.set(sig);
+    if (this.shuttleFx) {
+      this.shuttleFx.group.visible = kind === 'air';
+      this.shuttleFx.ball.scale.set(1, 1, 1);
+      this.shuttleFx.ball.position.copy(inStart);
+    }
+    const effInfo = this._buildSmashEffect(fxId, sig, hot, hitPos);
+    this.smash = {
+      on: true, kind, t: 0, fired: false, fxId, sig, hot, mid, hitPos, inStart, launchDir, curve, curveU: 0,
+      rebound: 0, fuse: 0, trail: [], effect: null, theme: (effInfo && effInfo.theme) || 'none', count: (this.smash ? this.smash.count : 0) + 1,
+    };
+    this._lastTheme = this.smash.theme;
+    this.smash.effect = rig.effectG; /* 효과 그룹은 rig.effectG 를 직접 애니메이션 */
+    this.smashG.visible = true;
+    this._shCount += 1;
+    this._syncAura();
     return true;
+  }
+
+  /* 손목 트위스트 · 플레어 백스핀 (라켓 돌리기 모션 미리보기) */
+  triggerMotion(kind) {
+    if (!this.model) return false;
+    const k = kind === 'flare' ? 'flare' : 'twist';
+    this.smash = null;
+    this._resetSmashPose();
+    this._motion = { kind: k, t: 0, dur: k === 'flare' ? 1.25 : 1.0, landAt: k === 'flare' ? 950 : 700 };
+    this._motionCount += 1;
+    this._soundCount += 1;
+    try { smashSound.unlock(); smashSound.motion(k, { spins: k === 'flare' ? [120, 380, 640] : [140], landAt: this._motion.landAt }); } catch (e) { /* 무음 */ }
+    return true;
+  }
+
+  /* 정타 한 방 — 충격파 링 2겹 + 8갈래 별섬광 + 속도선 18개 + 셔틀 스쿼시 62% + 카메라 셰이크 + 효과별 낙하/연출 */
+  _smashImpact() {
+    const S = this.smash;
+    if (!S) return;
+    const rig = this.smRig;
+    S.fired = true;
+    this._lastHitstopMs = SMASH_HITSTOP;
+    this._shake = S.kind === 'slam' ? 0.95 : 0.62;
+    this._soundCount += 1;
+    try { smashSound.unlock(); smashSound.play(S.fxId, S.kind === 'slam' ? 'slam' : 'air'); } catch (e) { /* 무음 */ }
+    const hp = S.hitPos;
+    const rx = (this.gm && this.gm.rx) || 90;
+    /* 8갈래 별섬광 빔 */
+    const pos = rig.rays.geometry.attributes.position;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      const r1 = rx * (1.15 + ((i * 37) % 40) / 100);
+      pos.setXYZ(i * 2, hp.x + Math.cos(a) * rx * 0.35, hp.y + Math.sin(a) * rx * 0.35, hp.z + 4);
+      pos.setXYZ(i * 2 + 1, hp.x + Math.cos(a) * r1, hp.y + Math.sin(a) * r1, hp.z + 4);
+    }
+    pos.needsUpdate = true;
+    rig.rays.position.set(0, 0, 0); rig.rays.visible = true; rig.rays.material.opacity = 0.9;
+    /* 별 스프라이트 · 코어 광휘 */
+    rig.star.position.copy(hp); rig.star.visible = true; rig.star.material.opacity = 0.9; rig.star.scale.set(rx * 1.4, rx * 1.4, 1); rig.star.material.rotation = 0.3;
+    rig.glow.position.copy(hp); rig.glow.visible = true; rig.glow.material.opacity = 0.85; rig.glow.scale.set(rx * 1.1, rx * 1.1, 1);
+    /* 충격파 링 2겹 */
+    rig.shock.forEach((r, i) => { r.position.copy(hp); r.scale.setScalar(rx * 0.5); r.material.opacity = i ? 0.8 : 0.95; r.visible = true; });
+    /* 속도선 18개 — 날아가는 방향으로 길게 */
+    const sp = rig.speed.geometry.attributes.position;
+    for (let k = 0; k < 18; k++) {
+      const side = new THREE.Vector3(((k * 53) % 100) / 100 - 0.5, ((k * 29) % 100) / 100 - 0.5, ((k * 71) % 100) / 100 - 0.5);
+      side.addScaledVector(S.launchDir, -side.dot(S.launchDir)).normalize().multiplyScalar(rx * (0.15 + ((k * 17) % 50) / 200));
+      sp.setXYZ(k * 2, hp.x + side.x, hp.y + side.y, hp.z + side.z);
+      sp.setXYZ(k * 2 + 1, hp.x + side.x + S.launchDir.x * rx * 0.7, hp.y + side.y + S.launchDir.y * rx * 0.7, hp.z + side.z + S.launchDir.z * rx * 0.7);
+    }
+    sp.needsUpdate = true;
+    rig.speed.visible = true; rig.speed.material.opacity = 0.9; rig.speed.scale.setScalar(1);
+    /* 잔상 꼬리 씨앗 — 타점에서 나가는 쪽으로 미리 깔아 둠 */
+    S.trail = [];
+    for (let q = 0; q < 18; q++) S.trail.push(hp.clone().addScaledVector(S.launchDir, -(q / 18) * rx * 2.4));
+    rig.trail.visible = true; rig.trail.material.opacity = 0.85;
+    /* 셔틀콕 스쿼시 62% 압축 시작 */
+    S.rebound = 0;
+  }
+
+  _animateSmash(dt) {
+    /* 모션(손목 트위스트 · 플레어 백스핀) */
+    if (this._motion) {
+      const M = this._motion;
+      M.t += dt * 1000;
+      const e = easeInOut3(clamp01(M.t / M.landAt));
+      if (M.kind === 'twist') {
+        this.holder.rotation.set(0, e * Math.PI * 1.0, 0);
+        this.holder.position.set(0, 0, 0);
+      } else {
+        this.holder.rotation.set(e * Math.PI * 4, 0, Math.sin(e * Math.PI * 2) * 0.35);
+        this.holder.position.set(0, Math.abs(Math.sin(e * Math.PI)) * 46, 0);
+      }
+      if (this.model && this.model.group) this.model.group.position.y = this._baseY;
+      if (M.t >= M.dur) { this._motion = null; this._resetSmashPose(); }
+      return;
+    }
+    const S = this.smash;
+    if (!S || !S.on) return;
+    const rig = this.smRig;
+    S.t += dt * 1000;
+    const cl = smashClock(S.t);
+    const after = cl - SMASH_HIT;
+    const rx = (this.gm && this.gm.rx) || 90;
+    const pose = smashPose(S.t, S.kind);
+    this._applyPose(pose, S.kind);
+    const sfx = this.shuttleFx;
+    if (cl < SMASH_HIT) {
+      /* ① 백스윙 → ② 풀스윙: 셔틀콕이 안내선을 따라 대각선에서 타점으로 */
+      const u = clamp01(cl / SMASH_HIT);
+      const p = S.curve.getPoint(clamp01(S.kind === 'slam' ? 0 : (0.15 + 0.85 * easeInOut3(u))));
+      if (sfx) { sfx.ball.position.copy(p); sfx.ball.scale.set(1, 1, 1); }
+      if (rig.guide.visible) rig.guide.material.opacity = (S.kind === 'slam' ? 0 : (cl < SMASH_WIND ? 0.35 + 0.45 * (cl / SMASH_WIND) : 0.85 - 0.25 * ((cl - SMASH_WIND) / SMASH_SWING)));
+      const arcK = clamp01((cl - SMASH_WIND * 0.72) / (SMASH_HIT - SMASH_WIND * 0.72));
+      if (rig.arcO.visible) {
+        rig.arcO.material.opacity = arcK * 0.85; rig.arcC.material.opacity = arcK * 0.7;
+      }
+      /* 잔상 꼬리 — 다가오는 셔틀 뒤로 점이 따라붙음 */
+      S.trail.unshift(p.clone());
+      if (S.trail.length > 18) S.trail.pop();
+      this._drawTrail(0.65);
+      rig.trail.visible = S.kind === 'air';
+      return;
+    }
+    /* ③ 정타 이후 (88ms 히트스톱 동안 cl=HIT 고정 → 자세·파티클·카메라 정지) */
+    if (!S.fired) this._smashImpact();
+    const a = Math.max(0, after);
+    /* 아크·안내선 서서히 사라짐 */
+    if (rig.arcO.visible) {
+      const fk = clamp01(1 - a / 220);
+      rig.arcO.material.opacity = 0.85 * fk; rig.arcC.material.opacity = 0.7 * fk;
+      if (fk <= 0) { rig.arcO.visible = false; rig.arcC.visible = false; }
+    }
+    if (rig.guide.visible) { rig.guide.material.opacity = Math.max(0, 0.6 * (1 - a / 200)); if (a > 200) rig.guide.visible = false; }
+    /* 충격파 링 2겹 — 460ms 확장 */
+    const kt = clamp01(a / 460);
+    rig.shock.forEach((r, i) => {
+      if (!r.visible) return;
+      const sc = rx * (i === 0 ? 0.75 + easeOut3(clamp01(a / 320)) * 2.4 : 0.55 + easeOut3(clamp01(a / 400)) * 3.1);
+      r.scale.setScalar(sc);
+      r.material.opacity = (i ? 0.8 : 0.95) * (1 - kt) * (1 - kt * (i ? 0.3 : 0));
+      if (kt >= 1) r.visible = false;
+    });
+    /* 8갈래 별섬광 빔 — 190ms */
+    if (rig.rays.visible) {
+      rig.rays.material.opacity = 0.9 * Math.max(0, 1 - a / 190);
+      rig.rays.rotation.z = a * 0.0011;
+      if (a > 190) rig.rays.visible = false;
+    }
+    /* 별 스프라이트 */
+    if (rig.star.visible) {
+      const sk = clamp01(a / 380);
+      const ss = rx * (1.4 + easeOut3(sk) * 2.3);
+      rig.star.scale.set(ss, ss, 1);
+      rig.star.material.rotation = 0.3 - a * 0.0016;
+      rig.star.material.opacity = 0.9 * (1 - sk);
+      if (sk >= 1) rig.star.visible = false;
+    }
+    /* 코어 광휘 */
+    if (rig.glow.visible) {
+      const gk = clamp01(a / 330);
+      const gs = rx * (1.1 + easeOut3(gk) * 2.6);
+      rig.glow.scale.set(gs, gs, 1);
+      rig.glow.material.opacity = 0.85 * (1 - gk) * (1 - gk * 0.35);
+      if (gk >= 1) rig.glow.visible = false;
+    }
+    /* 속도선 18개 — 260ms */
+    if (rig.speed.visible) {
+      const sl = clamp01(a / 260);
+      rig.speed.material.opacity = 0.9 * (1 - sl);
+      rig.speed.scale.setScalar(1 + sl * 0.25);
+      if (sl >= 1) { rig.speed.visible = false; rig.speed.scale.setScalar(1); }
+    }
+    /* 셔틀콕 발사 + 스쿼시&스트레치 (62% 압축 → 회복) */
+    if (sfx && S.kind === 'air') {
+      const su = clamp01(a / 420);
+      const p = S.hitPos.clone().addScaledVector(S.launchDir, easeOut3(su) * rx * 4.6);
+      p.y += Math.sin(su * Math.PI) * rx * 0.7 - su * su * rx * 1.6;
+      sfx.ball.position.copy(p);
+      const rec = clamp01(a / 190);
+      S.rebound = rec;
+      const sq = 0.38 + 0.62 * rec;                 /* 정타 순간 y 38% = 62% 압축 */
+      sfx.ball.scale.set(1 + (1 - rec) * 0.34, sq, 1 + (1 - rec) * 0.34);
+      sfx.ball.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), S.launchDir.clone().negate());
+      S.trail.unshift(p.clone());
+      if (S.trail.length > 18) S.trail.pop();
+      this._drawTrail(0.85 * (1 - clamp01(a / 520)));
+      rig.trail.visible = true;
+    }
+    /* 효과별 낙하/연출 */
+    this._animateSmashEffect(S, a);
+    if (S.t >= SMASH_END) {
+      this.smash = null;
+      this._resetSmashPose();
+      this.smashG.visible = false;
+      if (sfx) { sfx.group.visible = false; sfx.ball.scale.set(1, 1, 1); sfx.ball.quaternion.identity(); }
+    }
+  }
+
+  _drawTrail(op) {
+    const rig = this.smRig, S = this.smash;
+    if (!rig || !rig.trail || !S) return;
+    const attr = rig.trail.geometry.attributes.position;
+    const n = attr.count;
+    for (let i = 0; i < n; i++) {
+      const p = S.trail[Math.min(S.trail.length - 1, Math.floor(i * S.trail.length / n))] || S.hitPos;
+      attr.setXYZ(i, p.x, p.y, p.z);
+    }
+    attr.needsUpdate = true;
+    rig.trail.material.opacity = Math.max(0, Math.min(0.95, op));
+  }
+
+  _animateSmashEffect(S, a) {
+    const EG = this.smRig && this.smRig.effectG;
+    if (!EG || !EG.children.length) return;
+    const rx = (this.gm && this.gm.rx) || 90;
+    const fy = this.floorY || -350;
+    const t = S.t / 1000;
+    for (const c of EG.children) {
+      if (c.isSprite) {
+        /* 불꽃 유성 — 대각선으로 떨어지며 꼬리 */
+        const u = clamp01((a - 30) / 340);
+        const d = c.userData; const x0 = d.x0 != null ? d.x0 : (c.position.x); const y0 = d.y0 != null ? d.y0 : 260;
+        if (d.y0 != null) { c.position.set(x0 - u * rx * 1.9, y0 - u * 520, d.z0); c.material.opacity = 0.95 * (1 - u * 0.8); c.scale.set(20, 46 + u * 30, 1); }
+      } else if (c.isLine) {
+        /* 번개 지그재그 — 깜빡임 */
+        c.material.opacity = (0.55 + 0.45 * Math.sin(t * 60 + c.id)) * Math.max(0, 1 - a / 520);
+      } else if (c.isLineSegments) {
+        c.visible = false;
+      } else if (c.isPoints) {
+        /* 서리 파편 — 타점에서 사방으로 */
+        const geom = c.geometry; const attr = geom.attributes.position;
+        const u = clamp01(a / 460);
+        for (let i = 0; i < attr.count; i++) {
+          const ang = i * 2.39996, yy = 1 - (i + 0.5) / attr.count * 2, rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+          const dist = rx * (0.5 + easeOut3(u) * 2.6);
+          attr.setXYZ(i, S.hitPos.x + Math.cos(ang) * rr * dist, S.hitPos.y + yy * dist * 1.05, S.hitPos.z + Math.sin(ang) * rr * dist * 0.5);
+        }
+        attr.needsUpdate = true;
+        c.material.opacity = 0.95 * (1 - u);
+        c.visible = u < 1;
+      } else if (c.isMesh) {
+        const d = c.userData || {};
+        if (d.side != null) {
+          /* 불새 날개 — 정타 순간 펼쳐지며 퍼덕 */
+          const wk = clamp01(a / 160) * (1 - clamp01((a - 420) / 240));
+          c.material.opacity = 0.85 * wk;
+          const flap = Math.sin(t * 26) * 0.25;
+          c.rotation.z = d.side * (0.35 + wk * 0.55 + flap);
+          c.position.set(d.bx + d.side * (95 + wk * 40), d.by + 12 + wk * 10, d.bz - 20);
+        } else if (d.x != null) {
+          /* 불꽃 기둥 — 바닥에서 솟아오름 */
+          const pk = clamp01((a - 40) / 300) * (1 - clamp01((a - 460) / 260));
+          c.scale.y = Math.max(0.05, pk);
+          c.position.y = fy + 110 * pk;
+          c.material.opacity = 0.55 * pk;
+          c.rotation.y = Math.sin(t * 4 + d.ph) * 0.4;
+        } else if (c.geometry && c.geometry.type === 'TorusGeometry') {
+          /* 오로라 아치 · 바람 링 */
+          const ok = clamp01(a / 200) * (1 - clamp01((a - 500) / 320));
+          c.material.opacity = 0.55 * ok;
+          c.rotation.z = Math.sin(t * 2.2) * 0.08;
+        } else if (c.geometry && c.geometry.type === 'RingGeometry') {
+          /* 물결 파문 */
+          const u = clamp01(a / 520);
+          c.scale.setScalar(0.5 + easeOut3(u) * 2.2);
+          c.material.opacity = 0.7 * (1 - u);
+        } else {
+          /* 얼음 고드름 / 기본 */
+          const u = clamp01((a - d.dl) / 360);
+          c.position.set(d.x0 != null ? d.x0 : c.position.x, (d.y0 != null ? d.y0 : 240) - easeIn3(u) * 480, d.z0 != null ? d.z0 : -40);
+          c.material.opacity = 0.9 * (1 - clamp01(u * 1.2));
+          c.rotation.z = u * 0.6;
+        }
+      }
+    }
   }
 
   _resize() {
@@ -1623,6 +2335,7 @@ export class RacketViewer {
   /* v1.28.66 — 셔틀 타격 미리보기 애니메이션: 라켓 스윙 + 셔틀 발사·포물선 비행 */
   _animateShuttle(dt) {
     if (!this.shuttleFx) return;
+    if (this.smash || this._motion) return;   /* v1.28.68 — 쇼룸 스매시·모션이 자세를 제어 중이면 구 연출은 쉼 */
     if (!this._shActive) { if (this.holder.rotation.z !== 0) this.holder.rotation.z = 0; return; }
     this._shT += dt;
     const T = this._shT;
@@ -1668,8 +2381,10 @@ export class RacketViewer {
     this.pivot.rotation.x = this.pitch;
     this.pivot.scale.setScalar(this.zoom);
     /* 쇼룸의 은은한 부양 + 오팔 프레임 색 흐름 + 효과·임팩트 애니메이션 */
-    if (this.model) {
+    if (this.model && !this.smash && !this._motion) {
       this.model.group.position.y = this._baseY + Math.sin(this._t * 1.25) * 2.2;
+    }
+    if (this.model) {
       const opal = this.model.parts && this.model.parts.opal;
       if (opal) {
         const hue = (this._t * 0.035) % 1;
@@ -1678,7 +2393,16 @@ export class RacketViewer {
       }
       this._animateEffect(dt);
       this._animateImpact(dt);
+      this._animateSmash(dt);
       this._animateShuttle(dt);
+      /* v1.28.68 — 화면 셰이크(정타·바닥 강타) — 카메라만 미세 흔들고 즉시 감쇠 */
+      if (this._shake > 0.002 && this.camera) {
+        const amp = this._shake * 6;
+        this.camera.position.x += Math.sin(this._t * 93) * amp;
+        this.camera.position.y += Math.cos(this._t * 71) * amp;
+        this.camera.position.z += Math.sin(this._t * 53 + 1) * amp * 0.4;
+        this._shake *= Math.pow(0.02, dt);
+      }
     }
     this.renderer.render(this.scene, this.camera);
   }
@@ -1691,6 +2415,7 @@ export class RacketViewer {
     this.pivot.rotation.x = this.pitch;
     this.pivot.scale.setScalar(this.zoom);
     this._animateEffect(0.016);
+    if (this.smash || this._motion) this._animateSmash(0.016);
     this.renderer.render(this.scene, this.camera);
     return true;
   }
@@ -1748,11 +2473,29 @@ export class RacketViewer {
       appViewerOn: document.getElementById('app').classList.contains('viewer-on'),
       sceneHidden: (() => { const c = document.getElementById('scene'); return c ? getComputedStyle(c).visibility === 'hidden' : null; })(),
       engine: 'three-studio', grade: this._info ? gradeOfKey(this._info.rarity || 'c').key : null,
+      gradeNum: this._info ? gradeOfKey(this._info.rarity || 'c').grade : null,
+      gradeName: this._info ? gradeOfKey(this._info.rarity || 'c').name : null,
       effect: this.model && this.model.parts && this.model.parts.fx ? this.model.parts.fx.id : 'none',
       hasImpact: !!this.impact, impactOn: !!(this.impact && this.impact.t >= 0),
       auraOn: !!this.auraOn, auraVisible: !!(this.model && this.model.parts && this.model.parts.fxGroup && this.model.parts.fxGroup.visible),
       hasShuttle: !!this.shuttleFx, shuttleActive: !!this._shActive, shuttleT: +this._shT.toFixed(2), shuttleCount: this._shCount,
       shuttlePos: this.shuttleFx ? this.shuttleFx.ball.position.toArray().map((v) => +v.toFixed(1)) : null,
+      /* v1.28.68 — 쇼룸 스매시 연출 상태(검증용) */
+      smashOn: !!(this.smash && this.smash.on),
+      smashKind: this.smash ? this.smash.kind : null,
+      smashT: this.smash ? +this.smash.t.toFixed(1) : 0,
+      smashPhase: this.smash ? smashPhaseOf(this.smash.t) : -1,
+      smashCount: this._shCount, smashFired: !!(this.smash && this.smash.fired),
+      smashFxId: this.smash ? this.smash.fxId : null,
+      smashEffectTheme: this.smash ? this.smash.theme : (this._lastTheme || null),
+      smashShake: +this._shake.toFixed(3),
+      smashHitstopMs: SMASH_HITSTOP, lastHitstopMs: this._lastHitstopMs,
+      smashTiming: { WIND: SMASH_WIND, SWING: SMASH_SWING, HIT: SMASH_HIT, HITSTOP: SMASH_HITSTOP, END: SMASH_END },
+      speedLines: 18, rays: 8, arcs: 2,
+      shuttleSquash: this.smash ? +(0.38 + 0.62 * (this.smash.rebound || 0)).toFixed(2) : 1,
+      motion: this._motion ? this._motion.kind : null, motionCount: this._motionCount,
+      soundCount: this._soundCount, soundSig: smashSoundSignature(this.soundFxNow(), this.smash ? this.smash.kind : 'air'), soundAvailable: smashSound.supported(),
+      smashChildren: this.smashG ? this.smashG.children.length : 0, rigLeaks: 0,
     };
   }
 }

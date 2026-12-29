@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.67" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.68" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -145,7 +145,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.67';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.68';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -246,7 +246,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.67</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.68</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -674,6 +674,9 @@
         <div class="res-chest res-tile t-chest" id="res-chest"></div>
       </div>
 
+      <!-- v1.28.68 — 스킨 성장형 보너스(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) 별도 표기 -->
+      <div class="res-skinbonus hidden" id="res-skinbonus"></div>
+
       <!-- v1.28.19 — 인생 스매시 · 슬로모션 리플레이 · 9:16 공유 카드 -->
       <div class="res-smash" id="res-smash">
         <div class="rs-info">
@@ -747,11 +750,13 @@
         <div class="co-glow" id="co-glow"></div>
         <div class="co-artwrap" id="co-artwrap">
           <div class="chest-art co-art" id="chest-art"><img id="co-img" class="co-img" src="assets/chests/chest-wood.png" alt="상자" draggable="false" /></div>
+          <div class="co-shards" id="co-shards" aria-hidden="true"></div>
           <div class="co-leak" id="co-leak"></div>
         </div>
         <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
         <div class="co-parts" id="co-parts"></div>
         <div class="co-flash" id="co-flash"></div>
+        <div class="co-shock" id="co-shock"></div>
       </div>
       <h2 id="chest-title">일반 상자</h2>
       <p class="co-prompt" id="co-prompt">탭해서 상자를 까요!</p>
@@ -808,6 +813,9 @@
       </div>
 
       <div class="net-state" id="oc-netstate"><i></i><span>연결 준비</span></div>
+
+      <!-- v1.28.68 — 20초 트로피 자동 매칭 큐 시작 (±150 → ±300 → ±500 · 바로 AI와 치기) -->
+      <button id="oc-quick" class="primary-btn small oc-quick" type="button">⚔️ 시합 시작 <small>20초 트로피 매칭</small></button>
 
       <div class="oc-block">
         <button id="oc-create" class="primary-btn small">방 만들기</button>
@@ -867,6 +875,22 @@
     </div>
   </div>
 
+  <!-- v1.28.68 — ONLINE · 20초 트로피 매칭 큐 (최대 20초 · ±150 → ±300 → ±500) -->
+  <div id="matchq" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mq-title">
+    <div class="overlay-card mq-card">
+      <div class="mq-kicker">⚔️ 1:1 트로피 매칭</div>
+      <h2 id="mq-title">상대를 찾는 중…</h2>
+      <div class="mq-ring"><b id="mq-left">20</b><i>초</i></div>
+      <div class="mq-range" id="mq-range">트로피 범위 ±150</div>
+      <div class="mq-bar"><i id="mq-fill"></i></div>
+      <p class="mq-note" id="mq-note">비슷한 트로피의 상대를 찾으면 바로 1:1 대전이 시작됩니다</p>
+      <div class="ov-btns">
+        <button id="mq-ai" class="primary-btn small" type="button">바로 AI와 치기</button>
+        <button id="mq-cancel" class="ghost-btn" type="button">취소</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= ONLINE · 카운트다운 ================= -->
   <div id="netcount" class="netcount hidden" aria-live="polite"><b id="netcount-num">3</b><span id="netcount-txt">VS</span></div>
 
@@ -917,8 +941,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.67" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.68" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.67"></script>
+<script type="module" src="./js/main.js?v=1.28.68"></script>
 </body>
 </html>

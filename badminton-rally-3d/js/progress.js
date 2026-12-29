@@ -3,13 +3,13 @@
  *  저장은 항상 store.js 의 save 를 통해서만 하고, 없으면 기본값으로 채웁니다.
  * ============================================================ */
 import {
-  save, persist, addCoins, addKeys,
-} from './store.js?v=1.28.67';
+  save, persist, addCoins, addKeys, grantChestSafe,
+} from './store.js?v=1.28.68';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
-  SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost,
-} from './config.js?v=1.28.67';
+  SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost, CHEST_TYPES,
+} from './config.js?v=1.28.68';
 
 export const todayKey = () => {
   const d = new Date();
@@ -73,19 +73,30 @@ export function addExp(n) {
     p.level = (p.level || 1) + 1;
     const coin = LEVEL.coinsFor(p.level);
     p.tokens = 0;
-    /* v1.28.19 — 레벨업마다 스킬 조각 1장 지급 (SP 화폐 제거 · 조각은 상자에서도 나옵니다) */
+    /* v1.28.68 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) · 해금된 스킬 풀(playerLevel >= unlockLevel || lv >= 1)에서만 */
     save.skills = save.skills || { lv: {}, shards: {}, equipped: 'gale_step' };
     save.skills.shards = save.skills.shards || {};
     const shP = SKILLS.filter((s) => p.level >= s.unlockLevel || ((save.skills.lv || {})[s.id] | 0) >= 1);
     const shPool = shP.length ? shP : [SKILLS[0]];
-    const shId = shPool[(p.level + (p.totalExp || 0)) % shPool.length].id;
-    save.skills.shards[shId] = (save.skills.shards[shId] || 0) + 1;
+    const shN = LEVEL.shardsFor(p.level);
+    const shards = [];
+    for (let k = 0; k < shN; k++) {
+      const shId = shPool[(p.level + (p.totalExp || 0) + k) % shPool.length].id;
+      save.skills.shards[shId] = (save.skills.shards[shId] || 0) + 1;
+      shards.push(shId);
+    }
     addCoins(coin);
-    /* v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급(50레벨은 3개). 한 번에 여러 레벨이
-     *  올라도 이 while 문이 오른 레벨을 하나씩 돌며 지나간 마일스톤을 모두 합산·지급합니다. */
+    /* v1.28.68 — 5레벨 마일스톤마다 🔑 열쇠 2개(Lv.100 만렙은 10개) — 한 번에 여러 레벨이 올라도 모두 합산·지급 */
     const keys = LEVEL.keysFor(p.level);
     if (keys > 0) addKeys(keys);
-    levelUps.push({ level: p.level, coin, shard: shId, sp: 0, keys });
+    /* v1.28.68 — 10레벨 마일스톤 상자 보상(빈 슬롯 → 없으면 보관함 inbox 로 안전 지급) */
+    let chest = null;
+    const ct = LEVEL.chestFor(p.level);
+    if (ct) {
+      const g = grantChestSafe(ct);
+      chest = { type: ct, ok: !!g.ok, inbox: !!g.inbox, slot: g.slot, name: (CHEST_TYPES[ct] || {}).name || ct };
+    }
+    levelUps.push({ level: p.level, coin, shard: shards[0], shards, shardN: shN, sp: 0, keys, chest });
   }
   if ((p.level || 1) >= LEVEL.MAX) p.exp = Math.min(p.exp, LEVEL.expFor(LEVEL.MAX));
   persist();
@@ -439,15 +450,28 @@ export function settleMatch(res) {
 
   // EXP — v1.26: 난이도 배율(res.mul)을 기본 보상에 곱합니다
   const mul = Math.max(0.5, Math.min(3, res.mul || 1));
-  let exp = Math.round((res.win ? 70 : 34) * mul);
-  exp += Math.min(40, (res.bestRally || 0) * 2);
-  exp += Math.min(30, (res.perfect || 0) * 2);
-  exp += Math.min(24, (res.winners || 0) * 2);
-  if (res.rival) exp += 40;
+  let expBase = Math.round((res.win ? 70 : 34) * mul);
+  expBase += Math.min(40, (res.bestRally || 0) * 2);
+  expBase += Math.min(30, (res.perfect || 0) * 2);
+  expBase += Math.min(24, (res.winners || 0) * 2);
+  if (res.rival) expBase += 40;
+  /* v1.28.68 — 스킨 성장형 보너스(빛/구름 EXP +5~10% · 히든 골드 +20% · EXP +10%)
+   *  ⚠ 기존 EXP 계산식·골드 정산은 그대로 두고 보너스만 위에 얹습니다. */
+  const skExpPct = Math.max(0, Math.min(1, +res.skinExpPct || 0));
+  const skGoldPct = Math.max(0, Math.min(1, +res.skinGoldPct || 0));
+  const exp = skExpPct > 0 ? Math.round(expBase * (1 + skExpPct)) : expBase;
   const e = addExp(exp);
   out.expGain = e.exp;
+  out.expBase = expBase;
   out.levelUps = e.levelUps;
   out.token = e.levelUps.reduce((a, x) => a + (x.token || 0), 0);
+  let skinGold = 0;
+  if (skGoldPct > 0) {
+    const gBase = Math.max(0, Math.round(+res.matchCoins || 0));
+    skinGold = Math.round(gBase * skGoldPct);
+    if (skinGold > 0) addCoins(skinGold);
+  }
+  out.skinBonus = { expPct: skExpPct, goldPct: skGoldPct, exp: exp - expBase, gold: skinGold, expBase, expTotal: exp };
 
   // 새로 깬 미션 / 업적
   missionRows().forEach((m) => { if (m.done && !m.claimed) out.missionsDone.push(m); });

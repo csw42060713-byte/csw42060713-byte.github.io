@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.67';
-import { drawRacket } from './card.js?v=1.28.67';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.68';
+import { drawRacket } from './card.js?v=1.28.68';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -46,8 +46,10 @@ export class OnlineNet {
     this._banner = null;
     this._invite = null;      // { code, nick, racket } — 초대 링크로 들어온 정보
     this._bound = false;
+    this.queue = null;         // v1.28.68 — 20초 트로피 매칭 큐 상태
     this._dom();
     this._bind();
+    this._bindQueue();
   }
 
   /* ---------------- DOM ---------------- */
@@ -131,8 +133,7 @@ export class OnlineNet {
     });
     if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
     const open = $('#online-duel-btn');
-    if (open) open.addEventListener('click', () => { this.game.sfx(); if (this._offlineGuard()) return; this.open(); });
-    /* v1.28.43 — 오프라인(PWA)에서 1:1 탭 표시: '실시간' ↔ '오프라인' */
+    if (open) open.addEventListener('click', () => { this.game.sfx(); if (this._offlineGuard()) return; this.open(); });    /* v1.28.43 — 오프라인(PWA)에서 1:1 탭 표시: '실시간' ↔ '오프라인' */
     this._paintNetTab();
     window.addEventListener('offline', () => this._paintNetTab());
     /* v1.24 — 폰에서 앱을 내렸다 올리거나 전파가 끊겼다 돌아올 때 스스로 다시 붙습니다 */
@@ -140,6 +141,139 @@ export class OnlineNet {
       if (document.visibilityState === 'visible') this.resume();
     });
     window.addEventListener('online', () => { this._paintNetTab(); this.resume(); });
+  }
+
+  /* ============================================================
+   * v1.28.68 — 20초 트로피 자동 매칭 큐
+   *   ① 시합 시작 → 최대 20초 대기열 탐색 (남은 초 표시 · ±150 → ±300 → ±500)
+   *   ② '바로 AI와 치기' 버튼 → 즉시 AI 대전 전환 · 20초 만료 → 자동 AI 전환
+   *   ③ 기존 NetRoom(WebSocket) 구조 그대로 사용 — 전용 Supabase 미연결이어도
+   *      error/closed 상태에서 큐 표시·타이머·AI 전환은 끊김 없이 동작합니다
+   * ============================================================ */
+  _queueEls() {
+    return { box: $('#matchq'), left: $('#mq-left'), range: $('#mq-range'), fill: $('#mq-fill'), note: $('#mq-note'), ai: $('#mq-ai'), cancel: $('#mq-cancel') };
+  }
+  _bindQueue() {
+    const Q = this._queueEls();
+    const quick = $('#oc-quick');
+    if (quick) quick.addEventListener('click', () => { this.game.sfx(); this.startQueue(); });
+    if (Q.ai) Q.ai.addEventListener('click', () => { this.game.sfx(); this.queueToAI('manual'); });
+    if (Q.cancel) Q.cancel.addEventListener('click', () => { this.game.sfx(); this.cancelQueue(); });
+  }
+  trophyNow() { try { return Math.max(0, Math.round(this.game.trophy ? this.game.trophy() : 0)); } catch (e) { return 0; } }
+  queueRangeFor(t) { return t < 7 ? 150 : (t < 14 ? 300 : 500); }
+  startQueue() {
+    if (this.state === 'playing' || this.state === 'countdown') return false;
+    if (this._offlineGuard()) return false;
+    this._closeRoom(true);
+    if (this.el.lobby) this.el.lobby.classList.add('hidden');
+    if (this.el.roomScreen) this.el.roomScreen.classList.add('hidden');
+    this.state = 'queue';
+    this.queue = { t: 0, max: 20, left: 20, range: 150, rangeIdx: 0, ranges: [150, 300, 500], netState: 'idle', tries: 0, trophy: this.trophyNow(), channel: '' };
+    const Q = this._queueEls();
+    if (Q.box) Q.box.classList.remove('hidden');
+    this._paintQueue();
+    this._queueTry();
+    return true;
+  }
+  _paintQueue() {
+    const q = this.queue; if (!q) return;
+    const Q = this._queueEls();
+    if (Q.left) Q.left.textContent = String(Math.max(0, Math.ceil(q.max - q.t)));
+    if (Q.range) Q.range.textContent = '트로피 범위 ±' + q.range + ' · 내 🏆 ' + q.trophy;
+    if (Q.fill) Q.fill.style.width = Math.round(Math.min(1, q.t / q.max) * 100) + '%';
+    if (Q.note) Q.note.textContent = (q.netState === 'error' || q.netState === 'closed')
+      ? '실시간 서버에 연결되지 않아 20초 후 AI 대전으로 자동 전환됩니다'
+      : (q.rangeIdx === 0 ? '±150 트로피 상대를 찾는 중…' : (q.rangeIdx === 1 ? '범위를 넓혀 ±300 상대를 찾는 중…' : '마지막 ±500 범위로 넓혀 찾는 중…'));
+  }
+  _queueTry() {
+    const q = this.queue; if (!q) return;
+    this._closeRoom(true);
+    q.tries = (q.tries || 0) + 1;
+    const bucket = Math.min(99, Math.max(0, Math.round(q.trophy / 150)));
+    const code = ('QM' + q.rangeIdx + (bucket < 10 ? '0' + bucket : bucket)).slice(0, 5).toUpperCase();
+    q.channel = code;
+    let room = null;
+    try {
+      room = new NetRoom({
+        code, host: false, id: this.id,
+        me: { nick: this.game.nick(), racket: this.game.racketCfg() },
+        on: {
+          status: (s, d) => { if (this.state === 'queue' && this.queue) { this.queue.netState = s; this._paintQueue(); } else this._onStatus(s, d); },
+          ready: () => {
+            if (this.state === 'queue' && this.queue) {
+              this.queue.netState = 'joined';
+              if (this.room) this.room.announce(this.game.nick(), this.game.racketCfg());
+            } else this._onChannelReady();
+          },
+          rejoined: () => this._onRejoined(),
+          peer: (p) => { if (this.state === 'queue' && this.queue) this._queueMatched(p); else this._onPeer(p); },
+          peerGone: () => { if (this.state !== 'queue') this._onPeerGone(); },
+          msg: (n, d) => { if (this.state !== 'queue') this._onMsg(n, d); },
+          syserr: () => {},
+        },
+      });
+    } catch (e) { q.netState = 'error'; this._paintQueue(); return; }
+    this.room = room;
+    try { room.connect(); } catch (e) { q.netState = 'error'; }
+  }
+  _queueMatched(p) {
+    const q = this.queue; if (!q) return;
+    if (p && p.nick) this._lastNick = str(p.nick, 10);
+    this.queue = null;
+    const Q = this._queueEls(); if (Q.box) Q.box.classList.add('hidden');
+    this.state = 'waiting';
+    this.role = 'guest';
+    this.code = q.channel || '';
+    this.peer = { id: p && p.id, nick: str(p && p.nick, 10), racket: (p && p.racket) || null, host: !!(p && p.host), ready: false };
+    this._lastPeerAt = Date.now();
+    if (this.room) this.room.announce(this.game.nick(), this.game.racketCfg());
+    this._enterRoom();
+    if (this.game.sfxPeer) this.game.sfxPeer();
+    if (this.game.toast) this.game.toast('상대를 찾았어요! ' + (this.peer.nick || '상대') + '님과 1:1 대전');
+    this._hello();
+  }
+  _tickQueue(dt) {
+    const q = this.queue; if (!q) return;
+    q.t += dt;
+    const idx = q.t < 7 ? 0 : (q.t < 14 ? 1 : 2);
+    if (idx !== q.rangeIdx) {
+      q.rangeIdx = idx;
+      q.range = q.ranges[idx];
+      this._queueTry();
+    }
+    this._paintQueue();
+    if (q.t >= q.max) this.queueToAI('timeout');
+  }
+  queueToAI(reason) {
+    if (this.state !== 'queue') return false;
+    this._closeRoom(true);
+    const Q = this._queueEls(); if (Q.box) Q.box.classList.add('hidden');
+    const isTimeout = reason === 'timeout';
+    this.state = 'idle'; this.queue = null; this.role = null; this.peer = null;
+    if (this.game.toast) this.game.toast(isTimeout ? '20초 안에 상대를 찾지 못해 AI 대전으로 시작할게요' : '바로 AI 대전을 시작할게요');
+    if (this.game.startAI) this.game.startAI();
+    return true;
+  }
+  cancelQueue() {
+    if (this.state !== 'queue') return false;
+    this._closeRoom(true);
+    this.queue = null; this.state = 'idle';
+    const Q = this._queueEls(); if (Q.box) Q.box.classList.add('hidden');
+    return true;
+  }
+  queueState() {
+    const q = this.queue;
+    const Q = this._queueEls();
+    return {
+      active: this.state === 'queue' && !!q, state: this.state,
+      t: q ? +q.t.toFixed(2) : 0, max: q ? q.max : 20, left: q ? Math.max(0, Math.ceil(q.max - q.t)) : 0,
+      range: q ? q.range : 0, rangeIdx: q ? q.rangeIdx : -1, ranges: [150, 300, 500],
+      netState: q ? q.netState : null, tries: q ? (q.tries || 0) : 0, channel: q ? q.channel : null,
+      overlay: !!(Q.box && !Q.box.classList.contains('hidden')),
+      leftText: Q.left ? Q.left.textContent : '', rangeText: Q.range ? Q.range.textContent : '',
+      note: Q.note ? Q.note.textContent : '', aiBtn: Q.ai ? Q.ai.textContent : '',
+    };
   }
 
   /* v1.28.43 — 오프라인 상태: 1:1 온라인 대전은 네트워크가 필요하므로 크래시·무한 대기 없이 안내만 합니다 */
@@ -686,6 +820,8 @@ export class OnlineNet {
           df: num(data.df, 0, 0, 1),
           sdf: num(data.sd, 0, 0, 1),
           sdfd: num(data.dd, 0, -1, 1) | 0,
+          /* v1.28.68 — 1바이트 수비 자세(우선) · 없으면 위 df/sd/dd(0) 사용 */
+          dp: (typeof data.dp === 'number' && isFinite(data.dp)) ? (data.dp | 0) : null,
           sl: num(data.sl, 0, 0, 1) | 0,
           sll: num(data.sl2, 0, -1, 1) | 0,
         });
@@ -807,6 +943,11 @@ export class OnlineNet {
   /* ---------------- 송신 ---------------- */
   sendPos(snap) {
     if (!this.room || this.state !== 'playing') return;
+    /* v1.28.68 — 수비 자세(defendT)/사이드 수비(sideDef)를 1바이트로 압축: dp = df(0~9) + sd(0~9)×10 + dir(0..2)×100
+     *  (dir 0=-1 · 1=0 · 2=+1) — 이전 버전 호환: 필드가 없으면 0 으로 읽습니다 */
+    const dfB = Math.max(0, Math.min(9, Math.round(num(snap.df, 0, 0, 1) * 9)));
+    const sdB = Math.max(0, Math.min(9, Math.round(num(snap.sdf, 0, 0, 1) * 9)));
+    const dirB = (snap.sdfd | 0) < 0 ? 0 : ((snap.sdfd | 0) > 0 ? 2 : 1);
     this.room.send('pos', {
       t: Date.now(),
       x: +snap.x.toFixed(3), z: +snap.z.toFixed(3), y: +snap.yaw.toFixed(2),
@@ -815,6 +956,7 @@ export class OnlineNet {
       df: +num(snap.df, 0, 0, 1).toFixed(2),
       sd: +num(snap.sdf, 0, 0, 1).toFixed(2),
       dd: num(snap.sdfd, 0, -1, 1) | 0,
+      dp: dfB + sdB * 10 + dirB * 100,
       sl: snap.sl ? 1 : 0,
       sl2: num(snap.sll, 0, -1, 1) | 0,
     }, { noref: true });
@@ -930,6 +1072,10 @@ export class OnlineNet {
     clearTimeout(this._goneT);
     clearInterval(this._startRetry);
     this._stopRematchRetry();
+    if (this.state === 'queue' || this.queue) {
+      this.queue = null;
+      const qbox = $('#matchq'); if (qbox) qbox.classList.add('hidden');
+    }
     if (this.state === 'playing' || this.state === 'over' || this.state === 'countdown') {
       this.game.hudOnline && this.game.hudOnline(false);
     }
@@ -967,6 +1113,8 @@ export class OnlineNet {
   /* ---------------- 매 프레임 ---------------- */
   tick(dt, snap) {
     this._tickN = (this._tickN || 0) + 1;
+    /* v1.28.68 — 20초 트로피 매칭 큐 */
+    if (this.state === 'queue') { this._tickQueue(dt); if (this.state === 'queue') return; }
     if (this.state === 'countdown') this._tickCountdown(dt);
     const nowT = Date.now();
     if ((this.state === 'waiting' || this.state === 'over') && this.room) {
