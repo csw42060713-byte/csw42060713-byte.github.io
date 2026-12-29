@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.min.css?v=1.28.73" />
+<link rel="stylesheet" href="./css/style.min.css?v=1.28.74" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -63,7 +63,7 @@
     <i class="swb-dot"></i><span class="swb-text"></span>
   </div>
 
-  <!-- ================= BOOT · v1.28.73 시우 & 하린 투샷 키아트 로딩 스플래시 ================= -->
+  <!-- ================= BOOT · v1.28.74 시우 & 하린 투샷 키아트 로딩 스플래시 ================= -->
   <div id="boot" class="screen splash" role="progressbar" aria-label="코트 스매시 로딩" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="splash-art" aria-hidden="true"></div>
     <div class="splash-topscrim" aria-hidden="true"></div>
@@ -140,7 +140,7 @@
       }, 340);
     };
     S.finish = function () { S.target = 100; S.pct = 100; S.done = true; paint(); S.close(); };
-    /* v1.28.73 — 스플래시 캡처용: ?splashhold=1 이면 자동으로 닫히지 않습니다(검증 스크린샷 전용) */
+    /* v1.28.74 — 스플래시 캡처용: ?splashhold=1 이면 자동으로 닫히지 않습니다(검증 스크린샷 전용) */
     if (location.search.indexOf('splashhold') >= 0) { S.close = function () { S.closed = false; }; }
     S.ready = function () { S.target = 100; S.done = true; if (loadEl) loadEl.textContent = '코트 준비 완료!'; };
     S.stage = function (n) { S.target = Math.max(S.target, Math.min(99, n)); };
@@ -149,7 +149,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.73';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.74';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -189,7 +189,8 @@
       <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
       <div id="tro-fly" class="tro-fly" aria-hidden="true"></div>
 
-      <div class="menu-center">
+      <!-- v1.28.74 — 로비 리뉴얼: 머리(엠블렘 + 트로피 스트립)는 상단에 모으고, 중앙은 라이브 3D 코트 + 주인공에게 크게 내줍니다 -->
+      <div class="lobby-head">
         <div class="cs-emblem" aria-label="코트 스매시 COURT SMASH">
           <span class="cs-em-ico" aria-hidden="true">🏸</span>
           <span class="cs-em-txt"><b class="cs-em-en">COURT <em>SMASH</em></b><i class="cs-em-kr">코트 스매시</i></span>
@@ -218,17 +219,28 @@
           </button>
           <span id="tro-pop" class="tro-pop hidden" aria-live="polite">받기!</span>
         </div>
-        <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
-        <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
-        <!-- v1.28.62 — 첫 실행/새 유저용 실전 튜토리얼 진입 배너 (완료 후 숨김) -->
-        <button id="tutorial-banner" class="tut-banner hidden" type="button" aria-label="실전 튜토리얼 시작">
-          <span class="tutb-ico" aria-hidden="true">🎓</span>
-          <span class="tutb-txt"><b>실전 튜토리얼 · 9단계</b><small>공을 한 번씩 쳐 보며 구질 배우기 · 🔑 열쇠 +1 · 150 G</small></span>
-          <span class="tutb-go">시작 ›</span>
-        </button>
-        <!-- v1.28.70 — 📅 출석 이벤트(5/10/30일 마일스톤) · 🔥 15연승 열쇠 배지 -->
-        <div id="attend-strip" class="attend-strip" role="button" tabindex="0" aria-label="출석 이벤트 · 열쇠 획득 방법"></div>
-        <div id="streak-badge" class="streak-badge" aria-live="polite"></div>
+      </div>
+
+      <!-- v1.28.74 — 중앙은 넓게 비워 라이브 3D 코트 + 주인공(시우/하린 등)이 크게 보이게!
+           배너 4줄(전술 도전 · 실전 튜토리얼 · 출석 · 15연승)은 좌/우 가장자리 컴팩트 아이콘 칩으로 이동.
+           탭하면 기존 시트(전술 도전 · 열쇠/출석 · 튜토리얼)가 그대로 열립니다. -->
+      <div class="menu-center">
+        <div class="lobby-chips" id="lobby-chips" aria-label="로비 빠른 메뉴">
+          <div class="lc-col lc-l">
+            <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
+            <div id="tactic-strip" class="lc-chip lc-tactic" role="button" tabindex="0" aria-label="오늘의 전술 도전"></div>
+            <!-- v1.28.70 — 📅 출석 이벤트(5/10/30일 마일스톤) -->
+            <div id="attend-strip" class="lc-chip lc-attend" role="button" tabindex="0" aria-label="출석 이벤트 · 열쇠 획득 방법"></div>
+          </div>
+          <div class="lc-col lc-r">
+            <!-- v1.28.62 — 첫 실행/새 유저용 실전 튜토리얼 진입 칩 (완료 후 숨김) -->
+            <button id="tutorial-banner" class="lc-chip lc-tut hidden" type="button" aria-label="실전 튜토리얼 시작">
+              <i class="lc-ico" aria-hidden="true">🎓</i><b class="lc-lbl">튜토리얼</b><em class="lc-sub">9단계</em><i class="lc-dot" aria-hidden="true"></i>
+            </button>
+            <!-- v1.28.70 — 🔥 15연승 열쇠 배지 -->
+            <div id="streak-badge" class="lc-chip lc-streak" role="button" tabindex="0" aria-label="연승 현황"></div>
+          </div>
+        </div>
       </div>
 
       <div class="m-body">
@@ -260,7 +272,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.73</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.74</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -992,8 +1004,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.73" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.74" } }
 </script>
-<script type="module" src="./js/app.min.js?v=1.28.73"></script>
+<script type="module" src="./js/app.min.js?v=1.28.74"></script>
 </body>
 </html>

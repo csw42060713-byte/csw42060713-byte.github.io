@@ -421,6 +421,17 @@ export const COURT_SKINS = [
     desc: '도시 야경 루프탑 — 시안·마젠타·라임 네온 라인이 빛나는 어두운 코트',
     swatch: 'linear-gradient(160deg,#0b1230,#7a3cff)',
   },
+  /* v1.28.74 — 새 코트 아레나 2종 (3 → 5종): 선셋 루프탑 · 스프링 블로섬 (둘 다 🔑 10 영구 해금) */
+  {
+    id: 'sunset', name: '선셋 루프탑', short: '선셋', tag: '🔑 10', icon: '🌇', cost: COURT_KEY_COST,
+    desc: '노을 지는 도시 루프탑 — 웜 오렌지·딥틸 코트에 석양 반사가 번지는 저녁 경기',
+    swatch: 'linear-gradient(160deg,#c8642c,#0f6469)',
+  },
+  {
+    id: 'blossom', name: '스프링 블로섬', short: '블로섬', tag: '🔑 10', icon: '🌸', cost: COURT_KEY_COST,
+    desc: '맑은 봄 하늘 아래 벚꽃잎이 흩날리는 산뜻한 세이지·크림 코트',
+    swatch: 'linear-gradient(160deg,#8fbf9c,#fbf5e6)',
+  },
 ];
 export const COURT_SKIN_IDS = COURT_SKINS.map((s) => s.id);
 export function courtSkinOf(id) { return COURT_SKINS.find((s) => s.id === id) || null; }

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.73 검증 — 새 아이콘(시우 & 하린 투샷)·스플래시 + 그래픽 입체감(광택/접지 그림자/네트 출렁/빛줄기)
+"""코트 스매시 (COURT SMASH) v1.28.73 회귀(v1.28.74 소스) — 새 아이콘(시우 & 하린 투샷)·스플래시 + 그래픽 입체감(광택/접지 그림자/네트 출렁/빛줄기)
  + 시우·하린 과노출 톤 보정 + 절차형 남/여 몸 쏠림·스윙 체중이동 보강 + 상자 개봉 손맛(깨진 상자 유지·재화 분수/카드 플립/히트스톱·진동)
 
   A. 정적 — 버전 1.28.73 · 새 아이콘 4종(opt3 리사이즈 일치·maskable 안전영역) · 스플래시 키아트·로고 · 그래픽/톤/상자 마커 · 독립 앱 동기화
@@ -33,9 +33,9 @@ AP = argparse.ArgumentParser()
 AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
-PORT = 9410
-VER = '1.28.73'
-TAG = 'v12873-live' if args.live else 'v12873'
+PORT = 9419
+VER = '1.28.74'
+TAG = 'v12873-reg74-live' if args.live else 'v12873-reg74'
 LIVE_MAIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
 LIVE_CS = 'https://csw42060713-byte.github.io/court-smash/'
 if args.live:
@@ -155,7 +155,7 @@ if not args.live:
     check('A1 버전 v%s 통일 — index ?v=/footer · sw.js VERSION · package.json · js import 쿼리 · privacy · 1.28.72 잔존 0' % VER,
           ('?v=' + VER) in html and ('js/main.js?v=' + VER) in html and ('css/style.css?v=' + VER) in html and ('v' + VER) in html
           and ("VERSION = '%s'" % VER) in sw and ('"version": "%s"' % VER) in pkg and ('v' + VER) in prv
-          and ('1.28.72' not in (html + sw + uij + mn + stc + cfg + ath + courtj + vrmj + physj)),
+          and ('1.28.73' not in (html + sw + uij + mn + stc + cfg + ath + courtj + vrmj + physj)),
           {'sw': ("VERSION = '%s'" % VER) in sw, 'pkg': ('"version": "%s"' % VER) in pkg})
 
     # A2. 새 아이콘 4종 — icon-duo-opt3(1024) 리사이즈와 픽셀 일치 · maskable 안전영역

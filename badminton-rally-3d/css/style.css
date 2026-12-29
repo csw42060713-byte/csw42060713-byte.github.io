@@ -4650,11 +4650,11 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.73");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.74");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
-/* v1.28.73 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
+/* v1.28.74 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
 #boot.splash .splash-topscrim {
   position: absolute; left: 0; right: 0; top: 0; height: 30%; pointer-events: none;
   background: linear-gradient(180deg, rgba(4,22,16,.90) 0%, rgba(4,22,16,.58) 34%, rgba(4,22,16,0) 100%);
@@ -4688,7 +4688,7 @@ body { background: #eef5fa; }
   font-size: 13px; font-weight: 800; line-height: 1.38; color: #ffffff; word-break: keep-all;
 }
 #boot.splash .splash-bar {
-  /* v1.28.73 — 얇은 네온 라임 로딩 바 */
+  /* v1.28.74 — 얇은 네온 라임 로딩 바 */
   height: 9px; border-radius: 999px; padding: 1px;
   background: rgba(4, 20, 15, .82); border: 1.5px solid rgba(214, 255, 79, .42);
   box-shadow: 0 0 12px rgba(201, 255, 67, .32), inset 0 1px 0 rgba(255, 255, 255, .10);
@@ -7538,7 +7538,7 @@ button, input, select, textarea { font-synthesis: none; }
 }
 
 /* ============================================================
-   v1.28.73 — 상자 개봉 손맛 대개편
+   v1.28.74 — 상자 개봉 손맛 대개편
    · 뚜껑·상단 파편만 위로 터져 날아가고 하단 열린 상자 몸통이 남아 빛이 솟아오름
    · 실제 재화가 상자 입구에서: 골드 동전 6~10개 분수 · 스킬 조각 카드 3D 플립 · 등급 색 빛기둥
    · 탭마다 금 균열 확대 + 스쿼시·스트레치 · 등급별 히트스톱/슬로우 · 진동(navigator.vibrate)
@@ -7651,5 +7651,108 @@ button, input, select, textarea { font-synthesis: none; }
   100% { transform: scale(1, 1) rotate(0deg); }
 }
 .co-card.stage-1.crack .co-artwrap { transition: filter .12s linear; }
-/* v1.28.73 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
+/* v1.28.74 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
 #chestopen .co-card.looting .co-artwrap { z-index: 6; }
+
+/* ============================================================
+   v1.28.74 — 시원한 로비(시작화면) 리뉴얼 · 브롤스타즈/클래시 로얄식 3단 구조
+   · 상단: 재화 바 + LV·XP 바 + 엠블렘·트로피 스트립(.lobby-head)
+   · 중앙: 넓게 비운 라이브 3D 코트 + 주인공! 배너 4줄은 좌/우 컴팩트 아이콘 칩(.lobby-chips)으로
+   · 하단: 상자 4칸 + 시합 시작 + 5탭 (.m-body — 그대로)
+   ============================================================ */
+#menu .lobby-head {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: relative; z-index: 3; pointer-events: none;
+}
+#menu .lobby-head > * { pointer-events: auto; }
+#menu .lobby-head .cs-emblem { margin-top: 2px; }
+#menu .lobby-head .tier-progress.tro-strip { margin-top: 1px; }
+
+#menu .menu-center {
+  position: relative; flex: 1 1 auto; min-height: 0; width: 100%;
+  display: block; pointer-events: none;
+}
+#menu .lobby-chips {
+  position: absolute; left: 0; right: 0; top: 5px; bottom: 0;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none;
+}
+#menu .lc-col { display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+#menu .lc-col.lc-l { align-items: flex-start; }
+#menu .lc-col.lc-r { align-items: flex-end; }
+#menu .lc-chip {
+  position: relative; pointer-events: auto; cursor: pointer; appearance: none; font-family: inherit;
+  width: 56px; min-height: 56px; padding: 5px 3px 6px; border-radius: 15px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background-color: #0a3427;
+  background-image: linear-gradient(180deg, rgba(19, 74, 56, 0.96) 0%, rgba(5, 34, 26, 0.97) 100%);
+  border: 1.5px solid rgba(180, 240, 160, 0.40);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #eaffd6; text-align: center; -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform .08s;
+  outline: none;
+}
+#menu .lc-chip:active { transform: translateY(2px) scale(.97); }
+#menu .lc-chip:focus-visible { box-shadow: 0 0 0 2px #d6ff4f, 0 3px 0 rgba(0, 0, 0, 0.5); }
+#menu .lc-chip.hidden { display: none; }
+#menu .lc-chip .lc-ico { font-style: normal; font-size: 21px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }
+#menu .lc-chip .lc-lbl { font-size: 9.5px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; color: #f0fff6; white-space: nowrap; }
+#menu .lc-chip .lc-lbl em { font-style: normal; color: #c9ff43; font-variant-numeric: tabular-nums; }
+#menu .lc-chip .lc-sub { font-style: normal; font-size: 8px; font-weight: 800; line-height: 1.1; color: #b9d8cc; white-space: nowrap; }
+#menu .lc-chip .lc-bar { display: block; width: 40px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; margin-top: 1px; }
+#menu .lc-chip .lc-bar i { display: block; height: 100%; border-radius: 999px; min-width: 2px; background: linear-gradient(90deg, #a8e02e, #e8ff92); transition: width .25s ease; }
+#menu .lc-chip.all-done .lc-bar i, #menu .lc-chip.key-ready .lc-bar i { background: linear-gradient(90deg, #ffc93f, #fff0a8); }
+#menu .lc-chip.key-ready,
+#menu .lc-chip.lc-attend.claim-ready {
+  border-color: #ffd45e;
+  background-color: #3a2a08;
+  background-image: linear-gradient(180deg, rgba(72, 52, 10, 0.97) 0%, rgba(34, 22, 4, 0.98) 100%);
+}
+#menu .lc-chip.key-ready .lc-lbl em, #menu .lc-chip.lc-attend.claim-ready .lc-lbl em { color: #ffe58f; }
+#menu .lc-chip.done-today { border-color: rgba(180, 240, 160, 0.3); }
+#menu .lc-chip.lc-streak .lc-ico { filter: grayscale(.5) brightness(1.05) drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+#menu .lc-chip.lc-streak.zero .lc-lbl em { color: #cfe9da; }
+#menu .lc-chip.lc-streak.zero .lc-ico { opacity: .7; }
+#menu .lc-chip.lc-streak.hot { border-color: rgba(255, 170, 110, 0.62); }
+#menu .lc-chip.lc-streak.hot .lc-lbl em { color: #ffb37a; }
+#menu .lc-chip.lc-tut .lc-sub { color: #c9ff43; }
+#menu .lc-chip .lc-dot {
+  position: absolute; top: -4px; right: -4px; width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7a6a, #d81f1f 70%); border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 8px rgba(255, 70, 60, 0.8);
+}
+#menu .lc-chip .lc-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background-color: #e0201c; background-image: linear-gradient(180deg, #ff6a5a, #d81f1f);
+  border: 1.5px solid #ffffff; color: #ffffff; font-style: normal; font-size: 10.5px; font-weight: 900; line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(255, 70, 60, 0.7);
+}
+
+@media (max-width: 360px) {
+  #menu .lobby-chips { top: 3px; }
+  #menu .lc-col { gap: 5px; }
+  #menu .lc-chip { width: 48px; min-height: 48px; padding: 4px 2px 4px; border-radius: 13px; }
+  #menu .lc-chip .lc-ico { font-size: 18px; }
+  #menu .lc-chip .lc-lbl { font-size: 8.5px; }
+  #menu .lc-chip .lc-sub { font-size: 8px; }
+  #menu .lc-chip .lc-bar { width: 32px; height: 3px; }
+  #menu .lc-chip .lc-dot { width: 11px; height: 11px; top: -3px; right: -3px; }
+  #menu .lc-chip .lc-badge { min-width: 16px; height: 16px; font-size: 9.5px; top: -5px; right: -5px; }
+}
+@media (max-height: 640px) {
+  #menu .lc-col { gap: 5px; }
+  #menu .lc-chip { min-height: 46px; padding: 3px 2px 4px; }
+  #menu .lc-chip .lc-ico { font-size: 17px; }
+}
+
+/* v1.28.74 — 가방 코트·의상 탭: 코트 카드 5종(체육관·해변·네온·선셋·블로섬) — 3 + 2(가운데 정렬) 그리드 */
+.bag-outfits.bag-courts3 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.bag-courts3 .bag-outfit { grid-column: span 2; min-width: 0; }
+.bag-courts3 .bag-outfit:nth-child(4) { grid-column: 2 / span 2; }
+.bag-courts3 .bag-outfit:nth-child(5) { grid-column: 4 / span 2; }
+@media (max-width: 360px) {
+  .bag-courts3 .bag-outfit { padding: 6px 3px 7px; }
+  .bag-courts3 .bag-outfit i { height: 28px; }
+  .bag-courts3 .bag-outfit b { font-size: 9.5px; }
+}

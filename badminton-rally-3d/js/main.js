@@ -15,7 +15,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT,
-} from './config.js?v=1.28.73';
+} from './config.js?v=1.28.74';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -25,33 +25,33 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.73';
+} from './store.js?v=1.28.74';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.73';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.73';
-import { mergeStaticScene } from './merge.js?v=1.28.73';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.73';
-import { Athlete } from './athlete.js?v=1.28.73';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.73';
-import { ShuttleView } from './shuttle.js?v=1.28.73';
-import { RestView } from './restview.js?v=1.28.73';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.73';
-import { Input } from './input.js?v=1.28.73';
-import { SwipeTrail } from './swipetrail.js?v=1.28.73';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.73';
-import { sfx } from './audio.js?v=1.28.73';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.73';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.73';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.73';
-import { OnlineNet } from './online.js?v=1.28.73';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.73';
-import { RacketViewer } from './viewer.js?v=1.28.73';
+} from './progress.js?v=1.28.74';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.74';
+import { mergeStaticScene } from './merge.js?v=1.28.74';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.74';
+import { Athlete } from './athlete.js?v=1.28.74';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.74';
+import { ShuttleView } from './shuttle.js?v=1.28.74';
+import { RestView } from './restview.js?v=1.28.74';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.74';
+import { Input } from './input.js?v=1.28.74';
+import { SwipeTrail } from './swipetrail.js?v=1.28.74';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.74';
+import { sfx } from './audio.js?v=1.28.74';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.74';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.74';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.74';
+import { OnlineNet } from './online.js?v=1.28.74';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.74';
+import { RacketViewer } from './viewer.js?v=1.28.74';
 
-const APP_VER = '1.28.73';
-/* v1.28.73 — 가방 캐릭터 4종: 남자(m)·여자(f) 기본 절차형 선수 + 시우(siwoo)·하린(harin) 선택형 VRM 3D */
+const APP_VER = '1.28.74';
+/* v1.28.74 — 가방 캐릭터 4종: 남자(m)·여자(f) 기본 절차형 선수 + 시우(siwoo)·하린(harin) 선택형 VRM 3D */
 const AVATAR_IDS = ['m', 'f', 'siwoo', 'harin'];
 const isVrmAvatar = (id) => id === 'siwoo' || id === 'harin';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -76,9 +76,11 @@ const QS = new URLSearchParams(location.search);
 const PERF = QS.has('perf');
 const TESTMODE = QS.has('test');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPreference: 'high-performance', preserveDrawingBuffer: TESTMODE });
-/* v1.26.1 — 모바일 3x/4x 화면에서 필레이트 폭증 방지: 상한 2 → 1.5
- *  v1.27.1 — 저코어 기기는 상한 1.25 로 시작(적응형 품질이 더 낮춥니다) */
-renderer.setPixelRatio(PERF ? 1 : Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.5 : 2.0));   // v1.28.36 — 해상도 상한 1.5→2.0(저코어 1.25→1.5)
+/* v1.28.74 — Galaxy A25 초반 렉 완화: 모바일 픽셀비 상한 2.0 → 1.75 (저코어 4코어 이하 기기는 1.5 유지)
+ *  v1.26.1 — 모바일 3x/4x 화면 필레이트 폭증 방지 · v1.28.36 — 상한 2.0 · v1.28.74 — 상한 1.75 */
+const DPR_MOBILE_CAP = 1.75;
+const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1, DPR_MOBILE_CAP));
+renderer.setPixelRatio(dprCap());   // v1.28.74 — 셰이더 컴파일·첫 프레임 전에 모바일 상한 1.75 적용
 renderer.shadowMap.enabled = !PERF;
 /* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -120,7 +122,7 @@ const restView = new RestView(camera);
 const playerBody = new Athlete({
   kit: { shirt: 0x18a4f0, shorts: 0x1a2d5a, accent: 0xb4f034, shoe: 0xf4f8ff, hair: 0x24262b },
   /* v1.28.57 — 내 캐릭터 성별(저장값 playerGender, 기본 남) · 여자면 네이비+민트 키트·스커트·포니테일 */
-  /* v1.28.73 — save.avatar('m'|'f'|'siwoo'|'harin') 기준: 하린·f 는 여자, 시우·m 은 남자 기본 몸 */
+  /* v1.28.74 — save.avatar('m'|'f'|'siwoo'|'harin') 기준: 하린·f 는 여자, 시우·m 은 남자 기본 몸 */
   gender: (avatarId() === 'f' || avatarId() === 'harin') ? 'female' : 'male',
   femaleKit: true,
   racket: racket(),
@@ -129,7 +131,7 @@ const playerBody = new Athlete({
 playerBody.root.position.set(0, 0, -2.6);
 scene.add(playerBody.root);
 
-/* v1.28.73 — 선택형 VRM 아바타 상태.
+/* v1.28.74 — 선택형 VRM 아바타 상태.
  *  기본 남/여(m·f) 플레이에서는 vrmCtl=null 그대로 — vrm-avatar.js·GLTFLoader·VRM 파일 fetch 0.
  *  시우/하린을 가방에서 고른 순간에만 동적 import() 로 불러와 playerBody.root 에 부착합니다. */
 let vrmCtl = null;
@@ -139,8 +141,19 @@ let vrmLoadP = null;
 let vrmLoadId = null;
 let vrmStatus = 'idle';   // idle | loading | ready | error
 let vrmError = '';
+let vrmWarmInfo = null;   // v1.28.74 — VRM 텍스처 GPU 업로드 분산 결과(검증용)
 
-const opponent = new Opponent(scene, { style: save.settings.style || 'attacker', racket: { body: 'aero', frame: 'carbon', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none' } });
+/* v1.28.74 — AI 상대 라이벌 VRM 상태: 내가 시우→AI 하린 / 하린→AI 시우(반대 모델 재사용 · 추가 에셋 0바이트)
+ *  상의 크림슨(#d93b44) · 하의/신발 다크 차콜 틴트로 네트 건너편에 세웁니다. 기본 m·f 는 VRM 요청 0건. */
+let rivalVrmCtl = null;
+let rivalVrmId = null;
+let rivalVrmStatus = 'idle';   // idle | loading | ready | error
+let rivalVrmError = '';
+let rivalVrmSeq = 0;
+let rivalVrmWarmInfo = null;
+const RIVAL_RACKET = { body: 'aero', frame: 'carbon', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none' };
+
+const opponent = new Opponent(scene, { style: save.settings.style || 'attacker', racket: RIVAL_RACKET });
 
 /* v1.15 — 급수 오라: 승급할수록 발밑 링 색과 밝기가 바뀝니다(경기 중 눈에 보이는 승급 보상) */
 const rankRing = new THREE.Mesh(
@@ -273,6 +286,22 @@ function runTimers(dt) {
 }
 function clearTimers() { G.timers.length = 0; }
 
+/* v1.28.74 — 일반 랭크전 상대 트로피: 내 트로피 기준 ±60 범위(5단위 · 최소 0)에서 "매판" 결정론적으로 산출
+ *  · G.matchNo(시합마다 +1)와 save.trophy 를 섞은 해시 → 같은 경기 중에는 값이 바뀌지 않고, 새 경기마다 자연스럽게 달라집니다
+ *  · 예) 트로피 500 → 440~560 사이 5단위 값 · 승급 도전전/하위 조 친선/라이벌전은 기존 태그 기준값 유지 */
+function matchOpponentTrophy() {
+  const my = Math.max(0, Math.round(save.trophy || 0));
+  const no = Math.max(1, G.matchNo | 0);
+  const key = my + ':' + no;
+  if (G.oppTrophy && G.oppTrophy.key === key) return G.oppTrophy.value;
+  let h = (Math.imul(no, 2654435761) ^ Math.imul(my + 17, 40503)) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 16; h >>>= 0;
+  const raw = my - 60 + (h % 25) * 5;
+  const v = Math.max(0, Math.round(Math.max(0, raw) / 5) * 5);
+  G.oppTrophy = { key, value: v };
+  return v;
+}
+
 /* UI */
 /* v1.28.70 — 📅 접속 출석 체크(하루 1회 · KST)를 UI 생성 전에! 로비 출석 스트립이 첫 화면부터 바로 맞게 */
 attendanceTick();
@@ -294,7 +323,9 @@ const ui = new UI({
   startChallenge: (i) => startChallenge(i),
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
-  /* v1.28.67 — VS 점수판 상대 트로피(🏆): 라이벌·급수 도전 태그의 조, 일반 AI 는 난이도 구간 기준값. 온라인은 미표시(null) */
+  /* v1.28.74 — VS 점수판 상대 트로피(🏆): 라이벌·급수 도전 태그의 조, 일반 랭크전은 내 트로피 ±60 범위(매판 결정론). 온라인은 미표시(null)
+   *  수정 전(v1.28.67)에는 일반 시합에서 save.settings.diff('rookie' 고정)를 보고 120 을 반환해
+   *  내 트로피가 500 이어도 상대가 120 으로 혔습니다. */
   opponentTrophy: () => {
     if (isOnline()) return null;
     const r = G.rival;
@@ -304,8 +335,7 @@ const ui = new UI({
         if (tag.indexOf(k) >= 0) return v;
       }
     }
-    const dk = (r && r.diff) || save.settings.diff || 'rookie';
-    return ({ rookie: 120, mid: 420, pro: 850, elite: 1450 })[dk] || 120;
+    return matchOpponentTrophy();
   },
   pause: (on) => setPause(on),
   quitToMenu,
@@ -321,13 +351,20 @@ const ui = new UI({
   /* v1.28.57 — 🎒 가방 상단 남/여 토글: 저장(playerGender) + 3인치 캐릭터 즉시 전환 */
   setGender: (g) => applyGenderPersist(g),
   gender: () => (save.playerGender === 'female' ? 'female' : 'male'),
-  /* v1.28.73 — 가방 캐릭터 4종(남자·여자·시우·하린) 선택 + 지연 로딩 VRM 상태 */
+  /* v1.28.74 — 가방 캐릭터 4종(남자·여자·시우·하린) 선택 + 지연 로딩 VRM 상태 */
   setAvatar: (id, opt) => applyAvatarPersist(id, opt),
   avatar: () => avatarId(),
   vrmState: () => ({
     avatar: avatarId(), status: vrmStatus, error: vrmError, loaded: !!vrmCtl, loading: vrmStatus === 'loading',
     bodyVisible: playerBody.body.visible, rootVisible: playerBody.root.visible,
     ctl: vrmCtl ? vrmCtl.state() : null,
+    warm: vrmWarmInfo,
+    /* v1.28.74 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
+    rival: {
+      want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
+      attached: !!(rivalVrmCtl && rivalVrmCtl.attached), bodyVisible: opponent.athlete.body.visible, warm: rivalVrmWarmInfo,
+      ctl: rivalVrmCtl ? rivalVrmCtl.state() : null,
+    },
   }),
   trainingOpen: (key) => startTraining(key),
   feederOpen: (type) => startFeeder(type),
@@ -554,13 +591,13 @@ function applyCourtSkin(id) {
   return next;
 }
 /* v1.28.57 — 남/여 캐릭터 전환(저장 + 인게임 3인칭 즉시 반영) */
-/* v1.28.73 — 이제 save.avatar('m'|'f'|'siwoo'|'harin')가 단일 진실원. 기존 호출(setGender)도 m/f 로 매핑. */
+/* v1.28.74 — 이제 save.avatar('m'|'f'|'siwoo'|'harin')가 단일 진실원. 기존 호출(setGender)도 m/f 로 매핑. */
 function applyGenderPersist(g) {
   applyAvatarPersist(g === 'female' ? 'f' : 'm');
   return save.playerGender;
 }
 
-/* v1.28.73 — 현재 저장된 캐릭터 id ('m'|'f'|'siwoo'|'harin'). 구 저장본(avatar 없음)은 playerGender 로 보정 */
+/* v1.28.74 — 현재 저장된 캐릭터 id ('m'|'f'|'siwoo'|'harin'). 구 저장본(avatar 없음)은 playerGender 로 보정 */
 function avatarId() {
   const a = save.avatar;
   if (a === 'm' || a === 'f' || a === 'siwoo' || a === 'harin') return a;
@@ -576,7 +613,51 @@ function detachVrm() {
   playerBody.body.visible = true;
 }
 
-/* v1.28.73 — 가방 캐릭터 선택: 저장 → 즉시 반영. 시우/하린은 그 순간에만 지연 로딩(성공 시 라켓까지 장착, 실패 시 기본 선수 폴백) */
+/* v1.28.74 — VRM 텍스처 GPU 업로드 분산: 한 프레임에 512×512 상당 면적까지만 renderer.initTexture 로 올려
+ *  첫 렌더 프레임 스파이크(앨범·첫 등장 스터터링)를 줄입니다. 검증(TESTMODE)·숨김 탭에서는 즉시 동기 업로드. */
+function warmVrmGpu(av, cancelled) {
+  const list = [];
+  const seen = new Set();
+  try {
+    const obj = av.holder || av.model;
+    if (obj && obj.traverse) obj.traverse((o) => {
+      const m = o.material; if (!m) return;
+      const arr = Array.isArray(m) ? m : [m];
+      for (const mm of arr) {
+        const t = mm && mm.map;
+        if (t && t.isTexture && !seen.has(t)) { seen.add(t); list.push(t); }
+      }
+    });
+  } catch (e) { /* 무시 */ }
+  const t0 = performance.now();
+  const info = { n: list.length, frames: 0, ms: 0, mode: (TESTMODE || (typeof document !== 'undefined' && document.hidden)) ? 'sync' : 'spread' };
+  const upload = (t) => { try { renderer.initTexture(t); } catch (e) { /* 무시 */ } };
+  if (!list.length) return Promise.resolve(info);
+  if (info.mode === 'sync' || typeof requestAnimationFrame !== 'function') {
+    list.forEach(upload);
+    info.ms = +(performance.now() - t0).toFixed(1);
+    return Promise.resolve(info);
+  }
+  return new Promise((resolve) => {
+    let i = 0;
+    const step = () => {
+      if (cancelled && cancelled()) { info.ms = +(performance.now() - t0).toFixed(1); resolve(info); return; }
+      let budget = 0;
+      while (i < list.length) {
+        const img = list[i].image || {};
+        const area = (img.width || 256) * (img.height || 256);
+        if (budget > 0 && budget + area > 540000) break;     // ≈ 512×512×2 한 프레임 예산
+        upload(list[i++]); budget += area;
+      }
+      info.frames++;
+      if (i >= list.length) { info.ms = +(performance.now() - t0).toFixed(1); resolve(info); return; }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/* v1.28.74 — 가방 캐릭터 선택: 저장 → 즉시 반영. 시우/하린은 그 순간에만 지연 로딩(성공 시 라켓까지 장착, 실패 시 기본 선수 폴백) */
 function applyAvatarPersist(id, opt) {
   opt = opt || {};
   const next = AVATAR_IDS.indexOf(id) >= 0 ? id : 'm';
@@ -587,6 +668,7 @@ function applyAvatarPersist(id, opt) {
   applyRankVisuals();          // 여자: 네이비+민트 키트 / 남자: 급수 키트 복원
   persist();
   detachVrm();
+  detachRivalVrm();            // v1.28.74 — 캐릭터를 바꾸면 라이벌 VRM 도 새 반대 모델로 다시 맞춥니다
   vrmStatus = 'idle'; vrmError = '';
   if (!isVrmAvatar(next)) return Promise.resolve(next);
   return loadAndAttachVrm(next, opt);
@@ -605,6 +687,8 @@ function loadAndAttachVrm(id, opt) {
       const mod = await vrmModP;
       const cfgNow = G.racketCfg || Object.assign(racket(), { evo: save.evo | 0 });
       const av = await mod.loadVrmAvatar(id, { ver: APP_VER, makeRacket: (cfg) => buildRacketModel(cfg), racket: cfgNow });
+      /* v1.28.74 — 텍스처 업로드를 프레임 분산(warmVrmGpu) 후 부착 → 첫 등장 프레임 스파이크 완화 */
+      vrmWarmInfo = await warmVrmGpu(av, () => seq !== vrmLoadSeq || avatarId() !== id || !isVrmAvatar(avatarId()));
       if (seq !== vrmLoadSeq || avatarId() !== id || !isVrmAvatar(avatarId())) {
         /* 그 사이 다른 캐릭터로 바뀜 — 받아온 자원만 조용히 해제 */
         try { av.detach(null); } catch (e) { /* 무시 */ }
@@ -615,6 +699,8 @@ function loadAndAttachVrm(id, opt) {
       playerBody.onAfterUpdate = (ath, dt) => { if (vrmCtl === av) av.sync(ath, dt); };
       vrmStatus = 'ready';
       try { av.sync(playerBody, 0.016); } catch (e) { /* 첫 동기화 실패는 다음 프레임에 복구 */ }
+      /* v1.28.74 — VRM Toon 머티리얼 셰이더를 미리 컴파일(등장 순간 히치 방지). TESTMODE 는 생략 */
+      if (!TESTMODE) { try { renderer.compile(scene, camera); } catch (e) { /* 무시 */ } }
       if (opt.toast !== false) toast('✨ ' + av.def.name + ' 3D 캐릭터 장착! 내 라켓 그대로 챙겨요');
     } catch (err) {
       if (seq === vrmLoadSeq) {
@@ -629,6 +715,74 @@ function loadAndAttachVrm(id, opt) {
     return id;
   })();
   vrmLoadP = p; vrmLoadId = id;
+  return p;
+}
+
+/* ============================================================
+ * v1.28.74 — AI 상대 라이벌 VRM (시우 ↔ 하린 반대 모델 재사용 · 상의 크림슨 / 다크 차콜 틴트)
+ *   · 내가 시우를 쓰면 AI 는 하린, 하린을 쓰면 AI 는 시우 — 이미 배포된 경량 .vrm 을 그대로 재사용(추가 용량 0바이트)
+ *   · 기본 남/여(m·f) 선택 시에는 아무 요청도 하지 않습니다(VRM fetch 0건 유지)
+ *   · 로딩 실패·오프라인 → 조용히 기존 절차형 AI 로 폴백(게임 진행은 항상 보호)
+ * ============================================================ */
+function rivalAvatarIdFor(id) {
+  if (id === 'siwoo') return 'harin';
+  if (id === 'harin') return 'siwoo';
+  return null;
+}
+function detachRivalVrm() {
+  rivalVrmSeq++;
+  if (rivalVrmCtl) {
+    try { rivalVrmCtl.detach(opponent.athlete); } catch (e) { /* 무시 */ }
+    rivalVrmCtl = null;
+  }
+  opponent.athlete.onAfterUpdate = null;
+  opponent.athlete.body.visible = true;
+  rivalVrmId = null;
+  rivalVrmStatus = 'idle';
+  rivalVrmError = '';
+}
+function syncRivalVrm() {
+  const want = (!G.training && !isOnline() && !G.tutorial) ? rivalAvatarIdFor(avatarId()) : null;
+  if (!want) { if (rivalVrmCtl || rivalVrmStatus === 'loading') detachRivalVrm(); return; }
+  if (rivalVrmCtl && rivalVrmId === want) {
+    if (!rivalVrmCtl.attached) rivalVrmCtl.attach(opponent.athlete);
+    opponent.athlete.body.visible = false;
+    rivalVrmStatus = 'ready'; rivalVrmError = '';
+    return;
+  }
+  if (rivalVrmStatus === 'loading' && rivalVrmId === want) return;      // 이미 받는 중
+  loadRivalVrm(want);
+}
+function loadRivalVrm(id) {
+  const seq = ++rivalVrmSeq;
+  rivalVrmId = id; rivalVrmStatus = 'loading'; rivalVrmError = '';
+  if (rivalVrmCtl) { try { rivalVrmCtl.detach(opponent.athlete); } catch (e) { /* 무시 */ } rivalVrmCtl = null; }
+  opponent.athlete.onAfterUpdate = null;
+  opponent.athlete.body.visible = true;
+  const p = (async () => {
+    try {
+      if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
+      const mod = await vrmModP;
+      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: true, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET });
+      rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
+      if (seq !== rivalVrmSeq) { try { av.detach(null); } catch (e) { /* 무시 */ } return id; }
+      av.attach(opponent.athlete);
+      rivalVrmCtl = av;
+      opponent.athlete.onAfterUpdate = (ath, dt) => { if (rivalVrmCtl === av) av.sync(ath, dt); };
+      rivalVrmStatus = 'ready';
+      try { av.sync(opponent.athlete, 0.016); } catch (e) { /* 첫 동기화 실패는 다음 프레임에 복구 */ }
+      if (!TESTMODE) { try { renderer.compile(scene, camera); } catch (e) { /* 무시 */ } }
+    } catch (err) {
+      if (seq === rivalVrmSeq) {
+        rivalVrmStatus = 'error';
+        rivalVrmError = String((err && err.message) || err).slice(0, 120);
+        opponent.athlete.onAfterUpdate = null;
+        opponent.athlete.body.visible = true;      // 절차형 AI 로 폴백
+        rivalVrmCtl = null;
+      }
+    }
+    return id;
+  })();
   return p;
 }
 
@@ -2304,7 +2458,7 @@ function resolvePlayerHit(now) {
     /* v1.28.43 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
     if (tier >= 10) {
       sfx.cheer(tier >= 15 ? 0.62 : 0.42);
-      /* v1.28.73 — 장랠리 관중 환호 파도: 10·15타에 3D 관중이 일어나 팔을 흔들고(1차), 0.42초 뒤 2차 파도가
+      /* v1.28.74 — 장랠리 관중 환호 파도: 10·15타에 3D 관중이 일어나 팔을 흔들고(1차), 0.42초 뒤 2차 파도가
        *  이어집니다. 무대 LED 보드도 crowdCheer 에 비례해 번쩍입니다. */
       if (gym && gym.cheer) {
         gym.cheer(tier >= 15 ? 0.85 : 0.55);
@@ -2379,7 +2533,7 @@ function resolvePlayerHit(now) {
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
     fx.smash(hitPos, face.effect, (1.55 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
     G.shake = Math.max(G.shake || 0, 0.013 * Math.sqrt(powK));
-    /* v1.28.73 — 아래 대입이 위 히트스톱 블록의 kick(0.22)을 더 작은 값으로 덮어쓰던 것 수정(Math.max) */
+    /* v1.28.74 — 아래 대입이 위 히트스톱 블록의 kick(0.22)을 더 작은 값으로 덮어쓰던 것 수정(Math.max) */
     G.kick = Math.max(G.kick || 0, 0.14);
     G.punch = Math.max(G.punch || 0, 0.78);
     screenFlash(pal.hot, 0.32);
@@ -2388,7 +2542,7 @@ function resolvePlayerHit(now) {
   } else if (type === 'smash' || type === 'kill') {
     fx.smash(hitPos, face.effect, (1.05 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
     G.kick = Math.max(G.kick || 0, 0.1 * qp);
-    G.shake = Math.max(G.shake || 0, 0.009 * qp * Math.sqrt(powK));   // v1.28.73 — 일반 스매시에도 미세 카메라 셰이크
+    G.shake = Math.max(G.shake || 0, 0.009 * qp * Math.sqrt(powK));   // v1.28.74 — 일반 스매시에도 미세 카메라 셰이크
     G.punch = Math.max(G.punch || 0, 0.38 * qp);
     screenFlash(pal.hot, 0.34);
   } else if (type === 'cut') {
@@ -3202,7 +3356,7 @@ function onPeerBack() {
 }
 
 /* ---------------- 셔틀 업데이트 ---------------- */
-/* v1.28.73 — 네트 물리 흔들림(출렁!): 셔틀이 네트·테이프를 치거나 스칠 때 네트 상단·그물이 감쇠 사인파로 출렁 */
+/* v1.28.74 — 네트 물리 흔들림(출렁!): 셔틀이 네트·테이프를 치거나 스칠 때 네트 상단·그물이 감쇠 사인파로 출렁 */
 function netSway(amp, ev, s) {
   if (!gym || !gym.netWave) return;
   try { gym.netWave(amp, ev && ev.netX != null ? ev.netX : (s ? s.x : 0), s && s.vz < 0 ? -1 : 1); } catch (e) { /* 무시 */ }
@@ -3256,7 +3410,7 @@ function updateShuttle(dt) {
       G.netFault = true;
       netSway(0.26, ev, s);
     } else if (ev.cross != null && ev.cross < 0.20) {
-      /* v1.28.73 — 테이프를 아슬아슬하게 넘은 공: 네트가 살짝 출렁 */
+      /* v1.28.74 — 테이프를 아슬아슬하게 넘은 공: 네트가 살짝 출렁 */
       netSway(0.035 + (0.20 - ev.cross) * 0.42, ev, s);
     }
     if (ev.land) {
@@ -3345,7 +3499,7 @@ function judgeLocal() {
 
   // 서브가 상대 코트에 들어갔는데 리시버가 못 받음 → 서버 득점 (위 로직 유지)
 
-  /* v1.28.73 — 스매시 결정구 착지 임팩트: 상대 코트에 꽂히는 순간 코트 바닥 충격파·먼지·미세 셰이크.
+  /* v1.28.74 — 스매시 결정구 착지 임팩트: 상대 코트에 꽂히는 순간 코트 바닥 충격파·먼지·미세 셰이크.
    *  (fx 풀을 재사용하므로 드로우콜 증가 없음 · 일반 랠리 착지에는 발동하지 않음) */
   if (!G.netFault && pointTo === 'me' && reason === 'IN' &&
       (G.lastShotType === 'smash' || G.lastShotType === 'kill' || G.lastShotType === 'jumpSmash' || G.lastShotType === 'jumpCut')) {
@@ -3715,6 +3869,9 @@ function startMatch(rival, onlineCfg, training) {
   if (G.tutorial && G.tutorial !== training) { G.tutorial = null; ui.showTutorialGuide(false); }
   /* v1.28.52 — 지난 경기의 트로피 상승 연출 예약은 새 시합을 시작하면 폐기 */
   G.trophyAnim = null;
+  /* v1.28.74 — 새 시합마다 상대 트로피(±60)를 새로 뽑습니다 */
+  G.matchNo = (G.matchNo || 0) + 1;
+  G.oppTrophy = null;
   /* v1.28.19 — 발사기 훈련 상태 정리 */
   G.feeder = null;
   if (machine) machine.group.visible = false;
@@ -3780,6 +3937,8 @@ function startMatch(rival, onlineCfg, training) {
     opponent.athlete.setGender(femAI ? 'female' : 'male');
     G.aiGender = femAI ? 'female' : 'male';
   }
+  /* v1.28.74 — 내가 시우/하린 VRM 이면 AI 상대도 반대 모델 라이벌 VRM(크림슨 틴트)으로 지연 로딩 */
+  syncRivalVrm();
   opponent.reset();
   if (onlineCfg) {
     // 상대 아바타는 온라인 상대 전용 색으로 — 내 파란 유니폼과 구분
@@ -4236,6 +4395,7 @@ function goMenu() {
   applyRankVisuals();
   ui.refreshMenu();
   ui.setChips();
+  _mfr.age = 99;   // v1.28.74 — 로비 레이아웃(머리·하단 패널 높이)이 바뀌면 주인공 프레이밍을 다시 풀이
   /* v1.28.52 — 시작 화면 복귀 즉시 '정면 히어로' 구도를 고정합니다.
    *  (v1.28.52 은 경기 중 카메라·선수 방향이 남은 채 다음 rAF 프레임까지 측면으로 보였습니다) */
   updatePlayerBody(0, 0);
@@ -4311,14 +4471,12 @@ let acc = 0;
 let dtSmooth = 1 / 60;
 let frameMs = 16.7;
 let qCount = 0, qSlow = 0, qFast = 0, shadowOff = false;
-/* v1.27.1 — 코어 수가 적은 기기는 기본 픽셀비를 한 단계 낮춰 시작합니다(최대 1.25). */
-/* v1.28.36 — 화질: 초기 해상도 상한을 올립니다(일반 기기 2.0 · 저코어 1.5).
- *  (이전 1.25/1.5 는 DPR 2.6~3.0 폰에서 3D 전체가 흐릿하게 보이는 주원인이었습니다) */
+/* v1.27.1 — 코어 수가 적은 기기는 기본 픽셀비를 한 단계 낮춰 시작합니다.
+ *  v1.28.74 — dprCap() 은 상단(렌더러 생성 직전)에서 한 번만 정의: 모바일 상한 1.75 · 저코어 1.5 */
 const DPR_MIN = 1.1;
-const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1,
-  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1.5 : 2.0));
 let DPR_BASE = dprCap();
 let dprNow = DPR_BASE;
+G.dpr = dprNow;
 
 /* v1.27.1 — 적응형 품질 3단계: ① 픽셀비 0.25씩 하향(1.25까지) → ② 그림자 끄기 →
  *  ③ (그래도 느리면) 그림자 해상도·범위를 낮추는 단계로 대체.
@@ -4383,7 +4541,8 @@ function stepGame(rawDt) {
       G.lobbyPaused = true;
     }
     opponent.update(rawDt * 0.6, { diff: 'mid', shuttle: null, playerX: 0, phase: 'menu' });
-    if (gym && gym.contact) gym.contact(1, opponent.x, opponent.z, 0.98);
+    /* v1.28.74 — 로비에서는 상대가 숨겨지므로 상대 접지 그림자도 꺼 둡니다(내 주인공 그림자는 updateMenuCam 이 갱신) */
+    if (gym && gym.contact) gym.contact(1, 0, 8, 0);
     shuttleView.hide();
   } else if (G.replay && G.replay.playing) {
     /* v1.28.19 — 인생 스매시 슬로모션 3D 리플레이 (기록된 스냅샷만 재생) */
@@ -4480,19 +4639,21 @@ let _mfr = { key: '', age: 99, top: 0, bottom: 0, d: 4.2, cy: 1.1, ly: 1.0, span
 const _mfProj = new THREE.Vector3();
 
 function menuBandPx() {
-  /* 상단 UI 블록(띠 위)의 아래 끝과, 하단 패널·하단에 놓인 블록의 위 끝 사이 */
+  /* v1.28.74 — 로비 3단 구조: 머리(.lobby-head — 엠블렘·트로피 스트립) 아래 ~ 하단 패널(.m-body) 위 사이의 '보이는 띠'.
+   *  좌/우 컴팩트 칩은 가장자리(폭 56px)만 쓰므로 가운데 주인공 띠 계산에는 들어가지 않습니다. */
   const menu = document.getElementById('menu');
   if (!menu) return { top: 90, bottom: Math.round(innerHeight * 0.55) };
   const H = innerHeight;
-  const rect = (sel) => { const e = menu.querySelector(sel); const r = e ? e.getBoundingClientRect() : null; return (r && r.height > 0) ? r : null; };
-  const blocks = [rect('.tier-progress'), rect('#tactic-strip')].filter(Boolean);
+  const rect = (sel) => {
+    const e = menu.querySelector(sel); if (!e) return null;
+    const cs = getComputedStyle(e); if (cs.display === 'none') return null;
+    const r = e.getBoundingClientRect(); return (r && r.height > 0) ? r : null;
+  };
+  const tops = [rect('.sb-top'), rect('#lobby-xp'), rect('.lobby-head')].filter(Boolean);
   const body = rect('.m-body');
-  const up = blocks.filter((r) => r.top < H * 0.45);
-  const dn = blocks.filter((r) => r.top >= H * 0.45);
-  const top = (up.length ? Math.max.apply(null, up.map((r) => r.bottom)) : 44) + 8;
-  let bottom = body ? body.top : H;
-  if (dn.length) bottom = Math.min.apply(null, [bottom].concat(dn.map((r) => r.top)));
-  return { top: Math.round(top), bottom: Math.round(bottom - 8) };
+  const top = (tops.length ? Math.max.apply(null, tops.map((r) => r.bottom)) : 44) + 6;
+  const bottom = body ? body.top : H;
+  return { top: Math.round(top), bottom: Math.round(bottom - 10) };
 }
 
 /* 지금 자세 그대로의 머리끝·라켓끝·발·골반·가슴 월드 좌표 (드물게만 계산) */
@@ -4559,7 +4720,7 @@ function solveMenuFrame(band, A, px, pz) {
 
 function menuFrame(px, pz) {
   const key = innerWidth + 'x' + innerHeight + ':' + camera.fov;
-  if (_mfr.key !== key || _mfr.age > 30) {
+  if (_mfr.key !== key || _mfr.age > 10) {
     const band = menuBandPx();
     const f = solveMenuFrame(band, menuAnchors(), px, pz);
     _mfr = { key, age: 0, top: band.top, bottom: band.bottom, d: f.d, cy: f.cy, ly: f.ly, span: f.span, pxPerM: f.pxPerM };
@@ -4568,37 +4729,47 @@ function menuFrame(px, pz) {
 }
 
 function updateMenuCam(dt) {
-  /* v1.28.69 — 로비 라이브 3D 배경(사용자 확정: "관중들 보이게", "로비 배경이 천천히 좌우/원형으로 움직이는 느낌")
-   *   · 선수·상대 아바타는 숨기고 실제 3D 코트 + 관중석 + 채광창/하늘을 천천히 오빗(왕복 원호) 패닝
-   *   · 착용 코트 스킨(실내 체육관 / 해변 코트 / 나이트 네온)은 gym.setSkin 으로 이미 적용된 상태 그대로 반영
-   *   · __MC/__MP 검증용 고정 카메라 오버라이드 유지 */
+  /* v1.28.74 — 로비 = 라이브 3D 코트 + 주인공(시우·하린 VRM 또는 남·여 선수) 쇼케이스:
+   *   · 상단 머리(재화·XP·엠블렘·트로피)와 하단 패널 사이의 '넓게 빈 띠'에 주인공이 크게 들어오도록 자동 프레이밍(menuFrame)
+   *   · 카메라가 좌우로 아주 천천히 흔들려(±0.52m) 코트·관중석이 살아 있게 보입니다(라이브 3D) · 탭 숨김·뷰어 열림 → 정지
+   *   · 착용 코트 스킨(체육관/해변/네온/선셋/블로섬) 그대로 · __MC/__MP 검증용 고정 카메라 오버라이드 유지 */
   const mc = window.__MC;
   const mp = window.__MP;
-  playerBody.root.visible = false;
-  rig.setVisible(false);
-  if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = false;
   G.lobbyPaused = document.hidden || !!viewer.open;
   if (dt > 0 && !G.lobbyPaused) G.lobbyT = (G.lobbyT || 0) + dt;
   const t = G.lobbyT || 0;
   const skin = (gym && gym.skin ? gym.skin() : (save.settings && save.settings.court) || 'gym');
   G.lobbySkin = skin;
-  /* 천천히 좌우로 도는 오빗(±35°) + 미세한 거리·높이 호흡 */
-  const ang = Math.sin(t * 0.20) * 0.62;
-  const dist = 11.4 + Math.sin(t * 0.13) * 1.0;
-  const cy = 3.55 + Math.sin(t * 0.17) * 0.32;
+  const px = mp ? mp[0] : 0, pz = mp ? mp[1] : P.z;
+  const yaw = mp ? mp[2] : MENU_FACE_YAW;
+  /* ① 주인공 표시 + 히어로 자세(절차형·VRM 둘 다 playerBody.update 경로로 동기화) */
+  rig.setVisible(false);
+  playerBody.root.visible = true;
+  if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = false;
+  playerBody.root.position.set(px, 0, pz);
+  playerBody.root.rotation.y = yaw;
+  playerBody.update(dt, { speed: 0, faceYaw: yaw });
+  if (gym && gym.contact) { gym.contact(0, px, pz, 0.98); gym.contact(1, 0, 8, 0); }
+  if (camera.fov !== 56) { camera.fov = 56; camera.updateProjectionMatrix(); }
+  let fr = _mfr;
   if (mc) {
     camera.position.set(mc[0], mc[1], mc[2]);
     camera.lookAt(mc[3], mc[4], mc[5]);
   } else {
-    const cx = mp ? mp[0] : Math.sin(ang) * dist;
-    const cz = mp ? mp[1] : -Math.cos(ang) * dist;
-    camera.position.set(cx, cy, cz);
-    camera.lookAt(0, 1.35, 0.6);
+    fr = menuFrame(px, pz);
+    /* 라이브 코트 — 초점은 주인공에 고정한 채 카메라만 천천히 좌우로 흘러 코트·관중석·조명이 살아 있게 */
+    const sway = Math.sin(t * 0.21) * 0.52;
+    const lift = Math.sin(t * 0.33 + 0.7) * 0.035;
+    camera.position.set(px + sway, fr.cy + lift, pz - fr.d + Math.abs(sway) * 0.16);
+    camera.lookAt(px + sway * 0.26, fr.ly, pz);
   }
-  if (camera.fov !== 56) { camera.fov = 56; camera.updateProjectionMatrix(); }
   G.lobbyCam = {
     x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2),
-    lx: 0, ly: 1.35, lz: 0.6, yaw: +ang.toFixed(3), dist: +dist.toFixed(2), skin, t: +t.toFixed(2), paused: !!G.lobbyPaused,
+    lx: +px, ly: +(fr ? fr.ly : 1.35).toFixed(2), lz: +pz,
+    yaw: +(Math.asin(Math.max(-1, Math.min(1, (camera.position.x - px) / Math.max(0.5, pz - camera.position.z))))).toFixed(3),
+    dist: +(fr ? fr.d : 4).toFixed(2), skin, t: +t.toFixed(2), paused: !!G.lobbyPaused,
+    hero: true, heroVisible: playerBody.root.visible, oppVisible: !!(opponent && opponent.athlete && opponent.athlete.root.visible),
+    span: fr ? fr.span : 'full', pxPerM: fr ? fr.pxPerM : 0, band: fr ? { top: fr.top, bottom: fr.bottom } : null,
   };
 }
 
@@ -4759,7 +4930,7 @@ function updatePlayerBody(dt, speed) {
     bs.gaze = null;
   }
   playerBody.update(dt, bs);
-  /* v1.28.73 — 접지 그림자: 내 선수 발밑 그림자가 이동·점프 높이를 따라갑니다 */
+  /* v1.28.74 — 접지 그림자: 내 선수 발밑 그림자가 이동·점프 높이를 따라갑니다 */
   if (gym && gym.contact) gym.contact(0, P.x, P.z, 0.98 - 0.24 * Math.min(1, ((P.bodyJump || 0) + (P.jy || 0)) * 2.2));
   /* v1.25 — 런지 2단 리커버리.
    *  1단: 딛은 자리에서 곰을 유지하다가 체중을 빠르게 올립니다(앞무릎이 펴지기 시작).
@@ -4817,7 +4988,7 @@ function updateGame(dt) {
   if (G.speedBadgeUntil && now >= G.speedBadgeUntil) { G.speedBadgeUntil = 0; ui.hideSpeedBadge(); }
   if (G.tacticClearUntil && now >= G.tacticClearUntil) { G.tacticClearUntil = 0; ui.hideTacticClear(); }
   runTimers(dt);
-  /* v1.28.73 — 장랠리 관중 환호 파도 2차(10·15타 때 예약된 0.42초 뒤 물결) */
+  /* v1.28.74 — 장랠리 관중 환호 파도 2차(10·15타 때 예약된 0.42초 뒤 물결) */
   if (G.crowdWaveAt && now >= G.crowdWaveAt) {
     const wv = G.crowdWaveV || 0.5;
     G.crowdWaveAt = 0;
@@ -5148,7 +5319,7 @@ function updateGame(dt) {
       slow: ((G.skill && G.skill.freezeOpp > 0) ? SKILL_SLOW : 1) * (1 - oppSlowK()),
       flame: !!(G.skill && G.skill.ai && G.skill.ai.active && G.skill.ai.active.id === 'flame_smash'),
     });
-    /* v1.28.73 — 상대 발밑 접지 그림자 추적 */
+    /* v1.28.74 — 상대 발밑 접지 그림자 추적 */
     if (gym && gym.contact) gym.contact(1, opponent.x, opponent.z, 0.98 - 0.24 * Math.min(1, (opponent.jump || 0) * 1.6));
   }
 
@@ -5197,7 +5368,7 @@ function updateGame(dt) {
   const speedF = Math.min(1, P.speedNow / 3);
   P.bobPhase += dt * (4 + speedF * 8);
   updatePlayerBody(dt, P.speedNow);
-  /* v1.28.73 — 타격 임펄스 감쇠: kick(FOV 펀치) · shake(미세 흔들림) · punch(롤/줌 잔상)가 모두 0으로 돌아갑니다.
+  /* v1.28.74 — 타격 임펄스 감쇠: kick(FOV 펀치) · shake(미세 흔들림) · punch(롤/줌 잔상)가 모두 0으로 돌아갑니다.
    *  이전에는 G.punch 가 감쇠 없이 남아 첫 타격 뒤 FOV(+3°)·롤 진동이 시합 내내 굳어 있었습니다. */
   if (G.kick > 0) G.kick = G.kick < 0.002 ? 0 : G.kick * Math.pow(0.02, dt);
   if (G.shake > 0) G.shake = G.shake < 0.0004 ? 0 : G.shake * Math.pow(0.01, dt);
@@ -5263,7 +5434,7 @@ function updateCamera(dt) {
       ey + Math.sin(pitch) * L,
       ez + Math.cos(yaw) * Math.cos(pitch) * L
     );
-    /* v1.28.73 — 1인칭에도 미세 셰이크 롤(결정론적 사인) */
+    /* v1.28.74 — 1인칭에도 미세 셰이크 롤(결정론적 사인) */
     const roll = -P.vx * 0.0018 + (G.punch || 0) * 0.002 + Math.sin(G.now * 137.0 + 1.1) * (G.shake || 0) * 0.5;
     if (posSnap === 2) {
       G.camLook.copy(lookAt);                       // v1.28.50 — 초기화는 새 구도로 바로
@@ -5319,7 +5490,7 @@ function updateCamera(dt) {
     G.camLook.z += (lookAt.z - G.camLook.z) * kl;
     camera.lookAt(G.camLook);
     camera.rotateZ((G.punch || 0) * 0.003 * Math.sin(G.now * 46));
-    /* v1.28.73 — 3인칭 타격 카메라: 스매시·강타 순간의 FOV 펀치(kick)와 미세 카메라 셰이크(shake)를
+    /* v1.28.74 — 3인칭 타격 카메라: 스매시·강타 순간의 FOV 펀치(kick)와 미세 카메라 셰이크(shake)를
      *  실제로 적용합니다. 그동안 G.kick·G.shake 는 값만 계산되고 3인칭 카메라에서는 쓰이지 않았습니다.
      *  결정론적 사인 합성(프레임 난수 없음) — 잔상은 감쇠로 0.15초 안에 잦아듭니다. */
     const shk3 = G.shake || 0;
@@ -5357,7 +5528,7 @@ function updateCamera(dt) {
         }
       }
     }
-    /* v1.28.73 — 검증용 오빗 기준점(tx·tz): VRM 몸 쏠림(체중 이동) 컷을 캐릭터 중심으로 잡을 때 사용. 평소엔 P 그대로 */
+    /* v1.28.74 — 검증용 오빗 기준점(tx·tz): VRM 몸 쏠림(체중 이동) 컷을 캐릭터 중심으로 잡을 때 사용. 평소엔 P 그대로 */
     const ox = o.tx != null ? o.tx : P.x, oz = o.tz != null ? o.tz : P.z;
     camera.position.set(ox + Math.sin(a) * d, h, oz + Math.cos(a) * d);
     camera.lookAt(ox, lookY, oz);
@@ -6791,7 +6962,7 @@ window.__SR_BOOT_DEFER_RENDER = true;
 
 goMenu();
 
-/* v1.28.73 — 저장된 캐릭터가 시우·하린이면 부팅 직후에만 조용히 지연 로딩(기본 m·f 는 아무 것도 안 함) */
+/* v1.28.74 — 저장된 캐릭터가 시우·하린이면 부팅 직후에만 조용히 지연 로딩(기본 m·f 는 아무 것도 안 함) */
 if (isVrmAvatar(avatarId())) {
   setTimeout(() => {
     if (isVrmAvatar(avatarId()) && !vrmCtl && vrmStatus !== 'loading') {
@@ -6814,6 +6985,9 @@ const _warmPerf = window.__SR_PERF = {
   deferredTotal: DEFERRED_TEX_TOTAL,
   deferredLeft: DEFERRED_TEX.length,
   phases: [], chunks: 0, warmDoneAt: 0, warmTotal: 0, taskMs: {},
+  /* v1.28.74 — Galaxy A25 초반 렉 최적화: 픽셀비 상한 1.75 · 스플래시 닫히기 전 compile+프라임 실측 */
+  dpr: +renderer.getPixelRatio().toFixed(2), dprCap: +dprCap().toFixed(2), devicePixelRatio: +(window.devicePixelRatio || 1).toFixed(2),
+  compileBeforeSplash: false, splashClosedAt: 0,
 };
 const _warmMark = (name, t0) => { _warmPerf.phases.push({ name, ms: +(performance.now() - t0).toFixed(1), at: Math.round(performance.now()) }); };
 let _warmDone = false;
@@ -6840,8 +7014,10 @@ const _warmTasks = [
   { name: 'compile', run: () => {
       const t = performance.now();
       if (!TESTMODE) warmShaders();
+      /* v1.28.74 — 스플래시가 닫히기 전에 셰이더 컴파일 + 가벼운 1프레임 프리웜업(첫 랠리·첫 메뉴 스터터링 제거) */
       renderer.render(scene, camera);
       window.__SR_BOOT_DEFER_RENDER = false;
+      _warmPerf.compileBeforeSplash = !(window.__SPLASH && window.__SPLASH.hidden === true && window.__SPLASH.closed === true);
       _warmMark('compilePrime', t);
     } },
 ];
@@ -6894,7 +7070,7 @@ window.__ONLINE = online;
 window.__SR = {
   G, P, save, opponent, rig: null, input,
   body: () => playerBody,
-  /* v1.28.73 — 가방 캐릭터 4종(남자·여자·시우·하린): 전환 · 저장값 · 지연 로딩 VRM 상태(검증용) */
+  /* v1.28.74 — 가방 캐릭터 4종(남자·여자·시우·하린): 전환 · 저장값 · 지연 로딩 VRM 상태(검증용) */
   setAvatar: (id, opt) => applyAvatarPersist(id, opt),
   avatar: () => avatarId(),
   gender: () => (save.playerGender === 'female' ? 'female' : 'male'),
@@ -6902,6 +7078,13 @@ window.__SR = {
     avatar: avatarId(), status: vrmStatus, error: vrmError, loaded: !!vrmCtl, loading: vrmStatus === 'loading',
     bodyVisible: playerBody.body.visible, rootVisible: playerBody.root.visible,
     ctl: vrmCtl ? vrmCtl.state() : null,
+    warm: vrmWarmInfo,
+    /* v1.28.74 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
+    rival: {
+      want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
+      attached: !!(rivalVrmCtl && rivalVrmCtl.attached), bodyVisible: opponent.athlete.body.visible, warm: rivalVrmWarmInfo,
+      ctl: rivalVrmCtl ? rivalVrmCtl.state() : null,
+    },
   }),
   fever: feverTap, tech: techTap, rival: startRival, rematch,
   dna: () => dnaSummary(G.matchStats && G.matchStats.dna),
@@ -7257,7 +7440,7 @@ window.__SR = {
     /* v1.28.66 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
     look: () => (gym && gym.lookState ? gym.lookState() : null),
     skinLook: () => (gym && gym.skinLook ? gym.skinLook() : null),
-    /* v1.28.73 — 네트 출렁·접지 그림자·바닥 광택 검증 */
+    /* v1.28.74 — 네트 출렁·접지 그림자·바닥 광택 검증 */
     netWave: (amp, x, dir) => (gym && gym.netWave ? gym.netWave(amp, x, dir) : null),
     netState: () => (gym && gym.netState ? gym.netState() : null),
     netResetPeak: () => (gym && gym.netResetPeak ? gym.netResetPeak() : null),
@@ -7307,7 +7490,7 @@ window.__SR = {
   /* v1.28.50 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
   camState: () => ({ pos: camera.position.toArray(), quat: camera.quaternion.toArray(), look: [G.camLook.x, G.camLook.y, G.camLook.z],
     fov: camera.fov, shake: G.shake || 0, punch: G.punch || 0, kick: G.kick || 0,
-    /* v1.28.73 — 타격 카메라 임펄스 실측: 이번 프레임에 적용된 셰이크 오프셋 · 임펄스 제외 기준 FOV */
+    /* v1.28.74 — 타격 카메라 임펄스 실측: 이번 프레임에 적용된 셰이크 오프셋 · 임펄스 제외 기준 FOV */
     jit: G.camJit ? Object.assign({}, G.camJit) : null, baseFov: +(G.camBaseFov || 0).toFixed(2) }),
   ff: (sec) => {
     const n = Math.max(1, Math.round((sec || 0.1) * 60));

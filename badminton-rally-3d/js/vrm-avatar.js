@@ -1,5 +1,5 @@
 /* ============================================================
- * vrm-avatar.js — v1.28.73 경량 VRM 1.0 아바타 어댑터 (시우 · 하린)
+ * vrm-avatar.js — v1.28.74 경량 VRM 1.0 아바타 어댑터 (시우 · 하린)
  *   · 사용자가 만든 3D 캐릭터(minteoni.vrm → 시우 / harin.vrm → 하린)를
  *     가방에서 "선택한 순간에만" 지연 로딩합니다. 기본 남/여 선수 플레이 시
  *     이 파일과 GLTFLoader 는 단 한 바이트도 내려받지 않습니다(main.js 가 동적 import).
@@ -37,7 +37,7 @@ const Q_ID = new THREE.Quaternion();
 /* VRM humanBone 이름 → Athlete 관절 키(computeAth) + 팔 보정 */
 const JOINT_MAP = [
   ['hips', 'hips', null],
-  /* v1.28.73 — 척추 곡선(골반→척추→흉추→어깨): torso 회전을 spine 55% + chest 45% 로 나눠
+  /* v1.28.74 — 척추 곡선(골반→척추→흉추→어깨): torso 회전을 spine 55% + chest 45% 로 나눠
    *  한 관절에 몰리지 않고 실제 등허리처럼 부드럽게 휘며 어깨로 이어지게 합니다. */
   ['spine', 'torso', 'S'],
   ['chest', 'torso', 'C'],
@@ -96,7 +96,7 @@ function disposeObj(root) {
   });
 }
 
-/* v1.28.73 — 텍스처 평균 밝기(0..1) — 밝은 옷감(하린 민트 후드)과 어두운 옷감(시우 네이비)을 구분해 톤을 다르게 내립니다 */
+/* v1.28.74 — 텍스처 평균 밝기(0..1) — 밝은 옷감(하린 민트 후드)과 어두운 옷감(시우 네이비)을 구분해 톤을 다르게 내립니다 */
 function texAvgLum(map) {
   try {
     const img = map && map.image;
@@ -112,7 +112,7 @@ function texAvgLum(map) {
   } catch (e) { return 0.5; }
 }
 
-/* v1.28.73 — 셀 톤(3단 그라데이션) 램프: 애니 원화 느낌을 유지하면서 몸·옷감에 조명 명암을 살립니다 */
+/* v1.28.74 — 셀 톤(3단 그라데이션) 램프: 애니 원화 느낌을 유지하면서 몸·옷감에 조명 명암을 살립니다 */
 let _toonRamp = null;
 function toonRamp() {
   if (_toonRamp) return _toonRamp;
@@ -123,6 +123,43 @@ function toonRamp() {
   tex.needsUpdate = true;
   _toonRamp = tex;
   return tex;
+}
+
+/* v1.28.74 — AI 라이벌 틴트용 텍스처 재채색:
+ *  원본 픽셀의 휘도(명암·주름·이음새)를 유지한 채 대상 색 계열로 다시 칠합니다.
+ *   · 상의(Tops)      → 크림슨 #d93b44
+ *   · 하의(Bottoms)   → 다크 차콜 #1f2229
+ *   · 신발(Shoes)     → 다크 차콜 #2b2f38
+ *  (지도 톤만 바꾸는 대신 휘도→색 램프로 칠해 시우의 네이비·하린의 민트 둘 다 선명한 크림슨이 됩니다) */
+const RIVAL_TINT = { tops: '#d93b44', bottoms: '#1f2229', shoes: '#2b2f38' };
+const _recolorCache = new Map();
+function recolorTex(map, hex, key) {
+  if (!map || !map.image || !map.image.width) return null;
+  const ck = (map.uuid || '') + '|' + key;
+  if (_recolorCache.has(ck)) return _recolorCache.get(ck);
+  try {
+    const img = map.image;
+    const w = img.width, h = img.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    const im = g.getImageData(0, 0, w, h); const d = im.data;
+    const tr = parseInt(hex.slice(1, 3), 16), tg = parseInt(hex.slice(3, 5), 16), tb = parseInt(hex.slice(5, 7), 16);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const L = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;      // 원본 휘도 0..1
+      const k = 0.42 + Math.min(1, L * 1.30) * 0.38;                               // 어두운 주름은 남기고 밝은 면은 색이 살게(과노출 방지 — 최대 0.80)
+      d[i] = Math.min(255, Math.round(tr * k)); d[i + 1] = Math.min(255, Math.round(tg * k)); d[i + 2] = Math.min(255, Math.round(tb * k));
+    }
+    g.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.flipY = map.flipY; tex.wrapS = map.wrapS; tex.wrapT = map.wrapT;
+    tex.colorSpace = map.colorSpace; tex.anisotropy = map.anisotropy || 1;
+    tex.minFilter = map.minFilter; tex.magFilter = map.magFilter;
+    tex.needsUpdate = true;
+    _recolorCache.set(ck, tex);
+    return tex;
+  } catch (e) { return null; }
 }
 
 export class VrmAvatar {
@@ -167,7 +204,8 @@ export class VrmAvatar {
     /* ---- 머티리얼·메시 정리 ---- */
     this.meshes = [];
     this.faces = [];
-    this.mats = { toon: 0, face: 0, skinTonals: [] };
+    this.mats = { toon: 0, face: 0, skinTonals: [], rival: null };
+    const isRival = !!opts.rival;
     this.model.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;            // 스키닝 메시 컬링 튐 방지
@@ -175,7 +213,7 @@ export class VrmAvatar {
       o.receiveShadow = false;
       const m = o.material;
       if (m) {
-        /* v1.28.73 — 시우·하린 과노출/다리 톤 보정 + 옷감 입체감:
+        /* v1.28.74 — 시우·하린 과노출/다리 톤 보정 + 옷감 입체감:
          *  KHR_materials_unlit(MeshBasicMaterial)은 원화 색이 그대로 나와 체육관 조명에서 피부·민트 후드가
          *  하얗게 날아갔습니다. 얼굴·눈·눈썹·입(작은 장식)은 또렷한 원화 톤을 유지하고,
          *  몸·옷감·머리·신발은 3단 셀 톤(Toon)으로 바꿔 조명 반응·명암을 살리고 피부는 따뜻하게 내립니다. */
@@ -184,10 +222,21 @@ export class VrmAvatar {
         if (m.isMeshBasicMaterial && !isFace) {
           const isSkin = /SKIN/i.test(nm);
           const isHair = /HAIR/i.test(nm);
+          const isTops = /Tops/i.test(nm);
+          const isBottoms = /Bottoms/i.test(nm);
+          const isShoes = /Shoes/i.test(nm);
           const lum = isSkin || isHair ? 0.5 : texAvgLum(m.map);
+          /* v1.28.74 — AI 라이벌: 상의 크림슨 · 하의/신발 다크 차콜 재채색(원본 휘도 유지) */
+          let rivalRole = '';
+          let mapUse = m.map || null;
+          if (isRival && isTops) { rivalRole = 'tops'; mapUse = recolorTex(m.map, RIVAL_TINT.tops, 'rival-tops') || mapUse; }
+          else if (isRival && (isBottoms || isShoes)) {
+            rivalRole = isBottoms ? 'bottoms' : 'shoes';
+            mapUse = recolorTex(m.map, RIVAL_TINT[rivalRole], 'rival-' + rivalRole) || mapUse;
+          }
           const tm = new THREE.MeshToonMaterial({
             name: nm,
-            map: m.map || null,
+            map: mapUse,
             gradientMap: toonRamp(),
             alphaTest: m.alphaTest || 0,
             transparent: !!m.transparent,
@@ -195,7 +244,8 @@ export class VrmAvatar {
             side: m.side,
           });
           let tint = 0;
-          if (isSkin) { tint = 0xba9b8b; tm.color.setHex(tint); }          // 따뜻한 피부톤(과노출 제거 — 체육관 조명에서도 자연스러운 살색)
+          if (rivalRole) { tint = 0xffffff; tm.color.setHex(0xffffff); }        // 재채색 텍스처 색을 그대로 사용
+          else if (isSkin) { tint = 0xba9b8b; tm.color.setHex(tint); }          // 따뜻한 피부톤(과노출 제거 — 체육관 조명에서도 자연스러운 살색)
           else if (isHair) { tint = 0xdcd2cc; tm.color.setHex(tint); }
           else if (lum > 0.58) { tint = 0x7c8073; tm.color.setRGB(0.19, 0.205, 0.17); } // 밝은 옷감(하린 민트 후드) — 날아가지 않게 톤다운
           else { tint = 0xbcc2c7; tm.color.setRGB(0.74, 0.76, 0.78); }                   // 어두운 옷감(시우 네이비 등)
@@ -204,7 +254,11 @@ export class VrmAvatar {
           o.material = tm;
           this.mats.toon += 1;
           this.mats.skinTonals.push({ name: nm, skin: isSkin, toon: true, lum: +lum.toFixed(2),
-            color: '#' + tm.color.getHexString(), hex: tint });
+            color: '#' + tm.color.getHexString(), hex: tint, rival: rivalRole || undefined });
+          if (rivalRole) {
+            if (!this.mats.rival) this.mats.rival = { on: true, tops: RIVAL_TINT.tops, dark: RIVAL_TINT.bottoms, roles: [] };
+            this.mats.rival.roles.push({ name: nm, role: rivalRole, hex: RIVAL_TINT[rivalRole], recolored: mapUse !== (m.map || null) });
+          }
           m.map = null;
           m.dispose();
         } else if (m.isMeshBasicMaterial) {
@@ -251,7 +305,7 @@ export class VrmAvatar {
     this.wq = this.nodes.map(() => new THREE.Quaternion());
     this.aq = blankAq();
 
-    /* v1.28.73 — 몸 쏠림(Lean & Bank) 동역학 상태: 루트 이동 속도·가속도를 캐릭터 기준으로 추적 */
+    /* v1.28.74 — 몸 쏠림(Lean & Bank) 동역학 상태: 루트 이동 속도·가속도를 캐릭터 기준으로 추적 */
     this._hasPrev = false;
     this._prevX = 0; this._prevZ = 0;
     this._vR = 0; this._vF = 0;       // 스무딩된 오른쪽/앞 속도 (m/s)
@@ -344,7 +398,7 @@ export class VrmAvatar {
     dt = dt || 0.016;
     const h = this.holder;
 
-    /* ---------------- v1.28.73 몸 쏠림(Lean & Bank) ----------------
+    /* ---------------- v1.28.74 몸 쏠림(Lean & Bank) ----------------
      *  Athlete 의 lean 은 주로 몸 전체 35% + 척추 65% 로 나뉘는데, VRM 은 키·비율이 달라
      *  옆 이동(사이드 스텝·대각선)과 급정지/방향 전환의 관성까지 움직임이 더 살아 보이도록
      *  루트의 실제 이동 속도·가속도를 캐릭터 기준(오른쪽/앞)으로 읽어 기울기를 보강합니다.
@@ -385,7 +439,7 @@ export class VrmAvatar {
       this._pitch += (pitchT - this._pitch) * kl;
     }
 
-    /* ---------------- v1.28.73 스윙 체중 이동(Kinetic Chain) 보강 ----------------
+    /* ---------------- v1.28.74 스윙 체중 이동(Kinetic Chain) 보강 ----------------
      *  Athlete 스윙 리듬(0~0.30 테이크백에 뒷발 체중 → 0.38~0.62 밀어내기·힙턴 → 팔로우스루)에
      *  맞춰 VRM 에서는 낮게 앉음·뒤→앞 무게중심·상체 아치/전방 기울기를 추가로 얹습니다.
      *  (골반→척추→흉추→어깨 회전 자체는 Athlete 관절 델타를 그대로 받아 타이밍이 일치) */
@@ -493,7 +547,7 @@ export class VrmAvatar {
   state() {
     const pos = (b) => { if (!b) return null; const v = new THREE.Vector3(); b.getWorldPosition(v); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
     return {
-      id: this.def.id, name: this.def.name, attached: this.attached, scale: +this.scale.toFixed(3),
+      id: this.def.id, name: this.def.name, rival: !!this.opts.rival, attached: this.attached, scale: +this.scale.toFixed(3),
       missing: this.missing, meshes: this.meshes.length, faces: this.faces.length,
       racket: !!this.racket, racketVisible: !!(this.racket && this.racket.visible), racketDetached: this.racketDetached,
       hand: pos(this.bones.rightHand), leftHand: pos(this.bones.leftHand), head: pos(this.bones.head), hips: pos(this.bones.hips),
@@ -502,7 +556,7 @@ export class VrmAvatar {
       holder: [this.holder.position.x, this.holder.position.y, this.holder.position.z].map((v) => +v.toFixed(3)),
       blink: this.blinkT >= 0, happy: +this.happy.toFixed(2),
       roll: +this._roll.toFixed(3), pitch: +this._pitch.toFixed(3), vR: +this._vR.toFixed(2), vF: +this._vF.toFixed(2),
-      mats: { toon: this.mats.toon, face: this.mats.face, skinTonals: this.mats.skinTonals },
+      mats: { toon: this.mats.toon, face: this.mats.face, skinTonals: this.mats.skinTonals, rival: this.mats.rival },
     };
   }
 }
@@ -512,7 +566,7 @@ export async function loadVrmAvatar(id, opts) {
   const def = VRM_DEFS[id];
   if (!def) throw new Error('unknown vrm avatar: ' + id);
   const loader = new GLTFLoader();
-  const url = def.url + '?v=' + encodeURIComponent(opts.ver || '1.28.73');
+  const url = def.url + '?v=' + encodeURIComponent(opts.ver || '1.28.74');
   const gltf = await new Promise((resolve, reject) => {
     let settled = false;
     const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('vrm load timeout')); } }, 30000);

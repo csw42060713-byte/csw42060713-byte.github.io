@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.73';
-import { COURT } from './config.js?v=1.28.73';
+import { mergeSubtree } from './merge.js?v=1.28.74';
+import { COURT } from './config.js?v=1.28.74';
 
 const TAU = Math.PI * 2;
 
@@ -383,7 +383,7 @@ function paintSkyBand(g, w, h) {
 }
 
 /* ============================================================
- * v1.28.73 — 입체감 강화 공통 헬퍼
+ * v1.28.74 — 입체감 강화 공통 헬퍼
  *   · contactTexShared()  : 접지 그림자(contact shadow) 라디얼 텍스처
  *   · sheenTexShared()    : 코트 바닥 천장 채광 반사(sheen) 레이어 텍스처
  *   · addSheenPlane()     : 매트/바닥 위 애디티브 광택 평면 1장(드로우콜 +1)
@@ -668,7 +668,7 @@ export function buildGym(scene, renderer) {
   mat.receiveShadow = true;
   group.add(mat);
 
-  /* ---------- v1.28.73 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
+  /* ---------- v1.28.74 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
    *  · 매트 위 천장 채광 반사 레이어(애디티브 1콜) — 밋밋한 매트에 광택·원근감을 줍니다.
    *  · 마루 바닥에도 같은 반사 풀 1장(낮은 불투명도).
    *  · 접지 그림자: 선수 2명(동적) + 네트 폴·심판대·스툴·네트 아래 띠 → InstancedMesh 1콜. */
@@ -866,7 +866,7 @@ export function buildGym(scene, renderer) {
     new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
   );
   netGroup.add(cord);
-  /* v1.28.73 — 네트 물리 흔들림(출렁!) 준비: 상단 테이프·그물·코드 정점을 감쇠 사인파로 흔듭니다 */
+  /* v1.28.74 — 네트 물리 흔들림(출렁!) 준비: 상단 테이프·그물·코드 정점을 감쇠 사인파로 흔듭니다 */
   netMesh.userData.noMerge = true;
   const gymWaver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
@@ -874,7 +874,7 @@ export function buildGym(scene, renderer) {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x * 0.985, COURT.NET_POST + 0.01, 0));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x, 0.42, 0));
   });
-  /* v1.28.73 — 장력 끈(가이 로프) 4줄: 폴 상단 → 코트 밖 바닥 앵커(같은 LineSegments 콜에 추가) */
+  /* v1.28.74 — 장력 끈(가이 로프) 4줄: 폴 상단 → 코트 밖 바닥 앵커(같은 LineSegments 콜에 추가) */
   [-COURT.POST_X, COURT.POST_X].forEach((x) => {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, 0.92));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, -0.92));
@@ -1812,7 +1812,7 @@ export function buildGym(scene, renderer) {
   rays.name = 'god-rays';
   group.add(rays);
 
-  /* v1.28.73 — 천장 볼륨 빛줄기(실내 체육관): 코트 한가운데로 비스듬힝 내려오는 은은한 빛기둥 3장(인스턴스 1콜).
+  /* v1.28.74 — 천장 볼륨 빛줄기(실내 체육관): 코트 한가운데로 비스듬힝 내려오는 은은한 빛기둥 3장(인스턴스 1콜).
    *  화면 왼쪽 위에서 오른쪽 아래로 사선 강하 — 먼지·공기감을 살리고 코트 중앙에 밝은 풀을 만듭니다. */
   const shaftTex = canvasTex(64, 256, (g, w, h) => {
     const gx = g.createLinearGradient(0, 0, w, 0);
@@ -2102,11 +2102,15 @@ export function buildGym(scene, renderer) {
   }
 
   function updateStage(dt) {
-    /* v1.28.73 — 네트 흔들림(출렁!) 갱신: 체육관 + 지연 생성된 해변·네온 네트 */
+    /* v1.28.74 — 네트 흔들림(출렁!) 갱신: 체육관 + 지연 생성된 해변·네온 네트 */
     gymWaver.update(dt);
     if (beachSkin && beachSkin.net && beachSkin.net.waver) beachSkin.net.waver.update(dt);
     if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.update(dt);
-    /* v1.28.73 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
+    /* v1.28.74 — 새 코트 2종: 네트 흔들림 + 블로섬 꽃잎 파티클(보일 때만) */
+    if (sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver) sunsetSkin.net.waver.update(dt);
+    if (blossomSkin && blossomSkin.net && blossomSkin.net.waver) blossomSkin.net.waver.update(dt);
+    if (blossomSkin && blossomSkin.group.visible && blossomSkin.petals) blossomSkin.petals.update(dt);
+    /* v1.28.74 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
     if (group.visible) {
       matSheen.material.opacity = 0.34 + 0.05 * Math.sin(crowdT * 0.7);
       floorSheen.material.opacity = 0.16 + 0.03 * Math.sin(crowdT * 0.55 + 1.3);
@@ -2156,7 +2160,7 @@ export function buildGym(scene, renderer) {
    * ============================================================ */
   /* v1.28.66 — 해변·나이트 네온 코트는 부팅 시 동기 생성하지 않고, 스킨을 고를 때만(또는 유휴 워밍업에서)
    *  지연 생성합니다. 기본 체육관만 쓰는 사용자는 부팅에서 두 코트 전체(텍스처·메시) 비용을 아낍니다. */
-  let beachSkin = null, neonSkin = null;
+  let beachSkin = null, neonSkin = null, sunsetSkin = null, blossomSkin = null;
   function ensureBeach() {
     if (!beachSkin) {
       _deferBig = false;
@@ -2178,10 +2182,33 @@ export function buildGym(scene, renderer) {
     }
     return neonSkin;
   }
+  /* v1.28.74 — 새 코트 아레나 2종(선셋 루프탑 · 스프링 블로섬): 해변·네온처럼 고를 때만 지연 생성 */
+  function ensureSunset() {
+    if (!sunsetSkin) {
+      _deferBig = false;
+      sunsetSkin = buildSunsetCourt(scene, root);
+      sunsetSkin._env.renderer = renderer;
+      sunsetSkin.group.visible = (skinId === 'sunset');
+      try { mergeSubtree(sunsetSkin.group); } catch (e) { /* 무시 */ }
+    }
+    return sunsetSkin;
+  }
+  function ensureBlossom() {
+    if (!blossomSkin) {
+      _deferBig = false;
+      blossomSkin = buildBlossomCourt(scene, root);
+      blossomSkin._env.renderer = renderer;
+      blossomSkin.group.visible = (skinId === 'blossom');
+      try { mergeSubtree(blossomSkin.group); } catch (e) { /* 무시 */ }
+    }
+    return blossomSkin;
+  }
   const SKY = {
     gym: { bg: 0xdcecf5, fog: 0xdcecf5, density: 0.0042 },
     beach: { bg: 0x9fd0ee, fog: 0xdceef8, density: 0.0030 },
     neon: { bg: 0x060a16, fog: 0x0a1024, density: 0.0072 },
+    sunset: { bg: 0xff9a56, fog: 0xff9e6e, density: 0.0040 },
+    blossom: { bg: 0xbfe3ff, fog: 0xe2f2fb, density: 0.0026 },
   };
   let skinId = 'gym';
 
@@ -2211,6 +2238,23 @@ export function buildGym(scene, renderer) {
     windowLight.color.setHex(0x7a4cff); windowLight.intensity = 0.45;
     lampA.intensity = 0; lampB.intensity = 0;
   }
+  /* v1.28.74 — 선셋 루프탑(따뜻한 노을) · 스프링 블로섬(맑은 봄 햇살) 조명 */
+  function lightSunset() {
+    hemi.color.setHex(0xffc890); hemi.groundColor.setHex(0x4a2a30); hemi.intensity = 1.08;
+    key.color.setHex(0xffb070); key.position.set(-7, 9, 10); key.intensity = 2.10;
+    key.shadow.intensity = 0.58;
+    rim.color.setHex(0xff7a9a); rim.position.set(7, 6, -10); rim.intensity = 0.75;
+    windowLight.color.setHex(0xffd0a0); windowLight.intensity = 0.5;
+    lampA.intensity = 0; lampB.intensity = 0;
+  }
+  function lightBlossom() {
+    hemi.color.setHex(0xdff4ff); hemi.groundColor.setHex(0xd8f0c8); hemi.intensity = 1.22;
+    key.color.setHex(0xfff6e0); key.position.set(-7, 15, 9); key.intensity = 2.12;
+    key.shadow.intensity = 0.58;
+    rim.color.setHex(0xffd6e8); rim.position.set(8, 8, -10); rim.intensity = 0.62;
+    windowLight.color.setHex(0xe4f4ff); windowLight.intensity = 0.5;
+    lampA.intensity = 0; lampB.intensity = 0;
+  }
 
   function setSkin(id) {
     const next = SKY[id] ? id : 'gym';
@@ -2218,8 +2262,12 @@ export function buildGym(scene, renderer) {
     group.visible = next === 'gym';
     if (next === 'beach') ensureBeach();
     if (next === 'neon') ensureNeon();
+    if (next === 'sunset') ensureSunset();
+    if (next === 'blossom') ensureBlossom();
     if (beachSkin) beachSkin.group.visible = next === 'beach';
     if (neonSkin) neonSkin.group.visible = next === 'neon';
+    if (sunsetSkin) sunsetSkin.group.visible = next === 'sunset';
+    if (blossomSkin) blossomSkin.group.visible = next === 'blossom';
     if (next !== 'gym') { crowdCheer = 0; arms.count = 0; }   // v1.28.43 — 다른 스킨으로 가면 관중 환호도 끔
     const sky = SKY[next];
     if (scene.background && scene.background.isColor) scene.background.setHex(sky.bg);
@@ -2227,10 +2275,14 @@ export function buildGym(scene, renderer) {
     if (scene.fog) { scene.fog.color.setHex(sky.fog); scene.fog.density = sky.density; }
     if (next === 'beach') { lightBeach(); beachSkin.ensureEnv(); }
     else if (next === 'neon') { lightNeon(); neonSkin.ensureEnv(); }
+    else if (next === 'sunset') { lightSunset(); sunsetSkin.ensureEnv(); }
+    else if (next === 'blossom') { lightBlossom(); blossomSkin.ensureEnv(); }
     else { lightGym(); setStage(stageId); }
-    // 금속 반사 환경도 스킨에 맞춥니다(실내 → 야외 → 야경)
+    // 금속 반사 환경도 스킨에 맞춥니다(실내 → 야외 → 야경 → 노을 → 봄)
     scene.environment = next === 'beach' ? beachSkin.env()
-      : next === 'neon' ? neonSkin.env() : ensureGymEnv().texture;
+      : next === 'neon' ? neonSkin.env()
+      : next === 'sunset' ? sunsetSkin.env()
+      : next === 'blossom' ? blossomSkin.env() : ensureGymEnv().texture;
     return skinId;
   }
 
@@ -2239,7 +2291,7 @@ export function buildGym(scene, renderer) {
   return {
     group, root, key, setStage, updateStage, setSkin,
     ensureEnv: ensureGymEnv,
-    warmSkins: () => { ensureBeach(); ensureNeon(); return true; },
+    warmSkins: () => { ensureBeach(); ensureNeon(); ensureSunset(); ensureBlossom(); return true; },
     get envRT() { return ensureGymEnv(); },
     /* v1.28.43 — 관중 반응·전자 점수판 */
     cheer, setScore,
@@ -2268,15 +2320,17 @@ export function buildGym(scene, renderer) {
     themes: Object.keys(STAGE_THEME),
     skin: () => skinId,
     /* v1.28.66 — 해변·나이트 네온 코트 업그레이드 검증용 상태 */
-    skinLook: () => (skinId === 'beach' && beachSkin ? beachSkin.look() : skinId === 'neon' && neonSkin ? neonSkin.look() : null),
+    skinLook: () => (skinId === 'beach' && beachSkin ? beachSkin.look() : skinId === 'neon' && neonSkin ? neonSkin.look() : skinId === 'sunset' && sunsetSkin ? sunsetSkin.look() : skinId === 'blossom' && blossomSkin ? blossomSkin.look() : null),
     /* 스킨별로 셔틀콕 대비(어두운 후광)를 조금 더 줘야 하는지 — main.js가 셔틀에 적용 */
-    shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : 1),
+    shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : skinId === 'sunset' ? 1.3 : skinId === 'blossom' ? 1.45 : 1),
     /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
-    ringBoost: () => (skinId === 'beach' ? 1.55 : 1),
-    /* v1.28.73 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
+    ringBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'blossom' ? 1.35 : skinId === 'sunset' ? 1.15 : 1),
+    /* v1.28.74 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
     netWave: (amp, x, dir) => {
       const cur = skinId === 'beach' && beachSkin && beachSkin.net ? beachSkin.net.waver
-        : skinId === 'neon' && neonSkin && neonSkin.net ? neonSkin.net.waver : gymWaver;
+        : skinId === 'neon' && neonSkin && neonSkin.net ? neonSkin.net.waver
+        : skinId === 'sunset' && sunsetSkin && sunsetSkin.net ? sunsetSkin.net.waver
+        : skinId === 'blossom' && blossomSkin && blossomSkin.net ? blossomSkin.net.waver : gymWaver;
       const r = cur.hit(amp == null ? 0.14 : amp, x == null ? 0 : x, dir == null ? 1 : dir);
       return { hits: r, skin: skinId };
     },
@@ -2284,12 +2338,16 @@ export function buildGym(scene, renderer) {
       gym: gymWaver.state(),
       beach: beachSkin && beachSkin.net && beachSkin.net.waver ? beachSkin.net.waver.state() : null,
       neon: neonSkin && neonSkin.net && neonSkin.net.waver ? neonSkin.net.waver.state() : null,
+      sunset: sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver ? sunsetSkin.net.waver.state() : null,
+      blossom: blossomSkin && blossomSkin.net && blossomSkin.net.waver ? blossomSkin.net.waver.state() : null,
       skin: skinId,
     }),
     netResetPeak: () => {
       gymWaver.resetPeak();
       if (beachSkin && beachSkin.net && beachSkin.net.waver) beachSkin.net.waver.resetPeak();
       if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.resetPeak();
+      if (sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver) sunsetSkin.net.waver.resetPeak();
+      if (blossomSkin && blossomSkin.net && blossomSkin.net.waver) blossomSkin.net.waver.resetPeak();
       return true;
     },
     contact: (i, x, z, s) => { setContact(i | 0, x, z, s == null ? 0.98 : s); return true; },
@@ -2459,7 +2517,7 @@ function buildProNet(parent, opt) {
   }
   const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cordPts), new THREE.LineBasicMaterial({ color: opt.cordCol || 0xffffff, transparent: true, opacity: 0.92 }));
   netGroup.add(cord);
-  /* v1.28.73 — 프로 네트도 물리 흔들림(출렁!) — 정점 변형(드로우콜 0) + 장력 끈 */
+  /* v1.28.74 — 프로 네트도 물리 흔들림(출렁!) — 정점 변형(드로우콜 0) + 장력 끈 */
   netMesh.userData.noMerge = true;
   const waver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
@@ -2986,7 +3044,7 @@ function buildBeachCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'beach-mat';
   g.add(mat);
-  /* v1.28.73 — 해변 매트에도 채광 광택(sheen) 레이어 1장 */
+  /* v1.28.74 — 해변 매트에도 채광 광택(sheen) 레이어 1장 */
   const beachSheen = addSheenPlane(g, matW, matL, 0.006, 'beach-sheen');
   beachSheen.material.opacity = 0.22;
   const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -3574,7 +3632,7 @@ function buildNeonCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'neon-mat';
   g.add(mat);
-  /* v1.28.73 — 나이트 네온 매트에도 반사 광택(sheen) 레이어 1장(네온 블루 틴트) */
+  /* v1.28.74 — 나이트 네온 매트에도 반사 광택(sheen) 레이어 1장(네온 블루 틴트) */
   const neonSheen = addSheenPlane(g, matW, matL, 0.006, 'neon-sheen');
   neonSheen.material.opacity = 0.30;
   neonSheen.material.color.setHex(0x8fb8ff);
@@ -3755,6 +3813,753 @@ function buildNeonCourt(scene, root) {
       ribbon: { name: ribbon.name, w: 14, h: 0.72, z: 10.25, tex: [ribbonTex.image.width, ribbonTex.image.height] },
       towers: { name: towers.name, count: towers.count, lights: 2 },
       strips: { count: stripCount, colors: ['#4fe0ff', '#ff4fd8', '#c6ff5e'] },
+      net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
+      mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
+    }),
+  };
+}
+
+/* ============================================================
+ *  v1.28.74 — 🌇 선셋 루프탑 (sunset) · 🌸 스프링 블로섬 (blossom) — 새 코트 아레나 2종 (3 → 5종)
+ *   · 선셋 루프탑: 2048px 노을 하늘 그라데이션 + 도시 스카이라인(창문 불빛) + 웜 오렌지/딥틸 코트
+ *                  + 바닥 석양 반사 광택(sheen) + 루프탑 난간·스트링 라이트 + 네트 출렁
+ *   · 스프링 블로섬: 맑은 봄 하늘 + 벚꽃 나무 실루엣(배경 + 3D) + 꽃잎 미세 파티클(저부하 36장 인스턴스 1콜)
+ *                  + 산뜻한 세이지/크림 코트 + 네트 출렁
+ *   · 접지 그림자는 체육관과 같은 공용 contacts(root) 인스턴스를 그대로 씁니다.
+ * ============================================================ */
+
+/* ---------- 🌇 선셋 루프탑: 하늘 돔 (2048×1024 노을 그라데이션) ---------- */
+function paintSunsetSky(g, w, h) {
+  const grd = g.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0.00, '#160f3a');
+  grd.addColorStop(0.24, '#3b1f5e');
+  grd.addColorStop(0.42, '#8a3263');
+  grd.addColorStop(0.52, '#e2613f');
+  grd.addColorStop(0.60, '#ff9a45');
+  grd.addColorStop(0.68, '#ffc861');
+  grd.addColorStop(0.80, '#ffb46a');
+  grd.addColorStop(1.00, '#3a2350');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  const sx = w * 0.5, sy = h * 0.62;
+  const rg = g.createRadialGradient(sx, sy, 10, sx, sy, w * 0.34);
+  rg.addColorStop(0, 'rgba(255,246,206,0.95)'); rg.addColorStop(0.18, 'rgba(255,196,100,0.60)');
+  rg.addColorStop(0.5, 'rgba(255,120,70,0.22)'); rg.addColorStop(1, 'rgba(255,100,70,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff4cc'; g.beginPath(); g.arc(sx, sy, w * 0.036, 0, TAU); g.fill();
+  let sd = 660741;
+  const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0; i < 90; i++) {
+    const cx = rnd() * w, cy = h * (0.30 + rnd() * 0.30), r = 30 + rnd() * 110;
+    const cg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    cg.addColorStop(0, 'rgba(255,170,110,0.28)'); cg.addColorStop(1, 'rgba(255,150,100,0)');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(cx, cy, r * 2.8, r * 0.36, 0, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = 'rgba(255,240,220,' + (0.25 + rnd() * 0.5).toFixed(2) + ')';
+    g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.2, 1.2, 0, TAU); g.fill();
+  }
+  g.__sunsetSkyStops = 8;
+}
+
+/* ---------- 🌇 선셋 루프탑: 파 엔드 도시 스카이라인 배경 (2048×1024 · 26.6×13.3m) ---------- */
+function paintSunsetScape(g, w, h) {
+  const WW = 26.6, PXM = w / WW;
+  const X = (x) => (WW / 2 - x) * PXM;
+  const Y = (y) => h - y * PXM;
+  let seed = 20261274;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const R = (a, b) => a + rnd() * (b - a);
+  /* 노을 하늘 */
+  const sky = g.createLinearGradient(0, 0, 0, Y(0));
+  sky.addColorStop(0.00, '#1a1442');
+  sky.addColorStop(0.26, '#3a1e5c');
+  sky.addColorStop(0.46, '#7c2e63');
+  sky.addColorStop(0.62, '#d4523f');
+  sky.addColorStop(0.76, '#ff8a3a');
+  sky.addColorStop(0.90, '#ffc45e');
+  sky.addColorStop(1.00, '#ffe39a');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  /* 지는 해 + 광휘 */
+  const sx = X(-2.2), sy = Y(2.4);
+  const glow = g.createRadialGradient(sx, sy, 6, sx, sy, 560);
+  glow.addColorStop(0, 'rgba(255,242,190,0.98)');
+  glow.addColorStop(0.16, 'rgba(255,205,110,0.82)');
+  glow.addColorStop(0.42, 'rgba(255,130,60,0.40)');
+  glow.addColorStop(1, 'rgba(255,90,60,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff3c8'; g.beginPath(); g.arc(sx, sy, 88, 0, TAU); g.fill();
+  /* 구름 띠 */
+  for (let i = 0; i < 46; i++) {
+    const cx = R(0, w), cy = R(h * 0.16, h * 0.60), r = R(30, 120);
+    const cg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const warm = cy > h * 0.42;
+    cg.addColorStop(0, warm ? 'rgba(255,180,110,0.34)' : 'rgba(190,120,200,0.26)');
+    cg.addColorStop(1, 'rgba(255,160,100,0)');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(cx, cy, r * 2.6, r * 0.42, 0, 0, TAU); g.fill();
+  }
+  /* 먼 스카이라인 (보랏빛 안개) */
+  let bx = -10;
+  while (bx < WW + 10) {
+    const bw = R(0.5, 1.5), bh = R(1.4, 4.6);
+    g.fillStyle = 'rgba(46,26,72,0.78)';
+    g.fillRect(X(bx), Y(bh), bw * PXM + 1, bh * PXM);
+    bx += bw * 0.86;
+  }
+  /* 가까운 스카이라인 + 창문 불빛 */
+  let wx = -12, win = 0, towers = 0;
+  while (wx < WW + 12) {
+    const bw = R(0.7, 1.9), bh = R(0.9, 3.6);
+    towers++;
+    g.fillStyle = '#1c1230'; g.fillRect(X(wx), Y(bh), bw * PXM + 1, (bh + 0.4) * PXM + 2);
+    if (rnd() < 0.4) g.fillRect(X(wx + bw * 0.5) - 3, Y(bh + 0.7), 6, 0.7 * PXM);
+    for (let yy = 0.25; yy < bh - 0.2; yy += 0.30) {
+      for (let xx = 0.12; xx < bw - 0.14; xx += 0.22) {
+        if (rnd() < 0.46) {
+          g.fillStyle = rnd() < 0.72 ? 'rgba(255,206,110,0.92)' : 'rgba(255,238,190,0.92)';
+          g.fillRect(X(wx + xx), Y(yy), 0.10 * PXM, 0.13 * PXM);
+          win++;
+        }
+      }
+    }
+    wx += bw * 0.92;
+  }
+  /* 전경 루프탑 난간 실루엣 */
+  g.fillStyle = '#150e26'; g.fillRect(0, Y(0.95), w, 0.95 * PXM + 4);
+  g.fillStyle = 'rgba(255,170,90,0.55)'; g.fillRect(0, Y(0.95), w, 3);
+  g.__sunsetWin = win; g.__sunsetTowers = towers;
+  return win;
+}
+
+/* ---------- 🌇 선셋 루프탑: 관중 실루엣 스트립 (2048×256 · 24×3m · 투명) ---------- */
+function paintSunsetCrowd(g, w, h) {
+  const WW = 24.0, PXM = w / WW;
+  const X = (x) => (WW / 2 - x) * PXM;
+  const Y = (y) => h - y * PXM;
+  g.clearRect(0, 0, w, h);
+  let seed = 660742;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const R = (a, b) => a + rnd() * (b - a);
+  const RIM = ['rgba(255,176,96,0.92)', 'rgba(255,214,130,0.92)', 'rgba(255,120,120,0.82)'];
+  let phones = 0;
+  const person = (x, s) => {
+    const px = X(x);
+    const shY = Y(1.40 * s), hipY = Y(0.5 * s);
+    const bW = 0.42 * s * PXM, headR = 0.108 * s * PXM, headY = Y(1.55 * s);
+    const body = rnd() < 0.5 ? '#221434' : '#2c1a3c';
+    if (rnd() < 0.42) {
+      const dir = rnd() < 0.5 ? -1 : 1;
+      const raise = R(0.25, 0.55) * s * PXM;
+      const handX = px + dir * bW * R(0.5, 0.86), handY = shY - raise;
+      g.strokeStyle = '#26163a'; g.lineWidth = 0.09 * s * PXM; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px + dir * bW * 0.42, shY + 4); g.quadraticCurveTo(px + dir * bW * 0.8, shY - raise * 0.55, handX, handY); g.stroke();
+    }
+    g.fillStyle = body; rrPath(g, px - bW / 2, shY, bW, hipY - shY, bW * 0.34); g.fill();
+    const rim = RIM[Math.floor(rnd() * RIM.length)];
+    g.strokeStyle = rim; g.lineWidth = 2.0; g.globalAlpha = 0.7;
+    g.beginPath(); g.moveTo(px - bW * 0.46, shY + 6); g.quadraticCurveTo(px - bW * 0.5, shY, px - bW * 0.2, shY - 1); g.stroke();
+    g.beginPath(); g.moveTo(px + bW * 0.46, shY + 6); g.quadraticCurveTo(px + bW * 0.5, shY, px + bW * 0.2, shY - 1); g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = '#1d1230'; g.beginPath(); g.arc(px, headY, headR, 0, TAU); g.fill();
+    g.strokeStyle = rim; g.globalAlpha = 0.75; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(px, headY, headR, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.globalAlpha = 1;
+    if (rnd() < 0.16) {
+      const fx = px + R(-0.2, 0.2) * PXM, fy = headY - R(0.2, 0.45) * PXM;
+      g.save(); g.shadowColor = '#ffffff'; g.shadowBlur = 12; g.fillStyle = 'rgba(255,250,230,0.95)';
+      g.beginPath(); g.arc(fx, fy, 3.2, 0, TAU); g.fill(); g.restore();
+      phones++;
+    }
+  };
+  const slots = [];
+  for (let x = -11.75; x <= 11.75; x += 0.34) slots.push(x);
+  slots.forEach((x) => { const cx = x + R(-0.06, 0.06); if (rnd() > 0.68) return; person(cx + R(-0.1, 0.1), R(0.92, 1.0)); });
+  slots.forEach((x) => { const cx = x + R(-0.07, 0.07); const near = Math.abs(cx + 0.3) < 9.2; if (rnd() > (near ? 0.88 : 0.6)) return; person(cx, R(0.97, 1.12)); });
+  g.__sunsetPhones = phones;
+  return phones;
+}
+
+/* ---------- 🌇 선셋 루프탑 코트 빌더 ---------- */
+function buildSunsetCourt(scene, root) {
+  const g = new THREE.Group();
+  g.name = 'skin-sunset';
+  g.visible = false;
+  root.add(g);
+
+  /* 하늘 돔 (2048×1024) */
+  const domeTex = canvasTex(2048, 1024, paintSunsetSky);
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(74, 24, 16),
+    new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, fog: false, toneMapped: false })
+  );
+  sky.position.y = -4;
+  sky.name = 'sunset-sky';
+  g.add(sky);
+
+  /* 파 엔드 도시 스카이라인 배경 (26.6×13.3m · z 13.2 · 2048×1024) */
+  const backdropTex = canvasTex(2048, 1024, paintSunsetScape);
+  backdropTex.anisotropy = 8;
+  const backdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(26.6, 13.3),
+    new THREE.MeshBasicMaterial({ map: backdropTex, toneMapped: false, fog: false })
+  );
+  backdrop.position.set(0, 6.65, 13.2);
+  backdrop.rotation.y = Math.PI;
+  backdrop.name = 'sunset-backdrop';
+  g.add(backdrop);
+
+  /* 루프탑 바닥 (따뜻한 테라코타 콘크리트) */
+  const roofTex = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#6a4640'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(255,190,140,0.10)'; c.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      c.beginPath(); c.moveTo((i * w) / 4, 0); c.lineTo((i * w) / 4, h); c.stroke();
+      c.beginPath(); c.moveTo(0, (i * h) / 4); c.lineTo(w, (i * h) / 4); c.stroke();
+    }
+    noiseFill(c, w, h, 12);
+  }, { repeat: [10, 10] });
+  const roof = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ map: roofTex, color: 0x9a6a5a, roughness: 0.86, metalness: 0.05 })
+  );
+  roof.rotation.x = -Math.PI / 2;
+  roof.position.set(0, -0.02, 4);
+  roof.receiveShadow = true;
+  roof.name = 'sunset-roof';
+  g.add(roof);
+
+  /* 코트 매트 — 웜 오렌지 에이프런 + 딥틸 코트 + 석양 반사 하이라이트 */
+  const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
+  const matTex = canvasTex(512, 1024, (c, w, h) => {
+    const SX = w / matW, SZ = h / matL;
+    c.fillStyle = '#c8642c'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1200; i++) {
+      c.fillStyle = i % 3 ? 'rgba(255,190,130,0.32)' : 'rgba(120,50,20,0.22)';
+      c.fillRect(Math.random() * w, Math.random() * h, 1.8, 1.8);
+    }
+    const fx0 = (matW / 2 - COURT.DX - 0.14) * SX, fx1 = w - fx0;
+    const fz0 = (matL / 2 - COURT.HALF_L - 0.14) * SZ, fz1 = h - fz0;
+    const fw = fx1 - fx0, fh = fz1 - fz0;
+    const gx = c.createLinearGradient(fx0, fz0, fx1, fz1);
+    gx.addColorStop(0, '#0b4a55'); gx.addColorStop(0.45, '#0d5a63'); gx.addColorStop(0.55, '#0f6469'); gx.addColorStop(1, '#0a414c');
+    c.fillStyle = gx; c.fillRect(fx0, fz0, fw, fh);
+    /* 석양 반사 — 위쪽(파 엔드)에서 번지는 따뜻한 오렌지 하이라이트 */
+    c.save(); c.translate(w / 2, fz0 + fh * 0.34); c.scale(0.72, 1);
+    const rg = c.createRadialGradient(0, 0, 10, 0, 0, fh * 0.40);
+    rg.addColorStop(0, 'rgba(255,170,90,0.42)'); rg.addColorStop(0.5, 'rgba(255,130,70,0.16)'); rg.addColorStop(1, 'rgba(255,120,60,0)');
+    c.fillStyle = rg; c.fillRect(-w, -h, w * 2, h * 2); c.restore();
+    /* 가장자리 그늘 */
+    for (const s of [0, w - 82]) {
+      const eg = c.createLinearGradient(s, 0, s + 82, 0);
+      if (s === 0) { eg.addColorStop(0, 'rgba(40,16,20,0.42)'); eg.addColorStop(1, 'rgba(40,16,20,0)'); }
+      else { eg.addColorStop(0, 'rgba(40,16,20,0)'); eg.addColorStop(1, 'rgba(40,16,20,0.42)'); }
+      c.fillStyle = eg; c.fillRect(s, fz0, 82, fh);
+    }
+    /* 매트 이음매 + 노이즈 */
+    c.strokeStyle = 'rgba(0,0,0,0.14)'; c.lineWidth = 2;
+    for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(fx0, fz0 + (fh / 10) * i); c.lineTo(fx1, fz0 + (fh / 10) * i); c.stroke(); }
+    noiseFill(c, w, h, 8);
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#ffe2b0', 0.13);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#ffe2b0', 0.13);
+    /* 필드 테두리: 딥 오렌지 + 골드 크림 트림 */
+    c.strokeStyle = '#b3541e'; c.lineWidth = 10; c.strokeRect(fx0, fz0, fw, fh);
+    c.strokeStyle = '#ffd08a'; c.lineWidth = 4; c.strokeRect(fx0 + 7, fz0 + 7, fw - 14, fh - 14);
+  });
+  const mat = new THREE.Mesh(
+    new THREE.PlaneGeometry(matW, matL),
+    new THREE.MeshStandardMaterial({ map: matTex, color: 0xffffff, roughness: 0.5, metalness: 0.05, envMapIntensity: 1.0 })
+  );
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.y = 0.004;
+  mat.receiveShadow = true;
+  mat.name = 'sunset-mat';
+  g.add(mat);
+  /* 바닥 석양 반사 광택(sheen) — 따뜻한 오렌지 틴트 */
+  const sheen = addSheenPlane(g, matW, matL, 0.006, 'sunset-sheen');
+  sheen.material.opacity = 0.30;
+  sheen.material.color.setHex(0xffb26b);
+  const lineMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3dc, roughness: 0.42, metalness: 0, emissive: 0xffd9a0, emissiveIntensity: 0.26,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  buildCourtLines(g, lineMat, 0.012);
+  const net = buildProNet(g, {
+    post: 0x3a2a2e, trim: 0xffd9a0, trimGlow: 0xffb060, trimGlowI: 0.35,
+    tapeTop: '#fff7e6', tapeMid: '#ffeccb', tapeLow: '#ffd8a0', tapeEdge: '#c98a4a',
+    tapeEmissive: 0xffc070, tapeGlow: 0.3,
+    netDark: 'rgba(30,14,22,0.55)', netLight: 'rgba(255,236,200,0.96)', netKnot: 'rgba(255,246,225,0.98)',
+    netEmissive: 0xffb070, netGlowI: 0.26,
+    band: 0xfff0d2, bandGlow: 0xffc070, bandGlowI: 0.3,
+    shadowCol: 0x180810, shadowOp: 0.26,
+    cordCol: 0xffe9c2, wireCol: 0xffd8a0,
+  });
+
+  /* 관중 실루엣 스트립 (24×3m · z 10.6) */
+  const crowdTex = canvasTex(2048, 256, paintSunsetCrowd);
+  crowdTex.anisotropy = 8;
+  const crowd = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 3.0),
+    new THREE.MeshBasicMaterial({ map: crowdTex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, fog: false, toneMapped: false })
+  );
+  crowd.position.set(0, 1.5, 10.6);
+  crowd.rotation.y = Math.PI;
+  crowd.name = 'sunset-crowd';
+  g.add(crowd);
+
+  /* 루프탑 난간(파라펫) + 상단 석양 라인 — 인스턴스 1콜 */
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x35242c, roughness: 0.72, metalness: 0.25 });
+  const railDefs = [
+    [0, 0.50, 12.85, 26.6, 1.0, 0.26], [-12.9, 0.50, 6.4, 0.26, 1.0, 13.4], [12.9, 0.50, 6.4, 0.26, 1.0, 13.4],
+    [0, 1.02, 12.85, 26.6, 0.07, 0.32], [-12.9, 1.02, 6.4, 0.32, 0.07, 13.4], [12.9, 1.02, 6.4, 0.32, 0.07, 13.4],
+  ];
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), railMat, railDefs.length);
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    railDefs.forEach(([x, y, z, sx, sy, sz], i) => { v.set(x, y, z); s.set(sx, sy, sz); q.identity(); m4.compose(v, q, s); rails.setMatrixAt(i, m4); });
+    rails.instanceMatrix.needsUpdate = true; rails.frustumCulled = false; rails.name = 'sunset-rails'; g.add(rails);
+  }
+  /* 난간 상단 따뜻한 석양 라인 — 인스턴스 1콜 */
+  const trimDefs = [[0, 1.08, 12.85, 26.6, 0.045, 0.09], [-12.9, 1.08, 6.4, 0.09, 0.045, 13.4], [12.9, 1.08, 6.4, 0.09, 0.045, 13.4]];
+  const trims = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffb066, toneMapped: false }), trimDefs.length);
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    trimDefs.forEach(([x, y, z, sx, sy, sz], i) => { v.set(x, y, z); s.set(sx, sy, sz); q.identity(); m4.compose(v, q, s); trims.setMatrixAt(i, m4); });
+    trims.instanceMatrix.needsUpdate = true; trims.frustumCulled = false; trims.name = 'sunset-trims'; g.add(trims);
+  }
+  /* 루프탑 스트링 라이트 — 전구 36개 인스턴스 1콜 */
+  const BULB_N = 36;
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd88a, toneMapped: false }), BULB_N);
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < BULB_N; i++) {
+      const u = i / (BULB_N - 1);
+      const x = -11.6 + u * 23.2;
+      const sag = Math.sin(u * Math.PI) * 0.35 + Math.sin(u * Math.PI * 3) * 0.08;
+      v.set(x, 3.05 - sag, 11.1); q.identity(); m4.compose(v, q, s); bulbs.setMatrixAt(i, m4);
+    }
+    bulbs.instanceMatrix.needsUpdate = true; bulbs.frustumCulled = false; bulbs.name = 'sunset-bulbs'; g.add(bulbs);
+  }
+
+  /* 저녁 햇살 보조광 */
+  const sunLight = new THREE.DirectionalLight(0xffb070, 0.5);
+  sunLight.position.set(-14, 8, 28);
+  g.add(sunLight);
+
+  const env = { tex: null, renderer: null };
+  const ensureEnv = () => {
+    if (env.tex || !env.renderer) return env.tex;
+    const eq = canvasTex(256, 128, (c, w, h) => {
+      const grd = c.createLinearGradient(0, 0, 0, h);
+      grd.addColorStop(0, '#22164a');
+      grd.addColorStop(0.42, '#7a2e62');
+      grd.addColorStop(0.56, '#ff8a3a');
+      grd.addColorStop(0.64, '#ffc45e');
+      grd.addColorStop(0.74, '#1a5a63');
+      grd.addColorStop(1, '#2a2030');
+      c.fillStyle = grd; c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,236,180,0.55)'; c.fillRect(0, h * 0.54, w, 3);
+    });
+    const pmrem = new THREE.PMREMGenerator(env.renderer);
+    env.tex = pmrem.fromEquirectangular(eq).texture;
+    eq.dispose(); pmrem.dispose();
+    return env.tex;
+  };
+
+  return {
+    group: g, env: () => env.tex, ensureEnv, _env: env, net,
+    look: () => ({
+      backdrop: { name: backdrop.name, w: 26.6, h: 13.3, z: 13.2, tex: [backdropTex.image.width, backdropTex.image.height],
+        windows: (backdropTex.image.getContext('2d') || {}).__sunsetWin | 0, towers: (backdropTex.image.getContext('2d') || {}).__sunsetTowers | 0 },
+      sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height], stops: (domeTex.image.getContext('2d') || {}).__sunsetSkyStops | 0 },
+      crowd: { name: crowd.name, w: 24, h: 3.0, z: 10.6, tex: [crowdTex.image.width, crowdTex.image.height], phones: (crowdTex.image.getContext('2d') || {}).__sunsetPhones | 0 },
+      rails: { name: rails.name, instances: rails.count, trim: trims.name },
+      bulbs: { name: bulbs.name, instances: bulbs.count },
+      sheen: { name: sheen.name, mat: +sheen.material.opacity.toFixed(2), color: '#' + sheen.material.color.getHexString() },
+      net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
+      mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
+    }),
+  };
+}
+
+/* ---------- 🌸 스프링 블로섬: 하늘 돔 (2048×1024 맑은 봄 하늘) ---------- */
+function paintBlossomSky(g, w, h) {
+  const grd = g.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0.00, '#4f9be0');
+  grd.addColorStop(0.30, '#7fbcec');
+  grd.addColorStop(0.48, '#b6def7');
+  grd.addColorStop(0.58, '#e4f3fc');
+  grd.addColorStop(0.70, '#f7e6ee');
+  grd.addColorStop(0.82, '#d9efdb');
+  grd.addColorStop(1.00, '#a8d2b4');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  let sd = 660751;
+  const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0; i < 90; i++) {
+    const cx = rnd() * w, cy = h * (0.18 + rnd() * 0.30), r = 26 + rnd() * 90;
+    const cg = g.createRadialGradient(cx, cy - r * 0.2, 0, cx, cy, r);
+    cg.addColorStop(0, 'rgba(255,255,255,0.85)'); cg.addColorStop(0.55, 'rgba(255,255,255,0.34)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(cx, cy, r * 2.1, r * 0.6, 0, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 150; i++) {
+    g.fillStyle = 'rgba(255,196,214,' + (0.5 + rnd() * 0.4).toFixed(2) + ')';
+    g.beginPath(); g.ellipse(rnd() * w, h * (0.15 + rnd() * 0.6), 3 + rnd() * 3, 2 + rnd() * 2, rnd() * 3, 0, TAU); g.fill();
+  }
+  g.__blossomSkyPetals = 150;
+}
+
+/* ---------- 🌸 스프링 블로섬: 파 엔드 공원·벚꽃 배경 (2048×1024 · 26.6×13.3m) ---------- */
+function paintBlossomScape(g, w, h) {
+  const WW = 26.6, PXM = w / WW;
+  const X = (x) => (WW / 2 - x) * PXM;
+  const Y = (y) => h - y * PXM;
+  let seed = 20261275;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const R = (a, b) => a + rnd() * (b - a);
+  /* 맑은 봄 하늘 */
+  const sky = g.createLinearGradient(0, 0, 0, Y(2.0));
+  sky.addColorStop(0.00, '#5aa6e6');
+  sky.addColorStop(0.45, '#8fc8f1');
+  sky.addColorStop(0.80, '#cfe9fb');
+  sky.addColorStop(1.00, '#f2f8fb');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  /* 뭉게구름 */
+  for (let i = 0; i < 30; i++) {
+    const cx = R(0, w), cy = R(h * 0.12, h * 0.42), r = R(34, 88);
+    const cg = g.createRadialGradient(cx, cy - r * 0.2, 0, cx, cy, r);
+    cg.addColorStop(0, 'rgba(255,255,255,0.92)'); cg.addColorStop(0.55, 'rgba(255,255,255,0.4)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(cx, cy, r * 2.0, r * 0.62, 0, 0, TAU); g.fill();
+  }
+  /* 먼 언덕 */
+  for (const [hx, hw, hh, col] of [[-8, 16, 2.6, 'rgba(128,170,168,0.72)'], [7, 18, 2.2, 'rgba(140,184,164,0.72)'], [0, 12, 1.7, 'rgba(150,196,170,0.62)']]) {
+    g.fillStyle = col; g.beginPath(); g.ellipse(X(hx), Y(1.6), hw * PXM * 0.5, hh * PXM, 0, Math.PI, 0); g.fill();
+  }
+  /* 공원 잔디 (지면) */
+  const lawn = g.createLinearGradient(0, Y(2.2), 0, h);
+  lawn.addColorStop(0, '#8ec78f'); lawn.addColorStop(0.5, '#79b87f'); lawn.addColorStop(1, '#69a86f');
+  g.fillStyle = lawn; g.fillRect(0, Y(2.2), w, h - Y(2.2));
+  /* 잔디 결 + 흩날린 꽃잎 */
+  for (let i = 0; i < 700; i++) {
+    g.fillStyle = rnd() < 0.5 ? 'rgba(210,240,190,0.20)' : 'rgba(40,96,60,0.16)';
+    g.fillRect(rnd() * w, Y(R(0, 2.2)), 2, R(3, 7));
+  }
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = 'rgba(255,204,222,' + (0.55 + rnd() * 0.35).toFixed(2) + ')';
+    g.beginPath(); g.ellipse(rnd() * w, Y(R(0.05, 2.1)), R(2, 4.2), R(1.4, 2.4), rnd() * 3, 0, TAU); g.fill();
+  }
+  /* 벚꽃 나무 실루엣 (배경 숲) */
+  let trees = 0, blobs = 0;
+  const TREE_X = [];
+  for (let x = -12.4; x <= 12.4; x += R(1.5, 2.4)) TREE_X.push(x);
+  TREE_X.forEach((tx) => {
+    const th = R(2.3, 3.3);
+    const px = X(tx), py = Y(0.2);
+    /* 줄기 */
+    g.strokeStyle = '#5a4036'; g.lineCap = 'round';
+    g.lineWidth = R(13, 19);
+    g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + R(-14, 14), py - th * PXM * 0.5, px + R(-18, 18), py - th * PXM); g.stroke();
+    /* 가지 2~3 */
+    for (let b = 0; b < 3; b++) {
+      g.lineWidth = R(5, 8); g.beginPath();
+      const by = py - th * PXM * R(0.55, 0.92);
+      g.moveTo(px, by); g.lineTo(px + R(-80, 80), by - R(26, 60)); g.stroke();
+    }
+    /* 분홍 꽃무리 — 둥근 캐노피 9~13 덩어리 */
+    const clusters = 9 + Math.floor(rnd() * 5);
+    for (let k = 0; k < clusters; k++) {
+      const cx = px + R(-95, 95), cy = py - th * PXM + R(-64, 34), r = R(26, 54);
+      const cg = g.createRadialGradient(cx - r * 0.25, cy - r * 0.3, 1, cx, cy, r);
+      const light = rnd() < 0.4;
+      cg.addColorStop(0, light ? 'rgba(255,236,244,0.98)' : 'rgba(255,206,224,0.98)');
+      cg.addColorStop(0.62, light ? 'rgba(255,196,220,0.96)' : 'rgba(246,160,196,0.96)');
+      cg.addColorStop(1, 'rgba(240,140,180,0.0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+      blobs++;
+    }
+    trees++;
+  });
+  /* 옅은 안개 (원경) */
+  const fog = g.createLinearGradient(0, Y(3.2), 0, Y(0.6));
+  fog.addColorStop(0, 'rgba(240,248,252,0)'); fog.addColorStop(0.5, 'rgba(240,248,252,0.16)'); fog.addColorStop(1, 'rgba(240,248,252,0)');
+  g.fillStyle = fog; g.fillRect(0, Y(3.2), w, 2.6 * PXM);
+  g.__blossomTrees = trees; g.__blossomBlobs = blobs;
+  return trees;
+}
+
+/* ---------- 🌸 스프링 블로섬: 관중 컷아웃 스트립 (2048×256 · 24×3m · 투명) ---------- */
+function paintBlossomCrowd(g, w, h) {
+  const WW = 24.0, PXM = w / WW;
+  const X = (x) => (WW / 2 - x) * PXM;
+  const Y = (y) => h - y * PXM;
+  g.clearRect(0, 0, w, h);
+  let seed = 660752;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const R = (a, b) => a + rnd() * (b - a);
+  const CLOTH = ['#ffd9e4', '#d8f0ff', '#e6f7d9', '#fff3c9', '#e9dcff', '#ffffff'];
+  const HAIR = ['#3a2a26', '#4a342c', '#2b2430', '#5a4034'];
+  let petals = 0;
+  const person = (x, s) => {
+    const px = X(x);
+    const shY = Y(1.40 * s), hipY = Y(0.5 * s);
+    const bW = 0.42 * s * PXM, headR = 0.108 * s * PXM, headY = Y(1.55 * s);
+    const cloth = CLOTH[Math.floor(rnd() * CLOTH.length)];
+    /* 위로 든 팔 (반가움) 35% */
+    if (rnd() < 0.35) {
+      const dir = rnd() < 0.5 ? -1 : 1;
+      const raise = R(0.25, 0.5) * s * PXM;
+      g.strokeStyle = cloth; g.lineWidth = 0.09 * s * PXM; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px + dir * bW * 0.42, shY + 4); g.quadraticCurveTo(px + dir * bW * 0.8, shY - raise * 0.55, px + dir * bW * R(0.6, 0.95), shY - raise); g.stroke();
+    }
+    g.fillStyle = cloth; rrPath(g, px - bW / 2, shY, bW, hipY - shY, bW * 0.34); g.fill();
+    g.strokeStyle = 'rgba(120,150,140,0.30)'; g.lineWidth = 1.4; g.stroke();
+    /* 머리 + 머리카락 */
+    g.fillStyle = '#f2d2bc'; g.beginPath(); g.arc(px, headY, headR, 0, TAU); g.fill();
+    g.fillStyle = HAIR[Math.floor(rnd() * HAIR.length)];
+    g.beginPath(); g.arc(px, headY - headR * 0.18, headR * 0.98, Math.PI, TAU); g.fill();
+    /* 흩날린 꽃잎 */
+    if (rnd() < 0.3) {
+      g.fillStyle = 'rgba(255,170,200,0.95)';
+      g.beginPath(); g.ellipse(px + R(-0.3, 0.3) * PXM, headY - R(0.1, 0.5) * PXM, 4.4, 2.6, rnd() * 3, 0, TAU); g.fill();
+      petals++;
+    }
+  };
+  const slots = [];
+  for (let x = -11.75; x <= 11.75; x += 0.34) slots.push(x);
+  slots.forEach((x) => { const cx = x + R(-0.06, 0.06); if (rnd() > 0.66) return; person(cx + R(-0.1, 0.1), R(0.92, 1.0)); });
+  slots.forEach((x) => { const cx = x + R(-0.07, 0.07); const near = Math.abs(cx + 0.3) < 9.2; if (rnd() > (near ? 0.86 : 0.58)) return; person(cx, R(0.97, 1.12)); });
+  g.__blossomCrowdPetals = petals;
+  return petals;
+}
+
+/* ---------- 🌸 스프링 블로섬 코트 빌더 ---------- */
+function buildBlossomCourt(scene, root) {
+  const g = new THREE.Group();
+  g.name = 'skin-blossom';
+  g.visible = false;
+  root.add(g);
+
+  /* 하늘 돔 (2048×1024) */
+  const domeTex = canvasTex(2048, 1024, paintBlossomSky);
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(74, 24, 16),
+    new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, fog: false, toneMapped: false })
+  );
+  sky.position.y = -4;
+  sky.name = 'blossom-sky';
+  g.add(sky);
+
+  /* 파 엔드 벚꽃 공원 배경 (26.6×13.3m · z 13.2 · 2048×1024) */
+  const backdropTex = canvasTex(2048, 1024, paintBlossomScape);
+  backdropTex.anisotropy = 8;
+  const backdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(26.6, 13.3),
+    new THREE.MeshBasicMaterial({ map: backdropTex, toneMapped: false, fog: false })
+  );
+  backdrop.position.set(0, 6.65, 13.2);
+  backdrop.rotation.y = Math.PI;
+  backdrop.name = 'blossom-backdrop';
+  g.add(backdrop);
+
+  /* 공원 잔디 바닥 */
+  const grassTex = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#82bd86'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2400; i++) {
+      c.fillStyle = i % 3 ? 'rgba(210,240,190,0.28)' : 'rgba(40,100,60,0.24)';
+      c.fillRect(Math.random() * w, Math.random() * h, 1.6, 4.5);
+    }
+  }, { repeat: [16, 12] });
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(90, 70),
+    new THREE.MeshStandardMaterial({ map: grassTex, color: 0xd9f0d4, roughness: 0.95, metalness: 0 })
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set(0, -0.02, 13.2 - 35);
+  lawn.receiveShadow = true;
+  lawn.name = 'blossom-lawn';
+  g.add(lawn);
+
+  /* 코트 매트 — 산뜻한 세이지 에이프런 + 크림 코트 + 분홍 포인트 */
+  const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
+  const matTex = canvasTex(512, 1024, (c, w, h) => {
+    const SX = w / matW, SZ = h / matL;
+    c.fillStyle = '#8fbf9c'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1200; i++) {
+      c.fillStyle = i % 3 ? 'rgba(240,255,235,0.30)' : 'rgba(70,120,90,0.18)';
+      c.fillRect(Math.random() * w, Math.random() * h, 1.8, 1.8);
+    }
+    const fx0 = (matW / 2 - COURT.DX - 0.14) * SX, fx1 = w - fx0;
+    const fz0 = (matL / 2 - COURT.HALF_L - 0.14) * SZ, fz1 = h - fz0;
+    const fw = fx1 - fx0, fh = fz1 - fz0;
+    const gx = c.createLinearGradient(fx0, fz0, fx1, fz1);
+    gx.addColorStop(0, '#c7d5ae'); gx.addColorStop(0.45, '#d6e0bc'); gx.addColorStop(0.55, '#dfe7c6'); gx.addColorStop(1, '#c1d0a7');
+    c.fillStyle = gx; c.fillRect(fx0, fz0, fw, fh);
+    /* 중앙 봄 햇살 + 분홍 포인트 */
+    c.save(); c.translate(w / 2, h / 2); c.scale(0.72, 1);
+    const rg = c.createRadialGradient(0, 0, 10, 0, 0, h * 0.34);
+    rg.addColorStop(0, 'rgba(255,214,228,0.35)'); rg.addColorStop(0.55, 'rgba(255,236,244,0.16)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = rg; c.fillRect(-w, -h, w * 2, h * 2); c.restore();
+    /* 가장자리 그늘 */
+    for (const s of [0, w - 82]) {
+      const eg = c.createLinearGradient(s, 0, s + 82, 0);
+      if (s === 0) { eg.addColorStop(0, 'rgba(70,104,84,0.34)'); eg.addColorStop(1, 'rgba(70,104,84,0)'); }
+      else { eg.addColorStop(0, 'rgba(70,104,84,0)'); eg.addColorStop(1, 'rgba(70,104,84,0.34)'); }
+      c.fillStyle = eg; c.fillRect(s, fz0, 82, fh);
+    }
+    c.strokeStyle = 'rgba(0,0,0,0.10)'; c.lineWidth = 2;
+    for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(fx0, fz0 + (fh / 10) * i); c.lineTo(fx1, fz0 + (fh / 10) * i); c.stroke(); }
+    noiseFill(c, w, h, 6);
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#e88aa8', 0.18);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#e88aa8', 0.18);
+    /* 필드 테두리: 세이지 그린 + 분홍 트림 */
+    c.strokeStyle = '#5f9a78'; c.lineWidth = 10; c.strokeRect(fx0, fz0, fw, fh);
+    c.strokeStyle = '#ffb6cd'; c.lineWidth = 4; c.strokeRect(fx0 + 7, fz0 + 7, fw - 14, fh - 14);
+  });
+  const mat = new THREE.Mesh(
+    new THREE.PlaneGeometry(matW, matL),
+    new THREE.MeshStandardMaterial({ map: matTex, color: 0xd4e0c2, roughness: 0.62, metalness: 0.01, envMapIntensity: 0.9 })
+  );
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.y = 0.004;
+  mat.receiveShadow = true;
+  mat.name = 'blossom-mat';
+  g.add(mat);
+  /* 봄 햇살 반사 광택(sheen) — 은은한 화이트 핑크 */
+  const sheen = addSheenPlane(g, matW, matL, 0.006, 'blossom-sheen');
+  sheen.material.opacity = 0.16;
+  sheen.material.color.setHex(0xfff0f4);
+  const lineMat = new THREE.MeshStandardMaterial({
+    color: 0xfffdf6, roughness: 0.46, metalness: 0, emissive: 0xfff4e0, emissiveIntensity: 0.22,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  buildCourtLines(g, lineMat, 0.012);
+  const net = buildProNet(g, {
+    post: 0x3f6a58, trim: 0xfff6fa, trimGlow: 0xffd6e6, trimGlowI: 0.22,
+    tapeTop: '#ffffff', tapeMid: '#fff7fa', tapeLow: '#ffe6ef', tapeEdge: '#e2a8bc',
+    tapeEmissive: 0xffe0ec, tapeGlow: 0.2,
+    netDark: 'rgba(30,62,50,0.55)', netLight: 'rgba(255,255,252,0.98)', netKnot: 'rgba(255,255,255,0.98)',
+    netEmissive: 0xdcf4e4, netGlowI: 0.18,
+    band: 0xfff8f4, bandGlow: 0xffd6e4, bandGlowI: 0.2,
+    shadowCol: 0x1c3a2c, shadowOp: 0.24,
+    cordCol: 0xfff8fa, wireCol: 0xeafaf0,
+  });
+
+  /* 관중 스트립 (24×3m · z 10.6) */
+  const crowdTex = canvasTex(2048, 256, paintBlossomCrowd);
+  crowdTex.anisotropy = 8;
+  const crowd = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 3.0),
+    new THREE.MeshBasicMaterial({ map: crowdTex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, fog: false, toneMapped: false })
+  );
+  crowd.position.set(0, 1.5, 10.6);
+  crowd.rotation.y = Math.PI;
+  crowd.name = 'blossom-crowd';
+  g.add(crowd);
+
+  /* 3D 벚꽃 나무 — 줄기 인스턴스 1콜 + 꽃무리(구) 인스턴스 1콜 */
+  const treeSpots = [[-3.9, 12.1, 1.05], [2.6, 12.35, 1.15], [5.8, 11.3, 1.0], [-7.6, 11.0, 1.1], [8.4, 10.6, 0.95], [-9.8, 10.2, 1.0], [6.4, 9.6, 0.8], [-5.9, 9.7, 0.82]];
+  const trunkGeo = new THREE.CylinderGeometry(0.09, 0.2, 1, 8, 3);
+  trunkGeo.translate(0, 0.5, 0);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4036, roughness: 0.9 });
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeSpots.length);
+  const CAN_PER = 5;
+  const canGeo = new THREE.IcosahedronGeometry(0.62, 1);
+  const canMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, flatShading: true });
+  const canopies = new THREE.InstancedMesh(canGeo, canMat, treeSpots.length * CAN_PER);
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
+    const PINK = [0xffd6e4, 0xffc0d6, 0xffe4ee, 0xf9a8c6, 0xffd0de];
+    treeSpots.forEach(([x, z, hgt], i) => {
+      v.set(x, 0, z); q.setFromEuler(new THREE.Euler(0.03 * (i % 2 ? 1 : -1), i * 1.1, 0.02)); s.set(1, hgt, 1);
+      m4.compose(v, q, s); trunks.setMatrixAt(i, m4);
+      for (let k = 0; k < CAN_PER; k++) {
+        const a = (k / CAN_PER) * TAU + i * 0.9;
+        const rr = k === 0 ? 0 : 0.55 + ((k * 7) % 3) * 0.12;
+        const cy = hgt + (k === 0 ? 0.42 : 0.12 + ((k * 5) % 3) * 0.14);
+        const cs = k === 0 ? 1.35 : 0.95 + ((k * 11) % 4) * 0.1;
+        v.set(x + Math.cos(a) * rr, cy, z + Math.sin(a) * rr * 0.7);
+        q.identity(); s.set(cs, cs * 0.82, cs);
+        m4.compose(v, q, s); canopies.setMatrixAt(i * CAN_PER + k, m4);
+        canopies.setColorAt(i * CAN_PER + k, col.setHex(PINK[(i + k) % PINK.length]));
+      }
+    });
+    trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
+    if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+    trunks.castShadow = true; canopies.castShadow = true;
+    trunks.frustumCulled = false; canopies.frustumCulled = false;
+    trunks.name = 'blossom-trunks'; canopies.name = 'blossom-canopies';
+    g.add(trunks, canopies);
+  }
+
+  /* 꽃잎 미세 파티클 — 저부하: 평면 36장 InstancedMesh 1콜 · 매 프레임 가볍게 흩날림 */
+  const PETAL_N = 36;
+  const petalGeo = new THREE.PlaneGeometry(0.062, 0.04);
+  const petalMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false, fog: false });
+  const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_N);
+  const petalSeed = [];
+  {
+    const col = new THREE.Color();
+    const PINK = [0xffd0de, 0xffb6cf, 0xffe2ec, 0xfba8c4];
+    for (let i = 0; i < PETAL_N; i++) {
+      petalSeed.push({ x: -6.2 + Math.random() * 12.4, z: -4.5 + Math.random() * 11.5, y: Math.random() * 5.2, spd: 0.28 + Math.random() * 0.38, ph: Math.random() * 6.28, sw: 0.25 + Math.random() * 0.45, rs: 1.2 + Math.random() * 2.2 });
+      petalMesh.setColorAt(i, col.setHex(PINK[i % PINK.length]));
+    }
+    if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
+    petalMesh.frustumCulled = false;
+    petalMesh.name = 'blossom-petals';
+    g.add(petalMesh);
+  }
+  const petals = {
+    mesh: petalMesh, count: PETAL_N, t: 0,
+    update(dt) {
+      this.t += dt;
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+      for (let i = 0; i < PETAL_N; i++) {
+        const p = petalSeed[i];
+        const y = 5.2 - (((p.y + this.t * p.spd) % 5.4) + 5.4) % 5.4;       // 5.2 → −0.2m 순환 낙하
+        const x = p.x + Math.sin(this.t * 0.7 + p.ph) * p.sw;
+        const z = p.z + Math.cos(this.t * 0.5 + p.ph * 1.3) * 0.3;
+        e.set(this.t * p.rs + p.ph, this.t * p.rs * 0.6 + p.ph, Math.sin(this.t + p.ph) * 0.9);
+        q.setFromEuler(e);
+        v.set(x, y, z); m4.compose(v, q, s);
+        petalMesh.setMatrixAt(i, m4);
+      }
+      petalMesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+  petals.update(0);
+
+  /* 봄 햇살 보조광 */
+  const sunLight = new THREE.DirectionalLight(0xfff4dc, 0.42);
+  sunLight.position.set(-12, 22, 26);
+  g.add(sunLight);
+
+  const env = { tex: null, renderer: null };
+  const ensureEnv = () => {
+    if (env.tex || !env.renderer) return env.tex;
+    const eq = canvasTex(256, 128, (c, w, h) => {
+      const grd = c.createLinearGradient(0, 0, 0, h);
+      grd.addColorStop(0, '#4f9be0');
+      grd.addColorStop(0.42, '#a8d6f4');
+      grd.addColorStop(0.52, '#f7e6ee');
+      grd.addColorStop(0.62, '#9fd39c');
+      grd.addColorStop(1, '#6aa870');
+      c.fillStyle = grd; c.fillRect(0, 0, w, h);
+    });
+    const pmrem = new THREE.PMREMGenerator(env.renderer);
+    env.tex = pmrem.fromEquirectangular(eq).texture;
+    eq.dispose(); pmrem.dispose();
+    return env.tex;
+  };
+
+  return {
+    group: g, env: () => env.tex, ensureEnv, _env: env, net, petals,
+    look: () => ({
+      backdrop: { name: backdrop.name, w: 26.6, h: 13.3, z: 13.2, tex: [backdropTex.image.width, backdropTex.image.height],
+        trees: (backdropTex.image.getContext('2d') || {}).__blossomTrees | 0, blobs: (backdropTex.image.getContext('2d') || {}).__blossomBlobs | 0 },
+      sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height], petals: (domeTex.image.getContext('2d') || {}).__blossomSkyPetals | 0 },
+      crowd: { name: crowd.name, w: 24, h: 3.0, z: 10.6, tex: [crowdTex.image.width, crowdTex.image.height], petals: (crowdTex.image.getContext('2d') || {}).__blossomCrowdPetals | 0 },
+      trees: { trunks: trunks.count, canopies: canopies.count, per: CAN_PER },
+      petals: { name: petalMesh.name, instances: PETAL_N, calls: 1, t: +petals.t.toFixed(2),
+        sample: (() => { const mm = new THREE.Matrix4(); petalMesh.getMatrixAt(0, mm); return [mm.elements[12], mm.elements[13], mm.elements[14]].map((n) => +n.toFixed(2)); })() },
+      sheen: { name: sheen.name, mat: +sheen.material.opacity.toFixed(2), color: '#' + sheen.material.color.getHexString() },
       net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
       mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
     }),
