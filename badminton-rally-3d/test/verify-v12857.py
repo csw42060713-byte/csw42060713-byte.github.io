@@ -127,7 +127,7 @@ mm = {
     'player_female_kit': ('femaleKit: true,' in mn and "gender: save.playerGender === 'female' ? 'female' : 'male'," in mn),
     'store_key': ("playerGender: 'male'," in stc and "if (s.playerGender !== 'female' && s.playerGender !== 'male') s.playerGender = 'male';" in stc),
     'ui_toggle': ('data-gender="male"' in ui and 'data-gender="female"' in ui and "const gBtn = e.target.closest('[data-gender]');" in ui),
-    'ui_cs_mark': ('class="cs-emblem"' in html and 'cs-img' in ui and 'cs-lock' in ui),   # v1.28.67 — 상자 슬롯 문양(cs-mark)이 6종 아트 이미지(cs-img)로 교체(제목 배지 .cs-emblem 과의 충돌도 계속 0)
+    'ui_cs_mark': ('class="cs-emblem"' in html and 'cs-img' in ui and 'cs-lock' in ui),   # v1.28.66 — 상자 슬롯 문양(cs-mark)이 6종 아트 이미지(cs-img)로 교체(제목 배지 .cs-emblem 과의 충돌도 계속 0)
 }
 cs = {
     'cs_mark_css': ('#menu .chest-slot .cs-mark {' in css and '#menu .chest-slot .cs-emblem' not in css),
@@ -522,7 +522,7 @@ with sync_playwright() as p:
         pg32.wait_for_timeout(320)
         shot(pg32, OUT + '/v12857-%s-320.png' % nm2)
         pg32.evaluate("() => { document.querySelectorAll('.overlay').forEach((o) => { if (o.id !== 'app' && o.id !== 'boot') o.classList.add('hidden'); }); }")
-    # v1.28.67 — 가방 6등급 필터 바(.bag-filters)는 가로 스크롤 컨테이너(안쪽 탭은 스크롤로 보임) — 넘침 검사에서 제외
+    # v1.28.66 — 가방 6등급 필터 바(.bag-filters)는 가로 스크롤 컨테이너(안쪽 탭은 스크롤로 보임) — 넘침 검사에서 제외
     chk = pg32.evaluate("""() => { const out = []; document.querySelectorAll('#keychest *, #bag-body *').forEach((e) => { if (e.children.length) return; if (e.closest('.bag-filters')) return; const t = (e.textContent || '').trim(); if (!t) return; const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) out.push(t.slice(0, 14)); const c = getComputedStyle(e); if (/hidden|clip/.test(c.overflow) && (e.scrollWidth > e.clientWidth + 1)) out.push('CLIP:' + t.slice(0, 14)); }); return out.slice(0, 8); }""")
     check('G2 320 열쇠·상자/가방: 텍스트 가로 넘침·잘림 0 (%s)' % (chk or '없음'), len(chk) == 0, chk)
 

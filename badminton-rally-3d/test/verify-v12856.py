@@ -107,7 +107,7 @@ hits = []
 for f in FILES:
     t = texts[f]
     if f == 'sw.js':
-        t = t.replace("'smash-rally-3d-'", '')   # v1.28.67 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
+        t = t.replace("'smash-rally-3d-'", '')   # v1.28.66 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
     for pat in OLD_BRAND:
         if pat in t:
             hits.append(f + ':' + pat)
@@ -144,7 +144,7 @@ am = {
 check('A6 athlete.js 마커: 큰 둥근 눈·홍채 r19.5(따뜻한 다크브라운·하이라이트 2점 6.4/3.2)·날카로운 눈꼬리 윙 제거·부드러운 눈썹(7.4/8.8/2.2)·올린 입(0.082) 부드러운 미소·피치 홍조 0.40·작은 콧날 · 완만한 정수리 돔(Y_DOME 0.243·H 0.0295)·둥근 턱(0.020)·슬림 목(0.0385)',
       all(am.values()), am)
 
-# v1.28.67 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
+# v1.28.66 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
 smj = texts['js/shotmap.js']
 sm_ok = {
     'up': 'export const POWER_STRONG_UP = 0.62;' in smj,
@@ -188,7 +188,7 @@ with sync_playwright() as p:
       const SM = await import('./js/shotmap.js?v=1.28.67');
       const upP = (speed, dist) => 0.2 + Math.max(0, SM.swipePower(speed, dist) - 0.2) * 0.84;   // input._classify 위 스와이프 감쇠(×0.84)
       const run = (zone, dir, power, dist, dy, aim) => SM.classifyShot({ zone, dir, power, dist, dy: dy == null ? (dir === 'up' ? -Math.max(60, dist) : Math.max(60, dist)) : dy, aim: aim || 0, contactY: 1.6 });
-      /* v1.28.67 — 스와이프 허용 폭 1.4배(SPEED_FULL 2.314): 같은 문턱에 도달하는 속도가 1.4배로 올라 테스트 속도도 함께 조정 */
+      /* v1.28.66 — 스와이프 허용 폭 1.4배(SPEED_FULL 2.314): 같은 문턱에 도달하는 속도가 1.4배로 올라 테스트 속도도 함께 조정 */
       const normal = upP(1.90, 220), gentle = upP(0.90, 200), hard = upP(2.30, 240);
       return {
         consts: { up: SM.POWER_STRONG_UP, upDist: SM.UP_MIN_DIST, hair: SM.POWER_STRONG_HAIRPIN, hairDist: SM.HAIRPIN_MIN_DIST, down: SM.POWER_STRONG_DOWN },

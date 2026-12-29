@@ -129,8 +129,8 @@ mk_css = {
     'splash_pe': '#boot.splash {\n  display: block; z-index: 70; padding: 0; background: #06231a; overflow: hidden;' in css and 'pointer-events: auto; touch-action: none;' in css,
     'scoreboard': '/* ---------- 1) 얇은 상단 점수판' in css and '.sb-sets { display: none; }' in css,
     'topmark': '.shuttle-top {' in css and '.shuttle-top.show { opacity: 1;' in css,
-    'tone': 'v1.28.67 — 전 화면 시작화면 톤 통일' in css and '#shop .shop-card' in css and '#skills .skill-card' in css and '#setup .setup-card' in css and '#online .online-card' in css,
-    'hud': 'v1.28.67 — 인게임 조작 UI 톤 통일' in css and '#hud .stick {' in css and '#hud .jump-btn {' in css and '#hud .skill-btn {' in css and '#hud .icon-btn {' in css and '#hud .tech-btn {' in css and '#hud .fever-btn {' in css,
+    'tone': 'v1.28.66 — 전 화면 시작화면 톤 통일' in css and '#shop .shop-card' in css and '#skills .skill-card' in css and '#setup .setup-card' in css and '#online .online-card' in css,
+    'hud': 'v1.28.66 — 인게임 조작 UI 톤 통일' in css and '#hud .stick {' in css and '#hud .jump-btn {' in css and '#hud .skill-btn {' in css and '#hud .icon-btn {' in css and '#hud .tech-btn {' in css and '#hud .fever-btn {' in css,
     'bag': '.bag-skin.gr-h {' in css and '.bag-evos {' in css and '.bag-skin .bs-swatch canvas.bs-thumb' in css,
 }
 check('A4 style.css 마커 — 스플래시 pointer-events:auto · 얇은 점수판 · 상단 셔틀 마커 · 전 화면 톤 통일 · 인게임 조작 UI 톤 통일 · 6등급 카드 계단/속성 진화 CSS',

@@ -62,7 +62,7 @@ def check(name, ok, detail=None):
 
 
 def close_levelup(pg):
-    """v1.28.67 — 경기로 레벨업하면 결과 화면 위에 레벨업 축하 팝업이 뜹니다. 실제 사용자처럼 확인으로 닫고 진행."""
+    """v1.28.66 — 경기로 레벨업하면 결과 화면 위에 레벨업 축하 팝업이 뜹니다. 실제 사용자처럼 확인으로 닫고 진행."""
     try:
         if pg.evaluate("() => { const o = document.getElementById('levelup'); return !!o && !o.classList.contains('hidden'); }"):
             pg.click('#lu-ok')
@@ -247,7 +247,7 @@ gk = {
     'kit': 'function drawJersey' in ath and 'shirtTexMat' in ath and 'wristBand2' in ath and 'sockBand = lathe' in ath,
     'light': 'hemi.intensity = 1.38' in crt and 'key.intensity = 2.32' in crt and 'mat: 0x149558' in crt,
     'trail': "col = '#ffe36a'; w = 5.8; op = 1.0; tk = 'smash'" in shv and "kind === 'drive'" in shv,
-    'fx': 'p * 1.5, d, 1, true, 2.5' in eff,   # v1.28.67 — 3겹 링·스파크 버스트 추가로 빛줄기 1줄기(드로우콜 절감)
+    'fx': 'p * 1.5, d, 1, true, 2.5' in eff,   # v1.28.66 — 3겹 링·스파크 버스트 추가로 빛줄기 1줄기(드로우콜 절감)
 }
 check('A6 3D 그래픽 마커(v1.28.67 대체): 밀착 헤어 셸+납작 가닥(buildHairShell·placeLock·hairHiMat) · 얼굴/유니폼 CanvasTexture(drawFace·drawJersey·512²/1024²) · 투톤 리스트밴드 · 밝은 에메랄드 조명·매트 · 골드-화이트 스매시 잔상 · 스매시 임팩트 스파크 추가',
       all(gk.values()), gk)

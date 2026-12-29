@@ -87,7 +87,7 @@ for f in FILES:
 BAD = ['셔틀릭스', 'Shuttlix', 'shuttlix', 'SHUTTLIX', 'SMASH RALLY', '스매시 랠리', 'smash-rally', 'smash rally']
 hits = []
 for f in FILES:
-    # v1.28.67 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
+    # v1.28.66 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
     scan = texts[f].replace('smash-rally-3d-', '') if f == 'sw.js' else texts[f]
     for b in BAD:
         c = scan.count(b)
@@ -184,7 +184,7 @@ with sync_playwright() as p:
           {'emblem': rects['emblemTxt'], 'ctaH': rects['ctaH'], 'dock': [d['id'] + ':' + d['txt'] for d in rects['dock']], 'topKeys': rects['topKeys'], 'foot': rects['footTxt']})
     check('B4 390×844 가로 넘침 0 · 콘솔 예외 0', rects['sw'] <= rects['cw'] + 1 and not rects['over'] and len(errs) == 0, {'over': rects['over'][:4], 'errs': errs[:2]})
     # 상자 배지: 열쇠 1개 보유 → 해금 중 상자 배지 "🔑 열기", 잠긴 상자도 "🔑 열기"
-    check('B5 상자 🔑 배지 (v1.28.67 — 상자별 필요 열쇠 개수): 열쇠 보유 시 "🔑 N개" · 부족 시 "필요 🔑 N / 보유 M"',
+    check('B5 상자 🔑 배지 (v1.28.66 — 상자별 필요 열쇠 개수): 열쇠 보유 시 "🔑 N개" · 부족 시 "필요 🔑 N / 보유 M"',
           ('🔑' in (rects['keyBadge'] or '')) and (('개' in (rects['keyBadge'] or '')) or ('필요' in (rects['keyBadge'] or ''))), {'badge': rects['keyBadge']})
     shot(pg, OUT + '/v12852-menu-390.png')
 
@@ -223,7 +223,7 @@ with sync_playwright() as p:
     # ---------- D. 🎒 가방 ----------
     pg.click('#bag-tab')
     pg.wait_for_timeout(350)
-    # v1.28.67 — 가방 기본은 '보유 중': 21종 도감 그리드는 '도감 전체' 탭에서 확인 (현행화)
+    # v1.28.66 — 가방 기본은 '보유 중': 21종 도감 그리드는 '도감 전체' 탭에서 확인 (현행화)
     pg.evaluate("() => { const b = document.querySelector('#bag-body [data-bagtab=\"codex\"]'); if (b) b.click(); }")
     pg.wait_for_timeout(250)
     bag = pg.evaluate("""() => {
@@ -317,7 +317,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     vc = pg.evaluate("() => { const S = window.__SR; return { open: S.viewerState().open, appOn: document.getElementById('app').classList.contains('viewer-on'), sceneVis: getComputedStyle(document.getElementById('scene')).visibility, bagEq: [...document.querySelectorAll('.bag-skin.equipped')].map((c) => c.dataset.skin) }; }")
     check('E6 뷰어 닫기: 경기장 복귀(#scene visible · viewer-on 제거) · 가방 장착 표시 frostIce 로 갱신',
-          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.67 — 로비(menu-on)에서는 3D 캔버스 숨김
+          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.66 — 로비(menu-on)에서는 3D 캔버스 숨김
     # 잠긴 히든 스킨: 감상 가능하되 ??? · 장착 버튼 없음
     pg.click('#bag-body .bag-skin[data-skin="celestialCrown"]')
     pg.wait_for_timeout(500)
@@ -366,12 +366,12 @@ with sync_playwright() as p:
         keyEl: !!document.getElementById('chest-key'), viewBtn: !!document.getElementById('chest-view-btn'), keyAnim: getComputedStyle(document.getElementById('chest-key')).animationName }; }""")
     check('F3 열쇠로 바로 열기: 개봉 모달 "레어 상자 · 🔑 열쇠로 열림!" · 열쇠 회전 연출(.keyopen · #chest-key keyInsert) · 열쇠 -1(→0) · 코인 +13~23 · 슬롯 비움',
           op['open'] and '열쇠로 열림' in op['title'] and op['keyopen'] and op['keyEl'] and 'keyInsert' in (op['keyAnim'] or '')
-          and op['keys'] == 0 and 900 + 13 <= op['coins'] <= 900 + 35 and op['slotEmpty'],   # v1.28.67 — 스킨 미등장 시 골드 +50% 보너스 포함 상한 35
+          and op['keys'] == 0 and 900 + 13 <= op['coins'] <= 900 + 35 and op['slotEmpty'],   # v1.28.66 — 스킨 미등장 시 골드 +50% 보너스 포함 상한 35
           {'title': op['title'], 'keys': op['keys'], 'coins': op['coins'], 'rewards': op['rewards'][:80], 'keyAnim': op['keyAnim']})
     shot(pg, OUT + '/v12852-key-reward-390.png')
     pg.wait_for_timeout(500)
     shot(pg, OUT + '/v12852-key-reward-open-390.png')
-    # v1.28.67 — 3단계 개봉: 탭으로 상자 까기 → 보상 카드 확인 → 확인 버튼 표시 후 닫기 (현행화)
+    # v1.28.66 — 3단계 개봉: 탭으로 상자 까기 → 보상 카드 확인 → 확인 버튼 표시 후 닫기 (현행화)
     for _ in range(8):
         if pg.evaluate("() => !document.getElementById('chest-ok').classList.contains('hidden')"):
             break
@@ -391,7 +391,7 @@ with sync_playwright() as p:
       return { c0, k0, c1: sv.coins, k1: sv.keys, kc: document.getElementById('kc-keys').textContent, buyDis: document.getElementById('kc-buy').disabled }; }""")
     check('F5 시트에서 🔑 열쇠 구매: 골드 -400 · 열쇠 +1 · 보유 열쇠 표시 갱신',
           kb['c1'] == kb['c0'] - 400 and kb['k1'] == kb['k0'] + 1 and kb['kc'] == str(kb['k1']), kb)
-    # v1.28.67 — 에픽 상자는 🔑 2개 필요: 한 개 더 구매 후 확인
+    # v1.28.66 — 에픽 상자는 🔑 2개 필요: 한 개 더 구매 후 확인
     pg.evaluate("() => { const S = window.__SR; if (S.viewerState().open) document.getElementById('rv-close').click(); S.ui.openKeyChest(); document.getElementById('kc-buy').click(); }")
     pg.wait_for_timeout(200)
     pg.click('#keychest .kcc-key[data-kc-key="1"]')

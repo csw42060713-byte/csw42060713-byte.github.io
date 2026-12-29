@@ -123,7 +123,7 @@ mk_s = {
     'roll': ("export function rollChestDropGrade(rng)" in stc and "export function rollSkinGradeForChest(dropGrade, rng)" in stc and "export function rollChestSkin(def, arenaIdx, rng)" in stc),
     'nodup': ("fresh = pool.filter((sk) => ownedList.indexOf(sk.id) < 0)" in stc and "kind: 'exhausted'" in stc and "bonusShard: bonus.shard, bonusGold: bonus.gold" in stc),
     'open_convert': ("bonusShards = rolled.bonusShard || 0;" in stc and "bonusCoin = rolled.bonusGold || 0;" in stc and "nSh += bonusShards;" in stc),
-    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.67 — 6등급 필터는 '도감 전체' 탭 안
+    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.66 — 6등급 필터는 '도감 전체' 탭 안
     'ui_odds': ("_oddsHtml()" in ui and 'id="kc-odds"' in ui and 'chestOddsTable()' in ui and 'ko-table' in ui),
     'ui_badge': ('class="bs-grade"' in ui and 'class="rv-grade-num"' in vw and 'this.root.className = \'overlay rv-overlay gr-\' + gd.key' in vw),
 }
@@ -365,7 +365,7 @@ with sync_playwright() as p:
     check('D2 몬테카를로 60,000회: 드롭%% %s (50/20/12/10/7/1) · 스킨등급%% %s · 전설/히든 %.2f%% (기대 3.75±0.45)' % (d, s, sim['legendPct']), ok_sim, sim)
     det = pg.evaluate("""() => { const C = window.__SR.chests; const seq = (vals) => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
       const out = {};
-      /* v1.28.67 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
+      /* v1.28.66 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
       out.g1n = C.rollSkin('wood', seq([0.01, 0.01, 0.0]));      /* 일반 상자(15%): 통과 → 일반 75% */
       out.g1a = C.rollSkin('wood', seq([0.01, 0.80, 0.0]));      /* 일반 상자 → 고급 25% */
       out.g1none = C.rollSkin('wood', seq([0.50, 0.01, 0.0]));   /* 일반 상자: skinChance 0.15 실패 → none */
@@ -428,7 +428,7 @@ with sync_playwright() as p:
     # 히든 등급 소진 전환
     exh = pg.evaluate("""() => { const S = window.__SR, sv = S.save;
       sv.skins.owned = S.skins.catalog().map((k) => k.id);
-      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.67 — 6등급 = 레전드 상자 */
+      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.66 — 6등급 = 레전드 상자 */
       const c0 = sv.coins, sh0 = Object.values(sv.skills.shards).reduce((a, b) => a + b, 0);
       const r = S.chests.open(0, false, { rng: () => 0.995 });
       return { ok: r.ok, drop: r.drop, grade: r.grade, exhausted: r.exhausted, bonusShards: r.bonusShards, bonusCoin: r.bonusCoin, skin: r.skin && { kind: r.skin.kind, gradeName: r.skin.gradeName },

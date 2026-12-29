@@ -123,7 +123,7 @@ mk_s = {
     'roll': ("export function rollChestDropGrade(rng)" in stc and "export function rollSkinGradeForChest(dropGrade, rng)" in stc and "export function rollChestSkin(def, arenaIdx, rng)" in stc),
     'nodup': ("fresh = pool.filter((sk) => ownedList.indexOf(sk.id) < 0)" in stc and "kind: 'exhausted'" in stc and "bonusShard: bonus.shard, bonusGold: bonus.gold" in stc),
     'open_convert': ("bonusShards = rolled.bonusShard || 0;" in stc and "bonusCoin = rolled.bonusGold || 0;" in stc and "nSh += bonusShards;" in stc),
-    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.67 — 6등급 필터는 '도감 전체' 탭 안
+    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.66 — 6등급 필터는 '도감 전체' 탭 안
     'ui_odds': ("_oddsHtml()" in ui and 'id="kc-odds"' in ui and 'chestOddsTable()' in ui and 'ko-table' in ui),
     'ui_badge': ('class="bs-grade"' in ui and 'class="rv-grade-num"' in vw and 'this.root.className = \'overlay rv-overlay gr-\' + gd.key' in vw),
 }
@@ -195,7 +195,7 @@ with sync_playwright() as p:
 
     # ================= B. 가방 6등급 필터 =================
     pg.evaluate("() => document.getElementById('bag-tab').click()")
-    # v1.28.67 — 가방 기본은 '보유 중' 만: 6등급 필터·도감 21종은 '도감 전체' 탭에서 확인 (현행화)
+    # v1.28.66 — 가방 기본은 '보유 중' 만: 6등급 필터·도감 21종은 '도감 전체' 탭에서 확인 (현행화)
     pg.wait_for_timeout(200)
     pg.evaluate("() => { const b = document.querySelector('#bag-body [data-bagtab=\"codex\"]'); if (b) b.click(); }")
     pg.wait_for_timeout(200)
@@ -271,7 +271,7 @@ with sync_playwright() as p:
           bag2['sw'] <= bag2['cw'] + 1 and len(bag2['over']) == 0 and len(bag2['clip']) == 0 and len(bag2['tabs']) == 7
           and bag2h['cards'] and len(bag2h['cards']) == 2 and len(bag2h['clip']) == 0,
           {'sw': bag2['sw'], 'cw': bag2['cw'], 'over': bag2['over'], 'clip': bag2['clip'], 'clipH': bag2h['clip'], 'fw': bag2h['fw']})
-    # v1.28.67 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
+    # v1.28.66 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
     locked_c = [c for c in bag['cards'] if not c['owned']]
     masked_c = [c for c in locked_c if c['name'].startswith('???')]
     named_c = [c for c in locked_c if c['name'] and not c['name'].startswith('???')]
@@ -385,7 +385,7 @@ with sync_playwright() as p:
     check('D2 몬테카를로 60,000회: 드롭%% %s (50/20/12/10/7/1) · 스킨등급%% %s · 전설/히든 %.2f%% (기대 3.75±0.45)' % (d, s, sim['legendPct']), ok_sim, sim)
     det = pg.evaluate("""() => { const C = window.__SR.chests; const seq = (vals) => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
       const out = {};
-      /* v1.28.67 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
+      /* v1.28.66 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
       out.g1n = C.rollSkin('wood', seq([0.01, 0.01, 0.0]));      /* 일반 상자(15%): 통과 → 일반 75% */
       out.g1a = C.rollSkin('wood', seq([0.01, 0.80, 0.0]));      /* 일반 상자 → 고급 25% */
       out.g1none = C.rollSkin('wood', seq([0.50, 0.01, 0.0]));   /* 일반 상자: skinChance 0.15 실패 → none */
@@ -448,7 +448,7 @@ with sync_playwright() as p:
     # 히든 등급 소진 전환
     exh = pg.evaluate("""() => { const S = window.__SR, sv = S.save;
       sv.skins.owned = S.skins.catalog().map((k) => k.id);
-      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.67 — 6등급 = 레전드 상자 */
+      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.66 — 6등급 = 레전드 상자 */
       const c0 = sv.coins, sh0 = Object.values(sv.skills.shards).reduce((a, b) => a + b, 0);
       const r = S.chests.open(0, false, { rng: () => 0.995 });
       return { ok: r.ok, drop: r.drop, grade: r.grade, exhausted: r.exhausted, bonusShards: r.bonusShards, bonusCoin: r.bonusCoin, skin: r.skin && { kind: r.skin.kind, gradeName: r.skin.gradeName },
@@ -515,7 +515,7 @@ with sync_playwright() as p:
                and pony['rings'][20] < pony['rings'][pony['maxIdx']] * 0.8 and pony['rings'][28] < pony['rings'][20] * 0.55)
     check('E1 포니테일 단일 곡선 메쉬 실측: pony 자식 %d(테일+머리끈 · 구체 %s) · %s %d정점/%d삼각형 · 반지름 루트 %.3f → 최대 %.3f(행 %d) → 끝 %.4f(날렵하게 좁아짐)' % (
           pony['kids'], pony['hasSphere'], pony['geo'], pony['verts'], pony['tris'], pony['root'], pony['peak'], pony['maxIdx'], pony['tip']), ok_pony, pony)
-    # E1b v1.28.67 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
+    # E1b v1.28.66 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
     #     모두 셔츠 허리 반지름(≈0.136 · z 0.087) 안에 묻혀 있는지 기하 실측.
     waist = pg.evaluate("""() => { const b = window.__SR.body();
       const ringTop = (m) => { const p = m.geometry.attributes.position; let maxY = -1e9; for (let i = 0; i < p.count; i++) if (p.getY(i) > maxY) maxY = p.getY(i);

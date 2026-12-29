@@ -54,7 +54,7 @@ def check(name, ok, detail=None):
 
 
 def close_levelup(pg):
-    """v1.28.67 — 경기로 레벨업하면 결과 화면 위에 레벨업 축하 팝업이 뜹니다. 실제 사용자처럼 확인으로 닫고 진행."""
+    """v1.28.66 — 경기로 레벨업하면 결과 화면 위에 레벨업 축하 팝업이 뜹니다. 실제 사용자처럼 확인으로 닫고 진행."""
     try:
         if pg.evaluate("() => { const o = document.getElementById('levelup'); return !!o && !o.classList.contains('hidden'); }"):
             pg.click('#lu-ok')
@@ -258,7 +258,7 @@ with sync_playwright() as p:
     check('B5 390×844 가로 넘침 0 · 콘솔 예외 0', strip['sw'] <= strip['cw'] + 1 and not strip['over'] and len(errs) == 0, {'over': strip['over'][:4], 'errs': errs[:2]})
     shot(pg, OUT + '/v12854-menu-390.png')
 
-    # v1.28.67 — 난이도 4칸 삭제 → 내 조 자동 매칭 표시
+    # v1.28.66 — 난이도 4칸 삭제 → 내 조 자동 매칭 표시
     lg = pg.evaluate("""() => ({ diffGroup: !!document.getElementById('diff-group'), oldSeg: document.querySelectorAll('.m-seg.four button').length,
       main: (document.getElementById('start-main') || {}).textContent, sub: (document.getElementById('start-sub') || {}).textContent })""")
     check('B6 (v1.28.67 대체) 난이도 4칸(#diff-group·초보/중수/고수/선수 버튼) 완전 제거 · 시작 버튼에 내 조 표시("%s")' % (lg['main'] or ''),
@@ -370,7 +370,7 @@ with sync_playwright() as p:
     check('C1 (v1.28.67 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 사이 띠 > 80px',
           'menu-on' in lob3['appCls'] and lob3['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob3['bg'] and lob3['band'] > 80, lob3)
     check('C2 320×568 트로피 스트립: 압축 높이 ≤ 48px · 타일·배지 스트립 안 · 넘침 0 · 전체 가로 넘침 0',
-          r3['strip']['h'] <= 48 and r3['tileIn'] and r3['stripOver'] <= 2 and r3['tileOver'] <= 8 and r3['sw'] <= r3['cw'] + 1 and not r3['over'],   # v1.28.67 — 배지가 스트립 밖으로 6px 얹히는 만큼 1px 여유
+          r3['strip']['h'] <= 48 and r3['tileIn'] and r3['stripOver'] <= 2 and r3['tileOver'] <= 8 and r3['sw'] <= r3['cw'] + 1 and not r3['over'],   # v1.28.66 — 배지가 스트립 밖으로 6px 얹히는 만큼 1px 여유
           {'stripH': r3['strip']['h'], 'stripOver': r3['stripOver'], 'tileIn': r3['tileIn'], 'badge': r3['badge'], 'over': r3['over'][:3]})
     shot(pg2, OUT + '/v12854-menu-320.png')
     pg2.click('#trophy-strip')
@@ -422,7 +422,7 @@ with sync_playwright() as p:
             tileCls: tile.className, tileTxt: document.getElementById('tro-next-txt').textContent, badge: document.getElementById('tro-badge').textContent, badgeHidden: document.getElementById('tro-badge').classList.contains('hidden'),
             fill: Math.round(parseFloat(document.getElementById('tp-fill').style.width || '0')), fx: S.trophyFx(), done: S.trophyFx() && S.trophyFx().done }; }""")
         if mid['popHidden'] is False and int(mid['big']) >= win['after']:
-            break   # v1.28.67 — 커트라인 cap: 팝은 최종값(300)에 닿는 순간 뜹니다
+            break   # v1.28.66 — 커트라인 cap: 팝은 최종값(300)에 닿는 순간 뜹니다
     if mid and mid['popHidden'] is False:
         shot(pg, OUT + '/v12854-trophy-pop-390.png')
     check('D2 카운트업 중간: 숫자 %s(이전 %d < 중간 < 새 값 %d) · 구간 돌파 팝 "%s" 표시 · 보상 타일 hit+claim(🎁 일반 상자?) · 배지 표시 · fx.hitIds %s' % (

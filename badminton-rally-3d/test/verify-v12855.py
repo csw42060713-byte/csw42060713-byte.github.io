@@ -167,7 +167,7 @@ with sync_playwright() as p:
           if (r >= 125 && g < 90 && bl < 110 && r > g + 50) red++; }
         return { w: c.width, h: c.height, blue: blue, lime: lime, dark: dark, navy: navy, white: white, red: red, n: n }; };
       const headInfo = (a) => { let cone = 0, hair = 0, meshes = 0, hairTris = 0; const mats = [];
-        a.head.traverse((m) => { if (!m.isMesh) return; if (m.parent && m.parent.visible === false) return; meshes++; if (m.geometry && /Cone/.test(m.geometry.type || '')) cone++;   /* v1.28.67 — 숨겨진 여자 헤어 그룹(포니테일·여자 가닥)은 제외하고 보이는 남자 헤어만 셉니다 */
+        a.head.traverse((m) => { if (!m.isMesh) return; if (m.parent && m.parent.visible === false) return; meshes++; if (m.geometry && /Cone/.test(m.geometry.type || '')) cone++;   /* v1.28.66 — 숨겨진 여자 헤어 그룹(포니테일·여자 가닥)은 제외하고 보이는 남자 헤어만 셉니다 */
           if (m.material === a.hairMat || m.material === a.hairHiMat) { hair++; const g = m.geometry; hairTris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0); } });
         return { cone, hair, meshes, hairTris: Math.round(hairTris) }; };
       const torso = () => { let tex = 0, box = 0; b.torso.traverse((m) => { if (!m.isMesh) return; if (m.material === b.shirtTexMat) tex++; }); b.torso.children.forEach((m) => { if (m.isMesh && m.geometry && m.geometry.type === 'BoxGeometry') box++; }); return { tex, box }; };
