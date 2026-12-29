@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.60 검증 — 생동감 그래픽 · 키아트 로딩 스플래시 · 밝은 경기장 로비
+"""코트 스매시 (COURT SMASH) v1.28.61 검증 — 생동감 그래픽 · 키아트 로딩 스플래시 · 밝은 경기장 로비
  + 난이도 4칸 삭제 → 트로피 조 자동 AI 매칭 · 승급 도전전 · 하위 조 도전 시트
  + 오늘의 전술 도전 → 🔑 열쇠 1개 통합(장기 목표 · 3/3 완료 · 중복 차단)
  + 3D 캐릭터 키아트 업그레이드(멀티레이어 헤어 · 표정 · 유니폼) · 밝은 코트 · 잔상/임팩트
  + 글씨 몽글몽글 제거(text-shadow blur ≤ 2px)
 
   python3 test/verify-v12854.py            # 로컬
-  python3 test/verify-v12854.py --live     # 라이브 (?nocache=12860)
+  python3 test/verify-v12854.py --live     # 라이브 (?nocache=12861)
 
-  A 정적: 버전 1.28.60 · 스플래시/로비/도전 마크업 · 에셋 용량(키아트 ≤250KB · 로비 ≤200KB) · sw.js 캐시 · 소스/CSS 마커
+  A 정적: 버전 1.28.61 · 스플래시/로비/도전 마크업 · 에셋 용량(키아트 ≤250KB · 로비 ≤200KB) · sw.js 캐시 · 소스/CSS 마커
   B 스플래시(390): 키아트 전체 화면 · 랜덤 팁 · 굵은 게이지 % 연동 · 0→100% → 페이드아웃 → hidden · 캡처
   C 로비(390): 3D 캔버스 숨김 + 밝은 경기장 배경(lobby-bg.jpg) · 난이도 4칸 완전 제거 · '시합 시작 · D조 매치' ·
              컷라인 빈 띠 ≥ 250px · 주요 글씨 대비 ≥ 4.5:1 실측 · text-shadow blur ≤ 2px · 버튼 box-shadow blur ≤ 2px · 캡처
@@ -41,14 +41,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9356
-VER = '1.28.60'
+VER = '1.28.61'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12860&test=1'
+    BASE = ORIGIN + '?nocache=12861&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12860' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12861' % PORT
 
 fails = []
 res = []
@@ -61,9 +61,19 @@ def check(name, ok, detail=None):
         fails.append(name)
 
 
+def close_levelup(pg):
+    """v1.28.61 — 경기로 레벨업하면 결과 화면 위에 레벨업 축하 팝업이 뜹니다. 실제 사용자처럼 확인으로 닫고 진행."""
+    try:
+        if pg.evaluate("() => { const o = document.getElementById('levelup'); return !!o && !o.classList.contains('hidden'); }"):
+            pg.click('#lu-ok')
+            pg.wait_for_timeout(150)
+    except Exception:
+        pass
+
+
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12860'
+    url = ORIGIN + path + sep + 'nc=12861'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -73,7 +83,7 @@ def get(path):
 
 def get_size(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12860'
+    url = ORIGIN + path + sep + 'nc=12861'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, len(r.read())
@@ -202,9 +212,9 @@ check('A1 index.html v%s · ?v=%s · 키아트 스플래시 마크업(#boot.spla
       ('id="boot" class="screen splash"', 'class="splash-art"', 'id="splash-tip"', 'id="splash-fill"', 'id="splash-pct"', 'window.__SPLASH',
        'id="start-main"', 'id="promo-banner"', 'id="challenge-btn"', 'assets/keyart-splash.jpg'))
       and 'id="diff-group"' not in html and 'data-diff=' not in html, {'ver': html.count(VER)})
-check('A2 package.json 1.28.60 · sw.js VERSION 1.28.60 / CACHE court-smash-v / SHELL 에 assets/keyart-splash.jpg · assets/lobby-bg.jpg 포함 · privacy.html v1.28.60',
-      '"version": "1.28.60"' in texts['package.json'] and "VERSION = '1.28.60'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js']
-      and "'./assets/keyart-splash.jpg'" in texts['sw.js'] and "'./assets/lobby-bg.jpg'" in texts['sw.js'] and 'v1.28.60' in texts['privacy.html'], None)
+check('A2 package.json 1.28.61 · sw.js VERSION 1.28.61 / CACHE court-smash-v / SHELL 에 assets/keyart-splash.jpg · assets/lobby-bg.jpg 포함 · privacy.html v1.28.61',
+      '"version": "1.28.61"' in texts['package.json'] and "VERSION = '1.28.61'" in texts['sw.js'] and "CACHE = 'court-smash-v'" in texts['sw.js']
+      and "'./assets/keyart-splash.jpg'" in texts['sw.js'] and "'./assets/lobby-bg.jpg'" in texts['sw.js'] and 'v1.28.61' in texts['privacy.html'], None)
 s1, n1 = get_size('assets/keyart-splash.jpg')
 s2, n2 = get_size('assets/lobby-bg.jpg')
 check('A3 에셋 최적화: assets/keyart-splash.jpg %dKB(≤250KB · HTTP %s) · assets/lobby-bg.jpg %dKB(≤200KB · HTTP %s)' % (n1 // 1024, s1, n2 // 1024, s2),
@@ -231,20 +241,20 @@ check('A5 소스 마커: 자동 AI(activeDiff→autoDiff) · 승급 도전전(pr
       all(mk.values()), mk)
 ath = texts['js/athlete.js']; crt = texts['js/court.js']; shv = texts['js/shuttle.js']; eff = texts['js/effects.js']
 gk = {
-    # v1.28.60 대체 — 스파이키 콘 헤어 → 밀착 헤어 셸 + 납작 가닥, 3D 점/막대 얼굴 → 얼굴 CanvasTexture
+    # v1.28.61 대체 — 스파이키 콘 헤어 → 밀착 헤어 셸 + 납작 가닥, 3D 점/막대 얼굴 → 얼굴 CanvasTexture
     'hair': 'buildHairShell' in ath and 'placeLock' in ath and 'hairHiMat' in ath,
     'face': 'function drawFace' in ath and 'makeCanvasTex' in ath and 'faceMat' in ath and "this.faceTx = makeCanvasTex(512" in ath,
     'kit': 'function drawJersey' in ath and 'shirtTexMat' in ath and 'wristBand2' in ath and 'sockBand = lathe' in ath,
     'light': 'hemi.intensity = 1.38' in crt and 'key.intensity = 2.32' in crt and 'mat: 0x149558' in crt,
     'trail': "col = '#ffe36a'; w = 5.8; op = 1.0; tk = 'smash'" in shv and "kind === 'drive'" in shv,
-    'fx': 'p * 1.5, d, 1, true, 2.5' in eff,   # v1.28.60 — 3겹 링·스파크 버스트 추가로 빛줄기 1줄기(드로우콜 절감)
+    'fx': 'p * 1.5, d, 1, true, 2.5' in eff,   # v1.28.61 — 3겹 링·스파크 버스트 추가로 빛줄기 1줄기(드로우콜 절감)
 }
-check('A6 3D 그래픽 마커(v1.28.60 대체): 밀착 헤어 셸+납작 가닥(buildHairShell·placeLock·hairHiMat) · 얼굴/유니폼 CanvasTexture(drawFace·drawJersey·512²/1024²) · 투톤 리스트밴드 · 밝은 에메랄드 조명·매트 · 골드-화이트 스매시 잔상 · 스매시 임팩트 스파크 추가',
+check('A6 3D 그래픽 마커(v1.28.61 대체): 밀착 헤어 셸+납작 가닥(buildHairShell·placeLock·hairHiMat) · 얼굴/유니폼 CanvasTexture(drawFace·drawJersey·512²/1024²) · 투톤 리스트밴드 · 밝은 에메랄드 조명·매트 · 골드-화이트 스매시 잔상 · 스매시 임팩트 스파크 추가',
       all(gk.values()), gk)
 css = texts['css/style.css']
 ck = {
     'canvas': '#app.menu-on #scene { visibility: hidden; }' in css,
-    'bg': 'url("../assets/lobby-bg.jpg?v=1.28.60")' in css and 'url("../assets/keyart-splash.jpg?v=1.28.60")' in css,
+    'bg': 'url("../assets/lobby-bg.jpg?v=1.28.61")' in css and 'url("../assets/keyart-splash.jpg?v=1.28.61")' in css,
     'splash': '#boot.splash .splash-art' in css and '#boot.splash .splash-bar' in css and '#boot.splash.splash-out' in css,
     'shadow': '#menu, #menu *, #boot, #boot *, .overlay, .overlay *, #hud, #hud *' in css and 'text-shadow: none !important' in css,
     'lobby': '#menu .promo-banner' in css and '#menu .cta.promo' in css and '#challenge .ch-row' in css and '#menu .cs-emblem' in css and 'border: 2px solid #ffd45e' in css,
@@ -355,7 +365,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const S = window.__SR; S.setTrophy(280); S.save.chests.slots = [null, null, null, null]; S.save.chests.unlocking = -1; S.save.trophyRoad = { claimed: ['tr100', 'tr200'] };
       S.ui.refreshMenu(); S.rival({ id: 'r1', name: '테스트 상대', tag: 'D조', emoji: '🐣', style: 'defender', diff: 'rookie', reward: 50, line: 'x' }); S.step(0.25); }""")
     w1 = pg.evaluate("""() => { const S = window.__SR; const before = S.trophy().trophy; for (let i = 0; i < 11; i++) { S.award('me', 'IN'); S.step(0.35); } S.step(1.5); return { before, after: S.trophy().trophy, anim: S.trophyAnim(), league: { unl: S.league().unlockedLeague, pr: S.league().promoReady, cap: S.league().cap } }; }""")
-    pg.click('#to-menu-btn')
+    close_levelup(pg); pg.click('#to-menu-btn')
     pg.wait_for_function("() => { const f = window.__SR.trophyFx(); return f && f.done; }", timeout=8000)
     pg.wait_for_timeout(1900)   # 연출 팝·승급 리본(1.5~1.7초)이 사라진 뒤 깔끔한 승급 도전 해금 화면 캡처
     e1 = pg.evaluate("""() => { const g = (i) => document.getElementById(i); const pb = g('promo-banner');
@@ -381,7 +391,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const S = window.__SR; S.save.coins = 1000; S.save.chests.slots = [null, null, null, null]; }")
     w2 = pg.evaluate("""() => { const S = window.__SR; const c0 = S.save.coins; for (let i = 0; i < 11; i++) { S.award('me', 'IN'); S.step(0.35); } S.step(1.2);
       return { trophy: S.save.trophy, coins: S.save.coins, c0, league: S.league(), anim: S.trophyAnim(), res: document.getElementById('res-trophy-delta').textContent }; }""")
-    pg.click('#to-menu-btn')
+    close_levelup(pg); pg.click('#to-menu-btn')
     pg.wait_for_function("() => { const f = window.__SR.trophyFx(); return f && f.done; }", timeout=8000)
     pg.wait_for_timeout(250)
     e3 = pg.evaluate("""() => { const g = (i) => document.getElementById(i); return { main: g('start-main').textContent, sub: g('start-sub').textContent, promoHidden: g('promo-banner').classList.contains('hidden'),
@@ -396,7 +406,7 @@ with sync_playwright() as p:
     # 상한 해제 확인: C조에서 더 올라감 (312 → 승리 → 312+~26, cap 700에 안 걸림)
     pg.evaluate("() => { const S = window.__SR; S.save.chests.slots = [null, null, null, null]; S.rival({ id: 'r1', name: '테스트 상대', tag: 'C조', emoji: '🐣', style: 'defender', diff: 'mid', reward: 50, line: 'x' }); S.step(0.25); }")
     w3 = pg.evaluate("() => { const S = window.__SR; const b = S.trophy().trophy; for (let i = 0; i < 11; i++) { S.award('me', 'IN'); S.step(0.35); } S.step(1.2); return { before: b, after: S.trophy().trophy }; }")
-    pg.click('#to-menu-btn')
+    close_levelup(pg); pg.click('#to-menu-btn')
     pg.wait_for_timeout(1700)
     check('E4 상한 해제 확인: C조 승급 후 일반 랭크전 승리 → 트로피 %d → %d (+%d, cap 300 에 막히지 않음 · cap 700)' % (w3['before'], w3['after'], w3['after'] - w3['before']),
           w3['before'] == 312 and w3['after'] > 312 and w3['after'] == 312 + ((w3['after'] - 312)) and w3['after'] <= 700, w3)
@@ -404,7 +414,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const S = window.__SR; S.setTrophy(690); S.save.chests.slots = [null, null, null, null]; S.ui.refreshMenu();
       S.rival({ id: 'r1', name: '테스트 상대', tag: 'C조', emoji: '🐣', style: 'defender', diff: 'mid', reward: 50, line: 'x' }); S.step(0.25); }""")
     w4 = pg.evaluate("() => { const S = window.__SR; for (let i = 0; i < 11; i++) { S.award('me', 'IN'); S.step(0.35); } S.step(1.2); return { after: S.trophy().trophy, league: { unl: S.league().unlockedLeague, pr: S.league().promoReady, cap: S.league().cap } }; }")
-    pg.click('#to-menu-btn'); pg.wait_for_timeout(1600)
+    close_levelup(pg); pg.click('#to-menu-btn'); pg.wait_for_timeout(1600)
     pg.evaluate("() => window.__SR.leaguePromo()"); pg.wait_for_timeout(300)
     pl = pg.evaluate("""() => { const S = window.__SR, G = S.G; const r = G.rival ? { name: G.rival.name, lp: !!G.rival.leaguePromo, diff: G.rival.diff } : null;
       for (let i = 0; i < 11; i++) { S.award('ai', 'IN'); S.step(0.35); } S.step(1.2);
@@ -414,7 +424,7 @@ with sync_playwright() as p:
     pl2 = pg.evaluate("() => { const S = window.__SR; return { main: document.getElementById('start-main').textContent, promoHidden: document.getElementById('promo-banner').classList.contains('hidden'), league: { unl: S.league().unlockedLeague, pr: S.league().promoReady } }; }")
     pg.evaluate("() => { const S = window.__SR; S.save.chests.slots = [null, null, null, null]; S.rival({ id: 'r1', name: '테스트 상대', tag: 'C조', emoji: '🐣', style: 'defender', diff: 'mid', reward: 50, line: 'x' }); S.step(0.25); }")
     w5 = pg.evaluate("() => { const S = window.__SR; for (let i = 0; i < 11; i++) { S.award('me', 'IN'); S.step(0.35); } S.step(1.2); return { after: S.trophy().trophy, league: { pr: S.league().promoReady, unl: S.league().unlockedLeague } }; }")
-    pg.click('#to-menu-btn'); pg.wait_for_timeout(1600)
+    close_levelup(pg); pg.click('#to-menu-btn'); pg.wait_for_timeout(1600)
     e6 = pg.evaluate("() => ({ main: document.getElementById('start-main').textContent, promoHidden: document.getElementById('promo-banner').classList.contains('hidden') })")
     check('E5 승급전 패배 → 트로피 %d(700-15) · 자격 상실(promoReady false · CTA "%s") → 일반 랭크전 1판 승리 → %d ≥ 700 재도전 자격 복구(promoReady %s · 배너 %s · CTA "%s")' % (
           pl['trophy'], pl2['main'], w5['after'], w5['league']['pr'], not e6['promoHidden'], e6['main']),
@@ -550,7 +560,7 @@ with sync_playwright() as p:
           ig['phase'], ig['diffLabel'], ig2['rally'], ig2['info']['calls'], ig2['info']['tris']),
           ig['phase'] in ('serve', 'rally') and ig['sceneVis'] == 'visible' and ig['appCls'] == '' and '초보' in ig['diffLabel']
           and ig2['info']['calls'] > 0, {'ig': {k: ig[k] for k in ('phase', 'view', 'appCls', 'sceneVis', 'diffLabel')}, 'ig2': ig2})
-    check('I2 키아트 스타일 캐릭터 장비(v1.28.60 대체): 주인공 스카이블루 셔츠 #%s · 딥 로열 네이비 반바지 #%s · 라임 포인트 #%s · 다크 차콜-브라운 헤어 #%s/하이라이트 #%s · 얼굴/유니폼 CanvasTexture(%s/%s)' % (
+    check('I2 키아트 스타일 캐릭터 장비(v1.28.61 대체): 주인공 스카이블루 셔츠 #%s · 딥 로열 네이비 반바지 #%s · 라임 포인트 #%s · 다크 차콜-브라운 헤어 #%s/하이라이트 #%s · 얼굴/유니폼 CanvasTexture(%s/%s)' % (
           ig['kit']['shirt'], ig['kit']['shorts'], ig['kit']['accent'], ig['kit']['hair'], ig['kit']['hairHi'], ig['kit']['faceTex'], ig['kit']['jerseyTex']),
           ig['kit']['shirt'] == '18a4f0' and ig['kit']['shorts'] == '1a2d5a' and ig['kit']['accent'] == 'b4f034' and ig['kit']['hair'] == '24262b'
           and ig['kit']['faceTex'] and ig['kit']['jerseyTex'], ig['kit'])

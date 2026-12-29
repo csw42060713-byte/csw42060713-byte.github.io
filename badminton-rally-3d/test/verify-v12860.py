@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.60 검증 — 화요일 2. 프로그래밍 딥다이브: 셔틀 물리 예측 정합성.
+"""코트 스매시 (COURT SMASH) v1.28.61 검증 — 화요일 2. 프로그래밍 딥다이브: 셔틀 물리 예측 정합성.
 
   · 낙하지점 예측(simulate)을 라이브 루프(advance)와 같은 고정 1/120 스텝으로 통일
   · simulate 의 네트 걸림 임계값(top-0.05)·테이프 스침(결정론적 해시 감속/방향 전환)·천장 감쇠(vx·vz×0.9)를 advance 와 1:1 일치
@@ -7,15 +7,15 @@
   · main.js 예측 호출부(AI 수신 예측·가이드 링·가이드 아크·incomingLanding·철벽수비) 전부 1/120
   · 회귀: 3구간 스와이프 판정(전위/중위/후위/체공) · 수비 커트 · 실제 스윙·착지 · 화면/콘솔
 
-  python3 test/verify-v12860.py            # 로컬
-  python3 test/verify-v12860.py --live     # 라이브 (?nocache=12860)
+  python3 test/verify-v12861.py            # 로컬
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12861)
 
-  A 정적: 버전 1.28.60 · physics.js/main.js v1.28.60 마커 · 예측 호출부 1/60 0건 · 테이프 거부 마커 · 구 브랜드 0
+  A 정적: 버전 1.28.61 · physics.js/main.js v1.28.61 마커 · 예측 호출부 1/60 0건 · 테이프 거부 마커 · 구 브랜드 0
   B 물리 수치: 예측(1/120) = 실제(1/120) 그리드 192조합(최대 오차 0m · 테이프/네트 플래그 일치) · 테이프 언더/오버 결정론 · 솔버 목표 정확도
   C 인게임 낙하지점 예측: 가이드 링 = 실제 착지(5종 입구) · 가이드 아크 경로
   D 3구간 스와이프 공식 회귀: 전위·중위·후위·체공 · 수비 커트(상대 스매시)
   E 인게임 스윙·착지 회귀: 스매시 성립 · 실제 낙하지점이 상대 코트 안
-  F 화면 390/320 캡처(v12860-*.png) · 드로우콜 ≤360 · 가로 넘침 0 · 콘솔 오류 0 · 한글 깨짐 0
+  F 화면 390/320 캡처(v12861-*.png) · 드로우콜 ≤360 · 가로 넘침 0 · 콘솔 오류 0 · 한글 깨짐 0
 """
 import argparse
 import json
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9361
-VER = '1.28.60'
+VER = '1.28.61'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12860&test=1'
+    BASE = ORIGIN + '?nocache=12861&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12860' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12861' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12860'
+    url = ORIGIN + path + sep + 'nc=12861'
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read().decode('utf-8', 'replace')
 
@@ -95,7 +95,7 @@ mk_p = {
                          and '!res2.r.hitNet && !res2.r.tape' in phy),
     'tape_field': ('tapeHit = true;' in phy and 'hitNet: true, tape: false, ceiling: ceilingHit' in phy and 'hitNet: false, tape: tapeHit, ceiling: ceilingHit' in phy),
 }
-check('A2 physics.js v1.28.60 마커 — simulate 네트 임계 top-0.05·테이프 top+0.11·결정론 해시 감속·천장 vx/vz 0.9 · solver 1/120 · 테이프 궤적 해 제외 · tape 필드',
+check('A2 physics.js v1.28.61 마커 — simulate 네트 임계 top-0.05·테이프 top+0.11·결정론 해시 감속·천장 vx/vz 0.9 · solver 1/120 · 테이프 궤적 해 제외 · tape 필드',
       all(mk_p.values()), {k: v for k, v in mk_p.items() if not v})
 
 sim_lines = [l.strip() for l in mn.split('\n') if 'simulate(' in l]
@@ -116,9 +116,9 @@ check('A3 main.js 예측 스텝 통일 — simulate 호출에 dt 1/60 %d건(0이
 OLD_BRAND = ['SHUTTLE RALLY', 'SMASH RALLY', 'SHUTTLE LEAGUE']
 hits = [f + ':' + pat for f in FILES for pat in OLD_BRAND if pat in (texts[f].replace("'smash-rally-3d-'", '') if f == 'sw.js' else texts[f])]
 check('A4 구 브랜드 문구 잔존 0건', len(hits) == 0, {'hits': hits[:6]})
-check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859.py VER %s / nocache 12860' % VER,
+check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859.py VER %s / nocache 12861' % VER,
       ("VER = '%s'" % VER) in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read()
-      and 'nocache=12860' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read(), None)
+      and 'nocache=12861' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read(), None)
 
 # ================= 브라우저 공통 =================
 INIT = """(() => { const k='courtsmash.save.v1'; let s={}; try { s = JSON.parse(localStorage.getItem(k)||'{}'); } catch(e) {}
@@ -347,9 +347,9 @@ with sync_playwright() as p:
     # ================= F. 화면 390 / 320 · 오류 =================
     pg.evaluate("() => { const S = window.__SR; S.toMenu(); S.step(0.25); }")
     pg.wait_for_timeout(250)
-    shot(pg, OUT + '/v12860-menu-390.png')
+    shot(pg, OUT + '/v12861-menu-390.png')
     m390 = pg.evaluate("""() => { const S = window.__SR; const d = document.documentElement; return { calls: S.info().calls, sw: d.scrollWidth, cw: d.clientWidth, foot: (document.querySelector('.m-foot') || {}).textContent || '' }; }""")
-    check('F1 390×844 메뉴 캡처(v12860-menu-390.png): 드로우콜 %d(≤360) · 가로 넘침 %d/%d · footer "%s"' % (m390['calls'], m390['sw'], m390['cw'], m390['foot'].strip()),
+    check('F1 390×844 메뉴 캡처(v12861-menu-390.png): 드로우콜 %d(≤360) · 가로 넘침 %d/%d · footer "%s"' % (m390['calls'], m390['sw'], m390['cw'], m390['foot'].strip()),
           m390['calls'] <= 360 and m390['sw'] <= m390['cw'] + 1 and ('v' + VER) in m390['foot'], m390)
 
     ing = pg.evaluate("""() => { const S = window.__SR, G = S.G; S.toMenu(); S.step(0.2); S.save.racket.effect = 'goldbolt'; S.applyRacket();
@@ -357,7 +357,7 @@ with sync_playwright() as p:
       const d = document.documentElement; const over = []; document.querySelectorAll('#hud *').forEach((e) => { if (e.closest('#shuttle-ind, #land-ind')) return; const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: G.phase, calls: S.info().calls, over: over.slice(0, 5), sw: d.scrollWidth, cw: d.clientWidth }; }""")
     pg.wait_for_timeout(120)
-    shot(pg, OUT + '/v12860-ingame-390b.png')
+    shot(pg, OUT + '/v12861-ingame-390b.png')
     # 위 390 페이지는 여러 테스트로 상태가 누적됐을 수 있어, 캡처·레이아웃은 새 390 컨텍스트로 깨끗하게 한 번 더 잡습니다
     ctx3 = br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='ko-KR')
     ctx3.route('**/*', lambda rt: rt.abort() if any(x in rt.request.url for x in P.EXT) else rt.continue_())
@@ -378,8 +378,8 @@ with sync_playwright() as p:
       const d = document.documentElement; const over = []; document.querySelectorAll('#hud *').forEach((e) => { if (e.closest('#shuttle-ind, #land-ind')) return; const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: G.phase, calls: S.info().calls, over: over.slice(0, 5), sw: d.scrollWidth, cw: d.clientWidth, canvas: (() => { const c = document.getElementById('scene'); const r = c.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), vis: getComputedStyle(c).visibility, op: getComputedStyle(c).opacity }; })() }; }""")
     pg3.wait_for_timeout(160)
-    shot(pg3, OUT + '/v12860-ingame-390.png')
-    check('F2 인게임 3인칭 390 캡처(v12860-ingame-390.png): phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s) · 캔버스 %dx%d vis %s op %s' % (
+    shot(pg3, OUT + '/v12861-ingame-390.png')
+    check('F2 인게임 3인칭 390 캡처(v12861-ingame-390.png): phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s) · 캔버스 %dx%d vis %s op %s' % (
           ing['phase'], ing['calls'], ing['sw'], ing['cw'], ing['over'] or '-', ing['canvas']['w'], ing['canvas']['h'], ing['canvas']['vis'], ing['canvas']['op']),
           ing['phase'] in ('serve', 'rally') and ing['calls'] <= 360 and ing['sw'] <= ing['cw'] + 1 and len(ing['over']) == 0
           and ing['canvas']['w'] == 390 and ing['canvas']['h'] == 844 and ing['canvas']['vis'] == 'visible' and float(ing['canvas']['op']) > 0.9, ing)
@@ -402,8 +402,8 @@ with sync_playwright() as p:
       const t = document.getElementById('toast'); if (t) t.classList.remove('show'); S.serve('long'); S.step(0.26);
       const d = document.documentElement; const over = []; document.querySelectorAll('#hud *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: G.phase, calls: S.info().calls, sw: d.scrollWidth, cw: d.clientWidth, over: over.slice(0, 6) }; }""")
-    shot(pg2, OUT + '/v12860-ingame-320.png')
-    check('F3 320×568 인게임 캡처(v12860-ingame-320.png): phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s)' % (
+    shot(pg2, OUT + '/v12861-ingame-320.png')
+    check('F3 320×568 인게임 캡처(v12861-ingame-320.png): phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s)' % (
           i32['phase'], i32['calls'], i32['sw'], i32['cw'], i32['over'] or '-'),
           i32['phase'] in ('serve', 'rally') and i32['calls'] <= 360 and i32['sw'] <= i32['cw'] + 1 and len(i32['over']) == 0, i32)
 
@@ -426,7 +426,7 @@ print('\n==== RESULT: %s (%d/%d) ====' % ('PASS' if not fails else 'FAIL', len(r
 for f in fails:
     print('  FAIL:', f)
 try:
-    with open(OUT + '/verify-v12860.json' if not args.live else OUT + '/verify-v12860-live.json', 'w') as fp:
+    with open(OUT + '/verify-v12861.json' if not args.live else OUT + '/verify-v12861-live.json', 'w') as fp:
         json.dump({'ver': VER, 'live': bool(args.live), 'pass': len(res) - len(fails), 'total': len(res), 'fails': fails, 'res': res}, fp, ensure_ascii=False)
 except Exception:
     pass

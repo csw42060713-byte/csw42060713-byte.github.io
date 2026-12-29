@@ -3,13 +3,13 @@
  *  저장은 항상 store.js 의 save 를 통해서만 하고, 없으면 기본값으로 채웁니다.
  * ============================================================ */
 import {
-  save, persist, addCoins,
-} from './store.js?v=1.28.60';
+  save, persist, addCoins, addKeys,
+} from './store.js?v=1.28.61';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost,
-} from './config.js?v=1.28.60';
+} from './config.js?v=1.28.61';
 
 export const todayKey = () => {
   const d = new Date();
@@ -56,7 +56,9 @@ export function expInfo() {
   const p = save.profile;
   const lv = Math.max(1, p.level || 1);
   const need = LEVEL.expFor(lv);
-  return { level: lv, exp: p.exp || 0, need, frac: Math.min(1, (p.exp || 0) / need), max: lv >= LEVEL.MAX };
+  /* v1.28.61 — 레벨 진행 바 옆 '다음 🔑 마일스톤' 힌트용 */
+  return { level: lv, exp: p.exp || 0, need, frac: Math.min(1, (p.exp || 0) / need), max: lv >= LEVEL.MAX,
+    nextKey: LEVEL.nextKeyLevel(lv), keysAt: LEVEL.keysFor(lv), keyEvery: LEVEL.keyMilestoneEvery };
 }
 
 export function addExp(n) {
@@ -77,7 +79,11 @@ export function addExp(n) {
     const shId = SKILLS[(p.level + (p.totalExp || 0)) % SKILLS.length].id;
     save.skills.shards[shId] = (save.skills.shards[shId] || 0) + 1;
     addCoins(coin);
-    levelUps.push({ level: p.level, coin, shard: shId, sp: 0 });
+    /* v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급(50레벨은 3개). 한 번에 여러 레벨이
+     *  올라도 이 while 문이 오른 레벨을 하나씩 돌며 지나간 마일스톤을 모두 합산·지급합니다. */
+    const keys = LEVEL.keysFor(p.level);
+    if (keys > 0) addKeys(keys);
+    levelUps.push({ level: p.level, coin, shard: shId, sp: 0, keys });
   }
   if ((p.level || 1) >= LEVEL.MAX) p.exp = Math.min(p.exp, LEVEL.expFor(LEVEL.MAX));
   persist();

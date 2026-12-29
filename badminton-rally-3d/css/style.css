@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.60");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.61");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4647,7 +4647,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.60");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.61");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -4949,4 +4949,83 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
   .rv-rarity { font-size: 10px !important; padding: 3px 8px !important; }
   #rv-name { font-size: 16px; }
   .rv-btn { padding: 8px 9px; font-size: 10px; }
+}
+
+/* ============================================================
+ * v1.28.61 — 레벨업 축하 팝업 · 5레벨 🔑 마일스톤 안내
+ *  코트 스매시 톤: 고대비 단색 테두리 · 하드 베벨(0-blur 오프셋 그림자) ·
+ *  큰 blur/네온 번짐 0 · word-break: keep-all
+ * ============================================================ */
+#levelup {
+  z-index: 68; padding: 16px;
+  background: rgba(4, 12, 18, 0.86);            /* blur 없는 불투명 딤 */
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#levelup.hidden { display: none; }
+.lu-card {
+  position: relative; width: min(332px, 100%); max-height: calc(100% - 24px); overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; align-items: stretch; gap: 9px;
+  padding: 15px 15px 16px; border-radius: 20px;
+  border: 2px solid #c9ff43;
+  background-color: #0b2434;
+  background-image: linear-gradient(180deg, #143a2c 0%, #0c2236 52%, #081a29 100%);
+  box-shadow: 0 6px 0 #04121c, inset 0 3px 0 rgba(255, 255, 255, 0.14), inset 0 -5px 0 rgba(0, 0, 0, 0.28);
+  color: #eaf4ff; text-align: center;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+#levelup:not(.hidden) > .lu-card { animation: luIn .24s cubic-bezier(.2, 1.4, .35, 1); }
+@keyframes luIn { 0% { transform: translateY(10px) scale(.96); } 100% { transform: none; } }
+.lu-kicker {
+  align-self: center; display: inline-flex; align-items: center; justify-content: center;
+  padding: 3px 12px 4px; border-radius: 999px;
+  font-size: 10px; font-weight: 900; letter-spacing: .16em; line-height: 1.2;
+  color: #10240a; background: #c9ff43; border: 2px solid #3f6a08; box-shadow: 0 3px 0 #3f6a08;
+}
+.lu-lv { display: flex; align-items: baseline; justify-content: center; gap: 8px; line-height: 1; margin-top: 1px; }
+.lu-lv .lu-old { font-size: 18px; font-weight: 900; letter-spacing: -.01em; color: #9fc0d6; font-variant-numeric: tabular-nums; }
+.lu-lv i { font-style: normal; font-size: 16px; font-weight: 900; color: #c9ff43; }
+.lu-lv .lu-new { font-size: 36px; font-weight: 900; letter-spacing: -.02em; color: #ffe27a; font-variant-numeric: tabular-nums; }
+.lu-rewards { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.lu-rw {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07); border: 1.5px solid rgba(200, 226, 244, 0.24);
+}
+.lu-rw .lu-ico { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; font-size: 17px; line-height: 1; }
+.lu-rw .lu-rw-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lu-rw .lu-rw-k { font-size: 9.5px; font-weight: 800; color: #a9c6dc; letter-spacing: .01em; }
+.lu-rw .lu-rw-v { font-size: 15px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.lu-shard-list { display: flex; flex-wrap: wrap; gap: 2px 9px; }
+.lu-shard { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 900; color: #ffffff; white-space: nowrap; }
+.lu-shard i { font-style: normal; font-size: 13px; }
+.lu-shard em { font-style: normal; color: #c9ff43; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lu-rw.lu-rw-key {
+  border: 2px solid #ffd45e; background: #33260a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 3px 0 #120c02;
+}
+.lu-rw-key .lu-rw-k { color: #ffe27a; }
+.lu-rw-key .lu-rw-v { color: #ffe27a; }
+.lu-key-badge {
+  flex: 0 0 auto; margin-left: auto; padding: 2px 10px 3px; border-radius: 999px;
+  font-size: 16px; font-weight: 900; color: #2a1c00; background: #ffd45e;
+  border: 2px solid #7a4400; box-shadow: 0 3px 0 #7a4400; font-variant-numeric: tabular-nums; line-height: 1.2;
+}
+.lu-next { font-size: 10.5px; font-weight: 800; color: #b7d2e6; text-align: center; line-height: 1.35; }
+.lu-next b { color: #ffe27a; font-weight: 900; }
+.lu-ok {
+  appearance: none; width: 100%; min-height: 50px; border-radius: 14px; cursor: pointer;
+  font-family: inherit; font-size: 16px; font-weight: 900; color: #10240a;
+  background: linear-gradient(180deg, #ecff8f 0%, #c2f43c 55%, #9fe026 100%);
+  border: 2px solid #2f5c06; box-shadow: 0 4px 0 #4a860c;
+  transition: transform .08s cubic-bezier(.2, 1.7, .4, 1), box-shadow .08s;
+  touch-action: manipulation;
+}
+.lu-ok:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a860c; }
+.lv-key-hint { margin-top: 5px; font-size: 9px; font-weight: 800; color: #8a6400; text-align: left; line-height: 1.35; }
+@media (max-width: 340px) {
+  .lu-card { padding: 13px 12px 14px; gap: 8px; }
+  .lu-lv .lu-new { font-size: 32px; }
+  .lu-rw { padding: 7px 8px; gap: 7px; }
+  .lu-shard { font-size: 12px; }
+  .lu-next { font-size: 10px; }
+  .lu-ok { min-height: 46px; font-size: 15px; }
 }

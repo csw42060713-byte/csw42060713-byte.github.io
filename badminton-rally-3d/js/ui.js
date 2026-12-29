@@ -6,27 +6,27 @@ import {
   DIFF_REWARD, DIFF_ORDER, TRAINING, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, trainingOf,
   partRow, partColor, partColor2, statCost, PRESETS, partName, TECHNIQUES, ACHIEVEMENTS, fx as statFx,
   EVOLVE, evoStage, RANKS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks, COURT_SKINS,
-  SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage,
+  SKILLS, SKILL_MAX, GROWTH_STAGES, growthStage, LEVEL,
   ARENAS, arenaInfo, CHEST_TYPES, CHEST_ORDER, partBonusText, partBonusList, RARITY_PCT,
   TRAINING_SHOTS, feederShot, FEEDER, feederSpeedMult, feederHitGold, COMBO_COLORS, skillShardNeed, skillCoinCost, TROPHY_MAX,
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
   RACKET_SKINS, skinById, KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_PROMO, leagueCap, LEAGUE_AI_KEY, autoDiff,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, skinGradeOf, skinGradeNum, CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT,
-} from './config.js?v=1.28.60';
+} from './config.js?v=1.28.61';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
-} from './store.js?v=1.28.60';
+} from './store.js?v=1.28.61';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.60';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.60';
-import { AI_STYLES } from './ai.js?v=1.28.60';
+} from './progress.js?v=1.28.61';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.61';
+import { AI_STYLES } from './ai.js?v=1.28.61';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -308,6 +308,11 @@ export class UI {
     });
     const chestOk = $('#chest-ok');
     if (chestOk) chestOk.addEventListener('click', () => { g.sfx.ui(); this.closeChestReward(); });
+    /* v1.28.61 — 레벨업 축하 팝업 닫기(확인 버튼 · 바깥 탭) */
+    const luOk = $('#lu-ok');
+    if (luOk) luOk.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.hideLevelUp(); });
+    const luOv = $('#levelup');
+    if (luOv) luOv.addEventListener('click', (e) => { if (e.target === luOv) this.hideLevelUp(); });
     const upShop = $('#up-shop-btn');
     if (upShop) upShop.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openShop(); });
     const tierChip = $('#tier-chip');
@@ -1892,6 +1897,12 @@ export class UI {
       if (fill) fill.style.width = Math.round(x.frac * 100) + '%';
       const meta = $('#lv-meta');
       if (meta) meta.textContent = x.max ? '최고 레벨 · EXP ' + x.exp : 'EXP ' + x.exp + ' / ' + x.need;
+      /* v1.28.61 — 레벨 진행 바 아래 다음 🔑 마일스톤 한 줄 */
+      const kh = $('#lv-key-hint');
+      if (kh) {
+        kh.textContent = x.max ? '최고 레벨 달성 · 🔑 열쇠 보상 완료'
+          : '다음 🔑 열쇠 보상: LV ' + x.nextKey + ' · ' + Math.max(1, x.nextKey - x.level) + '레벨 남음';
+      }
       const st = $('#lv-streak');
       if (st) {
         const streak = save.profile.streak || 0;
@@ -2825,6 +2836,8 @@ export class UI {
       if (data.streak > 1) bits.push('<b>' + data.streak + '연승</b> 중');
       if (data.bonus) bits.push('보너스 <b>+' + data.bonus + ' 코인</b>');
       if (data.levelUps && data.levelUps.length) bits.push('<b>레벨업!</b> 스킬 조각 +' + data.levelUps.length);
+      const lvKeys = (data.levelUps || []).reduce((a, x) => a + (x.keys || 0), 0);
+      if (lvKeys > 0) bits.push('🔑 열쇠 <b>+' + lvKeys + '</b>');
       if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
       if (data.tactics && data.tactics.coins) bits.push('🎯 전술 미션 <b>' + (data.tactics.cleared.length) + '개 · +' + data.tactics.coins + ' 코인</b>');
       if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);
@@ -2874,8 +2887,52 @@ export class UI {
       } catch (e) { toast('공유를 취소했어요'); }
     };
     this.game.sfx.point(data.win, 1);
+    /* v1.28.61 — 레벨업 축하 팝업: 결과 화면 위에 모달로 보상(골드 총합·스킬 조각·🔑 열쇠)을 강조 */
+    if (data.levelUps && data.levelUps.length) this.showLevelUp(data.levelUps);
+    else this.hideLevelUp();
   }
-  hideResult() { $('#result').classList.add('hidden'); }
+  /* v1.28.61 — 레벨업 축하 팝업: LV X → LV Y · 골드 총합 · 스킬 조각(이름·개수) · 5레벨 마일스톤 🔑 열쇠 */
+  showLevelUp(levelUps) {
+    const ov = $('#levelup');
+    if (!ov || !levelUps || !levelUps.length) return false;
+    const from = Math.max(1, (levelUps[0].level || 2) - 1);
+    const to = levelUps[levelUps.length - 1].level || from + 1;
+    const totalCoin = levelUps.reduce((a, x) => a + (x.coin || 0), 0);
+    const totalKeys = levelUps.reduce((a, x) => a + (x.keys || 0), 0);
+    const lvEl = $('#lu-lv');
+    if (lvEl) lvEl.innerHTML = '<span class="lu-old">LV ' + from + '</span><i>→</i><b class="lu-new">LV ' + to + '</b>';
+    /* 스킬 조각 — 같은 조각은 이름·개수로 묶습니다(다중 레벨업 대비) */
+    const order = [], cnt = {};
+    levelUps.forEach((x) => {
+      const id = x.shard || 'gale_step';
+      if (!cnt[id]) { cnt[id] = 0; order.push(id); }
+      cnt[id] += 1;
+    });
+    const shardHtml = order.map((id) => {
+      const sk = SKILLS.find((s) => s.id === id) || { icon: '🧩', name: '스킬 조각' };
+      return '<span class="lu-shard"><i>' + sk.icon + '</i>' + sk.name + ' <em>×' + cnt[id] + '</em></span>';
+    }).join('');
+    const rw = [];
+    rw.push('<div class="lu-rw lu-rw-coin"><span class="lu-ico">🪙</span><div class="lu-rw-body"><span class="lu-rw-k">골드</span><b class="lu-rw-v" id="lu-coin">+' + totalCoin.toLocaleString() + '</b></div></div>');
+    rw.push('<div class="lu-rw lu-rw-shard"><span class="lu-ico">🧩</span><div class="lu-rw-body"><span class="lu-rw-k">스킬 조각 +' + levelUps.length + '장</span><div class="lu-shard-list" id="lu-shards">' + shardHtml + '</div></div></div>');
+    if (totalKeys > 0) {
+      const top = to >= LEVEL.MAX;
+      const miles = levelUps.filter((x) => (x.keys || 0) > 0).map((x) => 'LV ' + x.level).join(' · ');
+      rw.push('<div class="lu-rw lu-rw-key" id="lu-key"><span class="lu-ico">🔑</span><div class="lu-rw-body"><span class="lu-rw-k">' + (top ? '최고 레벨 달성 보상' : '5레벨 마일스톤 열쇠') + '</span><b class="lu-rw-v">' + (top ? 'LV 50 · 만렙' : miles) + '</b></div><span class="lu-key-badge" id="lu-key-badge">+' + totalKeys + '</span></div>');
+    }
+    const box = $('#lu-rewards');
+    if (box) box.innerHTML = rw.join('');
+    const nx = $('#lu-next');
+    if (nx) {
+      const nextLv = LEVEL.nextKeyLevel(to);
+      if (!nextLv) nx.innerHTML = '최고 레벨 달성! 🔑 열쇠 보상을 모두 받았어요';
+      else nx.innerHTML = '다음 🔑 열쇠 보상: <b>LV ' + nextLv + '</b> · ' + (nextLv - to) + '레벨 남음';
+    }
+    ov.classList.remove('hidden');
+    return true;
+  }
+  hideLevelUp() { const ov = $('#levelup'); if (ov) ov.classList.add('hidden'); }
+  hideResult() { $('#result').classList.add('hidden'); this.hideLevelUp(); }
 
   /* ---------------- 상점 ---------------- */
   _buildShop() {

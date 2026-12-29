@@ -12,7 +12,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.60';
+} from './config.js?v=1.28.61';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -20,30 +20,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.60';
+} from './store.js?v=1.28.61';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.60';
-import { buildGym } from './court.js?v=1.28.60';
-import { mergeStaticScene } from './merge.js?v=1.28.60';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.60';
-import { Athlete } from './athlete.js?v=1.28.60';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.60';
-import { ShuttleView } from './shuttle.js?v=1.28.60';
-import { RestView } from './restview.js?v=1.28.60';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.60';
-import { Input } from './input.js?v=1.28.60';
-import { SwipeTrail } from './swipetrail.js?v=1.28.60';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.60';
-import { sfx } from './audio.js?v=1.28.60';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.60';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.60';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.60';
-import { OnlineNet } from './online.js?v=1.28.60';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.60';
-import { RacketViewer } from './viewer.js?v=1.28.60';
+} from './progress.js?v=1.28.61';
+import { buildGym } from './court.js?v=1.28.61';
+import { mergeStaticScene } from './merge.js?v=1.28.61';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.61';
+import { Athlete } from './athlete.js?v=1.28.61';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.61';
+import { ShuttleView } from './shuttle.js?v=1.28.61';
+import { RestView } from './restview.js?v=1.28.61';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.61';
+import { Input } from './input.js?v=1.28.61';
+import { SwipeTrail } from './swipetrail.js?v=1.28.61';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.61';
+import { sfx } from './audio.js?v=1.28.61';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.61';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.61';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.61';
+import { OnlineNet } from './online.js?v=1.28.61';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.61';
+import { RacketViewer } from './viewer.js?v=1.28.61';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2996,9 +2996,8 @@ function updateShuttle(dt) {
   /* v1.26.1 — 싱글도 고정 1/120 스텝. 예전에는 프레임 dt의 1/3로 3번 굴려서
    *  프레임이 튀는 순간(긴 dt) 공 시간이 잘리고(0.02초 상한), 다음 프레임에
    *  몰아서 진행돼 공이 '끊겨' 보였습니다. 이제 온라인과 같은 누적기로 돌립니다. */
-  /* v1.26.1 — 초보 난이도는 셔틀 시간이 천천히 흐릅니다(tempo 0.82).
-   *  공의 궤적(어디로 떨어지나)은 그대로 두고 비행·낙하가 18% 느려져,
-   *  처음 하는 사람도 공을 보고 자리로 이동할 시간이 생깁니다.
+  /* v1.28.61 — 초보(D조) 템포 정속 통일(tempo 1.0 · 중수·고수·선수와 동일).
+   *  난이도별 tempo 값은 남아 있어(1.0) 궤적(어디로 떨어지나)과 비행 시간이 모든 난이도에서 같습니다.
    *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
   const tempo = isOnline() ? 1 : (activeDiff().tempo || 1);
   G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo * shSlow;

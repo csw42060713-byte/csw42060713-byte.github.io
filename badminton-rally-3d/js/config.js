@@ -30,20 +30,18 @@ export const PHYS = {
  * perfectR/goodR: 내 스윙 판정 반경(m) — 라켓 리치(REACH) 안에서만 의미가 있고, 초보일수록 넓게 잡습니다
  * shuttle: AI 타구 속도 배율 */
 export const DIFF = {
-  /* v1.26.1 — "너무빨라 공이" · "처음하는 사람도 할수있게" 피드백.
-   *  초보는 셔틀 시간을 0.82배로 늘려(tempo) 공 전체가 18% 느리게 흐르고,
-   *  AI 이동 4.15 → 3.85, 반응 0.30 → 0.45초, 스매시 12% → 3%, 네트 속공 0%,
-   *  목표 정확도 ↓(aimErr 0.88)로 처음 하는 사람도 공을 보고 이동해 받아넘길 수 있게 했습니다.
-   *  타구 속도 배율(shuttle)은 1.0 — 속도를 줄이면 AI의 착지 계산이 어긋나 아웃·네트가 늘어
-   *  가만히 있어도 점수를 얻는 이상한 경기가 됩니다. 그래서 궤적은 그대로 두고 시간만 늘립니다.
-   *  (중수·고수·선수는 tempo 1.0 — 단계적으로 빨라지는 구도 유지) */
+  /* v1.28.61 — 초보(D조) 템포 정속 통일(사용자 확정: "1.0으로 통일해도"): tempo 0.82 → 1.0.
+   *  중수·고수·선수와 같이 셔틀 시간이 1.0배 정속으로 흐르고,
+   *  초보 배려는 그대로 유지합니다 — 반응 0.45초(reaction) · 목표 정확도 ↓(aimErr 0.88) ·
+   *  스매시 3%(smashChance) · 판정 반경 넓게(perfectR 0.64 · goodR 1.16) · 네트 구제 0.95(netRescue)
+   *  · AI 이동 3.85(aiSpeed 3.85 · aiAccel 10.0) · 타구 속도 배율 1.0(shuttle). */
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
     aiSpeed: 3.85, aiAccel: 10.0, reaction: 0.45, reach: 1.66,
     aimErr: 0.88, smashChance: 0.03, dropChance: 0.42, netAttack: 0.0,
     stamina: 0.85, staminaDrain: 1.25, guide: 0.95, assist: 0.45,
     aggr: 0.25, lineMargin: 1.2, read: 0.12,
-    perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 0.82, aiErrMul: 1.0, netRescue: 0.95,
+    perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.95,
   },
   mid: {
     key: 'mid', name: '중수', tag: 'B조', short: '중수',
@@ -138,16 +136,30 @@ export const REACH = {
 };
 
 /* ---------------- 성장 · 진행 ----------------
- * v1.28.2 — 1년 커브 재설계(사용자: "1개월 초보 · 3개월 중수 · 6개월 고수 · 1년 고인물").
- *  기준: 하루 5~10판(평균 7판, 판당 EXP 약 140) 꾸준히 —
- *   · Lv.10 ≈ 25일(1개월 초보) · Lv.20 ≈ 80일(3개월 중수)
- *   · Lv.34 ≈ 190일(6개월 고수) · Lv.50 ≈ 350일(1년 고인물 · 만렙)
- *  expFor 는 거듭제곱 곡선(1120 × level^0.585)이라 초반은 빠르고 후반은 완만하게
- *  늘어나, 레벨이 오를수록 '한 레벨'의 무게가 자연스럽게 커집니다. */
+ * v1.28.61 — 레벨 경험치 곡선 개편(사용자 승인): 기존 1120 × level^0.585 는 Lv.1→2 가
+ *  1,120 EXP 라 초보 기준 12승 이상 걸려 초반 성장이 답답했습니다.
+ *  새 곡선 expFor = 120 + 28 × level^1.65 —
+ *   · Lv.1→2 = 148(일반 승리 1~2판) · Lv.2→3 = 208 · Lv.5 = 519 · Lv.10 = 1,371
+ *   · Lv.20 = 4,045 · Lv.49 = 17,338 · Lv.1→50 총합 ≈ 332,907 EXP
+ *  초반은 빠르게 오르고(1~2판에 한 레벨), 뒤로 갈수록 한 레벨의 무게가 커져
+ *  하루 7판(≈600~1,000 EXP) 기준 Lv.10 ≈ 1주 · Lv.20 ≈ 1~1.5개월 · Lv.50 ≈ 1년 안팎입니다.
+ *  v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급: 5·10·15…45 = 1개, 최고 레벨 50 = 3개. */
 export const LEVEL = {
   MAX: 50,
-  expFor(level) { return Math.round(1120 * Math.pow(Math.max(1, level), 0.585)); },
+  expFor(level) { return Math.round(120 + 28 * Math.pow(Math.max(1, level), 1.65)); },
   coinsFor(level) { return 50 + level * 15; },
+  keyMilestoneEvery: 5,    // 5레벨마다 🔑 열쇠 마일스톤
+  keysFor(level) {
+    const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
+    if (lv === LEVEL.MAX) return 3;
+    return lv % LEVEL.keyMilestoneEvery === 0 ? 1 : 0;
+  },
+  /* 현재 레벨 다음의 🔑 마일스톤 레벨(없으면 0 = 만렙) */
+  nextKeyLevel(level) {
+    const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
+    if (lv >= LEVEL.MAX) return 0;
+    return Math.min(LEVEL.MAX, Math.ceil((lv + 1) / LEVEL.keyMilestoneEvery) * LEVEL.keyMilestoneEvery);
+  },
   tokenEvery: 1,           // 레벨업마다 무료 스탯 포인트
 };
 
@@ -446,7 +458,10 @@ export function fx(s) {
     staminaDrain: 1.06 - sta * 0.028, // 0.92 → 0.5
     staminaRegen: 0.7 + sta * 0.045,
     setRecover: 0.3 + sta * 0.021,    // 세트 간 회복률 0.4 → 0.72
-    moveSpeed: 3.45 + spd * 0.135,    // 4.13 → 6.15
+    /* v1.28.61 — 초반 이동 속도 상향(사용자: "처음 스피드 좀 답답한데"): 3.45 + spd×0.135 →
+     *  4.05 + spd×0.115. spd 5(기본) 4.13 → 4.63 m/s(+12%) · spd 20(만렙) 6.15 → 6.35 m/s(+3%).
+     *  스피드 강화 성장 폭(4.63 → 6.35, +37%)은 그대로 유지합니다. */
+    moveSpeed: 4.05 + spd * 0.115,    // 4.625 → 6.35
     reach: 1.4 + spd * 0.023,         // 1.51 → 1.86
     reachSpeed: 0.9 + spd * 0.02,
     smashSpeed: 44 + pow * 2.45,      // 56 → 93

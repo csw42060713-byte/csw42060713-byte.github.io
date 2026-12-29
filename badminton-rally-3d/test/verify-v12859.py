@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.60 검증 — v1.28.58 즉시 수정 2건 + 회귀 전체:
+"""코트 스매시 (COURT SMASH) v1.28.61 검증 — v1.28.58 즉시 수정 2건 + 회귀 전체:
   · 가방 미보유 스킨 라벨 "??? 미보유" 통일(히든 등급명 혼동 제거 · 뷰어도 동일)
   · 여자 캐릭터 허리 옆 치마·반바지·허리 밴드 윗단이 셔츠 밖으로 튀어나오던 뾰족한 모서리 제거(윗단을 셔츠 안으로 감음)
   · 회귀: 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 임팩트 · 3D 라켓 뷰어 스튜디오 · 6등급 스킨/상자 확률표/필터
 
-  python3 test/verify-v12860.py            # 로컬
-  python3 test/verify-v12860.py --live     # 라이브 (?nocache=12860)
+  python3 test/verify-v12861.py            # 로컬
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12861)
 
-  A 정적: 버전 1.28.60 · v1.28.60 수정 마커 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
-  B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 미보유 라벨 "??? 미보유" · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12860-bag-grades-390.png
+  A 정적: 버전 1.28.61 · v1.28.61 수정 마커 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
+  B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 미보유 라벨 "??? 미보유" · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12861-bag-grades-390.png
   C 3D 뷰어: 가방 카드 → 열림 · 셔틀릭스 스튜디오(환경맵/조명 8·27° 카메라/거트 40줄/밴드 프레임/그립 나선/참/오라) ·
-        등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12860-racket-viewer-390.png · 미보유 뷰어 이름 "??? 미보유"
+        등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12861-racket-viewer-390.png · 미보유 뷰어 이름 "??? 미보유"
   D 6등급 상자: 확률표(합계 100 · 4/5/6등급 10/25/100% · 기대 3.75%) · 몬테카를로 · 결정론적 추첨(등급 경계) ·
-        중복 방지 연속 개봉 · 소진 시 보너스 스킬 조각+골드 · 스킬 조각 누적 레벨업 · 확률표 UI(390·320) · v12860-chest-odds-390.png
-  E 파트 A: 포니테일 단일 테이퍼 곡선 메쉬(구슬 0) · 허리 윗단 셔츠 안 감김 기하 실측 · v12860-female-closeup-390.png · 임팩트 링 얇은 지오메트리·스킨 색·투명도 · v12860-impact-390.png · 드로우콜 ≤360
+        중복 방지 연속 개봉 · 소진 시 보너스 스킬 조각+골드 · 스킬 조각 누적 레벨업 · 확률표 UI(390·320) · v12861-chest-odds-390.png
+  E 파트 A: 포니테일 단일 테이퍼 곡선 메쉬(구슬 0) · 허리 윗단 셔츠 안 감김 기하 실측 · v12861-female-closeup-390.png · 임팩트 링 얇은 지오메트리·스킨 색·투명도 · v12861-impact-390.png · 드로우콜 ≤360
   F 인게임·320: 3인칭 기본/임팩트 드로우콜 ≤360 · 가로 넘침 0 · 콘솔 오류 0 · 한글 깨짐 0
 """
 import argparse
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9360
-VER = '1.28.60'
+VER = '1.28.61'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12860&test=1'
+    BASE = ORIGIN + '?nocache=12861&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12860' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12861' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12860'
+    url = ORIGIN + path + sep + 'nc=12861'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -150,7 +150,7 @@ mk_z = {
     'seat_tuck': ('[0.188, 0.000], [0.181, 0.026], [0.158, 0.040], [0.124, 0.052], [0.098, 0.064]' in ath),
     'waist_tuck': ('[[0.100, 0.060], [0.118, 0.050], [0.144, 0.034], [0.154, 0.016]' in ath and '[[0.150, 0.004], [0.158, 0.016], [0.146, 0.032], [0.118, 0.046], [0.096, 0.056]]' in ath),
 }
-check('A10 v1.28.60 즉시 수정 마커 — 가방·뷰어 미보유 라벨 "??? 미보유"(히든 혼동 0) · 치마/반바지/허리 밴드 윗단을 셔츠 안으로 감음(0.096~0.100)',
+check('A10 v1.28.61 즉시 수정 마커 — 가방·뷰어 미보유 라벨 "??? 미보유"(히든 혼동 0) · 치마/반바지/허리 밴드 윗단을 셔츠 안으로 감음(0.096~0.100)',
       all(mk_z.values()), {k: v for k, v in mk_z.items() if not v})
 
 # ================= 브라우저 공통 =================
@@ -196,7 +196,7 @@ with sync_playwright() as p:
     # ================= B. 가방 6등급 필터 =================
     pg.evaluate("() => document.getElementById('bag-tab').click()")
     pg.wait_for_timeout(380)
-    shot(pg, OUT + '/v12860-bag-grades-390.png')
+    shot(pg, OUT + '/v12861-bag-grades-390.png')
     bag = pg.evaluate(BAG_JS)
     tabs = bag['tabs']
     labels = [(t['label'], t['count']) for t in tabs]
@@ -252,11 +252,11 @@ with sync_playwright() as p:
     pg2.evaluate("() => document.getElementById('bag-tab').click()")
     pg2.wait_for_timeout(350)
     bag2 = pg2.evaluate(BAG_JS)
-    shot(pg2, OUT + '/v12860-bag-grades-320.png')
+    shot(pg2, OUT + '/v12861-bag-grades-320.png')
     pg2.evaluate("() => { const h = document.querySelector('.bf-tab[data-bagfilter=\"h\"]'); if (h) h.click(); }")
     pg2.wait_for_timeout(200)
     bag2h = pg2.evaluate(BAG_JS)
-    shot(pg2, OUT + '/v12860-bag-hidden-320.png')
+    shot(pg2, OUT + '/v12861-bag-hidden-320.png')
     pg2.evaluate("() => { const a = document.querySelector('.bf-tab[data-bagfilter=\"all\"]'); if (a) a.click(); }")
     pg2.wait_for_timeout(150)
     check('B5 320×568 가방: 가로 넘침 0(%d/%d · %s) · 텍스트 잘림 0(%s) · 탭 7개 유지 · 히든 필터 카드 2장(활성 탭 스크롤 %d)' % (
@@ -264,7 +264,7 @@ with sync_playwright() as p:
           bag2['sw'] <= bag2['cw'] + 1 and len(bag2['over']) == 0 and len(bag2['clip']) == 0 and len(bag2['tabs']) == 7
           and bag2h['cards'] and len(bag2h['cards']) == 2 and len(bag2h['clip']) == 0,
           {'sw': bag2['sw'], 'cw': bag2['cw'], 'over': bag2['over'], 'clip': bag2['clip'], 'clipH': bag2h['clip'], 'fw': bag2h['fw']})
-    # v1.28.60 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
+    # v1.28.61 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
     locked_c = [c for c in bag['cards'] if not c['owned']]
     masked_c = [c for c in locked_c if c['name'].startswith('???')]
     named_c = [c for c in locked_c if c['name'] and not c['name'].startswith('???')]
@@ -327,25 +327,25 @@ with sync_playwright() as p:
     pg.evaluate("() => { const v = window.__SR.viewerObj; v.spin = false; v.yaw = -0.35; v.pitch = 0.08; v.zoom = 1; document.getElementById('rv-impact').click(); }")
     pg.wait_for_timeout(230)
     imp = pg.evaluate("""() => { const v = window.__SR.viewerObj; const im = v.impact; return { on: !!(im && im.t >= 0), ring0: '#' + im.rings[0].material.color.getHexString(), core: im.core.material.opacity, star: im.star.material.opacity, sparks: im.spPts.material.opacity }; }""")
-    shot(pg, OUT + '/v12860-racket-viewer-impact-390.png')
+    shot(pg, OUT + '/v12861-racket-viewer-impact-390.png')
     pg.wait_for_timeout(1000)
     pg.evaluate("() => { const v = window.__SR.viewerObj; v.yaw = -0.38; v.pitch = 0.06; v.zoom = 1; v.renderOnce(); }")
     pg.wait_for_timeout(160)
-    shot(pg, OUT + '/v12860-racket-viewer-390.png')
+    shot(pg, OUT + '/v12861-racket-viewer-390.png')
     vs2 = pg.evaluate('() => window.__SR.viewerState()')
-    check('C5 ✦ 임팩트 미리보기: 발동(impactOn %s) · 스킨 시그니처 색 충격파(%s) · 코어/별/스파크 표시 · 3D 뷰어 캡처(v12860-racket-viewer-390.png) · 드로우콜 %d' % (
+    check('C5 ✦ 임팩트 미리보기: 발동(impactOn %s) · 스킨 시그니처 색 충격파(%s) · 코어/별/스파크 표시 · 3D 뷰어 캡처(v12861-racket-viewer-390.png) · 드로우콜 %d' % (
           imp['on'], imp['ring0'], vs2['calls']),
           imp['on'] and imp['ring0'] == '#a9c9ff' and imp['core'] > 0 and imp['star'] > 0 and imp['sparks'] > 0 and vs2['calls'] >= 30 and vs2['calls'] <= 220, imp)
     try:
         from PIL import Image
-        iw = Image.open(OUT + '/v12860-racket-viewer-390.png').convert('RGB')
+        iw = Image.open(OUT + '/v12861-racket-viewer-390.png').convert('RGB')
         W2, H2 = iw.size
         cpx = list(iw.crop((int(W2 * 0.15), int(H2 * 0.10), int(W2 * 0.85), int(H2 * 0.88))).getdata())
         bright = [c for c in cpx if c[0] + c[1] + c[2] > 420]
         dark = [c for c in cpx if c[0] < 70 and c[1] < 90 and c[2] < 80]
         badge = list(iw.crop((10, 10, 150, 46)).getdata())
         pink = [c for c in badge if max(c) - min(c) > 70]
-        check('C6 뷰어 캡처(v12860-racket-viewer-390.png) 픽셀 실측: 390×844 · 스튜디오 어두운 배경 %d · 라켓/오라 밝은 픽셀 %d · 상단 등급 배지 색 픽셀 %d' % (len(dark), len(bright), len(pink)),
+        check('C6 뷰어 캡처(v12861-racket-viewer-390.png) 픽셀 실측: 390×844 · 스튜디오 어두운 배경 %d · 라켓/오라 밝은 픽셀 %d · 상단 등급 배지 색 픽셀 %d' % (len(dark), len(bright), len(pink)),
               iw.size == (390, 844) and len(dark) >= 80000 and len(bright) >= 2500 and len(pink) >= 120,
               {'size': iw.size, 'dark': len(dark), 'bright': len(bright), 'pink': len(pink)})
     except Exception as ex:
@@ -471,7 +471,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(350)
     pg.evaluate("() => { const e = document.getElementById('kc-odds'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'end' }); const c = document.querySelector('#keychest .kc-card'); if (c) c.scrollTop = c.scrollHeight; }")
     pg.wait_for_timeout(220)
-    shot(pg, OUT + '/v12860-chest-odds-390.png')
+    shot(pg, OUT + '/v12861-chest-odds-390.png')
     ui_odds = pg.evaluate("""() => { const ov = document.getElementById('keychest'); const o = document.getElementById('kc-odds');
       if (!o) return null; const rc = o.getBoundingClientRect();
       const chips = [...o.querySelectorAll('.ko-chip')].map((c) => c.innerText.replace(/\\s+/g, ' ').trim());
@@ -505,7 +505,7 @@ with sync_playwright() as p:
                and pony['rings'][20] < pony['rings'][pony['maxIdx']] * 0.8 and pony['rings'][28] < pony['rings'][20] * 0.55)
     check('E1 포니테일 단일 곡선 메쉬 실측: pony 자식 %d(테일+머리끈 · 구체 %s) · %s %d정점/%d삼각형 · 반지름 루트 %.3f → 최대 %.3f(행 %d) → 끝 %.4f(날렵하게 좁아짐)' % (
           pony['kids'], pony['hasSphere'], pony['geo'], pony['verts'], pony['tris'], pony['root'], pony['peak'], pony['maxIdx'], pony['tip']), ok_pony, pony)
-    # E1b v1.28.60 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
+    # E1b v1.28.61 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
     #     모두 셔츠 허리 반지름(≈0.136 · z 0.087) 안에 묻혀 있는지 기하 실측.
     waist = pg.evaluate("""() => { const b = window.__SR.body();
       const ringTop = (m) => { const p = m.geometry.attributes.position; let maxY = -1e9; for (let i = 0; i < p.count; i++) if (p.getY(i) > maxY) maxY = p.getY(i);
@@ -525,18 +525,18 @@ with sync_playwright() as p:
       document.getElementById('hud').style.opacity = '0'; S.toMenu(); S.step(0.2); document.getElementById('menu').classList.add('hidden'); document.getElementById('app').classList.remove('menu-on');
       S.heroCloseup({ d: 1.05, side: 0.70, h: 1.55, ty: 1.47 }); }""")
     pg.wait_for_timeout(180)
-    shot(pg, OUT + '/v12860-female-closeup-390.png')
+    shot(pg, OUT + '/v12861-female-closeup-390.png')
     fc = pg.evaluate("() => ({ info: window.__SR.info(), sceneVis: getComputedStyle(document.getElementById('scene')).visibility })")
     try:
         from PIL import Image
-        im = Image.open(OUT + '/v12860-female-closeup-390.png').convert('RGB')
+        im = Image.open(OUT + '/v12861-female-closeup-390.png').convert('RGB')
         W2, H2 = im.size
         px = list(im.crop((int(W2 * 0.24), int(H2 * 0.52), int(W2 * 0.76), int(H2 * 0.86))).getdata())
         navy = [c for c in px if c[2] > c[0] + 25 and c[2] > c[1] + 8 and c[2] < 150 and c[0] < 90]
         mint = [c for c in px if c[1] > 150 and c[2] > 140 and c[0] < 150 and c[1] > c[0] + 45]
         hpx = list(im.crop((int(W2 * 0.18), int(H2 * 0.22), int(W2 * 0.82), int(H2 * 0.40))).getdata())
         brown = [c for c in hpx if 45 <= c[0] <= 120 and c[0] >= c[1] and c[1] < 85 and c[2] < 70]
-        check('E2 여자 근접 캡처(v12860-female-closeup-390.png): 드로우콜 %d(≤360) · 딥 네이비 상의 %d픽셀 · 민트 포인트 %d · 다크 브라운 헤어·포니테일 %d픽셀(≥900)' % (
+        check('E2 여자 근접 캡처(v12861-female-closeup-390.png): 드로우콜 %d(≤360) · 딥 네이비 상의 %d픽셀 · 민트 포인트 %d · 다크 브라운 헤어·포니테일 %d픽셀(≥900)' % (
               fc['info']['calls'], len(navy), len(mint), len(brown)),
               fc['sceneVis'] == 'visible' and 0 < fc['info']['calls'] <= 360 and len(navy) >= 1500 and len(mint) >= 300 and len(brown) >= 900,
               {'calls': fc['info']['calls'], 'navy': len(navy), 'mint': len(mint), 'brown': len(brown)})
@@ -552,7 +552,7 @@ with sync_playwright() as p:
       for (let i = 0; i < 80 && !(G.matchStats.hits >= 1); i++) S.step(1 / 120); }""")
     pg.evaluate("() => window.__SR.step(0.09)")
     pg.wait_for_timeout(40)
-    shot(pg, OUT + '/v12860-impact-390.png')
+    shot(pg, OUT + '/v12861-impact-390.png')
     impm = pg.evaluate("() => ({ im: window.__SR.impact(), info: window.__SR.info() })")
     # fx 인스턴스는 main.js 내부 fx — 링 지오메트리 파라미터는 소스 마커(A5)로 이미 검증. 여기서는 색·투명도·호출 수·스크린샷 실측.
     im = impm['im']
@@ -562,11 +562,11 @@ with sync_playwright() as p:
           and im['sig'] == '#ffd84a' and impm['info']['calls'] <= 360 and not im['flash'], im)
     try:
         from PIL import Image
-        iw = Image.open(OUT + '/v12860-impact-390.png').convert('RGB')
+        iw = Image.open(OUT + '/v12861-impact-390.png').convert('RGB')
         ipx = list(iw.crop((0, 200, 390, 620)).getdata())
         gold = [c for c in ipx if c[0] > 200 and c[1] > 150 and c[2] < 150 and c[0] - c[2] > 60]
         white = [c for c in ipx if c[0] > 245 and c[1] > 245 and c[2] > 235]
-        check('E4 임팩트 캡처(v12860-impact-390.png) 픽셀 실측: 390×844 · 골드 스킨 글로우 %d픽셀(≥800) · 순백 포화 %d픽셀(≤26000 — 두꺼운 흰 도넛 제거)' % (len(gold), len(white)),
+        check('E4 임팩트 캡처(v12861-impact-390.png) 픽셀 실측: 390×844 · 골드 스킨 글로우 %d픽셀(≥800) · 순백 포화 %d픽셀(≤26000 — 두꺼운 흰 도넛 제거)' % (len(gold), len(white)),
               iw.size == (390, 844) and len(gold) >= 800 and len(white) <= 26000,
               {'size': iw.size, 'gold': len(gold), 'white': len(white)})
     except Exception as ex:
@@ -591,7 +591,7 @@ with sync_playwright() as p:
       S.setTrophy(120); S.start({ view: '3p' }); S.step(0.35); S.ui.hint(''); const t = document.getElementById('toast'); if (t) t.classList.remove('show'); S.serve('long'); S.step(0.26);
       const d = document.documentElement; const over = []; document.querySelectorAll('#hud *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: S.G.phase, calls: S.info().calls, over: over.slice(0, 5), sw: d.scrollWidth, cw: d.clientWidth }; }""")
-    shot(pg, OUT + '/v12860-ingame-390.png')
+    shot(pg, OUT + '/v12861-ingame-390.png')
     check('F1 인게임 3인칭(390): phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s)' % (ing['phase'], ing['calls'], ing['sw'], ing['cw'], ing['over'] or '-'),
           ing['phase'] in ('serve', 'rally') and ing['calls'] <= 360 and ing['sw'] <= ing['cw'] + 1 and len(ing['over']) == 0, ing)
     # 320 인게임 + 320 확률표
@@ -601,14 +601,14 @@ with sync_playwright() as p:
     pg32.wait_for_timeout(120)
     i32 = pg32.evaluate("""() => { const S = window.__SR; const d = document.documentElement; const over = []; document.querySelectorAll('#hud *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: S.G.phase, calls: S.info().calls, sw: d.scrollWidth, cw: d.clientWidth, over: over.slice(0, 6) }; }""")
-    shot(pg32, OUT + '/v12860-ingame-320.png')
+    shot(pg32, OUT + '/v12861-ingame-320.png')
     pg32.evaluate("() => { const S = window.__SR; S.toMenu(); S.step(0.2); document.querySelectorAll('.overlay').forEach((o) => { if (o.id !== 'app' && o.id !== 'boot') o.classList.add('hidden'); }); }")
     pg32.wait_for_timeout(200)
     pg32.evaluate("() => document.getElementById('chest-tab').click()")
     pg32.wait_for_timeout(320)
     pg32.evaluate("() => { const c = document.querySelector('#keychest .kc-card'); if (c) c.scrollTop = c.scrollHeight; }")
     pg32.wait_for_timeout(200)
-    shot(pg32, OUT + '/v12860-chest-odds-320.png')
+    shot(pg32, OUT + '/v12861-chest-odds-320.png')
     o32 = pg32.evaluate("""() => { const ov = document.getElementById('keychest'); const o = document.getElementById('kc-odds'); const card = ov.querySelector('.kc-card');
       o.scrollIntoView({ block: 'end' });
       const rc = o.getBoundingClientRect(), cr = card.getBoundingClientRect();
@@ -618,7 +618,7 @@ with sync_playwright() as p:
     pg32.wait_for_timeout(120)
     pg32.evaluate("() => { const o = document.getElementById('kc-odds'); if (o) o.scrollIntoView({ block: 'end' }); }")
     pg32.wait_for_timeout(100)
-    shot(pg32, OUT + '/v12860-chest-odds-320.png')
+    shot(pg32, OUT + '/v12861-chest-odds-320.png')
     check('F2 320×568: 인게임 phase %s · 드로우콜 %d(≤360) · 넘침 0(%d/%d · %s) || 확률표 카드 안(%s)·화면 안(%s) · 칩 %d · 6행 · 잘림 0(%s) · 카드 가로 넘침 %d/%d · 문서 %d/%d' % (
           i32['phase'], i32['calls'], i32['sw'], i32['cw'], i32['over'] or '-', o32['inCard'], o32['inView'], o32['chips'], o32['clip'] or '-', o32['sw'], o32['cw'], o32['docSw'], o32['docCw']),
           i32['phase'] in ('serve', 'rally') and i32['calls'] <= 360 and i32['sw'] <= i32['cw'] + 1 and len(i32['over']) == 0
@@ -633,7 +633,7 @@ with sync_playwright() as p:
       const over = []; document.querySelectorAll('#racket-viewer .rv-top *, #racket-viewer .rv-actions *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className) + ''); });
       const btns = [...document.querySelectorAll('.rv-actions .rv-btn')].filter((b) => !b.classList.contains('hidden')).map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), in: r.left >= -1 && r.right <= innerWidth + 1 }; });
       return { open: st.open, calls: st.calls, rar: document.getElementById('rv-rarity').textContent, num: document.getElementById('rv-grade-num').textContent, over, btns, sw: d.scrollWidth, cw: d.clientWidth }; }""")
-    shot(pg32, OUT + '/v12860-racket-viewer-320.png')
+    shot(pg32, OUT + '/v12861-racket-viewer-320.png')
     pg32.evaluate("() => window.__SR.closeViewer()")
     check('F3 320 뷰어: 열림 %s · 드로우콜 %d · 배지 "%s %s" · 버튼 %d개 전부 화면 안(%s) · 넘침 0(%s · %d/%d)' % (
           v32['open'], v32['calls'], v32['rar'], v32['num'], len(v32['btns']), all(b['in'] for b in v32['btns']), v32['over'] or '-', v32['sw'], v32['cw']),
@@ -651,7 +651,7 @@ print('\n==== RESULT: %s (%d/%d) ====' % ('PASS' if not fails else 'FAIL', len(r
 for f in fails:
     print('  FAIL:', f)
 try:
-    with open(OUT + '/verify-v12860.json' if not args.live else OUT + '/verify-v12860-live.json', 'w') as fp:
+    with open(OUT + '/verify-v12861.json' if not args.live else OUT + '/verify-v12861-live.json', 'w') as fp:
         json.dump({'ver': VER, 'live': bool(args.live), 'pass': len(res) - len(fails), 'total': len(res), 'fails': fails, 'res': res}, fp, ensure_ascii=False)
 except Exception:
     pass

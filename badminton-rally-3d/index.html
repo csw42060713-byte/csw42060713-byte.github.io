@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.60" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.61" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -126,7 +126,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.60';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.61';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -221,7 +221,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.60</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.61</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -246,6 +246,7 @@
           <div class="up-hero-top"><b id="lv-badge">LV 1</b><span id="g-grade">D조 · 0🏆</span></div>
           <div class="g-xp"><i id="lv-fill"></i></div>
           <div class="up-hero-meta"><span id="lv-meta">EXP 0 / 120</span><span id="lv-streak">연승 0</span></div>
+          <div class="lv-key-hint" id="lv-key-hint">다음 🔑 열쇠 보상: LV 5 · 4레벨 남음</div>
         </div>
 
         <section class="up-sec">
@@ -620,6 +621,17 @@
     </div>
   </div>
 
+  <!-- ================= LEVEL UP · 레벨업 축하 팝업 (v1.28.61) ================= -->
+  <div id="levelup" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lu-lv">
+    <div class="lu-card">
+      <div class="lu-kicker" id="lu-kicker">LEVEL UP</div>
+      <div class="lu-lv" id="lu-lv"></div>
+      <div class="lu-rewards" id="lu-rewards"></div>
+      <div class="lu-next" id="lu-next"></div>
+      <button id="lu-ok" class="lu-ok" type="button">확인</button>
+    </div>
+  </div>
+
   <!-- ================= CHEST OPEN · 상자 열기 (v1.28.19) ================= -->
   <div id="chestopen" class="overlay hidden">
     <div class="chest-card">
@@ -778,8 +790,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.60" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.61" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.60"></script>
+<script type="module" src="./js/main.js?v=1.28.61"></script>
 </body>
 </html>
