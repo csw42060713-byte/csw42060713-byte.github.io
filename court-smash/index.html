@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.min.css?v=1.28.69" />
+<link rel="stylesheet" href="./css/style.min.css?v=1.28.70" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -145,7 +145,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.69';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.70';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -165,7 +165,7 @@
         </button>
         <span class="top-wallet">
           <span class="top-coins"><i></i><b id="top-coins">420</b></span>
-          <button id="top-keys-chip" class="top-keys" aria-label="보유 열쇠 · 눌러서 열쇠 상점"><span class="tk-ico">🔑</span><b id="top-keys">0</b></button>
+          <button id="top-keys-chip" class="top-keys" aria-label="보유 열쇠 · 눌러서 열쇠 획득 방법 보기"><span class="tk-ico">🔑</span><b id="top-keys">0</b></button>
         </span>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
           <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
@@ -215,6 +215,9 @@
           <span class="tutb-txt"><b>실전 튜토리얼 · 9단계</b><small>공을 한 번씩 쳐 보며 구질 배우기 · 🔑 열쇠 +1 · 150 G</small></span>
           <span class="tutb-go">시작 ›</span>
         </button>
+        <!-- v1.28.70 — 📅 출석 이벤트(5/10/30일 마일스톤) · 🔥 15연승 열쇠 배지 -->
+        <div id="attend-strip" class="attend-strip" role="button" tabindex="0" aria-label="출석 이벤트 · 열쇠 획득 방법"></div>
+        <div id="streak-badge" class="streak-badge" aria-live="polite"></div>
       </div>
 
       <div class="m-body">
@@ -246,7 +249,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.69</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.70</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -254,7 +257,7 @@
         <div class="g-head bag-head">
           <button id="bag-back" class="g-back" aria-label="시합 화면으로">‹</button>
           <span class="g-title">🎒 가방</span>
-          <span class="g-wallet"><span class="gw-coins">🪙 <b id="bag-coins">0</b></span><span class="gw-keys">🔑 <b id="bag-keys">0</b></span><button id="bag-buykey" class="gw-buy" type="button" aria-label="골드로 열쇠 1개 사기">+ 열쇠</button></span>
+          <span class="g-wallet"><span class="gw-coins">🪙 <b id="bag-coins">0</b></span><span class="gw-keys">🔑 <b id="bag-keys">0</b></span></span>
         </div>
         <div id="bag-body" class="bag-body"></div>
       </div>
@@ -341,6 +344,16 @@
           <span class="tgl-ico">✋</span>
           <b>오른손</b>
           <span class="tgl-sub">탭하여 왼손 전환</span>
+        </button>
+      </section>
+
+      <!-- v1.28.70 — 🎭 감정표현 상대 차단 토글 -->
+      <section class="setup-sec">
+        <h3>감정표현</h3>
+        <button id="setup-emoteblock" class="toggle-btn wide" aria-pressed="false" type="button">
+          <span class="tgl-ico">🔇</span>
+          <b>감정표현 차단</b>
+          <span class="tgl-sub">켜면 상대 도발 모션·말풍선을 숨김</span>
         </button>
       </section>
 
@@ -555,8 +568,12 @@
     <div class="top-actions">
       <button id="view-btn" class="icon-btn wide" aria-label="시점 전환">1인칭</button>
       <button id="btn-mute" class="icon-btn" aria-label="소리">🔊</button>
+      <button id="emote-block-btn" class="icon-btn" aria-label="상대 감정표현 차단" aria-pressed="false">🙉</button>
       <button id="btn-pause" class="icon-btn" aria-label="일시정지">❚❚</button>
     </div>
+
+    <!-- v1.28.70 — 🎭 인게임 감정표현 버튼 (말풍선은 HUD 바깥 최상위로 — HUD 숨김·세리머니 중에도 보임) -->
+    <button id="emote-btn" class="emote-btn" type="button" aria-label="감정표현 발동"><span id="emote-btn-ico">✊</span><small id="emote-btn-name">주먹 불끈</small></button>
 
     <div class="special-stack">
       <button id="tech-btn" class="tech-btn" aria-label="시그니처 기술">
@@ -677,6 +694,9 @@
       <!-- v1.28.69 — 스킨 성장형 보너스(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) 별도 표기 -->
       <div class="res-skinbonus hidden" id="res-skinbonus"></div>
 
+      <!-- v1.28.70 — 🔥 연승 배지 (15연승까지 M승 · 🔑+1) -->
+      <div class="res-streak hidden" id="res-streak"></div>
+
       <!-- v1.28.19 — 인생 스매시 · 슬로모션 리플레이 · 9:16 공유 카드 -->
       <div class="res-smash" id="res-smash">
         <div class="rs-info">
@@ -751,6 +771,7 @@
         <div class="co-artwrap" id="co-artwrap">
           <div class="chest-art co-art" id="chest-art"><img id="co-img" class="co-img" src="assets/chests/chest-wood.png" alt="상자" draggable="false" /></div>
           <div class="co-shards" id="co-shards" aria-hidden="true"></div>
+          <div class="co-core" id="co-core" aria-hidden="true"><i></i></div>
           <div class="co-leak" id="co-leak"></div>
         </div>
         <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
@@ -925,6 +946,17 @@
     </div>
   </div>
 
+  <!-- v1.28.70 — 🎭 감정표현 말풍선 (최상위 · HUD 숨김에도 유지) -->
+  <div id="emote-bubble-me" class="emote-bubble me" aria-hidden="true"></div>
+  <div id="emote-bubble-ai" class="emote-bubble ai" aria-hidden="true"></div>
+
+  <!-- v1.28.70 — 🏆 승리 세리머니 3D 연출 캡션 (결과 화면 전 1.8~2.4초) -->
+  <div id="victory-ui" class="victory-ui hidden" role="button" aria-label="승리 세리머니 · 탭하면 결과 보기">
+    <b id="victory-title">🏆 승리!</b>
+    <span id="victory-sub">🏸 라켓 하늘로 던지기</span>
+    <small>탭하면 결과 보기 ›</small>
+  </div>
+
   <div id="fatal" class="hidden"></div>
 </div>
 
@@ -941,8 +973,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.69" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.70" } }
 </script>
-<script type="module" src="./js/app.min.js?v=1.28.69"></script>
+<script type="module" src="./js/app.min.js?v=1.28.70"></script>
 </body>
 </html>

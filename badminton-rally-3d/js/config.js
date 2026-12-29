@@ -1565,3 +1565,58 @@ export function skinStatText(idOrCfg) {
 export function skinBonusLines(id) {
   return { stat: skinStatText(id), passive: skinPassiveText(id) };
 }
+
+/* ============================================================
+ * v1.28.70 — 🔑 열쇠 희소성 경제 · 📅 출석 마일스톤 · 🔥 15연승 열쇠
+ *   · 골드(🪙) = 스탯·스킬·라켓 강화 전용. 열쇠는 골드로 구매하는 길을 완전히 닫고
+ *     플레이 성과(전술 도전 3/3 · 출석 5/10/30일 · 15연승 · 5레벨마다 · 트로피 로드 · 튜토리얼)로만 얻습니다.
+ *   · 매일 무료 출석 열쇠는 없습니다(하루 1개는 오직 오늘의 전술 도전 3/3 올클리어).
+ * ============================================================ */
+export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5/10/30일 (🔑+2/+3/+5) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
+export const KEY_FUTURE_NOTE = '+ 출시 후 광고/인앱결제 예정 — 열쇠를 더 얻을 수 있는 방법을 준비 중이에요 · 열쇠는 골드(🪙)로 살 수 없어요';
+export const ATTENDANCE_MILESTONES = [
+  { id: 'att5',  days: 5,  keys: 2, label: '5일 출석',  icon: '📅' },
+  { id: 'att10', days: 10, keys: 3, label: '10일 출석', icon: '🗓' },
+  { id: 'att30', days: 30, keys: 5, label: '30일 출석', icon: '🏅' },
+];
+export function attendanceMilestone(id) { return ATTENDANCE_MILESTONES.find((m) => m.id === id) || null; }
+/* 🔥 15연승마다 🔑 +1 — 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만 인정(하위 조 친선·도장깨기·훈련 제외) */
+export const STREAK_KEY_EVERY = 15;
+export const STREAK_KEY_REWARD = 1;
+export function streakKeyRemain(streak) {
+  const s = Math.max(0, streak | 0);
+  const r = s % STREAK_KEY_EVERY;
+  return r === 0 ? STREAK_KEY_EVERY : (STREAK_KEY_EVERY - r);
+}
+
+/* 🎭 감정표현 6종 — 기본 무료 1종(주먹 불끈) + 희소 해금 5종(에픽 이상 상자 2.5% 드롭 또는 🔑 15개 영구 해금 · 중복 없음) */
+export const EMOTE_COST = 15;
+export const EMOTE_DROP_CHANCE = 0.025;
+export const EMOTES = [
+  { id: 'fist', name: '주먹 불끈', icon: '✊', bubble: '✊', rarity: 'n', free: true, cost: 0, dur: 1.25,
+    desc: '라켓을 든 주먹을 불끈 쥐며 기세를 올립니다' },
+  { id: 'smirk_sip', name: '물 마시며 씩 웃기', icon: '😏', bubble: '😏💧', rarity: 'e', free: false, cost: EMOTE_COST, dur: 1.7,
+    desc: '물병을 한 모금 마시고 여유롭게 씩 웃어 보입니다' },
+  { id: 'guitar', name: '라켓 기타', icon: '🎸', bubble: '🎸🎶', rarity: 'e', free: false, cost: EMOTE_COST, dur: 1.7,
+    desc: '라켓을 기타처럼 안고 신나게 뜯어 봅니다' },
+  { id: 'yawn', name: '하품 손짓', icon: '🥱', bubble: '🥱💤', rarity: 'e', free: false, cost: EMOTE_COST, dur: 1.7,
+    desc: '크게 하품하며 손으로 입을 가립니다' },
+  { id: 'salute', name: '땀 닦고 경례', icon: '🫡', bubble: '🫡', rarity: 'e', free: false, cost: EMOTE_COST, dur: 1.9,
+    desc: '이마의 땀을 닦고 씩씩하게 경례합니다' },
+  { id: 'polish_trophy', name: '트로피 닦기', icon: '🏆', bubble: '🏆✨', rarity: 'e', free: false, cost: EMOTE_COST, dur: 1.9,
+    desc: '작은 트로피를 꺼내 반짝반짝 닦아 봅니다' },
+];
+export function emoteById(id) { return EMOTES.find((e) => e.id === id) || null; }
+export const EMOTE_FREE_IDS = EMOTES.filter((e) => e.free).map((e) => e.id);
+
+/* 🏆 승리 전용 세리머니 3종 (전설/히든급 희소) — 레전드 상자에서만 극소 확률 드롭(또는 🔑 영구 해금)
+ *   floor_roar 1.5% · knee_roar 1.5% · racket_toss 0.8% (레전드 상자 1개 기준 · 미보유만) */
+export const VICTORY_CELEBS = [
+  { id: 'floor_roar', name: '바닥에 라켓 놓고 포효', icon: '😤', bubble: '🔥', rarity: 'l', cost: 25, dropPct: 1.5, dur: 2.2,
+    desc: '라켓을 바닥에 내려놓고 양 주먹을 쥔 채 포효합니다' },
+  { id: 'knee_roar', name: '무릎 꿇고 두 팔 벌리기', icon: '🙌', bubble: '🙌', rarity: 'l', cost: 25, dropPct: 1.5, dur: 2.2,
+    desc: '무릎을 꿇고 두 팔을 활짝 벌리며 환호합니다' },
+  { id: 'racket_toss', name: '라켓 하늘로 던지기', icon: '🏸', bubble: '🏸✨', rarity: 'h', cost: 30, dropPct: 0.8, dur: 2.2,
+    desc: '라켓을 하늘 높이 던졌다가 다시 받아내는 최종 자랑 세리머니' },
+];
+export function celebById(id) { return VICTORY_CELEBS.find((c) => c.id === id) || null; }

@@ -5,7 +5,7 @@
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.69';
+const VERSION = '1.28.70';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 

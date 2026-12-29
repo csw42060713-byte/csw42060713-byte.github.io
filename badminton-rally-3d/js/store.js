@@ -11,7 +11,10 @@ import {
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
   skinBonusLines, skinPassive,
-} from './config.js?v=1.28.69';
+  EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
+  VICTORY_CELEBS, celebById,
+  ATTENDANCE_MILESTONES, attendanceMilestone,
+} from './config.js?v=1.28.70';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -49,7 +52,7 @@ function defaultSave() {
     flags: {},            // 첫 시합 · 온보딩 등
     record: { wins: 0, losses: 0, matches: 0, bestRally: 0, bestSpeedKmh: 0, bestSmashKmh: 0 },
     /* v1.28.57 — diff: null = 자동(트로피 조 기반). 예전 난이도 선택값은 별도 플래그가 있을 때만 씁니다. */
-    settings: { muted: false, leftHand: false, diff: null, mode: 11, style: 'attacker', view3p: false, court: 'gym' },
+    settings: { muted: false, leftHand: false, diff: null, mode: 11, style: 'attacker', view3p: false, court: 'gym', emoteBlock: false },
     /* v1.28.57 — 내 캐릭터 성별('male' | 'female'). 가방 상단 토글로 바꾸고 저장됩니다. */
     playerGender: 'male',
     // ---- 성장 ----
@@ -75,6 +78,10 @@ function defaultSave() {
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0, inbox: [] },
     // ---- v1.28.52 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
     trophyRoad: { claimed: [] },
+    /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1 · 5/10/30일 1회 수령) · 🎭 감정표현 · 🏆 승리 세리머니 */
+    attendance: { last: '', days: 0, claimed: [] },
+    emotes: { owned: ['fist'], equipped: 'fist' },
+    celebs: { owned: [], equipped: '' },
     // ---- v1.28.19 실전 전술 챌린지 (일일 3개) ----
     challenge: {
       date: '', arena: -1, ids: [], progress: {}, cleared: [],
@@ -299,6 +306,22 @@ export const save = (() => {
   s.challenge.meta.cleanStreak = Math.max(0, Math.round(num(s.challenge.meta.cleanStreak, 0)));
   s.challenge.meta.cleanBest = Math.max(s.challenge.meta.cleanStreak, Math.round(num(s.challenge.meta.cleanBest, 0)));
   s.challenge.keyClaimed = !!s.challenge.keyClaimed;
+  /* v1.28.70 — 출석 · 감정표현 · 승리 세리머니 마이그레이션/보정 */
+  if (!obj(s.attendance)) s.attendance = clone(base0.attendance);
+  if (typeof s.attendance.last !== 'string') s.attendance.last = '';
+  s.attendance.days = Math.max(0, Math.round(num(s.attendance.days, 0)));
+  if (!Array.isArray(s.attendance.claimed)) s.attendance.claimed = [];
+  s.attendance.claimed = s.attendance.claimed.filter((id, i, arr) => !!attendanceMilestone(id) && arr.indexOf(id) === i);
+  if (!obj(s.emotes)) s.emotes = clone(base0.emotes);
+  if (!Array.isArray(s.emotes.owned)) s.emotes.owned = EMOTE_FREE_IDS.slice();
+  s.emotes.owned = s.emotes.owned.filter((id, i, arr) => !!emoteById(id) && arr.indexOf(id) === i);
+  EMOTE_FREE_IDS.forEach((id) => { if (s.emotes.owned.indexOf(id) < 0) s.emotes.owned.push(id); });
+  if (!emoteById(s.emotes.equipped) || s.emotes.owned.indexOf(s.emotes.equipped) < 0) s.emotes.equipped = (EMOTE_FREE_IDS[0] || 'fist');
+  if (!obj(s.celebs)) s.celebs = clone(base0.celebs);
+  if (!Array.isArray(s.celebs.owned)) s.celebs.owned = [];
+  s.celebs.owned = s.celebs.owned.filter((id, i, arr) => !!celebById(id) && arr.indexOf(id) === i);
+  if (typeof s.celebs.equipped !== 'string' || (s.celebs.equipped && s.celebs.owned.indexOf(s.celebs.equipped) < 0)) s.celebs.equipped = '';
+  s.settings.emoteBlock = !!s.settings.emoteBlock;
   /* v1.28.57 — 난이도 4칸 삭제: 저장본에 예전 난이도 선택값이 남아 있어도 자동 매칭을 기본으로 합니다.
    *  (검증용으로 명시 설정한 경우 — save.settings.diffAutoOff 가 참일 때만 — 그 값을 씁니다) */
   if (!s.settings.diffAutoOff) s.settings.diff = null;
@@ -366,16 +389,10 @@ export function resetAll() {
 /* ---------------- v1.28.52 — 🔑 열쇠 ---------------- */
 export function keysCount() { return Math.max(0, Math.round(save.keys || 0)); }
 export function keyPrice() { return KEY.price; }
-/** 골드로 열쇠 n개 구매 (1개 = KEY.price 고정). 부족하면 { ok:false, reason:'coin', cost } */
+/** v1.28.70 — 골드(🪙) 열쇠 구매 완전 폐지: 골드 = 스탯·스킬·라켓 강화 전용.
+ *  예전 호출부/구버전 호환이 위해 함수는 남기되 항상 거부하고 코인·열쇠를 건드리지 않습니다. */
 export function buyKey(n) {
-  n = Math.max(1, Math.round(n || 1));
-  const cost = KEY.price * n;
-  if ((save.coins || 0) < cost) return { ok: false, reason: 'coin', cost, coins: save.coins || 0 };
-  if (keysCount() + n > KEY.maxStack) return { ok: false, reason: 'max', cost: 0 };
-  save.coins -= cost;
-  save.keys = keysCount() + n;
-  persist();
-  return { ok: true, n, cost, keys: save.keys, coins: save.coins };
+  return { ok: false, reason: 'disabled', n: 0, cost: 0, keys: keysCount(), coins: save.coins || 0, price: KEY.price };
 }
 export function addKeys(n) {
   n = Math.max(0, Math.round(n || 0));
@@ -383,6 +400,135 @@ export function addKeys(n) {
   save.keys = Math.min(KEY.maxStack, keysCount() + n);
   persist();
   return save.keys;
+}
+
+/* ---------------- v1.28.70 — 📅 출석 마일스톤 (하루 1회 접속 +1 · KST YYYY-MM-DD 중복 방지) ---------------- */
+/** KST(UTC+9) 기준 오늘 날짜 YYYY-MM-DD — 기기 시간대와 무관하게 한국 날짜로 셉니다 */
+export function kstDateStr(ms) {
+  const d = new Date((typeof ms === 'number' ? ms : Date.now()) + 9 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+}
+/** 접속 출석 체크 — 오늘(KST) 첫 접속이면 누적 출석일 +1 (하루 한 번만). */
+export function attendanceTick(ms) {
+  const today = kstDateStr(ms);
+  const a = save.attendance || (save.attendance = { last: '', days: 0, claimed: [] });
+  if (a.last === today) return { changed: false, days: a.days, today };
+  a.last = today;
+  a.days = Math.max(0, (a.days | 0)) + 1;
+  if (!Array.isArray(a.claimed)) a.claimed = [];
+  persist();
+  return { changed: true, days: a.days, today };
+}
+/** 출석 이벤트 상태 — { days, today, milestones:[{id,label,icon,days,keys,state,remain}], next, claimable } */
+export function attendanceState(ms) {
+  const today = kstDateStr(ms);
+  const a = save.attendance || { last: '', days: 0, claimed: [] };
+  const days = Math.max(0, a.days | 0);
+  const claimed = Array.isArray(a.claimed) ? a.claimed : [];
+  const milestones = ATTENDANCE_MILESTONES.map((m) => ({
+    id: m.id, days: m.days, keys: m.keys, label: m.label, icon: m.icon,
+    state: claimed.indexOf(m.id) >= 0 ? 'claimed' : (days >= m.days ? 'claimable' : 'locked'),
+    remain: Math.max(0, m.days - days),
+  }));
+  const next = milestones.find((m) => m.state !== 'claimed') || null;
+  return { days, today, last: a.last || '', claimed: claimed.slice(), milestones, next, claimable: milestones.filter((m) => m.state === 'claimable').length };
+}
+/** 출석 마일스톤 1회 수령 — 달성 + 미수령일 때만 🔑 지급(중복 수령 차단). */
+export function claimAttendance(id) {
+  const m = attendanceMilestone(id);
+  if (!m) return { ok: false, reason: 'unknown', id };
+  const a = save.attendance || (save.attendance = { last: '', days: 0, claimed: [] });
+  if (!Array.isArray(a.claimed)) a.claimed = [];
+  if (a.claimed.indexOf(id) >= 0) return { ok: false, reason: 'claimed', id, days: a.days | 0, keys: keysCount() };
+  if ((a.days | 0) < m.days) return { ok: false, reason: 'locked', id, days: a.days | 0, need: m.days, remain: m.days - (a.days | 0), keys: keysCount() };
+  a.claimed.push(id);
+  const before = keysCount();
+  const after = addKeys(m.keys);
+  persist();
+  return { ok: true, id, days: m.days, keysAdded: m.keys, keysBefore: before, keys: after, label: m.label };
+}
+
+/* ---------------- v1.28.70 — 🎭 감정표현 · 🏆 승리 세리머니 (희소 해금 · 중복 없음) ---------------- */
+export function emoteOwned(id) { return !!(save.emotes && Array.isArray(save.emotes.owned) && save.emotes.owned.indexOf(id) >= 0); }
+export function ownedEmotes() { return (save.emotes && Array.isArray(save.emotes.owned)) ? save.emotes.owned.slice() : EMOTE_FREE_IDS.slice(); }
+export function equippedEmote() {
+  const id = save.emotes && save.emotes.equipped;
+  const def = emoteById(id);
+  return def && emoteOwned(id) ? def : (emoteById((EMOTE_FREE_IDS[0] || 'fist')) || EMOTES[0]);
+}
+export function grantEmote(id) {
+  const def = emoteById(id);
+  if (!def) return false;
+  save.emotes = save.emotes || { owned: ['fist'], equipped: 'fist' };
+  if (!Array.isArray(save.emotes.owned)) save.emotes.owned = EMOTE_FREE_IDS.slice();
+  if (save.emotes.owned.indexOf(id) >= 0) return false;
+  save.emotes.owned.push(id);
+  persist();
+  return true;
+}
+export function equipEmote(id) {
+  const def = emoteById(id);
+  if (!def) return { ok: false, reason: 'unknown' };
+  if (!emoteOwned(id)) return { ok: false, reason: 'locked', id, need: def.cost || EMOTE_COST };
+  save.emotes.equipped = id;
+  persist();
+  return { ok: true, id, name: def.name };
+}
+/** 🔑 열쇠로 감정표현 영구 해금(1종 15개) — 이미 보유면 { ok:true, already:true } */
+export function unlockEmote(id) {
+  const def = emoteById(id);
+  if (!def) return { ok: false, reason: 'unknown', id };
+  if (emoteOwned(id)) return { ok: true, already: true, id, keys: keysCount() };
+  const need = def.cost || EMOTE_COST;
+  const have = keysCount();
+  if (have < need) return { ok: false, reason: 'key', id, need, have, keys: have };
+  save.keys = have - need;
+  grantEmote(id);
+  save.emotes.equipped = id;
+  persist();
+  return { ok: true, already: false, id, spent: need, keys: keysCount(), name: def.name };
+}
+
+export function celebOwned(id) { return !!(save.celebs && Array.isArray(save.celebs.owned) && save.celebs.owned.indexOf(id) >= 0); }
+export function ownedCelebs() { return (save.celebs && Array.isArray(save.celebs.owned)) ? save.celebs.owned.slice() : []; }
+export function equippedCeleb() {
+  const id = save.celebs && save.celebs.equipped;
+  const def = celebById(id);
+  return def && celebOwned(id) ? def : null;
+}
+export function grantCeleb(id) {
+  const def = celebById(id);
+  if (!def) return false;
+  save.celebs = save.celebs || { owned: [], equipped: '' };
+  if (!Array.isArray(save.celebs.owned)) save.celebs.owned = [];
+  if (save.celebs.owned.indexOf(id) >= 0) return false;
+  save.celebs.owned.push(id);
+  persist();
+  return true;
+}
+export function equipCeleb(id) {
+  if (!id) { save.celebs.equipped = ''; persist(); return { ok: true, id: '', name: '없음' }; }
+  const def = celebById(id);
+  if (!def) return { ok: false, reason: 'unknown' };
+  if (!celebOwned(id)) return { ok: false, reason: 'locked', id, need: def.cost || 25 };
+  save.celebs.equipped = id;
+  persist();
+  return { ok: true, id, name: def.name };
+}
+/** 🔑 열쇠로 승리 세리머니 영구 해금 (25 / 25 / 30개) */
+export function unlockCeleb(id) {
+  const def = celebById(id);
+  if (!def) return { ok: false, reason: 'unknown', id };
+  if (celebOwned(id)) return { ok: true, already: true, id, keys: keysCount() };
+  const need = def.cost || 25;
+  const have = keysCount();
+  if (have < need) return { ok: false, reason: 'key', id, need, have, keys: have };
+  save.keys = have - need;
+  grantCeleb(id);
+  save.celebs.equipped = id;
+  persist();
+  return { ok: true, already: false, id, spent: need, keys: keysCount(), name: def.name };
 }
 
 /* ---------------- v1.28.66 — 🏟 코트 스킨 영구 해금 (🔑 열쇠 10개) ---------------- */
@@ -809,8 +955,8 @@ export function chestSlots(now) {
       pct: c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - remain / Math.max(1, t.unlockSec))) : (c.state === 'ready' ? 1 : 0),
       canKey, keyCost, keys: kc, keyPrice: KEY.price,
       keyOk: canKey && kc >= keyCost, keysShort: Math.max(0, keyCost - kc),
-      keyBuyOk: canKey && (kc >= keyCost || (kc < KEY.maxStack && (save.coins || 0) >= KEY.price * Math.max(1, keyCost - kc))),
-      canGold: canKey, goldCost: canKey ? KEY.price * Math.max(1, keyCost - kc) : 0, goldOk: canKey && ((kc >= keyCost) || (save.coins || 0) >= KEY.price * Math.max(1, keyCost - kc)),
+      /* v1.28.70 — 골드로 열쇠를 사서 여는 길 폐지: 부족하면 열쇠를 모아야 합니다 */
+      keyBuyOk: false, canGold: false, goldCost: 0, goldOk: false,
     };
   });
 }
@@ -902,6 +1048,37 @@ export function rollChestSkin(def, arenaIdx, rng) {
     color: pick2.color, color2: pick2.color2, tag: pick2.tag, desc: pick2.desc, cfg: pick2.cfg, owned: false, exhausted: false, roll: skinRoll, chance };
 }
 
+/* ---------------- v1.28.70 — 상자 희소 코스메틱 드롭 추첨 ---------------- */
+/** 감정표현 드롭 — 에픽(grade 3) 이상 상자에서 2.5%, 미보유 희소 5종 중 하나(중복 없음) */
+export function rollEmoteDrop(def, rng) {
+  const rnd = typeof rng === 'function' ? rng : Math.random;
+  if (!def || (def.grade || 1) < 3) return null;
+  const owned = ownedEmotes();
+  const pool = EMOTES.filter((e) => !e.free && owned.indexOf(e.id) < 0);
+  if (!pool.length) return null;
+  const roll = rnd();
+  if (roll >= EMOTE_DROP_CHANCE) return null;
+  const pick = pool[Math.floor(rnd() * pool.length) % pool.length];
+  return { id: pick.id, name: pick.name, icon: pick.icon, rarity: pick.rarity, roll, chance: EMOTE_DROP_CHANCE };
+}
+/** 승리 세리머니 드롭 — 레전드 상자에서만(미보유만 · floor_roar 1.5% · knee_roar 1.5% · racket_toss 0.8%) */
+export function rollCelebDrop(def, rng) {
+  const rnd = typeof rng === 'function' ? rng : Math.random;
+  if (!def || def.id !== 'legend') return null;
+  const owned = ownedCelebs();
+  const pool = VICTORY_CELEBS.filter((c) => owned.indexOf(c.id) < 0);
+  if (!pool.length) return null;
+  const total = pool.reduce((s, c) => s + (c.dropPct || 0), 0) / 100;
+  const roll = rnd();
+  if (roll >= total) return null;
+  let r = rnd() * total;
+  for (const c of pool) {
+    r -= (c.dropPct || 0) / 100;
+    if (r < 0) return { id: c.id, name: c.name, icon: c.icon, rarity: c.rarity, roll, chance: total };
+  }
+  const c = pool[pool.length - 1];
+  return { id: c.id, name: c.name, icon: c.icon, rarity: c.rarity, roll, chance: total };
+}
 /* ---------------- v1.28.52 — 라켓 스킨 보유 · 장착 ---------------- */
 export function skinOwned(id) { return !!(save.skins && Array.isArray(save.skins.owned) && save.skins.owned.indexOf(id) >= 0); }
 export function ownedSkins() { return (save.skins && save.skins.owned ? save.skins.owned.slice() : []); }
@@ -976,6 +1153,11 @@ export function openChestSlot(i, opt) {
   /* v1.28.66 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);
   const skinKind = rolled.kind || 'none';
+  /* v1.28.70 — 🎭 감정표현(에픽 이상 상자 2.5%) · 🏆 승리 세리머니(레전드 상자 1.5/1.5/0.8%) 희소 드롭 — 미보유만 */
+  const emRoll = rollEmoteDrop(def, rnd);
+  const ceRoll = rollCelebDrop(def, rnd);
+  const emote = emRoll ? { id: emRoll.id, name: emRoll.name, icon: emRoll.icon, rarity: emRoll.rarity, roll: emRoll.roll, chance: emRoll.chance } : null;
+  const celeb = ceRoll ? { id: ceRoll.id, name: ceRoll.name, icon: ceRoll.icon, rarity: ceRoll.rarity, roll: ceRoll.roll, chance: ceRoll.chance } : null;
   let skin = null;
   let bonusCoin = 0, bonusShards = 0;
   if (skinKind === 'none') {
@@ -996,6 +1178,8 @@ export function openChestSlot(i, opt) {
     skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
   }
   /* ---- 원자적 반영: 열쇠 소모 → 보상 → 슬롯 비움 → persist 1회 ---- */
+  if (emote) { save.emotes = save.emotes || { owned: ['fist'], equipped: 'fist' }; save.emotes.owned.push(emote.id); }
+  if (celeb) { save.celebs = save.celebs || { owned: [], equipped: '' }; save.celebs.owned.push(celeb.id); }
   if (paidKey > 0) save.keys = Math.max(0, keysCount() - paidKey);
   save.coins = (save.coins || 0) + coin + bonusCoin;
   save.earned = (save.earned || 0) + coin + bonusCoin;
@@ -1011,6 +1195,8 @@ export function openChestSlot(i, opt) {
     skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,
     shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
     skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey, keyCost,
+    /* v1.28.70 — 희소 감정표현 · 승리 세리머니 드롭 */
+    emote, celeb,
     /* v1.28.69 — 스킨 획득 카드용 능력치 보너스 · 속성 패시브 두 줄 */
     skinBonus: skin && skin.id ? skinBonusLines(skin.id) : null,
     skinPassive: skin && skin.id ? skinPassive(skin.id) : null,

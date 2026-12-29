@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.69';
-import { drawRacket } from './card.js?v=1.28.69';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.70';
+import { drawRacket } from './card.js?v=1.28.70';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -874,6 +874,16 @@ export class OnlineNet {
         if (this.isHost() && this.state === 'playing') this._onPeerLand(data);
         break;
       }
+      /* v1.28.70 — 🎭 감정표현 · 🏆 승리 세리머니 동기화 (이전 버전 호환: 모르는 메시지는 default 에서 무시하듯,
+       *  구버전 클라이언트는 이 이벤트를 그냥 버리고 새 클라이언트는 상대 모션을 재생합니다) */
+      case 'em': {
+        this.game.peerEmote && this.game.peerEmote({ id: str(data.e, 24) });
+        break;
+      }
+      case 'vc': {
+        this.game.peerVictory && this.game.peerVictory({ id: str(data.c, 24) });
+        break;
+      }
       case 'point': {
         if (this.isHost()) return;
         this._lastPoint = data; this._ptCount = (this._ptCount || 0) + 1;
@@ -987,6 +997,16 @@ export class OnlineNet {
       cs: +num(p.cast, 0.5, 0.1, 2).toFixed(2),
       dur: +num(p.dur, 1, 0.2, 15).toFixed(2),
     }, { noref: true });
+  }
+
+  /* v1.28.70 — 🎭 감정표현 · 🏆 승리 세리머니 패킷 (최소 필드: e / c) */
+  sendEmote(id) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('em', { e: str(id, 24) }, { noref: true });
+  }
+  sendVictory(id) {
+    if (!this.room || this.state !== 'playing') return;
+    this.room.send('vc', { c: str(id, 24) }, { noref: true });
   }
 
   sendLand(info) {

@@ -4,12 +4,13 @@
  * ============================================================ */
 import {
   save, persist, addCoins, addKeys, grantChestSafe,
-} from './store.js?v=1.28.69';
+} from './store.js?v=1.28.70';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost, CHEST_TYPES,
-} from './config.js?v=1.28.69';
+  STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain,
+} from './config.js?v=1.28.70';
 
 export const todayKey = () => {
   const d = new Date();
@@ -426,17 +427,30 @@ export function tacticLevel(id) {
 export function settleMatch(res) {
   const p = save.profile;
   const d = ensureDaily();
-  const out = { expGain: 0, levelUps: [], streak: 0, streakBonus: 0, missionsDone: [], achNew: [], token: 0 };
+  const out = { expGain: 0, levelUps: [], streak: 0, streakBonus: 0, missionsDone: [], achNew: [], token: 0,
+    streakKey: 0, streakEligible: res.streakEligible !== false, streakRemain: streakKeyRemain(p.streak || 0) };
 
-  // 연승
-  if (res.win) {
-    p.streak = (p.streak || 0) + 1;
-    p.bestStreak = Math.max(p.bestStreak || 0, p.streak);
-  } else {
-    p.streak = 0;
+  /* v1.28.70 — 🔥 연승 카운트: 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만 인정.
+   *  하위 조 친선 도전·도장깨기·훈련·튜토리얼은 연승 카운트와 초기화에서 모두 제외합니다. */
+  const streakEligible = res.streakEligible !== false;
+  if (streakEligible) {
+    if (res.win) {
+      p.streak = (p.streak || 0) + 1;
+      p.bestStreak = Math.max(p.bestStreak || 0, p.streak);
+    } else {
+      p.streak = 0;
+    }
   }
-  out.streak = p.streak;
-  out.streakBonus = Math.round(Math.max(0, p.streak - 1) * 15 + (p.streak >= 3 ? 25 : 0));   // v1.26.1 — 골드 인플레이션 조정
+  out.streak = p.streak || 0;
+  out.streakEligible = streakEligible;
+  /* 15연승 달성마다 🔑 +1 (15 · 30 · 45 … 반복 가능) */
+  if (streakEligible && res.win && out.streak > 0 && out.streak % STREAK_KEY_EVERY === 0) {
+    out.streakKey = STREAK_KEY_REWARD;
+    addKeys(STREAK_KEY_REWARD);
+    if (typeof res.onStreakKey === 'function') { try { res.onStreakKey(out.streak); } catch (e) { /* 무음 */ } }
+  }
+  out.streakRemain = streakKeyRemain(out.streak);
+  out.streakBonus = streakEligible ? Math.round(Math.max(0, out.streak - 1) * 15 + (out.streak >= 3 ? 25 : 0)) : 0;   // v1.26.1 — 골드 인플레이션 조정
   if (out.streakBonus > 0) addCoins(out.streakBonus);
 
   // 누적 기록

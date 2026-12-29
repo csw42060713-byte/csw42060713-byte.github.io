@@ -9,11 +9,12 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.69';
+import { buildRacketModel } from './racket.js?v=1.28.70';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
 const _ankW = new THREE.Vector3();
+const _tossV = new THREE.Vector3();
 /* v1.28.8 — 최종 발 고정(IK 핀)용 임시 벡터·쿼터니언(매 프레임 재사용) */
 const _pinHip = new THREE.Vector3();
 const _pinD = new THREE.Vector3();
@@ -1290,6 +1291,23 @@ export class Athlete {
     this.armR.hand.add(this.towelProp);
     this.restA = null;
 
+    /* v1.28.70 — 감정표현·승리 세리머니 소품: 작은 트로피(감정표현 '트로피 닦기') · 라켓 투척 상태 */
+    this.trophyProp = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.22, metalness: 0.85 });
+    const tCup = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.026, 0.085, 12), goldMat);
+    tCup.position.y = 0.02; this.trophyProp.add(tCup);
+    const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.06, 8), goldMat);
+    tStem.position.y = -0.05; this.trophyProp.add(tStem);
+    const tBase = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.022, 0.075), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.55 }));
+    tBase.position.y = -0.088; this.trophyProp.add(tBase);
+    this.trophyProp.visible = false;
+    this.armR.hand.add(this.trophyProp);
+    this.emoteA = null;
+    this.victA = null;
+    this.tossA = null;
+    this.racketGroup = null;
+    this._rkLocalPos = null; this._rkLocalQuat = null;
+
     /* ---------------- 다리 ---------------- */
     this.legL = this._makeLeg(-1);
     this.legR = this._makeLeg(1);
@@ -1491,6 +1509,123 @@ export class Athlete {
   }
 
   restActive() { return !!this.restA; }
+
+  /* ---------------- v1.28.70 — 🎭 감정표현 · 🏆 승리 세리머니 모션 ---------------- */
+  emote(id) {
+    const DUR = { fist: 1.25, smirk_sip: 1.7, guitar: 1.7, yawn: 1.7, salute: 1.9, polish_trophy: 1.9 };
+    if (!(id in DUR)) return false;
+    if (this.victA) return false;
+    if (id !== 'fist' && this.swingState) return false;
+    this.reactA = null;
+    if (this.restA) { this.restA = null; this.bottleProp.visible = false; this.towelProp.visible = false; }
+    this.emoteA = { id, t: 0, dur: DUR[id], seed: Math.random() };
+    if (id === 'smirk_sip') this.bottleProp.visible = true;
+    if (id === 'polish_trophy') this.trophyProp.visible = true;
+    return true;
+  }
+  emoteActive() { return !!this.emoteA; }
+  victory(id) {
+    const DUR = { floor_roar: 2.2, knee_roar: 2.2, racket_toss: 2.2 };
+    if (!(id in DUR)) return false;
+    this._restoreRacket();
+    this.emoteA = null; this.reactA = null; this.restA = null; this.swingState = null;
+    this.bottleProp.visible = false; this.towelProp.visible = false; this.trophyProp.visible = false;
+    this.victA = { id, t: 0, dur: DUR[id], seed: Math.random() };
+    this.tossA = null;
+    return true;
+  }
+  victoryActive() { return !!this.victA; }
+  _restoreRacket() {
+    const g = this.racketGroup;
+    if (!g) return false;
+    const inHand = g.parent === this.racketPivot;
+    if (inHand) return false;
+    if (g.parent) g.parent.remove(g);
+    g.position.copy(this._rkLocalPos);
+    g.quaternion.copy(this._rkLocalQuat);
+    this.racketPivot.add(g);
+    this.tossA = null;
+    return true;
+  }
+  /* 승리 세리머니 도중 라켓을 손에서 분리(월드로 옮김) */
+  _detachRacket() {
+    const g = this.racketGroup;
+    if (!g || g.parent !== this.racketPivot) return null;
+    const sceneRoot = this.root.parent || this.root;
+    g.updateWorldMatrix(true, false);
+    const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
+    g.matrixWorld.decompose(wp, wq, ws);
+    this.racketPivot.remove(g);
+    g.position.copy(wp); g.quaternion.copy(wq); g.scale.copy(ws);
+    sceneRoot.add(g);
+    return { wp, wq };
+  }
+  /* v1.28.70 — 라켓 던지기·바닥 배치 진행(매 프레임 끝에서 호출) */
+  _updateToss(dt) {
+    const g = this.racketGroup;
+    if (!g || !this.victA) return;
+    const v = this.victA;
+    const id = v.id;
+    if (id !== 'racket_toss' && id !== 'floor_roar') return;
+    if (!this.tossA) this.tossA = { phase: 'wait', t: 0 };
+    const T = this.tossA;
+    if (T.phase === 'wait') {
+      const detachAt = id === 'racket_toss' ? 0.24 : 0.16;
+      if (v.t >= detachAt) {
+        const d = this._detachRacket();
+        if (d) {
+          T.phase = id === 'racket_toss' ? 'air' : 'floor';
+          T.t = 0;
+          T.p0 = d.wp.clone();
+          T.q0 = d.wq.clone();
+          T.flight = Math.max(0.4, v.dur - detachAt - 0.72);
+          T.f0 = id === 'racket_toss' ? 6.35 : 0;
+          T.spinAxis = new THREE.Vector3(0, 0, 1);
+          if (id === 'floor_roar') {
+            /* 바닥에 내려놓기 — 선수 루트 기준 옆·앞 바닥에 눕힘 */
+            const root = this.root;
+            root.add(g);
+            g.position.set(-0.62, 0.035, 0.26);
+            g.rotation.set(Math.PI / 2, 0.55, 0.22);
+            g.scale.setScalar(1);
+          }
+          T.t = 0;
+        }
+      }
+      return;
+    }
+    T.t += dt;
+    if (T.phase === 'air') {
+      const u = Math.min(1, T.t / T.flight);
+      const tt = T.t;
+      g.position.set(T.p0.x + 0.05 * u, T.p0.y + T.f0 * tt - 4.9 * tt * tt, T.p0.z);
+      const q = new THREE.Quaternion().setFromAxisAngle(T.spinAxis, -u * Math.PI * 4);
+      g.quaternion.copy(q).multiply(T.q0);
+      if (u >= 1) {
+        /* 다시 손으로 캐치 */
+        const sceneRoot = g.parent;
+        if (sceneRoot) sceneRoot.remove(g);
+        g.position.copy(this._rkLocalPos);
+        g.quaternion.copy(this._rkLocalQuat);
+        g.scale.setScalar(1);
+        this.racketPivot.add(g);
+        T.phase = 'caught';
+      }
+    }
+  }
+  tossState() {
+    const g = this.racketGroup;
+    if (!g) return null;
+    g.getWorldPosition(_tossV);
+    return {
+      active: !!(this.victA && (this.victA.id === 'racket_toss' || this.victA.id === 'floor_roar')),
+      id: this.victA ? this.victA.id : null,
+      phase: this.tossA ? this.tossA.phase : 'none',
+      detached: g.parent !== this.racketPivot,
+      y: +_tossV.y.toFixed(3), x: +_tossV.x.toFixed(3), z: +_tossV.z.toFixed(3),
+      t: this.victA ? +this.victA.t.toFixed(2) : 0,
+    };
+  }
 
   /** 앞발 런지 — 타구 순간 몸을 앞으로 던지는 동작 */
   lungeTo(power) {
@@ -1709,6 +1844,8 @@ export class Athlete {
   }
 
   setRacket(cfg) {
+    /* v1.28.70 — 투척·바닥 배치 중 새 라켓을 끼우면 먼저 원래 손으로 돌려놓습니다 */
+    this._restoreRacket();
     if (this.racketPivot.children.length) {
       const old = this.racketPivot.children[0];
       this.racketPivot.remove(old);
@@ -1734,6 +1871,10 @@ export class Athlete {
     r.group.rotation.copy(GRIP_TILT);
     r.group.scale.setScalar(1.0);
     this.racketPivot.add(r.group);
+    /* v1.28.70 — 승리 세리머니(라켓 던지기·바닥 배치)용 원래 로컬 배치 기억 */
+    this.racketGroup = r.group;
+    this._rkLocalPos = r.group.position.clone();
+    this._rkLocalQuat = r.group.quaternion.clone();
     this.racketHead = new THREE.Object3D();
     this.racketHead.position.y = r.headCY;
     r.group.add(this.racketHead);
@@ -2071,6 +2212,8 @@ export class Athlete {
   resetForServe(isRecv) {
     this.swingState = null;
     this.reactA = null;
+    this.emoteA = null; this.victA = null; this._restoreRacket();
+    this.bottleProp.visible = false; this.towelProp.visible = false; this.trophyProp.visible = false;
     this.split = 0; this.splitCool = 0;
     this.lunge = 0; this.slide = 0; this.land = 0;
     this.scT = -1; this.scKick = 0;
@@ -2770,6 +2913,84 @@ export class Athlete {
           };
       if (k >= 1) { this.reactA = null; rxA = null; }
     }
+
+    /* ---------------- v1.28.70 🎭 감정표현 · 🏆 승리 세리머니 오버레이 ----------------
+     *  rxA 와 같은 목표값 포맷(w·라켓팔·균형팔·머리·척추·몸높이)에 덧붙임 필드(lroll·ly·sy·rhand·headZ·torsoZ)를 얹습니다.
+     *  ovA 가 있으면 이번 프레임 rxA 로 덮어써 기존 득점/실점 리액션과 같은 경로로 반영됩니다. */
+    let ovA = null;
+    if (this.victA) {
+      const v = this.victA; v.t += dt;
+      const k = Math.min(1, v.t / v.dur);
+      const inK = Math.min(1, k / 0.08);
+      const outK = k > 0.88 ? Math.min(1, (k - 0.88) / 0.12) : 0;
+      const w = Math.max(0, inK - outK);
+      const pump = Math.sin(Math.min(1, k / 0.5) * Math.PI);
+      if (v.id === 'floor_roar') {
+        const beat = Math.abs(Math.sin(v.t * 7.5)) * Math.min(1, k / 0.2);
+        ovA = { w, lx: -2.45 - pump * 0.2, lz: 0.25, le: -0.68 - pump * 0.15, lw: 1.25, lroll: 0.1, sy: -0.05,
+          rx: -1.10 - pump * 0.25, rz: 0.72 + beat * 0.08, re: -1.95 + pump * 0.3,
+          head: -0.34 - pump * 0.10, torso: -0.16 + pump * 0.06, body: -0.14 + beat * 0.035 };
+      } else if (v.id === 'knee_roar') {
+        const raise = Math.min(1, k / 0.25) * (k > 0.85 ? Math.max(0, 1 - (k - 0.85) / 0.15) : 1);
+        ovA = { w, lx: 0.20 - raise * 0.30, lz: raise * 1.15, le: -0.25, lw: 0.25, lroll: 0.0, sy: 0.0,
+          rx: -0.10 - raise * 0.15, rz: 0.05 + raise * 1.10, re: -0.25,
+          head: -0.30 * raise, headZ: Math.sin(v.t * 3.2) * 0.08, torso: -0.12, body: -0.34 * raise + 0.02 * Math.abs(Math.sin(v.t * 5)) };
+      } else {
+        /* racket_toss — 0.24s 에 라켓이 손을 떠나 1.24s 동안 회전 상승 → 다시 손으로 */
+        const pump2 = k > 0.68 ? Math.sin(Math.min(1, (k - 0.68) / 0.30) * Math.PI) : 0;
+        ovA = { w, lx: -2.72 - pump2 * 0.08, lz: 0.05, le: -0.28 - pump2 * 0.15, lw: 1.45 + pump2 * 0.2, lroll: 0.1, sy: -0.10,
+          rx: -0.80 - pump2 * 0.25, rz: 0.62, re: -1.90 + pump2 * 0.3,
+          head: -0.30 - pump2 * 0.08, torso: -0.12 + pump2 * 0.05, body: pump2 * 0.05 + 0.02 * Math.sin(v.t * 9) };
+      }
+      if (k >= 1) { this.victA = null; ovA = null; this._restoreRacket(); }
+    } else if (this.emoteA) {
+      const e = this.emoteA; e.t += dt;
+      const k = Math.min(1, e.t / e.dur);
+      const inK = Math.min(1, k / 0.12);
+      const outK = k > 0.84 ? Math.min(1, (k - 0.84) / 0.16) : 0;
+      const w = Math.max(0, inK - outK);
+      if (e.id === 'fist') {
+        const pump = 0.5 + 0.5 * Math.sin(Math.min(1, k * 2.4) * Math.PI * 2);
+        ovA = { w, lx: -2.78 - pump * 0.08, lz: 0.04, le: -0.40 - pump * 0.10, lw: 1.55 + pump * 0.15, lroll: 0.1,
+          rx: -0.70 - pump * 0.18, rz: 0.62, re: -1.95, head: -0.10 - pump * 0.05, torso: -0.04, body: pump * 0.035 };
+      } else if (e.id === 'smirk_sip') {
+        const lift = Math.sin(Math.min(1, k / 0.30) * Math.PI * 0.5) * (k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : 1);
+        this.bottleProp.rotation.x = -1.05 * lift;
+        ovA = { w, lx: 0.16, lz: -0.06, le: -0.16, lw: 0.22, lroll: 0,
+          rx: -0.18 - lift * 1.72, rz: 0.12 - lift * 0.62, re: -0.45 - lift * 1.50,
+          head: -0.20 * lift, headZ: 0.16 * lift, torso: 0.02, torsoZ: 0.05 * lift, body: 0.01 };
+      } else if (e.id === 'guitar') {
+        const strum = Math.sin(e.t * 15);
+        ovA = { w, lx: -0.95, lz: 0.42, le: -1.35, lw: 0.55, lroll: 1.25, ly: 0.35, sy: 0.30,
+          rx: -0.62 + strum * 0.22, rz: 0.55, re: -1.35 + strum * 0.35, rhand: strum * 0.5,
+          head: 0.10 + strum * 0.06, torso: 0.08, torsoZ: 0.10 + strum * 0.03, body: 0.02 * Math.abs(strum) };
+      } else if (e.id === 'yawn') {
+        const lift = Math.sin(Math.min(1, k / 0.25) * Math.PI * 0.5) * (k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : 1);
+        const wave = k > 0.55 ? Math.sin(Math.min(1, (k - 0.55) / 0.45) * Math.PI) : 0;
+        ovA = { w, lx: 0.10 + wave * 0.25, lz: -0.10 - wave * 0.5, le: -0.20, lw: 0.2, lroll: 0,
+          rx: -0.55 - lift * 1.30 + wave * 0.3, rz: 0.10 - lift * 0.45 - wave * 0.5, re: -0.50 - lift * 1.75, rhand: -0.35 * lift,
+          head: -0.34 * lift, headZ: 0.10 * lift, torso: -0.08 * lift, body: 0.01 };
+      } else if (e.id === 'salute') {
+        const wipe = k < 0.46 ? Math.sin((k / 0.46) * Math.PI * 2) * 0.14 : 0;
+        const hold = k >= 0.40 ? Math.min(1, (k - 0.40) / 0.12) : 0;
+        const upK = Math.max(Math.min(1, k / 0.14), hold);
+        ovA = { w, lx: 0.08, lz: -0.08, le: -0.18, lw: 0.22, lroll: 0,
+          rx: -0.20 - upK * 1.62, rz: 0.12 - upK * 0.58 + wipe * 0.5, re: -0.50 - upK * 1.45 - wipe, rhand: -0.25 * upK,
+          head: -0.08 * hold, headZ: 0.05 * hold, torso: -0.06 * upK, body: 0.02 };
+      } else if (e.id === 'polish_trophy') {
+        const rub = Math.sin(e.t * 11), rub2 = Math.cos(e.t * 11);
+        this.trophyProp.rotation.z = rub * 0.18;
+        this.trophyProp.rotation.y = e.t * 2.2;
+        ovA = { w, lx: -1.18 + rub * 0.14, lz: 0.16 + rub2 * 0.10, le: -1.20, lw: 0.30, lroll: 0.4,
+          rx: -1.02, rz: 0.26, re: -1.22, rhand: 0.25, head: 0.12, torso: 0.06, body: 0.015 };
+      }
+      if (k >= 1) {
+        this.emoteA = null; ovA = null;
+        this.bottleProp.visible = false; this.bottleProp.rotation.x = 0;
+        this.trophyProp.visible = false; this.trophyProp.rotation.set(0, 0, 0);
+      }
+    }
+    if (ovA) { ovA.direct = true; rxA = ovA; }
 
     // ---- 몸 기준 앞/옆 성분 ----
     const yaw = this.root.rotation.y;
@@ -3966,6 +4187,8 @@ export class Athlete {
     this.armR.shoulder.rotation.x += (rsx - this.armR.shoulder.rotation.x) * (1 - Math.exp(-16 * dt));
     this.armR.shoulder.rotation.z += (rsz - this.armR.shoulder.rotation.z) * (1 - Math.exp(-16 * dt));
     this.armR.elbow.rotation.x += (rex - this.armR.elbow.rotation.x) * (1 - Math.exp(-13 * dt));
+    /* v1.28.70 — 감정표현(기타 스트럼 · 경례 · 하품 · 트로피 닦기)에서 비라켓 손 회전 */
+    this.armR.hand.rotation.x = rxA ? ((rxA.rhand || 0) * rxA.w) : 0;
     /* v1.16 — 전위·사이드 자세에서는 비라켓 팔을 실제처럼 '옆으로 열어 균형' 잡습니다.
      *  v1.17 — 수비 자세에서도 같은 균형 팔을 유지합니다. */
     const balK = Math.max(frontK, this.sideK, defK) * (rxA ? 1 - rxA.w : 1);
@@ -4235,6 +4458,10 @@ export class Athlete {
       sz = sz * (1 - rxA.w) - rxA.lz * rxA.w;
       ex = ex * (1 - rxA.w) + rxA.le * rxA.w;
       wr = wr * (1 - rxA.w) + (rxA.lw == null ? 0.18 : rxA.lw) * rxA.w;
+      /* v1.28.70 — 감정표현·세리머니의 손목 면(lroll)·손목 비틀기(ly)·어깨 수평(sy) */
+      if (rxA.lroll != null) rollT = L(rollT, rxA.lroll, rxA.w);
+      if (rxA.ly != null) yawT = L(yawT, rxA.ly, rxA.w);
+      if (rxA.sy != null) syA = L(syA, rxA.sy, rxA.w);
     }
     // 슬라이딩·런지 중 균형
     if (sd > 0.02) {
@@ -4608,10 +4835,23 @@ export class Athlete {
       this.pony.rotation.x += (ponyT - this.pony.rotation.x) * (1 - Math.exp(-9 * dt));
       this.pony.rotation.z = this.head.rotation.z * 0.7 + Math.sin(this.idleT * 1.9) * 0.05 * (1 - 0.5 * runK);
     }
+    const headBaseX = this.head.rotation.x;
+    const torsoBaseX = this.torso.rotation.x;
+    const torsoBaseZ = this.torso.rotation.z;
+    const bodyBaseY = this.body.position.y;
     if (rxA) {                                   // 리액션 — 고개·척추·몸 높이
-      this.head.rotation.x += rxA.head * rxA.w;
-      this.torso.rotation.x += rxA.torso * rxA.w;
-      this.body.position.y += rxA.body * rxA.w;
+      if (rxA.direct) {
+        /* v1.28.70 — 감정표현·승리 세리머니: 매 프레임 누적되지 않게 목표(headPitchT) + 절대 오프셋으로 적용 */
+        this.head.rotation.x = headPitchT + rxA.head * rxA.w;
+        this.torso.rotation.x = torsoBaseX + rxA.torso * rxA.w;
+        this.body.position.y = bodyBaseY + rxA.body * rxA.w;
+      } else {
+        this.head.rotation.x += rxA.head * rxA.w;
+        this.torso.rotation.x += rxA.torso * rxA.w;
+        this.body.position.y += rxA.body * rxA.w;
+      }
+      if (rxA.headZ) this.head.rotation.z += rxA.headZ * rxA.w;
+      if (rxA.torsoZ) this.torso.rotation.z = torsoBaseZ + rxA.torsoZ * rxA.w;
     }
 
     /* v1.21 — 마지막 접지 보정.
@@ -4701,5 +4941,7 @@ export class Athlete {
       lim(this.legL.knee, 'kl', 'x'); lim(this.legR.knee, 'kr', 'x');
       lim(this.legL.hip, 'sl', 'z'); lim(this.legR.hip, 'sr', 'z');
     }
+    /* v1.28.70 — 승리 세리머니 라켓 던지기/바닥 배치 진행 */
+    this._updateToss(dt);
   }
 }

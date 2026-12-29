@@ -14,7 +14,8 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
-} from './config.js?v=1.28.69';
+  EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT,
+} from './config.js?v=1.28.70';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -22,30 +23,32 @@ import {
   keysCount, keyPrice, buyKey, addKeys, courtOwned, unlockCourt, courtsState, courtCost, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.69';
+  equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
+  attendanceTick, attendanceState, claimAttendance,
+} from './store.js?v=1.28.70';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.69';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.69';
-import { mergeStaticScene } from './merge.js?v=1.28.69';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.69';
-import { Athlete } from './athlete.js?v=1.28.69';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.69';
-import { ShuttleView } from './shuttle.js?v=1.28.69';
-import { RestView } from './restview.js?v=1.28.69';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.69';
-import { Input } from './input.js?v=1.28.69';
-import { SwipeTrail } from './swipetrail.js?v=1.28.69';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.69';
-import { sfx } from './audio.js?v=1.28.69';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.69';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.69';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.69';
-import { OnlineNet } from './online.js?v=1.28.69';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.69';
-import { RacketViewer } from './viewer.js?v=1.28.69';
+} from './progress.js?v=1.28.70';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.70';
+import { mergeStaticScene } from './merge.js?v=1.28.70';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.70';
+import { Athlete } from './athlete.js?v=1.28.70';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.70';
+import { ShuttleView } from './shuttle.js?v=1.28.70';
+import { RestView } from './restview.js?v=1.28.70';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.70';
+import { Input } from './input.js?v=1.28.70';
+import { SwipeTrail } from './swipetrail.js?v=1.28.70';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.70';
+import { sfx } from './audio.js?v=1.28.70';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.70';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.70';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.70';
+import { OnlineNet } from './online.js?v=1.28.70';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.70';
+import { RacketViewer } from './viewer.js?v=1.28.70';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -255,6 +258,8 @@ function runTimers(dt) {
 function clearTimers() { G.timers.length = 0; }
 
 /* UI */
+/* v1.28.70 — 📅 접속 출석 체크(하루 1회 · KST)를 UI 생성 전에! 로비 출석 스트립이 첫 화면부터 바로 맞게 */
+attendanceTick();
 const ui = new UI({
   sfx,
   startMatch,
@@ -264,6 +269,8 @@ const ui = new UI({
   fever: feverTap,
   tech: techTap,
   skill: skillTap,
+  emote: () => emoteTap(),
+  victorySkip: () => finishVictory(true),
   diffKey: () => activeDiff().key,
   diffInfo: () => activeDiff(),
   leaguePromoReady: () => promoReady(),
@@ -359,6 +366,8 @@ const online = new OnlineNet({
   peerHit: (h) => applyPeerHit(h),
   peerSwing: (k) => applyPeerSwing(k),
   peerSkill: (s) => applyPeerSkill(s),
+  peerEmote: (p) => applyPeerEmote(p),
+  peerVictory: (p) => applyPeerVictory(p),
   applyPeerPoint: (p) => applyPeerPoint(p),
   applyPeerState: (p) => applyPeerState(p),
   peerLeftMatch: () => onPeerLeftMatch(),
@@ -3438,6 +3447,127 @@ function updateRest(dt) {
   }
 }
 
+/* ============================================================
+ * v1.28.70 — 🎭 감정표현(득점 직후·서브 대기·휴식 중) · 상대 차단 토글 · 🏆 승리 세리머니
+ * ============================================================ */
+function emoteAllowed() {
+  if (!G.match || G.training || G.feeder) return false;
+  return G.phase === 'serve' || G.phase === 'point' || G.phase === 'setbreak' || G.phase === 'rally';
+}
+function emoteTap() {
+  if (!emoteAllowed()) { toast('감정표현은 득점 직후 · 서브 대기 · 휴식 중에 쓸 수 있어요'); return { ok: false, reason: 'phase' }; }
+  const eq = equippedEmote();
+  if (!eq) return { ok: false, reason: 'none' };
+  const ok = playerBody.emote(eq.id);
+  if (!ok) return { ok: false, reason: 'busy', id: eq.id };
+  showEmoteBubble('me', eq);
+  if (isOnline()) online.sendEmote(eq.id);
+  try { sfx.ui(); } catch (e) { /* 무음 */ }
+  return { ok: true, id: eq.id, name: eq.name };
+}
+function applyPeerEmote(p) {
+  if (!G.online || !p) return { blocked: false };
+  if (save.settings.emoteBlock) { G.emoteBlocked = (G.emoteBlocked || 0) + 1; return { blocked: true }; }
+  const def = emoteById(p.id);
+  if (!def) return { blocked: false, ignored: true };
+  if (opponent && opponent.athlete) opponent.athlete.emote(def.id);
+  showEmoteBubble('ai', def);
+  return { blocked: false, id: def.id };
+}
+function applyPeerVictory(p) {
+  if (!G.online || !p) return false;
+  if (save.settings.emoteBlock) { G.emoteBlocked = (G.emoteBlocked || 0) + 1; return false; }
+  const def = celebById(p.id);
+  if (!def) return false;
+  if (opponent && opponent.athlete) opponent.athlete.victory(def.id);
+  showEmoteBubble('ai', def);
+  return true;
+}
+function toggleEmoteBlock(v) {
+  save.settings.emoteBlock = v == null ? !save.settings.emoteBlock : !!v;
+  persist();
+  try { ui.syncEmoteBlock(); } catch (e) { /* 무시 */ }
+  toast(save.settings.emoteBlock ? '상대 감정표현·세리머니를 차단했어요' : '상대 감정표현을 다시 보여줘요');
+  return save.settings.emoteBlock;
+}
+function showEmoteBubble(who, def) {
+  const box = G.emoteFxSelf || (G.emoteFxSelf = { me: 0, ai: 0, meIcon: '', aiIcon: '' });
+  box[who] = performance.now() + 1500;
+  box[who + 'Icon'] = (def && (def.bubble || def.icon)) || '💬';
+  try { ui.setEmoteBubble(who, box[who + 'Icon'], true); } catch (e) { /* 무시 */ }
+}
+const _emV = new THREE.Vector3();
+function updateEmoteBubbles() {
+  const fx = G.emoteFxSelf;
+  if (!fx) return;
+  const now = performance.now();
+  const one = (who, ath) => {
+    const on = fx[who] > now;
+    ui.setEmoteBubble(who, fx[who + 'Icon'], on);
+    if (!on || !ath || !ath.head) return;
+    try {
+      ath.root.updateMatrixWorld(true);
+      _emV.set(0, 0.27, 0);
+      ath.head.localToWorld(_emV);
+      _emV.project(camera);
+      const x = (_emV.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-_emV.y * 0.5 + 0.5) * window.innerHeight;
+      ui.placeEmoteBubble(who, x, y);
+    } catch (e) { /* 무시 */ }
+  };
+  one('me', playerBody);
+  one('ai', opponent && opponent.athlete);
+}
+
+/* 🏆 승리 세리머니 — 결과 화면 진입 전 1.8~2.4초 3인칭 코트 연출 */
+function startVictoryCeleb(def, data) {
+  clearTimers();
+  G.phase = 'victory';
+  G.victory = { id: def.id, t: 0, dur: def.dur || 2.2, data };
+  G.victoryData = data;
+  G.pause = false;
+  G.view = '3p';
+  /* v1.28.70 — 세리머니 카메라: 네트(z=0) 앞 내 진영 안에서 선수 정면을 잡는 3/4 구도(maxZ 로 네트 너머 이탈 방지).
+   *  · 바닥/무릎 포효는 카메라를 낮추어 바닥과 상반신이 보이게 · 라켓 던지기는 하늘(3.8m)까지 올려다보게 */
+  if (def.id === 'knee_roar') G.camOrbit = { a: 0.22, d: 2.5, h: 1.12, lookY: 0.78, fov: 62, maxZ: -0.45 };
+  else if (def.id === 'floor_roar') G.camOrbit = { a: 0.24, d: 2.7, h: 1.32, lookY: 1.12, fov: 60, maxZ: -0.45 };
+  else G.camOrbit = { a: 0.20, d: 2.9, h: 1.50, lookY: 2.05, fov: 66, maxZ: -0.45 };
+  try { playerBody.victory(def.id); } catch (e) { /* 무시 */ }
+  showEmoteBubble('me', def);
+  ui.showHud(false);
+  ui.showServe(false);
+  ui.showVictory(def);
+  try { sfx.combo(4); } catch (e) { /* 무음 */ }
+  if (isOnline()) online.sendVictory(def.id);
+  return true;
+}
+function updateVictory(dt) {
+  const v = G.victory;
+  if (!v) { finishVictory(true); return; }
+  v.t += dt;
+  updatePlayerBody(dt, 0);
+  if (v.t >= v.dur) finishVictory(false);
+}
+function finishVictory(skipped) {
+  const v = G.victory;
+  if (!v) return false;
+  G.victory = null;
+  G.camOrbit = null;
+  G.phase = 'over';
+  try { if (playerBody.victA) { playerBody.victA = null; playerBody._restoreRacket(); } } catch (e) { /* 무시 */ }
+  ui.showVictory(null);
+  const data = v.data || G.victoryData;
+  G.victoryData = null;
+  ui.showResult(data);
+  ui.showHud(false);
+  ui.showTacticHud(false);
+  ui.hideSpeedBadge(); ui.hideTacticClear();
+  ui.renderTacticStrip(challengeState());
+  sfx.crowd(1);
+  if (isOnline()) online.matchEnded();
+  return { ok: true, skipped: !!skipped, id: v.id };
+}
+
 function setDots() {
   let s = '';
   const total = 1;   // v1.28.33 — 11점 단 1세트
@@ -3501,6 +3631,8 @@ function startMatch(rival, onlineCfg, training) {
   G.rest = null; G.restNext = G.now + 4;
   G.restSeq = false;
   G.camOrbit = null;
+  G.victory = null;
+  try { ui.showVictory(null); } catch (e) { /* 무시 */ }
   const sbOv = document.getElementById('setbreak');
   if (sbOv) sbOv.classList.remove('interval-lite');   // 인터벌 중 재시작해도 배너 모드가 남지 않게
   G.comboTier = 0;
@@ -3726,11 +3858,15 @@ function endMatch() {
   G.coinsEarned = 0;
 
   // 성장 정산 — EXP·연승·미션·업적 (+ v1.28.69 스킨 성장형 EXP/골드 보너스)
+  /* v1.28.70 — 🔥 연승 인정 범위: 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만.
+   *  하위 조 친선 도전(challenge)·도장깨기(rival)·훈련은 연승 카운트와 초기화에서 모두 제외 */
+  const streakEligible = onl || !!lpInfo || (!G.training && !G.rival);
   const prog = settleMatch({
     win, perfect: G.matchStats.perfect, bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners, smashWinners: G.matchStats.smashWinners,
     smashes: G.matchStats.smashCount, rival: !!G.rival, mul: recMul,
     matchCoins: coins,
+    streakEligible,
     skinExpPct: (G.skinPass && G.skinPass.expPct) || 0,
     skinGoldPct: (G.skinPass && G.skinPass.goldPct) || 0,
   });
@@ -3798,6 +3934,9 @@ function endMatch() {
     passiveProc: Object.assign({}, G.passiveProc),
     levelUps: prog.levelUps,
     streak: prog.streak,
+    streakKey: prog.streakKey || 0,
+    streakRemain: prog.streakRemain,
+    streakEligible: prog.streakEligible,
     missionsDone: prog.missionsDone.length,
     rivalClear: rivalClear && rivalClear.ok ? rivalClear : null,
     rivalNext: rivalClear && rivalClear.ok ? rivalClear.next : null,
@@ -3832,6 +3971,13 @@ function endMatch() {
       total: 3,
     },
   };
+  /* v1.28.70 — 승리 시 장착한 🏆 승리 세리머니를 1.8~2.4초 먼저 재생한 뒤 결과 화면으로 */
+  const vcDef = win ? equippedCeleb() : null;
+  if (vcDef && !G.training && !G.feeder) {
+    data.victory = { id: vcDef.id, name: vcDef.name, icon: vcDef.icon };
+    startVictoryCeleb(vcDef, data);
+    return;
+  }
   ui.showResult(data);
   ui.showHud(false);
   ui.showTacticHud(false);
@@ -3911,6 +4057,8 @@ function goMenu() {
   clearTimers();
   setTempo(1);
   G.phase = 'menu';
+  if (G.victory) { G.victory = null; try { ui.showVictory(null); } catch (e) { /* 무시 */ } }
+  G.camOrbit = null;
   G.rival = null;
   G.online = null;
   G.fever = 0; G.feverArmed = false; G.techArmed = null; G.techCd = 0; G.comboTier = 0; G.comboBuff = 0;
@@ -4134,6 +4282,7 @@ function stepGame(rawDt) {
   updateTrail(rawDt);
   updateRest(rawDt);
   updateCamera(rawDt);
+  updateEmoteBubbles();
   /* v1.28.19 — 경기 중 스냅샷 링버퍼 기록 (리플레이용 · 새 객체 할당 없음) */
   if (G.match && !G.training && G.phase !== 'menu' && G.phase !== 'over') recordReplayFrame();
 }
@@ -4531,6 +4680,8 @@ function updateGame(dt) {
   if (G.speedBadgeUntil && now >= G.speedBadgeUntil) { G.speedBadgeUntil = 0; ui.hideSpeedBadge(); }
   if (G.tacticClearUntil && now >= G.tacticClearUntil) { G.tacticClearUntil = 0; ui.hideTacticClear(); }
   runTimers(dt);
+  /* v1.28.70 — 승리 세리머니 재생 중 */
+  if (G.phase === 'victory') { updateVictory(dt); return; }
   /* v1.28.2 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
    *  않고 170ms(실시간) 기다립니다. 네트워크로 늦게 도착하는 리턴(hit)이 그 안에 오면
    *  랠리를 이어가고, 오지 않을 때만 득점을 확정합니다. */
@@ -5024,7 +5175,14 @@ function updateCamera(dt) {
   G.camSnap = false;                                  // v1.28.50 — 스냅 요청은 이 프레임에서 소비
   if (G.camOrbit) {
     const o = G.camOrbit;
-    const a = o.a || 0, d = o.d || 3.2, h = o.h == null ? 1.2 : o.h;
+    const a = o.a || 0;
+    let d = o.d || 3.2;
+    const h = o.h == null ? 1.2 : o.h;
+    /* v1.28.70 — maxZ: 세리머니 카메라가 네트(z=0) 너머로 넘어가 네트에 가리지 않게 내 진영 안으로 제한 */
+    if (o.maxZ != null) {
+      const cz0 = P.z + Math.cos(a) * d;
+      if (cz0 > o.maxZ) d = Math.max(1.35, (o.maxZ - P.z) / Math.max(0.25, Math.cos(a)));
+    }
     camera.position.set(P.x + Math.sin(a) * d, h, P.z + Math.cos(a) * d);
     camera.lookAt(P.x, o.lookY == null ? 1.0 : o.lookY, P.z);
     camera.fov = o.fov || 40;
@@ -7192,6 +7350,55 @@ window.__SR = {
     add: (n) => addKeys(n == null ? 1 : n),
     rule: () => ({ price: KEY.price, maxStack: KEY.maxStack, start: KEY.start }),
   },
+  /* ============ v1.28.70 검증용 — 감정표현 · 승리 세리머니 · 출석 · 연승 열쇠 ============ */
+  emotes: {
+    catalog: () => EMOTES.map((e) => Object.assign({}, e)),
+    owned: () => ownedEmotes(),
+    ownedOf: (id) => emoteOwned(id),
+    equipped: () => { const e = equippedEmote(); return e ? e.id : null; },
+    unlock: (id) => { const r = unlockEmote(id); try { ui._updateTopBar(); ui.syncEmoteBlock(); } catch (e) {} return r; },
+    equip: (id) => { const r = equipEmote(id); try { ui.syncEmoteBlock(); } catch (e) {} return r; },
+    grant: (id) => { const ok = grantEmote(id); try { ui.syncEmoteBlock(); } catch (e) {} return ok; },
+    tap: () => emoteTap(),
+    state: () => ({ equipped: (equippedEmote() || {}).id || null, active: !!(playerBody.emoteA), id: playerBody.emoteA ? playerBody.emoteA.id : null,
+      t: playerBody.emoteA ? +playerBody.emoteA.t.toFixed(2) : 0, dur: playerBody.emoteA ? playerBody.emoteA.dur : 0,
+      bubbleMe: !!(G.emoteFxSelf && G.emoteFxSelf.me > performance.now()), bubbleAi: !!(G.emoteFxSelf && G.emoteFxSelf.ai > performance.now()),
+      block: !!(save.settings && save.settings.emoteBlock), blockedCount: G.emoteBlocked || 0,
+      aiActive: !!(opponent && opponent.athlete && opponent.athlete.emoteA), aiId: opponent && opponent.athlete && opponent.athlete.emoteA ? opponent.athlete.emoteA.id : null }),
+  },
+  celebs: {
+    catalog: () => VICTORY_CELEBS.map((c) => Object.assign({}, c)),
+    owned: () => ownedCelebs(),
+    ownedOf: (id) => celebOwned(id),
+    equipped: () => { const c = equippedCeleb(); return c ? c.id : null; },
+    unlock: (id) => { const r = unlockCeleb(id); try { ui._updateTopBar(); } catch (e) {} return r; },
+    equip: (id) => equipCeleb(id),
+    grant: (id) => grantCeleb(id),
+    state: () => {
+      const v = G.victory;
+      const ts = playerBody.tossState ? playerBody.tossState() : null;
+      return { phase: G.phase, active: !!v, id: v ? v.id : null, t: v ? +v.t.toFixed(2) : 0, dur: v ? v.dur : 0,
+        bodyActive: !!playerBody.victA, bodyId: playerBody.victA ? playerBody.victA.id : null, toss: ts,
+        ui: !!(document.getElementById('victory-ui') && !document.getElementById('victory-ui').classList.contains('hidden')),
+        sub: (document.getElementById('victory-sub') || {}).textContent || '', resultVisible: !document.getElementById('result').classList.contains('hidden'),
+        aiActive: !!(opponent && opponent.athlete && opponent.athlete.victA) };
+    },
+    play: (id) => { if (!playerBody.victory(id)) return false; return true; },
+    skip: () => finishVictory(true),
+  },
+  emoteBlock: (v) => toggleEmoteBlock(v),
+  peerEmote: (p) => applyPeerEmote(p),
+  peerVictory: (p) => applyPeerVictory(p),
+  attendance: {
+    state: () => attendanceState(),    tick: (ms) => attendanceTick(ms),
+    claim: (id) => { const r = claimAttendance(id); try { ui._updateTopBar(); ui.refreshMenu(); if (ui._kcOpen) ui.renderKeyChest(); if (ui._kiOpen) ui.renderKeyInfo(); } catch (e) {} return r; },
+    open: () => ui.openKeyInfo(),
+    close: () => ui.closeKeyInfo(),
+    milestones: () => ATTENDANCE_MILESTONES.map((m) => Object.assign({}, m)),
+    setDays: (n) => { save.attendance.days = Math.max(0, Math.round(n || 0)); persist(); try { ui.refreshMenu(); } catch (e) {} return attendanceState(); },
+  },
+  streakInfo: () => ({ streak: save.profile.streak || 0, best: save.profile.bestStreak || 0, remain: streakKeyRemain(save.profile.streak || 0), every: STREAK_KEY_EVERY, reward: STREAK_KEY_REWARD }),
+  setStreak: (n) => { save.profile.streak = Math.max(0, Math.round(n || 0)); save.profile.bestStreak = Math.max(save.profile.bestStreak || 0, save.profile.streak); persist(); try { ui.refreshMenu(); } catch (e) {} return save.profile.streak; },
   viewerObj: viewer,
   viewerState: () => viewer.state(),
   openViewer: (o) => {
