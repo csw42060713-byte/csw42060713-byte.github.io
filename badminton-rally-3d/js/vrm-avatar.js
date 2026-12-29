@@ -1,0 +1,464 @@
+/* ============================================================
+ * vrm-avatar.js — v1.28.72 경량 VRM 1.0 아바타 어댑터 (시우 · 하린)
+ *   · 사용자가 만든 3D 캐릭터(minteoni.vrm → 시우 / harin.vrm → 하린)를
+ *     가방에서 "선택한 순간에만" 지연 로딩합니다. 기본 남/여 선수 플레이 시
+ *     이 파일과 GLTFLoader 는 단 한 바이트도 내려받지 않습니다(main.js 가 동적 import).
+ *   · 외부 @pixiv/three-vrm 풀 패키지 없이, VRMC_vrm.humanoid 본 매핑만으로
+ *     기존 athlete.js 의 포즈 상태(idle·run·ready·swing·smash·under·serve·emote·victory)를
+ *     VRM 본 회전으로 그대로 리타게팅합니다. (Athlete 는 그대로 두고 몸만 숨김 → 물리·타이밍 100% 보존)
+ *   · 라켓: 게임의 실제 buildRacketModel(cfg) 을 rightHand 본에 부착 → 현재 장착 라켓 스킨 그대로.
+ *   · 표정: VRM expressions 프리셋(blink · happy · surprised · relaxed) 4종 블렌드셰이프.
+ *   · 로딩 실패/오프라인: 호출한 쪽(main.js)이 조용히 기본 선수로 폴백하도록 예외를 던집니다.
+ * ============================================================ */
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+
+export const VRM_DEFS = {
+  siwoo: { id: 'siwoo', name: '시우', en: 'Siwoo', url: './assets/vrm/siwoo.vrm', gender: 'male', thumb: './assets/vrm/siwoo-thumb.jpg' },
+  harin: { id: 'harin', name: '하린', en: 'Harin', url: './assets/vrm/harin.vrm', gender: 'female', thumb: './assets/vrm/harin-thumb.jpg' },
+};
+export const VRM_IDS = ['siwoo', 'harin'];
+export function isVrmId(id) { return id === 'siwoo' || id === 'harin'; }
+export function vrmDef(id) { return VRM_DEFS[id] || null; }
+
+/* ---------------- 리타게팅 상수 ----------------
+ * Athlete 관절의 로컬 축 = 캐릭터 공간(정면 +Z, 오른쪽 -X) 기준이고 모든 관절의 휴식 회전은 항등입니다.
+ * VRoid VRM 의 휴식 자세는 T-포즈(팔이 ±X 옆으로)라서, 팔만 "T-포즈 옆방향 → 팔 자연스러운 아래(-Y)" 로
+ * 미리 돌려 두는 보정 C 를 곱한 뒤 Athlete 델타 회전을 얹습니다.
+ *   · Athlete armL(side -1, 월드 -X) = 라켓을 쥔 오른손  → VRM rightUpperArm/LowerArm/Hand
+ *   · Athlete legL(side -1) = 라켓 쪽 오른다리           → VRM rightUpperLeg/LowerLeg/Foot
+ */
+const Y_DOWN = new THREE.Vector3(0, -1, 0);
+const C_RIGHT = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), Y_DOWN);   // (-1,0,0) → (0,-1,0)
+const C_LEFT = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), Y_DOWN);     // ( 1,0,0) → (0,-1,0)
+const C_RIGHT_INV = C_RIGHT.clone().invert();
+const Q_ID = new THREE.Quaternion();
+
+/* VRM humanBone 이름 → Athlete 관절 키(computeAth) + 팔 보정 */
+const JOINT_MAP = [
+  ['hips', 'hips', null],
+  /* v1.28.72 — 척추 곡선(골반→척추→흉추→어깨): torso 회전을 spine 55% + chest 45% 로 나눠
+   *  한 관절에 몰리지 않고 실제 등허리처럼 부드럽게 휘며 어깨로 이어지게 합니다. */
+  ['spine', 'torso', 'S'],
+  ['chest', 'torso', 'C'],
+  ['head', 'head', null],
+  ['rightUpperArm', 'rShoulder', 'R'],
+  ['rightLowerArm', 'rElbow', 'R'],
+  ['rightHand', 'rHand', 'R'],
+  ['leftUpperArm', 'lShoulder', 'L'],
+  ['leftLowerArm', 'lElbow', 'L'],
+  ['leftHand', 'lHand', 'L'],
+  ['rightUpperLeg', 'rHip', null],
+  ['rightLowerLeg', 'rKnee', null],
+  ['rightFoot', 'rFoot', null],
+  ['leftUpperLeg', 'lHip', null],
+  ['leftLowerLeg', 'lKnee', null],
+  ['leftFoot', 'lFoot', null],
+];
+
+function blankAq() {
+  return {
+    hips: new THREE.Quaternion(), torso: new THREE.Quaternion(), head: new THREE.Quaternion(),
+    rShoulder: new THREE.Quaternion(), rElbow: new THREE.Quaternion(), rHand: new THREE.Quaternion(),
+    lShoulder: new THREE.Quaternion(), lElbow: new THREE.Quaternion(), lHand: new THREE.Quaternion(),
+    rHip: new THREE.Quaternion(), rKnee: new THREE.Quaternion(), rFoot: new THREE.Quaternion(),
+    lHip: new THREE.Quaternion(), lKnee: new THREE.Quaternion(), lFoot: new THREE.Quaternion(),
+  };
+}
+
+/* Athlete 관절의 캐릭터 공간 누적 회전 (휴식 = 전부 항등이므로 로컬 회전을 그대로 곱해 내려갑니다) */
+function computeAth(ath, out) {
+  out.hips.copy(ath.hips.quaternion);
+  out.torso.multiplyQuaternions(out.hips, ath.torso.quaternion);
+  out.head.multiplyQuaternions(out.torso, ath.head.quaternion);
+  out.rShoulder.multiplyQuaternions(out.torso, ath.armL.shoulder.quaternion);
+  out.rElbow.multiplyQuaternions(out.rShoulder, ath.armL.elbow.quaternion);
+  out.rHand.multiplyQuaternions(out.rElbow, ath.armL.hand.quaternion);
+  out.lShoulder.multiplyQuaternions(out.torso, ath.armR.shoulder.quaternion);
+  out.lElbow.multiplyQuaternions(out.lShoulder, ath.armR.elbow.quaternion);
+  out.lHand.multiplyQuaternions(out.lElbow, ath.armR.hand.quaternion);
+  out.rHip.multiplyQuaternions(out.hips, ath.legL.hip.quaternion);
+  out.rKnee.multiplyQuaternions(out.rHip, ath.legL.knee.quaternion);
+  out.rFoot.multiplyQuaternions(out.rKnee, ath.legL.ankle.quaternion);
+  out.lHip.multiplyQuaternions(out.hips, ath.legR.hip.quaternion);
+  out.lKnee.multiplyQuaternions(out.lHip, ath.legR.knee.quaternion);
+  out.lFoot.multiplyQuaternions(out.lKnee, ath.legR.ankle.quaternion);
+}
+
+function disposeObj(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      if (m.map) m.map.dispose();
+      m.dispose();
+    });
+  });
+}
+
+export class VrmAvatar {
+  constructor(gltf, def, opts) {
+    opts = opts || {};
+    this.def = def;
+    this.opts = opts;
+    this.model = gltf.scene;
+    this.parser = gltf.parser;
+    this.holder = new THREE.Group();
+    this.holder.name = 'vrm-avatar-' + def.id;
+    this.holder.add(this.model);
+
+    /* ---- humanBones 매핑 (GLTFLoader associations: 노드 인덱스 → Object3D) ---- */
+    const vrm = this.parser.json.extensions.VRMC_vrm;
+    const hb = (vrm && vrm.humanoid && vrm.humanoid.humanBones) || {};
+    const nodeToObj = new Map();
+    this.parser.associations.forEach((v, k) => { if (v && v.nodes !== undefined) nodeToObj.set(v.nodes, k); });
+    this.bones = {};
+    for (const [name] of JOINT_MAP) {
+      const h = hb[name];
+      this.bones[name] = h ? (nodeToObj.get(h.node) || null) : null;
+    }
+    this.missing = JOINT_MAP.filter(([n]) => !this.bones[n]).map(([n]) => n);
+
+    /* ---- 휴식 자세 월드 회전 + 스케일(골반 높이 0.96m 에 맞춤) ---- */
+    this.model.updateMatrixWorld(true);
+    this.restWorld = new Map();
+    this.model.traverse((o) => {
+      if (o.isBone) {
+        const q = new THREE.Quaternion();
+        o.getWorldQuaternion(q);
+        this.restWorld.set(o, q);
+      }
+    });
+    const hipsBone = this.bones.hips;
+    const hp = new THREE.Vector3();
+    if (hipsBone) hipsBone.getWorldPosition(hp);
+    this.hipsRestY = Math.max(0.5, hp.y || 1.0);
+    this.scale = 0.96 / this.hipsRestY;
+
+    /* ---- 머티리얼·메시 정리 ---- */
+    this.meshes = [];
+    this.faces = [];
+    this.model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;            // 스키닝 메시 컬링 튐 방지
+      o.castShadow = true;
+      o.receiveShadow = false;
+      const m = o.material;
+      if (m) {
+        m.toneMapped = true;
+        if (m.isMeshBasicMaterial) {
+          /* KHR_materials_unlit → 그대로 두면 체육관 밝은 배경에서도 원화 색이 유지됩니다(하얗게 날아가지 않음).
+           *  ACES 톤매핑(+노출 1.20)에서 살짝 뜨는 흰색을 억제하도록 0.94 톤. */
+          m.color.multiplyScalar(0.94);
+          if (m.transparent) { m.depthWrite = false; }
+        }
+        m.needsUpdate = true;
+      }
+      this.meshes.push(o);
+      if (o.morphTargetDictionary) {
+        const d = o.morphTargetDictionary;
+        if (d.Fcl_EYE_Close !== undefined || d.Fcl_ALL_Joy !== undefined) {
+          this.faces.push({ mesh: o, dict: d });
+        }
+      }
+    });
+
+    /* ---- 본 순회용 사전 계산 (부모 우선 순서 = traverse pre-order) ---- */
+    this.nodes = [];
+    const idx = new Map();
+    this.model.traverse((o) => {
+      if (o === this.model) return;
+      idx.set(o, this.nodes.length);
+      this.nodes.push(o);
+    });
+    this.parentIdx = this.nodes.map((o) => (o.parent === this.model ? -1 : idx.get(o.parent)));
+    this.mapInfo = new Array(this.nodes.length).fill(null);
+    for (const [vrmName, joint, armSide] of JOINT_MAP) {
+      const b = this.bones[vrmName];
+      if (!b) continue;
+      const i = idx.get(b);
+      if (i === undefined) continue;
+      this.mapInfo[i] = {
+        joint, mode: armSide === 'S' ? 'spine' : (armSide === 'C' ? 'chest' : null),
+        C: armSide === 'R' ? C_RIGHT : (armSide === 'L' ? C_LEFT : null),
+      };
+    }
+    this.wq = this.nodes.map(() => new THREE.Quaternion());
+    this.aq = blankAq();
+
+    /* v1.28.72 — 몸 쏠림(Lean & Bank) 동역학 상태: 루트 이동 속도·가속도를 캐릭터 기준으로 추적 */
+    this._hasPrev = false;
+    this._prevX = 0; this._prevZ = 0;
+    this._vR = 0; this._vF = 0;       // 스무딩된 오른쪽/앞 속도 (m/s)
+    this._aR = 0; this._aF = 0;       // 스무딩된 오른쪽/앞 가속도 (m/s²)
+    this._roll = 0; this._pitch = 0;  // 스무딩된 몸 기울기 (rad)
+    this._qExtra = new THREE.Quaternion();
+    this._qTmp = new THREE.Quaternion();
+    this._eTmp = new THREE.Euler();
+
+    /* ---- 표정 상태 ---- */
+    this.blinkNext = 1.2 + Math.random() * 2.2;
+    this.blinkT = -1;
+    this.happy = 0;
+    this.surprised = 0;
+    this.relaxed = 0;
+
+    this.racket = null;
+    this.racketHead = null;
+    this.racketDetached = false;
+    this.attached = false;
+    this.ready = true;
+  }
+
+  /* 현재 장착 라켓(buildRacketModel cfg)을 rightHand 그립에 부착 */
+  setRacket(cfg) {
+    if (this.racket) {
+      if (this.racket.parent) this.racket.parent.remove(this.racket);
+      disposeObj(this.racket);
+      this.racket = null; this.racketHead = null;
+    }
+    if (!cfg || !this.opts.makeRacket || !this.bones.rightHand) return;
+    let r;
+    try { r = this.opts.makeRacket(cfg); } catch (e) { return; }
+    if (!r || !r.group) return;
+    /* Athlete.setRacket 과 같은 그립 공식(주먹 중심 = 그립 아래 1/3) */
+    const GRIP_TILT = new THREE.Euler(1.15, 0, 0.10);
+    const gripLen = r.body && r.body.gripLen ? r.body.gripLen : 0.198;
+    const gripCenter = new THREE.Vector3(0, gripLen / 2, 0).applyEuler(GRIP_TILT);
+    const shaftDir = new THREE.Vector3(0, 1, 0).applyEuler(GRIP_TILT);
+    const fist = new THREE.Vector3(0, -0.048, 0.006);            // Athlete 손 로컬 주먹 중심
+    const P_a = fist.clone().addScaledVector(shaftDir, gripLen * 0.28).sub(gripCenter);
+    const Q_a = new THREE.Quaternion().setFromEuler(GRIP_TILT);
+    /* Athlete 손 로컬 → VRM rightHand 로컬: R_rest⁻¹ · C_RIGHT⁻¹ (스케일 보정 1/s) */
+    const hand = this.bones.rightHand;
+    const rest = this.restWorld.get(hand) || Q_ID;
+    const restInv = rest.clone().invert();
+    const p = P_a.applyQuaternion(C_RIGHT_INV).applyQuaternion(restInv).multiplyScalar(1 / this.scale);
+    const q = restInv.clone().multiply(C_RIGHT_INV).multiply(Q_a);
+    r.group.position.copy(p);
+    r.group.quaternion.copy(q);
+    r.group.scale.setScalar(1 / this.scale);
+    hand.add(r.group);
+    this.racket = r.group;
+    /* 스윙 리본·검증용 궤적 좌표(라켓 헤드는 그립 로컬 +Y = r.headCY) */
+    this.racketHead = new THREE.Object3D();
+    this.racketHead.position.y = r.headCY || 0.62;
+    r.group.add(this.racketHead);
+  }
+
+  /* playerBody.root 에 부착 + 절차형 몸통 숨김 */
+  attach(ath) {
+    if (this.attached) return;
+    ath.root.add(this.holder);
+    ath.body.visible = false;
+    this.attached = true;
+  }
+
+  /* 분리 → 절차형 몸통 복원 + GPU 자원 해제 */
+  detach(ath) {
+    if (this.attached) {
+      if (this.holder.parent) this.holder.parent.remove(this.holder);
+      if (ath) ath.body.visible = true;
+      this.attached = false;
+    }
+    if (this.racket) {
+      if (this.racket.parent) this.racket.parent.remove(this.racket);
+      disposeObj(this.racket);
+      this.racket = null;
+    }
+    this.dispose();
+  }
+
+  dispose() {
+    disposeObj(this.model);
+  }
+
+  /* 매 프레임: Athlete.update 끝에서 호출 (ath, dt) */
+  sync(ath, dt) {
+    if (!this.attached) return;
+    dt = dt || 0.016;
+    const h = this.holder;
+
+    /* ---------------- v1.28.72 몸 쏠림(Lean & Bank) ----------------
+     *  Athlete 의 lean 은 주로 몸 전체 35% + 척추 65% 로 나뉘는데, VRM 은 키·비율이 달라
+     *  옆 이동(사이드 스텝·대각선)과 급정지/방향 전환의 관성까지 움직임이 더 살아 보이도록
+     *  루트의 실제 이동 속도·가속도를 캐릭터 기준(오른쪽/앞)으로 읽어 기울기를 보강합니다.
+     *   · 이동 중: 가속·속도 방향으로 몸이 기우는 roll(좌우) · 달리면 앞으로 pitch
+     *   · 급정지·방향 전환: 감속 가속도의 반대쪽으로 관성 브레이크 기울기
+     *   · 골반(컨테이너) 55% + 척추/흉추(_qExtra) 60% 로 나눠 "골반은 수직에 가깝고 가슴이 기움" */
+    const rx = ath.root.position.x, rz = ath.root.position.z;
+    const yaw = ath.root.rotation.y || 0;
+    if (dt > 0) {
+      const kl = 1 - Math.exp(-11 * dt);
+      let rollT = 0, pitchT = 0;
+      if (!this._hasPrev) { this._prevX = rx; this._prevZ = rz; this._hasPrev = true; }
+      const dx = rx - this._prevX, dz = rz - this._prevZ;
+      const jump = Math.hypot(dx, dz);
+      this._prevX = rx; this._prevZ = rz;
+      if (jump > Math.max(0.6, dt * 10)) {
+        /* 서브 위치 재배치·리셋 같은 순간이동: 속도/가속도 초기화(헛 기울기 방지) */
+        this._vR = 0; this._vF = 0; this._aR = 0; this._aF = 0;
+      } else {
+        const invDt = 1 / dt;
+        const vx = dx * invDt, vz = dz * invDt;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);           // 앞 = (sin, cos), 오른쪽 = (-cos, sin)
+        const vRight = vx * (-fz) + vz * fx;
+        const vFwd = vx * fx + vz * fz;
+        const kv = 1 - Math.exp(-14 * dt), ka = 1 - Math.exp(-8 * dt);
+        const prevR = this._vR, prevF = this._vF;
+        this._vR += (vRight - this._vR) * kv;
+        this._vF += (vFwd - this._vF) * kv;
+        const aR = Math.max(-16, Math.min(16, (this._vR - prevR) * invDt));
+        const aF = Math.max(-16, Math.min(16, (this._vF - prevF) * invDt));
+        this._aR += (aR - this._aR) * ka;
+        this._aF += (aF - this._aF) * ka;
+        /* roll + = 오른쪽으로 기움, pitch + = 앞으로 숙임 */
+        rollT = Math.max(-0.22, Math.min(0.22, this._vR * 0.050 + this._aR * 0.022));
+        pitchT = Math.max(-0.15, Math.min(0.17, this._vF * 0.030 + this._aF * 0.020));
+      }
+      this._roll += (rollT - this._roll) * kl;
+      this._pitch += (pitchT - this._pitch) * kl;
+    }
+
+    /* ---------------- v1.28.72 스윙 체중 이동(Kinetic Chain) 보강 ----------------
+     *  Athlete 스윙 리듬(0~0.30 테이크백에 뒷발 체중 → 0.38~0.62 밀어내기·힙턴 → 팔로우스루)에
+     *  맞춰 VRM 에서는 낮게 앉음·뒤→앞 무게중심·상체 아치/전방 기울기를 추가로 얹습니다.
+     *  (골반→척추→흉추→어깨 회전 자체는 Athlete 관절 델타를 그대로 받아 타이밍이 일치) */
+    let shLoad = 0, shPush = 0, shSide = 1;
+    const sw = ath.swingState;
+    if (sw && sw.t != null && sw.dur) {
+      const p = Math.max(0, Math.min(1, sw.t / sw.dur));
+      const e3 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      const big = sw.type === 'smash' || sw.type === 'jumpSmash' || sw.type === 'clear' || sw.type === 'drop'
+        || sw.type === 'jumpCut' || sw.type === 'kill' || sw.type === 'crossDrop' || sw.type === 'jumpDrop';
+      const wS = big ? 1 : 0.35;
+      const ld = p < 0.30 ? e3(p / 0.30) : (p < 0.36 ? 1 : Math.max(0, 1 - e3((p - 0.36) / 0.14)));
+      const ps = p < 0.38 ? 0 : (p < 0.62 ? e3((p - 0.38) / 0.24) : (p < 0.82 ? 1 : Math.max(0, 1 - e3((p - 0.82) / 0.18))));
+      shLoad = ld * wS; shPush = ps * wS;
+      if (sw.backhand) shSide = -1;
+      if (ath._wtLoad) shLoad = Math.max(shLoad, ath._wtLoad);
+      if (ath._wtPush) shPush = Math.max(shPush, ath._wtPush);
+    }
+
+    /* 몸통 컨테이너: 몸 홉/점프(body.position.y) + 골반 높이(hips.position.y - 0.96) + 무게중심 이동 + 기울기 */
+    h.position.set(
+      ath.hips.position.x,
+      ath.body.position.y + (ath.hips.position.y - 0.96) - 0.018 * shLoad + 0.010 * shPush,
+      ath.body.position.z + ath.hips.position.z - 0.012 * shLoad + 0.014 * shPush
+    );
+    h.rotation.set(
+      ath.body.rotation.x + this._pitch * 0.50,
+      ath.body.rotation.y || 0,
+      ath.body.rotation.z + this._roll * 0.55
+    );
+
+    /* 상체(척추·흉추) 추가 기울기: 이동 뱅크 + 스윙 로딩 아치(라켓 쪽 뒤로) + 임팩트 앞 기울기 */
+    const wx = this._pitch * 0.55 + 0.10 * shPush - 0.05 * shLoad;
+    const wz = this._roll * 0.60 + 0.085 * shLoad * shSide - 0.035 * shPush * shSide;
+    this._qExtra.setFromEuler(this._eTmp.set(wx, 0, wz, 'XYZ'));
+
+    computeAth(ath, this.aq);
+    const n = this.nodes.length;
+    for (let i = 0; i < n; i++) {
+      const o = this.nodes[i];
+      const p = this.parentIdx[i];
+      const pw = p < 0 ? Q_ID : this.wq[p];
+      const info = this.mapInfo[i];
+      if (info) {
+        const w = this.wq[i];
+        if (info.mode === 'spine') {
+          /* 척추: torso 회전의 55% + 추가 기울기 */
+          this._qTmp.copy(Q_ID).slerp(this.aq.torso, 0.55);
+          w.multiplyQuaternions(this._qExtra, this._qTmp).multiply(this.restWorld.get(o));
+        } else if (info.mode === 'chest') {
+          /* 흉추: torso 회전 100% 까지 마저 채워(국소 = 나머지 45%) + 추가 기울기 → 어깨·팔로 연결 */
+          w.multiplyQuaternions(this._qExtra, this.aq.torso).multiply(this.restWorld.get(o));
+        } else if (info.C) {
+          w.multiplyQuaternions(this.aq[info.joint], info.C).multiply(this.restWorld.get(o));
+        } else {
+          w.multiplyQuaternions(this.aq[info.joint], this.restWorld.get(o));
+        }
+        o.quaternion.copy(pw).invert().multiply(w);
+      } else {
+        this.wq[i].multiplyQuaternions(pw, o.quaternion);
+      }
+    }
+
+    /* 라켓: 승리 세리머니로 손을 떠난 상태면 VRM 라켓을 숨기고(절차형 쪽 월드 라켓이 보임) 평소엔 보이기 */
+    if (this.racket) {
+      const ag = ath.racketGroup;
+      const detached = !!(ag && ag.parent !== ath.racketPivot);
+      this.racket.visible = !detached;
+      this.racketDetached = detached;
+    }
+
+    /* ---- 표정: 깜빡임 · 기쁨(득점 리액션·감정표현·세리머니) · 놀람(실점) ---- */
+    this.blinkNext -= dt;
+    if (this.blinkT >= 0) {
+      this.blinkT += dt;
+      if (this.blinkT > 0.17) { this.blinkT = -1; }
+    } else if (this.blinkNext <= 0) {
+      this.blinkT = 0; this.blinkNext = 2.0 + Math.random() * 2.8;
+    }
+    let blink = 0;
+    if (this.blinkT >= 0) {
+      const u = this.blinkT / 0.17;
+      blink = u < 0.4 ? u / 0.4 : Math.max(0, (1 - u) / 0.6);
+    }
+    const happyT = ((ath.reactA && ath.reactA.kind === 'win') || ath.emoteA || ath.victA) ? 1 : 0;
+    const sadT = (ath.reactA && ath.reactA.kind === 'lose') ? 1 : 0;
+    const relaxT = ath.restA ? 1 : 0;
+    const k = Math.min(1, dt * 9);
+    this.happy += (happyT - this.happy) * k;
+    this.surprised += (sadT - this.surprised) * k;
+    this.relaxed += (relaxT - this.relaxed) * k;
+    for (let i = 0; i < this.faces.length; i++) {
+      const f = this.faces[i];
+      const inf = f.mesh.morphTargetInfluences;
+      if (!inf) continue;
+      const d = f.dict;
+      if (d.Fcl_EYE_Close !== undefined) inf[d.Fcl_EYE_Close] = blink;
+      if (d.Fcl_ALL_Joy !== undefined) inf[d.Fcl_ALL_Joy] = this.happy;
+      if (d.Fcl_ALL_Surprised !== undefined) inf[d.Fcl_ALL_Surprised] = this.surprised * 0.75;
+      if (d.Fcl_ALL_Fun !== undefined) inf[d.Fcl_ALL_Fun] = this.relaxed;
+    }
+  }
+
+  /* 검증용 요약 */
+  state() {
+    const pos = (b) => { if (!b) return null; const v = new THREE.Vector3(); b.getWorldPosition(v); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
+    return {
+      id: this.def.id, name: this.def.name, attached: this.attached, scale: +this.scale.toFixed(3),
+      missing: this.missing, meshes: this.meshes.length, faces: this.faces.length,
+      racket: !!this.racket, racketVisible: !!(this.racket && this.racket.visible), racketDetached: this.racketDetached,
+      hand: pos(this.bones.rightHand), leftHand: pos(this.bones.leftHand), head: pos(this.bones.head), hips: pos(this.bones.hips),
+      footL: pos(this.bones.leftFoot), footR: pos(this.bones.rightFoot),
+      racketHead: pos(this.racketHead),
+      holder: [this.holder.position.x, this.holder.position.y, this.holder.position.z].map((v) => +v.toFixed(3)),
+      blink: this.blinkT >= 0, happy: +this.happy.toFixed(2),
+      roll: +this._roll.toFixed(3), pitch: +this._pitch.toFixed(3), vR: +this._vR.toFixed(2), vF: +this._vF.toFixed(2),
+    };
+  }
+}
+
+export async function loadVrmAvatar(id, opts) {
+  opts = opts || {};
+  const def = VRM_DEFS[id];
+  if (!def) throw new Error('unknown vrm avatar: ' + id);
+  const loader = new GLTFLoader();
+  const url = def.url + '?v=' + encodeURIComponent(opts.ver || '1.28.72');
+  const gltf = await new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('vrm load timeout')); } }, 30000);
+    loader.load(url, (g) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); resolve(g);
+    }, undefined, (e) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer); reject(e || new Error('vrm load failed'));
+    });
+  });
+  const av = new VrmAvatar(gltf, def, opts);
+  if (opts.racket) av.setRacket(opts.racket);
+  return av;
+}

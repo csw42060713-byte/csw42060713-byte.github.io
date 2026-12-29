@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.71';
+import { buildRacketModel } from './racket.js?v=1.28.72';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -4943,5 +4943,7 @@ export class Athlete {
     }
     /* v1.28.70 — 승리 세리머니 라켓 던지기/바닥 배치 진행 */
     this._updateToss(dt);
+    /* v1.28.72 — 지연 로딩 VRM 아바타(시우·하린)가 붙어 있으면 같은 포즈를 VRM 본에 리타게팅 */
+    if (this.onAfterUpdate) this.onAfterUpdate(this, dt, s);
   }
 }

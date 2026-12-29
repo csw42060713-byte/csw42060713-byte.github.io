@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.71';
+} from './config.js?v=1.28.72';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -27,14 +27,14 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.71';
+} from './store.js?v=1.28.72';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.71';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.71';
-import { AI_STYLES } from './ai.js?v=1.28.71';
+} from './progress.js?v=1.28.72';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.72';
+import { AI_STYLES } from './ai.js?v=1.28.72';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -96,6 +96,15 @@ export function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
 }
+
+/* v1.28.72 — 가방 캐릭터 4종(남자·여자·시우·하린): save.avatar 가 단일 진실원, 없으면 예전 playerGender 로 보정 */
+function curAvatarId() {
+  const a = save.avatar;
+  if (a === 'm' || a === 'f' || a === 'siwoo' || a === 'harin') return a;
+  return save.playerGender === 'female' ? 'f' : 'm';
+}
+const AVATAR_NAME = { m: '남자 선수', f: '여자 선수', siwoo: '시우', harin: '하린' };
+const AVATAR_ICON = { m: '👦', f: '👧', siwoo: '🧑', harin: '👩' };
 
 export class UI {
   constructor(game) {
@@ -413,12 +422,19 @@ export class UI {
       }
       const cosBtn = e.target.closest('[data-cosunlock]');
       if (cosBtn) { g.sfx.unlock(); this.openCosConfirm(cosBtn.dataset.cosunlock, cosBtn.dataset.cosid); return; }
-      const gBtn = e.target.closest('[data-gender]');
-      if (gBtn) {
-        const ng = gBtn.dataset.gender === 'female' ? 'female' : 'male';
+      const avBtn = e.target.closest('[data-avatar], [data-gender]');
+      if (avBtn) {
+        /* v1.28.72 — 캐릭터 4종 카드: 남자(m)·여자(f)·시우(siwoo)·하린(harin). 시우·하린은 그 순간에만 지연 로딩 */
+        const id = avBtn.dataset.avatar || (avBtn.dataset.gender === 'female' ? 'f' : 'm');
         g.sfx.ui();
-        if (g.setGender) g.setGender(ng);
-        this.renderBag();
+        if (g.setAvatar) {
+          const pr = g.setAvatar(id);
+          this.renderBag();
+          if (pr && pr.then) pr.then(() => { try { this.renderBag(); } catch (err) { /* 화면이 닫혔으면 무시 */ } });
+        } else if (g.setGender) {
+          g.setGender(id === 'f' ? 'female' : 'male');
+          this.renderBag();
+        }
         return;
       }
       const aBtn = e.target.closest('[data-bagaux]');
@@ -2193,6 +2209,7 @@ export class UI {
    *   · 상단: '내 장착 세트' 로드아웃 쇼케이스 — 내 레벨 LV·EXP 게이지 · 라켓 · 슬롯 칩 3칸(스킬/코트/캐릭터) · 빠른 액션 2개
    *   · 하단: 4탭(라켓 / 스킬 / 코트·의상 / 내 거트) — 활성 탭 내용만 렌더해 무한 세로 스크롤을 분리 */
   _bagSetHtml(gNow, rk, curSkin, kc, price) {
+    const avNow = curAvatarId();
     const ex = expInfo();
     const gKey = curSkin ? curSkin.rarity : (racketGrade() === 'c' ? 'n' : racketGrade());
     const curGd = skinGradeOf(gKey);
@@ -2243,8 +2260,8 @@ export class UI {
         '<b>' + cDef.short + '</b><small>사용 중</small>' +
       '</button>' +
       '<button type="button" class="bset-slot" data-bagjump="gender" aria-label="캐릭터 슬롯 — 코트·의상 탭으로 이동">' +
-        '<span class="bsl-top"><i>' + (gNow === 'female' ? '👧' : '👦') + '</i><em>캐릭터</em><u>›</u></span>' +
-        '<b>' + (gNow === 'female' ? '여자 선수' : '남자 선수') + '</b><small>남 / 여 변경</small>' +
+        '<span class="bsl-top"><i>' + AVATAR_ICON[avNow] + '</i><em>캐릭터</em><u>›</u></span>' +
+        '<b>' + AVATAR_NAME[avNow] + '</b><small>' + ((avNow === 'siwoo' || avNow === 'harin') ? '3D · 변경' : '남 / 여 변경') + '</small>' +
       '</button>' +
     '</div>';
     /* 4행 — 빠른 액션 2개 */
@@ -2314,13 +2331,26 @@ export class UI {
     const curCourt = (save.settings && save.settings.court) || 'gym';
     const rank = RANKS[Math.min(RANKS.length - 1, ti.index)] || RANKS[0];
     const nextRank = ti.next ? (RANKS[Math.min(RANKS.length - 1, ti.index + 1)] || null) : null;
+    /* v1.28.72 — 캐릭터 4종(남자·여자·시우·하린) 카드 + VRM 지연 로딩 상태 */
+    const avNow = curAvatarId();
+    const vs = (this.game && this.game.vrmState) ? this.game.vrmState() : null;
+    const vstat = vs ? vs.status : 'idle';
+    const avTop = avNow === 'siwoo' ? '🧑 시우 · 3D' : avNow === 'harin' ? '👩 하린 · 3D' : (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼');
+    const avHead = avNow === 'siwoo' ? '시우 3D · 내 라켓 연동' : avNow === 'harin' ? '하린 3D · 내 라켓 연동' : (gNow === 'female' ? '여자 선수 · 네이비+민트' : ('남자 선수 · ' + rank.name + ' ' + rank.kitName + ' 유니폼'));
+    const vSub = (id) => (avNow === id && vstat === 'loading' ? '로딩 중…' : avNow === id && vstat === 'error' ? '실패 · 기본' : '3D');
     let html = '<section class="bag-sec bag-panel bag-court-sec" id="bag-panel-court" data-bagpanel="court" role="tabpanel" aria-labelledby="bag-tab-court">' +
-      '<div class="bag-sec-head"><span>👕 코트 · 의상</span><small>' + (gNow === 'female' ? '여자 선수 · 네이비+민트' : ('남자 선수 · ' + rank.name + ' ' + rank.kitName + ' 유니폼')) + '</small></div>';
-    /* 캐릭터 성별 (남/여) 선택 카드 */
-    html += '<div class="bag-gender-card"><div class="bgc-head"><b>🧍 캐릭터 성별</b><small>' + (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼') + '</small></div>' +
-      '<div class="gender-toggle" role="group" aria-label="캐릭터 성별">' +
-      '<button type="button" class="gt-btn' + (gNow === 'male' ? ' active' : '') + '" data-gender="male" aria-pressed="' + (gNow === 'male') + '">👦 남자 선수</button>' +
-      '<button type="button" class="gt-btn' + (gNow === 'female' ? ' active' : '') + '" data-gender="female" aria-pressed="' + (gNow === 'female') + '">👧 여자 선수</button>' +
+      '<div class="bag-sec-head"><span>👕 코트 · 의상</span><small>' + avHead + '</small></div>';
+    /* v1.28.72 — 캐릭터 선택 카드 4장: 남자 선수(기본) · 여자 선수(기본) · 시우(3D) · 하린(3D) — 시우·하린은 실제 썸네일 */
+    html += '<div class="bag-gender-card bag-avatar-card"><div class="bgc-head"><b>🧍 캐릭터</b><small>' + avTop + '</small></div>' +
+      '<div class="avatar-grid" role="group" aria-label="캐릭터 선택">' +
+      '<button type="button" class="av-card' + (avNow === 'm' ? ' active' : '') + '" data-avatar="m" data-gender="male" aria-pressed="' + (avNow === 'm') + '" aria-label="남자 선수 기본">' +
+        '<span class="av-face av-face-m" aria-hidden="true">👦</span><b>남자 선수</b><small>기본</small></button>' +
+      '<button type="button" class="av-card' + (avNow === 'f' ? ' active' : '') + '" data-avatar="f" data-gender="female" aria-pressed="' + (avNow === 'f') + '" aria-label="여자 선수 기본">' +
+        '<span class="av-face av-face-f" aria-hidden="true">👧</span><b>여자 선수</b><small>기본</small></button>' +
+      '<button type="button" class="av-card' + (avNow === 'siwoo' ? ' active' : '') + '" data-avatar="siwoo" aria-pressed="' + (avNow === 'siwoo') + '" aria-label="시우 3D 캐릭터">' +
+        '<span class="av-face av-img"><img src="./assets/vrm/siwoo-thumb.jpg?v=1.28.72" alt="" width="256" height="256" loading="lazy"></span><b>시우</b><small>' + vSub('siwoo') + '</small></button>' +
+      '<button type="button" class="av-card' + (avNow === 'harin' ? ' active' : '') + '" data-avatar="harin" aria-pressed="' + (avNow === 'harin') + '" aria-label="하린 3D 캐릭터">' +
+        '<span class="av-face av-img"><img src="./assets/vrm/harin-thumb.jpg?v=1.28.72" alt="" width="256" height="256" loading="lazy"></span><b>하린</b><small>' + vSub('harin') + '</small></button>' +
       '</div></div>';
     /* 코트 스킨 3종 — 사용 중 / 탭해서 착용 / 🔒 🔑 10 해금 */
     html += '<div class="bag-subhead"><span>🏟 코트 스킨</span><small>3종 · 열쇠 10개로 영구 해금</small></div>';
@@ -2338,9 +2368,9 @@ export class UI {
     html += '<div class="bag-kit-card" style="--kc:' + (rank.color || '#9aa6b0') + '">' +
       '<i style="background:linear-gradient(160deg, ' + (rank.color || '#9aa6b0') + ', rgba(4,18,14,.92))"></i>' +
       '<div class="bkc-main"><b>👕 ' + rank.name + ' 유니폼 · ' + rank.kitName + '</b>' +
-      '<small>' + (gNow === 'female' ? '여자 선수 전용 네이비+민트 유니폼을 입고 있어요' : (nextRank ? ('트로피 ' + ti.next.min + '점 달성 시 ' + nextRank.name + ' ' + nextRank.kitName + ' 유니폼으로 승급') : '최고 등급 유니폼을 입고 있어요')) + '</small></div>' +
+      '<small>' + ((avNow === 'siwoo' || avNow === 'harin') ? (AVATAR_NAME[avNow] + ' 3D 캐릭터를 쓰는 중 — 라켓·포즈·표정 자동 연동') : (gNow === 'female' ? '여자 선수 전용 네이비+민트 유니폼을 입고 있어요' : (nextRank ? ('트로피 ' + ti.next.min + '점 달성 시 ' + nextRank.name + ' ' + nextRank.kitName + ' 유니폼으로 승급') : '최고 등급 유니폼을 입고 있어요'))) + '</small></div>' +
       '</div>';
-    html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🏖 해변 코트·🌃 나이트 네온은 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료) · 🔑 열쇠는 골드로 살 수 없고 플레이 보상으로만 얻어요</p>';
+    html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🎨 시우·하린 3D는 고를 때만 불러와요(기본 남·여 선수는 그대로!) · 🏖 해변 코트·🌃 나이트 네온은 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료) · 🔑 열쇠는 골드로 살 수 없고 플레이 보상으로만 얻어요</p>';
     /* v1.28.70 — 🎭 감정표현 장착 + 🏆 승리 세리머니 장착 */
     html += this._bagCosPanelHtml();
     html += '</section>';

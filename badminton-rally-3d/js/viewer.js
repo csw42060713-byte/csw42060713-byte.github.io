@@ -9,9 +9,9 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage, skinById, skinStatText, skinPassiveText, skinStatBonus, skinPassive } from './config.js?v=1.28.71';
-import { FX_SIG } from './effects.js?v=1.28.71';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.71';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage, skinById, skinStatText, skinPassiveText, skinStatBonus, skinPassive } from './config.js?v=1.28.72';
+import { FX_SIG } from './effects.js?v=1.28.72';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.72';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
