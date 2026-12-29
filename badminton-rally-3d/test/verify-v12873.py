@@ -560,7 +560,14 @@ with sync_playwright() as p:
     # ---------- 전/후 비교 시트 + 필수 캡처 ----------
     try:
         from PIL import Image, ImageDraw
-        old_s = os.path.join(OUT, 'v12872-siwoo-ingame-390.png')
+        old_s = os.path.join(SCR, 'before-v12872-siwoo-390.png')
+        if not os.path.exists(old_s):
+            old_s = os.path.join(OUT, 'v12872-siwoo-ingame-390.png')
+            try:
+                import shutil
+                shutil.copy2(old_s, os.path.join(SCR, 'before-v12872-siwoo-390.png'))
+            except Exception:
+                pass
         new_s = os.path.join(SCR, 'siwoo-390.png')
         new_h = os.path.join(SCR, 'harin-390.png')
         a = Image.open(old_s).convert('RGB'); b = Image.open(new_s).convert('RGB'); c = Image.open(new_h).convert('RGB')
