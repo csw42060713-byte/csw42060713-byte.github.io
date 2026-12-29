@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.59 검증 — 스매시 ㄴ자 트로피·등 뒤 드롭·회내 임팩트 · 사이드 수비 대칭 교정 ·
+"""코트 스매시 (COURT SMASH) v1.28.60 검증 — 스매시 ㄴ자 트로피·등 뒤 드롭·회내 임팩트 · 사이드 수비 대칭 교정 ·
 여자 캐릭터(포니테일·네이비+민트·스커트·가방 남/여 토글·AI 남/여 혼합) · 스킨 임팩트(3겹 충격파·코어·오라 잔광·방사 스파크·스윙 리본) ·
 전 화면 글씨 잘림/겹침 수정(상자 슬롯 레어·에픽 라벨 가림, 스와이프 구질 칩 잘림, 320 전술 배지 말줄임, 한글 keep-all)
 
   python3 test/verify-v12857.py            # 로컬
-  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12859)
+  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12860)
 
-  A 정적: 버전 1.28.59 · 신규 소스/CSS 마커 · 구 브랜드 0건
+  A 정적: 버전 1.28.60 · 신규 소스/CSS 마커 · 구 브랜드 0건
   B 로비(390·320): 상자 슬롯 라벨 잘림/가림 0(cs-mark 분리) · 가로 넘침 0 · keep-all · 콘솔 오류 0 · v12857-menu-390.png
   C 스매시 4단계(poseLab): ㄴ자 트로피 → 등 뒤 드롭 → 회내 임팩트(면 법선 +z) → 팔로우스루 · v12857-smash-sequence.png
   D 사이드 수비(포핸드·백핸드 대칭): 리드 무릎 80~95° · 접지/관통 0 · 골반+몸통 개방 20~28° · 라켓 도달 |x|≥1.0 대칭 · 면 법선 앞·위 · v12857-side-defense-compare.png
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9359
-VER = '1.28.59'
+VER = '1.28.60'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12859&test=1'
+    BASE = ORIGIN + '?nocache=12860&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12859' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12860' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12859'
+    url = ORIGIN + path + sep + 'nc=12860'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -522,7 +522,7 @@ with sync_playwright() as p:
         pg32.wait_for_timeout(320)
         shot(pg32, OUT + '/v12857-%s-320.png' % nm2)
         pg32.evaluate("() => { document.querySelectorAll('.overlay').forEach((o) => { if (o.id !== 'app' && o.id !== 'boot') o.classList.add('hidden'); }); }")
-    # v1.28.59 — 가방 6등급 필터 바(.bag-filters)는 가로 스크롤 컨테이너(안쪽 탭은 스크롤로 보임) — 넘침 검사에서 제외
+    # v1.28.60 — 가방 6등급 필터 바(.bag-filters)는 가로 스크롤 컨테이너(안쪽 탭은 스크롤로 보임) — 넘침 검사에서 제외
     chk = pg32.evaluate("""() => { const out = []; document.querySelectorAll('#keychest *, #bag-body *').forEach((e) => { if (e.children.length) return; if (e.closest('.bag-filters')) return; const t = (e.textContent || '').trim(); if (!t) return; const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) out.push(t.slice(0, 14)); const c = getComputedStyle(e); if (/hidden|clip/.test(c.overflow) && (e.scrollWidth > e.clientWidth + 1)) out.push('CLIP:' + t.slice(0, 14)); }); return out.slice(0, 8); }""")
     check('G2 320 열쇠·상자/가방: 텍스트 가로 넘침·잘림 0 (%s)' % (chk or '없음'), len(chk) == 0, chk)
 

@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.28.59';
+import { COURT, PHYS } from './config.js?v=1.28.60';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -37,7 +37,15 @@ const _a = { x: 0, y: 0, z: 0 };
 
 /**
  * 현재 상태에서 y=0 까지 시뮬레이션 (라이브 미리보기·랜딩 예측)
- * 반환: { landX, landZ, t, net, apex, hitNet }
+ * 반환: { landX, landZ, t, net, apex, hitNet, tape }
+ *
+ * v1.28.60 — 예측(simulate)과 라이브 루프(advance)의 규칙을 정확히 일치시켰습니다.
+ *  · 네트 걸림 임계값을 advance 와 같은 top - 0.05 로 (이전 top - 0.005 는 4.5cm 구간에서
+ *    예측은 '네트 걸림', 실제는 '테이프'로 갈렸습니다)
+ *  · 테이프(스침)는 advance 와 같은 결정론적 해시로 넘어감/되돌아옴을 계산해 궤적을 그대로 이어 갑니다
+ *    (이전에는 표시만 하고 궤적을 날려 보내 테이프 때 낙하지점이 최대 3.2m 어긋났습니다)
+ *  · 천장에 맞을 때 advance 처럼 vx·vz 를 0.9배 감쇠
+ *  · 기본 스텝도 라이브와 같은 1/120 — 호출부는 dt 를 1/120 으로 넘겨야 실제 착지와 0cm 오차입니다
  */
 export function simulate(p, v, opt) {
   opt = opt || {};
@@ -46,7 +54,7 @@ export function simulate(p, v, opt) {
   let x = p.x, y = p.y, z = p.z;
   let vx = v.vx, vy = v.vy, vz = v.vz;
   let t = 0, apex = y, netInfo = null;
-  let ceilingHit = false;
+  let ceilingHit = false, tapeHit = false;
   let prevZ = z, prevY = y, prevX = x;
   /* v1.28.37 — 예상 궤적 아크용 선택 경로 수집(opt.path 배열에 [x,y,z] 를 pathStep 마다 push).
    *  opt.path 가 없으면 예전과 완전히 같은 계산만 합니다. */
@@ -63,9 +71,10 @@ export function simulate(p, v, opt) {
     t += dt;
     if (path && t >= nextPathT && y > 0) { path.push([x, y, z]); nextPathT += pathStep; }
     if (y > CEIL) {
-      // 체육관 천장 — 위로 뚫고 나가지 않고 맞고 떨어집니다
+      // 체육관 천장 — 위로 뚫고 나가지 않고 맞고 떨어집니다 (advance 와 같은 vx·vz 감쇠 포함)
       y = CEIL;
       if (vy > 0) vy = -Math.abs(vy) * (PHYS.CEIL_BOUNCE || 0.22);
+      vx *= 0.9; vz *= 0.9;
       ceilingHit = true;
     }
     if (y > apex) apex = y;
@@ -74,18 +83,30 @@ export function simulate(p, v, opt) {
       const xc = prevX + (x - prevX) * u;
       const yc = prevY + (y - prevY) * u;
       const top = netTopAt(xc);
-      netInfo = { x: xc, y: yc, top, hit: yc < top - 0.005, tape: yc >= top - 0.045 && yc <= top + 0.1 };
-      if (netInfo.hit) {
+      const hit = yc < top - 0.05;
+      const tape = !hit && yc <= top + 0.11;
+      netInfo = { x: xc, y: yc, top, hit, tape };
+      if (hit) {
         if (path) path.push([xc, yc, 0]);
-        return { landX: xc, landZ: 0, t, net: netInfo, apex, hitNet: true };
+        return { landX: xc, landZ: 0, t, net: netInfo, apex, hitNet: true, tape: false, ceiling: ceilingHit };
+      }
+      if (tape) {
+        /* v1.28.60 — 라이브 advance 와 똑같은 결정론적 테이프 감속·방향 전환 후 궤적을 계속 굴립니다 */
+        const over = (Math.abs(Math.sin(xc * 12.9898 + yc * 78.233 + 3.7) * 43758.5453) % 1) < 0.55;
+        x = xc; y = yc + 0.01; z = 0.001;
+        vz = over ? Math.abs(vz) * 0.22 + 0.6 : -Math.abs(vz) * 0.18 - 0.2;
+        vx *= 0.35;
+        vy = over ? Math.max(vy * 0.3, 0.9) : -0.1;
+        tapeHit = true;
+        if (path) path.push([xc, yc, 0]);
       }
     }
     if (y <= 0) {
       if (path) path.push([x, 0, z]);
-      return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, ceiling: ceilingHit };
+      return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, tape: tapeHit, ceiling: ceilingHit };
     }
   }
-  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, timeout: true, ceiling: ceilingHit }; 
+  return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, tape: tapeHit, timeout: true, ceiling: ceilingHit }; 
 }
 
 /** 라이브 스텝 (게임 루프에서 직접 사용) — 반환: 이벤트 */
@@ -151,7 +172,9 @@ export function advance(s, dt) {
 function landingDistFrom(from, angle, speed, ux, uz) {
   const ca = Math.cos(angle), sa = Math.sin(angle);
   const v = { vx: ux * ca * speed, vy: sa * speed, vz: uz * ca * speed };
-  const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 150, maxT: 10 });
+  /* v1.28.60 — 1/150 → 1/120: 라이브 advance 와 같은 고정 스텝이라 솔버가 고른 착지점이
+   *  실제 착지와 일치합니다(이전에는 1/150 로 풀어 실제와 평균 5cm·최대 17cm 어긋났습니다) */
+  const r = simulate({ x: from.x, y: from.y, z: from.z }, v, { dt: 1 / 120, maxT: 10 });
   const dx = r.landX - from.x, dz = r.landZ - from.z;
   return { r, d: Math.hypot(dx, dz), along: dx * ux + dz * uz, v };
 }
@@ -162,7 +185,7 @@ function solveSpeed(from, ux, uz, angle, targetDist, tol) {
   for (let i = 0; i < 16; i++) {
     const mid = (lo + hi) / 2;
     const res = landingDistFrom(from, angle, mid, ux, uz);
-    if (res.r.hitNet) { lo = mid; continue; }
+    if (res.r.hitNet || res.r.tape) { lo = mid; continue; }   /* v1.28.60 — 테이프 스침도 '깨끗한 통과'가 아니므로 최소 속도 쪽으로 */
     const err = res.along - targetDist;
     if (best === null || Math.abs(err) < Math.abs(best.err)) best = { speed: mid, err, res };
     if (err < 0) lo = mid; else hi = mid;
@@ -172,7 +195,7 @@ function solveSpeed(from, ux, uz, angle, targetDist, tol) {
   if (Math.abs(best.err) > 0.15 && best.res.along > 0.1) {
     const corr = best.speed * Math.max(0.55, Math.min(1.7, targetDist / best.res.along));
     const res2 = landingDistFrom(from, angle, corr, ux, uz);
-    if (!res2.r.hitNet && Math.abs(res2.along - targetDist) < Math.abs(best.err)) {
+    if (!res2.r.hitNet && !res2.r.tape && Math.abs(res2.along - targetDist) < Math.abs(best.err)) {
       best = { speed: corr, err: res2.along - targetDist, res: res2 };
     }
   }
@@ -242,7 +265,7 @@ export function solveShot(from, target, kind, opt) {
       const rr = r.res.r;
       const need = passNeed != null ? passNeed
         : ((kind === 'clear' || kind === 'lift') ? 0.34 : (kind === 'smash' ? 0.22 : 0.10));
-      if (rr.hitNet) continue;
+      if (rr.hitNet || rr.tape) continue;   /* v1.28.60 — 테이프 스침 궤적은 해에서 제외 */
       if (rr.net && rr.net.y < rr.net.top + need) continue;
       /* v1.24 — 버그 수정: 예전엔 vx === 0(정면으로 치는 가장 흔한 경우)일 때
        *  vy 를 0으로 만들어 버렸습니다. 그래서 드롭·클리어가 위로 뜨지 못하고

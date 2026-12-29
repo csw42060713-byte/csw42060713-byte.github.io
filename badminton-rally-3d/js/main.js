@@ -12,7 +12,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.59';
+} from './config.js?v=1.28.60';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -20,30 +20,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.59';
+} from './store.js?v=1.28.60';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.59';
-import { buildGym } from './court.js?v=1.28.59';
-import { mergeStaticScene } from './merge.js?v=1.28.59';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.59';
-import { Athlete } from './athlete.js?v=1.28.59';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.59';
-import { ShuttleView } from './shuttle.js?v=1.28.59';
-import { RestView } from './restview.js?v=1.28.59';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.59';
-import { Input } from './input.js?v=1.28.59';
-import { SwipeTrail } from './swipetrail.js?v=1.28.59';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.59';
-import { sfx } from './audio.js?v=1.28.59';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.59';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.59';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.59';
-import { OnlineNet } from './online.js?v=1.28.59';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.59';
-import { RacketViewer } from './viewer.js?v=1.28.59';
+} from './progress.js?v=1.28.60';
+import { buildGym } from './court.js?v=1.28.60';
+import { mergeStaticScene } from './merge.js?v=1.28.60';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.60';
+import { Athlete } from './athlete.js?v=1.28.60';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.60';
+import { ShuttleView } from './shuttle.js?v=1.28.60';
+import { RestView } from './restview.js?v=1.28.60';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.60';
+import { Input } from './input.js?v=1.28.60';
+import { SwipeTrail } from './swipetrail.js?v=1.28.60';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.60';
+import { sfx } from './audio.js?v=1.28.60';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.60';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.60';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.60';
+import { OnlineNet } from './online.js?v=1.28.60';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.60';
+import { RacketViewer } from './viewer.js?v=1.28.60';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1405,7 +1405,7 @@ function incomingLanding() {
   const s = G.sh;
   if (!s || s.landed || s.serveHold || G.phase !== 'rally') { _landCache.ok = false; return null; }
   if (_landCache.ok && G.now - _landCache.at < 0.04 && s.t >= _landCache.t) return _landOut;
-  const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 60 });
+  const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 120 });
   _landOut.x = r.landX; _landOut.z = r.landZ; _landOut.t = r.t;
   _landOut.in = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
   _landCache.at = G.now; _landCache.t = s.t; _landCache.ok = true;
@@ -1978,7 +1978,7 @@ function resolvePlayerHit(now) {
     for (const k of ks) {
       const cand = { vx: base.vx * k, vy: base.vy * k, vz: base.vz * k };
       const r = simulate(contact, cand, { dt: 1 / 120, maxT: 6 });
-      if (r.hitNet) continue;
+      if (r.hitNet || r.tape) continue;
       if (Math.abs(r.landX) > COURT.SX - 0.12 || r.landZ > COURT.HALF_L - 0.2) continue;
       if (r.landZ < 0.45) continue;
       return cand;
@@ -2004,7 +2004,7 @@ function resolvePlayerHit(now) {
   {
     const soft = (type === 'drop' || type === 'net' || type === 'hairpin' || type === 'crossHairpin' || type === 'cut');
     const chk = simulate(contact, vel, { dt: 1 / 120, maxT: 6 });
-    if (chk.hitNet || (chk.net && chk.net.y < chk.net.top + 0.10)) {
+    if (chk.hitNet || chk.tape || (chk.net && chk.net.y < chk.net.top + 0.10)) {
       /* v1.24 — 드롭·헤어핀은 리프트로 바꾸지 않습니다. 살짝 노린 공이 리프트로
        *  바뀌면 “드롭이 안 나간다”가 되기 때문입니다. 같은 드롭을 네트를 확실히
        *  넘는 각도(여유 26cm)로 다시 풀고, 그것도 안 되면에만 리프트로 구제합니다. */
@@ -2024,7 +2024,7 @@ function resolvePlayerHit(now) {
           const d2 = solveShot(contact, { x: targetX, z: Math.max(3.0, targetZ * 0.8) }, 'drive', { angle: angD });
           if (!d2.ok) continue;
           const c2 = simulate(contact, d2.vel, { dt: 1 / 120, maxT: 6 });
-          if (c2.hitNet || (c2.net && c2.net.y < c2.net.top + 0.12)) continue;
+          if (c2.hitNet || c2.tape || (c2.net && c2.net.y < c2.net.top + 0.12)) continue;
           vel = d2.vel; okD = true; break;
         }
         if (!okD) {
@@ -2059,7 +2059,7 @@ function resolvePlayerHit(now) {
     for (const k of [fboost, fboost * 0.92, fboost * 0.84, fboost * 0.76, fboost * 0.68, 1.0]) {
       const cand = { vx: base.vx * k, vy: base.vy * k, vz: base.vz * k };
       const rr = simulate(contact, cand, { dt: 1 / 120, maxT: 6 });
-      if (rr.hitNet) continue;
+      if (rr.hitNet || rr.tape) continue;
       if (Math.abs(rr.landX) > COURT.SX - 0.08 || rr.landZ > COURT.HALF_L - 0.12 || rr.landZ < 0.45) continue;
       chosen = cand; chosenK = k; break;
     }
@@ -2225,7 +2225,7 @@ function resolvePlayerHit(now) {
 }
 
 function onMyHitPrediction() {
-  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
   if (G.feeder) return;          // v1.28.19 — 발사기 훈련: 상대 AI 가 받아치지 않습니다
   if (isOnline()) {
@@ -2260,7 +2260,7 @@ function onMyHitPrediction() {
 }
 
 function onAiHitPrediction(target) {
-  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+  const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
   // 상대가 칠 때마다 스플릿 스텝으로 리듬을 탑니다
   playerBody.splitStep(0.85);
@@ -2483,7 +2483,7 @@ function aiReturn(hit) {
     for (const k of [fboost, fboost * 0.9, fboost * 0.8, fboost * 0.7, 1.0]) {
       const cand = { vx: base.vx * k, vy: base.vy * k, vz: base.vz * k };
       const rr = simulate(contact, cand, { dt: 1 / 120, maxT: 6 });
-      if (rr.hitNet) continue;
+      if (rr.hitNet || rr.tape) continue;
       if (Math.abs(rr.landX) > COURT.SX - 0.06 || rr.landZ < -(COURT.HALF_L - 0.1) || rr.landZ > -0.45) continue;
       vel = cand; aiFlamed = true; break;
     }
@@ -4674,7 +4674,7 @@ function updateGame(dt) {
   if (G.guide.on && G.phase === 'rally' && G.sh.z < 0.2 && !G.sh.landed && !G.sh.serveHold) {
     if (!G.guideLive || now - G.guideLive > 0.08) {
       G.guideLive = now;
-      const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+      const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120 });
       G.guide.x = r.landX; G.guide.z = r.landZ; G.guide.t = r.t;
       G.guide.in = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
     }
@@ -4684,7 +4684,7 @@ function updateGame(dt) {
      *  가이드 ON(난이도별 강도)일 때만 · 남은 비행이 짧아(보통 0.5~1.2초) 매 프레임 계산해도 가볍습니다. */
     if (guideStrength > 0.05) {
       const gp = G.guidePath || (G.guidePath = []);
-      simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60, maxT: 2.4, path: gp, pathStep: 0.04 });
+      simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120, maxT: 2.4, path: gp, pathStep: 0.04 });
       shuttleView.setGuideArc(gp, guideStrength, G.guide.in);
     } else shuttleView.setGuideArc(null, 0);
   } else {
@@ -5186,7 +5186,7 @@ function updateAiSkill(dt) {
         if (ai.id === 'iron_defense' && opponent) {
           opponent.willMiss = false; opponent.skipBall = false;
           if (opponent.predicted && G.sh && !G.sh.landed) {
-            const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 60 });
+            const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120 });
             opponent.predicted.x = r.landX; opponent.predicted.z = r.landZ;
           }
         }
@@ -5223,7 +5223,7 @@ function ironMoveDir() {
   const now = G.now;
   let L = G.ironLand;
   if (!L || L.hitAt !== G.lastHitAt || now - L.at > 0.05) {
-    const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 60 });
+    const r = simulate({ x: s.x, y: s.y, z: s.z }, s, { dt: 1 / 120 });
     L = G.ironLand = { x: r.landX, z: r.landZ, t: r.t, at: now, hitAt: G.lastHitAt };
   }
   const b = courtBounds();
@@ -6421,7 +6421,7 @@ window.__SR = {
     finish: (i) => { const c = save.chests.slots[i]; if (c && c.state === 'unlocking') { c.endsAt = Date.now() - 1; chestsTick(); persist(); } return chestSlots(); },
     open: (i, instant, opt) => openChestSlot(i, Object.assign({ instant: !!instant }, opt || {})),
     types: () => Object.keys(CHEST_TYPES).map((k) => ({ id: k, ...CHEST_TYPES[k] })),
-    /* v1.28.59 — 6등급 상자 확률표·추첨 검증용 */
+    /* v1.28.60 — 6등급 상자 확률표·추첨 검증용 */
     odds: () => chestOddsTable(),
     legendOdds: () => chestLegendOdds(),
     grades: () => SKIN_GRADES.map((g) => Object.assign({}, g)),

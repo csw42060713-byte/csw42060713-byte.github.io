@@ -2,7 +2,7 @@
 """코트 스매시 (COURT SMASH) v1.28.52 검증 — 브랜드 분리 · 리디자인 · 가방 · 열쇠 · 3D 라켓 뷰어 · 데이터 초기화 · 경제.
 
   python3 test/verify-v12852.py            # 로컬
-  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12859)
+  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12860)
 
   A 정적: 브랜드 교체(코트 스매시 / COURT SMASH) · 남은 셔틀릭스/Shuttlix/SMASH RALLY 0건 · 버전 통일 · 외부 스킨 가져오기 제거
   B 시작 화면 390×844: 프레이밍(full · 얼굴≥40px) · 엠블럼 · 입체 CTA · 5칸 독 · 등급 상자 슬롯 · 가로 넘침 0 · 캡처
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9354
-VER = '1.28.59'
+VER = '1.28.60'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12859&test=1'
+    BASE = ORIGIN + '?nocache=12860&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12859' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12860' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12859'
+    url = ORIGIN + path + sep + 'nc=12860'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -87,7 +87,7 @@ for f in FILES:
 BAD = ['셔틀릭스', 'Shuttlix', 'shuttlix', 'SHUTTLIX', 'SMASH RALLY', '스매시 랠리', 'smash-rally', 'smash rally']
 hits = []
 for f in FILES:
-    # v1.28.59 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
+    # v1.28.60 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
     scan = texts[f].replace('smash-rally-3d-', '') if f == 'sw.js' else texts[f]
     for b in BAD:
         c = scan.count(b)
@@ -169,7 +169,7 @@ with sync_playwright() as p:
     lob = pg.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
       bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
       band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
-    check('B1 (v1.28.59 대체) 390×844 로비: 3D 캔버스 숨김(menu-on) + 밝은 경기장 배경(lobby-bg.jpg) + 전술 카드~하단 패널 빈 띠 ≥ 250px',
+    check('B1 (v1.28.60 대체) 390×844 로비: 3D 캔버스 숨김(menu-on) + 밝은 경기장 배경(lobby-bg.jpg) + 전술 카드~하단 패널 빈 띠 ≥ 250px',
           'menu-on' in lob['appCls'] and lob['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob['bg'] and lob['band'] >= 250, lob)
     check('B2 390×844 얼굴 크기 ≥ 40px · 눈·어깨·가슴·라켓이 띠 안 · 가로 화면 안',
           face >= 40 and all(in_band(proj[k]['y']) for k in ('eyes', 'shoulder', 'chest', 'racket')) and proj['bbox']['x0'] >= 0 and proj['bbox']['x1'] <= 390,
@@ -213,7 +213,7 @@ with sync_playwright() as p:
     lob3 = pg2.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
       bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
       band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
-    check('C1 (v1.28.59 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 띠 > 80px',
+    check('C1 (v1.28.60 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 띠 > 80px',
           'menu-on' in lob3['appCls'] and lob3['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob3['bg'] and lob3['band'] > 80, lob3)
     check('C2 320×568 가로 넘침 0 · 독 5칸 글자 잘림 0 · 엠블럼 표시', r3['sw'] <= r3['cw'] + 1 and not r3['over']
           and all(d['sw'] <= d['w'] + 1 for d in r3['dock']) and all(d['sh'] <= d['ch'] + 1 for d in r3['dock']) and r3['emblem']['h'] > 12,
@@ -314,7 +314,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     vc = pg.evaluate("() => { const S = window.__SR; return { open: S.viewerState().open, appOn: document.getElementById('app').classList.contains('viewer-on'), sceneVis: getComputedStyle(document.getElementById('scene')).visibility, bagEq: [...document.querySelectorAll('.bag-skin.equipped')].map((c) => c.dataset.skin) }; }")
     check('E6 뷰어 닫기: 경기장 복귀(#scene visible · viewer-on 제거) · 가방 장착 표시 frostIce 로 갱신',
-          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.59 — 로비(menu-on)에서는 3D 캔버스 숨김
+          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.60 — 로비(menu-on)에서는 3D 캔버스 숨김
     # 잠긴 히든 스킨: 감상 가능하되 ??? · 장착 버튼 없음
     pg.click('#bag-body .bag-skin[data-skin="celestialCrown"]')
     pg.wait_for_timeout(500)
@@ -400,7 +400,7 @@ with sync_playwright() as p:
     # ---------- G. 경제: 골드 하향 표 · 열쇠 불변식 ----------
     eco = pg.evaluate('() => window.__SR.economy()')
     rw = eco['reward']
-    check('G1 골드 수급 하향(v1.28.52) + 전술 도전 보상 = 🔑 열쇠 1개 통합(v1.28.59): 승리 18 · 패배 8 · 포기 3 · 세트 승 6 · 위너 1 · 랠리 1 · 포인트 1 · 퍼펙트 1 · 콤보 1/4/8 · 미션 [13,11,16,14]=54 · 전술 7종(개별 코인 0)',
+    check('G1 골드 수급 하향(v1.28.52) + 전술 도전 보상 = 🔑 열쇠 1개 통합(v1.28.60): 승리 18 · 패배 8 · 포기 3 · 세트 승 6 · 위너 1 · 랠리 1 · 포인트 1 · 퍼펙트 1 · 콤보 1/4/8 · 미션 [13,11,16,14]=54 · 전술 7종(개별 코인 0)',
           rw['matchWin'] == 18 and rw['matchLose'] == 8 and rw['quit'] == 3 and rw['setWin'] == 6 and rw['winner'] == 1 and rw['rally'] == 1 and rw['point'] == 1 and rw['perfect'] == 1
           and eco['combo'] == {'3': 1, '5': 4, '10': 8} and [m['coin'] for m in eco['missions']] == [13, 11, 16, 14]
           and [t['id'] for t in eco['tactics']] == ['t_smash50', 't_drop15', 't_clean5', 't_rankwin5', 't_three15', 't_corner20', 't_defend10']

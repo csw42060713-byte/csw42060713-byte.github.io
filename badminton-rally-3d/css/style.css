@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.59");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.60");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4647,7 +4647,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.59");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.60");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -4825,7 +4825,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 
 
 /* ============================================================
- * v1.28.59 — 6등급 스킨(일반·고급·레어·에픽·레전드·히든) · 가방 등급 필터 · 상자 확률표 · 3D 뷰어 등급 배지
+ * v1.28.60 — 6등급 스킨(일반·고급·레어·에픽·레전드·히든) · 가방 등급 필터 · 상자 확률표 · 3D 뷰어 등급 배지
  * ============================================================ */
 :root { --gr-n: #9aa6b0; --gr-a: #4fd08b; --gr-r: #4aa3ff; --gr-e: #a678ff; --gr-l: #f2c14e; --gr-h: #ff6bd6; }
 
@@ -4939,7 +4939,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .rv-actions { flex-wrap: wrap; row-gap: 6px; }
 .rv-btn.rv-impact { border-color: rgba(214,255,79,.42); color: #eaffc4; }
 @media (max-width: 360px) {
-  /* v1.28.59 — 320 가방: 카드 안쪽 여백·스와치 축소로 이름이 줄바꿈 없이도/보기 좋게 들어가고 잘림 0 */
+  /* v1.28.60 — 320 가방: 카드 안쪽 여백·스와치 축소로 이름이 줄바꿈 없이도/보기 좋게 들어가고 잘림 0 */
   .bag-skin { padding: 5px 5px; gap: 4px; }
   .bag-skin .bs-swatch { flex-basis: 28px; width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
   .bag-skin .bs-name { font-size: 9.5px; }

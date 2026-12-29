@@ -1,5 +1,5 @@
 /* ============================================================
- * viewer.js — 코트 스매시 3D 라켓 쇼룸 (v1.28.59 · 3D 라켓 쇼룸 뷰어 1:1 이식)
+ * viewer.js — 코트 스매시 3D 라켓 쇼룸 (v1.28.60 · 3D 라켓 쇼룸 뷰어 1:1 이식)
  *   · 사용자 지시: "그 3D라캣 보는거랑 같게 그대로 옮기는건 안될까? 게임에서도 볼때는 저렇게 해도 가능한거 아냐?"
  *     → "그대로 다넣고 스킨 등급 넣고"
  *   · 3D 라켓 쇼룸 렌더러의 스튜디오 환경맵/조명, 프레임 단면 쓸기(밴드),
@@ -9,8 +9,8 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.59';
-import { FX_SIG } from './effects.js?v=1.28.59';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.60';
+import { FX_SIG } from './effects.js?v=1.28.60';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
