@@ -35,6 +35,8 @@ export const FX_PALETTE = {
   riptide:   { kind: 'ring',    shape: 'ripple',  core: '#f4ffff', hot: '#cdfbff', mid: '#5ff0e6', deep: '#1c8fa8', ring: '#9ff6ee' },
   ember:     { kind: 'fire',    shape: 'ember',   core: '#fff6e0', hot: '#ffcf8a', mid: '#ff8b3c', deep: '#b8340c', ring: '#ffb066' },
   celestial: { kind: 'ice',     shape: 'shard',   core: '#ffffff', hot: '#eaf2ff', mid: '#a9c9ff', deep: '#4a4bb8', ring: '#d9c9ff' },
+  /* v1.28.62 — 구름/바람 테마(스카이 클라우드) */
+  cloud:     { kind: 'ice',     shape: 'snow',    core: '#ffffff', hot: '#eaf7ff', mid: '#bfe6ff', deep: '#5fa8dd', ring: '#d6f0ff' },
 };
 export function fxPalette(id) { return FX_PALETTE[id] || FX_PALETTE.none; }
 
@@ -42,14 +44,14 @@ export function fxPalette(id) { return FX_PALETTE[id] || FX_PALETTE.none; }
  *  전설/에픽 스킨은 타격 순간 자기 고유 색(골드·시안·바이올렛·에메랄드…)으로 확연히 터집니다. */
 export const FX_TIER = {
   prism: 'l', thunder: 'l', aurora: 'l', celestial: 'l',
-  spark: 'e', blaze: 'e', fire: 'e', ice: 'e', goldbolt: 'e', void: 'e', wind: 'e', blossom: 'e', snow: 'e', riptide: 'e', ember: 'e',
+  spark: 'e', blaze: 'e', fire: 'e', ice: 'e', goldbolt: 'e', void: 'e', wind: 'e', blossom: 'e', snow: 'e', riptide: 'e', ember: 'e', cloud: 'e',
   speed: 'r', none: 'c',
 };
 export function fxTier(id) { return FX_TIER[id] || 'c'; }
 export const FX_SIG = {
   none: '#c6f24e', speed: '#7fd8ff', spark: '#9fd8ff', blaze: '#ff8a2f', prism: '#ffe07a', fire: '#ff7a2f', ice: '#a9e8ff',
   thunder: '#8fd0ff', goldbolt: '#ffd84a', void: '#8f6bff', wind: '#45e0b0', blossom: '#ff9ec4', snow: '#dff3ff',
-  aurora: '#9be7ff', riptide: '#5ff0e6', ember: '#ff8b3c', celestial: '#a9c9ff',
+  aurora: '#9be7ff', riptide: '#5ff0e6', ember: '#ff8b3c', celestial: '#a9c9ff', cloud: '#cfeaff',
 };
 export function fxSig(id) { return FX_SIG[id] || FX_PALETTE.none.ring; }
 

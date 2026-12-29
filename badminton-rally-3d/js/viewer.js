@@ -9,8 +9,8 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.61';
-import { FX_SIG } from './effects.js?v=1.28.61';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.62';
+import { FX_SIG } from './effects.js?v=1.28.62';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
@@ -297,6 +297,21 @@ function stencilTex(id, col, col2) {
       g.beginPath(); [[-0.36, -0.24], [0, 0.02], [0.36, -0.24]].forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
       g.lineWidth = 11;
       g.beginPath(); [[-0.26, 0.12], [0, 0.32], [0.26, 0.12]].forEach((p, i) => { const q = C(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
+    } else if (id === 'cloud') {
+      /* v1.28.62 — 클라우드 크레스트: 하늘빛 원판 위에 흰 구름 솜 3덩이와 스카이블루 테두리 */
+      const sky = sCol2 || '#9fd4ff';
+      const kx = cx, ky = h * 0.46, kw = w * 0.34, kh = h * 0.30;
+      const C = (p) => [kx + p[0] * kw, ky + p[1] * kh];
+      g.beginPath(); g.arc(cx, ky, w * 0.27, 0, Math.PI * 2);
+      g.globalAlpha = 0.30; g.fillStyle = sky; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = sky; g.lineWidth = 10; g.stroke();
+      const puff = (ox, oy, rr) => {
+        g.beginPath(); g.arc(kx + ox * kw, ky + oy * kh, rr, 0, Math.PI * 2);
+        g.fillStyle = sCol; g.fill(); g.strokeStyle = sky; g.lineWidth = 7; g.stroke();
+      };
+      puff(-0.30, 0.05, 26); puff(0.30, 0.05, 26); puff(0, -0.10, 32);
+      g.beginPath(); g.moveTo(kx - 46, ky + 34); g.quadraticCurveTo(kx, ky + 20, kx + 46, ky + 34);
+      g.strokeStyle = sky; g.lineWidth = 10; g.stroke();
     } else if (id === 'star' || id === 'starcrown') {
       const starPts = [];
       for (let i = 0; i < 10; i++) {
@@ -598,12 +613,12 @@ function linePts(x1, y1, x2, y2, sag, n) {
 /* ============================================================
  * 4. 라켓 모델 — 게임 파츠를 3D 쇼룸 look 으로 매핑해 실제 규격(mm) 그대로
  * ============================================================ */
-const FRAME_METAL = { onyx: 1, gold: 1, ice: 1, emerald: 1, violet: 1, rose: 1, teal: 1, copper: 1, celestia: 1 };
+const FRAME_METAL = { onyx: 1, gold: 1, ice: 1, emerald: 1, violet: 1, rose: 1, teal: 1, copper: 1, celestia: 1, sky: 1 };
 const FRAME_MATTE = { silver: 1, forest: 1, cobalt_carbon: 1, crimson_carbon: 1 };
 const STRING_FINISH = { titanium: 'metal', orange: 'neon', emerald_nano: 'nano' };
 const GRIP_WEAVE = {
   towel: 'towel', white: 'towel', mintcushion: 'towel', cobalt_towel: 'towel', crimson_towel: 'towel', emerald_towel: 'towel',
-  twotone: 'twotone', neon2tone: 'diag', gold: 'perf', ice: 'perf', violet: 'perf', aqua: 'perf', royalaurora: 'perf',
+  twotone: 'twotone', neon2tone: 'diag', gold: 'perf', ice: 'perf', violet: 'perf', aqua: 'perf', royalaurora: 'perf', sky: 'perf',
 };
 const BODY_LOOK = {
   power77: { accent: '#ff7a2f', decal: 'slash', bot: 0.80, puff: 0.88, crown: 0.07, cone: 26 },
@@ -629,7 +644,7 @@ function lookOfCfg(cfg) {
   const effectId = cfg.effect || 'none';
   const fxs = FX_STYLE[effectId] || null;
   return {
-    frame: { id: frameId, color: partColor('frame', frameId) || '#23272b', finish: FRAME_METAL[frameId] ? 'metal' : (FRAME_MATTE[frameId] ? 'matte' : ''), irid: frameId === 'celestia', shine: { onyx: '#b8c8d8', gold: '#fff4c2', ice: '#e8f8ff', emerald: '#b6ffe6', violet: '#d9ccff', rose: '#ffe3ea', teal: '#b9f4ff', copper: '#ffd9b0', celestia: '#e6ecff' }[frameId] || '#cfd8e4' },
+    frame: { id: frameId, color: partColor('frame', frameId) || '#23272b', finish: FRAME_METAL[frameId] ? 'metal' : (FRAME_MATTE[frameId] ? 'matte' : ''), irid: frameId === 'celestia', shine: { onyx: '#b8c8d8', gold: '#fff4c2', ice: '#e8f8ff', emerald: '#b6ffe6', violet: '#d9ccff', rose: '#ffe3ea', teal: '#b9f4ff', copper: '#ffd9b0', celestia: '#e6ecff', sky: '#eaf7ff' }[frameId] || '#cfd8e4' },
     string: { color: partColor('string', cfg.string) || '#c6f24e', finish: STRING_FINISH[cfg.string] || '' },
     grip: { color: partColor('grip', cfg.grip) || '#1d2124', color2: partColor2('grip', cfg.grip) || '', weave: GRIP_WEAVE[cfg.grip] || '', initial: cfg.initial || '' },
     stencil: { id: cfg.stencil || 'none', color: partColor('stencil', cfg.stencil) || '#f2c14e', color2: partColor2('stencil', cfg.stencil) || '' },
@@ -918,6 +933,14 @@ function buildStudioRacket(cfg, look) {
           feather.position.set(side * 4.6, pr[0], 0.12); feather.rotation.z = side * pr[1]; ch.add(feather);
         });
       });
+    } else if (cid === 'cloud_puff') {
+      /* v1.28.62 — 구름 참: 흰 구름 솜 3덩이 + 스카이블루 고리 */
+      ch = new THREE.Group();
+      const puffMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(look.charm.color || '#ffffff'), metalness: 0.05, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, emissive: new THREE.Color(look.charm.color2 || '#bfe6ff'), emissiveIntensity: 0.22, envMapIntensity: 1.3 });
+      const pm = [[-2.3, -0.7, 2.9], [2.3, -0.7, 2.9], [0, 0.9, 3.5]];
+      pm.forEach((q) => { const b = new THREE.Mesh(new THREE.SphereGeometry(q[2], 14, 12), puffMat); b.position.set(q[0], q[1] - 0.6, 0); ch.add(b); });
+      const cpo = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.34, 8, 18), new THREE.MeshPhysicalMaterial({ color: new THREE.Color(look.charm.color2 || '#bfe6ff'), metalness: 0.6, roughness: 0.25, emissive: new THREE.Color(look.charm.color2 || '#bfe6ff'), emissiveIntensity: 0.35 }));
+      cpo.position.y = 4.4; ch.add(cpo);
     } else if (cid === 'goldshuttle') {
       ch = new THREE.Group();
       const swing = new THREE.Group(); swing.position.set(0, 0.4, 0); swing.rotation.z = 0.26;
@@ -1069,8 +1092,8 @@ function buildShowEffect(host, effect, gm, effectId) {
     const pts = pointCloud(64, 30, '#ffffff', glowTex('fx_wind', rgb), 0.95);
     pts.userData.orbit = 1.3; host.add(pts);
     out.bits.push({ ring: rings[0], ring2: rings[1], wind: rings[2], points: pts, mode: 'orbit', seed: 6, rx, ry });
-  } else if (id === 'snow' || id === 'blossom' || id === 'ice') {
-    const pts = pointCloud(id === 'snow' ? 100 : 64, 22, '#ffffff', glowTex('fx_' + id, rgb), 0.95);
+  } else if (id === 'snow' || id === 'blossom' || id === 'ice' || id === 'cloud') {
+    const pts = pointCloud((id === 'snow' || id === 'cloud') ? 100 : 64, 22, '#ffffff', glowTex('fx_' + id, rgb), 0.95);
     pts.userData.fall = 1; host.add(pts);
     const r = ringTorus(rx * 1.03, 2.2, col, 0.6, -9);
     out.bits.push({ points: pts, mode: 'fall', frost: r });

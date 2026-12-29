@@ -12,21 +12,22 @@ import {
   corePartRows, coreBodies, isCorePart, isCoreBody, BODY_RARITY, aimAccuracy,
   RACKET_SKINS, skinById, KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_PROMO, leagueCap, LEAGUE_AI_KEY, autoDiff,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, skinGradeOf, skinGradeNum, CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT,
-} from './config.js?v=1.28.61';
+  ADMIN_AUTH,
+} from './config.js?v=1.28.62';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
-} from './store.js?v=1.28.61';
+} from './store.js?v=1.28.62';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.61';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.61';
-import { AI_STYLES } from './ai.js?v=1.28.61';
+} from './progress.js?v=1.28.62';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.62';
+import { AI_STYLES } from './ai.js?v=1.28.62';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -127,6 +128,35 @@ export class UI {
     });
     const pbm = $('#promo-banner');
     if (pbm) pbm.addEventListener('click', () => { g.sfx.unlock(); if (g.startLeaguePromo) g.startLeaguePromo(); else g.startMatch(); });
+    /* v1.28.62 — 실전 튜토리얼 진입 배너 · 설정의 다시 하기 · 건너뛰기 · 완료 확인 */
+    const tutBanner = $('#tutorial-banner');
+    if (tutBanner) tutBanner.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.tutorialStart) g.tutorialStart('menu'); });
+    const setupTut = $('#setup-tutorial');
+    if (setupTut) setupTut.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.closeSetup(); if (g.tutorialStart) g.tutorialStart('settings'); });
+    const tutSkip = $('#tut-skip');
+    if (tutSkip) tutSkip.addEventListener('click', () => { g.sfx.ui(); if (g.tutorialSkip) g.tutorialSkip(); });
+    const tutEndOk = $('#tutend-ok');
+    if (tutEndOk) tutEndOk.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.tutorialDoneOk) g.tutorialDoneOk(); });
+    /* v1.28.62 — 관리자 모드: SHA-256 해시 인증 · 지급 버튼 */
+    const adminLogin = $('#admin-login');
+    if (adminLogin) adminLogin.addEventListener('click', () => { g.sfx.unlock(); this.adminLogin(); });
+    const adminCode = $('#admin-code');
+    if (adminCode) adminCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.adminLogin(); } });
+    const adminPanel = $('#admin-panel');
+    if (adminPanel) adminPanel.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-admin]');
+      if (!b) return;
+      g.sfx.unlock(); g.sfx.ui();
+      const kind = b.dataset.admin;
+      const r = g.adminGrant ? g.adminGrant(kind) : null;
+      const msg = $('#admin-msg');
+      if (r && r.ok) {
+        const label = { gold: '골드 +10,000 G', keys: '열쇠 +10개', shards: '스킬 조각 전체 +5장', skins: '전체 라켓 스킨 해금', trophy: '트로피 +300' }[kind] || kind;
+        if (msg) { msg.className = 'admin-msg ok'; msg.textContent = '지급 완료 — ' + label; }
+        toast(label + ' 지급 완료!');
+        this.refreshAdminUi();
+      }
+    });
     const cb = $('#challenge-btn');
     if (cb) cb.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openChallengeSheet(); });
     const shopBtn = $('#shop-open');
@@ -613,6 +643,115 @@ export class UI {
     ov.classList.remove('hidden');
   }
 
+  /* ---------------- v1.28.62 — 실전 튜토리얼 가이드 · 완료 보상 ---------------- */
+  refreshTutorialBanner() {
+    const b = $('#tutorial-banner');
+    if (!b) return;
+    const done = !!(save.flags && save.flags.tutorialDone);
+    b.classList.toggle('hidden', done);
+  }
+  showTutorialGuide(on) {
+    const el = $('#tut-guide');
+    if (!el) return;
+    el.classList.toggle('hidden', !on);
+    if (!on) { const p = $('#tut-pad'); if (p) p.classList.add('hidden'); }
+  }
+  setTutorialStep(st, idx, total) {
+    const el = $('#tut-guide');
+    if (!el) return;
+    if (!st) { this.showTutorialGuide(false); return; }
+    el.classList.remove('hidden');
+    ['dir-up', 'dir-down', 'dir-left', 'dir-right', 'dir-move', 'pow-strong', 'pow-soft'].forEach((c) => el.classList.remove(c));
+    const dir = (st.guide && st.guide.dir) || 'up';
+    const pow = (st.guide && st.guide.power) || 'soft';
+    el.classList.add('dir-' + dir, 'pow-' + pow);
+    const no = $('#tut-no'); if (no) no.textContent = (idx + 1) + ' / ' + total;
+    const ti = $('#tut-title'); if (ti) ti.textContent = st.title || '';
+    const ki = $('#tut-kicker'); if (ki) ki.textContent = st.kicker || '';
+    const lb = $('#tut-label'); if (lb) lb.textContent = st.arrowLabel || '';
+    const hi = $('#tut-hint'); if (hi) hi.textContent = st.hint || '';
+    const sw = $('#tut-swipe'); if (sw) sw.classList.toggle('hidden', dir === 'move');
+    const pad = $('#tut-pad');
+    if (pad) {
+      const isMove = dir === 'move';
+      pad.classList.toggle('hidden', !isMove);
+      if (isMove) {
+        const stick = $('#stick');
+        if (stick) {
+          const r = stick.getBoundingClientRect();
+          pad.style.left = Math.round(r.left - 10) + 'px';
+          pad.style.top = Math.round(r.top - 10) + 'px';
+          pad.style.width = Math.round(r.width + 20) + 'px';
+          pad.style.height = Math.round(r.height + 20) + 'px';
+        }
+      }
+    }
+    this._tutStepNo = idx;
+  }
+  tutorialPraise(text, bad) {
+    const p = $('#tut-praise');
+    if (!p) return;
+    p.textContent = text || '';
+    p.classList.remove('show', 'bad');
+    if (bad) p.classList.add('bad');
+    void p.offsetWidth;
+    p.classList.add('show');
+    clearTimeout(this._tutPrT);
+    this._tutPrT = setTimeout(() => { p.classList.remove('show'); }, 1000);
+  }
+  showTutEnd(on, data) {
+    const ov = $('#tutend');
+    if (!ov) return;
+    if (!on) { ov.classList.add('hidden'); return; }
+    const d = data || {};
+    const rw = d.rewards || { keys: 0, coins: 0, first: false };
+    const k = $('#tutend-kicker'), t = $('#tutend-title'), r = $('#tutend-rewards'), n = $('#tutend-note');
+    if (k) k.textContent = rw.first ? '🎓 실전 튜토리얼 완료' : '🎓 실전 튜토리얼 다시 완주';
+    if (t) t.textContent = rw.first ? ((d.total || 9) + '단계 모두 성공!') : '9단계 다시 완주 성공!';
+    if (r) {
+      r.innerHTML = rw.first
+        ? '<span class="key">🔑 열쇠 +' + rw.keys + '</span><span>🪙 +' + rw.coins + ' G</span>'
+        : '<span>완료 보상은 이미 받은 튜토리얼</span>';
+    }
+    if (n) n.textContent = rw.first
+      ? '보상은 바로 지급됐어요 — 상단 지갑에서 확인해 보세요. 이제 본 시합에서 자유롭게 써먹어요!'
+      : '완료 보상(🔑 열쇠 1개 + 150 G)은 처음 1회만 지급돼요. 연습은 몇 번이든 좋아요!';
+    ov.classList.remove('hidden');
+  }
+
+  /* ---------------- v1.28.62 — 관리자 모드 (SHA-256 해시 인증) ---------------- */
+  refreshAdminUi() {
+    const panel = $('#admin-panel');
+    const msg = $('#admin-msg');
+    const un = !!(save.flags && save.flags.adminUnlocked);
+    if (panel) panel.classList.toggle('hidden', !un);
+    if (un && msg && (!msg.textContent || msg.classList.contains('admin-msg'))) {
+      if (!msg.classList.contains('ok')) { msg.className = 'admin-msg ok'; msg.textContent = '인증됨 — 관리자 지급 버튼이 열려 있어요'; }
+    }
+  }
+  async adminLogin() {
+    const inp = $('#admin-code');
+    const msg = $('#admin-msg');
+    const code = String((inp && inp.value) || '').trim().toUpperCase();
+    if (!code) { if (msg) { msg.className = 'admin-msg'; msg.textContent = '관리자 코드를 입력해 주세요'; } return false; }
+    let hex = '';
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+      hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { hex = ''; }
+    if (hex && hex === ADMIN_AUTH.hash) {
+      if (this.game.adminAuthOk) this.game.adminAuthOk();
+      if (inp) inp.value = '';
+      if (msg) { msg.className = 'admin-msg ok'; msg.textContent = '인증 성공 — 관리자 지급 버튼이 열렸습니다'; }
+      this.refreshAdminUi();
+      try { this.game.sfx.buy(); } catch (e) { /* 무시 */ }
+      return true;
+    }
+    if (msg) { msg.className = 'admin-msg'; msg.textContent = '관리자 코드가 올바르지 않아요'; }
+    try { this.game.sfx.ui(); } catch (e) { /* 무시 */ }
+    return false;
+  }
+
   /* 시작 화면 ↔ 성장 화면 */
   showPane(name) {
     /* v1.28.52 — play(시합) · grow(강화) · bag(🎒 가방) 3개 화면 */
@@ -629,7 +768,7 @@ export class UI {
     this.refreshMenu();
   }
 
-  openSetup() { const s = $('#setup'); if (s) s.classList.remove('hidden'); }
+  openSetup() { const s = $('#setup'); if (s) s.classList.remove('hidden'); this.refreshAdminUi(); }
   closeSetup() { const s = $('#setup'); if (s) s.classList.add('hidden'); }
 
   /* v1.26.2 — 코트 스킨 카드 + 시작 화면 상단 칩 */
@@ -1705,6 +1844,9 @@ export class UI {
 
     this._updateTopBar();
     this.renderChests();
+    /* v1.28.62 — 로비 튜토리얼 배너 표시 · 관리자 패널 표시 갱신 */
+    this.refreshTutorialBanner();
+    this.refreshAdminUi();
     /* v1.28.19 — 오늘의 실전 전술 도전 3개 스트립 */
     if (this.game.challengeState) this.renderTacticStrip(this.game.challengeState());
 

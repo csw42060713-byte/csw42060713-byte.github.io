@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.61 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
+"""코트 스매시 (COURT SMASH) v1.28.62 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
 셔틀릭스 3D 라켓 뷰어 1:1 이식(스튜디오 환경맵/조명·밴드 프레임·17×19 거트·그립 나선·참·오라·임팩트) ·
 6등급 스킨(일반·고급·레어·에픽·레전드·히든) 가방 필터/보유 수 · 6등급 상자 확률표(50/20/12/10/7/1 · 4/5/6등급 10/25/100% = 3.75%) ·
 스킨 중복 방지 + 소진 시 보너스 스킬 조각/골드 전환 + 스킬 조각 레벨업.
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12861)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12862)
 
-  A 정적: 버전 1.28.61 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
+  A 정적: 버전 1.28.62 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
   B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12861-bag-grades-390.png
   C 3D 뷰어: 가방 카드 → 열림 · 셔틀릭스 스튜디오(환경맵/조명 8·27° 카메라/거트 40줄/밴드 프레임/그립 나선/참/오라) ·
         등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12861-racket-viewer-390.png
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9360
-VER = '1.28.61'
+VER = '1.28.62'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12861&test=1'
+    BASE = ORIGIN + '?nocache=12862&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12861' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12862' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12861'
+    url = ORIGIN + path + sep + 'nc=12862'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -192,9 +192,9 @@ with sync_playwright() as p:
     bag = pg.evaluate(BAG_JS)
     tabs = bag['tabs']
     labels = [(t['label'], t['count']) for t in tabs]
-    exp_tabs = [('전체', '5/16'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/3'), ('에픽', '1/3'), ('레전드', '1/2'), ('히든', '1/2')]
-    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 16종 · 카드 등급 배지 6종' % (labels,),
-          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 16
+    exp_tabs = [('전체', '5/21'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/6'), ('에픽', '1/5'), ('레전드', '1/2'), ('히든', '1/2')]
+    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.62 신규 5종) · 카드 등급 배지 6종' % (labels,),
+          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 21
           and all(c['badge'] and c['gradeName'] == c['badge'] for c in bag['cards'])
           and set(c['grade'] for c in bag['cards']) == {'n', 'a', 'r', 'e', 'l', 'h'},
           {'tabs': labels, 'n': len(bag['cards']), 'count': bag['count']})
@@ -207,12 +207,12 @@ with sync_playwright() as p:
           active: act ? act.dataset.bagfilter : null, aria: act ? act.getAttribute('aria-selected') : null, sl: Math.round((document.querySelector('.bag-filters') || {}).scrollLeft || 0) }; }
       const r = {}; for (const k of ['n', 'a', 'r', 'e', 'l', 'h', 'all']) r[k] = out[k]; return r; }""")
     ok_f = (filt['n']['n'] == 3 and filt['n']['grades'] == ['n'] and filt['a']['n'] == 3 and filt['a']['grades'] == ['a']
-            and filt['r']['n'] == 3 and filt['r']['grades'] == ['r'] and filt['e']['n'] == 3 and filt['e']['grades'] == ['e']
+            and filt['r']['n'] == 6 and filt['r']['grades'] == ['r'] and filt['e']['n'] == 5 and filt['e']['grades'] == ['e']
             and filt['l']['n'] == 2 and filt['l']['grades'] == ['l'] and filt['h']['n'] == 2 and filt['h']['grades'] == ['h']
-            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 16
+            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 21
             and all(filt[k]['active'] == k and filt[k]['aria'] == 'true' for k in ('n', 'a', 'r', 'e', 'l', 'h', 'all'))
-            and '일반 보유 1 / 3' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 16' in (filt['all']['count'] or ''))
-    check('B2 등급 필터 전환: 일반 3(보유 1/3) · 고급 3(0/3) · 레어 3(1/3) · 에픽 3(1/3) · 레전드 2(1/2) · 히든 2(champion·celestialCrown, 1/2) · 전체 16 · 활성 탭 aria-selected',
+            and '일반 보유 1 / 3' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 21' in (filt['all']['count'] or ''))
+    check('B2 등급 필터 전환: 일반 3(보유 1/3) · 고급 3(0/3) · 레어 6(1/6) · 에픽 5(1/5) · 레전드 2(1/2) · 히든 2(champion·celestialCrown, 1/2) · 전체 21 · 활성 탭 aria-selected',
           ok_f, {k: (v['n'], v['count']) for k, v in filt.items()})
     # 등급별 고유 배지·테두리 색
     colors = pg.evaluate("""() => { const a = document.querySelector('.bf-tab[data-bagfilter=all]'); a.click();

@@ -523,6 +523,8 @@ export const PARTS = {
     ['cobalt_carbon', '코발트 카본', '#1e4fa3', '', 320, 'e'],
     /* 크림슨 카본 — 짙은 크림슨 무광 카본(에픽) */
     ['crimson_carbon', '크림슨 카본', '#9e1f24', '', 320, 'e'],
+    /* v1.28.62 — 스카이 블루: 맑은 하늘빛 메탈 프레임(에픽 · 스카이 클라우드 스킨) */
+    ['sky', '스카이 블루', '#4fa8e8', '', 320, 'e'],
   ],
   string: [
     ['lime', '형광 라임', '#c6f24e', '', 0, 'c'],
@@ -544,6 +546,8 @@ export const PARTS = {
     ['starlight', '스타라이트 프리즘', '#dbe6ff', '', 560, 'l'],
     /* 에메랄드 나노 — 짙은 에메랄드 고반발 나노 거트(레어) */
     ['emerald_nano', '에메랄드 나노', '#28b884', '', 150, 'r'],
+    /* v1.28.62 — 클라우드 화이트: 구름처럼 밝은 화이트 스카이 거트(레어 · 스카이 클라우드 스킨) */
+    ['cloud', '클라우드 화이트', '#eaf7ff', '', 150, 'r'],
   ],
   grip: [
     ['black', '블랙', '#1d2124', '', 0, 'c'],
@@ -573,6 +577,8 @@ export const PARTS = {
     ['crimson_towel', '크림슨 타월', '#8e1e23', '', 150, 'r'],
     /* 에메랄드 타월 — 딥 에메랄드 타월 오버그립 #17684a(레어) */
     ['emerald_towel', '에메랄드 타월', '#17684a', '', 150, 'r'],
+    /* v1.28.62 — 스카이 블루 그립: 하늘빛 소프트 퍼포 그립(레어 · 스카이 클라우드 스킨) */
+    ['sky', '스카이 블루', '#7cc4f0', '', 150, 'r'],
   ],
   stencil: [
     ['none', '없음', '', '', 0, 'c'],
@@ -593,6 +599,8 @@ export const PARTS = {
     ['crimson_crest', '크림슨 크레스트', '#9e1f24', '#ffe4e6', 150, 'r'],
     /* 바이올렛 크레스트 — 바이올렛 방패 #4a3aa8 + 연보라 실버 #ede8ff(레어) */
     ['violet_crest', '바이올렛 크레스트', '#4a3aa8', '#ede8ff', 150, 'r'],
+    /* v1.28.62 — 클라우드 크레스트: 화이트 구름 문양 + 스카이블루 테두리(레어 · 구름/바람 테마) */
+    ['cloud', '클라우드 크레스트', '#ffffff', '#9fd4ff', 150, 'r'],
   ],
   charm: [
     ['none', '없음', '', '', 0, 'c'],
@@ -613,6 +621,8 @@ export const PARTS = {
     ['crimson_wing', '크림슨 윙', '#9e1f24', '#ffe4e6', 150, 'r'],
     /* 에메랄드 윙 — 에메랄드 태그 #1e7f5c + 화이트 깃털 #e9fff6(레어) */
     ['emerald_wing', '에메랄드 윙', '#1e7f5c', '#e9fff6', 150, 'r'],
+    /* v1.28.62 — 구름 참: 구름 솜사탕 참 + 스카이블루 고리(레어 · 구름/바람 테마) */
+    ['cloud_puff', '구름 참', '#ffffff', '#bfe6ff', 150, 'r'],
   ],
   effect: [
     ['none', '없음', '', '', 0, 'c'],
@@ -632,6 +642,8 @@ export const PARTS = {
     ['riptide', '아쿠아 리플', '#5ff0e6', '', 320, 'e'],
     ['ember', '용암 균열', '#ff8b3c', '', 320, 'e'],
     ['celestial', '셀레스티얼 프리즘', '#a9c9ff', '', 560, 'l'],
+    /* v1.28.62 — 스카이 클라우드: 구름·바람 테마 오라(에픽) */
+    ['cloud', '스카이 클라우드', '#cfeaff', '', 320, 'e'],
   ],
 };
 
@@ -782,6 +794,8 @@ export const FX_STYLE = {
   riptide: { style: 'ring', c: '#5ff0e6' },
   ember: { style: 'flame', c: '#ff8b3c' },
   celestial: { style: 'shard', c: '#a9c9ff' },
+  /* v1.28.62 — 구름/바람 테마: 흰 구름 솜털과 하늘빛 바람 링 */
+  cloud: { style: 'petal', c: '#cfeaff' },
 };
 
 /* 프리셋 (기본 조합 카탈로그) */
@@ -792,12 +806,12 @@ export const PRESETS = [
 ];
 
 /* ============================================================
- * v1.28.60 — 코트 스매시 내장 '라켓 스킨' 카탈로그 (16종 · 6등급 균형 배치)
+ * v1.28.62 — 내장 '라켓 스킨' 카탈로그 (기존 16종 순서 유지 + 신규 5종 = 21종 · 6등급)
  *   프레임·거트·그립·스텐실·참·효과 조합을 한 벌의 라켓 스킨으로 묶었습니다.
  *   · 공개 6종 + 히든 10종(보유 전에는 ??? 로 보이고 힌트만 보여 줍니다)
  *   · 스킨은 상자에서만 획득합니다(골드 구매 불가). 처음 얻으면 구성 파츠·바디가 함께 해금됩니다.
- *   · rarity = 6등급 키: n 일반 3종 · a 고급 3종 · r 레어 3종 · e 에픽 3종 · l 레전드 2종 · h 히든 2종
- *     (6등급 상자 확률표 CHEST_GRADE_DROP / CHEST_GRADE_SKIN_PCT 와 짝을 이룹니다)
+ *   · rarity = 6등급 키 (v1.28.62 신규 5종 포함): n 일반 3 · a 고급 3 · r 레어 6 · e 에픽 5 · l 레전드 2 · h 히든 2 = 21종
+ *     (6등급 상자 확률표 CHEST_GRADE_DROP / CHEST_GRADE_SKIN_PCT 합계 100% 는 그대로 유지)
  * ============================================================ */
 export const RACKET_SKINS = [
   /* ---------- 공개 6종 ---------- */
@@ -866,6 +880,27 @@ export const RACKET_SKINS = [
     tag: '별빛 왕관', hint: '셀레스티얼 오팔 프레임 · 스타라이트 거트 · 로열 오로라 그립 · 스타 크라운 · 셀레스티얼 프리즘',
     desc: '라켓을 감싸 올라가는 별빛 리본이 왕관처럼 빛나는 최상위 히든 스킨',
     cfg: { body: 'control', frame: 'celestia', string: 'starlight', grip: 'royalaurora', stencil: 'starcrown', charm: 'comet', effect: 'celestial', initial: '' } },
+  /* ---------- v1.28.62 — 신규 5종 (기존 16종 뒤에 추가 · 기존 순서 불변) ---------- */
+  { id: 'emeraldWing', name: '에메랄드 윙', emoji: '🪶', hidden: true, rarity: 'r', color: '#1e7f5c', color2: '#e9fff6',
+    tag: '에메랄드 깃털', hint: '에메랄드 티탄 프레임 · 에메랄드 나노 거트 · 에메랄드 타월 그립 · 에메랄드 크레스트 · 에메랄드 윙 · 에메랄드 윈드',
+    desc: '에메랄드 프레임과 크레스트·윙 참을 한 벌로 맞춘 깃털 스킨',
+    cfg: { body: 'aero', frame: 'emerald', string: 'emerald_nano', grip: 'emerald_towel', stencil: 'emerald_crest', charm: 'emerald_wing', effect: 'wind', initial: '' } },
+  { id: 'cobaltWing', name: '코발트 윙', emoji: '🪶', hidden: true, rarity: 'r', color: '#1e4fa3', color2: '#e8f3ff',
+    tag: '코발트 깃털', hint: '코발트 카본 프레임 · 코발트 블루 거트 · 코발트 타월 그립 · 코발트 크레스트 · 코발트 윙 · 스피드 링',
+    desc: '짙은 코발트 카본에 아이스 실버 깃털 참이 시원하게 얹힌 스킨',
+    cfg: { body: 'aero', frame: 'cobalt_carbon', string: 'cobalt', grip: 'cobalt_towel', stencil: 'cobalt_crest', charm: 'cobalt_wing', effect: 'speed', initial: '' } },
+  { id: 'crimsonWing', name: '크림슨 윙', emoji: '🪶', hidden: true, rarity: 'r', color: '#9e1f24', color2: '#ffe4e6',
+    tag: '크림슨 깃털', hint: '크림슨 카본 프레임 · 크림슨 거트 · 크림슨 타월 그립 · 크림슨 크레스트 · 크림슨 윙 · 블레이즈 오라',
+    desc: '크림슨 카본과 핑크 실버 깃털이 타오르는 공격형 스킨',
+    cfg: { body: 'smash', frame: 'crimson_carbon', string: 'crimson', grip: 'crimson_towel', stencil: 'crimson_crest', charm: 'crimson_wing', effect: 'blaze', initial: '' } },
+  { id: 'violetCrest', name: '바이올렛 크레스트', emoji: '🛡️', hidden: true, rarity: 'e', color: '#4a3aa8', color2: '#ede8ff',
+    tag: '보랏빛 방패', hint: '미드나잇 바이올렛 프레임 · 바이올렛 거트·그립 · 바이올렛 크레스트 · 프리즘 코멧 · 오로라',
+    desc: '바이올렛 방패 문장과 연보라 오로라가 감도는 에픽 스킨',
+    cfg: { body: 'control', frame: 'violet', string: 'violet', grip: 'violet', stencil: 'violet_crest', charm: 'comet', effect: 'aurora', initial: '' } },
+  { id: 'skyCloud', name: '스카이 클라우드', emoji: '☁️', hidden: false, rarity: 'e', color: '#7cc4f0', color2: '#eaf7ff',
+    tag: '구름과 바람', hint: '스카이 블루 프레임 · 클라우드 화이트 거트 · 스카이 그립 · 클라우드 크레스트 · 구름 참 · 스카이 클라우드',
+    desc: '맑은 하늘빛 프레임 위로 구름 솜털과 바람 링이 맴도는 구름·바람 테마 스킨',
+    cfg: { body: 'aero', frame: 'sky', string: 'cloud', grip: 'sky', stencil: 'cloud', charm: 'cloud_puff', effect: 'cloud', initial: '' } },
 ];
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 export function skinById(id) { return RACKET_SKINS.find((k) => k.id === id) || null; }
@@ -1168,4 +1203,58 @@ export function dailyTacticIds(dateStr, arenaIdx) {
 }
 
 /* 9:16 인스타 스토리 공유 카드 */
-export const SHARE_CARD = { w: 1080, h: 1920 }; 
+export const SHARE_CARD = { w: 1080, h: 1920 };
+
+/* ============================================================
+ * v1.28.62 — 피더 공 9단계 인터랙티브 실전 튜토리얼
+ *   · 1 이동 → 2 서브 → 3 클리어 → 4 드롭 → 5 헤어핀 → 6 드라이브 → 7 푸시 → 8 스매시 → 9 수비 커트
+ *   · 각 단계: 실제로 공을 한 번 쳐 보고(이동은 착지 링 진입) 성공하면 다음 단계로
+ *   · guide.dir: 'up'|'down'|'flat'|'move', guide.power: 'strong'|'soft'
+ *   · expect: 이번 스와이프로 나와야 하는 실제 구질 키(SHOT)
+ *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
+ * ============================================================ */
+export const TUTORIAL_REWARD = { keys: 1, coins: 150 };
+export const TUTORIAL_STEPS = [
+  { id: 'move', no: 1, title: '이동', kicker: '조이스틱',
+    guide: { dir: 'move', power: 'soft' }, arrowLabel: '조이스틱을 밀어 착지 링으로!',
+    hint: '왼쪽 조이스틱을 밀어 초록빛 착지 링 안으로 들어가요',
+    px: 0, pz: -2.6, incoming: { kind: 'clear', angle: 46, tx: 1.5, tz: -3.7 }, ringR: 0.72 },
+  { id: 'serve', no: 2, title: '서브', kicker: '위로 스와이프',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '아래에서 위로 스와이프',
+    hint: '공을 든 상태에서 위로 스와이프하면 서브가 들어가요', expect: ['serveLong'] },
+  { id: 'clear', no: 3, title: '클리어', kicker: '후위 · 빠르고 길게 ↑',
+    guide: { dir: 'up', power: 'strong' }, arrowLabel: '빠르고 길게 위로 ↑',
+    hint: '후위 높은 공 — 위로 길고 빠르게 그으면 클리어!',
+    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 40, tx: 0, tz: -5.6 }, expect: ['clear'] },
+  { id: 'drop', no: 4, title: '드롭', kicker: '후위 · 살살 ↑',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 천천히 ↑',
+    hint: '후위 높은 공 — 살살 그으면 네트 앞에 톡 떨어지는 드롭!',
+    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 42, tx: 0, tz: -5.6 }, expect: ['drop'] },
+  { id: 'hairpin', no: 5, title: '헤어핀', kicker: '전위 · 살살 ↑',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 위로 ↑',
+    hint: '네트 앞 낮은 공 — 살살 떠받치듯 그으면 헤어핀!',
+    px: 0, pz: -1.05, incoming: { kind: 'net', angle: 14, tx: 0, tz: -1.15 }, expect: ['hairpin'] },
+  { id: 'drive', no: 6, title: '드라이브', kicker: '중위 · 빠르게 ↔',
+    guide: { dir: 'right', power: 'strong' }, arrowLabel: '빠르게 옆으로 ↔',
+    hint: '가운데로 낮게 오는 공 — 옆으로 빠르게 그으면 드라이브!',
+    px: 0, pz: -3.9, incoming: { kind: 'drive', angle: 4, tx: 0, tz: -3.9 }, expect: ['drive'] },
+  { id: 'push', no: 7, title: '푸시', kicker: '전위 · 아래로 ↓',
+    guide: { dir: 'down', power: 'soft' }, arrowLabel: '아래로 툭 ↓',
+    hint: '네트 앞 공 — 위에서 아래로 내리밀면 푸시!',
+    px: 0, pz: -1.05, incoming: { kind: 'drive', angle: 2, tx: 0, tz: -1.35 }, expect: ['push'] },
+  { id: 'smash', no: 8, title: '스매시', kicker: '후위 · 강하게 ↓',
+    guide: { dir: 'down', power: 'strong' }, arrowLabel: '강하게 아래로 ↓',
+    hint: '후위로 높이 뜬 공 — 뒷발에 체중을 싣고 강하게 내려치면 스매시!',
+    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 38, tx: 0, tz: -5.6 }, expect: ['smash'] },
+  { id: 'cut', no: 9, title: '수비 커트', kicker: '상대 스매시 · 살살',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 받아치기 ↑',
+    hint: '상대 스매시 — 힘 빼고 살살 그으면 네트 앞에 떨어지는 수비 커트!',
+    px: 0, pz: -3.9, incoming: { kind: 'smash', angle: -16, tx: 0, tz: -3.9, shotType: 'smash' }, expect: ['cut'] },
+];
+
+/* v1.28.62 — 관리자 모드 인증: 평문 코드를 JS 에 두지 않고 SHA-256 해시만 비교합니다.
+ *  코드는 대소문자·앞뒤 공백을 정리한 뒤 해시합니다(trim → toUpperCase). */
+export const ADMIN_AUTH = {
+  hash: '05123483e9163c062cc6f7acb664bb1ade4ae0d16af6c7fa8a45ebd93a09fd0b',
+  grants: { gold: 10000, keys: 10, shards: 5, trophy: 300 },
+};

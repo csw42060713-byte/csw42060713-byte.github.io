@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.61" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.62" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -126,7 +126,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.61';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.62';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -190,6 +190,12 @@
         </div>
         <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
         <div class="tactic-strip" id="tactic-strip" aria-label="오늘의 전술 도전"></div>
+        <!-- v1.28.62 — 첫 실행/새 유저용 실전 튜토리얼 진입 배너 (완료 후 숨김) -->
+        <button id="tutorial-banner" class="tut-banner hidden" type="button" aria-label="실전 튜토리얼 시작">
+          <span class="tutb-ico" aria-hidden="true">🎓</span>
+          <span class="tutb-txt"><b>실전 튜토리얼 · 9단계</b><small>공을 한 번씩 쳐 보며 구질 배우기 · 🔑 열쇠 +1 · 150 G</small></span>
+          <span class="tutb-go">시작 ›</span>
+        </button>
       </div>
 
       <div class="m-body">
@@ -221,7 +227,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.61</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.62</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -353,6 +359,35 @@
           <b>데이터 초기화</b>
           <span class="tgl-sub">처음부터 다시 — 진행·스킨·열쇠 모두 지워요</span>
         </button>
+      </section>
+
+      <!-- v1.28.62 — 실전 튜토리얼 다시 하기 · 관리자 모드 -->
+      <section class="setup-sec">
+        <h3>튜토리얼</h3>
+        <button id="setup-tutorial" class="toggle-btn wide" type="button">
+          <span class="tgl-ico">🎓</span>
+          <b>튜토리얼 다시 하기</b>
+          <span class="tgl-sub">이동·서브·클리어·드롭·헤어핀·드라이브·푸시·스매시·수비 커트 9단계</span>
+        </button>
+      </section>
+
+      <section class="setup-sec admin-sec" id="admin-sec">
+        <h3>관리자 모드</h3>
+        <div class="admin-row">
+          <input id="admin-code" class="admin-input" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="관리자 코드" aria-label="관리자 코드" />
+          <button id="admin-login" class="admin-login" type="button">인증</button>
+        </div>
+        <p id="admin-msg" class="admin-msg" aria-live="polite"></p>
+        <div id="admin-panel" class="admin-panel hidden">
+          <div class="admin-grid">
+            <button type="button" class="admin-grant" data-admin="gold"><b>🪙 +10,000 G</b><small>골드 지급</small></button>
+            <button type="button" class="admin-grant" data-admin="keys"><b>🔑 +10개</b><small>열쇠 지급</small></button>
+            <button type="button" class="admin-grant" data-admin="shards"><b>🧩 전체 +5장</b><small>스킬 조각 지급</small></button>
+            <button type="button" class="admin-grant" data-admin="skins"><b>🏸 전체 해금</b><small>라켓 스킨 해금</small></button>
+            <button type="button" class="admin-grant" data-admin="trophy"><b>🏆 +300</b><small>트로피 지급</small></button>
+          </div>
+          <p class="admin-note">인증 성공 — 지급 버튼은 이 기기에 바로 반영됩니다 · SHA-256 해시 인증</p>
+        </div>
       </section>
 
       <!-- v1.28.44 — 개인정보처리방침 링크(공개 페이지) -->
@@ -507,6 +542,24 @@
 
     <div class="hint" id="hint"></div>
 
+    <!-- v1.28.62 — 인터랙티브 실전 튜토리얼 가이드(움직이는 손가락 + 방향/세기 화살표) -->
+    <div id="tut-guide" class="tut-guide hidden" aria-live="polite">
+      <div class="tut-top">
+        <span class="tut-no" id="tut-no">1 / 9</span>
+        <b class="tut-title" id="tut-title">이동</b>
+        <span class="tut-kicker" id="tut-kicker">조이스틱</span>
+        <button id="tut-skip" class="tut-skip" type="button">건너뛰기 ✕</button>
+      </div>
+      <div id="tut-pad" class="tut-pad hidden"><i></i><span>밀기</span></div>
+      <div id="tut-swipe" class="tut-swipe">
+        <div class="tut-arrow" id="tut-arrow"></div>
+        <div class="tut-finger" id="tut-finger">👆</div>
+      </div>
+      <div class="tut-label" id="tut-label">위로 길게 ↑</div>
+      <div class="tut-hintline" id="tut-hint">조이스틱을 밀어 착지 링 안으로</div>
+      <div class="tut-praise" id="tut-praise"></div>
+    </div>
+
     <!-- v1.26 — 훈련장 HUD (타수 · 획득 골드/EXP) -->
     <div class="combo-burst" id="combo-burst" aria-hidden="true"></div>
 
@@ -660,6 +713,19 @@
     </div>
   </div>
 
+  <!-- v1.28.62 — 실전 튜토리얼 완료 보상 -->
+  <div id="tutend" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutend-title">
+    <div class="overlay-card tutend-card">
+      <div class="tutend-kicker" id="tutend-kicker">🎓 실전 튜토리얼 완료</div>
+      <h2 id="tutend-title">9단계 모두 성공!</h2>
+      <div class="tutend-rewards" id="tutend-rewards"></div>
+      <p class="tutend-note" id="tutend-note"></p>
+      <div class="ov-btns">
+        <button id="tutend-ok" class="primary-btn small" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= ONLINE · 1:1 대전 로비 ================= -->
   <div id="online" class="overlay hidden">
     <div class="overlay-card online-card">
@@ -790,8 +856,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.61" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.62" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.61"></script>
+<script type="module" src="./js/main.js?v=1.28.62"></script>
 </body>
 </html>

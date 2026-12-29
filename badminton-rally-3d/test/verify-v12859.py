@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.61 검증 — v1.28.58 즉시 수정 2건 + 회귀 전체:
+"""코트 스매시 (COURT SMASH) v1.28.62 검증 — v1.28.58 즉시 수정 2건 + 회귀 전체:
   · 가방 미보유 스킨 라벨 "??? 미보유" 통일(히든 등급명 혼동 제거 · 뷰어도 동일)
   · 여자 캐릭터 허리 옆 치마·반바지·허리 밴드 윗단이 셔츠 밖으로 튀어나오던 뾰족한 모서리 제거(윗단을 셔츠 안으로 감음)
   · 회귀: 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 임팩트 · 3D 라켓 뷰어 스튜디오 · 6등급 스킨/상자 확률표/필터
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12861)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12862)
 
-  A 정적: 버전 1.28.61 · v1.28.61 수정 마커 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
+  A 정적: 버전 1.28.62 · v1.28.62 수정 마커 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
   B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 미보유 라벨 "??? 미보유" · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12861-bag-grades-390.png
   C 3D 뷰어: 가방 카드 → 열림 · 셔틀릭스 스튜디오(환경맵/조명 8·27° 카메라/거트 40줄/밴드 프레임/그립 나선/참/오라) ·
         등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12861-racket-viewer-390.png · 미보유 뷰어 이름 "??? 미보유"
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9360
-VER = '1.28.61'
+VER = '1.28.62'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12861&test=1'
+    BASE = ORIGIN + '?nocache=12862&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12861' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12862' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12861'
+    url = ORIGIN + path + sep + 'nc=12862'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -150,7 +150,7 @@ mk_z = {
     'seat_tuck': ('[0.188, 0.000], [0.181, 0.026], [0.158, 0.040], [0.124, 0.052], [0.098, 0.064]' in ath),
     'waist_tuck': ('[[0.100, 0.060], [0.118, 0.050], [0.144, 0.034], [0.154, 0.016]' in ath and '[[0.150, 0.004], [0.158, 0.016], [0.146, 0.032], [0.118, 0.046], [0.096, 0.056]]' in ath),
 }
-check('A10 v1.28.61 즉시 수정 마커 — 가방·뷰어 미보유 라벨 "??? 미보유"(히든 혼동 0) · 치마/반바지/허리 밴드 윗단을 셔츠 안으로 감음(0.096~0.100)',
+check('A10 v1.28.62 즉시 수정 마커 — 가방·뷰어 미보유 라벨 "??? 미보유"(히든 혼동 0) · 치마/반바지/허리 밴드 윗단을 셔츠 안으로 감음(0.096~0.100)',
       all(mk_z.values()), {k: v for k, v in mk_z.items() if not v})
 
 # ================= 브라우저 공통 =================
@@ -200,9 +200,9 @@ with sync_playwright() as p:
     bag = pg.evaluate(BAG_JS)
     tabs = bag['tabs']
     labels = [(t['label'], t['count']) for t in tabs]
-    exp_tabs = [('전체', '5/16'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/3'), ('에픽', '1/3'), ('레전드', '1/2'), ('히든', '1/2')]
-    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 16종 · 카드 등급 배지 6종' % (labels,),
-          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 16
+    exp_tabs = [('전체', '5/21'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/6'), ('에픽', '1/5'), ('레전드', '1/2'), ('히든', '1/2')]
+    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.62 신규 5종) · 카드 등급 배지 6종' % (labels,),
+          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 21
           and all(c['badge'] and c['gradeName'] == c['badge'] for c in bag['cards'])
           and set(c['grade'] for c in bag['cards']) == {'n', 'a', 'r', 'e', 'l', 'h'},
           {'tabs': labels, 'n': len(bag['cards']), 'count': bag['count']})
@@ -215,12 +215,12 @@ with sync_playwright() as p:
           active: act ? act.dataset.bagfilter : null, aria: act ? act.getAttribute('aria-selected') : null, sl: Math.round((document.querySelector('.bag-filters') || {}).scrollLeft || 0) }; }
       const r = {}; for (const k of ['n', 'a', 'r', 'e', 'l', 'h', 'all']) r[k] = out[k]; return r; }""")
     ok_f = (filt['n']['n'] == 3 and filt['n']['grades'] == ['n'] and filt['a']['n'] == 3 and filt['a']['grades'] == ['a']
-            and filt['r']['n'] == 3 and filt['r']['grades'] == ['r'] and filt['e']['n'] == 3 and filt['e']['grades'] == ['e']
+            and filt['r']['n'] == 6 and filt['r']['grades'] == ['r'] and filt['e']['n'] == 5 and filt['e']['grades'] == ['e']
             and filt['l']['n'] == 2 and filt['l']['grades'] == ['l'] and filt['h']['n'] == 2 and filt['h']['grades'] == ['h']
-            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 16
+            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 21
             and all(filt[k]['active'] == k and filt[k]['aria'] == 'true' for k in ('n', 'a', 'r', 'e', 'l', 'h', 'all'))
-            and '일반 보유 1 / 3' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 16' in (filt['all']['count'] or ''))
-    check('B2 등급 필터 전환: 일반 3(보유 1/3) · 고급 3(0/3) · 레어 3(1/3) · 에픽 3(1/3) · 레전드 2(1/2) · 히든 2(champion·celestialCrown, 1/2) · 전체 16 · 활성 탭 aria-selected',
+            and '일반 보유 1 / 3' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 21' in (filt['all']['count'] or ''))
+    check('B2 등급 필터 전환: 일반 3(보유 1/3) · 고급 3(0/3) · 레어 6(1/6) · 에픽 5(1/5) · 레전드 2(1/2) · 히든 2(champion·celestialCrown, 1/2) · 전체 21 · 활성 탭 aria-selected',
           ok_f, {k: (v['n'], v['count']) for k, v in filt.items()})
     # 등급별 고유 배지·테두리 색
     colors = pg.evaluate("""() => { const a = document.querySelector('.bf-tab[data-bagfilter=all]'); a.click();
@@ -264,13 +264,13 @@ with sync_playwright() as p:
           bag2['sw'] <= bag2['cw'] + 1 and len(bag2['over']) == 0 and len(bag2['clip']) == 0 and len(bag2['tabs']) == 7
           and bag2h['cards'] and len(bag2h['cards']) == 2 and len(bag2h['clip']) == 0,
           {'sw': bag2['sw'], 'cw': bag2['cw'], 'over': bag2['over'], 'clip': bag2['clip'], 'clipH': bag2h['clip'], 'fw': bag2h['fw']})
-    # v1.28.61 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
+    # v1.28.62 — 미보유(마스킹) 카드 라벨 "??? 미보유" 통일 (히든 등급명과 혼동 0)
     locked_c = [c for c in bag['cards'] if not c['owned']]
     masked_c = [c for c in locked_c if c['name'].startswith('???')]
     named_c = [c for c in locked_c if c['name'] and not c['name'].startswith('???')]
     check('B6 가방 미보유 스킨 라벨 통일: 마스킹 카드 %d장 모두 "??? 미보유" · 이름 노출 미보유 %d장(%s) · "??? 히든" 0장 · 등급 배지 유지' % (
           len(masked_c), len(named_c), ', '.join(c['name'] for c in named_c)),
-          len(masked_c) == 8 and all(c['name'] == '??? 미보유' for c in masked_c) and len(named_c) == 3
+          len(masked_c) == 12 and all(c['name'] == '??? 미보유' for c in masked_c) and len(named_c) == 4
           and all(c['name'] != '??? 히든' for c in bag['cards'])
           and all(c['badge'] == c['gradeName'] for c in bag['cards'])
           and any(c['id'] == 'celestialCrown' and c['name'] == '??? 미보유' and c['badge'] == '히든' for c in masked_c),
@@ -505,7 +505,7 @@ with sync_playwright() as p:
                and pony['rings'][20] < pony['rings'][pony['maxIdx']] * 0.8 and pony['rings'][28] < pony['rings'][20] * 0.55)
     check('E1 포니테일 단일 곡선 메쉬 실측: pony 자식 %d(테일+머리끈 · 구체 %s) · %s %d정점/%d삼각형 · 반지름 루트 %.3f → 최대 %.3f(행 %d) → 끝 %.4f(날렵하게 좁아짐)' % (
           pony['kids'], pony['hasSphere'], pony['geo'], pony['verts'], pony['tris'], pony['root'], pony['peak'], pony['maxIdx'], pony['tip']), ok_pony, pony)
-    # E1b v1.28.61 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
+    # E1b v1.28.62 — 허리 옆 튀어나오던 뾰족한 모서리 제거: 치마·반바지·허리 밴드·허리 라인의 윗단(개방 림)이
     #     모두 셔츠 허리 반지름(≈0.136 · z 0.087) 안에 묻혀 있는지 기하 실측.
     waist = pg.evaluate("""() => { const b = window.__SR.body();
       const ringTop = (m) => { const p = m.geometry.attributes.position; let maxY = -1e9; for (let i = 0; i < p.count; i++) if (p.getY(i) > maxY) maxY = p.getY(i);
