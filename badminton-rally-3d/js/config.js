@@ -376,25 +376,30 @@ export const RANKS = [
   },
 ];
 /* v1.26.2 — 코트 스킨(배경 테마). 사용자가 메뉴에서 바로 바꿔 끼우는 경기장입니다.
- *  id: court.js 의 스킨 키 / swatch: 선택 칩 배경 그라데이션 / tag: 베타 표시 */
+ *  id: court.js 의 스킨 키 / swatch: 선택 칩 배경 그라데이션 / tag: 배지 문구
+ *  v1.28.66 — 코트 영구 해금: 실내 체육관은 기본 무료, 해변 코트·나이트 네온은 🔑 열쇠 10개로 영구 해금.
+ *  (사용자 확정: "코트 3개인데 난 열쇠 10개로 살수있게 어때.") cost = 0 이면 처음부터 보유. */
+export const COURT_KEY_COST = 10;
 export const COURT_SKINS = [
   {
-    id: 'gym', name: '실내 체육관', short: '체육관', tag: '기본',
+    id: 'gym', name: '실내 체육관', short: '체육관', tag: '기본', icon: '🏟', cost: 0,
     desc: '학교·리그·아레나 무대로 급수에 따라 바뀌는 실내 코트',
     swatch: 'linear-gradient(160deg,#1d7d52,#8fc7dd)',
   },
   {
-    id: 'beach', name: '해변 코트', short: '해변', tag: 'NEW',
-    desc: '모래사장·바다·야자수 — 야외 햇살 아래 랠리',
+    id: 'beach', name: '해변 코트', short: '해변', tag: '🔑 10', icon: '🏖', cost: COURT_KEY_COST,
+    desc: '맑은 하늘·반짝이는 바다·야자수와 해변 관중 — 햇살 아래 랠리',
     swatch: 'linear-gradient(160deg,#2fa8b8,#f4e2b4)',
   },
   {
-    id: 'neon', name: '나이트 네온', short: '네온', tag: 'NEW',
-    desc: '야경 루프탑 — 네온 라인이 빛나는 어두운 코트',
+    id: 'neon', name: '나이트 네온', short: '네온', tag: '🔑 10', icon: '🌃', cost: COURT_KEY_COST,
+    desc: '도시 야경 루프탑 — 시안·마젠타·라임 네온 라인이 빛나는 어두운 코트',
     swatch: 'linear-gradient(160deg,#0b1230,#7a3cff)',
   },
 ];
 export const COURT_SKIN_IDS = COURT_SKINS.map((s) => s.id);
+export function courtSkinOf(id) { return COURT_SKINS.find((s) => s.id === id) || null; }
+export function courtCostOf(id) { const c = courtSkinOf(id); return c ? (c.cost || 0) : 0; }
 /* 급수 승급 시 함께 오르는 '보이는' 것들 — 승급 미리보기에서 한 줄로 보여 줍니다 */export function rankUnlocks(next) {
   if (!next) return [];
   return [
@@ -454,7 +459,7 @@ export function fx(s) {
   const lv = (k) => Math.max(STAT.MIN, Math.min(STAT.MAX, s[k] | 0));
   const sta = lv('stamina'), spd = lv('speed'), pow = lv('power');
   return {
-    /* v1.28.65 — 체력 밸런스 조정(사용자 피드백: 기존 92→152 체력량이 너무 많아 체력 강화 체감이 약함)
+    /* v1.28.66 — 체력 밸런스 조정(사용자 피드백: 기존 92→152 체력량이 너무 많아 체력 강화 체감이 약함)
      *  max 52 + sta×3 (기본 sta5 = 67 · 만렙 sta20 = 112) · drain 1.25 − sta×0.032 (sta5 = 1.09 · sta20 = 0.61).
      *  → 같은 시간 랠리에서 게이지가 눈에 보이게 줄고, 체력 한 칸마다 최대치 +3·소모 −3.2% 체감이 살아납니다. */
     staminaMax: 52 + sta * 3,          // 67 → 112
@@ -825,7 +830,7 @@ export const RACKET_SKINS = [
   { id: 'blazeRed', name: '블레이즈 레드', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff5a2f', color2: '#ffc36b',
     tag: '불꽃 투톤 라인', hint: '파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 스피드 윙 라인',
     desc: '붉은 프레임과 크림슨 거트, 코랄 그립에 스피드 윙 라인을 얹은 고급 투톤 스킨',
-    /* v1.28.65 — 고급(a)은 투톤 + 얇은 라인 스텐실까지(전용 오라 이펙트는 에픽 이상으로 절제) */
+    /* v1.28.66 — 고급(a)은 투톤 + 얇은 라인 스텐실까지(전용 오라 이펙트는 에픽 이상으로 절제) */
     cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
   { id: 'frostIce', name: '프로스트 아이스', emoji: '❄', hidden: false, rarity: 'r', color: '#a9e8ff', color2: '#ffffff',
     tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크',
@@ -842,7 +847,7 @@ export const RACKET_SKINS = [
   { id: 'copperForge', name: '코퍼 포지', emoji: '🔥', hidden: false, rarity: 'n', color: '#e2743a', color2: '#ffd9a0',
     tag: '매트 코퍼', hint: '코퍼 브론즈 프레임 · 코퍼 거트·그립 — 장식 없는 매트 단색',
     desc: '구리빛 프레임과 코퍼 거트·그립만으로 승부하는 일반 등급 매트 단색 스킨',
-    /* v1.28.65 — 6등급 비주얼 계단: 일반(n)은 매트 단색(이펙트·스텐실 없음)으로 절제 */
+    /* v1.28.66 — 6등급 비주얼 계단: 일반(n)은 매트 단색(이펙트·스텐실 없음)으로 절제 */
     cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'copper', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   /* ---------- 히든 10종 ---------- */
   { id: 'phantom', name: '팬텀 라이트닝', emoji: '🌩', hidden: true, rarity: 'e', color: '#a487ff', color2: '#efe6ff',
@@ -906,7 +911,7 @@ export const RACKET_SKINS = [
     tag: '구름과 바람', hint: '스카이 블루 프레임 · 클라우드 화이트 거트 · 스카이 그립 · 클라우드 크레스트 · 구름 참 · 스카이 클라우드',
     desc: '맑은 하늘빛 프레임 위로 구름 솜털과 바람 링이 맴도는 구름·바람 테마 스킨',
     cfg: { body: 'aero', frame: 'sky', string: 'cloud', grip: 'sky', stencil: 'cloud', charm: 'cloud_puff', effect: 'cloud', initial: '' } },
-  /* ---------- v1.28.65 — 신규 10종(일반 +5 · 고급 +5 · 총 31종) — 6등급 비주얼 계단 · 속성 진화 라인 1·2단계 ---------- */
+  /* ---------- v1.28.66 — 신규 10종(일반 +5 · 고급 +5 · 총 31종) — 6등급 비주얼 계단 · 속성 진화 라인 1·2단계 ---------- */
   /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 (속성 진화 1단계) */
   { id: 'emberSpark', name: '불씨', emoji: '🔥', hidden: false, rarity: 'n', color: '#c96a3a', color2: '#ffd9a0',
     tag: '은은한 불씨', hint: '코퍼 프레임 · 코퍼 거트 · 블랙 그립 — 장식 없는 매트 단색',
@@ -963,7 +968,7 @@ export const RACKET_SKINS = [
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
 /* ============================================================
- * v1.28.65 — 6등급 비주얼 계단 + 속성 진화 라인
+ * v1.28.66 — 6등급 비주얼 계단 + 속성 진화 라인
  *   n 매트 단색 → a 투톤·라인 → r 메탈릭·포인트 → e 부분 발광·무늬 → l 풀 이펙트·전용 오라 → h 프리즘·홀로그램
  *   속성 라인: 불 → 화염 → 용암 · 물 → 파도 → 해일 · 얼음 → 서리 → 빙하 · 바람 → 돌풍 → 태풍 · 빛 → 여명 → 오로라
  * ============================================================ */
@@ -1148,7 +1153,7 @@ export const KEY = {
   start: 0,
   maxStack: 99,
 };
-/* v1.28.65 — 상자 6종 체계 (사용자 확정 수치 — 그대로 구현)
+/* v1.28.66 — 상자 6종 체계 (사용자 확정 수치 — 그대로 구현)
  *   · grade = 상자 자체 등급(1~6) → 스킨 등급 확률표 CHEST_GRADE_SKIN_PCT[grade] 를 그대로 사용합니다.
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
@@ -1164,9 +1169,9 @@ export const CHEST_TYPES = {
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
-/* v1.28.65 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
+/* v1.28.66 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
 export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 1 };
-/* v1.28.65 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
+/* v1.28.66 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
 export function chestTypeOdds() {
   return CHEST_ORDER.map((id) => {
     const t = CHEST_TYPES[id];
@@ -1184,7 +1189,7 @@ export function chestTypeOdds() {
     };
   });
 }
-/* v1.28.65 — 아레나별 승리 상자 드롭 가중치 표(확률표 모달용) */
+/* v1.28.66 — 아레나별 승리 상자 드롭 가중치 표(확률표 모달용) */
 export function arenaChestOdds() {
   return ARENAS.map((a) => {
     const keys = Object.keys(a.chests || {});
@@ -1345,9 +1350,9 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
 export const TUTORIAL_REWARD = { keys: 1, coins: 150 };
-/* v1.28.65 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
+/* v1.28.66 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
- *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.65)
+ *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.66)
  *  · "그어지는대로 하는데 잘안되는거 같아" → tutorial 모드 판정 완화(shotmap TUT_*) + 원인별 한 줄 힌트 */
 export const TUTORIAL_SHUTTLE_SLOW = 0.65;
 export const TUTORIAL_READY_SEC = 1.0;

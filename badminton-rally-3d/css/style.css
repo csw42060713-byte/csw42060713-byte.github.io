@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.65");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.66");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4641,7 +4641,7 @@ body { background: #eef5fa; }
 /* ---------- 3) 키아트 로딩 스플래시 ---------- */
 #boot.splash {
   display: block; z-index: 70; padding: 0; background: #06231a; overflow: hidden;
-  /* v1.28.65 — 스플래시 터치 관통(click-through) 차단: 스플래시가 떠 있는 동안에는
+  /* v1.28.66 — 스플래시 터치 관통(click-through) 차단: 스플래시가 떠 있는 동안에는
    *  어떤 탭도 아래 #start-btn 으로 내려가지 않게 합니다(예전 pointer-events:none 이
    *  '시작하자마자 바로 게임 진입' 버그의 원인). 닫힌 뒤 450ms 입력 가드는 ui.js 가 맡습니다. */
   pointer-events: auto; touch-action: none;
@@ -4650,7 +4650,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.65");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.66");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -5193,7 +5193,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .admin-note { margin: 7px 2px 0; font-size: 9.5px; color: var(--ink-dim); line-height: 1.35; word-break: keep-all; }
 
 /* ============================================================
- * v1.28.65 — 상자 6종 디자인 #2 · 3단계 개봉 연출 · 📊 상자 확률표 · 결과 화면 시작화면 톤
+ * v1.28.66 — 상자 6종 디자인 #2 · 3단계 개봉 연출 · 📊 상자 확률표 · 결과 화면 시작화면 톤
  *            · 튜토리얼 3대 교정(가림 제거 · 속도 완화 · 원인 힌트) · 가방 '보유 중' 기본
  *   톤: 딥 네이비/에메랄드 · 2px 단색 테두리 · blur 0 하드 베벨 · keep-all
  * ============================================================ */
@@ -5617,7 +5617,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .bag-skins.owned-only .bag-skin { border-color: color-mix(in srgb, var(--gc, #9aa6b0) 65%, #0a1622); }
 .bag-empty#bag-empty-owned { padding: 18px 12px; text-align: center; }
 
-/* v1.28.65 — 열쇠·상자 시트 안 6종 확률표: 좁은 화면에서도 넘침 0 (카드형 행) */
+/* v1.28.66 — 열쇠·상자 시트 안 6종 확률표: 좁은 화면에서도 넘침 0 (카드형 행) */
 .kc-odds .ko-types { display: block; width: 100%; border-collapse: separate; }
 .kc-odds .ko-types thead { display: none; }
 .kc-odds .ko-types tbody { display: block; }
@@ -5637,7 +5637,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .kc-odds .ko-foot { font-size: 9px; line-height: 1.5; word-break: keep-all; }
 
 /* ============================================================
- * v1.28.65 — 1인칭 고정 피치·넓은 화각 · 얇은 점수판 · 상단 셔틀 마커
+ * v1.28.66 — 1인칭 고정 피치·넓은 화각 · 얇은 점수판 · 상단 셔틀 마커
  * ============================================================ */
 
 /* ---------- 1) 얇은 상단 점수판 (컴팩트 · 딥 에메랄드 · 2px 테두리 · 하드 베벨) ---------- */
@@ -5698,7 +5698,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 @keyframes stBob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(1px); } }
 
 /* ============================================================
- * v1.28.65 — 전 화면 시작화면 톤 통일
+ * v1.28.66 — 전 화면 시작화면 톤 통일
  *   시작화면 톤: 딥 네이비/에메랄드 · 2px 단색 테두리 · blur 0 하드 베벨(0 7px 0 #04101a) · 라임(#c6ff5e)/골드(#ffd45e) 포인트
  *   대상: 가방 · 라켓 랩(상점) · 강화 · 스킬 · 열쇠/상자 · 설정 · 1:1 · 도전/확률표
  * ============================================================ */
@@ -5968,7 +5968,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .bag-skin .bs-swatch > i { font-style: normal; font-size: 18px; }
 .bag-skin.locked .bs-swatch canvas.bs-thumb { filter: grayscale(.55) brightness(.72); opacity: .85; }
 .bag-skin .bs-sub { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-.bag-skin .bs-grade { font-size: 8px; font-weight: 900; color: var(--gc, #cfe3f2); white-space: nowrap; }
+.bag-skin .bs-grade { font-size: 8px; font-weight: 900; color: #08141c; white-space: nowrap; }   /* v1.28.66 — 알약 배경(--gc) 위 어두운 잉크로 대비 4.5:1 이상 (글씨 안 보이던 버그 교정) */
 .bag-skin .bs-rar { font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 6등급 비주얼 계단 — 카드 단계별 처리: n 매트 → a 투톤 → r 메탈릭 포인트 → e 부분 발광 → l 전용 오라 → h 프리즘 */
 .bag-skin.gr-n { background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025)); border-color: rgba(154, 166, 176, 0.46); }
@@ -6008,7 +6008,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 .bag-evo .be-pips i.on { color: #10240a; background: linear-gradient(180deg, #eeff9e, #b6ec38); border-color: #5e8f10; font-weight: 900; }
 .bag-evo .be-pips em { font-style: normal; font-size: 9px; color: #7f99ab; }
 
-/* ---------- v1.28.65 보정: 강화 uc-* 카드 · 스킬 sk-top · 320 스킨 썸네일 ---------- */
+/* ---------- v1.28.66 보정: 강화 uc-* 카드 · 스킬 sk-top · 320 스킨 썸네일 ---------- */
 #menu .menu-pane[data-pane="grow"] .g-coins,
 #menu .menu-pane[data-pane="grow"] .g-coins b { color: #ffe27a; font-weight: 900; }
 #menu .menu-pane[data-pane="grow"] .uc-card {
@@ -6078,7 +6078,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 }
 
 /* ============================================================
- * v1.28.65 — 인게임 조작 UI 톤 통일 (사용자 피드백: "점프 이동 스와이프도 좀더 배경화면 같게")
+ * v1.28.66 — 인게임 조작 UI 톤 통일 (사용자 피드백: "점프 이동 스와이프도 좀더 배경화면 같게")
  *   흰색 원 덩어리 제거 → 반투명 딥 네이비/에메랄드 · 2px 얇은 테두리 · blur 0 하드 베벨 ·
  *   라임(#c9ff43)/골드(#ffd45e) 액티브 포인트. 터치 크기·대비는 유지하고 투명도로 코트 시야 확보.
  * ============================================================ */
@@ -6241,7 +6241,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
   background: rgba(6, 26, 22, 0.88); border: 1.5px solid rgba(190, 240, 200, 0.28); color: #f2fbff;
 }
 
-/* v1.28.65 보정 — 화면 밖 셔틀/착지 인디케이터 칩도 같은 톤(딥 에메랄드 + 라임 테두리) */
+/* v1.28.66 보정 — 화면 밖 셔틀/착지 인디케이터 칩도 같은 톤(딥 에메랄드 + 라임 테두리) */
 #hud .shuttle-ind, #hud .land-ind {
   background: linear-gradient(180deg, rgba(18, 66, 50, 0.92) 0%, rgba(6, 30, 24, 0.95) 100%);
   border: 1.5px solid rgba(201, 255, 67, 0.70);
@@ -6257,3 +6257,73 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
 }
 #hud .skill-cast .sc-bar { background: rgba(255, 255, 255, 0.14); }
 #hud .skill-cast .sc-bar i { background: linear-gradient(90deg, #c9ff43, #ffd45e); }
+
+/* ============================================================
+ * v1.28.66 — 🏟 코트 영구 해금(🔑 열기 10개) UI · 등급 배지 대비 교정
+ *   · 톤: 딥 네이비/에메랄드 그라디언트 + 2px 테두리 + blur 0 하드 베벨 (v1.28.66 통일 톤)
+ * ============================================================ */
+/* 1) 가방 스킨 카드 등급 배지 알약 — 색 알약 위 어두운 잉크(#08141c)로 대비 ≥ 4.5:1 */
+.bag-skin .bs-grade {
+  display: inline-block; font-size: 8px; font-weight: 900; line-height: 1.35;
+  padding: 1px 5px; border-radius: 999px;
+  color: #08141c !important; -webkit-text-fill-color: #08141c;
+  background: var(--gc, #9aa6b0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4);
+  text-shadow: none;
+}
+.bag-skin.gr-h .bs-grade { background: linear-gradient(100deg, #ff6bd6, #ffb36b, #ffe27a, #ff6bd6); background-size: 220% 100%; animation: grHolo 4s linear infinite; }
+
+/* 2) 경기 설정 코트 카드 — 잠금 / 보유 / 사용 중 */
+#setup .skin-opt { position: relative; }
+#setup .skin-opt .sk-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 900; letter-spacing: 0; text-transform: none;
+  padding: 2px 6px; border-radius: 999px; white-space: nowrap; align-self: flex-start;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(190, 240, 200, 0.2); color: #b9d0e4;
+}
+#setup .skin-opt.owned .sk-tag.own { color: #c6ff5e; border-color: rgba(198, 255, 94, 0.45); background: rgba(198, 255, 94, 0.10); }
+#setup .skin-opt.locked { border-style: dashed; border-color: rgba(255, 212, 94, 0.45); background: linear-gradient(180deg, rgba(16, 34, 44, 0.86), rgba(6, 22, 30, 0.94)); }
+#setup .skin-opt.locked .sk-sw { filter: grayscale(.5) brightness(.72); opacity: .82; }
+#setup .skin-opt.locked b { color: #cfe0ec; }
+#setup .skin-opt.locked .sk-tag.lock { color: #ffd45e; border-color: rgba(255, 212, 94, 0.55); background: rgba(255, 212, 94, 0.12); }
+#setup .skin-opt.on { border-color: #c6ff5e; background: linear-gradient(180deg, rgba(198, 255, 94, 0.18) 0%, rgba(8, 32, 24, 0.94) 100%); box-shadow: 0 3px 0 rgba(4, 16, 26, 0.72), inset 0 0 0 1px rgba(198, 255, 94, 0.35); }
+#setup .skin-opt.on .sk-tag.on { color: #10240a; background: linear-gradient(180deg, #eeff9e, #b6ec38); border-color: #5e8f10; box-shadow: 0 2px 0 #3f6a08; }
+
+/* 3) 가방 의상·코트 칸 — 버튼화 + 잠금(🔒 🔑 10 해금) / 보유(탭해서 착용) / 사용 중 */
+button.bag-outfit { appearance: none; font-family: inherit; cursor: pointer; color: #eaf4ff; }
+.bag-outfits .bag-outfit { background: linear-gradient(180deg, rgba(24, 62, 82, 0.82) 0%, rgba(8, 30, 46, 0.92) 100%); border: 1.5px solid rgba(190, 240, 200, 0.18); border-radius: 12px; box-shadow: 0 2px 0 rgba(4, 16, 26, 0.7); min-width: 0; }
+.bag-outfits .bag-outfit b { color: #f2fbff; }
+.bag-outfits .bag-outfit small { color: #a9c8da; }
+.bag-outfits .bag-outfit:active { transform: translateY(1px); }
+.bag-outfits .bag-outfit.owned small { color: #c6ff5e; }
+.bag-outfits .bag-outfit.on { border-color: #c6ff5e; background: linear-gradient(180deg, rgba(198, 255, 94, 0.18) 0%, rgba(8, 32, 24, 0.94) 100%); box-shadow: 0 2px 0 #04101a, inset 0 0 0 1px rgba(198, 255, 94, 0.3); }
+.bag-outfits .bag-outfit.on small { color: #c6ff5e; }
+.bag-outfits .bag-outfit.locked { border-style: dashed; border-color: rgba(255, 212, 94, 0.5); background: linear-gradient(180deg, rgba(16, 34, 44, 0.82), rgba(6, 22, 30, 0.94)); }
+.bag-outfits .bag-outfit.locked i { filter: grayscale(.45) brightness(.72); opacity: .85; }
+.bag-outfits .bag-outfit.locked b { color: #cfe0ec; }
+.bag-outfits .bag-outfit.locked small { color: #ffd45e; }
+.bag-outfits .bag-outfit.kit { cursor: default; }
+
+/* 4) 🔑 코트 해금 시트 (#court-unlock) */
+#court-unlock { background: rgba(3, 10, 18, 0.86); backdrop-filter: none; z-index: 80; }
+#court-unlock .cu-card {
+  background: linear-gradient(180deg, rgba(20, 56, 76, 0.92) 0%, rgba(7, 26, 40, 0.96) 100%) !important;
+  border: 2px solid rgba(255, 212, 94, 0.55) !important; border-radius: 18px;
+  box-shadow: 0 6px 0 #04101a, inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #eaf4ff; text-align: center;
+}
+#court-unlock .cu-kicker { display: inline-block; color: #10240a; background: linear-gradient(180deg, #ffe89a, #ffd45e); border: 1.5px solid #b98a10; border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: 900; box-shadow: 0 2px 0 #7a5a06; }
+#court-unlock h2 { margin: 8px 0 6px; font-size: 18px; font-weight: 900; color: #f2fbff; }
+#court-unlock .cu-swatch { height: 46px; border-radius: 12px; border: 2px solid rgba(190, 240, 200, 0.25); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 3px 0 #04101a; margin: 0 0 8px; }
+#court-unlock .cu-desc { margin: 0 0 10px; font-size: 11px; line-height: 1.5; color: #b9d0e4; word-break: keep-all; }
+#court-unlock .cu-cost { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(16, 46, 62, 0.9), rgba(6, 22, 32, 0.94)); border: 2px solid rgba(190, 240, 200, 0.18); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; box-shadow: 0 2px 0 #04101a; }
+#court-unlock .cu-cost span { font-size: 11px; font-weight: 800; color: #a9c8da; }
+#court-unlock .cu-cost b { font-size: 16px; font-weight: 900; color: #ffd45e; font-variant-numeric: tabular-nums; }
+#court-unlock .cu-note { margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; color: #b9d0e4; word-break: keep-all; }
+#court-unlock .cu-note b { color: #ffd45e; font-weight: 900; }
+#court-unlock .cu-btns { gap: 7px; }
+#court-unlock #cu-ok { background: linear-gradient(180deg, #eeff9e, #a8e02e); border: 2px solid #6d9a12; color: #10240a; box-shadow: 0 3px 0 #4a860c; font-weight: 900; min-height: 44px; border-radius: 13px; font-size: 13px; }
+#court-unlock #cu-ok:disabled { background: rgba(255, 255, 255, 0.05); border-color: rgba(190, 240, 200, 0.14); color: #7f99ab; box-shadow: none; }
+#court-unlock #cu-buy { background: linear-gradient(180deg, #ffe89a, #ffc73a); border: 2px solid #b98a10; color: #10240a; box-shadow: 0 3px 0 #7a5a06; font-weight: 900; min-height: 42px; border-radius: 13px; font-size: 12.5px; }
+#court-unlock #cu-buy:disabled { background: rgba(255, 255, 255, 0.05); border-color: rgba(190, 240, 200, 0.14); color: #7f99ab; box-shadow: none; }
+#court-unlock #cu-cancel { background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(190, 240, 200, 0.3); color: #eaf4ff; box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8); font-weight: 900; min-height: 42px; border-radius: 13px; font-size: 12.5px; }

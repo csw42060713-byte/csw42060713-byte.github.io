@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.65';
+import { RacketTrail } from './racket.js?v=1.28.66';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -56,7 +56,7 @@ function arcDotTex() {
 }
 const ARC_MAX = 64;
 
-/* v1.28.65 — 리얼 셔틀콕 텍스처: 코르크 가죽 질감 + 16깃 깃털 결/줄기.
+/* v1.28.66 — 리얼 셔틀콕 텍스처: 코르크 가죽 질감 + 16깃 깃털 결/줄기.
  *  Cone/Cylinder 의 UV 가 둘레를 u 0..1 로 감으므로 16칸(깃뿌리 16개) × 각 칸에
  *  깃축(줄기) 1개 + 좌우 깃가지 결 + 칸 경계 그림자를 그려 넣습니다. */
 function featherTex() {
@@ -130,7 +130,7 @@ export class ShuttleView {
     cork.scale.set(1, 1.06, 1);
     cork.castShadow = true;
     this.group.add(cork);
-    /* v1.28.65 — 코르크 래핑 빨간 띠 + 깃털 묶음 띠 */
+    /* v1.28.66 — 코르크 래핑 빨간 띠 + 깃털 묶음 띠 */
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0128, 0.0034, 14), new THREE.MeshStandardMaterial({ color: 0xd2453a, roughness: 0.7 }));
     band.position.y = 0.0105;
     this.group.add(band);
@@ -138,7 +138,7 @@ export class ShuttleView {
     collar.position.y = 0.0055;
     this.group.add(collar);
 
-    /* v1.28.65 — 16깃 깃털 스커트: 코르크 쪽이 좁고 뒤로 갈수록 넓어지는 실제 셔틀 실루엣.
+    /* v1.28.66 — 16깃 깃털 스커트: 코르크 쪽이 좁고 뒤로 갈수록 넓어지는 실제 셔틀 실루엣.
      *  UV 둘레 16칸 = 깃뿌리 16개에 1:1로 맞춰 깃털 결 텍스처를 입힙니다. */
     const featherMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, map: featherTex(), roughness: 0.9, metalness: 0, transparent: true, opacity: 0.97,
@@ -266,7 +266,7 @@ export class ShuttleView {
     this.ringGlow.position.y = 0.0122;
     this.ringGlow.visible = false;
     scene.add(this.ringGlow);
-    /* v1.28.65 — 과녁 타깃 링: 바깥 4방향 눈금(십자 조준) + 안쪽 불스아이 링으로 입체감·시인성 강화.
+    /* v1.28.66 — 과녁 타깃 링: 바깥 4방향 눈금(십자 조준) + 안쪽 불스아이 링으로 입체감·시인성 강화.
      *  모두 바닥(y≈0.012)에 눕고 반투명이라 플레이어·상대 시야를 가리지 않습니다. */
     this.tickMat = new THREE.MeshBasicMaterial({ color: 0xfff7dc, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.ticks = [];
@@ -553,7 +553,7 @@ export class ShuttleView {
     this.dot.material.opacity = (0.88 + 0.10 * eb) * alpha;
     this.ringEdgeMat.opacity = (0.36 + 0.56 * eb) * alpha;
     this.ringEdgeInMat.opacity = (0.22 + 0.52 * eb) * alpha;
-    /* v1.28.65 — 과녁 눈금 4방향 + 안쪽 불스아이 (pulse·eb 계산 뒤에 적용) */
+    /* v1.28.66 — 과녁 눈금 4방향 + 안쪽 불스아이 (pulse·eb 계산 뒤에 적용) */
     if (this.ticks) {
       for (let i = 0; i < this.ticks.length; i++) {
         const tk = this.ticks[i];

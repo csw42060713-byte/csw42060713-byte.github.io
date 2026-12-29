@@ -38,7 +38,7 @@ export function mergeStaticScene(root) {
   return merged;
 }
 
-/** v1.28.65 — 한 묶음(box) 안의 정적 메시만 병합 (지연 생성된 해변·네온 코트용) */
+/** v1.28.66 — 한 묶음(box) 안의 정적 메시만 병합 (지연 생성된 해변·네온 코트용) */
 export function mergeSubtree(box) {
   if (!box || (box.name && KEEP.has(box.name))) return 0;
   let merged = 0;

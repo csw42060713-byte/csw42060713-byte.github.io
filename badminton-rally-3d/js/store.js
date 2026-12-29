@@ -4,13 +4,13 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, KEY, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
-  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, SKILLS, SKILL_MAX, LEVEL,
+  EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, COURT_SKIN_IDS, courtCostOf, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
-} from './config.js?v=1.28.65';
+} from './config.js?v=1.28.66';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -33,6 +33,8 @@ function defaultSave() {
     /* v1.28.52 — 🔑 열쇠 (골드로 구매 · 상자 즉시 열기) · 보유 라켓 스킨 */
     keys: KEY.start,
     skins: { owned: [] },
+    /* v1.28.66 — 영구 해금한 코트 스킨(실내 체육관은 기본 보유, 해변·나이트 네온은 🔑 10개로 해금) */
+    courtsOwned: ['gym'],
     equippedSkin: '',
     stats: { stamina: STAT.BASE, speed: STAT.BASE, power: STAT.BASE },
     racket: {
@@ -317,6 +319,17 @@ export const save = (() => {
   s.settings.view3p = !!s.settings.view3p;
   /* v1.26.2 — 코트 스킨 (실내 체육관·해변·나이트 네온) */
   if (!COURT_SKINS.some((k) => k.id === s.settings.court)) s.settings.court = 'gym';
+  /* v1.28.66 — 코트 영구 해금(courtsOwned) 마이그레이션.
+   *  · 없던 저장본: 예전에 자유롭게 고를 수 있던 코트를 이미 쓰고 있었으면 그 코트를 보유로 인정(기존 데이터 호환),
+   *    아니면 ['gym'] 기본. · 어느 경우든 실내 체육관은 항상 보유. */
+  const hadCourtsOwned = !!(o0 && Array.isArray(o0.courtsOwned));
+  if (!hadCourtsOwned) {
+    const prev = (o0 && typeof o0.settings === 'object' && o0.settings && o0.settings.court) || 'gym';
+    s.courtsOwned = (prev !== 'gym' && COURT_SKIN_IDS.indexOf(prev) >= 0) ? ['gym', prev] : ['gym'];
+  }
+  s.courtsOwned = s.courtsOwned.filter((id, i, arr) => COURT_SKIN_IDS.indexOf(id) >= 0 && arr.indexOf(id) === i);
+  if (s.courtsOwned.indexOf('gym') < 0) s.courtsOwned.unshift('gym');
+  if (s.courtsOwned.indexOf(s.settings.court) < 0) s.settings.court = 'gym';
   s.rivals.current = Math.max(0, Math.min(5, Math.round(num(s.rivals.current, 0))));
   s.dna.count = Math.max(0, Math.round(num(s.dna.count, 0)));
   ['smash', 'rally', 'win', 'perfect'].forEach((k) => { s.daily.c[k] = Math.max(0, Math.round(num(s.daily.c[k], 0))); });
@@ -368,6 +381,30 @@ export function addKeys(n) {
   save.keys = Math.min(KEY.maxStack, keysCount() + n);
   persist();
   return save.keys;
+}
+
+/* ---------------- v1.28.66 — 🏟 코트 스킨 영구 해금 (🔑 열쇠 10개) ---------------- */
+export function courtOwned(id) {
+  if (id === 'gym') return true;
+  return Array.isArray(save.courtsOwned) && save.courtsOwned.indexOf(id) >= 0;
+}
+export function courtCost(id) { return courtCostOf(id); }
+/** 코트 해금 상태 목록 — [{ id, owned, cost, current }] (UI·검증 공용) */
+export function courtsState() {
+  return COURT_SKINS.map((c) => ({ id: c.id, name: c.name, owned: courtOwned(c.id), cost: c.cost || 0, current: save.settings.court === c.id }));
+}
+/** 🔑 열쇠로 코트 영구 해금. 이미 보유면 { ok:true, already:true }, 열쇠 부족이면 { ok:false, reason:'key', need, have } */
+export function unlockCourt(id) {
+  const def = COURT_SKINS.find((c) => c.id === id);
+  if (!def) return { ok: false, reason: 'unknown', id };
+  if (courtOwned(id)) return { ok: true, already: true, id, keys: keysCount(), owned: save.courtsOwned.slice() };
+  const need = def.cost || 0;
+  const have = keysCount();
+  if (have < need) return { ok: false, reason: 'key', id, need, have, price: KEY.price, cost: KEY.price };
+  save.keys = have - need;
+  save.courtsOwned = (save.courtsOwned || ['gym']).concat([id]);
+  persist();
+  return { ok: true, already: false, id, spent: need, keys: save.keys, owned: save.courtsOwned.slice() };
 }
 
 /* ---------------- 코인 ---------------- */
@@ -735,7 +772,7 @@ export function chestSlots(now) {
     if (!c) return { index: i, empty: true };
     const t = CHEST_TYPES[c.type];
     const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
-    /* v1.28.65 — 상자 6종: 상자마다 🔑 열쇠 소모(keyCost 1·1·2·3·5·8)가 다릅니다. 보유 열쇠가 keyCost 이상일 때만 즉시 열기 가능 */
+    /* v1.28.66 — 상자 6종: 상자마다 🔑 열쇠 소모(keyCost 1·1·2·3·5·8)가 다릅니다. 보유 열쇠가 keyCost 이상일 때만 즉시 열기 가능 */
     const canKey = c.state !== 'ready';
     const keyCost = t.keyCost || 1;
     return {
@@ -806,7 +843,7 @@ export function chestOddsTable() {
 /** 판당 기대 전설/히든 확률(%) — 3.75 */
 export function chestLegendOdds() { return +chestLegendOddsPct().toFixed(4); }
 
-/** v1.28.65 — 상자 스킨 추첨 (버그 2건 수정):
+/** v1.28.66 — 상자 스킨 추첨 (버그 2건 수정):
  *  ① def.skinChance 를 실제로 뽑습니다 — (1 - skinChance) 확률이면 스킨 없음 { kind:'none' }.
  *  ② 상자 자체 등급(def.grade 1~6)을 그대로 사용해 CHEST_GRADE_SKIN_PCT[grade] 표로 스킨 등급을 뽑습니다.
  *     (일반 상자는 grade 1 → 일반 75% · 고급 25% 뿐 → 에픽/레전드/히든 0%)
@@ -901,7 +938,7 @@ export function openChestSlot(i, opt) {
   let nSh = rint(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(rnd() * SKILL_IDS.length) % SKILL_IDS.length];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
-  /* v1.28.65 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
+  /* v1.28.66 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);
   const skinKind = rolled.kind || 'none';
   let skin = null;

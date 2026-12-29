@@ -14,38 +14,38 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank,
-} from './config.js?v=1.28.65';
+} from './config.js?v=1.28.66';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
-  keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
+  keysCount, keyPrice, buyKey, addKeys, courtOwned, unlockCourt, courtsState, courtCost, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.65';
+} from './store.js?v=1.28.66';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.65';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.65';
-import { mergeStaticScene } from './merge.js?v=1.28.65';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.65';
-import { Athlete } from './athlete.js?v=1.28.65';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.65';
-import { ShuttleView } from './shuttle.js?v=1.28.65';
-import { RestView } from './restview.js?v=1.28.65';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.65';
-import { Input } from './input.js?v=1.28.65';
-import { SwipeTrail } from './swipetrail.js?v=1.28.65';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.65';
-import { sfx } from './audio.js?v=1.28.65';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.65';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.65';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.65';
-import { OnlineNet } from './online.js?v=1.28.65';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.65';
-import { RacketViewer } from './viewer.js?v=1.28.65';
+} from './progress.js?v=1.28.66';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.66';
+import { mergeStaticScene } from './merge.js?v=1.28.66';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.66';
+import { Athlete } from './athlete.js?v=1.28.66';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.66';
+import { ShuttleView } from './shuttle.js?v=1.28.66';
+import { RestView } from './restview.js?v=1.28.66';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.66';
+import { Input } from './input.js?v=1.28.66';
+import { SwipeTrail } from './swipetrail.js?v=1.28.66';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.66';
+import { sfx } from './audio.js?v=1.28.66';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.66';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.66';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.66';
+import { OnlineNet } from './online.js?v=1.28.66';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.66';
+import { RacketViewer } from './viewer.js?v=1.28.66';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -58,7 +58,7 @@ const activeDiff = () => {
   if (save.settings.diff && DIFF[save.settings.diff]) return DIFF[save.settings.diff];
   return autoDiff(save.trophy || 0);
 };
-/* v1.28.65 — 1인칭 넓은 화각(사용자: 사이드라인과 높은 공이 더 잘 보이게):
+/* v1.28.66 — 1인칭 넓은 화각(사용자: 사이드라인과 높은 공이 더 잘 보이게):
  *  가로 64→72° · 세로 74→76°. 피치 고정(-0.15)과 함께 써도 어지럽지 않은 선에서
  *  390×844 실측으로 양 사이드라인·코트 뒤쪽·높은 클리어가 화면 안에 들어오는 값을 고릅니다. */
 const fov1p = () => (window.innerWidth > window.innerHeight ? 72 : 76);
@@ -453,9 +453,11 @@ function applyRankVisuals() {
 }
 
 /* v1.26.2 — 코트 스킨 전환 (실내 체육관 · 해변 · 나이트 네온)
- *  배경·바닥·조명·안개가 즉시 바뀌고, 선택값은 save.settings.court 에 남아 다음에 열어도 유지됩니다. */
+ *  배경·바닥·조명·안개가 즉시 바뀌고, 선택값은 save.settings.court 에 남아 다음에 열어도 유지됩니다.
+ *  v1.28.66 — 잠긴 코트(미보유)는 적용하지 않고 실내 체육관으로 엻니다. */
 function applyCourtSkin(id) {
-  const next = gym && gym.setSkin ? gym.setSkin(id) : 'gym';
+  const want = courtOwned(id) ? id : 'gym';
+  const next = gym && gym.setSkin ? gym.setSkin(want) : 'gym';
   save.settings.court = next;
   if (shuttleView && shuttleView.setShadeBoost) {
     shuttleView.setShadeBoost(gym && gym.shadeBoost ? gym.shadeBoost() : 1);
@@ -476,6 +478,8 @@ function applyGenderPersist(g) {
 }
 
 function applyCourtSkinPersist(id) {
+  /* v1.28.66 — 미보유 코트는 바꾸지 않음(해금은 unlockCourt 로 먼저 해야 합니다) */
+  if (!courtOwned(id)) { save.settings.court = save.settings.court || 'gym'; return save.settings.court; }
   const r = applyCourtSkin(id);
   persist();
   return r;
@@ -1475,7 +1479,7 @@ const POSE_OF = { crossDrop: 'drop', crossHairpin: 'hairpin', jumpSmash: 'smash'
 
 const shotLabel = (t) => (SHOT[t] ? SHOT[t].label : t);
 
-/* v1.28.65 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
+/* v1.28.66 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
 function shuttleRate() {
   if (isOnline()) return 1;
   return (activeDiff().tempo || 1) * (G.tutorial ? TUTORIAL_SHUTTLE_SLOW : 1);
@@ -1633,7 +1637,7 @@ function onSwing(sw) {
       tutorial: !!G.tutorial,
     });
   }
-  /* v1.28.65 — 튜토리얼 원인별 힌트용: 방금 스와이프의 방향·세기·길이와 판정된 구질 */
+  /* v1.28.66 — 튜토리얼 원인별 힌트용: 방금 스와이프의 방향·세기·길이와 판정된 구질 */
   if (G.tutorial && sw.gesture) {
     G.lastSwing = { dir: sw.gesture.dir, power: sw.power, dist: sw.gesture.dist == null ? null : sw.gesture.dist, aim: aim || 0, zone: shotZone(contact.z), type };
   }
@@ -3023,7 +3027,7 @@ function updateShuttle(dt) {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(tempo 1.0 · 중수·고수·선수와 동일).
    *  난이도별 tempo 값은 남아 있어(1.0) 궤적(어디로 떨어지나)과 비행 시간이 모든 난이도에서 같습니다.
    *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
-  /* v1.28.65 — 튜토리얼 피더 공은 0.65× 속도로 천천히 (shuttleRate 에 포함) */
+  /* v1.28.66 — 튜토리얼 피더 공은 0.65× 속도로 천천히 (shuttleRate 에 포함) */
   const tempo = shuttleRate();
   G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo * shSlow;
   const STEP2 = 1 / 120;
@@ -3895,7 +3899,7 @@ function applyView() {
     camera.position.set(P.x * 0.82 + 0.3, 3.05, P.z - 5.3);
     G.camLook.set(P.x * 0.9 + 0.05, 1.0, P.z + 6.6);
   } else {
-    /* v1.28.65 — 1인칭 초기 구도: 피치 고정(-0.15 rad) 과 같은 시선으로 바로 맞춥니다 */
+    /* v1.28.66 — 1인칭 초기 구도: 피치 고정(-0.15 rad) 과 같은 시선으로 바로 맞춥니다 */
     camera.position.set(P.x, 1.62 + (P.jy || 0) * 0.92, P.z - 0.55);
     G.camLook.set(P.x, 1.62 + Math.sin(-0.15) * 6.0, P.z - 0.55 + Math.cos(-0.15) * 6.0);
   }
@@ -4586,7 +4590,7 @@ function updateGame(dt) {
     P.footPhase = k;
     if (P.stepT <= 0) P.stepHold = 0.004;             // 발이 땅에 붙는 순간(물 흐르듯)
   } else if (P.recoverT > 0 && !G.tutorial) {
-    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.65: 튜토리얼은 지정 위치 고정)
+    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.66: 튜토리얼은 지정 위치 고정)
     if (P.stepFromX == null) anchorStep();
     if (P.stepT <= 0 && P.stepHold <= 0) {
       const bx = -P.x, bz = -2.6 - P.z;
@@ -4807,7 +4811,7 @@ function updateCamera(dt) {
     /* --- 고개 들기: 높이 뜬 셔틀콕을 따라 시선(pitch)을 부드럽게 올립니다 --- */
     const ex = camera.position.x, ey = camera.position.y, ez = camera.position.z;
     const dxs = sh.x - ex, dzs = sh.z - ez;
-    /* v1.28.65 — 1인칭 카메라 상하 피치 고정(사용자: "카메라가 위로 따라올리면 조작이 어려울 듯").
+    /* v1.28.66 — 1인칭 카메라 상하 피치 고정(사용자: "카메라가 위로 따라올리면 조작이 어려울 듯").
      *  높은 클리어·로브를 따라 고개를 들던 자동 피치 틸트, 착지점 내려다보기, 서브 숙임을 모두 제거하고
      *  수평각(yaw)만 셔틀 쪽으로 살짝 따라갑니다. 시선 피치는 항상 PITCH_1P(-0.15 rad ≈ -8.6°) 로 고정되어
      *  화면이 위아래로 흔들리지 않고 스와이프 방향 감각이 일정합니다. 높은 공은 상단 셔틀 마커(#shuttle-top)와
@@ -4898,7 +4902,7 @@ const _spv = new THREE.Vector3();
 const _lpv = new THREE.Vector3();
 let _siEl = null, _siAlt = null, _siArrow = null;
 let _liEl = null, _liAlt = null, _liArrow = null;
-/* v1.28.65 — 상단 셔틀 위치 마커(높은 클리어·로브가 화면 위로 벗어날 때) */
+/* v1.28.66 — 상단 셔틀 위치 마커(높은 클리어·로브가 화면 위로 벗어날 때) */
 let _stEl = null, _stH = null, _stD = null;
 let _stShow = false;
 
@@ -4947,7 +4951,7 @@ function updateShuttleIndicator() {
   // --- 셔틀콕 인디케이터 ---
   _spv.set(G.sh.x, G.sh.y, G.sh.z).project(camera);
   const visible = _spv.z < 1 && Math.abs(_spv.x) < 0.9 && Math.abs(_spv.y) < 0.86 && !G.sh.landed;
-  /* v1.28.65 — 화면 위쪽으로 벗어남(높은 클리어·로브): 상단 마커에 ↓ 화살표 + 높이/거리 표시 */
+  /* v1.28.66 — 화면 위쪽으로 벗어남(높은 클리어·로브): 상단 마커에 ↓ 화살표 + 높이/거리 표시 */
   const aboveTop = _spv.z < 1 && _spv.y >= 0.86 && !G.sh.landed;
   setSt(aboveTop);
   if (aboveTop && _stEl) {
@@ -5735,14 +5739,14 @@ function tutorialEnterStep(idx) {
     playerBody.root.position.set(P.x, 0, P.z);
     if (playerBody.resetForServe) playerBody.resetForServe(false);
     ui.showServe(false);
-    /* v1.28.65 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
+    /* v1.28.66 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
     scheduleTutorialBall(t, st);
   }
   tutorialRefreshUi();
   return st;
 }
 
-/* v1.28.65 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
+/* v1.28.66 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
 function scheduleTutorialBall(t, st) {
   const wait = st.id === 'move' ? 0 : TUTORIAL_READY_SEC;
   if (wait <= 0) { t.pendingLaunch = false; launchTutorialBall(st); return false; }
@@ -5800,7 +5804,7 @@ function launchTutorialBall(st) {
   G.rallyShots = 0;
   G.rally = 0;
   G.netFault = false;
-  /* v1.28.65 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
+  /* v1.28.66 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
   P.x = st.px != null ? st.px : 0;
   P.z = st.pz != null ? st.pz : -2.6;
   P.vx = 0; P.vz = 0; P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.recoverT = 0; P.pending = null; P.swingCool = 0;
@@ -5809,7 +5813,7 @@ function launchTutorialBall(st) {
   G.lastShotType = inc.shotType || (inc.kind === 'net' ? 'drop' : (inc.kind === 'drive' ? 'drive' : (inc.kind === 'smash' ? 'smash' : 'clear')));
   G.lastShotKind = st.title;
   t.launches = (t.launches || 0) + 1;
-  /* v1.28.65 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
+  /* v1.28.66 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
   t.flightExpect = +best.t.toFixed(3); t.flightStart = G.now;
   G.guide.x = best.landX; G.guide.z = best.landZ; G.guide.t = best.t; G.guide.in = true; G.guide.on = true;
   G.guideLive = 0;
@@ -5870,7 +5874,7 @@ function tutorialHit() {
     sfx.combo(3);
     after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   } else {
-    /* v1.28.65 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
+    /* v1.28.66 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
     const hint = tutorialFailHint(st, type, G.lastSwing || {});
     t.lastHint = hint;
     t.lastResult = { step: st.id, type, ok, hint };
@@ -5881,7 +5885,7 @@ function tutorialHit() {
   }
 }
 
-/* v1.28.65 — 튜토리얼 오구질 원인별 한 줄 힌트 */
+/* v1.28.66 — 튜토리얼 오구질 원인별 한 줄 힌트 */
 function tutorialFailHint(st, got, gs) {
   const expect = (st.expect || [])[0] || '';
   const dir = (gs && gs.dir) || '';
@@ -5957,7 +5961,7 @@ function tutorialUpdate(dt) {
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
   if (!st) return;
-  /* v1.28.65 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
+  /* v1.28.66 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
   if (t.pendingLaunch) {
     if (G.now >= t.readyAt) { t.pendingLaunch = false; launchTutorialBall(st); }
     return;
@@ -6280,7 +6284,7 @@ canvas.addEventListener('pointerdown', () => { sfx.unlock(); }, { once: true });
 window.__SR_BOOTED = true;
 window.__SR_BOOT_AT = performance.now();
 window.__SR_INPUT_GUARD_UNTIL = Math.max(window.__SR_INPUT_GUARD_UNTIL || 0, window.__SR_BOOT_AT + 450);
-/* v1.28.65 — 부팅 후 첫 렌더(셰이더 컴파일 포함)는 아래 웜업 청크에서 한 번만 합니다 */
+/* v1.28.66 — 부팅 후 첫 렌더(셰이더 컴파일 포함)는 아래 웜업 청크에서 한 번만 합니다 */
 window.__SR_BOOT_DEFER_RENDER = true;
 
 /* 초대 링크(?room=XXXXX&n=닉네임&c=라켓) — 열면 바로 대기실로 */
@@ -6301,7 +6305,7 @@ window.__SR_BOOT_DEFER_RENDER = true;
 goMenu();
 
 /* ============================================================
- * v1.28.65 — 부팅 최적화: 스플래시가 먼저 그려진 뒤 청크/비동기 초기화
+ * v1.28.66 — 부팅 최적화: 스플래시가 먼저 그려진 뒤 청크/비동기 초기화
  *   ① PMREM 환경맵(첫 WebGL 사용·컴파일)  ② 대형 CanvasTexture(2048×512 등) 지연 페인트(10ms 청크)
  *   ③ 해변·네온 코트 지연 생성  ④ renderer.compile(scene, camera) 셰이더 사전 컴파일 + 첫 렌더 프라임
  *   → 끝나면 스플래시 ready(100% → 페이드아웃) 및 메인 rAF 루프 시작.
@@ -6467,12 +6471,23 @@ window.__SR = {
     return applyRankVisuals();
   },
   stage: () => (gym && gym.stage ? gym.stage() : 'school'),
-  /* v1.26.2 — 코트 스킨 검증용 */
+  /* v1.26.2 — 코트 스킨 검증·전환용 (v1.28.66 — 잠금·해금 상태 포함) */
   courtSkin: (id) => {
-    if (id === undefined) return { skin: gym.skin ? gym.skin() : 'gym', saved: save.settings.court, list: COURT_SKINS.map((s) => s.id) };
-    const r = applyCourtSkinPersist(id);
-    return { skin: r, saved: save.settings.court };
+    if (id === undefined) return { skin: gym.skin ? gym.skin() : 'gym', saved: save.settings.court, list: COURT_SKINS.map((s) => s.id),
+      owned: (save.courtsOwned || []).slice(), state: courtsState() };
+    const want = COURT_SKINS.some((s) => s.id === id) ? id : 'gym';
+    if (!courtOwned(want)) return { ok: false, reason: 'locked', id: want, need: courtCost(want), have: keysCount(),
+      skin: gym.skin ? gym.skin() : 'gym', saved: save.settings.court };
+    const r = applyCourtSkinPersist(want);
+    return { ok: true, id: want, skin: r, saved: save.settings.court };
   },
+  /* v1.28.66 — 🔑 열쇠 10개로 코트 영구 해금 + 즉시 전환 */
+  unlockCourt: (id) => {
+    const r = unlockCourt(id);
+    if (r.ok && !r.already) applyCourtSkinPersist(id);
+    return Object.assign({ skin: gym.skin ? gym.skin() : 'gym', saved: save.settings.court, keys: keysCount() }, r);
+  },
+  courtsState: () => courtsState(),
   /* v1.26.2 — 어느 다리가 라켓 쪽(오른발)인지 표식으로 확인 */
   legDebug: (on) => playerBody.setLegDebug(on),
   /* v1.28.2 — 드로우콜 절감 대상 찾기: 머티리얼별 메시 수·정점 수 통계(검증용) */
@@ -6672,7 +6687,7 @@ window.__SR = {
   swipeVizClear: () => { swipeTrail.clear(); return swipeTrail.debug(); },
   lastShotInfo: () => G.lastShotInfo || null,
   skid: () => skid.list.filter((x) => x.m.visible).length,
-  /* v1.28.65 — 16깃 리얼 셔틀콕 + 과녁 타깃 링 검증용 */
+  /* v1.28.66 — 16깃 리얼 셔틀콕 + 과녁 타깃 링 검증용 */
   shuttleViewState: () => {
     const sv = shuttleView; const ch = sv.group ? sv.group.children : [];
     let skirt = null;
@@ -6734,8 +6749,9 @@ window.__SR = {
     score: () => (gym && gym.score ? gym.score() : null),
     cheer: (v) => (gym && gym.cheer ? gym.cheer(v) : null),
     probe: (i) => (gym && gym.crowdProbe ? gym.crowdProbe(i == null ? 0 : i) : null),
-    /* v1.28.65 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
+    /* v1.28.66 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
     look: () => (gym && gym.lookState ? gym.lookState() : null),
+    skinLook: () => (gym && gym.skinLook ? gym.skinLook() : null),
     cam: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1), look: G.camLook.toArray().map((v) => +v.toFixed(2)) }),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(3) }; },
   },

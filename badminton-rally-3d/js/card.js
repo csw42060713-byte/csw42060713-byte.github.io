@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.65';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.66';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -24,7 +24,7 @@ export function drawRacket(canvas, cfg, opt) {
     g.fillStyle = bg;
     if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); } else g.fillRect(0, 0, w, h);
   } else if (opt.studio) {
-    /* v1.28.65 — 다크 스튜디오 배경(가방·라켓 랩 카드): 흰 네모 배경 제거 — 3D 뷰어 무대와 같은 딥 에메랄드 스포트라이트 */
+    /* v1.28.66 — 다크 스튜디오 배경(가방·라켓 랩 카드): 흰 네모 배경 제거 — 3D 뷰어 무대와 같은 딥 에메랄드 스포트라이트 */
     const bg = g.createRadialGradient(w * 0.5, h * 0.40, 2, w * 0.5, h * 0.52, Math.max(w, h) * 0.78);
     bg.addColorStop(0, '#1d5541'); bg.addColorStop(0.52, '#0c2b22'); bg.addColorStop(1, '#04130f');
     g.fillStyle = bg;
@@ -43,7 +43,7 @@ export function drawRacket(canvas, cfg, opt) {
   const stringCol = partColor('string', cfg.string) || '#c6f24e';
   const gripCol = partColor('grip', cfg.grip) || '#1d2124';
   const gripCol2 = partColor2('grip', cfg.grip);
-  /* v1.28.65 — 6등급 비주얼 계단: 일반=매트 단색(장식 0) → 고급=투톤 라인 → 레어=메탈릭·포인트 →
+  /* v1.28.66 — 6등급 비주얼 계단: 일반=매트 단색(장식 0) → 고급=투톤 라인 → 레어=메탈릭·포인트 →
    *  에픽=부분 발광·무늬 → 레전드=풀 이펙트 전용 오라 → 히든=프리즘/홀로그램. */
   if (opt.tier) drawTierAura(g, opt.tier, cx, headCy, rx, ry, opt.tierColor || stringCol, opt.tierColor2 || '#ffffff');
 
@@ -224,7 +224,7 @@ export function drawRacket(canvas, cfg, opt) {
   g.restore();
 }
 
-/* v1.28.65 — 등급별 2D 카드 장식(비주얼 계단) */
+/* v1.28.66 — 등급별 2D 카드 장식(비주얼 계단) */
 function star4(g, x, y, r) {
   g.beginPath();
   for (let i = 0; i < 8; i++) {
