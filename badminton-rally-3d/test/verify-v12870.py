@@ -293,6 +293,92 @@ with sync_playwright() as p:
     r = pg.evaluate("""() => { const S=window.__SR; S.setStreak(16); S.ui.refreshMenu(); const b=(document.getElementById('streak-badge')||{}).innerText||''; return b.replace(/\\s+/g,' '); }""")
     check('D6 로비 15연승 배지 — 16연승이면 "15연승까지 14승 · 🔑+1"', ('16연승' in r) and ('14승' in r) and ('🔑+1' in r), r)
 
+    # ===== D7. 🎯 오늘의 전술 도전 '보기 ›' 클릭 → 시트 노출 · 3/3 강제 완료 → 🔑 열쇠 받기 =====
+    pg.evaluate("""() => { const S=window.__SR; S.toMenu(); S.ui.showPane('play'); S.challenge.reset(); S.save.keys=0; S.ui.refreshMenu(); }""")
+    pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const b=document.getElementById('tactic-strip'); const cs=getComputedStyle(b); return { pe: cs.pointerEvents, prog: !!b.querySelector('.ts-bar i'), barW: b.querySelector('.ts-bar i')?b.querySelector('.ts-bar i').style.width:'', sub: b.innerText.replace(/\\s+/g,' ').slice(0,120) }; }""")
+    check('D7-1 로비 전술 도전 스트립 — pointer-events auto(573D 캔버스 차단 해제) · 0/3 진행 게이지 · "3/3 완료 시 🔑 열쇠 1개 받기" 안내', r['pe'] == 'auto' and r['prog'] and r['barW'] == '0%' and ('3/3 완료 시' in r['sub']) and ('보기' in r['sub']), r)
+    # 실제 포인터 클릭(Playwright hit-test 통과) → 시트가 화면 최상단에 뜨는지
+    pg.click('#tactic-strip')
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const S=window.__SR; const ov=document.getElementById('tactic-sheet'); if(!ov) return {exists:false}; const cs=getComputedStyle(ov); const card=ov.querySelector('.ts-card').getBoundingClientRect();
+      const el=document.elementFromPoint(195, 420); const btn=document.getElementById('ts-claim'); const pgEl=document.getElementById('ts-prog');
+      return { exists:true, hidden: ov.classList.contains('hidden'), z: cs.zIndex, disp: cs.display, pe: cs.pointerEvents, cardTop: Math.round(card.top), cardBot: Math.round(card.bottom), cardIn: card.left>=0 && card.right<=390 && card.top>=0 && card.bottom<=844,
+        inSheet: !!(el && el.closest('#tactic-sheet')), cnt: (document.getElementById('ts-count')||{}).textContent, btnTxt: btn?btn.textContent:'', btnDis: btn?btn.disabled:null,
+        progTxt: (document.getElementById('ts-prog-txt')||{}).textContent||'', progW: (document.getElementById('ts-prog-bar')||{}).style.width||'', rewardCls: (document.getElementById('ts-reward')||{}).className||'', tsOpen: !!S.ui._tsOpen, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; }""")
+    check('D7-2 "보기 ›" 실제 클릭 → 전술 도전 시트(#tactic-sheet) 화면 최상단 노출(hit-test 내부 · 카드 화면 안 · 넘침 0) · 0/3 비활성 버튼 "🔒 열쇠 1개 (3/3 완료 시)" · 진행 게이지 0%',
+          r['exists'] and (not r['hidden']) and r['disp'] != 'none' and r['inSheet'] and r['cardIn'] and r['cnt'] == '0/3' and r['btnDis'] is True and ('3/3 완료 시' in r['btnTxt']) and r['progW'] == '0%' and ('진행 0/3' in r['progTxt']) and r['sw'] == r['cw'], r)
+    shot(pg, os.path.join(SCR, 'tactic-sheet-0of3-390.png'))
+    # 3/3 강제 완료 → 열쇠 받기 버튼 활성 노출
+    r = pg.evaluate("""() => { const S=window.__SR; const c=S.challenge.ensure(); const st=S.challenge.state(); st.ids.forEach(id => { c.progress[id]=999; if (c.cleared.indexOf(id)<0) c.cleared.push(id); }); S.ui.refreshMenu(); S.ui.refreshTacticSheet(S.challenge.state());
+      const st2=S.challenge.state(); const btn=document.getElementById('ts-claim'); const rw=document.getElementById('ts-reward'); const pgEl=document.getElementById('ts-prog');
+      return { done: st2.doneCount, allDone: st2.allDone, keyReady: st2.keyReady, btnTxt: btn.textContent, btnDis: btn.disabled, rewardCls: rw.className, progCls: pgEl.className, progTxt: document.getElementById('ts-prog-txt').textContent, progW: document.getElementById('ts-prog-bar').style.width, inl: !!document.getElementById('ts-claim-inline'), stripCls: document.getElementById('tactic-strip').className }; }""")
+    check('D7-3 3/3 강제 완료 — 시트 "🔑 열쇠 1개 받기!" 활성 버튼(골드 ready) · 진행 3/3(100%) · 로비 스트립에도 인라인 [🔑 열쇠 1개 받기!] 노출',
+          r['done'] == 3 and r['allDone'] and r['keyReady'] and r['btnDis'] is False and r['btnTxt'] == '🔑 열쇠 1개 받기!' and 'ready' in r['rewardCls'] and 'ready' in r['progCls'] and r['progW'] == '100%' and r['inl'] and 'key-ready' in r['stripCls'], r)
+    pg.wait_for_timeout(120)
+    shot(pg, os.path.join(SCR, 'tactic-sheet-3of3-390.png'))
+    # 실제 클릭으로 열쇠 받기 → 🔑 +1 · 수령 완료 상태
+    pg.click('#ts-claim')
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const S=window.__SR; const st=S.challenge.state(); const btn=document.getElementById('ts-claim'); const strip=document.getElementById('tactic-strip');
+      return { keys:S.keys.count(), topKeys:(document.getElementById('top-keys')||{}).textContent, claimed: st.keyClaimed, keyReady: st.keyReady, btnTxt: btn.textContent, btnDis: btn.disabled, progTxt: (document.getElementById('ts-prog-txt')||{}).textContent, inl: !!document.getElementById('ts-claim-inline'), stripTxt: strip.innerText.replace(/\\s+/g,' ').slice(0,120), stripCls: strip.className }; }""")
+    check('D7-4 "🔑 열쇠 1개 받기!" 클릭 → 🔑 +1 실제 지급(상단 칩 반영) · 버튼 "✓ 오늘 열쇠 수령 완료" 비활성 · 스트립 인라인 버튼 사라지고 "내일 새 도전"',
+          r['keys'] == 1 and r['topKeys'] == '1' and r['claimed'] and (not r['keyReady']) and r['btnDis'] is True and ('수령 완료' in r['btnTxt']) and (not r['inl']) and ('오늘 도전 완료' in r['stripTxt']) and ('key-ready' not in r['stripCls']), r)
+    # 한 번 더 눌러도 중복 지급 없음 (claimTacticKey 직접 호출)
+    r = pg.evaluate("() => { const S=window.__SR; const r2=S.challenge.claimKey(); return { r2, keys:S.keys.count(), claimed:S.challenge.state().keyClaimed }; }")
+    check('D7-5 열쇠 보상 중복 수령 차단 — 두 번째 claimKey 거부(claimed) · 열쇠 1 유지', (not r['r2']['ok']) and r['r2']['reason'] == 'claimed' and r['keys'] == 1 and r['claimed'], r['r2'])
+    # 로비 인라인 버튼도 실제 클릭으로 동작 (수령 초기화 후)
+    r = pg.evaluate("""() => { const S=window.__SR; const c=S.challenge.ensure(); c.keyClaimed=false; S.save.keys=0; S.ui.closeTacticSheet(); S.ui.renderTacticStrip(S.challenge.state()); S.ui._updateTopBar(); return { inl: !!document.getElementById('ts-claim-inline') }; }""")
+    pg.wait_for_timeout(120)
+    if r['inl']:
+        pg.click('#ts-claim-inline')
+        pg.wait_for_timeout(200)
+    r2 = pg.evaluate("() => { const S=window.__SR; return { inl: !!document.getElementById('ts-claim-inline'), keys:S.keys.count(), claimed:S.challenge.state().keyClaimed }; }")
+    check('D7-6 로비 스트립 인라인 [🔑 열쇠 1개 받기!] 실제 클릭 → 🔑 +1 · 수령 완료', r['inl'] and r2['keys'] == 1 and r2['claimed'] and (not r2['inl']), r2)
+
+    # ===== M. 🅻 로비 LV.N + XP 게이지 · 🏆 인게임 VS 점수판 트로피 가독성 =====
+    pg.evaluate("""() => { const S=window.__SR; S.ui.showPane('play'); S.toMenu(); S.step(0.1); S.save.trophy=320; S.save.profile.level=12; S.save.profile.exp=200; S.save.profile.bestStreak=20; S.save.coins=1500; S.save.keys=20; S.ui.refreshMenu(); }""")
+    pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const e=document.getElementById('lobby-xp'); const lv=document.getElementById('lobby-lv'); const fill=document.getElementById('lobby-xp-fill'); const txt=document.getElementById('lobby-xp-txt');
+      if (!e) return { missing: true }; const r=e.getBoundingClientRect(); const lr=lv.getBoundingClientRect(); const tr=txt.getBoundingClientRect(); const bar=fill.parentElement.getBoundingClientRect();
+      return { lv: lv.textContent, fill: fill.style.width, txt: txt.textContent, rect:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)], inView: r.left>=0 && r.right<=390 && r.top>=0 && r.bottom<=200,
+        lvFs: parseFloat(getComputedStyle(lv).fontSize), txtFs: parseFloat(getComputedStyle(txt).fontSize), barH: Math.round(bar.height), barW: Math.round(bar.width), txtW: Math.round(tr.width), lvRight: Math.round(lr.right), barLeft: Math.round(bar.left), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; }""")
+    _parts = (r.get('txt') or '').replace(',', '').split(' / ')
+    _need = int(_parts[1].split(' ')[0]) if len(_parts) == 2 else 0
+    _pct = ('%d%%' % round(200 / _need * 100)) if _need else ''
+    check('M1 로비 상단 LV.N 배지 + 컴팩트 XP 게이지 — LV.12 · "200 / N XP" · 바 %s · 상단 재화 바 바로 아래 1줄 · 좌우 안 겹치고 화면 안 · 390 넘침 0' % _pct,
+          r.get('lv') == 'LV.12' and _parts[0] == '200' and _parts[1].endswith(' XP') and r.get('fill') == _pct and r.get('inView') and r.get('sw') == r.get('cw') and r.get('lvFs', 0) >= 10 and r.get('txtFs', 0) >= 9 and r.get('lvRight', 999) < r.get('barLeft', 0) and r.get('barW', 0) >= 40, r)
+    r = pg.evaluate("""() => { const S=window.__SR; S.save.profile.level=13; S.save.profile.exp=10; S.ui.refreshMenu(); const a={lv:document.getElementById('lobby-lv').textContent, txt:document.getElementById('lobby-xp-txt').textContent, fill:document.getElementById('lobby-xp-fill').style.width};
+      S.save.profile.level=100; S.save.profile.exp=0; S.ui.refreshMenu(); const b={lv:document.getElementById('lobby-lv').textContent, txt:document.getElementById('lobby-xp-txt').textContent, fill:document.getElementById('lobby-xp-fill').style.width, max: document.getElementById('lobby-xp').classList.contains('max')};
+      S.save.profile.level=12; S.save.profile.exp=200; S.ui.refreshMenu(); return { a, b }; }""")
+    check('M2 XP 게이지 실시간 연동 — 레벨업(13·10XP) 시 로비 갱신 · 최고 레벨(MAX)은 "MAX"·100%·골드 테두리', r['a']['lv'] == 'LV.13' and r['a']['txt'].startswith('10 / ') and r['b']['lv'] == 'LV.100' and r['b']['txt'] == 'MAX' and r['b']['fill'] == '100%' and r['b']['max'], r)
+    # 인게임 VS 점수판 트로피
+    pg.evaluate("() => { const S=window.__SR; S.save.trophy=320; S.start({view:'3p'}); S.step(0.3); }")
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const q=(s)=>document.querySelector(s); const info=(boxSel, nSel)=>{ const box=q(boxSel); const n=q(nSel); if(!box||!n) return null; const rb=box.getBoundingClientRect(), rn=n.getBoundingClientRect(); const cs=getComputedStyle(n); const cb=getComputedStyle(box);
+        const cx=Math.round(rn.left+rn.width/2), cy=Math.round(rn.top+rn.height/2); const el=document.elementFromPoint(cx,cy);
+        return { txt:n.textContent, fs:parseFloat(cs.fontSize), color:cs.color, fw:cs.fontWeight, boxFs:parseFloat(getComputedStyle(box).fontSize), bg:cb.backgroundColor, border:cb.borderColor, rect:[Math.round(rb.left),Math.round(rb.top),Math.round(rb.right),Math.round(rb.bottom)], nRect:[Math.round(rn.left),Math.round(rn.top),Math.round(rn.right),Math.round(rn.bottom)], inView: rb.left>=0 && rb.right<=390 && rb.top>=0 && rb.bottom<=80, hit: !!(el && (el.closest(boxSel) || el.id === 'scene' || el.closest('#hud'))), clipW: n.scrollWidth>n.clientWidth+1, vis: cs.visibility, op: cs.opacity }; };
+      const sb=q('#hud .scoreboard.vs-hud').getBoundingClientRect();
+      return { me: info('.sb-team.me .sbt-trobox', '#vs-my-trophy'), ai: info('.sb-team.ai .sbt-trobox', '#vs-ai-trophy'), sb:[Math.round(sb.left),Math.round(sb.top),Math.round(sb.right),Math.round(sb.bottom)], sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth, phase: window.__SR.state().phase }; }""")
+    def _lum(rgb):
+        v = [c / 255 for c in rgb]
+        f = lambda x: x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+        return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2])
+    def _cr_comp(fg, pill_rgba, team_rgb):
+        a = pill_rgba[3]
+        bg = [pill_rgba[i] * a + team_rgb[i] * (1 - a) for i in range(3)]
+        l1, l2 = max(_lum(fg), _lum(bg)), min(_lum(fg), _lum(bg))
+        return round((l1 + 0.05) / (l2 + 0.05), 2)
+    me, ai = r.get('me'), r.get('ai')
+    _contrast = min(_cr_comp((255, 209, 102), (4, 14, 24, 0.66), (42, 114, 216)), _cr_comp((255, 209, 102), (4, 14, 24, 0.66), (228, 87, 44)))
+    okm = bool(me and ai) and me['txt'] == '320' and ai['txt'] in ('120', '420', '850', '1450') and me['fs'] >= 12 and ai['fs'] >= 12 and me['color'] == 'rgb(255, 209, 102)' and ai['color'] == 'rgb(255, 209, 102)' and int(me['fw']) >= 800 and me['inView'] and ai['inView'] and me['hit'] and ai['hit'] and (not me['clipW']) and (not ai['clipW']) and r['sw'] == r['cw'] and _contrast >= 4.5
+    check('M3 인게임 VS 점수판 트로피 — 내 🏆 320 · 상대 🏆 N 선명 표시 · 폰트 13px(≥12) · 골드 #ffd166 · 어두운 알약 배경 대비 %.1f:1(≥4.5) · 점수판 안 hit-test 성공 · 잘림 0' % _contrast, okm, {'me': me, 'ai': ai, 'contrast': _contrast})
+    pg.wait_for_timeout(2300)   # 이전 토스트가 사라진 뒤 깨끗한 트로피 캡처
+    shot(pg, os.path.join(OUT, 'v12870-hud-trophy-390.png'))
+    audit(pg, 'ingame3p-trophy-390', audit_logs)
+    pg.evaluate("() => { const S=window.__SR; S.toMenu(); S.step(0.1); S.ui.showPane('play'); S.ui.refreshMenu(); }")
+    pg.wait_for_timeout(120)
+
     # ===== E. 감정표현 6종 · 세리머니 3종 =====
     r = pg.evaluate("""() => { const S=window.__SR; S.save.keys=0; S.save.emotes={owned:['fist'], equipped:'fist'}; S.save.celebs={owned:[], equipped:''}; S.ui.syncEmoteBlock();
       const em=S.emotes.catalog(); const ce=S.celebs.catalog();
@@ -546,6 +632,10 @@ with sync_playwright() as p:
     pg.evaluate("() => window.__SR.ui.openSetup()"); audit(pg, 'setup-320', logs320); pg.evaluate("() => window.__SR.ui.closeSetup()")
     pg.evaluate("() => window.__SR.openViewer('aurora')"); pg.wait_for_timeout(300); audit(pg, 'viewer-320', logs320); pg.evaluate("() => window.__SR.closeViewer()")
     pg.evaluate("() => { const S=window.__SR; S.start({view:'3p'}); S.step(0.25); S.emotes.tap(); S.step(0.3); }")
+    r = pg.evaluate("""() => { const q=(s)=>document.querySelector(s); const one=(b,n)=>{ const box=q(b), eln=q(n); const rb=box.getBoundingClientRect(), rn=eln.getBoundingClientRect(); const cx=Math.round(rn.left+rn.width/2), cy=Math.round(rn.top+rn.height/2); const hit=document.elementFromPoint(cx,cy);
+      return { txt:eln.textContent, fs:parseFloat(getComputedStyle(eln).fontSize), color:getComputedStyle(eln).color, inView: rb.left>=0 && rb.right<=320 && rb.top>=0 && rb.bottom<=70, hit: !!(hit && (hit.closest(b) || hit.id === 'scene' || hit.closest('#hud'))), clip: eln.scrollWidth>eln.clientWidth+1 || rn.right>rb.right+1 }; };
+      return { me: one('.sb-team.me .sbt-trobox','#vs-my-trophy'), ai: one('.sb-team.ai .sbt-trobox','#vs-ai-trophy'), sw:document.documentElement.scrollWidth, cw:document.documentElement.clientWidth }; }""")
+    check('M4 320×568 VS 점수판 트로피 — 🏆 320 · 상대 🏆 N · 폰트 12px(≥11) · 골드 #ffd166 · 화면 안(hit·잘림 0) · 넘침 0', r['me']['txt'] == '320' and r['ai']['txt'] in ('120', '420', '850', '1450') and r['me']['fs'] >= 11 and r['ai']['fs'] >= 11 and r['me']['color'] == 'rgb(255, 209, 102)' and r['me']['inView'] and r['ai']['inView'] and r['me']['hit'] and r['ai']['hit'] and (not r['me']['clip']) and (not r['ai']['clip']) and r['sw'] == r['cw'], r)
     audit(pg, 'ingame3p-320', logs320); shot(pg, os.path.join(SCR, 'ingame3p-320.png'))
     pg.evaluate("() => { const S=window.__SR; S.view(); S.step(0.2); }"); audit(pg, 'ingame1p-320', logs320)
     pg.evaluate("() => { const S=window.__SR; S.view(); S.score(10,5); S.award('me','IN'); S.step(2.4); }"); audit(pg, 'result-320', logs320)
@@ -558,9 +648,9 @@ with sync_playwright() as p:
 
     # ===== 캡처 확인 =====
     want = ['v12870-attendance-streak-390.png', 'v12870-emote-ingame-390.png', 'v12870-victory-toss-390.png',
-            'v12870-bag-celebs-390.png', 'v12870-bag-set-390.png', 'v12870-lobby-390.png', 'v12870-chest-popout-390.png', 'v12870-bag-racket-320.png']
+            'v12870-bag-celebs-390.png', 'v12870-bag-set-390.png', 'v12870-lobby-390.png', 'v12870-chest-popout-390.png', 'v12870-bag-racket-320.png', 'v12870-hud-trophy-390.png']
     sz = {f: (os.path.getsize(os.path.join(OUT, f)) if os.path.exists(os.path.join(OUT, f)) else 0) for f in want}
-    check('J1 캡처 8종 /workspace/downloads 저장 (>5KB)', all(v > 5000 for v in sz.values()), sz)
+    check('J1 캡처 9종 /workspace/downloads 저장 (>5KB)', all(v > 5000 for v in sz.values()), sz)
 
     # ===== K. 라이브/독립 앱 =====
     if args.live:

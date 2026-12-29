@@ -7379,3 +7379,106 @@ button, input, select, textarea { font-synthesis: none; }
 #shop .shop-item .si-price.lock { color: #3f5563; background: #edf3f0; }
 @media (max-width: 360px) { .bset-slot small { font-size: 8px; } }
 @media (max-width: 360px) { .bset-slot .bsl-top em { font-size: 8px; } }
+
+/* ============================================================
+ * v1.28.70 — 🎯 오늘의 전술 도전 '보기 ›' 클릭 복구(포인터 이벤트 차단 해제) · 진행 게이지 · 열쇠 받기 버튼
+ *   (로비 라이브 3D 배경 도입 후 .menu-center pointer-events:none 을 상속받아 캔버스가 클릭을 가로채던 버그)
+ * ============================================================ */
+#menu .menu-center .tactic-strip,
+#menu .menu-center #tactic-strip {
+  pointer-events: auto; cursor: pointer; position: relative; z-index: 4;
+  -webkit-tap-highlight-color: transparent;
+}
+#menu .menu-center .tactic-strip .ts-go { cursor: pointer; }
+#menu .menu-center .tactic-strip .ts-go::after { content: ''; position: absolute; inset: 0; } /* 전체 배너 어디를 눌러도 탭 */
+#menu .menu-center .tactic-strip { overflow: hidden; }
+#menu .menu-center .tactic-strip .ts-bar {
+  display: block; width: 100%; height: 6px; margin: 4px 0 3px; border-radius: 999px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(200, 240, 210, 0.22);
+}
+#menu .menu-center .tactic-strip .ts-bar i {
+  display: block; height: 100%; border-radius: 999px; min-width: 2px;
+  background: linear-gradient(90deg, #a8e02e, #e8ff92); transition: width .25s ease;
+}
+#menu .menu-center .tactic-strip.all-done .ts-bar i { background: linear-gradient(90deg, #ffc93f, #fff0a8); }
+#menu .menu-center .tactic-strip.key-ready .ts-bar i { background: linear-gradient(90deg, #ffc93f, #fff0a8); }
+#menu .menu-center .tactic-strip .ts-claim-inline { pointer-events: auto; position: relative; z-index: 2; width: 100%; min-height: 34px; }
+
+/* 전술 도전 시트 — 전체 진행 게이지(0/3 → 3/3 완료 시 🔑 열쇠 1개 받기) */
+#tactic-sheet .ts-prog {
+  display: flex; flex-direction: column; gap: 4px; margin: 0 0 9px; padding: 8px 10px 9px;
+  border-radius: 13px; background: #f1f7f2; border: 1.5px solid rgba(23, 44, 56, 0.14);
+}
+#tactic-sheet .ts-prog .tsp-lbl { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+#tactic-sheet .ts-prog .tsp-lbl b { font-size: 11.5px; font-weight: 900; color: #1c3a12; font-variant-numeric: tabular-nums; }
+#tactic-sheet .ts-prog .tsp-lbl small { font-size: 9px; font-weight: 800; color: #3f5a48; text-align: right; word-break: keep-all; }
+#tactic-sheet .ts-prog .tsi-bar { display: block; width: 100%; height: 8px; border-radius: 999px; background: rgba(23, 44, 56, 0.12); overflow: hidden; }
+#tactic-sheet .ts-prog .tsi-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7ecb1e, #c6f24e); transition: width .25s ease; }
+#tactic-sheet .ts-prog.ready { background: linear-gradient(180deg, #fff6c4, #ffe06a); border: 1.5px solid #c28416; }
+#tactic-sheet .ts-prog.ready .tsp-lbl b, #tactic-sheet .ts-prog.ready .tsp-lbl small { color: #4a2a00; }
+#tactic-sheet .ts-prog.ready .tsi-bar i { background: linear-gradient(90deg, #f0a000, #ffe27a); }
+#tactic-sheet .ts-prog.done { background: #e8f3e2; border-style: solid; opacity: .9; }
+#tactic-sheet .ts-prog.done .tsi-bar i { background: #4a860c; }
+#tactic-sheet #ts-claim:not(:disabled) { animation: tsClaimPulse 1.15s ease-in-out infinite; }
+@keyframes tsClaimPulse { 0%, 100% { box-shadow: 0 3px 0 #7a4400, 0 0 0 0 rgba(255, 201, 63, .55); } 50% { box-shadow: 0 3px 0 #7a4400, 0 0 0 6px rgba(255, 201, 63, 0); } }
+
+/* ============================================================
+ * v1.28.70 — 인게임 VS 점수판 🏆 트로피 가독성(≥12px · 골드 #ffd166 · 어두운 알약 배경 대비 4.5:1↑)
+ * ============================================================ */
+#hud .scoreboard.vs-hud .sbt-top { height: auto; min-height: 18px; gap: 4px; }
+#hud .scoreboard.vs-hud .sbt-trobox {
+  display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+  height: 18px; padding: 0 5px 0 4px; border-radius: 999px;
+  background: rgba(4, 14, 24, 0.66); border: 1.5px solid rgba(255, 209, 102, 0.62);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+#hud .scoreboard.vs-hud .sbt-trobox .sbt-tro { font-size: 11px; line-height: 1; }
+#hud .scoreboard.vs-hud .sbt-trobox .sbt-tro-n {
+  font-size: 13px; font-weight: 900; line-height: 1; color: #ffd166; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-trobox { padding: 0 4px 0 5px; }
+@media (max-width: 340px) {
+  #hud .scoreboard.vs-hud .sbt-top { min-height: 16px; gap: 3px; }
+  #hud .scoreboard.vs-hud .sbt-trobox { height: 16px; padding: 0 4px; gap: 1px; }
+  #hud .scoreboard.vs-hud .sbt-trobox .sbt-tro { font-size: 10px; }
+  #hud .scoreboard.vs-hud .sbt-trobox .sbt-tro-n { font-size: 12px; }
+}
+
+/* ============================================================
+ * v1.28.70 — 로비 상단 LV.N 배지 + 컴팩트 경험치(XP) 게이지 스트립 (상단 재화 바 바로 아래)
+ * ============================================================ */
+#menu .lobby-xp {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
+  margin: 4px 0 0; padding: 3px 9px 3px 4px; border-radius: 999px; box-sizing: border-box;
+  background: rgba(6, 34, 25, 0.86); border: 2px solid rgba(180, 240, 160, 0.32);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  pointer-events: none; position: relative; z-index: 2;
+}
+#menu .lobby-xp .lx-lv {
+  flex: 0 0 auto; font-size: 10.5px; font-weight: 900; letter-spacing: .01em; line-height: 1.2;
+  padding: 2px 8px; border-radius: 999px; color: #10220a;
+  background: linear-gradient(180deg, #e8ff92, #b6ec38); border: 1.5px solid #5e8f10;
+  box-shadow: 0 1px 0 #5e8f10; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#menu .lobby-xp .lx-bar {
+  flex: 1 1 auto; min-width: 40px; height: 8px; border-radius: 999px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(200, 240, 210, 0.28);
+}
+#menu .lobby-xp .lx-bar i {
+  display: block; height: 100%; border-radius: 999px; min-width: 2px;
+  background: linear-gradient(90deg, #3f9bff 0%, #7fe3ff 100%); transition: width .25s ease;
+}
+#menu .lobby-xp .lx-txt {
+  flex: 0 0 auto; font-size: 9.5px; font-weight: 900; color: #e4f4ff; white-space: nowrap;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); letter-spacing: -.01em;
+}
+#menu .lobby-xp.max { border-color: #ffd45e; }
+#menu .lobby-xp.max .lx-bar i { background: linear-gradient(90deg, #ffc93f, #fff0a8); }
+#menu .lobby-xp.max .lx-txt { color: #ffe58f; }
+@media (max-width: 360px) {
+  #menu .lobby-xp { padding: 2px 7px 2px 3px; gap: 5px; margin-top: 3px; }
+  #menu .lobby-xp .lx-lv { font-size: 10px; padding: 2px 6px; }
+  #menu .lobby-xp .lx-txt { font-size: 8.5px; }
+  #menu .lobby-xp .lx-bar { height: 7px; min-width: 30px; }
+}

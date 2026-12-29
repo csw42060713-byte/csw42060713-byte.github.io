@@ -1232,8 +1232,26 @@ export class UI {
     /* v1.28.57 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
     setTxt('tp-next', ti.next ? ('다음 ' + ti.next.name + '까지 ' + ti.toNext) : ('최고 등급 · ' + a.name));
     setTxt('g-coins', (save.coins || 0).toLocaleString());
+    /* v1.28.70 — 로비 상단 LV.N 배지 + 컴팩트 XP 게이지 바 */
+    this.renderLobbyXp();
     /* v1.28.57 — 트로피 로드 스트립(보상 타일·배지·마커) 표시. 상승 연출 중에는 연출이 바를 직접 그립니다. */
     if (!this._tpAnimRun) this.renderTrophyRoad();
+  }
+
+  /* v1.28.70 — 로비 상단 LV.N + XP 게이지 (expInfo 실시간 연동 · 경기 후·레벨업 후 로비 복귀 시 즉시 갱신) */
+  renderLobbyXp() {
+    const box = document.getElementById('lobby-xp');
+    if (!box) return;
+    const e = expInfo();
+    const lv = document.getElementById('lobby-lv');
+    const fill = document.getElementById('lobby-xp-fill');
+    const txt = document.getElementById('lobby-xp-txt');
+    const frac = e.max ? 1 : Math.max(0, Math.min(1, e.frac || 0));
+    if (lv) lv.textContent = 'LV.' + e.level;
+    if (fill) fill.style.width = Math.round(frac * 100) + '%';
+    if (txt) txt.textContent = e.max ? 'MAX' : ((e.exp | 0).toLocaleString() + ' / ' + e.need.toLocaleString() + ' XP');
+    box.classList.toggle('max', !!e.max);
+    box.setAttribute('aria-label', '레벨 ' + e.level + ' · 경험치 ' + (e.max ? '최고 레벨' : ((e.exp | 0) + ' / ' + e.need)));
   }
 
   /* ---------------- v1.28.57 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
@@ -3853,12 +3871,18 @@ export class UI {
     const chips = st.list.map((x) => '<span class="ts-chip' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : (x.icon || '•') + ' ') + x.name + (x.done ? '' : ' ' + (x.progress || 0) + '/' + x.goal) + '</span>').join('');
     box.classList.toggle('all-done', !!st.allDone);
     box.classList.toggle('key-ready', !!st.keyReady);
-    const subTxt = st.keyReady ? '3/3 완료! 🔑 열쇠 1개 받기!' : (st.keyClaimed ? '오늘 도전 완료 ✓ · 내일 새 도전이 열려요' : '오늘 3개 모두 완료하면 🔑 열쇠 1개!');
+    const subTxt = st.keyReady ? '3/3 완료! 🔑 열쇠 1개 받기!' : (st.keyClaimed ? '오늘 도전 완료 ✓ · 내일 새 도전이 열려요' : '3/3 완료 시 🔑 열쇠 1개 받기 · 오늘 3개 모두 완료하면 🔑 열쇠 1개!');
+    const pct = Math.round((st.doneCount / Math.max(1, st.total)) * 100);
+    box.setAttribute('role', 'button');
+    box.setAttribute('tabindex', '0');
+    box.setAttribute('aria-label', '오늘의 전술 도전 ' + st.doneCount + '/' + st.total + ' · 눌러서 도전 보기');
     box.innerHTML = '<b class="ts-label">🎯 오늘의 전술 도전 <em>' + st.doneCount + '/' + st.total + '</em><span class="ts-go">보기 ›</span></b>' +
+      '<div class="ts-bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="ts-sub">' + subTxt + '</div>' +
       '<div class="ts-chips">' + chips + '</div>' +
       (st.keyReady ? '<button type="button" id="ts-claim-inline" class="ts-claim-inline">🔑 열쇠 1개 받기!</button>' : '');
     box.onclick = () => { if (this.game && this.game.sfx) this.game.sfx.ui(); this.openTacticSheet(); };
+    box.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); box.onclick(); } };
     const inl = box.querySelector('#ts-claim-inline');
     if (inl) inl.onclick = (e) => { e.stopPropagation(); this._claimTacticKey(); };
   }
@@ -3883,6 +3907,7 @@ export class UI {
       ov.innerHTML = '<div class="overlay-card wide ts-card">' +
         '<div class="ts-head"><div><div class="ts-kicker">오늘의 실전 전술 도전</div><h2 id="ts-title">오늘의 도전 3</h2></div><b id="ts-count" class="ts-count">0/3</b></div>' +
         '<p class="ts-desc" id="ts-desc">오늘의 랠리 미션 3개 — 싱글 경기에서 누적 달성하면 자동 완료! 3개를 모두 깨면 <b>🔑 열쇠 1개</b>를 받아요 (하루 1한도 · 자정 리셋).</p>' +
+        '<div class="ts-prog" id="ts-prog"><span class="tsp-lbl"><b id="ts-prog-txt">진행 0/3</b><small id="ts-prog-sub">3/3 완료 시 🔑 열쇠 1개 받기</small></span><span class="tsi-bar"><i id="ts-prog-bar" style="width:0%"></i></span></div>' +
         '<div class="ts-list" id="ts-list"></div>' +
         '<div class="ts-reward" id="ts-reward"><span class="tsr-ico">🔑</span><span class="tsr-txt"><b>오늘의 보상 · 열쇠 1개</b><small id="ts-reward-sub">3개 모두 완료하면 받을 수 있어요</small></span></div>' +
         '<div class="ov-btns"><button id="ts-claim" class="primary-btn small" type="button">🔑 열쇠 1개 받기!</button><button id="ts-start" class="primary-btn small" type="button">도전 시작 · 싱글</button><button id="ts-close" class="ghost-btn" type="button">닫기</button></div>' +
@@ -3921,6 +3946,16 @@ export class UI {
     const btn = ov.querySelector('#ts-claim');
     const sub = ov.querySelector('#ts-reward-sub');
     const rw = ov.querySelector('#ts-reward');
+    const pg = ov.querySelector('#ts-prog');
+    const pctAll = Math.round((st.doneCount / Math.max(1, st.total)) * 100);
+    if (pg) {
+      pg.classList.toggle('ready', !!st.keyReady);
+      pg.classList.toggle('done', !!st.keyClaimed);
+      const pt = ov.querySelector('#ts-prog-txt'), pb = ov.querySelector('#ts-prog-bar'), ps = ov.querySelector('#ts-prog-sub');
+      if (pt) pt.textContent = '진행 ' + st.doneCount + '/' + st.total + ' (게이지 ' + pctAll + '%)';
+      if (pb) pb.style.width = pctAll + '%';
+      if (ps) ps.textContent = st.keyClaimed ? '오늘 🔑 열쇠 수령 완료' : (st.keyReady ? '3/3 완료! 🔑 열쇠 1개 받을 수 있어요!' : '3/3 완료 시 🔑 열쇠 1개 받기');
+    }
     rw.classList.toggle('ready', !!st.keyReady);
     rw.classList.toggle('done', !!st.keyClaimed);
     if (st.keyClaimed) {

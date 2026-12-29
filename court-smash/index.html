@@ -175,6 +175,13 @@
         </button>
       </header>
 
+      <!-- v1.28.70 — 로비 상단 LV.N 배지 + 컴팩트 경험치(XP) 게이지 바 (expInfo 실시간 연동) -->
+      <div id="lobby-xp" class="lobby-xp" role="status" aria-label="레벨과 경험치">
+        <b class="lx-lv" id="lobby-lv">LV.1</b>
+        <span class="lx-bar"><i id="lobby-xp-fill" style="width:0%"></i></span>
+        <span class="lx-txt" id="lobby-xp-txt">0 / 100 XP</span>
+      </div>
+
       <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
       <div id="tro-fly" class="tro-fly" aria-hidden="true"></div>
 
@@ -480,7 +487,7 @@
       <div class="sb-team me">
         <div class="sbt-info">
           <div class="sbt-top">
-            <i class="sbt-tro" aria-hidden="true">🏆</i><b class="sbt-tro-n" id="vs-my-trophy">0</b>
+            <span class="sbt-trobox" aria-label="내 트로피"><i class="sbt-tro" aria-hidden="true">🏆</i><b class="sbt-tro-n" id="vs-my-trophy">0</b></span>
             <span class="sbt-name" id="vs-my-name">나</span>
             <i class="serve-dot" id="serve-me"></i>
           </div>
@@ -502,7 +509,7 @@
           <div class="sbt-top">
             <i class="serve-dot" id="serve-ai"></i>
             <span class="sbt-name" id="ai-name">AI</span>
-            <b class="sbt-tro-n" id="vs-ai-trophy">0</b><i class="sbt-tro" aria-hidden="true">🏆</i>
+            <span class="sbt-trobox" aria-label="상대 트로피"><b class="sbt-tro-n" id="vs-ai-trophy">0</b><i class="sbt-tro" aria-hidden="true">🏆</i></span>
           </div>
           <div class="sbt-sta" id="vs-ai-sta"><i id="vs-ai-sta-fill"></i></div>
         </div>
