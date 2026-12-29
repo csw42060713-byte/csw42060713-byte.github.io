@@ -14,7 +14,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
-} from './config.js?v=1.28.68';
+} from './config.js?v=1.28.69';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -22,30 +22,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, courtOwned, unlockCourt, courtsState, courtCost, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.68';
+} from './store.js?v=1.28.69';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.68';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.68';
-import { mergeStaticScene } from './merge.js?v=1.28.68';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.68';
-import { Athlete } from './athlete.js?v=1.28.68';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.68';
-import { ShuttleView } from './shuttle.js?v=1.28.68';
-import { RestView } from './restview.js?v=1.28.68';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.68';
-import { Input } from './input.js?v=1.28.68';
-import { SwipeTrail } from './swipetrail.js?v=1.28.68';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.68';
-import { sfx } from './audio.js?v=1.28.68';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.68';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.68';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.68';
-import { OnlineNet } from './online.js?v=1.28.68';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.68';
-import { RacketViewer } from './viewer.js?v=1.28.68';
+} from './progress.js?v=1.28.69';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.69';
+import { mergeStaticScene } from './merge.js?v=1.28.69';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.69';
+import { Athlete } from './athlete.js?v=1.28.69';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.69';
+import { ShuttleView } from './shuttle.js?v=1.28.69';
+import { RestView } from './restview.js?v=1.28.69';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.69';
+import { Input } from './input.js?v=1.28.69';
+import { SwipeTrail } from './swipetrail.js?v=1.28.69';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.69';
+import { sfx } from './audio.js?v=1.28.69';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.69';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.69';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.69';
+import { OnlineNet } from './online.js?v=1.28.69';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.69';
+import { RacketViewer } from './viewer.js?v=1.28.69';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -227,7 +227,7 @@ const G = {
   replayPending: null,
   rallyTrack: null,
   lastAiShotType: null,
-  /* v1.28.68 — 로비 라이브 3D 배경(궤도 패닝) · 스킨 속성 패시브 상태 */
+  /* v1.28.69 — 로비 라이브 3D 배경(궤도 패닝) · 스킨 속성 패시브 상태 */
   lobbyT: 0, lobbyPaused: false, lobbyFrames: 0, lobbyRenders: 0, lobbySkin: 'gym',
   lobbyCam: { x: 0, y: 3.6, z: -11, lx: 0, ly: 1.2, lz: 0, yaw: 0, dist: 11 },
   skinId: '', skinPass: null,
@@ -377,7 +377,7 @@ const online = new OnlineNet({
   abandonRound: () => abandonRound(),
   phase: () => G.phase,
   hudOnline: (on) => { const h = document.getElementById('hud'); if (h) h.classList.toggle('online', !!on); },
-  /* v1.28.68 — 20초 트로피 매칭 큐: 내 트로피 · 바로 AI 전환 */
+  /* v1.28.69 — 20초 트로피 매칭 큐: 내 트로피 · 바로 AI 전환 */
   trophy: () => Math.round(save.trophy || 0),
   startAI: () => { ui.hideResult(); startMatch(null); return true; },
 });
@@ -387,7 +387,7 @@ function syncStats() {
   /* v1.28.19 — 라켓 스킨 등급 보너스(이동·스매시·체력 · 능력치별 상한 +10%) 합산 */
   const rb = racketBonus();
   G.racketBonus = rb;
-  /* v1.28.68 — 장착 스킨의 속성 패시브 · 성장형 EXP/골드 보너스(가방·뷰어 표시와 같은 계산) */
+  /* v1.28.69 — 장착 스킨의 속성 패시브 · 성장형 EXP/골드 보너스(가방·뷰어 표시와 같은 계산) */
   G.skinId = save.equippedSkin || '';
   G.skinPass = G.skinId ? skinPassive(G.skinId) : null;
   G.skinStats = G.skinId ? skinStatBonus(G.skinId) : null;
@@ -407,7 +407,7 @@ function syncStats() {
 }
 
 /* ============================================================
- * v1.28.68 — 스킨 속성 패시브 (조건부·소폭 · 밸런스 유지)
+ * v1.28.69 — 스킨 속성 패시브 (조건부·소폭 · 밸런스 유지)
  *   fire 연속 스매시 구속 +2%(최대 +6%) · ice 강한 샷 상대 -5%(0.5초) · thunder PERFECT 쿨 -0.4초
  *   water 8타+ 랠리 체력 소모 -10% · wind 수비 첫 스텝 +7%(0.4초) · hidden 듀스·매치포인트 전 능력치 +5%
  * ============================================================ */
@@ -1736,7 +1736,7 @@ function onSwing(sw) {
     backhand,
   };
   P.swingCool = 0.18;
-  P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 5.0 : 3.0) * G.stats.staminaDrain * waterDrainK());   // v1.28.67 — 스윙 소모 2.6/1.4→5.0/3.0 · v1.28.68 물결 패시브 −10%
+  P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 5.0 : 3.0) * G.stats.staminaDrain * waterDrainK());   // v1.28.67 — 스윙 소모 2.6/1.4→5.0/3.0 · v1.28.69 물결 패시브 −10%
 
   const swingOpt = { fake: P.pending.fake, backhand };
   rig.swing(POSE_OF[type] || type, swingOpt);
@@ -2172,7 +2172,7 @@ function resolvePlayerHit(now) {
   if (isOnline()) sendMyHit({ kind: type, q, serve: false, fx: skillFlamed ? 'flame' : '' });
   G.lastHit = 'me';
   G.lastShotType = type;
-  /* v1.28.68 — 스킨 속성 패시브 발동 (연속 스매시 · 서리 · 번개 · 물결) */
+  /* v1.28.69 — 스킨 속성 패시브 발동 (연속 스매시 · 서리 · 번개 · 물결) */
   {
     const th = skinTheme();
     const isSmash = (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut');
@@ -2294,7 +2294,7 @@ function resolvePlayerHit(now) {
     screenFlash(pal.ring, 0.16);
   }
   /* v1.28.37 — 샷별 타구음 구분: 스매시 · 클리어 · 드롭 · 헤어핀 · 커트 · 드라이브 */
-  /* v1.28.68 — 샷별 타구음 차별화: 클리어·드롭·헤어핀·드라이브·푸시·스매시·점프스매시·킬·서브 ... */
+  /* v1.28.69 — 샷별 타구음 차별화: 클리어·드롭·헤어핀·드라이브·푸시·스매시·점프스매시·킬·서브 ... */
   const hitSfxKind = (type === 'jumpSmash' || type === 'jumpCut') ? 'jumpSmash'
     : (type === 'smash') ? 'smash'
     : (type === 'kill') ? 'kill'
@@ -2692,7 +2692,7 @@ function applyPeerPos(s) {
     if (tPeer <= prev.t) return;         // 늦게 도착한 예전 패킷은 버립니다
   }
   const dp = (typeof s.dp === 'number' && isFinite(s.dp)) ? (s.dp | 0) : null;
-  /* v1.28.68 — 1바이트 수비 자세(dp: df 0~9 + sd 0~9×10 + dir 0..2×100) 우선 · 이전 패킷(df/sdf 없음 → 0) 호환 */
+  /* v1.28.69 — 1바이트 수비 자세(dp: df 0~9 + sd 0~9×10 + dir 0..2×100) 우선 · 이전 패킷(df/sdf 없음 → 0) 호환 */
   const dfD = dp != null ? (dp % 10) / 9 : Math.max(0, Math.min(1, +s.df || 0));
   const sdfD = dp != null ? (Math.floor(dp / 10) % 10) / 9 : Math.max(0, Math.min(1, +s.sdf || 0));
   const sdfdD = dp != null ? (((dp / 100) | 0) - 1) : (s.sdfd | 0);
@@ -3248,7 +3248,7 @@ function awardPoint(who, reason, opt) {
   /* v1.26 — 훈련장: 점수·세트 없이 다음 공을 공급합니다 (입력한 골드·EXP만 적립) */
   if (G.training) { trainingBallEnd(who, reason); return; }
   G.phase = 'point';
-  /* v1.28.68 — 랠리 종료 시 스킨 패시브 연속 카운트/타이머 초기화 */
+  /* v1.28.69 — 랠리 종료 시 스킨 패시브 연속 카운트/타이머 초기화 */
   G.smashStreak = 0; G.iceSlowT = 0; G.defStepT = 0;
   G.judgedRally = G.rallyShots || 0;          // v1.13.1 — 판정이 확정된 랠리 타수(늦은 타구 판별용)
   G.log = G.log || [];
@@ -3531,7 +3531,7 @@ function startMatch(rival, onlineCfg, training) {
   }
   G.matchStats = {
     hits: 0, perfect: 0, good: 0, late: 0, miss: 0, winners: 0, rallyBest: 0, coins: 0,
-    /* v1.28.68 — 스킨 패시브 랠리 상태 초기화 */
+    /* v1.28.69 — 스킨 패시브 랠리 상태 초기화 */
     smashStreak: 0, iceSlowT: 0, defStepT: 0, passiveProc: { fire: 0, ice: 0, thunder: 0, water: 0, wind: 0, hidden: 0 },
     smashWinners: 0, smashCount: 0, fever: 0, flame: 0, ironSaves: 0, skillUses: 0, dna: emptyDna(),
     /* v1.28.19 — 인생 스매시 · 전술 챌린지 */
@@ -3725,7 +3725,7 @@ function endMatch() {
   if (leagueBonusGold) addCoins(leagueBonusGold);
   G.coinsEarned = 0;
 
-  // 성장 정산 — EXP·연승·미션·업적 (+ v1.28.68 스킨 성장형 EXP/골드 보너스)
+  // 성장 정산 — EXP·연승·미션·업적 (+ v1.28.69 스킨 성장형 EXP/골드 보너스)
   const prog = settleMatch({
     win, perfect: G.matchStats.perfect, bestRally: G.matchStats.rallyBest,
     winners: G.matchStats.winners, smashWinners: G.matchStats.smashWinners,
@@ -3792,7 +3792,7 @@ function endMatch() {
     level: exp.level,
     levelFrac: exp.frac,
     expGain: prog.expGain,
-    /* v1.28.68 — 결과 화면 스킨 보너스 별도 표기용 */
+    /* v1.28.69 — 결과 화면 스킨 보너스 별도 표기용 */
     skinBonus: prog.skinBonus || null,
     skinName: G.skinId ? (((skinById(G.skinId) || {}).name) || G.skinId) : null,
     passiveProc: Object.assign({}, G.passiveProc),
@@ -4091,7 +4091,7 @@ function stepGame(rawDt) {
   }
 
   if (G.phase === 'menu') {
-    /* v1.28.68 — 로비 라이브 3D 배경: 선수·상대 아바타는 숨기고 실제 3D 코트 + 관중석 + 채광창/하늘을
+    /* v1.28.69 — 로비 라이브 3D 배경: 선수·상대 아바타는 숨기고 실제 3D 코트 + 관중석 + 채광창/하늘을
      *  천천히 원형(오빗) 패닝. 탭이 숨겨지면 패닝·UI 틱을 멈춰 배터리/발열을 보호합니다. */
     G.lobbyFrames = (G.lobbyFrames || 0) + 1;
     if (!document.hidden && !viewer.open) {
@@ -4140,7 +4140,7 @@ function stepGame(rawDt) {
 
 let _frameNo = 0;
 function frame() {
-  /* v1.28.68 — 배터리/발열 보호: 탭이 숨겨진 동안 프레임 완전 정지 */
+  /* v1.28.69 — 배터리/발열 보호: 탭이 숨겨진 동안 프레임 완전 정지 */
   if (typeof document !== 'undefined' && document.hidden) { clock.getDelta(); return; }
   const raw = clock.getDelta();
   // v1.15 — 프레임 페이싱 (스파이크 억제 + 지터 스무딩)
@@ -4157,7 +4157,7 @@ function frame() {
     renderer.shadowMap.autoUpdate = (_frameNo % 2) === 0;
   }
   if (!viewer.open) {
-    /* v1.28.68 — 로비 라이브 배경은 30fps 캡(에너지 절약). 인게임·리플레이는 기존 60fps 그대로 */
+    /* v1.28.69 — 로비 라이브 배경은 30fps 캡(에너지 절약). 인게임·리플레이는 기존 60fps 그대로 */
     if (G.phase === 'menu') {
       const nowMs = performance.now();
       if (nowMs - (G._lastLobbyRender || 0) >= 33) {
@@ -4169,7 +4169,7 @@ function frame() {
   }
   adaptQuality(raw);
 }
-/* v1.28.68 — 탭 가시성: 숨김 동안 패닝·렌더 정지, 복귀 즉시 재개 */
+/* v1.28.69 — 탭 가시성: 숨김 동안 패닝·렌더 정지, 복귀 즉시 재개 */
 document.addEventListener('visibilitychange', () => {
   G.lobbyPaused = document.hidden;
   if (!document.hidden) { G._lastLobbyRender = 0; try { clock.getDelta(); } catch (e) { /* 무시 */ } }
@@ -4284,7 +4284,7 @@ function menuFrame(px, pz) {
 }
 
 function updateMenuCam(dt) {
-  /* v1.28.68 — 로비 라이브 3D 배경(사용자 확정: "관중들 보이게", "로비 배경이 천천히 좌우/원형으로 움직이는 느낌")
+  /* v1.28.69 — 로비 라이브 3D 배경(사용자 확정: "관중들 보이게", "로비 배경이 천천히 좌우/원형으로 움직이는 느낌")
    *   · 선수·상대 아바타는 숨기고 실제 3D 코트 + 관중석 + 채광창/하늘을 천천히 오빗(왕복 원호) 패닝
    *   · 착용 코트 스킨(실내 체육관 / 해변 코트 / 나이트 네온)은 gym.setSkin 으로 이미 적용된 상태 그대로 반영
    *   · __MC/__MP 검증용 고정 카메라 오버라이드 유지 */
@@ -4792,7 +4792,7 @@ function updateGame(dt) {
   if (G.phase === 'rally' || G.phase === 'serve') {
     // v1.12 — 랠리가 길어지면 1레벨 기준 80초 만에 체력이 0이 되어 대부분의 경기를
     //  '빈 체력바'로 뛰던 문제를 완화했습니다(달리기 소모 -22%, 가만히 있을 때 회복 +30%).
-    P.stamina -= (moving * 2.3 + 0.08) * G.stats.staminaDrain * waterDrainK() * dt;   // v1.28.67 — 이동 소모 상향(0.82/0.18→2.3/0.08) · v1.28.68 물결 패시브 −10%
+    P.stamina -= (moving * 2.3 + 0.08) * G.stats.staminaDrain * waterDrainK() * dt;   // v1.28.67 — 이동 소모 상향(0.82/0.18→2.3/0.08) · v1.28.69 물결 패시브 −10%
     /* v1.28.67 — 랠리 중 자연 회복은 55%로 축소 · 서브 대기(득점 후)에는 전속 회복 */
     if (moving < 0.15) P.stamina += G.stats.staminaRegen * (G.phase === 'rally' ? 0.55 : 1.0) * dt;
   }
@@ -4804,7 +4804,7 @@ function updateGame(dt) {
   ui.setStamina(P.stamina / P.maxStamina, P.stamina, opponent && opponent.maxStamina ? opponent.stamina / opponent.maxStamina : 1);
 
   if (P.swingCool > 0) P.swingCool -= dt;
-  /* v1.28.68 — 스킨 패시브 타이머(서리 0.5초 · 바람 수비 첫 스텝 0.4초) */
+  /* v1.28.69 — 스킨 패시브 타이머(서리 0.5초 · 바람 수비 첫 스텝 0.4초) */
   if (G.iceSlowT > 0) G.iceSlowT = Math.max(0, G.iceSlowT - dt);
   G.defStepT = (G.lastHit === 'ai' && P.defendTarget > 0.22) ? (G.defStepT || 0) + dt : 0;
 
@@ -4849,7 +4849,7 @@ function updateGame(dt) {
         ? { x: -servicePos('me').x, z: 2.85 } : null,
       // v1.17 — 상대의 수비 자세 판단에 내 마지막 구질을 넘깁니다
       shotKind: G.lastHit === 'me' ? G.lastShotType : null,
-      /* v1.28 — 시간정지 감속(상대 0.35배) · AI 불꽃스매시 준비 · v1.28.68 스킨 패시브 구속(불 연속 스매시 / 서리 -5%) */
+      /* v1.28 — 시간정지 감속(상대 0.35배) · AI 불꽃스매시 준비 · v1.28.69 스킨 패시브 구속(불 연속 스매시 / 서리 -5%) */
       slow: ((G.skill && G.skill.freezeOpp > 0) ? SKILL_SLOW : 1) * (1 - oppSlowK()),
       flame: !!(G.skill && G.skill.ai && G.skill.ai.active && G.skill.ai.active.id === 'flame_smash'),
     });
@@ -7203,7 +7203,7 @@ window.__SR = {
     return viewer.openWith(o || {
       skinId: save.equippedSkin || null,
       name: save.equippedSkin && skinById(save.equippedSkin) ? skinById(save.equippedSkin).name : '내 라켓',
-      /* v1.28.68 — 등급 1:1: 장착 스킨이 있으면 그 스킨의 고유 rarity 우선(racketGrade 덮어쓰기 금지) */
+      /* v1.28.69 — 등급 1:1: 장착 스킨이 있으면 그 스킨의 고유 rarity 우선(racketGrade 덮어쓰기 금지) */
       rarity: (save.equippedSkin && skinById(save.equippedSkin) ? skinById(save.equippedSkin).rarity : racketGrade()),
       owned: true, cfg: racket(),
     });
@@ -7261,7 +7261,7 @@ window.__SR = {
     } : null),
   },
   racketBonus: () => Object.assign({}, racketBonus(), { grade: racketGrade() }),
-  /* ============ v1.28.68 검증용 — 스킨 패시브 · 로비 라이브 배경 ============ */
+  /* ============ v1.28.69 검증용 — 스킨 패시브 · 로비 라이브 배경 ============ */
   skinPassiveOf: (id) => { const p = skinPassive(id); return p ? Object.assign({}, p) : null; },
   skinBonusOf: (id) => (skinById(id) ? { stat: skinStatText(id), passive: skinPassiveText(id) } : null),
   skinPassivesAll: () => RACKET_SKINS.map((k) => Object.assign({ id: k.id, rarity: k.rarity, grade: skinGradeNum(k.rarity) }, skinPassive(k.id), { statText: skinStatText(k.id), passiveText: skinPassiveText(k.id) })),

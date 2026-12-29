@@ -15,7 +15,7 @@ import {
   CHEST_NOSKIN_BONUS, chestTypeOdds, arenaChestOdds,
   ADMIN_AUTH, SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank,
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
-} from './config.js?v=1.28.68';
+} from './config.js?v=1.28.69';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -23,14 +23,14 @@ import {
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   courtOwned, unlockCourt, courtsState, courtCost,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
-} from './store.js?v=1.28.68';
+} from './store.js?v=1.28.69';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.68';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.68';
-import { AI_STYLES } from './ai.js?v=1.28.68';
+} from './progress.js?v=1.28.69';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.69';
+import { AI_STYLES } from './ai.js?v=1.28.69';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -98,6 +98,7 @@ export class UI {
     this.game = game;
     this.shopTab = 'frame';
     this.menuTab = 'play';
+    this.bagMainTab = 'racket';    /* v1.28.69 — 가방 장비함 4탭: 라켓 / 스킬 / 코트·의상 / 내 거트 */
     this.bagFilter = 'all';        /* v1.28.60 — 가방 스킨 6등급 필터(전체/일반/고급/레어/에픽/레전드/히든) */
     this.bagTab = 'owned';         /* v1.28.66 — 가방 기본 '보유 중' / '도감 전체' 전환 탭 */
     this.bagAuxOpen = false;       /* v1.28.67 — 도감 '속성 진화 5선 · 등급 안내' 접힘/펼침(기본 접힘) */
@@ -299,6 +300,9 @@ export class UI {
     if (bagTab) bagTab.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.showPane('bag'); });
     const bagBack = $('#bag-back');
     if (bagBack) bagBack.addEventListener('click', () => { g.sfx.ui(); this.showPane('play'); });
+    /* v1.28.69 — 가방 헤더 '열쇠 사기' 버튼 (골드로 🔑 1개 구매) */
+    const bagBuyKey = $('#bag-buykey');
+    if (bagBuyKey) bagBuyKey.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.buyKeyTap(1); });
     const chestTab = $('#chest-tab');
     if (chestTab) chestTab.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openKeyChest(); });
     const homeTab = $('#home-tab');
@@ -309,6 +313,59 @@ export class UI {
     if (setupReset) setupReset.addEventListener('click', () => { g.sfx.ui(); this.askResetData(); });
     const bagBody = $('#bag-body');
     if (bagBody) bagBody.addEventListener('click', (e) => {
+      /* v1.28.69 — 장비함 4탭 전환 (라켓 / 스킬 / 코트·의상 / 내 거트) */
+      const mtBtn = e.target.closest('[data-bagmain]');
+      if (mtBtn) {
+        const nt = mtBtn.dataset.bagmain;
+        if (['racket', 'skill', 'court', 'gut'].indexOf(nt) >= 0 && nt !== this.bagMainTab) {
+          g.sfx.ui();
+          this.bagMainTab = nt;
+          this.renderBag({ resetScroll: true });
+        }
+        return;
+      }
+      /* v1.28.69 — 상단 장착 슬롯 칩(스킬 · 코트 · 캐릭터) → 해당 탭으로 즉시 이동 */
+      const jpBtn = e.target.closest('[data-bagjump]');
+      if (jpBtn) {
+        g.sfx.ui();
+        const raw = jpBtn.dataset.bagjump;
+        const nt = raw === 'gender' ? 'court' : raw;
+        this.bagMainTab = ['racket', 'skill', 'court', 'gut'].indexOf(nt) >= 0 ? nt : 'racket';
+        this.renderBag({ resetScroll: true });
+        return;
+      }
+      /* v1.28.69 — 스킬 탭 인라인 레벨업/해금 · 장착 */
+      const skAct = e.target.closest('[data-bagskill]');
+      if (skAct) {
+        const id = skAct.dataset.skillId;
+        const row = skillRows().find((x) => x.id === id);
+        if (!row) return;
+        if (skAct.dataset.bagskill === 'eq') {
+          if (!row.learned) return;
+          const r = equipSkill(id);
+          if (r.ok) {
+            g.sfx.ui();
+            toast(row.name + ' 장착! 경기 중에는 이 스킬 1개만 사용해요');
+            this.refreshMenu();
+            this.renderBag();
+          }
+          return;
+        }
+        if (skAct.dataset.bagskill === 'up') {
+          const r = upgradeSkill(id);
+          if (r.ok) {
+            g.sfx.buy();
+            toast(row.name + (r.unlocked ? ' 해금!' : ' Lv.' + r.level + ' 강화!') + '  (-🪙' + (r.cost || 0) + ')');
+            this.refreshMenu();
+            this.renderBag();
+          } else if (r.reason === 'level') toast(row.name + '은(는) 플레이어 Lv.' + r.level + '에 해금돼요');
+          else if (r.reason === 'shard') toast(row.name + ' 조각이 부족해요 · ' + r.shards + '/' + r.needTotal + ' (상자에서 획득)');
+          else if (r.reason === 'coin') toast('코인이 부족해요 (' + r.cost + ' 필요)');
+          else if (r.reason === 'max') toast(row.name + '은(는) 이미 최고 레벨이에요');
+          return;
+        }
+        return;
+      }
       const gBtn = e.target.closest('[data-gender]');
       if (gBtn) {
         const ng = gBtn.dataset.gender === 'female' ? 'female' : 'male';
@@ -778,17 +835,73 @@ export class UI {
       if (!msg.classList.contains('ok')) { msg.className = 'admin-msg ok'; msg.textContent = '인증됨 — 관리자 지급 버튼이 열려 있어요'; }
     }
   }
+  /* v1.28.69 — 순수 JS SHA-256 폴백 (Android .apk WebView 등 crypto.subtle 이 없는 환경용) */
+  _sha256Hex(str) {
+    const s = String(str == null ? '' : str);
+    let bytes;
+    try { bytes = new TextEncoder().encode(s); }
+    catch (e) { const u = unescape(encodeURIComponent(s)); bytes = new Uint8Array(u.length); for (let i = 0; i < u.length; i++) bytes[i] = u.charCodeAt(i); }
+    const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const l = bytes.length;
+    const withPad = (((l + 9 + 63) >> 6) << 6);
+    const M = new Uint8Array(withPad);
+    M.set(bytes); M[l] = 0x80;
+    const bitsHi = Math.floor((l * 8) / 0x100000000), bitsLo = (l * 8) >>> 0;
+    M[withPad - 8] = (bitsHi >>> 24) & 255; M[withPad - 7] = (bitsHi >>> 16) & 255; M[withPad - 6] = (bitsHi >>> 8) & 255; M[withPad - 5] = bitsHi & 255;
+    M[withPad - 4] = (bitsLo >>> 24) & 255; M[withPad - 3] = (bitsLo >>> 16) & 255; M[withPad - 2] = (bitsLo >>> 8) & 255; M[withPad - 1] = bitsLo & 255;
+    const W = new Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < withPad; off += 64) {
+      for (let i = 0; i < 16; i++) W[i] = ((M[off + i * 4] << 24) | (M[off + i * 4 + 1] << 16) | (M[off + i * 4 + 2] << 8) | M[off + i * 4 + 3]) | 0;
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  async _adminSha256(str) {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) { /* crypto.subtle 미지원/실패(.apk WebView) → 순수 JS SHA-256 폴백 */ }
+    return this._sha256Hex(str);
+  }
   async adminLogin() {
     const inp = $('#admin-code');
     const msg = $('#admin-msg');
-    const code = String((inp && inp.value) || '').trim().toUpperCase();
-    if (!code) { if (msg) { msg.className = 'admin-msg'; msg.textContent = '관리자 코드를 입력해 주세요'; } return false; }
-    let hex = '';
-    try {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
-      hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    } catch (e) { hex = ''; }
-    if (hex && hex === ADMIN_AUTH.hash) {
+    const raw = String((inp && inp.value) || '').trim().toUpperCase();
+    /* v1.28.69 — 공백·하이픈·긴 대시(– —)·언더바를 모두 무시한 정규화 코드 */
+    const norm = raw.replace(/[\s\u2010-\u2015\u2212_-]+/g, '');
+    if (!raw) { if (msg) { msg.className = 'admin-msg'; msg.textContent = '관리자 코드를 입력해 주세요'; } return false; }
+    const hashes = [await this._adminSha256(raw)];
+    if (norm && norm !== raw) hashes.push(await this._adminSha256(norm));
+    /* 원문 해시(ADMIN_AUTH.hash) 또는 구분자 제거형 해시(ADMIN_AUTH.hashBare) 중 하나와 일치하면 인증 */
+    const ok = hashes.some((h) => h && (h === ADMIN_AUTH.hash || h === ADMIN_AUTH.hashBare));
+    if (ok) {
       if (this.game.adminAuthOk) this.game.adminAuthOk();
       if (inp) inp.value = '';
       if (msg) { msg.className = 'admin-msg ok'; msg.textContent = '인증 성공 — 관리자 지급 버튼이 열렸습니다'; }
@@ -1795,124 +1908,142 @@ export class UI {
     return r;
   }
 
-  /* 🎒 가방 — 보유 라켓 스킨 · 🔑 열쇠 · 골드 · 해금된 스킬/의상 */
-  renderBag() {
-    const body = $('#bag-body');
-    if (!body) return;
-    const rk = racket();
-    const curSkin = save.equippedSkin ? skinById(save.equippedSkin) : null;
-    const owned = ownedSkins();
-    const kc = keysCount();
-    const price = keyPrice();
-    const rarName = { c: '일반', r: '레어', e: '에픽', l: '레전드' };
-    let html = '';
-    /* 0) v1.28.57 — 🎒 가방 상단: 캐릭터 남/여 토글(저장 playerGender · 즉시 3인칭 반영) */
-    const gNow = save.playerGender === 'female' ? 'female' : 'male';
-    html += '<section class="bag-sec bag-gender-sec"><div class="bag-sec-head"><span>캐릭터</span><small>' + (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼') + '</small></div>' +
-      '<div class="gender-toggle" role="group" aria-label="캐릭터 성별">' +
-      '<button type="button" class="gt-btn' + (gNow === 'male' ? ' active' : '') + '" data-gender="male" aria-pressed="' + (gNow === 'male') + '">👦 남</button>' +
-      '<button type="button" class="gt-btn' + (gNow === 'female' ? ' active' : '') + '" data-gender="female" aria-pressed="' + (gNow === 'female') + '">👧 여</button>' +
-      '</div></section>';
-    /* 1) 현재 라켓 히어로 */
-    html += '<section class="bag-hero">' +
-      '<canvas id="bag-rk" width="132" height="220" aria-label="착용 중인 라켓"></canvas>' +
-      '<div class="bag-hero-main">' +
-        '<div class="bag-hero-kicker">' + (curSkin ? '착용 중인 스킨' : '커스텀 라켓') + '</div>' +
-        '<b class="bag-hero-name">' + (curSkin ? (curSkin.emoji + ' ' + curSkin.name) : ((BODIES[rk.body] || {}).name || '내 라켓')) + '</b>' +
-        '<span class="bag-hero-sub">' + ((BODIES[rk.body] || {}).name || '') + ' · ' + racketSpecText(rk) + '</span>' +
-        '<div class="bag-hero-btns"><button class="bag-btn primary" data-bag="view-cur">🔍 3D로 크게 보기</button><button class="bag-btn" data-bag="shop">🏸 라켓 랩</button><button class="bag-btn" data-bag="grow">⚡ 강화</button></div>' +
+  /* 🎒 가방 (v1.28.69 — 장비함 탭형 전면 리디자인)
+   *   · 상단: '내 장착 세트' 로드아웃 쇼케이스 — 내 레벨 LV·EXP 게이지 · 라켓 · 슬롯 칩 3칸(스킬/코트/캐릭터) · 빠른 액션 2개
+   *   · 하단: 4탭(라켓 / 스킬 / 코트·의상 / 내 거트) — 활성 탭 내용만 렌더해 무한 세로 스크롤을 분리 */
+  _bagSetHtml(gNow, rk, curSkin, kc, price) {
+    const ex = expInfo();
+    const gKey = curSkin ? curSkin.rarity : (racketGrade() === 'c' ? 'n' : racketGrade());
+    const curGd = skinGradeOf(gKey);
+    const skName = curSkin ? (curSkin.emoji + ' ' + curSkin.name) : ((BODIES[rk.body] || {}).name || '내 라켓');
+    const powLv = Math.max(1, ((save.stats && save.stats.power) | 0) || 1);
+    const f = statFx(Object.assign({}, save.stats, { power: powLv }));
+    const smashKmh = Math.round(f.smashSpeed * 3.6);
+    const rb = racketBonus();
+    const passTxt = curSkin
+      ? skinBonusLines(curSkin.id).passive
+      : (rb.any
+        ? ('이속 +' + Math.round(rb.speed * 100) + '% · 스매시 +' + Math.round(rb.smash * 100) + '% · 체력 +' + Math.round(rb.stamina * 100) + '%')
+        : '✦ 외형 전용');
+    const eqSk = equippedSkill();
+    const skLv = Math.max(0, (save.skills && save.skills.lv && save.skills.lv[eqSk.id]) | 0);
+    const curCourt = (save.settings && save.settings.court) || 'gym';
+    const cDef = COURT_SKINS.find((c) => c.id === curCourt) || COURT_SKINS[0];
+    const xpPct = ex.max ? 100 : Math.max(0, Math.min(100, Math.round(ex.frac * 100)));
+    const xpTxt = ex.max ? 'MAX' : (ex.exp + ' / ' + ex.need + ' EXP');
+    let html = '<section class="bag-set" id="bag-set" style="--gc:' + curGd.color + '">';
+    /* 1행 — 라켓 아트(탭 → 3D 뷰어) · 이름 · 등급 배지 · 파워(강화 연결) · 패시브 1줄 */
+    html += '<div class="bset-row">' +
+      '<button type="button" class="bset-art" data-bag="view-cur" aria-label="장착 중인 라켓 3D로 크게 보기">' +
+        '<canvas id="bag-rk" width="132" height="220" aria-label="착용 중인 라켓"></canvas>' +
+        '<span class="bset-art-tag">3D</span>' +
+      '</button>' +
+      '<div class="bset-info">' +
+        '<div class="bset-kicker"><span>내 장착 세트</span><em class="bset-grade gr-' + curGd.key + '">' + curGd.name + ' ' + curGd.grade + '등급</em></div>' +
+        '<b class="bset-name bag-hero-name" title="' + this._esc(skName) + '">' + skName + '</b>' +
+        '<button type="button" class="bset-pow" data-bag="grow" aria-label="강화 화면으로 이동">⚡ 파워 Lv.' + powLv + ' <i>·</i> 스매시 ' + smashKmh + ' km/h <u>강화 ›</u></button>' +
+        '<span class="bset-pass bag-hero-sub" title="' + this._esc(passTxt) + '">' + passTxt + '</span>' +
       '</div>' +
-    '</section>';
-    /* 2) 지갑 · 열쇠 */
-    html += '<section class="bag-wallet">' +
-      '<div class="bw-item"><span>골드</span><b>🪙 ' + (save.coins || 0).toLocaleString() + '</b></div>' +
-      '<div class="bw-item keys"><span>🔑 열쇠</span><b>' + kc + '개</b></div>' +
-      '<button class="bw-buy" data-bag="buykey"' + (((save.coins || 0) < price || kc >= KEY.maxStack) ? ' disabled' : '') + '>+ 열쇠 사기 · ' + price + 'G</button>' +
-    '</section>';
-    /* 3) 라켓 스킨 컬렉션 — v1.28.66: 기본 '보유 중' 만 표시 / '도감 전체 (21)' 탭에서 미보유·6등급 필터 */
-    const tab = this.bagTab === 'codex' ? 'codex' : 'owned';
-    const total = RACKET_SKINS.length;
-    const ownedList = RACKET_SKINS.filter((sk) => owned.indexOf(sk.id) >= 0);
-    const gradeCounts = SKIN_GRADES.map((gd) => {
-      const list = RACKET_SKINS.filter((sk) => sk.rarity === gd.key);
-      return { gd, total: list.length, own: list.filter((sk) => owned.indexOf(sk.id) >= 0).length };
-    });
-    const bf = (this.bagFilter === 'all' || SKIN_GRADE_BY_KEY[this.bagFilter]) ? this.bagFilter : 'all';
-    const shownSkins = tab === 'owned'
-      ? ownedList
-      : RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);
-    const curGd2 = bf === 'all' ? null : SKIN_GRADE_BY_KEY[bf];
-    const secCount = tab === 'owned'
-      ? ('보유 중 ' + owned.length + '종 · 상자에서 획득')
-      : (curGd2
-        ? (curGd2.name + ' 보유 ' + (gradeCounts.find((x) => x.gd.key === bf) || { own: 0 }).own + ' / ' + RACKET_SKINS.filter((sk) => sk.rarity === bf).length + ' · 상자에서 획득')
-        : ('보유 ' + owned.length + ' / ' + total + ' · 상자에서 획득'));
-    html += '<section class="bag-sec bag-skins-sec" id="bag-skins"><div class="bag-sec-head"><span>라켓 스킨</span><small id="bag-skin-count">' + secCount + '</small></div>';
-    html += '<div class="bag-tabs" role="tablist" aria-label="가방 스킨 보기">' +
-      '<button type="button" class="bg-tab' + (tab === 'owned' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'owned') + '" data-bagtab="owned"><b>보유 중</b><i>(' + owned.length + ')</i></button>' +
-      '<button type="button" class="bg-tab' + (tab === 'codex' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'codex') + '" data-bagtab="codex"><b>도감 전체</b><i>(' + total + ')</i></button>' +
+    '</div>';
+    /* 2행 — 내 레벨 LV.N 배지 + 경험치 게이지 바 (cur / need EXP · Lv.100 만렙은 MAX) */
+    html += '<div class="bset-xp' + (ex.max ? ' max' : '') + '" id="bag-xp" data-lv="' + ex.level + '" data-exp="' + ex.exp + '" data-need="' + ex.need + '" data-max="' + (ex.max ? '1' : '0') + '">' +
+      '<span class="bset-lv" id="bag-lv">LV.<b>' + ex.level + '</b></span>' +
+      '<span class="bset-xpbar" role="progressbar" aria-label="경험치 게이지" aria-valuemin="0" aria-valuemax="' + ex.need + '" aria-valuenow="' + (ex.max ? ex.need : ex.exp) + '"><i id="bag-xp-fill" style="width:' + xpPct + '%"></i></span>' +
+      '<span class="bset-xptxt" id="bag-xp-txt">' + xpTxt + '</span>' +
+    '</div>';
+    /* 3행 — 슬롯 칩 3칸: 스킬 · 코트 · 캐릭터 (탭하면 해당 탭으로 즉시 이동) */
+    html += '<div class="bset-slots" role="group" aria-label="장착 슬롯">' +
+      '<button type="button" class="bset-slot" data-bagjump="skill" aria-label="스킬 슬롯 — 스킬 탭으로 이동">' +
+        '<span class="bsl-top"><i>' + (eqSk.icon || '✦') + '</i><em>스킬</em><u>›</u></span>' +
+        '<b>' + eqSk.name + '</b><small>' + (skLv >= 1 ? ('Lv.' + skLv + ' · 장착 중') : '아직 미해금') + '</small>' +
+      '</button>' +
+      '<button type="button" class="bset-slot" data-bagjump="court" aria-label="코트 슬롯 — 코트·의상 탭으로 이동">' +
+        '<span class="bsl-top"><i>' + (cDef.icon || '🏟') + '</i><em>코트</em><u>›</u></span>' +
+        '<b>' + cDef.short + '</b><small>사용 중</small>' +
+      '</button>' +
+      '<button type="button" class="bset-slot" data-bagjump="gender" aria-label="캐릭터 슬롯 — 코트·의상 탭으로 이동">' +
+        '<span class="bsl-top"><i>' + (gNow === 'female' ? '👧' : '👦') + '</i><em>캐릭터</em><u>›</u></span>' +
+        '<b>' + (gNow === 'female' ? '여자 선수' : '남자 선수') + '</b><small>남 / 여 변경</small>' +
+      '</button>' +
+    '</div>';
+    /* 4행 — 빠른 액션 2개 */
+    html += '<div class="bset-actions">' +
+      '<button type="button" class="bset-btn primary" data-bag="view-cur">🔍 3D 보기</button>' +
+      '<button type="button" class="bset-btn" data-bag="shop">🧪 라켓 랩</button>' +
+    '</div>';
+    html += '</section>';
+    return html;
+  }
+  _bagTabsHtml(mainTab) {
+    const tabs = [
+      ['racket', '🏸', '라켓', 'bag-skins'],
+      ['skill', '✦', '스킬', 'bag-panel-skill'],
+      ['court', '👕', '코트·의상', 'bag-panel-court'],
+      ['gut', '🧵', '내 거트', 'bag-panel-gut'],
+    ];
+    return '<div class="bag-main-tabs" role="tablist" aria-label="가방 장비함 탭">' + tabs.map((t) =>
+      '<button type="button" class="bmt' + (mainTab === t[0] ? ' active' : '') + '" data-bagmain="' + t[0] + '" role="tab" id="bag-tab-' + t[0] + '" aria-selected="' + (mainTab === t[0]) + '" aria-controls="' + t[3] + '">' +
+        '<i aria-hidden="true">' + t[1] + '</i><b>' + t[2] + '</b></button>').join('') + '</div>';
+  }
+  _bagSkillPanel() {
+    const rows = skillRows();
+    const eq = equippedSkill();
+    const eqRow = rows.find((r) => r.id === eq.id) || rows[0];
+    let html = '<section class="bag-sec bag-panel bag-skill-sec" id="bag-panel-skill" data-bagpanel="skill" role="tabpanel" aria-labelledby="bag-tab-skill">' +
+      '<div class="bag-sec-head"><span>✦ 액티브 스킬</span><button type="button" class="bag-more" data-bag="skills">스킬 카드 관리 ▸</button></div>';
+    html += '<div class="bag-eqskill" style="--skc:' + (eqRow.color || '#c6f24e') + '">' +
+      '<span class="beq-ico">' + (eqRow.learned ? eqRow.icon : '✦') + '</span>' +
+      '<div class="beq-main"><small>현재 장착 스킬</small><b>' + eqRow.name + '<i>Lv.' + eqRow.level + '/' + SKILL_MAX + '</i></b><span>' + (eqRow.learned ? eqRow.effect : ('Lv.' + eqRow.unlockLevel + ' 해금 · ' + eqRow.effect)) + '</span></div>' +
+      '<span class="beq-tag' + (eqRow.equipped ? ' on' : '') + '">' + (eqRow.equipped ? '장착 중' : (eqRow.learned ? '보유' : '미해금')) + '</span>' +
+    '</div>';
+    html += '<div class="bag-skill-list">';
+    rows.forEach((s) => {
+      const pct = s.max ? 100 : Math.round(Math.min(1, s.shards / Math.max(1, s.need)) * 100);
+      const tag = s.equipped ? '<span class="bsk-tag eq">장착 중</span>'
+        : (s.locked && !s.learned ? '<span class="bsk-tag lock">🔒 ' + s.lockLabel + '</span>'
+          : (s.learned ? '<span class="bsk-tag learn">보유</span>' : '<span class="bsk-tag ready">해금 가능</span>'));
+      let upInner;
+      if (s.locked && !s.learned) upInner = '<b>' + s.lockLabel + '</b>';
+      else if (s.max) upInner = '<b>MAX</b>';
+      else if (!s.learned) upInner = '<b>해금</b><span>🧩' + s.need + ' · 🪙' + s.coinCost + '</span>';
+      else if (!s.tierOk) upInner = '<b>' + s.lockLabel + '</b>';
+      else if (s.canUp) upInner = '<b>+1 강화</b><span>🧩' + s.need + ' · 🪙' + s.coinCost + '</span>';
+      else if (!s.shardOk) upInner = '<b>조각 부족</b><span>🧩' + s.shards + '/' + s.need + '</span>';
+      else upInner = '<b>코인 부족</b><span>🪙' + s.coinCost + '</span>';
+      html += '<div class="bsk-row' + (s.equipped ? ' equipped' : '') + (s.learned ? ' learned' : '') + (s.locked ? ' locked' : '') + '" data-skill-row="' + s.id + '" style="--skc:' + (s.color || '#c6f24e') + '">' +
+        '<span class="bsk-ico" aria-hidden="true">' + (s.locked ? '🔒' : s.icon) + '</span>' +
+        '<div class="bsk-main">' +
+          '<div class="bsk-top"><b>' + s.name + '</b>' + tag + '<span class="bsk-lv">Lv.' + s.level + '<i>/' + SKILL_MAX + '</i></span></div>' +
+          '<div class="bsk-cmp"><b>' + s.effect + '</b>' + (s.nextEffect ? '<s>→</s><em>' + s.nextEffect + '</em>' : '') + '</div>' +
+          (s.max ? '<div class="bsk-shards max"><span class="sh-bar"><i style="width:100%"></i></span><b>MAX</b></div>'
+            : '<div class="bsk-shards"><span class="sh-bar"><i style="width:' + pct + '%"></i></span><b>🧩 ' + s.shards + ' / ' + s.need + '</b></div>') +
+          '<div class="bsk-meta">시전 ' + s.cast.toFixed(2) + '초 · 쿨 ' + s.cdNow.toFixed(1) + '초 · Lv.' + s.unlockLevel + ' 해금</div>' +
+        '</div>' +
+        '<div class="bsk-btns">' +
+          '<button type="button" class="bsk-up' + ((s.canUp || s.canUnlock) ? ' on' : '') + '" data-bagskill="up" data-skill-id="' + s.id + '"' + ((s.canUp || s.canUnlock) ? '' : ' disabled') + '>' + upInner + '</button>' +
+          '<button type="button" class="bsk-eq' + (s.equipped ? ' on' : '') + '" data-bagskill="eq" data-skill-id="' + s.id + '"' + ((!s.learned || s.equipped) ? ' disabled' : '') + '>' + (s.equipped ? '장착 중' : (s.learned ? '장착' : '잠김')) + '</button>' +
+        '</div>' +
       '</div>';
-    if (tab === 'codex') {
-      html += '<div class="bag-filters" role="tablist" aria-label="스킨 등급 필터">' +
-        '<button type="button" class="bf-tab' + (bf === 'all' ? ' active' : '') + '" role="tab" aria-selected="' + (bf === 'all') + '" data-bagfilter="all"><b>전체</b><i>' + owned.length + '/' + total + '</i></button>' +
-        gradeCounts.map(({ gd, total: gt, own }) =>
-          '<button type="button" class="bf-tab gr-' + gd.key + (bf === gd.key ? ' active' : '') + '" role="tab" aria-selected="' + (bf === gd.key) + '" data-bagfilter="' + gd.key + '" style="--gc:' + gd.color + '"><b>' + gd.name + '</b><i>' + own + '/' + gt + '</i></button>').join('') +
-        '</div>';
-      /* v1.28.67 — 6등급 비주얼 계단 안내 + 속성 진화 라인을 1줄 토글 바(기본 접힘)로 합칩니다
-       *  — 탭을 열면 바로 31종 스킨 카드 그리드가 첫 화면에 들어오도록 상단을 최소화 */
-      const auxOpen = !!this.bagAuxOpen;
-      html += '<div class="bag-aux' + (auxOpen ? ' open' : '') + '" id="bag-aux">' +
-        '<button type="button" class="bag-aux-toggle" data-bagaux aria-expanded="' + (auxOpen ? 'true' : 'false') + '" aria-controls="bag-aux-body">' +
-          '<span class="bat-ico" aria-hidden="true">✦</span><b>속성 진화 5선 · 등급 안내</b><span class="bat-sub">' + (auxOpen ? '접기' : '펼치기') + '</span><i class="bat-arrow" aria-hidden="true">' + (auxOpen ? '▴' : '▾') + '</i>' +
-        '</button>' +
-        '<div class="bag-aux-body" id="bag-aux-body"' + (auxOpen ? '' : ' hidden') + '>' +
-          '<div class="bag-tier-legend" id="bag-tier-legend">' +
-          SKIN_GRADES.map((gd) => {
-            const gv = SKIN_GRADE_VISUAL[gd.key] || {};
-            return '<span class="btl gr-' + gd.key + '" data-tier="' + gd.key + '" style="--gc:' + gd.color + '" title="' + (gv.desc || '') + '"><i></i>' + gd.name + ' <em>' + (gv.style || '') + '</em></span>';
-          }).join('') + '</div>' +
-          '<div class="bag-evos" id="bag-evos">' +
-          SKIN_EVOLUTION_LINES.map((ln) =>
-            '<div class="bag-evo" data-evoline="' + ln.id + '" style="--ec:' + ln.color + '">' +
-              '<span class="be-ico">' + ln.icon + '</span><b class="be-name">' + ln.name + '</b>' +
-              '<span class="be-pips">' + ln.stageNames.map((nm, i) => '<i class="' + (owned.indexOf(ln.stages[i]) >= 0 ? 'on' : '') + '">' + nm + '</i>').join('<em>›</em>') + '</span>' +
-            '</div>').join('') +
-          '</div>' +
-        '</div></div>';
-    }
-    html += '<div class="bag-skins ' + (tab === 'owned' ? 'owned-only' : 'codex-all') + '" data-bagview="' + tab + '">';
-    shownSkins.forEach((sk) => {
-      const own = owned.indexOf(sk.id) >= 0;
-      const eq = save.equippedSkin === sk.id;
-      const hidden = sk.hidden && !own;
-      const gd = skinGradeOf(sk.rarity);
-      html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
-        '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<canvas class="bs-thumb" data-thumb="' + sk.id + '" width="40" height="48" aria-hidden="true"></canvas>') + '</span>' +
-        '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
-        '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span>' +
-        (() => { const bl = skinBonusLines(sk.id); return '<span class="bs-bonus"><span class="bs-stat">📊 ' + bl.stat + '</span><span class="bs-pass">✦ ' + bl.passive + '</span></span>'; })() +
-        '</span>' +
-        (eq ? '<span class="bs-eq">장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착</span>' : '<span class="bs-lock">🔒</span>')) +
-        '</button>';
-    });
-    if (!shownSkins.length) html += (tab === 'owned'
-      ? '<p class="bag-empty" id="bag-empty-owned">아직 보유한 스킨이 없어요 — 상자에서 획득해 보세요! (보유 중 0 / ' + total + ')</p>'
-      : '<p class="bag-empty">이 등급의 스킨이 없어요</p>');
-    html += '</div></section>';
-    /* 4) 해금된 스킬 */
-    const lvMap = (save.skills && save.skills.lv) || {};
-    html += '<section class="bag-sec"><div class="bag-sec-head"><span>스킬</span><button class="bag-more" data-bag="skills">스킬 카드 관리 ▸</button></div><div class="bag-skills">';
-    SKILLS.forEach((sk) => {
-      const lv = lvMap[sk.id] | 0;
-      const on = save.skills.equipped === sk.id;
-      if (lv < 1) return;
-      html += '<div class="bag-skill' + (on ? ' equipped' : '') + '" style="--skc:' + (sk.color || '#c6f24e') + '"><i>' + (sk.icon || '✦') + '</i><b>' + sk.name + '</b><small>Lv.' + lv + (on ? ' · 장착' : '') + '</small></div>';
     });
     html += '</div></section>';
-    /* 5) 의상 · 코트 */
+    return html;
+  }
+  _bagCourtPanel(gNow, price) {
     const ti = arenaInfo(save.trophy || 0);
     const curCourt = (save.settings && save.settings.court) || 'gym';
-    html += '<section class="bag-sec"><div class="bag-sec-head"><span>의상 · 코트</span><small>' + (gNow === 'female' ? '여자 유니폼 · 네이비+민트' : (ti.arena.name + ' ' + (ti.arena.kitName || '유니폼'))) + '</small></div><div class="bag-outfits">';
+    const rank = RANKS[Math.min(RANKS.length - 1, ti.index)] || RANKS[0];
+    const nextRank = ti.next ? (RANKS[Math.min(RANKS.length - 1, ti.index + 1)] || null) : null;
+    let html = '<section class="bag-sec bag-panel bag-court-sec" id="bag-panel-court" data-bagpanel="court" role="tabpanel" aria-labelledby="bag-tab-court">' +
+      '<div class="bag-sec-head"><span>👕 코트 · 의상</span><small>' + (gNow === 'female' ? '여자 선수 · 네이비+민트' : ('남자 선수 · ' + rank.name + ' ' + rank.kitName + ' 유니폼')) + '</small></div>';
+    /* 캐릭터 성별 (남/여) 선택 카드 */
+    html += '<div class="bag-gender-card"><div class="bgc-head"><b>🧍 캐릭터 성별</b><small>' + (gNow === 'female' ? '👧 여자 선수 · 네이비+민트' : '👦 남자 선수 · 급수 유니폼') + '</small></div>' +
+      '<div class="gender-toggle" role="group" aria-label="캐릭터 성별">' +
+      '<button type="button" class="gt-btn' + (gNow === 'male' ? ' active' : '') + '" data-gender="male" aria-pressed="' + (gNow === 'male') + '">👦 남자 선수</button>' +
+      '<button type="button" class="gt-btn' + (gNow === 'female' ? ' active' : '') + '" data-gender="female" aria-pressed="' + (gNow === 'female') + '">👧 여자 선수</button>' +
+      '</div></div>';
+    /* 코트 스킨 3종 — 사용 중 / 탭해서 착용 / 🔒 🔑 10 해금 */
+    html += '<div class="bag-subhead"><span>🏟 코트 스킨</span><small>3종 · 열쇠 10개로 영구 해금</small></div>';
+    html += '<div class="bag-outfits bag-courts3">';
     COURT_SKINS.forEach((c) => {
       const owned = courtOwned(c.id);
       const on = c.id === curCourt && owned;
@@ -1921,16 +2052,117 @@ export class UI {
       html += '<button type="button" class="bag-outfit court' + (on ? ' on' : '') + (owned ? ' owned' : ' locked') + '" data-court="' + c.id + '" aria-label="' + aria + '">' +
         '<i style="background:' + c.swatch + '"></i><b>' + (c.icon || '') + ' ' + c.short + '</b><small>' + stateTxt + '</small></button>';
     });
-    html += gNow === 'female'
-      ? '<div class="bag-outfit kit on"><i style="background:linear-gradient(135deg,#16264c 55%,#1fd1b8 55%)"></i><b>네이비 + 민트</b><small>여자 유니폼</small></div>'
-      : '<div class="bag-outfit kit"><i style="background:' + ti.arena.color + '"></i><b>' + (ti.arena.kitName || '기본') + '</b><small>' + ti.arena.name + ' 유니폼</small></div>';
-    html += '</div></section>';
+    html += '</div>';
+    /* D조 유니폼 안내 — 현재 조 유니폼 + 다음 급수 승급 안내 */
+    html += '<div class="bag-kit-card" style="--kc:' + (rank.color || '#9aa6b0') + '">' +
+      '<i style="background:linear-gradient(160deg, ' + (rank.color || '#9aa6b0') + ', rgba(4,18,14,.92))"></i>' +
+      '<div class="bkc-main"><b>👕 ' + rank.name + ' 유니폼 · ' + rank.kitName + '</b>' +
+      '<small>' + (gNow === 'female' ? '여자 선수 전용 네이비+민트 유니폼을 입고 있어요' : (nextRank ? ('트로피 ' + ti.next.min + '점 달성 시 ' + nextRank.name + ' ' + nextRank.kitName + ' 유니폼으로 승급') : '최고 등급 유니폼을 입고 있어요')) + '</small></div>' +
+      '</div>';
     html += '<p class="bag-note">🎁 스킨은 상자에서만 획득 · 🔑 열쇠는 골드로 구매(1개 ' + price + ' G) — 스킨 카드를 누르면 3D로 360° 돌려 볼 수 있어요<br>🏖 해변 코트·🌃 나이트 네온은 🔑 열쇠 10개로 영구 해금 (체육관은 기본 무료)</p>';
-    /* v1.28.68 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage 저장) */
-    html += this._gutCardHtml();
+    html += '</section>';
+    return html;
+  }
+  renderBag(opt) {
+    const body = $('#bag-body');
+    if (!body) return;
+    const pane = document.querySelector('.menu-pane[data-pane="bag"]');
+    const keepTop = (pane && !(opt && opt.resetScroll)) ? pane.scrollTop : 0;
+    const rk = racket();
+    const curSkin = save.equippedSkin ? skinById(save.equippedSkin) : null;
+    const owned = ownedSkins();
+    const kc = keysCount();
+    const price = keyPrice();
+    const gNow = save.playerGender === 'female' ? 'female' : 'male';
+    const mainTab = ['racket', 'skill', 'court', 'gut'].indexOf(this.bagMainTab) >= 0 ? this.bagMainTab : 'racket';
+    this.bagMainTab = mainTab;
+    let html = '';
+    /* 0) v1.28.69 — 상단 '내 장착 세트' 쇼케이스 (LV·EXP · 라켓 · 슬롯 3칸 · 빠른 액션 2개) */
+    html += this._bagSetHtml(gNow, rk, curSkin, kc, price);
+    /* 0-1) 하단 4탭: 라켓 / 스킬 / 코트·의상 / 내 거트 */
+    html += this._bagTabsHtml(mainTab);
+    if (mainTab === 'racket') {
+      /* 1) 라켓 스킨 컬렉션 — 기본 '보유 중' / '도감 전체 (31)' 탭에서 미보유·6등급 필터 */
+      const tab = this.bagTab === 'codex' ? 'codex' : 'owned';
+      const total = RACKET_SKINS.length;
+      const ownedList = RACKET_SKINS.filter((sk) => owned.indexOf(sk.id) >= 0);
+      const gradeCounts = SKIN_GRADES.map((gd) => {
+        const list = RACKET_SKINS.filter((sk) => sk.rarity === gd.key);
+        return { gd, total: list.length, own: list.filter((sk) => owned.indexOf(sk.id) >= 0).length };
+      });
+      const bf = (this.bagFilter === 'all' || SKIN_GRADE_BY_KEY[this.bagFilter]) ? this.bagFilter : 'all';
+      const shownSkins = tab === 'owned'
+        ? ownedList
+        : RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);
+      const curGd2 = bf === 'all' ? null : SKIN_GRADE_BY_KEY[bf];
+      const secCount = tab === 'owned'
+        ? ('보유 중 ' + owned.length + '종 · 상자에서 획득')
+        : (curGd2
+          ? (curGd2.name + ' 보유 ' + (gradeCounts.find((x) => x.gd.key === bf) || { own: 0 }).own + ' / ' + RACKET_SKINS.filter((sk) => sk.rarity === bf).length + ' · 상자에서 획득')
+          : ('보유 ' + owned.length + ' / ' + total + ' · 상자에서 획득'));
+      html += '<section class="bag-sec bag-skins-sec bag-panel" id="bag-skins" data-bagpanel="racket" role="tabpanel" aria-labelledby="bag-tab-racket"><div class="bag-sec-head"><span>🏸 라켓 스킨</span><small id="bag-skin-count">' + secCount + '</small></div>';
+      html += '<div class="bag-tabs" role="tablist" aria-label="가방 스킨 보기">' +
+        '<button type="button" class="bg-tab' + (tab === 'owned' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'owned') + '" data-bagtab="owned"><b>보유 중</b><i>(' + owned.length + ')</i></button>' +
+        '<button type="button" class="bg-tab' + (tab === 'codex' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'codex') + '" data-bagtab="codex"><b>도감 전체</b><i>(' + total + ')</i></button>' +
+        '</div>';
+      if (tab === 'codex') {
+        html += '<div class="bag-filters" role="tablist" aria-label="스킨 등급 필터">' +
+          '<button type="button" class="bf-tab' + (bf === 'all' ? ' active' : '') + '" role="tab" aria-selected="' + (bf === 'all') + '" data-bagfilter="all"><b>전체</b><i>' + owned.length + '/' + total + '</i></button>' +
+          gradeCounts.map(({ gd, total: gt, own }) =>
+            '<button type="button" class="bf-tab gr-' + gd.key + (bf === gd.key ? ' active' : '') + '" role="tab" aria-selected="' + (bf === gd.key) + '" data-bagfilter="' + gd.key + '" style="--gc:' + gd.color + '"><b>' + gd.name + '</b><i>' + own + '/' + gt + '</i></button>').join('') +
+          '</div>';
+        const auxOpen = !!this.bagAuxOpen;
+        html += '<div class="bag-aux' + (auxOpen ? ' open' : '') + '" id="bag-aux">' +
+          '<button type="button" class="bag-aux-toggle" data-bagaux aria-expanded="' + (auxOpen ? 'true' : 'false') + '" aria-controls="bag-aux-body">' +
+            '<span class="bat-ico" aria-hidden="true">✦</span><b>속성 진화 5선 · 등급 안내</b><span class="bat-sub">' + (auxOpen ? '접기' : '펼치기') + '</span><i class="bat-arrow" aria-hidden="true">' + (auxOpen ? '▴' : '▾') + '</i>' +
+          '</button>' +
+          '<div class="bag-aux-body" id="bag-aux-body"' + (auxOpen ? '' : ' hidden') + '>' +
+            '<div class="bag-tier-legend" id="bag-tier-legend">' +
+            SKIN_GRADES.map((gd) => {
+              const gv = SKIN_GRADE_VISUAL[gd.key] || {};
+              return '<span class="btl gr-' + gd.key + '" data-tier="' + gd.key + '" style="--gc:' + gd.color + '" title="' + (gv.desc || '') + '"><i></i>' + gd.name + ' <em>' + (gv.style || '') + '</em></span>';
+            }).join('') + '</div>' +
+            '<div class="bag-evos" id="bag-evos">' +
+            SKIN_EVOLUTION_LINES.map((ln) =>
+              '<div class="bag-evo" data-evoline="' + ln.id + '" style="--ec:' + ln.color + '">' +
+                '<span class="be-ico">' + ln.icon + '</span><b class="be-name">' + ln.name + '</b>' +
+                '<span class="be-pips">' + ln.stageNames.map((nm, i) => '<i class="' + (owned.indexOf(ln.stages[i]) >= 0 ? 'on' : '') + '">' + nm + '</i>').join('<em>›</em>') + '</span>' +
+              '</div>').join('') +
+            '</div>' +
+          '</div></div>';
+      }
+      html += '<div class="bag-skins ' + (tab === 'owned' ? 'owned-only' : 'codex-all') + '" data-bagview="' + tab + '">';
+      shownSkins.forEach((sk) => {
+        const own = owned.indexOf(sk.id) >= 0;
+        const eq = save.equippedSkin === sk.id;
+        const hidden = sk.hidden && !own;
+        const gd = skinGradeOf(sk.rarity);
+        html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
+          '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<canvas class="bs-thumb" data-thumb="' + sk.id + '" width="40" height="48" aria-hidden="true"></canvas>') + '</span>' +
+          '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
+          '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span>' +
+          (() => { const bl = skinBonusLines(sk.id); return '<span class="bs-bonus"><span class="bs-stat">📊 ' + bl.stat + '</span><span class="bs-pass">✦ ' + bl.passive + '</span></span>'; })() +
+          '</span>' +
+          (eq ? '<span class="bs-eq">장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착</span>' : '<span class="bs-lock">🔒</span>')) +
+          '</button>';
+      });
+      if (!shownSkins.length) html += (tab === 'owned'
+        ? '<p class="bag-empty" id="bag-empty-owned">아직 보유한 스킨이 없어요 — 상자에서 획득해 보세요! (보유 중 0 / ' + total + ')</p>'
+        : '<p class="bag-empty">이 등급의 스킨이 없어요</p>');
+      html += '</div></section>';
+    } else if (mainTab === 'skill') {
+      html += this._bagSkillPanel();
+    } else if (mainTab === 'court') {
+      html += this._bagCourtPanel(gNow, price);
+    } else if (mainTab === 'gut') {
+      html += '<div class="bag-panel bag-gut-panel" id="bag-panel-gut" data-bagpanel="gut" role="tabpanel" aria-labelledby="bag-tab-gut">';
+      /* v1.28.69 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage 저장) */
+      html += this._gutCardHtml();
+      html += '</div>';
+    }
     body.innerHTML = html;
     this._bindGut();
-    /* v1.28.60 — 필터 전환 시 가로 스크롤 위치 유지 */
+    /* v1.28.60 — 필터 전환 시 가로 스크롤 위치 유지 (라켓 탭 도감) */
     const fWrap = body.querySelector('.bag-filters');
     if (fWrap) {
       fWrap.scrollLeft = this._bagFilterScroll || 0;
@@ -1941,7 +2173,7 @@ export class UI {
         this._bagFilterCenter = false;
       }
     }
-    /* 착용 중 라켓 미리보기 — v1.28.66: 흰 네모 배경 제거, 3D 뷰어와 같은 다크 스튜디오 배경 */
+    /* 착용 중 라켓 미리보기 — 3D 뷰어와 같은 다크 스튜디오 배경 */
     const cv = body.querySelector('#bag-rk');
     if (cv) requestAnimationFrame(() => { try { drawRacket(cv, rk, { tilt: -0.10, studio: true }); } catch (e) { /* 무시 */ } });
     /* v1.28.66 — 스킨 카드 썸네일(2D): 3D 뷰어·실제 라켓 모델과 같은 파츠 색/스텐실 + 6등급 비주얼 계단 */
@@ -1957,22 +2189,17 @@ export class UI {
     });
     const coins = $('#bag-coins'); if (coins) coins.textContent = (save.coins || 0).toLocaleString();
     const keys = $('#bag-keys'); if (keys) keys.textContent = String(kc);
-    /* v1.28.67 — 도감 탭을 열면 스킨 그리드(#bag-skins)부터 첫 화면에 보이도록 1회 스크롤 */
-    if (this._bagFocusSkins) {
-      this._bagFocusSkins = false;
-      const pane = document.querySelector('.menu-pane[data-pane="bag"]');
-      const sec = body.querySelector('#bag-skins');
-      if (pane && sec) {
-        const head = pane.querySelector('.g-head');
-        const hh = head ? head.getBoundingClientRect().height : 0;
-        const top = sec.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - hh - 4;
-        pane.scrollTop = Math.max(0, top);
-      }
-    }
+    /* v1.28.67 — 도감 탭 1회 스크롤 플래그 정리(탭 레이아웃에서는 패널이 바로 이어짐) */
+    if (this._bagFocusSkins) this._bagFocusSkins = false;
+    /* 상단 헤더 '열쇠 사기' 버튼 상태 */
+    const bk = $('#bag-buykey');
+    if (bk) bk.disabled = ((save.coins || 0) < price || kc >= KEY.maxStack);
+    /* v1.28.69 — 3D 뷰어·장착·코트 변경 후 돌아왔을 때 현재 탭·스크롤 위치 유지 (탭 전환은 resetScroll) */
+    if (pane) pane.scrollTop = (opt && opt.resetScroll) ? 0 : keepTop;
   }
 
   /* ============================================================
-   * v1.28.68 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage: courtsmash.gut.v1)
+   * v1.28.69 — 내 진짜 라켓 거트 D-day 관리 카드 (localStorage: courtsmash.gut.v1)
    *   라켓 이름 · 거트 종류 · 장력 lbs · 교체일 · 교체 주기(30/45/60/90일) · D-day 자동 계산 & 상태 배지
    * ============================================================ */
   _todayStr() {
@@ -2083,7 +2310,7 @@ export class UI {
     const sk = save.equippedSkin ? skinById(save.equippedSkin) : null;
     return v.openWith({
       skinId: sk ? sk.id : null, name: sk ? sk.name : ((BODIES[rk.body] || {}).name || '내 라켓'),
-      /* v1.28.68 — 등급 1:1: 장착 스킨의 고유 rarity 우선 */
+      /* v1.28.69 — 등급 1:1: 장착 스킨의 고유 rarity 우선 */
       rarity: sk ? sk.rarity : racketGrade(),
       emoji: sk ? sk.emoji : '🏸', color: sk ? sk.color : '#c6f24e', color2: sk ? sk.color2 : '#7fd8ff',
       desc: (BODIES[rk.body] || {}).note || '내가 조합한 커스텀 라켓', cfg: rk, owned: true, equipped: true,
@@ -2134,7 +2361,7 @@ export class UI {
    * ============================================================ */
   _chestRewardCards(r) {
     const items = [];
-    /* v1.28.68 — 스킨 미등장 상자의 '스킨은 다음 기회에!' 카드(kind:'miss')는 숨기고
+    /* v1.28.69 — 스킨 미등장 상자의 '스킨은 다음 기회에!' 카드(kind:'miss')는 숨기고
      *  골드(+보너스) · 스킬 조각(+보너스)만 깔끔하게 표시합니다. */
     const noSkin = r.skinKind === 'none';
     items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : ''), kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
@@ -2147,7 +2374,7 @@ export class UI {
       } else if (r.skin.dup) {
         items.push({ cls: 'part dup', icon: '🧩', main: r.skin.name + ' × 중복', sub: rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환', kind: 'dup', rarity: r.skin.rarity });
       } else {
-        /* v1.28.68 — 스킨 획득 카드에 능력치 보너스 · 속성 패시브 두 줄 */
+        /* v1.28.69 — 스킨 획득 카드에 능력치 보너스 · 속성 패시브 두 줄 */
         const bl = r.skinBonus || skinBonusLines(r.skin.id);
         items.push({ cls: 'part skin gr-' + r.skin.rarity + ' rar-' + r.skin.rarity, icon: r.skin.emoji || '🏸', main: r.skin.name, sub: rn + ' 라켓 스킨 획득!',
           sc: r.skin.color || '#c6f24e', sc2: r.skin.color2 || '#7fd8ff', gc: (SKIN_GRADE_BY_KEY[r.skin.rarity] || {}).color,
@@ -2196,7 +2423,7 @@ export class UI {
     }
     ov.style.setProperty('--gcol', col);
     if (img) { img.src = def.img || ''; img.alt = def.name; img.className = 'co-img chest-' + r.type; }
-    /* v1.28.68 — 상자 파쇄 개봉: 실제 chest-*.png 를 오프스크린 캔버스로 15조각으로 쪼개 탭마다 빛 새는 균열 → 마지막 탭 파편 폭발(추가 이미지 0B) */
+    /* v1.28.69 — 상자 파쇄 개봉: 실제 chest-*.png 를 오프스크린 캔버스로 15조각으로 쪼개 탭마다 빛 새는 균열 → 마지막 탭 파편 폭발(추가 이미지 0B) */
     this._buildChestShards(st, def.img || '');
     const shockEl = $('#co-shock');
     if (shockEl) shockEl.className = 'co-shock';
@@ -2229,7 +2456,7 @@ export class UI {
       st.card.classList.add('shake');
       st.card.style.setProperty('--leak', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('leak');
-      /* v1.28.68 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
+      /* v1.28.69 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
       st.card.style.setProperty('--crack', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('crack');
       try { g.sfx.chestTap(st.tap); } catch (e) { /* 무시 */ }
@@ -2254,7 +2481,7 @@ export class UI {
     return { stage: st.stage };
   }
 
-  /* v1.28.68 — 상자 파쇄 조각 15장(5×3): 실제 chest-*.png 를 오프스크린 캔버스로 잘라 조각 캔버스에 그립니다(추가 이미지 0B) */
+  /* v1.28.69 — 상자 파쇄 조각 15장(5×3): 실제 chest-*.png 를 오프스크린 캔버스로 잘라 조각 캔버스에 그립니다(추가 이미지 0B) */
   _buildChestShards(st, src) {
     const box = document.getElementById('co-shards');
     if (!box) return 0;
@@ -2317,7 +2544,7 @@ export class UI {
     const card = st.card;
     st.stage = 3;
     card.classList.remove('stage-1'); card.classList.add('stage-2');
-    /* v1.28.68 — 파편 폭발 후 88ms 히트스톱(상자 카드 미세 정지) 연출 */
+    /* v1.28.69 — 파편 폭발 후 88ms 히트스톱(상자 카드 미세 정지) 연출 */
     card.classList.add('hitstop');
     st.timers.push(setTimeout(() => { if (this._co === st) card.classList.remove('hitstop'); }, 88));
     if (st.flash) { st.flash.className = 'co-flash show' + (st.hi ? ' hi' : ''); }
@@ -3534,7 +3761,7 @@ export class UI {
       rkeys.textContent = '+' + lvKeysR;
       const kt = rkeys.closest('.t-key'); if (kt) kt.classList.toggle('zero', lvKeysR <= 0);
     }
-    /* v1.28.68 — 결과 화면에 스킨 보너스 수치 별도 표기(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) */
+    /* v1.28.69 — 결과 화면에 스킨 보너스 수치 별도 표기(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) */
     const sbEl = $('#res-skinbonus');
     if (sbEl) {
       const sb = data.skinBonus;
@@ -3708,7 +3935,7 @@ export class UI {
     if (data.levelUps && data.levelUps.length) this.showLevelUp(data.levelUps);
     else this.hideLevelUp();
   }
-  /* v1.28.61 — 레벨업 축하 팝업 · v1.28.68 — 골드(+150+LV×40) · 스킬 조각 2~5장 · 5레벨 🔑2개(LV100 🔑10개) · 10레벨 상자 보상 */
+  /* v1.28.61 — 레벨업 축하 팝업 · v1.28.69 — 골드(+150+LV×40) · 스킬 조각 2~5장 · 5레벨 🔑2개(LV100 🔑10개) · 10레벨 상자 보상 */
   showLevelUp(levelUps) {
     const ov = $('#levelup');
     if (!ov || !levelUps || !levelUps.length) return false;
@@ -3737,7 +3964,7 @@ export class UI {
       const miles = levelUps.filter((x) => (x.keys || 0) > 0).map((x) => 'LV ' + x.level + ' · 🔑' + x.keys).join(' / ');
       rw.push('<div class="lu-rw lu-rw-key" id="lu-key"><span class="lu-ico">🔑</span><div class="lu-rw-body"><span class="lu-rw-k">' + (top ? 'LV 100 만렙 달성 보상' : '5레벨 마일스톤 열쇠') + '</span><b class="lu-rw-v">' + miles + '</b></div><span class="lu-key-badge" id="lu-key-badge">+' + totalKeys + '</span></div>');
     }
-    /* v1.28.68 — 10레벨 마일스톤 상자 보상(빈 슬롯 또는 보관함 inbox 로 안전 지급) */
+    /* v1.28.69 — 10레벨 마일스톤 상자 보상(빈 슬롯 또는 보관함 inbox 로 안전 지급) */
     const chests = levelUps.map((x) => x.chest).filter(Boolean);
     if (chests.length) {
       const chHtml = chests.map((c) => {

@@ -238,11 +238,11 @@ with sync_playwright() as p:
         auxTxt: aux.innerText.replace(/\\n+/g, ' ').trim(), legendHid: document.querySelectorAll('.bag-tier-legend .btl').length, evos: document.querySelectorAll('.bag-evos .bag-evo').length,
         cards: cards.length, firstTop: Math.round(cards[0].getBoundingClientRect().top), hmin: Math.min(...hs), hmax: Math.max(...hs),
         scrollTop: Math.round(pane.scrollTop), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; }""")
-    check('D1 도감 첫 화면(390) — 필터 %d탭이 %d줄 wrap(밖으로 나간 탭 %d · 가로 스크롤 %d) · 1줄 토글 바 높이 %dpx(기본 접힘 %s, "%s") · 첫 카드 y %d(≤330) · 카드 %d장(높이 %d~%d) · 넘침 0(%s/%s) · 캡처 %s' % (
+    check('D1 도감 첫 화면(390) — 필터 %d탭이 %d줄 wrap(밖으로 나간 탭 %d · 가로 스크롤 %d) · 1줄 토글 바 높이 %dpx(기본 접힘 %s, "%s") · 첫 카드 y %d(≤570 · v1.28.69 상단 세트+4탭 아래) · 카드 %d장(높이 %d~%d) · 넘침 0(%s/%s) · 캡처 %s' % (
           cx['tabs'], cx['rows'], cx['tabOver'], cx['fwScroll'], cx['auxH'], cx['auxHidden'], cx['auxTxt'], cx['firstTop'], cx['cards'], cx['hmin'], cx['hmax'], cx['sw'], cx['cw'], ok_codex),
           cx['tabs'] == 7 and cx['rows'] == 2 and cx['tabOver'] == 0 and cx['fwScroll'] <= 0 and cx['auxHidden'] is True and cx['auxH'] <= 40
           and '속성 진화 5선' in cx['auxTxt'] and '등급 안내' in cx['auxTxt'] and cx['legendHid'] == 6 and cx['evos'] == 5
-          and cx['cards'] == 31 and cx['firstTop'] <= 330 and cx['hmax'] - cx['hmin'] <= 2 and cx['sw'] <= cx['cw'] + 1 and ok_codex, cx)
+          and cx['cards'] == 31 and cx['firstTop'] <= 570 and cx['hmax'] - cx['hmin'] <= 2 and cx['sw'] <= cx['cw'] + 1 and ok_codex, cx)
 
     # 토글 펼침 → 기존 정보 전부 표시
     pg.click('[data-bagaux]'); pg.wait_for_timeout(350)

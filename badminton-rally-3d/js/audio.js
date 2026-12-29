@@ -140,7 +140,7 @@ export class Sfx {
       if (ev >= 2) this.tone('triangle', 2140 + ev * 140, 1560, 0.2, 0.09 + ev * 0.02, t + 0.012, 0.006);
       if (ev >= 3) this.tone('sine', 78, 40, 0.24, 0.65, t, 0.006);
     } else if (kind === 'jumpSmash') {
-      /* v1.28.68 — 점프 스매시: 스매시 + 상승 휘두름 + 더 높은 채찍 스냅·타점 */
+      /* v1.28.69 — 점프 스매시: 스매시 + 상승 휘두름 + 더 높은 채찍 스냅·타점 */
       this.noise(0.11, 'bandpass', 1900, 0.9, 0.55 * p, t, 5200);
       this.noise(0.07, 'bandpass', 2900, 0.85, 1.2 * p, t + 0.02, 800);
       this.tone('sine', 172, 48, 0.19, 1.25 * p, t, 0.004);
@@ -150,30 +150,30 @@ export class Sfx {
       if (ev >= 1) this.tone('sine', 1620 + ev * 200, 900, 0.15, 0.16, t + 0.006, 0.004);
       if (ev >= 2) this.tone('triangle', 2320 + ev * 140, 1700, 0.21, 0.1, t + 0.012, 0.006);
     } else if (kind === 'kill') {
-      /* v1.28.68 — 킬(결정구): 스매시보다 더 묵직하고 단단하게 내려꽂는 소리 */
+      /* v1.28.69 — 킬(결정구): 스매시보다 더 묵직하고 단단하게 내려꽂는 소리 */
       this.noise(0.065, 'bandpass', 2300, 0.9, 1.25 * p, t, 700);
       this.tone('sine', 128, 38, 0.2, 1.45 * p, t, 0.004);
       this.tone('triangle', 1160, 420, 0.05, 0.68 * p, t, 0.002);
       this.noise(0.03, 'highpass', 4600, 0.8, 0.55 * p, t);
       if (ev >= 1) this.tone('sine', 1320 + ev * 170, 720, 0.15, 0.15, t + 0.006, 0.004);
     } else if (kind === 'push') {
-      /* v1.28.68 — 푸시(네트 앞 속공): 짧고 통통 튀는 중저역 '툭' */
+      /* v1.28.69 — 푸시(네트 앞 속공): 짧고 통통 튀는 중저역 '툭' */
       this.noise(0.045, 'bandpass', 1350, 1.5, 0.85 * p, t, 800);
       this.tone('triangle', 330, 170, 0.06, 0.55 * p, t, 0.003);
       this.tone('sine', 640, 380, 0.035, 0.3 * p, t, 0.002);
       if (ev >= 1) this.tone('sine', 990 + ev * 90, 620, 0.08, 0.08, t + 0.006, 0.003);
     } else if (kind === 'lift' || kind === 'under') {
-      /* v1.28.68 — 리프트·언더: 클리어보다 부드럽고 둥근 수비 타구 */
+      /* v1.28.69 — 리프트·언더: 클리어보다 부드럽고 둥근 수비 타구 */
       this.tone('triangle', 300, 190, 0.14, 0.66 * p, t, 0.006);
       this.noise(0.06, 'bandpass', 1200, 1.0, 0.5 * p, t, 560);
       if (ev >= 1) this.tone('sine', 820 + ev * 100, 600, 0.1, 0.07, t + 0.008, 0.004);
     } else if (kind === 'crossDrop') {
-      /* v1.28.68 — 크로스 드롭: 드롭보다 약간 낮고 살짝 꺾이는 소리 */
+      /* v1.28.69 — 크로스 드롭: 드롭보다 약간 낮고 살짝 꺾이는 소리 */
       this.noise(0.05, 'bandpass', 2200, 1.7, 0.48 * p, t, 1050);
       this.tone('sine', 620, 400, 0.06, 0.32 * p, t, 0.004);
       this.tone('triangle', 410, 300, 0.04, 0.16 * p, t + 0.01, 0.003);
     } else if (kind === 'jumpDrop') {
-      /* v1.28.68 — 점프 드롭: 위에서 살짝 내려긋는 가벼운 드롭 */
+      /* v1.28.69 — 점프 드롭: 위에서 살짝 내려긋는 가벼운 드롭 */
       this.noise(0.045, 'bandpass', 2700, 1.8, 0.44 * p, t, 1700);
       this.tone('sine', 800, 560, 0.045, 0.28 * p, t, 0.003);
       this.noise(0.03, 'highpass', 4200, 0.8, 0.18 * p, t + 0.006);
@@ -499,7 +499,7 @@ export class Sfx {
 
 export const sfx = new Sfx();
 
-/* v1.28.68 — 샷별 타구음 설계표(검증용) — 주파수/노이즈/배음이 구질마다 다릅니다 */
+/* v1.28.69 — 샷별 타구음 설계표(검증용) — 주파수/노이즈/배음이 구질마다 다릅니다 */
 export const SHOT_SOUND_SPEC = {
   clear:      { noise: 1500, tone: 360, dur: 0.13, evoHz: 920 },
   lift:       { noise: 1200, tone: 300, dur: 0.14, evoHz: 820 },

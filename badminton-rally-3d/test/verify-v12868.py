@@ -208,7 +208,7 @@ with sync_playwright() as p:
     btn = pg.evaluate("() => ['rv-shuttle','rv-slam','rv-twist','rv-flare','rv-aura'].map(id => { const b = document.getElementById(id); return b ? b.textContent.trim() : null; })")
     check('C1 뷰어(오로라) — 등급 %s(%s등급) · 능력치 줄 \"%s\" · 패시브 줄 \"%s\" · 버튼 5종 %s' % (
         v0['st']['gradeName'], v0['st']['gradeNum'], v0['b1'], v0['b2'], btn),
-        v0['st']['grade'] == 'e' and v0['st']['gradeNum'] == 4 and '이속 +10%' in (v0['b1'] or '') and 'EXP +10%' in (v0['b2'] or '') and '오로라' in (v0['b2'] or '')
+        v0['st']['grade'] == 'e' and v0['st']['gradeNum'] == 4 and '이속 +6%' in (v0['b1'] or '') and 'EXP +10%' in (v0['b2'] or '') and '오로라' in (v0['b2'] or '')
         and btn == ['🏸 스매시 타격', '💥 바닥 강타', '🌀 손목 트위스트', '✨ 플레어 백스핀', '✨ 오라'], {'btn': btn, 'b1': v0['b1'], 'b2': v0['b2']})
 
     sm = pg.evaluate("""() => { const S = window.__SR; const V = S.viewerObj; V.open && 0;
@@ -305,7 +305,7 @@ with sync_playwright() as p:
     ok_sp = shot(pg, OUT + '/v12868-skin-passive-390.png')
     check('E1 가방 스킨 카드 %d장 — 능력치/패시브 빈칸 %d · 오로라 \"%s\" / \"%s\" · 히든 챔피언 \"%s\" / \"%s\" · 코퍼포지 \"%s\" · 가로 넘침 %d(%d/%d) · 캡처 %s' % (
         bg2['n'], bg2['empty'], bg2['aur']['stat'], bg2['aur']['pass'], bg2['champ']['stat'], bg2['champ']['pass'], bg2['copper']['stat'], bg2['over'], bg2['sw'], bg2['cw'], ok_sp),
-        bg2['n'] == 31 and bg2['empty'] == 0 and '이속 +10%' in bg2['aur']['stat'] and '스매시 +10%' in bg2['aur']['stat'] and '체력 +10%' in bg2['aur']['stat']
+        bg2['n'] == 31 and bg2['empty'] == 0 and '이속 +6%' in bg2['aur']['stat'] and '스매시 +6%' in bg2['aur']['stat'] and '체력 +6%' in bg2['aur']['stat']
         and 'EXP +10%' in bg2['aur']['pass'] and '오로라' in bg2['aur']['pass']
         and '골드 +20%' in bg2['champ']['pass'] and 'EXP +10%' in bg2['champ']['pass'] and '듀스' in bg2['champ']['pass']
         and '%' in bg2['copper']['stat'] and bg2['over'] == 0 and bg2['sw'] <= bg2['cw'] + 1 and ok_sp, bg2)
@@ -522,7 +522,7 @@ with sync_playwright() as p:
 
     # ---------- I. 거트 D-day 카드 ----------
     pg.evaluate("""() => { const S = window.__SR; try { localStorage.removeItem('courtsmash.gut.v1'); } catch (e) {}
-      S.ui.hideResult(); S.ui.hideLevelUp(); S.toMenu(); S.step(0.05); S.ui.showPane('bag');
+      S.ui.hideResult(); S.ui.hideLevelUp(); S.toMenu(); S.step(0.05); S.ui.showPane('bag'); { const gt = document.querySelector('#bag-body [data-bagmain="gut"]'); if (gt) gt.click(); }
       /* 테스트 모드(고정 스텝)에서는 프레임 루프가 없어 남아 있는 타격 플래시를 정리한 뒤 캡처 */ const hf = document.getElementById('hitflash'); if (hf) hf.style.opacity = '0'; }""")
     pg.wait_for_timeout(400)
     gut0 = pg.evaluate("""() => { const sec = document.getElementById('bag-gut'); if (!sec) return null;
@@ -657,9 +657,11 @@ with sync_playwright() as p:
     b320 = pg3.evaluate("""() => { const b = document.querySelector('#bag-body [data-bagtab="codex"]'); if (b) b.click(); return null; }""")
     pg3.wait_for_timeout(600)
     b320 = pg3.evaluate("""() => { const cards = [...document.querySelectorAll('.bag-skin')]; const over = cards.filter((c) => c.scrollWidth > c.clientWidth + 1).length;
-      const gc = document.getElementById('bag-gut'); const gs = gc ? gc.scrollWidth - gc.clientWidth : -1;
-      return { cards: cards.length, over, gutScroll: gs, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
-        bonusLines: document.querySelectorAll('.bag-skin .bs-stat').length, passLines: document.querySelectorAll('.bag-skin .bs-pass').length }; }""")
+      const out = { cards: cards.length, over, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+        bonusLines: document.querySelectorAll('.bag-skin .bs-stat').length, passLines: document.querySelectorAll('.bag-skin .bs-pass').length };
+      /* v1.28.69 — 거트 카드는 '내 거트' 탭 안이므로 탭 전환 후 가로 넘침을 잽니다 */ const gt = document.querySelector('#bag-body [data-bagmain="gut"]'); if (gt) gt.click();
+      const gc = document.getElementById('bag-gut'); out.gutScroll = gc ? gc.scrollWidth - gc.clientWidth : -1;
+      return out; }""")
     pg3.screenshot(path=SCR + '/bag-320.png')
     pg3.evaluate("() => { const S = window.__SR; S.ui.showPane('play'); S.toMenu(); S.step(0.1); window.__ONLINE.startQueue(); }")
     pg3.wait_for_timeout(200)

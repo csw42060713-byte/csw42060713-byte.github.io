@@ -223,7 +223,8 @@ with sync_playwright() as p:
           and b_try['r2']['ok'] is False and b_try['r2']['reason'] == 'locked' and b_try['saved'] == 'gym' and b_try['skin'] == 'gym', b_try)
 
     # 가방/설정 UI 잠금 표시
-    pg.evaluate("() => { window.__SR.ui.showPane('bag'); }")
+    pg.evaluate("() => { window.__SR.ui.showPane('bag'); const ct = document.querySelector('#bag-body [data-bagmain=\"court\"]'); if (ct) ct.click(); }")
+    # v1.28.69 — 가방 4탭 레이아웃: 코트 카드는 '코트·의상' 탭 안
     pg.wait_for_timeout(350)
     b_bag = pg.evaluate("""() => [...document.querySelectorAll('.bag-outfit[data-court]')].map((e) => ({ id: e.dataset.court, cls: e.className, txt: e.innerText.replace(/\\n+/g, ' | ') }))""")
     pg.evaluate("() => { const S = window.__SR; S.ui.showPane('play'); S.ui.openSetup(); }")
@@ -281,7 +282,7 @@ with sync_playwright() as p:
           and '해금' in (b10['toast'] or ''), {'before': buy_before, 'after': buy_after, 'b10': {k: b10[k] for k in ('keys', 'coins', 'owned', 'saved', 'skin', 'sheetHidden', 'toast', 'ls')}, 'cards': b10['cards']})
     ok_unlock_shot = shot(pg, OUT + '/v12867-courts-unlock-390.png')
     # 설정 시트를 닫고 가방에서 잠긴 네온(🔑 0개) → 시트 → 10개 → 해금
-    pg.evaluate("() => { const S = window.__SR; S.ui.closeSetup(); S.ui.showPane('bag'); }")
+    pg.evaluate("() => { const S = window.__SR; S.ui.closeSetup(); S.ui.showPane('bag'); const ct = document.querySelector('#bag-body [data-bagmain=\"court\"]'); if (ct) ct.click(); }")
     pg.wait_for_timeout(320)
     pg.click('#bag-body [data-court="neon"]')
     pg.wait_for_timeout(260)

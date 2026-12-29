@@ -144,7 +144,7 @@ export const REACH = {
  *  초반은 빠르게 오르고(1~2판에 한 레벨), 뒤로 갈수록 한 레벨의 무게가 커져
  *  하루 7판(≈600~1,000 EXP) 기준 Lv.10 ≈ 1주 · Lv.20 ≈ 1~1.5개월 · Lv.50 ≈ 1년 안팎입니다.
  *  v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급: 5·10·15…45 = 1개, 최고 레벨 50 = 3개. */
-/* v1.28.68 — 레벨 MAX 50 → 100 + 쉬운 경험치 곡선(사용자 확정)
+/* v1.28.69 — 레벨 MAX 50 → 100 + 쉬운 경험치 곡선(사용자 확정)
  *  expFor = 90 + 18 × level^1.38 → Lv.1→2 108 · Lv.10 522 · Lv.30 2,057 · Lv.50 4,070 · Lv.100 10,448
  *  스킬 해금 레벨(1 · 16 · 30 · 44)은 그대로 유지합니다.
  *  레벨업 보상: coinsFor = 150 + level×40 (Lv.2 230G · Lv.10 550G · Lv.50 2,150G · Lv.100 4,150G)
@@ -166,7 +166,7 @@ export const LEVEL = {
     if (lv >= LEVEL.MAX) return 0;
     return Math.min(LEVEL.MAX, Math.ceil((lv + 1) / LEVEL.keyMilestoneEvery) * LEVEL.keyMilestoneEvery);
   },
-  /* v1.28.68 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) */
+  /* v1.28.69 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) */
   shardsFor(level) {
     const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
     if (lv >= 44) return 5;
@@ -174,7 +174,7 @@ export const LEVEL = {
     if (lv >= 16) return 3;
     return 2;
   },
-  /* v1.28.68 — 10레벨 마일스톤 상자 보상(없으면 null) */
+  /* v1.28.69 — 10레벨 마일스톤 상자 보상(없으면 null) */
   chestFor(level) {
     const lv = Math.max(1, Math.min(LEVEL.MAX, level | 0));
     if (lv % 10 !== 0) return null;
@@ -1422,14 +1422,16 @@ export const TUTORIAL_STEPS = [
 ];
 
 /* v1.28.62 — 관리자 모드 인증: 평문 코드를 JS 에 두지 않고 SHA-256 해시만 비교합니다.
- *  코드는 대소문자·앞뒤 공백을 정리한 뒤 해시합니다(trim → toUpperCase). */
+ *  v1.28.69 — 공백·하이픈·긴 대시(– —)·언더바를 무시한 정규화 코드도 허용:
+ *   정규화 전 원문 해시(hash) 또는 구분자 제거형 해시(hashBare) 중 하나와 일치하면 인증 성공. */
 export const ADMIN_AUTH = {
   hash: '05123483e9163c062cc6f7acb664bb1ade4ae0d16af6c7fa8a45ebd93a09fd0b',
+  hashBare: '76cc85dbdfe707b44f9d2eb91828fff42712843b50d7f3ee3367733ce80ad468',
   grants: { gold: 10000, keys: 10, shards: 5, trophy: 300, skills: { lv: 1, shards: 20 } },
 };
 
 /* ============================================================
- * v1.28.68 — 스킨 속성 패시브 + 성장형 EXP/골드 보너스 (사용자 확정)
+ * v1.28.69 — 스킨 속성 패시브 + 성장형 EXP/골드 보너스 (사용자 확정)
  *   · 기본 스탯 보너스 상한 +10% 는 그대로 (skinStatBonus 가 RACKET_BONUS_CAP 적용)
  *   · 속성/테마별 조건부·소폭 패시브:
  *       fire    🔥 연속 스매시 구속 +2% (최대 +6%)
@@ -1499,17 +1501,55 @@ export function skinPassiveText(id) {
   const p = skinPassive(id);
   return p ? (p.icon + ' ' + p.text) : '외형 전용';
 }
-/* 스킨 한 벌의 실제 능력치 보너스(파츠 등급 합산 · 능력치별 +10% 상한) */
+/* v1.28.69 — 스킨 능력치 보너스: 내부 파츠 색 등급 합산(프리즘 오로라가 +10% 상한을 꽉 채우던 밸런스 버그)을 폐기하고
+ *   스킨 자체 6등급(sk.rarity) 기준 깔끔한 계단으로 산출합니다.
+ *     n 일반 0%(외형 전용) · a 고급 +2%(주력 1개) · r 레어 +4%(주력 2개)
+ *     · e 에픽 +6%(3개 모두) · l 레전드 +8%(3개 모두) · h 히든 +10%(3개 모두 + 골드 +20% · EXP +10%)
+ *   주력 스탯(테마별): 불/번개=smash · 바람=speed · 물/얼음=stamina · 빛=speed
+ *   특정 스킨 ID/스킨 객체가 아닌 순수 수동 커스텀 cfg 만 기존 파츠 합산(RACKET_BONUS_CAP 0.10) fallback */
+export const SKIN_GRADE_STAT_PCT = { n: 0, a: 0.02, r: 0.04, e: 0.06, l: 0.08, h: 0.10 };
+export const SKIN_THEME_STATS = {
+  fire: ['smash', 'speed'], thunder: ['smash', 'speed'], wind: ['speed', 'stamina'],
+  water: ['stamina', 'speed'], ice: ['stamina', 'smash'], light: ['speed', 'smash'], hidden: ['speed', 'smash'],
+};
+function skinOfInput(idOrCfg) {
+  if (typeof idOrCfg === 'string') return skinById(idOrCfg) || null;
+  if (!idOrCfg || typeof idOrCfg !== 'object') return null;
+  if (idOrCfg.id && skinById(idOrCfg.id)) return skinById(idOrCfg.id);
+  if (idOrCfg.cfg && typeof idOrCfg.cfg === 'object') return skinOfInput(idOrCfg.cfg);
+  for (let i = 0; i < RACKET_SKINS.length; i++) {
+    const sk = RACKET_SKINS[i]; const a = sk.cfg; const b = idOrCfg;
+    if (!a || !b) continue;
+    if (a === b) return sk;
+    if (a.body === b.body && a.frame === b.frame && a.string === b.string && a.grip === b.grip
+      && a.stencil === b.stencil && a.charm === b.charm && a.effect === b.effect) return sk;
+  }
+  return null;
+}
 export function skinStatBonus(idOrCfg) {
-  const cfg = typeof idOrCfg === 'string' ? ((skinById(idOrCfg) || {}).cfg) : idOrCfg;
-  const totals = { speed: 0, smash: 0, stamina: 0 };
+  const sk = skinOfInput(idOrCfg);
+  const out = { speed: 0, smash: 0, stamina: 0 };
+  if (sk) {
+    const pct = SKIN_GRADE_STAT_PCT[sk.rarity] || 0;
+    if (pct > 0) {
+      const theme = SKIN_THEME_BY_ID[sk.id] || 'light';
+      const pair = SKIN_THEME_STATS[theme] || SKIN_THEME_STATS.light;
+      if (sk.rarity === 'a') out[pair[0]] = pct;
+      else if (sk.rarity === 'r') { out[pair[0]] = pct; out[pair[1]] = pct; }
+      else { out.speed = pct; out.smash = pct; out.stamina = pct; }
+    }
+    return Object.assign(out, { any: (out.speed + out.smash + out.stamina) > 0, grade: sk.rarity, skinId: sk.id });
+  }
+  /* 스킨이 아닌 순수 커스텀 라켓 cfg — 기존 파츠 등급 합산 fallback */
+  const cfg = typeof idOrCfg === 'string' ? null : idOrCfg;
   if (!cfg) return { speed: 0, smash: 0, stamina: 0, any: false };
+  const totals = { speed: 0, smash: 0, stamina: 0 };
   SLOTS.forEach((slot) => {
     const row = partRow(slot, cfg[slot]);
     if (!row) return;
     partBonusList(slot, row[5]).forEach((b) => { totals[b.stat] += b.pct; });
   });
-  const out = {}; let any = false;
+  let any = false;
   ['speed', 'smash', 'stamina'].forEach((k) => {
     const v = Math.min(RACKET_BONUS_CAP, +totals[k].toFixed(4));
     out[k] = v; if (v > 0) any = true;

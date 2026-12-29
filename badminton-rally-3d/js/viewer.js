@@ -9,9 +9,9 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage, skinById, skinStatText, skinPassiveText, skinStatBonus, skinPassive } from './config.js?v=1.28.68';
-import { FX_SIG } from './effects.js?v=1.28.68';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.68';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage, skinById, skinStatText, skinPassiveText, skinStatBonus, skinPassive } from './config.js?v=1.28.69';
+import { FX_SIG } from './effects.js?v=1.28.69';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.69';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
@@ -1145,7 +1145,7 @@ function buildImpact(host, headCY, gm, pal) {
 }
 
 /* ============================================================
- * v1.28.68 — 셔틀릭스 쇼룸 스매시 타이밍 · 자세 (racket3d / racketcustom 1:1 이식)
+ * v1.28.69 — 셔틀릭스 쇼룸 스매시 타이밍 · 자세 (racket3d / racketcustom 1:1 이식)
  *   0~250ms 깊은 백스윙 → 250~346ms 채찍 프로네이션 풀스윙 → 346ms 정타
  *   → 88ms 히트스톱(자세·파티클·카메라 고정) → 팔로스루 → 복귀
  * ============================================================ */
@@ -1227,7 +1227,7 @@ function ribbonGeo(pts, wid0, wid1) {
 }
 
 /* ============================================================
- * v1.28.68 — 효과별 낙하/연출 텍스처 (불새 날개 · 고드름 · 서리 파편) — 쇼룸 1:1 이식
+ * v1.28.69 — 효과별 낙하/연출 텍스처 (불새 날개 · 고드름 · 서리 파편) — 쇼룸 1:1 이식
  * ============================================================ */
 function smashWingTex() {
   return tex('sm_wing', 256, 128, (g, w, h) => {
@@ -1270,7 +1270,7 @@ function zigzagPoints(x, y, z, len, segs, amp) {
 }
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
-/* v1.28.68 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
+/* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire', sig: '#ff7a2f', hot: '#ffd166', mid: '#ff8a2f' },
   ice: { fx: 'ice', sig: '#a9e8ff', hot: '#eafaff', mid: '#7fd8ff' },
@@ -1297,7 +1297,7 @@ export class RacketViewer {
     this.auraOn = true;
     this.shuttleFx = null;
     this._shActive = false; this._shT = 0; this._shCount = 0; this._shFired = false;
-    /* v1.28.68 — 셔틀릭스 쇼룸 스매시 연출 상태 */
+    /* v1.28.69 — 셔틀릭스 쇼룸 스매시 연출 상태 */
     this.smash = null;
     this.smashG = null;
     this._shake = 0;
@@ -1480,7 +1480,7 @@ export class RacketViewer {
     if (this.holder) { this.holder.rotation.set(0, 0, 0); this.holder.position.set(0, 0, 0); }
   }
 
-  /* v1.28.68 — 스매시 연출 리소스 정리(지오메트리·재질·스프라이트 모두 dispose · WebGL 누수 0) */
+  /* v1.28.69 — 스매시 연출 리소스 정리(지오메트리·재질·스프라이트 모두 dispose · WebGL 누수 0) */
   _clearSmashRig() {
     this.smash = null;
     this._motion = null;
@@ -1517,7 +1517,7 @@ export class RacketViewer {
     });
   }
 
-  /* v1.28.68 — 현재 스킨의 실제 스매시 사운드/연출 계열(이펙트 none 이면 속성 테마 대표) */
+  /* v1.28.69 — 현재 스킨의 실제 스매시 사운드/연출 계열(이펙트 none 이면 속성 테마 대표) */
   soundFxNow() {
     const raw = this._fxId || 'none';
     return (raw === 'none' && this._skinTheme && THEME_FX[this._skinTheme]) ? THEME_FX[this._skinTheme].fx : raw;
@@ -1528,7 +1528,7 @@ export class RacketViewer {
     this._initGL();
     this._clearModel();
     const cfg = Object.assign({ body: 'power77', frame: 'matte', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' }, info.cfg || {});
-    /* v1.28.68 — 등급 1:1 일치: 전달받은 스킨의 고유 sk.rarity 를 최우선으로 사용합니다.
+    /* v1.28.69 — 등급 1:1 일치: 전달받은 스킨의 고유 sk.rarity 를 최우선으로 사용합니다.
      *  이펙트/파츠 등급(racketGrade)이나 다른 값이 덮어쓰지 못하게 skinById(skinId).rarity 가 있으면 그것이 정답입니다 */
     const skOwn = info.skinId ? skinById(info.skinId) : null;
     const rk = (skOwn && skOwn.rarity) || info.rarity || 'c';
@@ -1558,7 +1558,7 @@ export class RacketViewer {
     this.impact = buildImpact(this.holder, built.headCY, built.gm, pal);
     /* v1.28.66 — 셔틀 타격 미리보기: 스윙으로 날아가는 셔틀콕 + 충격파 (뷰어 로컬 좌표) */
     this._buildShuttleFx();
-    /* v1.28.68 — 셔틀릭스 쇼룸 스매시 연출 리그(궤적·유도선·잔상·별섬광·속도선·효과별 낙하/연출·바닥 오라) */
+    /* v1.28.69 — 셔틀릭스 쇼룸 스매시 연출 리그(궤적·유도선·잔상·별섬광·속도선·효과별 낙하/연출·바닥 오라) */
     this._buildSmashRig();
     this.holder.rotation.set(0, 0, 0);
     this.holder.position.set(0, 0, 0);
@@ -1575,7 +1575,7 @@ export class RacketViewer {
     this.root.querySelector('#rv-name').textContent = info.name || '내 라켓';
     this.root.querySelector('#rv-emoji').textContent = info.emoji || '';
     this.root.querySelector('#rv-desc').textContent = info.desc || '';
-    /* v1.28.68 — 능력치 보너스 · 속성 패시브 두 줄 표시(가방·상자 카드와 같은 계산) */
+    /* v1.28.69 — 능력치 보너스 · 속성 패시브 두 줄 표시(가방·상자 카드와 같은 계산) */
     const bonusId = skOwn ? skOwn.id : (info.skinId || null);
     const b1 = this.root.querySelector('#rv-b1');
     const b2 = this.root.querySelector('#rv-b2');
@@ -1676,13 +1676,13 @@ export class RacketViewer {
     this.shuttleFx = { group: g, ball, glow, headY: this._baseY + this.headCY };
   }
 
-  /* v1.28.66 — 셔틀 타격 발동: 백스윙→스윙→임팩트→셔틀 비행 (v1.28.68: 쇼룸 스매시 연출로 통합) */
+  /* v1.28.66 — 셔틀 타격 발동: 백스윙→스윙→임팩트→셔틀 비행 (v1.28.69: 쇼룸 스매시 연출로 통합) */
   triggerShuttle() {
     return this.triggerSmash('air');
   }
 
   /* ============================================================
-   * v1.28.68 — 셔틀릭스 쇼룸 스매시 리그/연출 (racket3d 1:1 이식)
+   * v1.28.69 — 셔틀릭스 쇼룸 스매시 리그/연출 (racket3d 1:1 이식)
    * ============================================================ */
   _buildSmashRig() {
     if (!this.pivot) return;
@@ -2335,7 +2335,7 @@ export class RacketViewer {
   /* v1.28.66 — 셔틀 타격 미리보기 애니메이션: 라켓 스윙 + 셔틀 발사·포물선 비행 */
   _animateShuttle(dt) {
     if (!this.shuttleFx) return;
-    if (this.smash || this._motion) return;   /* v1.28.68 — 쇼룸 스매시·모션이 자세를 제어 중이면 구 연출은 쉼 */
+    if (this.smash || this._motion) return;   /* v1.28.69 — 쇼룸 스매시·모션이 자세를 제어 중이면 구 연출은 쉼 */
     if (!this._shActive) { if (this.holder.rotation.z !== 0) this.holder.rotation.z = 0; return; }
     this._shT += dt;
     const T = this._shT;
@@ -2395,7 +2395,7 @@ export class RacketViewer {
       this._animateImpact(dt);
       this._animateSmash(dt);
       this._animateShuttle(dt);
-      /* v1.28.68 — 화면 셰이크(정타·바닥 강타) — 카메라만 미세 흔들고 즉시 감쇠 */
+      /* v1.28.69 — 화면 셰이크(정타·바닥 강타) — 카메라만 미세 흔들고 즉시 감쇠 */
       if (this._shake > 0.002 && this.camera) {
         const amp = this._shake * 6;
         this.camera.position.x += Math.sin(this._t * 93) * amp;
@@ -2480,7 +2480,7 @@ export class RacketViewer {
       auraOn: !!this.auraOn, auraVisible: !!(this.model && this.model.parts && this.model.parts.fxGroup && this.model.parts.fxGroup.visible),
       hasShuttle: !!this.shuttleFx, shuttleActive: !!this._shActive, shuttleT: +this._shT.toFixed(2), shuttleCount: this._shCount,
       shuttlePos: this.shuttleFx ? this.shuttleFx.ball.position.toArray().map((v) => +v.toFixed(1)) : null,
-      /* v1.28.68 — 쇼룸 스매시 연출 상태(검증용) */
+      /* v1.28.69 — 쇼룸 스매시 연출 상태(검증용) */
       smashOn: !!(this.smash && this.smash.on),
       smashKind: this.smash ? this.smash.kind : null,
       smashT: this.smash ? +this.smash.t.toFixed(1) : 0,

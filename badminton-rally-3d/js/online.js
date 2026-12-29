@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.68';
-import { drawRacket } from './card.js?v=1.28.68';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.69';
+import { drawRacket } from './card.js?v=1.28.69';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -46,7 +46,7 @@ export class OnlineNet {
     this._banner = null;
     this._invite = null;      // { code, nick, racket } — 초대 링크로 들어온 정보
     this._bound = false;
-    this.queue = null;         // v1.28.68 — 20초 트로피 매칭 큐 상태
+    this.queue = null;         // v1.28.69 — 20초 트로피 매칭 큐 상태
     this._dom();
     this._bind();
     this._bindQueue();
@@ -144,7 +144,7 @@ export class OnlineNet {
   }
 
   /* ============================================================
-   * v1.28.68 — 20초 트로피 자동 매칭 큐
+   * v1.28.69 — 20초 트로피 자동 매칭 큐
    *   ① 시합 시작 → 최대 20초 대기열 탐색 (남은 초 표시 · ±150 → ±300 → ±500)
    *   ② '바로 AI와 치기' 버튼 → 즉시 AI 대전 전환 · 20초 만료 → 자동 AI 전환
    *   ③ 기존 NetRoom(WebSocket) 구조 그대로 사용 — 전용 Supabase 미연결이어도
@@ -820,7 +820,7 @@ export class OnlineNet {
           df: num(data.df, 0, 0, 1),
           sdf: num(data.sd, 0, 0, 1),
           sdfd: num(data.dd, 0, -1, 1) | 0,
-          /* v1.28.68 — 1바이트 수비 자세(우선) · 없으면 위 df/sd/dd(0) 사용 */
+          /* v1.28.69 — 1바이트 수비 자세(우선) · 없으면 위 df/sd/dd(0) 사용 */
           dp: (typeof data.dp === 'number' && isFinite(data.dp)) ? (data.dp | 0) : null,
           sl: num(data.sl, 0, 0, 1) | 0,
           sll: num(data.sl2, 0, -1, 1) | 0,
@@ -943,7 +943,7 @@ export class OnlineNet {
   /* ---------------- 송신 ---------------- */
   sendPos(snap) {
     if (!this.room || this.state !== 'playing') return;
-    /* v1.28.68 — 수비 자세(defendT)/사이드 수비(sideDef)를 1바이트로 압축: dp = df(0~9) + sd(0~9)×10 + dir(0..2)×100
+    /* v1.28.69 — 수비 자세(defendT)/사이드 수비(sideDef)를 1바이트로 압축: dp = df(0~9) + sd(0~9)×10 + dir(0..2)×100
      *  (dir 0=-1 · 1=0 · 2=+1) — 이전 버전 호환: 필드가 없으면 0 으로 읽습니다 */
     const dfB = Math.max(0, Math.min(9, Math.round(num(snap.df, 0, 0, 1) * 9)));
     const sdB = Math.max(0, Math.min(9, Math.round(num(snap.sdf, 0, 0, 1) * 9)));
@@ -1113,7 +1113,7 @@ export class OnlineNet {
   /* ---------------- 매 프레임 ---------------- */
   tick(dt, snap) {
     this._tickN = (this._tickN || 0) + 1;
-    /* v1.28.68 — 20초 트로피 매칭 큐 */
+    /* v1.28.69 — 20초 트로피 매칭 큐 */
     if (this.state === 'queue') { this._tickQueue(dt); if (this.state === 'queue') return; }
     if (this.state === 'countdown') this._tickCountdown(dt);
     const nowT = Date.now();

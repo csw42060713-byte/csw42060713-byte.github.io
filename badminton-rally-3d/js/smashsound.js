@@ -1,5 +1,5 @@
 /* ============================================================
- * js/smashsound.js — v1.28.68 (셔틀릭스 smashsound.js Web Audio 합성 이식)
+ * js/smashsound.js — v1.28.69 (셔틀릭스 smashsound.js Web Audio 합성 이식)
  *   🔊 스매시 소리 — 효과마다 다른 소리 (불 · 얼음 · 번개 · 물결 · 용암 · 셀레스티얼 · 바닥 강타)
  *   · 오디오 파일 0B — AudioContext 로 그 자리에서 합성(오프라인·CSP 안전).
  *   · 브라우저 자동재생 규칙: 사용자 손짓 안에서 unlock() 후 play().

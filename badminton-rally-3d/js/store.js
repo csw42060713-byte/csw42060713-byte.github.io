@@ -11,7 +11,7 @@ import {
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
   skinBonusLines, skinPassive,
-} from './config.js?v=1.28.68';
+} from './config.js?v=1.28.69';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -71,7 +71,7 @@ function defaultSave() {
     trophy: 0,
     /* v1.28.57 — 정식 승급한 최고 조(0 D조 ~ 4 선수). 트로피는 이 조의 다음 커트라인에서 cap됩니다. */
     unlockedLeague: 0,
-    /* v1.28.68 — inbox: 레벨업 마일스톤 상자 등 슬롯이 꽉 찼을 때 안전 보관함(빈 칸이 생기면 자동 입고) */
+    /* v1.28.69 — inbox: 레벨업 마일스톤 상자 등 슬롯이 꽉 찼을 때 안전 보관함(빈 칸이 생기면 자동 입고) */
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0, inbox: [] },
     // ---- v1.28.52 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
     trophyRoad: { claimed: [] },
@@ -751,7 +751,7 @@ export function grantChest(type) {
   return { ok: true, slot: idx, type, def: CHEST_TYPES[type] };
 }
 
-/** v1.28.68 — 안전 상자 지급: 빈 칸이 있으면 바로 넣고, 슬롯이 꽉 찼으면 보관함(inbox)에 쌓아 두었다가
+/** v1.28.69 — 안전 상자 지급: 빈 칸이 있으면 바로 넣고, 슬롯이 꽉 찼으면 보관함(inbox)에 쌓아 두었다가
  *  빈 칸이 생기면 chestsTick 이 자동 입고합니다(기존 타이머 슬롯 1칸 제한·4칸 제한을 깨지 않음). */
 export function grantChestSafe(type) {
   if (!CHEST_TYPES[type]) return { ok: false, reason: 'type' };
@@ -778,7 +778,7 @@ export function chestsTick(now) {
       changed = true;
     }
   });
-  /* v1.28.68 — 보관함(inbox)에 대기 중인 상자를 빈 칸으로 입고 */
+  /* v1.28.69 — 보관함(inbox)에 대기 중인 상자를 빈 칸으로 입고 */
   if (Array.isArray(save.chests.inbox) && save.chests.inbox.length) {
     for (let k = 0; k < save.chests.inbox.length;) {
       const t = save.chests.inbox[k];
@@ -1011,7 +1011,7 @@ export function openChestSlot(i, opt) {
     skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,
     shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
     skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey, keyCost,
-    /* v1.28.68 — 스킨 획득 카드용 능력치 보너스 · 속성 패시브 두 줄 */
+    /* v1.28.69 — 스킨 획득 카드용 능력치 보너스 · 속성 패시브 두 줄 */
     skinBonus: skin && skin.id ? skinBonusLines(skin.id) : null,
     skinPassive: skin && skin.id ? skinPassive(skin.id) : null,
   };

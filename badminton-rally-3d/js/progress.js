@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins, addKeys, grantChestSafe,
-} from './store.js?v=1.28.68';
+} from './store.js?v=1.28.69';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost, CHEST_TYPES,
-} from './config.js?v=1.28.68';
+} from './config.js?v=1.28.69';
 
 export const todayKey = () => {
   const d = new Date();
@@ -73,7 +73,7 @@ export function addExp(n) {
     p.level = (p.level || 1) + 1;
     const coin = LEVEL.coinsFor(p.level);
     p.tokens = 0;
-    /* v1.28.68 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) · 해금된 스킬 풀(playerLevel >= unlockLevel || lv >= 1)에서만 */
+    /* v1.28.69 — 레벨업 스킬 조각 2~5장(레벨 구간 비례) · 해금된 스킬 풀(playerLevel >= unlockLevel || lv >= 1)에서만 */
     save.skills = save.skills || { lv: {}, shards: {}, equipped: 'gale_step' };
     save.skills.shards = save.skills.shards || {};
     const shP = SKILLS.filter((s) => p.level >= s.unlockLevel || ((save.skills.lv || {})[s.id] | 0) >= 1);
@@ -86,10 +86,10 @@ export function addExp(n) {
       shards.push(shId);
     }
     addCoins(coin);
-    /* v1.28.68 — 5레벨 마일스톤마다 🔑 열쇠 2개(Lv.100 만렙은 10개) — 한 번에 여러 레벨이 올라도 모두 합산·지급 */
+    /* v1.28.69 — 5레벨 마일스톤마다 🔑 열쇠 2개(Lv.100 만렙은 10개) — 한 번에 여러 레벨이 올라도 모두 합산·지급 */
     const keys = LEVEL.keysFor(p.level);
     if (keys > 0) addKeys(keys);
-    /* v1.28.68 — 10레벨 마일스톤 상자 보상(빈 슬롯 → 없으면 보관함 inbox 로 안전 지급) */
+    /* v1.28.69 — 10레벨 마일스톤 상자 보상(빈 슬롯 → 없으면 보관함 inbox 로 안전 지급) */
     let chest = null;
     const ct = LEVEL.chestFor(p.level);
     if (ct) {
@@ -455,7 +455,7 @@ export function settleMatch(res) {
   expBase += Math.min(30, (res.perfect || 0) * 2);
   expBase += Math.min(24, (res.winners || 0) * 2);
   if (res.rival) expBase += 40;
-  /* v1.28.68 — 스킨 성장형 보너스(빛/구름 EXP +5~10% · 히든 골드 +20% · EXP +10%)
+  /* v1.28.69 — 스킨 성장형 보너스(빛/구름 EXP +5~10% · 히든 골드 +20% · EXP +10%)
    *  ⚠ 기존 EXP 계산식·골드 정산은 그대로 두고 보너스만 위에 얹습니다. */
   const skExpPct = Math.max(0, Math.min(1, +res.skinExpPct || 0));
   const skGoldPct = Math.max(0, Math.min(1, +res.skinGoldPct || 0));
