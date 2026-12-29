@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
+"""코트 스매시 (COURT SMASH) v1.28.64 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
 
   python3 test/verify-v12857.py            # 로컬
-  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12863)
+  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12864)
 
-  A 정적: 버전 1.28.63 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
+  A 정적: 버전 1.28.64 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
          구 브랜드 문구 0건 · 광고 보드 'COURT SMASH' 통일(SH… LE… 출처 제거) ·
          athlete.js 마커(큰 홍채 r19.5·하이라이트 2점·부드러운 눈썹·올린 입·둥근 정수리 돔·슬림 목)
   B 로비(390·320): 가로 넘침 0 · 3D 캔버스 숨김 · 콘솔 오류 0
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9358
-VER = '1.28.63'
+VER = '1.28.64'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12863&test=1'
+    BASE = ORIGIN + '?nocache=12864&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12863'
+    url = ORIGIN + path + sep + 'nc=12864'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -107,7 +107,7 @@ hits = []
 for f in FILES:
     t = texts[f]
     if f == 'sw.js':
-        t = t.replace("'smash-rally-3d-'", '')   # v1.28.63 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
+        t = t.replace("'smash-rally-3d-'", '')   # v1.28.64 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
     for pat in OLD_BRAND:
         if pat in t:
             hits.append(f + ':' + pat)
@@ -144,18 +144,19 @@ am = {
 check('A6 athlete.js 마커: 큰 둥근 눈·홍채 r19.5(따뜻한 다크브라운·하이라이트 2점 6.4/3.2)·날카로운 눈꼬리 윙 제거·부드러운 눈썹(7.4/8.8/2.2)·올린 입(0.082) 부드러운 미소·피치 홍조 0.40·작은 콧날 · 완만한 정수리 돔(Y_DOME 0.243·H 0.0295)·둥근 턱(0.020)·슬림 목(0.0385)',
       all(am.values()), am)
 
-# v1.28.63 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
+# v1.28.64 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
 smj = texts['js/shotmap.js']
 sm_ok = {
     'up': 'export const POWER_STRONG_UP = 0.62;' in smj,
-    'upDist': 'export const UP_MIN_DIST = 95;' in smj,
+    'upDist': 'export const UP_MIN_DIST = 133;' in smj,   # v1.28.64 95×1.4
     'hair': 'export const POWER_STRONG_HAIRPIN = 0.78;' in smj,
-    'hairDist': 'export const HAIRPIN_MIN_DIST = 150;' in smj,
-    'split': ('const frontZone = zone === \'front\';' in smj and 'const upPower = frontZone ? POWER_STRONG_HAIRPIN : POWER_STRONG_UP;' in smj
-              and 'const upMinDist = frontZone ? HAIRPIN_MIN_DIST : UP_MIN_DIST;' in smj
+    'hairDist': 'export const HAIRPIN_MIN_DIST = 210;' in smj,   # v1.28.64 150×1.4
+    'split': ('const frontZone = zone === \'front\';' in smj and 'const tut = !!o.tutorial;' in smj
+              and 'frontZone ? TUT_POWER_HAIRPIN : TUT_POWER_UP' in smj and 'frontZone ? POWER_STRONG_HAIRPIN : POWER_STRONG_UP' in smj
+              and 'const upMinDist = tut ? (frontZone ? TUT_HAIRPIN_MIN_DIST : TUT_MIN_DIST) : (frontZone ? HAIRPIN_MIN_DIST : UP_MIN_DIST);' in smj
               and 'const strongUp = power >= upPower && (o.dist == null || o.dist >= upMinDist);' in smj and 'POWER_STRONG_UP = 0.80' not in smj),
 }
-check('A7 shotmap.js 위 스와이프 기준 분리: 전위(front) POWER_STRONG_HAIRPIN 0.78 · HAIRPIN_MIN_DIST 150 / 중위·후위(mid·rear) POWER_STRONG_UP 0.62 · UP_MIN_DIST 95 · strongUp 구역별 계산',
+check('A7 shotmap.js 위 스와이프 기준 분리: 전위(front) POWER_STRONG_HAIRPIN 0.78 · HAIRPIN_MIN_DIST 210(×1.4) / 중위·후위(mid·rear) POWER_STRONG_UP 0.62 · UP_MIN_DIST 133(×1.4) · strongUp 구역별 계산 · 튜토리얼 완화 문턱',
       all(sm_ok.values()), sm_ok)
 
 W, H = 390, 844
@@ -182,12 +183,13 @@ with sync_playwright() as p:
     shot(pg320, OUT + '/v12857-menu-320.png')
     pg320.context.close()
 
-    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.63) =================
+    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.64) =================
     cls = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.63');
+      const SM = await import('./js/shotmap.js?v=1.28.64');
       const upP = (speed, dist) => 0.2 + Math.max(0, SM.swipePower(speed, dist) - 0.2) * 0.84;   // input._classify 위 스와이프 감쇠(×0.84)
       const run = (zone, dir, power, dist, dy, aim) => SM.classifyShot({ zone, dir, power, dist, dy: dy == null ? (dir === 'up' ? -Math.max(60, dist) : Math.max(60, dist)) : dy, aim: aim || 0, contactY: 1.6 });
-      const normal = upP(1.42, 220), gentle = upP(0.85, 150), hard = upP(1.70, 240);
+      /* v1.28.64 — 스와이프 허용 폭 1.4배(SPEED_FULL 2.314): 같은 문턱에 도달하는 속도가 1.4배로 올라 테스트 속도도 함께 조정 */
+      const normal = upP(1.90, 220), gentle = upP(0.90, 200), hard = upP(2.30, 240);
       return {
         consts: { up: SM.POWER_STRONG_UP, upDist: SM.UP_MIN_DIST, hair: SM.POWER_STRONG_HAIRPIN, hairDist: SM.HAIRPIN_MIN_DIST, down: SM.POWER_STRONG_DOWN },
         p: { normal: +normal.toFixed(3), gentle: +gentle.toFixed(3), hard: +hard.toFixed(3) },
@@ -207,7 +209,7 @@ with sync_playwright() as p:
           cls['mid_normal'] == 'clear' and cls['rear_normal'] == 'clear' and cls['mid_gentle'] == 'drop' and cls['rear_gentle'] == 'drop'
           and cls['mid_hard'] == 'clear' and cls['rear_hard'] == 'clear' and cls['mid_short'] == 'drop'
           and cls['mid_down_hard'] == 'smash' and cls['rear_down_hard'] == 'smash' and cls['mid_down_soft'] == 'drop'
-          and cls['consts'] == {'up': 0.62, 'upDist': 95, 'hair': 0.78, 'hairDist': 150, 'down': 0.56}, cls)
+          and cls['consts'] == {'up': 0.62, 'upDist': 133, 'hair': 0.78, 'hairDist': 210, 'down': 0.56}, cls)
 
     # ================= C. 인게임 3D (390) =================
     ig = pg.evaluate("""() => { const S = window.__SR; S.setTrophy(120); S.start({ view: '3p' }); S.step(0.5); S.ui.hint('');

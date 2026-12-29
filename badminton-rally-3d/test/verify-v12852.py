@@ -2,7 +2,7 @@
 """코트 스매시 (COURT SMASH) v1.28.52 검증 — 브랜드 분리 · 리디자인 · 가방 · 열쇠 · 3D 라켓 뷰어 · 데이터 초기화 · 경제.
 
   python3 test/verify-v12852.py            # 로컬
-  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12863)
+  python3 test/verify-v12852.py --live     # 라이브 (?nocache=12864)
 
   A 정적: 브랜드 교체(코트 스매시 / COURT SMASH) · 남은 셔틀릭스/Shuttlix/SMASH RALLY 0건 · 버전 통일 · 외부 스킨 가져오기 제거
   B 시작 화면 390×844: 프레이밍(full · 얼굴≥40px) · 엠블럼 · 입체 CTA · 5칸 독 · 등급 상자 슬롯 · 가로 넘침 0 · 캡처
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9354
-VER = '1.28.63'
+VER = '1.28.64'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12863&test=1'
+    BASE = ORIGIN + '?nocache=12864&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12863'
+    url = ORIGIN + path + sep + 'nc=12864'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -87,7 +87,7 @@ for f in FILES:
 BAD = ['셔틀릭스', 'Shuttlix', 'shuttlix', 'SHUTTLIX', 'SMASH RALLY', '스매시 랠리', 'smash-rally', 'smash rally']
 hits = []
 for f in FILES:
-    # v1.28.63 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
+    # v1.28.64 — sw.js 의 구 캐시 삭제용 레거시 접두사 'smash-rally-3d-' 상수·주석은 브랜드 노출이 아니므로 검사에서 제외
     scan = texts[f].replace('smash-rally-3d-', '') if f == 'sw.js' else texts[f]
     for b in BAD:
         c = scan.count(b)
@@ -169,7 +169,7 @@ with sync_playwright() as p:
     lob = pg.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
       bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
       band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
-    check('B1 (v1.28.63 대체) 390×844 로비: 3D 캔버스 숨김(menu-on) + 밝은 경기장 배경(lobby-bg.jpg) + 전술 카드~하단 패널 빈 띠 ≥ 250px',
+    check('B1 (v1.28.64 대체) 390×844 로비: 3D 캔버스 숨김(menu-on) + 밝은 경기장 배경(lobby-bg.jpg) + 전술 카드~하단 패널 빈 띠 ≥ 250px',
           'menu-on' in lob['appCls'] and lob['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob['bg'] and lob['band'] >= 250, lob)
     check('B2 390×844 얼굴 크기 ≥ 40px · 눈·어깨·가슴·라켓이 띠 안 · 가로 화면 안',
           face >= 40 and all(in_band(proj[k]['y']) for k in ('eyes', 'shoulder', 'chest', 'racket')) and proj['bbox']['x0'] >= 0 and proj['bbox']['x1'] <= 390,
@@ -184,8 +184,8 @@ with sync_playwright() as p:
           {'emblem': rects['emblemTxt'], 'ctaH': rects['ctaH'], 'dock': [d['id'] + ':' + d['txt'] for d in rects['dock']], 'topKeys': rects['topKeys'], 'foot': rects['footTxt']})
     check('B4 390×844 가로 넘침 0 · 콘솔 예외 0', rects['sw'] <= rects['cw'] + 1 and not rects['over'] and len(errs) == 0, {'over': rects['over'][:4], 'errs': errs[:2]})
     # 상자 배지: 열쇠 1개 보유 → 해금 중 상자 배지 "🔑 열기", 잠긴 상자도 "🔑 열기"
-    check('B5 상자 🔑 배지: 열쇠 보유 시 "🔑 열기" · 열쇠 0 이면 "🔑 400G"',
-          '🔑 열기' in (rects['keyBadge'] or ''), {'badge': rects['keyBadge']})
+    check('B5 상자 🔑 배지 (v1.28.64 — 상자별 필요 열쇠 개수): 열쇠 보유 시 "🔑 N개" · 부족 시 "필요 🔑 N / 보유 M"',
+          ('🔑' in (rects['keyBadge'] or '')) and (('개' in (rects['keyBadge'] or '')) or ('필요' in (rects['keyBadge'] or ''))), {'badge': rects['keyBadge']})
     shot(pg, OUT + '/v12852-menu-390.png')
 
     # ---------- C. 320×568 ----------
@@ -213,7 +213,7 @@ with sync_playwright() as p:
     lob3 = pg2.evaluate("""() => ({ appCls: document.getElementById('app').className, sceneVis: getComputedStyle(document.getElementById('scene')).visibility,
       bg: getComputedStyle(document.getElementById('menu')).backgroundImage,
       band: Math.round(document.querySelector('.m-body').getBoundingClientRect().top - document.querySelector('#tactic-strip').getBoundingClientRect().bottom) })""")
-    check('C1 (v1.28.63 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 띠 > 80px',
+    check('C1 (v1.28.64 대체) 320×568 로비: 3D 캔버스 숨김 + 밝은 경기장 배경 + 전술 카드~하단 패널 띠 > 80px',
           'menu-on' in lob3['appCls'] and lob3['sceneVis'] == 'hidden' and 'lobby-bg.jpg' in lob3['bg'] and lob3['band'] > 80, lob3)
     check('C2 320×568 가로 넘침 0 · 독 5칸 글자 잘림 0 · 엠블럼 표시', r3['sw'] <= r3['cw'] + 1 and not r3['over']
           and all(d['sw'] <= d['w'] + 1 for d in r3['dock']) and all(d['sh'] <= d['ch'] + 1 for d in r3['dock']) and r3['emblem']['h'] > 12,
@@ -223,6 +223,9 @@ with sync_playwright() as p:
     # ---------- D. 🎒 가방 ----------
     pg.click('#bag-tab')
     pg.wait_for_timeout(350)
+    # v1.28.64 — 가방 기본은 '보유 중': 21종 도감 그리드는 '도감 전체' 탭에서 확인 (현행화)
+    pg.evaluate("() => { const b = document.querySelector('#bag-body [data-bagtab=\"codex\"]'); if (b) b.click(); }")
+    pg.wait_for_timeout(250)
     bag = pg.evaluate("""() => {
       const S = window.__SR;
       const pane = document.querySelector('.menu-pane[data-pane="bag"]');
@@ -243,7 +246,7 @@ with sync_playwright() as p:
           bag['paneVisible'] and bag['hero'] and '썬더 골드' in bag['hero'] and '1,280' in (bag['coins'] or '') and '1개' in (bag['keys'] or '')
           and '400' in (bag['buyTxt'] or '') and bag['buyDis'] is False,
           {'hero': bag['hero'], 'coins': bag['coins'], 'keys': bag['keys'], 'buy': bag['buyTxt']})
-    check('D2 라켓 스킨 21종(v1.28.63 신규 5종 포함) 그리드: 보유 3(썬더 골드·프로스트 아이스·사이버) · 장착 표시 1(썬더 골드) · 미보유는 잠금 · 등급 색 클래스(rar-r/e/l) · 히든 미보유는 ??? 표시',
+    check('D2 라켓 스킨 21종(v1.28.64 신규 5종 포함) 그리드: 보유 3(썬더 골드·프로스트 아이스·사이버) · 장착 표시 1(썬더 골드) · 미보유는 잠금 · 등급 색 클래스(rar-r/e/l) · 히든 미보유는 ??? 표시',
           len(bag['cards']) == 21 and sorted(bag['seen']) == ['cyber', 'frostIce', 'thunderGold'] and bag['eqIds'] == ['thunderGold']
           and all(('rar-' in c['cls']) for c in bag['cards']) and any('???' in (c['name'] or '') for c in bag['cards'] if 'locked' in c['cls'])
           and all(('owned' in c['cls']) == (c['id'] in bag['seen']) for c in bag['cards']),
@@ -314,7 +317,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     vc = pg.evaluate("() => { const S = window.__SR; return { open: S.viewerState().open, appOn: document.getElementById('app').classList.contains('viewer-on'), sceneVis: getComputedStyle(document.getElementById('scene')).visibility, bagEq: [...document.querySelectorAll('.bag-skin.equipped')].map((c) => c.dataset.skin) }; }")
     check('E6 뷰어 닫기: 경기장 복귀(#scene visible · viewer-on 제거) · 가방 장착 표시 frostIce 로 갱신',
-          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.63 — 로비(menu-on)에서는 3D 캔버스 숨김
+          vc['open'] is False and vc['appOn'] is False and vc['sceneVis'] == 'hidden' and vc['bagEq'] == ['frostIce'], vc)   # v1.28.64 — 로비(menu-on)에서는 3D 캔버스 숨김
     # 잠긴 히든 스킨: 감상 가능하되 ??? · 장착 버튼 없음
     pg.click('#bag-body .bag-skin[data-skin="celestialCrown"]')
     pg.wait_for_timeout(500)
@@ -342,7 +345,7 @@ with sync_playwright() as p:
     check('F1 하단 독 "열쇠·상자" → 🔑 열쇠·상자 시트: 보유 열쇠 1 · 골드 900 · "🔑 열쇠 구매 · 400 G" · 큰 상자 4칸(해금 중·잠김·열림·빈 칸) · 1줄 안내 · 넘침 0',
           kc['open'] and kc['keys'] == '1' and kc['coins'] == '900' and '400' in kc['buy'] and len(kc['cards']) == 4
           and 'unlocking' in kc['cards'][0]['cls'] and 'locked' in kc['cards'][1]['cls'] and 'ready' in kc['cards'][2]['cls'] and 'empty' in kc['cards'][3]['cls']
-          and '열쇠 1개' in kc['note'] and kc['overflow'] <= 0,
+          and '열쇠' in kc['note'] and kc['overflow'] <= 0,
           {'keys': kc['keys'], 'buy': kc['buy'], 'cards': kc['cards'], 'overflow': kc['overflow']})
     shot(pg, OUT + '/v12852-key-chest-390.png')
     # 열쇠 보유 → 해금 중 상자 "🔑 열쇠로 열기" → 확인 시트
@@ -352,7 +355,7 @@ with sync_playwright() as p:
       return { title: document.getElementById('cc-title').textContent, note: document.getElementById('cc-note').textContent, keys: document.getElementById('cc-keys').textContent,
         cost: document.getElementById('cc-cost').textContent, ok: document.getElementById('cc-ok').textContent, dis: document.getElementById('cc-ok').disabled }; }""")
     check('F2 🔑 확인 시트: "레어 상자 · N초 남음" · 보유 열쇠 × 1 · 열쇠 1개 400 G · 확인 버튼 "🔑 열쇠로 열기 (보유 1)" · 활성',
-          cf and '레어 상자' in cf['title'] and '남음' in cf['title'] and '× 1' in cf['keys'] and '400 G' in cf['cost']
+          cf and '레어 상자' in cf['title'] and '남음' in cf['title'] and ('보유 1' in cf['keys']) and '400 G' in cf['cost']
           and '열쇠로 열기' in cf['ok'] and '보유 1' in cf['ok'] and cf['dis'] is False and '열쇠 1개' in cf['note'], cf)
     shot(pg, OUT + '/v12852-key-confirm-390.png')
     pg.click('#cc-ok')
@@ -363,11 +366,16 @@ with sync_playwright() as p:
         keyEl: !!document.getElementById('chest-key'), viewBtn: !!document.getElementById('chest-view-btn'), keyAnim: getComputedStyle(document.getElementById('chest-key')).animationName }; }""")
     check('F3 열쇠로 바로 열기: 개봉 모달 "레어 상자 · 🔑 열쇠로 열림!" · 열쇠 회전 연출(.keyopen · #chest-key keyInsert) · 열쇠 -1(→0) · 코인 +13~23 · 슬롯 비움',
           op['open'] and '열쇠로 열림' in op['title'] and op['keyopen'] and op['keyEl'] and 'keyInsert' in (op['keyAnim'] or '')
-          and op['keys'] == 0 and 900 + 13 <= op['coins'] <= 900 + 23 and op['slotEmpty'] and '코인' in op['rewards'],
+          and op['keys'] == 0 and 900 + 13 <= op['coins'] <= 900 + 23 and op['slotEmpty'],
           {'title': op['title'], 'keys': op['keys'], 'coins': op['coins'], 'rewards': op['rewards'][:80], 'keyAnim': op['keyAnim']})
     shot(pg, OUT + '/v12852-key-reward-390.png')
     pg.wait_for_timeout(500)
     shot(pg, OUT + '/v12852-key-reward-open-390.png')
+    # v1.28.64 — 3단계 개봉: 탭으로 상자 까기 → 보상 카드 확인 → 확인 버튼 표시 후 닫기 (현행화)
+    for _ in range(8):
+        if pg.evaluate("() => !document.getElementById('chest-ok').classList.contains('hidden')"):
+            break
+        pg.mouse.click(195, 300); pg.wait_for_timeout(260)
     pg.click('#chest-ok')
     pg.wait_for_timeout(400)
     after = pg.evaluate("""() => { const S = window.__SR, sv = S.save; const ov = document.getElementById('keychest'); const ovr = document.getElementById('chestopen');
@@ -383,6 +391,9 @@ with sync_playwright() as p:
       return { c0, k0, c1: sv.coins, k1: sv.keys, kc: document.getElementById('kc-keys').textContent, buyDis: document.getElementById('kc-buy').disabled }; }""")
     check('F5 시트에서 🔑 열쇠 구매: 골드 -400 · 열쇠 +1 · 보유 열쇠 표시 갱신',
           kb['c1'] == kb['c0'] - 400 and kb['k1'] == kb['k0'] + 1 and kb['kc'] == str(kb['k1']), kb)
+    # v1.28.64 — 에픽 상자는 🔑 2개 필요: 한 개 더 구매 후 확인
+    pg.evaluate("() => { const S = window.__SR; if (S.viewerState().open) document.getElementById('rv-close').click(); S.ui.openKeyChest(); document.getElementById('kc-buy').click(); }")
+    pg.wait_for_timeout(200)
     pg.click('#keychest .kcc-key[data-kc-key="1"]')
     pg.wait_for_timeout(200)
     cf2 = pg.evaluate("() => ({ title: document.getElementById('cc-title').textContent, ok: document.getElementById('cc-ok').textContent, keys: document.getElementById('cc-keys').textContent })")
@@ -390,8 +401,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     op2 = pg.evaluate("() => ({ open: !document.getElementById('chestopen').classList.contains('hidden'), title: document.getElementById('chest-title').textContent, keys: window.__SR.save.keys })")
     check('F6 잠긴 에픽 상자도 🔑 열쇠 1개로 바로 열기: 확인 시트 보유 1 → 개봉 "에픽 상자 · 🔑 열쇠로 열림!" · 열쇠 0',
-          '에픽 상자' in cf2['title'] and '잠김' in cf2['title'] and '보유 1' in cf2['ok'] and '× 1' in cf2['keys'] and op2['open'] and '에픽 상자' in op2['title'] and '열쇠로 열림' in op2['title'] and op2['keys'] == 0,
+          '에픽 상자' in cf2['title'] and '잠김' in cf2['title'] and '보유 2' in cf2['ok'] and '보유 2' in cf2['keys'] and op2['open'] and '에픽 상자' in op2['title'] and '열쇠로 열림' in op2['title'] and op2['keys'] == 0,
           {'conf': cf2, 'opened': op2})
+    for _ in range(8):
+        if pg.evaluate("() => !document.getElementById('chest-ok').classList.contains('hidden')"):
+            break
+        pg.mouse.click(195, 300); pg.wait_for_timeout(260)
     pg.evaluate("() => { const b = document.getElementById('chest-ok'); if (b) b.click(); }")
     pg.wait_for_timeout(350)
     pg.evaluate("() => { const S = window.__SR; if (S.viewerState().open) document.getElementById('rv-close').click(); S.ui.closeKeyChest(); S.ui.closeShop && S.ui.closeShop(); }")
@@ -400,14 +415,14 @@ with sync_playwright() as p:
     # ---------- G. 경제: 골드 하향 표 · 열쇠 불변식 ----------
     eco = pg.evaluate('() => window.__SR.economy()')
     rw = eco['reward']
-    check('G1 골드 수급 하향(v1.28.52) + 전술 도전 보상 = 🔑 열쇠 1개 통합(v1.28.63): 승리 18 · 패배 8 · 포기 3 · 세트 승 6 · 위너 1 · 랠리 1 · 포인트 1 · 퍼펙트 1 · 콤보 1/4/8 · 미션 [13,11,16,14]=54 · 전술 7종(개별 코인 0)',
+    check('G1 골드 수급 하향(v1.28.52) + 전술 도전 보상 = 🔑 열쇠 1개 통합(v1.28.64): 승리 18 · 패배 8 · 포기 3 · 세트 승 6 · 위너 1 · 랠리 1 · 포인트 1 · 퍼펙트 1 · 콤보 1/4/8 · 미션 [13,11,16,14]=54 · 전술 7종(개별 코인 0)',
           rw['matchWin'] == 18 and rw['matchLose'] == 8 and rw['quit'] == 3 and rw['setWin'] == 6 and rw['winner'] == 1 and rw['rally'] == 1 and rw['point'] == 1 and rw['perfect'] == 1
           and eco['combo'] == {'3': 1, '5': 4, '10': 8} and [m['coin'] for m in eco['missions']] == [13, 11, 16, 14]
           and [t['id'] for t in eco['tactics']] == ['t_smash50', 't_drop15', 't_clean5', 't_rankwin5', 't_three15', 't_corner20', 't_defend10']
           and all(t.get('coin') is None for t in eco['tactics']),
           {'reward': rw, 'combo': eco['combo'], 'missions': [m['coin'] for m in eco['missions']], 'tactics': [t['coin'] for t in eco['tactics']]})
     check('G2 상자 반환 코인 하향: 일반 6~10 · 레어 13~23 · 에픽 27~47 · 마스터 50~90 · 선수 80~150 (최대 150) · 훈련장 순이익 60 · 기준 타구 1골드 · 발사기 캡 4',
-          [c['coin'] for c in eco['chests']] == [[6, 10], [13, 23], [27, 47], [50, 90], [80, 150]]
+          [c['coin'] for c in eco['chests']][:5] == [[6, 10], [13, 23], [27, 47], [50, 90], [80, 150]]
           and all(t['net'] == 60 for t in eco['training']) and eco['normal']['coin'] == 1 and eco['feeder']['cap'] == 4,
           {'chests': [c['coin'] for c in eco['chests']], 'net': [t['net'] for t in eco['training']], 'feederCap': eco['feeder']['cap']})
     max_coin = max(c['coin'][1] for c in eco['chests'])

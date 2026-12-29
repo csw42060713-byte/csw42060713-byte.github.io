@@ -90,18 +90,32 @@ export const POWER_STRONG = 0.66;
  *  · 전위에서 위로 기울어 그은 대각 스와이프(↖↗)는 '플랫(푸시)'으로 새지 않고
  *    같은 위 스와이프 규칙을 탑니다(살짝 = 크로스 헤어핀 · 세게+길게 = 언더). */
 export const POWER_STRONG_UP = 0.62;
-export const UP_MIN_DIST = 95;
+/* v1.28.64 — 커트·드롭·헤어핀 스와이프 허용 폭 1.4배 ("컷트나 드롭 헤어핀 1.4배 올려줘 긋는거"):
+ *  · 세기 곡선 swipePower 의 속도 축(SPEED_FULL − SPEED_FLOOR)을 1.4배로 늘렸습니다 → 같은 세기(파워)에 도달하는
+ *    스와이프 속도 문턱이 정확히 1.4배(0.34 기준 초과분 ×1.4)로 올라가, 드롭·헤어핀·수비 커트로 남는 스와이프 폭이 1.4배 넓어집니다.
+ *  · 최소 스트로크 길이 문턱도 1.4배: UP_MIN_DIST 95 → 133px · HAIRPIN_MIN_DIST 150 → 210px.
+ *  · 최대 속도도 1.75 → 2.314 px/ms(0.34 + 1.41×1.4) 로 늘어 clear·under·smash(강타)는 같은 비율의 빠른 스와이프로 그대로 발동합니다. */
+export const GENTLE_SWIPE_MULT = 1.4;
+export const UP_MIN_DIST = 133;
 /* v1.28.57 — 사용자 제보 "이제는 다 드롭이야": v1.28.52 의 POWER_STRONG_UP 0.80·UP_MIN_DIST 160 은
  *  전위 헤어핀 완화용 값이었는데 중위·후위 클리어/드롭 판정까지 같이 쓰여 거의 모든 위 스와이프가 드롭으로 떨어졌습니다.
  *  → 전위(front) 헤어핀/언더 판정에만 넉넉한 기준을 따로 두고,
  *  → 중위·후위(mid/rear) 위 스와이프는 0.62·95px 로 되돌려 보통~빠른 위 스와이프 = 클리어, 천천히/살살 = 드롭으로 복원. */
 export const POWER_STRONG_HAIRPIN = 0.78;
-export const HAIRPIN_MIN_DIST = 150;
+export const HAIRPIN_MIN_DIST = 210;
 export const POWER_STRONG_DOWN = 0.56;
 export const POWER_STRONG_FLAT = 0.70;
 /* 이 속도(px/ms)부터 세기가 붙기 시작합니다 — 화면에서 '빠르게 긋기'의 체감 기준 */
 export const SPEED_FLOOR = 0.34;
-export const SPEED_FULL = 1.75;
+export const SPEED_FULL = 2.314;     // v1.28.64 — 0.34 + (1.75−0.34)×1.4: 속도 축(초과분)이 정확히 1.4배 → 드롭·헤어핀·커트 허용 폭 1.4배
+/* v1.28.64 — 튜토리얼 모드 완화 기준 (허용 오차 넉넉히): 세기 문턱을 낮추고 최소 길이도 줄여
+ *  화면 가이드대로 그었는데 살짝 어긋났을 때 실패하지 않게 합니다. */
+export const TUT_POWER_UP = 0.50;
+export const TUT_POWER_HAIRPIN = 0.62;
+export const TUT_POWER_DOWN = 0.46;
+export const TUT_POWER_FLAT = 0.60;
+export const TUT_MIN_DIST = 48;
+export const TUT_HAIRPIN_MIN_DIST = 80;
 
 /* 대각 판정 기준 — 좌우 성분이 충분해야 '크로스'(|aim| 0..1) */
 export const CROSS_AIM = 0.52;
@@ -136,11 +150,13 @@ export function classifyShot(o) {
   const contactY = o.contactY == null ? 1.4 : o.contactY;
   /* v1.28.57 — 위 스와이프 '세게' 기준을 구역별로 분리: 전위(헤어핀↔언더)는 넉넉하게, 중위·후위(드롭↔클리어)는 보통 세기부터 클리어 */
   const frontZone = zone === 'front';
-  const upPower = frontZone ? POWER_STRONG_HAIRPIN : POWER_STRONG_UP;
-  const upMinDist = frontZone ? HAIRPIN_MIN_DIST : UP_MIN_DIST;
+  /* v1.28.64 — 튜토리얼 모드(o.tutorial): 허용 오차를 넉넉히 완화한 별도 문턱을 씁니다 */
+  const tut = !!o.tutorial;
+  const upPower = tut ? (frontZone ? TUT_POWER_HAIRPIN : TUT_POWER_UP) : (frontZone ? POWER_STRONG_HAIRPIN : POWER_STRONG_UP);
+  const upMinDist = tut ? (frontZone ? TUT_HAIRPIN_MIN_DIST : TUT_MIN_DIST) : (frontZone ? HAIRPIN_MIN_DIST : UP_MIN_DIST);
   /* v1.24 — '세게' 판정을 방향별로 (위=드롭이 살아나게 높게, 아래=스매시가 쉽게) */
-  const strongMark = dir === 'down' ? POWER_STRONG_DOWN : (dir === 'flat' ? POWER_STRONG_FLAT : upPower);
-  /* v1.28.57 — 위로 긋기만: 구역별 문턱 + 최소 스트로크 길이를 함께 봅니다(전위 0.78·150px / 중위·후위 0.62·95px) */
+  const strongMark = dir === 'down' ? (tut ? TUT_POWER_DOWN : POWER_STRONG_DOWN) : (dir === 'flat' ? (tut ? TUT_POWER_FLAT : POWER_STRONG_FLAT) : upPower);
+  /* v1.28.57 — 위로 긋기만: 구역별 문턱 + 최소 스트로크 길이를 함께 봅니다(전위 0.78·210px / 중위·후위 0.62·133px — v1.28.64 1.4×) */
   const strongUp = power >= upPower && (o.dist == null || o.dist >= upMinDist);
   const strong = dir === 'up' ? strongUp : power >= strongMark;
   const cross = Math.abs(o.aim || 0) >= CROSS_AIM;

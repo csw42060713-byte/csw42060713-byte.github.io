@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 경기장 배경·관중석·채광창·아치 트러스·사선 햇빛·고대비 네트·힙 실루엣.
+"""코트 스매시 (COURT SMASH) v1.28.64 검증 — 경기장 배경·관중석·채광창·아치 트러스·사선 햇빛·고대비 네트·힙 실루엣.
 
-  python3 test/verify-v12863.py            # 로컬
-  python3 test/verify-v12863.py --live     # 라이브 (?nocache=12863)
+  python3 test/verify-v12864.py            # 로컬
+  python3 test/verify-v12864.py --live     # 라이브 (?nocache=12864)
 
-  A 정적: 버전 1.28.63 통일 · court.js(crowd backdrop 2048×512 일러스트 관중석 · 채광창 밴드 2048×512 ·
+  A 정적: 버전 1.28.64 통일 · court.js(crowd backdrop 2048×512 일러스트 관중석 · 채광창 밴드 2048×512 ·
           아치 트러스 인스턴스 · 사선 햇빛 인스턴스 · 채광창 지붕 1024² · LED 리본 · 고대비 네트 테이프/격자) ·
           athlete.js(힙 실루엣 프로파일) · 구 브랜드 0 · 회귀 테스트 버전 참조
   B 인게임 3인칭 390: 드로우콜 ≤360 · 가로 넘침 0 · lookState · 채광창 밝기/관중석 명암·채도 픽셀 실측(셔틀 대비)
   C 인게임 1인칭 390: 드로우콜 ≤360 · 네트 격자·흰 테이프 픽셀 실측 · 채광창/관중석 구도
   D 스매시 측면 390: 힙 실루엣(seat z 두께 −) s· 캡처 · 드로우콜 · 스매시 임팩트 순간 드로우콜 ≤360
   E 320×568: 인게임 드로우콜 ≤360 · 넘침 0
-  F 캡처 저장: v12863-ingame-3p-390 · v12863-ingame-1p-390 · v12863-smash-side-390 · v12863-arena-compare(전/후)
+  F 캡처 저장: v12864-ingame-3p-390 · v12864-ingame-1p-390 · v12864-smash-side-390 · v12864-arena-compare(전/후)
   G 콘솔 오류·페이지 예외 0 · 한글 깨짐 0
 """
 import argparse
@@ -33,15 +33,15 @@ AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
 PORT = 9367
-VER = '1.28.63'
-TAG = 'v12863-live' if args.live else 'v12863'
+VER = '1.28.64'
+TAG = 'v12864-live' if args.live else 'v12864'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12863&test=1'
+    BASE = ORIGIN + '?nocache=12864&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + (sep + ('nocache=12863' if args.live else 'nc=12863') if ('nc=' not in path and 'nocache=' not in path) else '')
+    url = ORIGIN + path + (sep + ('nocache=12864' if args.live else 'nc=12864') if ('nc=' not in path and 'nocache=' not in path) else '')
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read().decode('utf-8', 'replace')
 
@@ -127,9 +127,9 @@ if not args.live:
     bad_ref = []
     for f in ['verify-v12859.py', 'verify-v12860.py', 'verify-v12861.py']:
         s = open(os.path.join(ROOT, 'test', f), encoding='utf-8').read()
-        if "VER = '1.28.63'" not in s or 'nc=12863' not in s or 'nocache=12863' not in s:
+        if "VER = '1.28.64'" not in s or 'nc=12864' not in s or 'nocache=12864' not in s:
             bad_ref.append(f)
-    check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.63 · nc/nocache 12863', len(bad_ref) == 0, {'bad': bad_ref})
+    check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.64 · nc/nocache 12864', len(bad_ref) == 0, {'bad': bad_ref})
 
 # ================= 런타임 =================
 with sync_playwright() as pw:
@@ -148,7 +148,7 @@ with sync_playwright() as pw:
         look: S.arena.look(), cam: S.arena.cam(),
         pp: { top: S.arena.project(0, 6.4, 12.6), bot: S.arena.project(0, 0, 12.6), skyMid: S.arena.project(0, 9.2, 13.15), ribbon: S.arena.project(0, 3.94, 12.52) } }; }""")
     pg.wait_for_timeout(140)
-    ok3p = shot(pg, OUT + '/v12863-ingame-3p-390.png')
+    ok3p = shot(pg, OUT + '/v12864-ingame-3p-390.png')
     lk = r3['look'] or {}
     check('B1 3인칭 390 인게임: phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s) · 캡처 %s' % (
           r3['phase'], r3['calls'], r3['sw'], r3['cw'], r3['over'] or '-', ok3p),
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
 
     try:
         from PIL import Image
-        im = Image.open(OUT + '/v12863-ingame-3p-390.png').convert('RGB')
+        im = Image.open(OUT + '/v12864-ingame-3p-390.png').convert('RGB')
         px = im.load()
 
         def stats(img, y0, y1, x0=0, x1=390):
@@ -223,13 +223,13 @@ with sync_playwright() as pw:
       document.querySelectorAll('#hud *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: S.G.phase, calls: S.info().calls, sw: d.scrollWidth, cw: d.clientWidth, over: over.slice(0, 5),
         netTop: S.arena.project(0, 1.55, 0), netBot: S.arena.project(0, 0.76, 0) }; }""")
-    ok1p = shot(pg, OUT + '/v12863-ingame-1p-390.png')
+    ok1p = shot(pg, OUT + '/v12864-ingame-1p-390.png')
     check('C1 1인칭 390 인게임: phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s) · 캡처 %s' % (
           r1['phase'], r1['calls'], r1['sw'], r1['cw'], r1['over'] or '-', ok1p),
           r1['phase'] in ('serve', 'rally') and r1['calls'] <= 360 and r1['sw'] <= r1['cw'] + 1 and len(r1['over']) == 0 and ok1p, r1['calls'])
     try:
         from PIL import Image
-        im1 = Image.open(OUT + '/v12863-ingame-1p-390.png').convert('RGB')
+        im1 = Image.open(OUT + '/v12864-ingame-1p-390.png').convert('RGB')
         p1 = im1.load()
         # 네트 격자: 테이프 아래(상단 1.55 → 화면 좌표) 구간에서 가로 방향 밝기 진동이 규칙적으로 반복되는지
         ty = int(r1['netTop']['y'])
@@ -266,7 +266,7 @@ with sync_playwright() as pw:
     SIDE_JS = """(pv) => { const S = window.__SR; S.poseLab({ ready: 0.3, crouch: 0.25, swing: { type: 'smash', p: pv }, scHold: pv * 0.5 }, 24);
       const P = S.state().p; S.camAt(P.x - 3.15, 1.58, P.z + 2.55, P.x, 1.30, P.z + 0.15, 44); }"""
     pg.evaluate(SIDE_JS, 0.44)
-    oksm = shot(pg, OUT + '/v12863-smash-side-390.png')
+    oksm = shot(pg, OUT + '/v12864-smash-side-390.png')
     check('D2 스매시 측면 힙 실루엣: seat 두께 x %.3f / z %.3f (이전 z 0.263) · waistBand z %.3f (이전 0.228) · waistLine z %.3f · 캡처 %s' % (
           hip['seat']['x'], hip['seat']['z'], hip['waistBand']['z'], hip['waistLine']['z'], oksm),
           oksm and hip['seat']['z'] <= 0.255 and hip['seat']['x'] >= 0.36 and hip['waistBand']['z'] <= 0.21 and hip['waistLine']['z'] <= 0.215, hip)
@@ -282,7 +282,7 @@ with sync_playwright() as pw:
             f = SCR + '/sm63-%d.png' % int(pv * 100)
             pg.screenshot(path=f)
             sheet.paste(Image.open(f).convert('RGB').resize(cell, Image.LANCZOS), (ci * cell[0], 0))
-        sheet.save(OUT + '/v12863-smash-side-sheet.png')
+        sheet.save(OUT + '/v12864-smash-side-sheet.png')
         pg.evaluate("() => { document.getElementById('hud').style.opacity = ''; }")
     except Exception as ex:
         print('sheet err', ex)
@@ -295,7 +295,7 @@ with sync_playwright() as pw:
     r32 = pg2.evaluate("""() => { const S = window.__SR; const d = document.documentElement; const over = [];
       document.querySelectorAll('#hud *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1)) over.push((e.id || e.className || e.tagName) + ''); });
       return { phase: S.G.phase, calls: S.info().calls, sw: d.scrollWidth, cw: d.clientWidth, over: over.slice(0, 5) }; }""")
-    ok32 = shot(pg2, SCR + '/v12863-ingame-320.png')
+    ok32 = shot(pg2, SCR + '/v12864-ingame-320.png')
     check('E1 320×568 인게임: phase %s · 드로우콜 %d(≤360) · 가로 넘침 0(%d/%d · %s) · 캡처 %s' % (
           r32['phase'], r32['calls'], r32['sw'], r32['cw'], r32['over'] or '-', ok32),
           r32['phase'] in ('serve', 'rally') and r32['calls'] <= 360 and r32['sw'] <= r32['cw'] + 1 and len(r32['over']) == 0 and ok32, r32['calls'])
@@ -307,7 +307,7 @@ with sync_playwright() as pw:
         if not os.path.exists(before_p):
             before_p = '/workspace/work/scratch63/base-3p-390.png'
         a = Image.open(before_p).convert('RGB')
-        b = Image.open(OUT + '/v12863-ingame-3p-390.png').convert('RGB')
+        b = Image.open(OUT + '/v12864-ingame-3p-390.png').convert('RGB')
         w, h = a.size
         sheet = Image.new('RGB', (w * 2 + 12, h + 34), (10, 22, 34))
         dr = ImageDraw.Draw(sheet)
@@ -316,10 +316,10 @@ with sync_playwright() as pw:
         except Exception:
             fnt = ImageFont.load_default()
         dr.text((8, 6), 'BEFORE  v1.28.62  (326콜)', fill=(200, 224, 240), font=fnt)
-        dr.text((w + 20, 6), 'AFTER  v1.28.63  (%d콜)' % r3['calls'], fill=(214, 255, 79), font=fnt)
+        dr.text((w + 20, 6), 'AFTER  v1.28.64  (%d콜)' % r3['calls'], fill=(214, 255, 79), font=fnt)
         sheet.paste(a, (0, 34)); sheet.paste(b, (w + 12, 34))
-        sheet.save(OUT + '/v12863-arena-compare.png')
-        check('F1 전/후 비교 시트(v12863-arena-compare.png): 이전 v1.28.62 vs v1.28.63 · %dx%d' % sheet.size, sheet.size[0] == w * 2 + 12 and sheet.size[1] == h + 34, {'size': sheet.size})
+        sheet.save(OUT + '/v12864-arena-compare.png')
+        check('F1 전/후 비교 시트(v12864-arena-compare.png): 이전 v1.28.62 vs v1.28.64 · %dx%d' % sheet.size, sheet.size[0] == w * 2 + 12 and sheet.size[1] == h + 34, {'size': sheet.size})
     except Exception as ex:
         check('F1 전/후 비교 시트', False, str(ex))
 
@@ -330,6 +330,6 @@ with sync_playwright() as pw:
     check('G1 콘솔 오류·페이지 예외 0 · 한글 깨짐 0', len(errs) == 0 and len(kr) == 0, {'errs': errs[:4], 'kr': kr})
     br.close()
 
-summary = {'version': 'v1.28.63', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.64', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))

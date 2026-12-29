@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 화요일 2. 프로그래밍 딥다이브: 셔틀 물리 예측 정합성.
+"""코트 스매시 (COURT SMASH) v1.28.64 검증 — 화요일 2. 프로그래밍 딥다이브: 셔틀 물리 예측 정합성.
 
   · 낙하지점 예측(simulate)을 라이브 루프(advance)와 같은 고정 1/120 스텝으로 통일
   · simulate 의 네트 걸림 임계값(top-0.05)·테이프 스침(결정론적 해시 감속/방향 전환)·천장 감쇠(vx·vz×0.9)를 advance 와 1:1 일치
@@ -8,9 +8,9 @@
   · 회귀: 3구간 스와이프 판정(전위/중위/후위/체공) · 수비 커트 · 실제 스윙·착지 · 화면/콘솔
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12863)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12864)
 
-  A 정적: 버전 1.28.63 · physics.js/main.js v1.28.63 마커 · 예측 호출부 1/60 0건 · 테이프 거부 마커 · 구 브랜드 0
+  A 정적: 버전 1.28.64 · physics.js/main.js v1.28.64 마커 · 예측 호출부 1/60 0건 · 테이프 거부 마커 · 구 브랜드 0
   B 물리 수치: 예측(1/120) = 실제(1/120) 그리드 192조합(최대 오차 0m · 테이프/네트 플래그 일치) · 테이프 언더/오버 결정론 · 솔버 목표 정확도
   C 인게임 낙하지점 예측: 가이드 링 = 실제 착지(5종 입구) · 가이드 아크 경로
   D 3구간 스와이프 공식 회귀: 전위·중위·후위·체공 · 수비 커트(상대 스매시)
@@ -34,14 +34,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9361
-VER = '1.28.63'
+VER = '1.28.64'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12863&test=1'
+    BASE = ORIGIN + '?nocache=12864&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12863'
+    url = ORIGIN + path + sep + 'nc=12864'
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read().decode('utf-8', 'replace')
 
@@ -95,7 +95,7 @@ mk_p = {
                          and '!res2.r.hitNet && !res2.r.tape' in phy),
     'tape_field': ('tapeHit = true;' in phy and 'hitNet: true, tape: false, ceiling: ceilingHit' in phy and 'hitNet: false, tape: tapeHit, ceiling: ceilingHit' in phy),
 }
-check('A2 physics.js v1.28.63 마커 — simulate 네트 임계 top-0.05·테이프 top+0.11·결정론 해시 감속·천장 vx/vz 0.9 · solver 1/120 · 테이프 궤적 해 제외 · tape 필드',
+check('A2 physics.js v1.28.64 마커 — simulate 네트 임계 top-0.05·테이프 top+0.11·결정론 해시 감속·천장 vx/vz 0.9 · solver 1/120 · 테이프 궤적 해 제외 · tape 필드',
       all(mk_p.values()), {k: v for k, v in mk_p.items() if not v})
 
 sim_lines = [l.strip() for l in mn.split('\n') if 'simulate(' in l]
@@ -118,7 +118,7 @@ hits = [f + ':' + pat for f in FILES for pat in OLD_BRAND if pat in (texts[f].re
 check('A4 구 브랜드 문구 잔존 0건', len(hits) == 0, {'hits': hits[:6]})
 check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859.py VER %s / nocache 12861' % VER,
       ("VER = '%s'" % VER) in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read()
-      and 'nocache=12863' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read(), None)
+      and 'nocache=12864' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12859.py'), encoding='utf-8').read(), None)
 
 # ================= 브라우저 공통 =================
 INIT = """(() => { const k='courtsmash.save.v1'; let s={}; try { s = JSON.parse(localStorage.getItem(k)||'{}'); } catch(e) {}

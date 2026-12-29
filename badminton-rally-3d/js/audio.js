@@ -368,6 +368,43 @@ export class Sfx {
     this.tone('sine', 380, 250, 0.3, 0.28, t + 0.12, 0.006);
   }
 
+  /* ---------------- v1.28.64 상자 개봉 3단계 연출 사운드 ----------------
+   * ① 두근거림 — 탭할수록 피치가 오르는 낮은 쿵 + 뚜껑 삐걱. ② 팡! — 플래시·파티클 폭발 + 팡파레.
+   * ③ 카드 톡! — 보상 카드가 한 장씩 튀어나올 때마다 짧은 톡. 톤·노이즈 모두 기존 Web Audio 합성 그대로. */
+  chestTap(n) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chest = (this.stat.chest || 0) + 1;
+    const t = this.t + 0.001;
+    const k = Math.max(1, Math.min(4, n || 1));
+    this.tone('sine', 120 + k * 20, 62 + k * 8, 0.16, 0.34 + k * 0.04, t, 0.006);
+    this.tone('triangle', 250 + k * 40, 150 + k * 30, 0.09, 0.18, t + 0.01, 0.004);
+    this.noise(0.06, 'lowpass', 520 + k * 90, 0.8, 0.10 + k * 0.02, t, 220);
+  }
+  chestBurst(tier) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chest = (this.stat.chest || 0) + 1;
+    const t = this.t + 0.001;
+    const hi = tier >= 2;
+    this.noise(hi ? 0.34 : 0.22, 'bandpass', hi ? 2400 : 1700, 0.7, hi ? 0.30 : 0.22, t, 420);
+    this.tone('sine', hi ? 180 : 150, 46, 0.26, hi ? 0.5 : 0.4, t, 0.004);
+    if (hi) {
+      this.noise(0.5, 'highpass', 3200, 0.8, 0.16, t + 0.02);
+      const notes = [523, 659, 784, 1047, 1319, 1568];
+      notes.forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.25, t + 0.04 + i * 0.065, 0.004));
+      this.tone('sine', 2093, 2637, 0.42, 0.18, t + 0.42, 0.01);
+    } else {
+      const notes = [440, 554, 659, 880];
+      notes.forEach((f, i) => this.tone('triangle', f, f, 0.17, 0.21, t + 0.04 + i * 0.07, 0.004));
+    }
+  }
+  chestCard(i) {
+    if (!this.ctx || this.muted) return;
+    const t = this.t + 0.001;
+    const k = Math.max(0, Math.min(6, i || 0));
+    this.tone('sine', 640 + k * 90, 960 + k * 120, 0.085, 0.26, t, 0.003);
+    this.noise(0.028, 'highpass', 4200, 0.8, 0.07, t);
+  }
+
   /* ---------------- v1.28 액티브 스킬 효과음 ----------------
    * kind: cast(시전 차지) · castRemote(상대 시전) · active(발동) · activeRemote ·
    *       burst(불꽃 폭발) · block(철벽수비 자동 수비) */

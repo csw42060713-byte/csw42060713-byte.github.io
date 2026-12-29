@@ -50,7 +50,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.63" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.64" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -126,7 +126,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.63';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.64';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -227,7 +227,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.63</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.64</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -368,6 +368,16 @@
           <span class="tgl-ico">🎓</span>
           <b>튜토리얼 다시 하기</b>
           <span class="tgl-sub">이동·서브·클리어·드롭·헤어핀·드라이브·푸시·스매시·수비 커트 9단계</span>
+        </button>
+      </section>
+
+      <!-- v1.28.64 — 설정 '📊 상자 확률표': CHEST_TYPES + CHEST_GRADE_SKIN_PCT + ARENAS 상수에서 동적 생성 -->
+      <section class="setup-sec">
+        <h3>확률 정보</h3>
+        <button id="setup-odds" class="toggle-btn wide odds-btn" type="button">
+          <span class="tgl-ico">📊</span>
+          <b>상자 확률표</b>
+          <span class="tgl-sub">상자 6종 · 해금 시간 · 🔑 열쇠 · 스킨 등급 확률(%)</span>
         </button>
       </section>
 
@@ -555,8 +565,10 @@
         <div class="tut-arrow" id="tut-arrow"></div>
         <div class="tut-finger" id="tut-finger">👆</div>
       </div>
-      <div class="tut-label" id="tut-label">위로 길게 ↑</div>
-      <div class="tut-hintline" id="tut-hint">조이스틱을 밀어 착지 링 안으로</div>
+      <div class="tut-info" id="tut-info">
+        <div class="tut-label" id="tut-label">위로 길게 ↑</div>
+        <div class="tut-hintline" id="tut-hint">조이스틱을 밀어 착지 링 안으로</div>
+      </div>
       <div class="tut-praise" id="tut-praise"></div>
     </div>
 
@@ -599,7 +611,7 @@
     </div>
   </div>
 
-  <!-- ================= RESULT (v1.28.19 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ================= -->
+  <!-- ================= RESULT (v1.28.64 — 시작화면 톤: 딥 네이비/에메랄드 · 엠블럼 리본 · 보상 타일) ================= -->
   <div id="result" class="overlay hidden">
     <div class="overlay-card wide res-card">
       <div class="res-hero" id="res-hero">
@@ -607,21 +619,21 @@
           <span class="res-kicker" id="res-kicker">시합 승리</span>
           <span class="res-opp" id="res-opp">vs 화력 공격형</span>
         </div>
-        <div class="res-hero-main">
-          <h2 id="res-title">승리</h2>
-          <b class="res-score" id="res-score">11 : 7</b>
-        </div>
+        <div class="res-emblem"><span class="res-ribbon" id="res-title">승리!</span></div>
+        <div class="res-score-wrap"><b class="res-score" id="res-score">11 : 7</b></div>
         <div class="res-sets" id="res-sets"></div>
       </div>
 
-      <div class="res-big">
-        <div class="res-trophy" id="res-trophy">
+      <div class="res-big res-tiles">
+        <div class="res-trophy res-tile t-trophy" id="res-trophy">
           <span class="rt-ico">🏆</span>
-          <b id="res-trophy-delta">+0</b>
-          <span class="rt-total"><em id="res-trophy-total">0</em> · <i id="res-arena">D조</i></span>
+          <div class="rt-body"><b id="res-trophy-delta">+0</b>
+          <span class="rt-total"><em id="res-trophy-total">0</em> · <i id="res-arena">D조</i></span></div>
         </div>
-        <div class="res-chest" id="res-chest"></div>
-        <div class="res-coins-big"><span>🪙</span><b id="res-xp">+0</b></div>
+        <div class="res-coins-big res-tile t-coin"><span class="rt-ico">🪙</span><div class="rt-body"><b id="res-xp">+0</b><span class="rt-lbl">골드</span></div></div>
+        <div class="res-tile t-exp"><span class="rt-ico">⚡</span><div class="rt-body"><b id="res-exp">+0</b><span class="rt-lbl">EXP</span></div></div>
+        <div class="res-tile t-key"><span class="rt-ico">🔑</span><div class="rt-body"><b id="res-keys">+0</b><span class="rt-lbl">열쇠</span></div></div>
+        <div class="res-chest res-tile t-chest" id="res-chest"></div>
       </div>
 
       <!-- v1.28.19 — 인생 스매시 · 슬로모션 리플레이 · 9:16 공유 카드 -->
@@ -639,7 +651,7 @@
 
       <div class="ov-btns res-main-btns">
         <button id="rematch-btn" class="primary-btn small">다시 하기</button>
-        <button id="to-menu-btn" class="ghost-btn">메뉴</button>
+        <button id="to-menu-btn" class="ghost-btn">로비로</button>
       </div>
 
       <button id="res-detail-toggle" class="res-detail-toggle" aria-expanded="false">상세 보기 ▾</button>
@@ -685,17 +697,28 @@
     </div>
   </div>
 
-  <!-- ================= CHEST OPEN · 상자 열기 (v1.28.19) ================= -->
+  <!-- ================= CHEST OPEN · 상자 개봉 3단계 연출 (v1.28.64) ================= -->
   <div id="chestopen" class="overlay hidden">
-    <div class="chest-card">
-      <div class="chest-stage" id="chest-stage">
-        <div class="chest-art" id="chest-art"><span id="chest-emoji">🎁</span></div>
+    <div class="chest-card co-card" id="co-card">
+      <div class="co-head">
+        <span class="co-kicker">🎁 상자 개봉</span>
+        <span class="co-left" id="co-left">남은 3장</span>
+      </div>
+      <div class="chest-stage co-stage" id="co-stage">
+        <div class="co-rays" id="co-rays"></div>
+        <div class="co-glow" id="co-glow"></div>
+        <div class="co-artwrap" id="co-artwrap">
+          <div class="chest-art co-art" id="chest-art"><img id="co-img" class="co-img" src="assets/chests/chest-wood.png" alt="상자" draggable="false" /></div>
+          <div class="co-leak" id="co-leak"></div>
+        </div>
         <div class="chest-key" id="chest-key" aria-hidden="true">🔑</div>
-        <div class="chest-burst" id="chest-burst"></div>
+        <div class="co-parts" id="co-parts"></div>
+        <div class="co-flash" id="co-flash"></div>
       </div>
       <h2 id="chest-title">일반 상자</h2>
-      <div class="chest-rewards" id="chest-rewards"></div>
-      <button id="chest-ok" class="primary-btn small">확인</button>
+      <p class="co-prompt" id="co-prompt">탭해서 상자를 까요!</p>
+      <div class="chest-rewards co-cards" id="chest-rewards"></div>
+      <button id="chest-ok" class="primary-btn small hidden">확인</button>
     </div>
   </div>
 
@@ -856,8 +879,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.63" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.64" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.63"></script>
+<script type="module" src="./js/main.js?v=1.28.64"></script>
 </body>
 </html>

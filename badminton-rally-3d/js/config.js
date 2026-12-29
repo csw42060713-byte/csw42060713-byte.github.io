@@ -930,11 +930,11 @@ export const ARENAS = [
   { id: 'c', name: 'C조', sub: '실버', icon: '🥈', min: 300, max: 699, color: '#8fa7bb',
     chests: { wood: 55, rare: 33, epic: 12 }, partMax: 'e', unlockText: '에픽 상자 · 스킨 해금' },
   { id: 'b', name: 'B~A조', sub: '골드', icon: '🥇', min: 700, max: 1199, color: '#d9a21c',
-    chests: { wood: 45, rare: 35, epic: 20 }, partMax: 'l', unlockText: '전설 스킨 해금' },
+    chests: { wood: 42, rare: 34, epic: 20, master: 4 }, partMax: 'l', unlockText: '전설 스킨 해금 · 마스터 상자 소량' },
   { id: 'm', name: '자강조', sub: '마스터', icon: '🏆', min: 1200, max: 1799, color: '#d17fa4',
-    chests: { wood: 25, rare: 35, epic: 28, master: 12 }, partMax: 'l', unlockText: '마스터 상자 등장' },
+    chests: { wood: 22, rare: 32, epic: 28, master: 14, pro: 3, legend: 1 }, partMax: 'l', unlockText: '마스터·선수 상자 · 레전드 상자 등장' },
   { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
-    chests: { wood: 15, rare: 30, epic: 32, master: 18, pro: 5 }, partMax: 'l', unlockText: '선수 상자 등장' },
+    chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장' },
 ];
 /* v1.28.52 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
  *  탭해서 받습니다. 절제된 보상 — 초반 10~20G · 중반 25~40G · 승급 구간은 상자(핵심 스킨은 상자 드롭 전용).
@@ -1053,14 +1053,50 @@ export const KEY = {
   start: 0,
   maxStack: 99,
 };
+/* v1.28.64 — 상자 6종 체계 (사용자 확정 수치 — 그대로 구현)
+ *   · grade = 상자 자체 등급(1~6) → 스킨 등급 확률표 CHEST_GRADE_SKIN_PCT[grade] 를 그대로 사용합니다.
+ *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
+ *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
+ *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
+ *   · skinChance = 상자 1개를 열 때 스킨이 나올 확률(15 · 35 · 55 · 70 · 85 · 100%) — 나머지는 골드+스킬 조각만
+ *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
-  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 20,   coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, skinRarity: { r: 1.0 },                 dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 120,  coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, skinRarity: { r: 0.75, e: 0.25 },         dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 300,  coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, skinRarity: { r: 0.35, e: 0.50, l: 0.15 }, dupShards: [3, 5] },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 720,  coin: [50, 90],   shard: [5, 7],  skinChance: 0.70, skinRarity: { e: 0.60, l: 0.40 },         dupShards: [5, 7] },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 1500, coin: [80, 150],  shard: [7, 10], skinChance: 0.85, skinRarity: { e: 0.35, l: 0.65 },         dupShards: [8, 12] },
+  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', grade: 1, color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 60,    keyCost: 1, coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, img: 'assets/chests/chest-wood.png',   dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', grade: 2, color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 600,   keyCost: 1, coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, img: 'assets/chests/chest-rare.png',   dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', grade: 3, color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 1800,  keyCost: 2, coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, img: 'assets/chests/chest-epic.png',   dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 0.70, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 0.85, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
+  legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
 };
-export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro'];
+export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
+/* v1.28.64 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
+export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 1 };
+/* v1.28.64 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
+export function chestTypeOdds() {
+  return CHEST_ORDER.map((id) => {
+    const t = CHEST_TYPES[id];
+    const row = CHEST_GRADE_SKIN_PCT[t.grade] || {};
+    const skin = Object.keys(row).map((g) => {
+      const gd = SKIN_GRADE_BY_NUM[g] || { key: 'n', name: '', color: '#9aa6b0' };
+      return { grade: Number(g), key: gd.key, name: gd.name, color: gd.color, pct: row[g] };
+    });
+    const bonus = CHEST_GRADE_BONUS[t.grade] || CHEST_GRADE_BONUS[1];
+    return {
+      id: t.id, name: t.name, short: t.short, grade: t.grade, color: t.color, edge: t.edge, img: t.img,
+      unlockSec: t.unlockSec, keyCost: t.keyCost, skinChance: Math.round(t.skinChance * 100), skin,
+      bonus, coin: t.coin, shard: t.shard, dupShards: t.dupShards,
+      epicPct: row[4] || 0, legendPct: (row[5] || 0) + (row[6] || 0),
+    };
+  });
+}
+/* v1.28.64 — 아레나별 승리 상자 드롭 가중치 표(확률표 모달용) */
+export function arenaChestOdds() {
+  return ARENAS.map((a) => {
+    const keys = Object.keys(a.chests || {});
+    const total = keys.reduce((s, k) => s + a.chests[k], 0) || 1;
+    return { id: a.id, name: a.name, sub: a.sub, icon: a.icon, rows: keys.map((k) => ({ id: k, name: (CHEST_TYPES[k] || {}).name || k, w: a.chests[k], pct: Math.round((a.chests[k] / total) * 1000) / 10 })) };
+  });
+}
 export const PART_RARITY_ORDER = ['c', 'r', 'e', 'l'];
 export function rarityAllowed(rarity, arenaIdx) {
   const max = (ARENAS[arenaIdx] || ARENAS[0]).partMax;
@@ -1214,6 +1250,12 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
 export const TUTORIAL_REWARD = { keys: 1, coins: 150 };
+/* v1.28.64 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
+ *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
+ *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.64)
+ *  · "그어지는대로 하는데 잘안되는거 같아" → tutorial 모드 판정 완화(shotmap TUT_*) + 원인별 한 줄 힌트 */
+export const TUTORIAL_SHUTTLE_SLOW = 0.65;
+export const TUTORIAL_READY_SEC = 1.0;
 export const TUTORIAL_STEPS = [
   { id: 'move', no: 1, title: '이동', kicker: '조이스틱',
     guide: { dir: 'move', power: 'soft' }, arrowLabel: '조이스틱을 밀어 착지 링으로!',

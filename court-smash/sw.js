@@ -1,12 +1,12 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.63)
+ * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.64)
  *   · 앱 셸(HTML·압축 CSS·번들 JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 접두사는 독립 앱 전용 'court-smash-standalone-' — 같은 오리진의
  *     다른 앱(badminton-rally-3d) 캐시는 건드리지 않습니다.
  *   · 외부 요청(온라인 대전 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.63';
+const VERSION = '1.28.64';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 
@@ -25,6 +25,13 @@ const SHELL = [
   './icons/apple-touch-icon.png',
   './assets/keyart-splash.jpg',
   './assets/lobby-bg.jpg',
+  /* v1.28.64 — 상자 6종 디자인 #2 아트 */
+  './assets/chests/chest-wood.png',
+  './assets/chests/chest-rare.png',
+  './assets/chests/chest-epic.png',
+  './assets/chests/chest-master.png',
+  './assets/chests/chest-pro.png',
+  './assets/chests/chest-legend.png',
 ];
 
 /* 가로채면 안 되는 요청 — 1:1 온라인 대전의 시그널링·외부 API */

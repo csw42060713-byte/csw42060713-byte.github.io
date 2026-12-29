@@ -9,8 +9,8 @@ import {
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
-  CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.63';
+  CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
+} from './config.js?v=1.28.64';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -735,14 +735,16 @@ export function chestSlots(now) {
     if (!c) return { index: i, empty: true };
     const t = CHEST_TYPES[c.type];
     const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
-    /* v1.28.52 — 골드 즉시 열기 → 🔑 열쇠 1개로 통합. 열쇠가 있으면 바로 열기, 없으면 열쇠 구매(400G) 후 열기. */
+    /* v1.28.64 — 상자 6종: 상자마다 🔑 열쇠 소모(keyCost 1·1·2·3·5·8)가 다릅니다. 보유 열쇠가 keyCost 이상일 때만 즉시 열기 가능 */
     const canKey = c.state !== 'ready';
+    const keyCost = t.keyCost || 1;
     return {
       index: i, empty: false, type: c.type, def: t, state: c.state, endsAt: c.endsAt, remain,
       pct: c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - remain / Math.max(1, t.unlockSec))) : (c.state === 'ready' ? 1 : 0),
-      canKey, keys: kc, keyPrice: KEY.price,
-      keyOk: canKey && kc > 0, keyBuyOk: canKey && kc < KEY.maxStack && (save.coins || 0) >= KEY.price,
-      canGold: canKey, goldCost: canKey ? KEY.price : 0, goldOk: canKey && ((kc > 0) || (save.coins || 0) >= KEY.price),
+      canKey, keyCost, keys: kc, keyPrice: KEY.price,
+      keyOk: canKey && kc >= keyCost, keysShort: Math.max(0, keyCost - kc),
+      keyBuyOk: canKey && (kc >= keyCost || (kc < KEY.maxStack && (save.coins || 0) >= KEY.price * Math.max(1, keyCost - kc))),
+      canGold: canKey, goldCost: canKey ? KEY.price * Math.max(1, keyCost - kc) : 0, goldOk: canKey && ((kc >= keyCost) || (save.coins || 0) >= KEY.price * Math.max(1, keyCost - kc)),
     };
   });
 }
@@ -804,26 +806,34 @@ export function chestOddsTable() {
 /** 판당 기대 전설/히든 확률(%) — 3.75 */
 export function chestLegendOdds() { return +chestLegendOddsPct().toFixed(4); }
 
-/** v1.28.60 — 상자 스킨 추첨: 등급(1~6) → 스킨 등급 확률표 → 아직 없는 스킨에서만 추첨(중복 없음).
+/** v1.28.64 — 상자 스킨 추첨 (버그 2건 수정):
+ *  ① def.skinChance 를 실제로 뽑습니다 — (1 - skinChance) 확률이면 스킨 없음 { kind:'none' }.
+ *  ② 상자 자체 등급(def.grade 1~6)을 그대로 사용해 CHEST_GRADE_SKIN_PCT[grade] 표로 스킨 등급을 뽑습니다.
+ *     (일반 상자는 grade 1 → 일반 75% · 고급 25% 뿐 → 에픽/레전드/히든 0%)
  *  해당 등급 스킨을 전부 보유(소진)하면 { kind:'exhausted', bonusShard, bonusGold } 로 자동 전환. */
 export function rollChestSkin(def, arenaIdx, rng) {
   const rnd = typeof rng === 'function' ? rng : Math.random;
-  const dropGrade = rollChestDropGrade(rnd);
-  const dropDef = CHEST_GRADE_DROP.find((d) => d.grade === dropGrade) || CHEST_GRADE_DROP[0];
-  const skinGrade = rollSkinGradeForChest(dropGrade, rnd);
+  const d = def || CHEST_TYPES.wood;
+  const chestGrade = Math.max(1, Math.min(6, d.grade || 1));
+  const chance = d.skinChance == null ? 1 : d.skinChance;
+  const skinRoll = rnd();
+  if (skinRoll >= chance) {
+    return { kind: 'none', skin: null, dropGrade: chestGrade, dropName: d.short || d.name || '', roll: skinRoll, chance };
+  }
+  const skinGrade = rollSkinGradeForChest(chestGrade, rnd);
   const gDef = SKIN_GRADE_BY_NUM[skinGrade] || SKIN_GRADE_BY_NUM[1];
   const bonus = CHEST_GRADE_BONUS[skinGrade] || CHEST_GRADE_BONUS[1];
   const pool = RACKET_SKINS.filter((sk) => sk.rarity === gDef.key);
   const ownedList = ownedSkins();
   const fresh = pool.filter((sk) => ownedList.indexOf(sk.id) < 0);
   if (!fresh.length) {
-    return { kind: 'exhausted', exhausted: true, dropGrade, dropName: dropDef.name, grade: skinGrade, gradeKey: gDef.key, gradeName: gDef.name,
-      name: gDef.name + ' 등급 소진 보너스', bonusShard: bonus.shard, bonusGold: bonus.gold };
+    return { kind: 'exhausted', exhausted: true, dropGrade: chestGrade, dropName: d.short || d.name || '', grade: skinGrade, gradeKey: gDef.key, gradeName: gDef.name,
+      name: gDef.name + ' 등급 소진 보너스', bonusShard: bonus.shard, bonusGold: bonus.gold, roll: skinRoll, chance };
   }
   const pick2 = fresh[Math.floor(rnd() * fresh.length) % fresh.length];
   return { kind: 'racket', slot: 'skin', id: pick2.id, name: pick2.name, emoji: pick2.emoji, rarity: pick2.rarity,
-    grade: skinGrade, gradeKey: gDef.key, gradeName: gDef.name, dropGrade, dropName: dropDef.name,
-    color: pick2.color, color2: pick2.color2, tag: pick2.tag, desc: pick2.desc, cfg: pick2.cfg, owned: false, exhausted: false };
+    grade: skinGrade, gradeKey: gDef.key, gradeName: gDef.name, dropGrade: chestGrade, dropName: d.short || d.name || '',
+    color: pick2.color, color2: pick2.color2, tag: pick2.tag, desc: pick2.desc, cfg: pick2.cfg, owned: false, exhausted: false, roll: skinRoll, chance };
 }
 
 /* ---------------- v1.28.52 — 라켓 스킨 보유 · 장착 ---------------- */
@@ -877,11 +887,12 @@ export function openChestSlot(i, opt) {
   const c = save.chests.slots[i];
   if (!c) return { ok: false, reason: 'empty' };
   const def = CHEST_TYPES[c.type];
+  const keyCost = Math.max(1, def.keyCost || 1);
   let paidKey = 0;
   if (c.state !== 'ready') {
     if (!opt.instant) return { ok: false, reason: c.state };
-    if (keysCount() < 1) return { ok: false, reason: 'key', cost: KEY.price };
-    paidKey = 1;
+    if (keysCount() < keyCost) return { ok: false, reason: 'key', need: keyCost, have: keysCount(), cost: KEY.price };
+    paidKey = keyCost;
   }
   const arenaIdx = arenaIndex(save.trophy || 0);
   const coinDef = def.coin || [6, 10];
@@ -890,11 +901,18 @@ export function openChestSlot(i, opt) {
   let nSh = rint(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(rnd() * SKILL_IDS.length) % SKILL_IDS.length];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
-  /* v1.28.60 — 6등급 스킨 추첨: 중복 없음 · 소진 등급은 보너스 스킬 조각 + 골드로 전환 */
+  /* v1.28.64 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);
+  const skinKind = rolled.kind || 'none';
   let skin = null;
   let bonusCoin = 0, bonusShards = 0;
-  if (rolled.kind === 'exhausted') {
+  if (skinKind === 'none') {
+    /* 스킨 미등장 — 골드 +50% · 스킬 조각 +1장으로 알차게 */
+    bonusCoin = Math.round(coin * ((CHEST_NOSKIN_BONUS.coinMul || 1.5) - 1));
+    bonusShards = CHEST_NOSKIN_BONUS.shardAdd || 1;
+    nSh += bonusShards;
+    skin = null;
+  } else if (skinKind === 'exhausted') {
     bonusShards = rolled.bonusShard || 0;
     bonusCoin = rolled.bonusGold || 0;
     nSh += bonusShards;
@@ -915,11 +933,12 @@ export function openChestSlot(i, opt) {
   save.chests.opened = (save.chests.opened || 0) + 1;
   persist();
   return {
-    ok: true, index: i, type: c.type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: !!rolled.exhausted,
+    ok: true, index: i, type: c.type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: skinKind === 'exhausted', skinKind,
     drop: { grade: rolled.dropGrade, name: rolled.dropName },
-    grade: { grade: rolled.grade, key: rolled.gradeKey, name: rolled.gradeName },
+    grade: skin ? { grade: rolled.grade, key: rolled.gradeKey, name: rolled.gradeName } : null,
+    skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,
     shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
-    skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey,
+    skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey, keyCost,
   };
 }
 

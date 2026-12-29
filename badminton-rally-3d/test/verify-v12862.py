@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 새 앱 아이콘 · 9단계 실전 튜토리얼 · 스매시 체중이동/자세 · 신규 스킨/구름 · 관리자 모드.
+"""코트 스매시 (COURT SMASH) v1.28.64 검증 — 새 앱 아이콘 · 9단계 실전 튜토리얼 · 스매시 체중이동/자세 · 신규 스킨/구름 · 관리자 모드.
 
   python3 test/verify-v12862.py            # 로컬
-  python3 test/verify-v12862.py --live     # 라이브 (?nocache=12863)
+  python3 test/verify-v12862.py --live     # 라이브 (?nocache=12864)
 
-  A 정적: 버전 1.28.63 · config(TUTORIAL_STEPS 9 · TUTORIAL_REWARD · ADMIN_AUTH 해시 · RACKET_SKINS 21종) · athlete(overK·wtLoad/wtPush·스냅 제한 14°/f) · main/ui/css/index 마커 · 평문 관리자 코드 0
+  A 정적: 버전 1.28.64 · config(TUTORIAL_STEPS 9 · TUTORIAL_REWARD · ADMIN_AUTH 해시 · RACKET_SKINS 21종) · athlete(overK·wtLoad/wtPush·스냅 제한 14°/f) · main/ui/css/index 마커 · 평문 관리자 코드 0
   B 아이콘: icon-192/512 · maskable-512(안전 여백) · apple-touch-180 — 해상도·용량·새 opt1 이미지 일치 · /court-smash/icons 동일
   C 튜토리얼: 로비 배너 → 1 이동(실제 조이스틱 드래그) → 2 서브(오입력 재시도 → 성공) → 3~9 실제 궤적·실제 스와이프 판정 → 완료 보상(🔑+1 · +150G · 1회 한정) · 건너뛰기 무보상 · 다시 하기 중복 0 · 스와이프 가이드 렌더(9단계) · 미스 재시도
   D 스매시 자세: 높은 공 오버헤드 준비(underK/defend 억제 · ㄴ자 트로피 유지) · 로딩 41° 코킹 · 뒷발 체중 → 골반 선행 → 발 교차(스텝스루) 수치 · 4컷 시트
@@ -34,18 +34,18 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9366
-VER = '1.28.63'
+VER = '1.28.64'
 import base64
 ADMIN_CODE = base64.b64decode('Q1MtQURNSU4tODg0Mg==').decode()   # 검증용 관리자 코드(평문 리터럴은 저장소에 남기지 않음)
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
     STAND = 'https://csw42060713-byte.github.io/court-smash/'
-    BASE = ORIGIN + '?nocache=12863&test=1'
+    BASE = ORIGIN + '?nocache=12864&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
     STAND = None   # 로컬은 디스크의 ../court-smash 로 확인
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
 
 fails = []
 res = []
@@ -61,7 +61,7 @@ def check(name, ok, detail=None):
 def get(path, origin=None):
     o = origin or ORIGIN
     sep = '?' if '?' not in path else '&'
-    url = o + path + (sep + 'nc=12863' if 'nc=' not in path and 'nocache=' not in path else '')
+    url = o + path + (sep + 'nc=12864' if 'nc=' not in path and 'nocache=' not in path else '')
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read()
 
@@ -176,9 +176,9 @@ if not args.live:
     bad_ref = []
     for f in ['verify-v12859.py', 'verify-v12860.py', 'verify-v12861.py']:
         s = open(os.path.join(ROOT, 'test', f), encoding='utf-8').read()
-        if "VER = '1.28.63'" not in s or 'nc=12863' not in s or 'nocache=12863' not in s:
+        if "VER = '1.28.64'" not in s or 'nc=12864' not in s or 'nocache=12864' not in s:
             bad_ref.append(f)
-    check('A3 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.63 · nc/nocache 12862', len(bad_ref) == 0, {'bad': bad_ref})
+    check('A3 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.64 · nc/nocache 12862', len(bad_ref) == 0, {'bad': bad_ref})
 
 # ================= B. 아이콘 =================
 try:
@@ -395,8 +395,8 @@ with sync_playwright() as p:
     pg.evaluate("() => window.__SR.ff(1.3)")
     st = pg.evaluate("() => window.__SR.tutorialState()")
     l0 = st['launches']
-    # 클리어 단계: 아무 스윙 없이 공이 떨어질 때까지(약 2.5초)
-    pg.evaluate("() => window.__SR.ff(2.6)")
+    # 클리어 단계: 아무 스윙 없이 공이 떨어질 때까지 (v1.28.64 튜토리얼: 준비 1.0초 + 0.65× 비행 3.4초 = 약 4.4초)
+    pg.evaluate("() => window.__SR.ff(5.2)")
     st_m = pg.evaluate("() => window.__SR.tutorialState()")
     pg.evaluate("() => window.__SR.ff(0.8)")
     st_r = pg.evaluate("() => window.__SR.tutorialState()")
@@ -517,7 +517,7 @@ with sync_playwright() as p:
           maxsnap <= 14.6 and len(kinds) >= 3 and span[0] >= 1.0 and len(allseq) == 225, {'top': tops[:5], 'kinds': kinds, 'span': span})
 
     # ================= F. 스킨 · 구름 =================
-    sk = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.63');
+    sk = pg.evaluate("""async () => { const S = window.__SR; const C = await import('./js/config.js?v=1.28.64');
       const skins = C.RACKET_SKINS.map(k => ({ id: k.id, rarity: k.rarity, name: k.name, hidden: !!k.hidden }));
       const first16 = skins.slice(0, 16).map(k => k.id);
       const cnt = {}; skins.forEach(k => cnt[k.rarity] = (cnt[k.rarity] || 0) + 1);

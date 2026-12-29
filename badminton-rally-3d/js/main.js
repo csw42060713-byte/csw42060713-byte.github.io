@@ -12,8 +12,8 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-  TUTORIAL_STEPS, TUTORIAL_REWARD, ADMIN_AUTH,
-} from './config.js?v=1.28.63';
+  TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
+} from './config.js?v=1.28.64';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -21,30 +21,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.63';
+} from './store.js?v=1.28.64';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.63';
-import { buildGym } from './court.js?v=1.28.63';
-import { mergeStaticScene } from './merge.js?v=1.28.63';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.63';
-import { Athlete } from './athlete.js?v=1.28.63';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.63';
-import { ShuttleView } from './shuttle.js?v=1.28.63';
-import { RestView } from './restview.js?v=1.28.63';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.63';
-import { Input } from './input.js?v=1.28.63';
-import { SwipeTrail } from './swipetrail.js?v=1.28.63';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.63';
-import { sfx } from './audio.js?v=1.28.63';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.63';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.63';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.63';
-import { OnlineNet } from './online.js?v=1.28.63';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.63';
-import { RacketViewer } from './viewer.js?v=1.28.63';
+} from './progress.js?v=1.28.64';
+import { buildGym } from './court.js?v=1.28.64';
+import { mergeStaticScene } from './merge.js?v=1.28.64';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.64';
+import { Athlete } from './athlete.js?v=1.28.64';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.64';
+import { ShuttleView } from './shuttle.js?v=1.28.64';
+import { RestView } from './restview.js?v=1.28.64';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.64';
+import { Input } from './input.js?v=1.28.64';
+import { SwipeTrail } from './swipetrail.js?v=1.28.64';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.64';
+import { sfx } from './audio.js?v=1.28.64';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.64';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.64';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.64';
+import { OnlineNet } from './online.js?v=1.28.64';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.64';
+import { RacketViewer } from './viewer.js?v=1.28.64';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1472,13 +1472,19 @@ const POSE_OF = { crossDrop: 'drop', crossHairpin: 'hairpin', jumpSmash: 'smash'
 
 const shotLabel = (t) => (SHOT[t] ? SHOT[t].label : t);
 
+/* v1.28.64 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
+function shuttleRate() {
+  if (isOnline()) return 1;
+  return (activeDiff().tempo || 1) * (G.tutorial ? TUTORIAL_SHUTTLE_SLOW : 1);
+}
 function predictAt(dtSec) {
   const s = Object.assign({}, G.sh);
   let t = 0;
   const step = 1 / 120;
+  const rate = shuttleRate();
   while (t < dtSec) {
     advance(s, step);
-    t += step;
+    t += step * rate;
     if (s.landed || s.caught) break;
   }
   return s;
@@ -1527,9 +1533,9 @@ function findContact(maxT) {
     if (i > 0) advance(s, step);
     if (s.landed || s.caught) return null;
     if (inRacketReach(s)) {
-      /* v1.26.1 — 초보(tempo<1)에서는 셔틀이 느리게 흐르므로, 같은 궤적 위의 도달 시각도
+      /* v1.26.1 — 초보(tempo<1)·튜토리얼(0.65×)에서는 셔틀이 느리게 흐르므로, 같은 궤적 위의 도달 시각도
        *  같은 비율로 늘려 줍니다(안 하면 스윙이 공보다 먼저 나가 타구가 튀어 보입니다). */
-      const tp = isOnline() ? 1 : (activeDiff().tempo || 1);
+      const tp = shuttleRate();
       return { t: (i * step) / tp, y: s.y, z: s.z, x: s.x, hd: reachInfo(s).hd };
     }
   }
@@ -1595,6 +1601,7 @@ function onSwing(sw) {
       aim: sw.gesture.aim != null ? sw.gesture.aim : (sw.aim || 0),
       contactY: pred0.y,
       air,
+      tutorial: !!G.tutorial,
     });
   }
   const aim = sw.aim || 0;
@@ -1620,7 +1627,12 @@ function onSwing(sw) {
       aim: sw.gesture.aim != null ? sw.gesture.aim : aim,
       contactY: contact.y,
       air,
+      tutorial: !!G.tutorial,
     });
+  }
+  /* v1.28.64 — 튜토리얼 원인별 힌트용: 방금 스와이프의 방향·세기·길이와 판정된 구질 */
+  if (G.tutorial && sw.gesture) {
+    G.lastSwing = { dir: sw.gesture.dir, power: sw.power, dist: sw.gesture.dist == null ? null : sw.gesture.dist, aim: aim || 0, zone: shotZone(contact.z), type };
   }
 
   /* v1.14 — 실전 페이크(디셉션)
@@ -3008,7 +3020,8 @@ function updateShuttle(dt) {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(tempo 1.0 · 중수·고수·선수와 동일).
    *  난이도별 tempo 값은 남아 있어(1.0) 궤적(어디로 떨어지나)과 비행 시간이 모든 난이도에서 같습니다.
    *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
-  const tempo = isOnline() ? 1 : (activeDiff().tempo || 1);
+  /* v1.28.64 — 튜토리얼 피더 공은 0.65× 속도로 천천히 (shuttleRate 에 포함) */
+  const tempo = shuttleRate();
   G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo * shSlow;
   const STEP2 = 1 / 120;
   let guard2 = 0;
@@ -4568,8 +4581,8 @@ function updateGame(dt) {
     P.z = lerp(P.stepFromZ, P.stepToZ, Math.min(1, e));
     P.footPhase = k;
     if (P.stepT <= 0) P.stepHold = 0.004;             // 발이 땅에 붙는 순간(물 흐르듯)
-  } else if (P.recoverT > 0) {
-    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다
+  } else if (P.recoverT > 0 && !G.tutorial) {
+    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.64: 튜토리얼은 지정 위치 고정)
     if (P.stepFromX == null) anchorStep();
     if (P.stepT <= 0 && P.stepHold <= 0) {
       const bx = -P.x, bz = -2.6 - P.z;
@@ -5713,6 +5726,8 @@ function tutorialEnterStep(idx) {
   shuttleView.hide();
   ui.showTrainHud(false);
   ui.showFeederHud(false);
+  G.lastSwing = null; t.lastHint = null; t.pendingLaunch = false;
+  ui.hint('');
   if (st.id === 'serve') {
     P.x = 0; P.z = -2.2; P.vx = 0; P.vz = 0;
     playerBody.root.position.set(P.x, 0, P.z);
@@ -5726,10 +5741,30 @@ function tutorialEnterStep(idx) {
     playerBody.root.position.set(P.x, 0, P.z);
     if (playerBody.resetForServe) playerBody.resetForServe(false);
     ui.showServe(false);
-    launchTutorialBall(st);
+    /* v1.28.64 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
+    scheduleTutorialBall(t, st);
   }
   tutorialRefreshUi();
   return st;
+}
+
+/* v1.28.64 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
+function scheduleTutorialBall(t, st) {
+  const wait = st.id === 'move' ? 0 : TUTORIAL_READY_SEC;
+  if (wait <= 0) { t.pendingLaunch = false; launchTutorialBall(st); return false; }
+  t.pendingLaunch = true;
+  t.readyAt = G.now + wait;
+  t.launchesPending = (t.launchesPending || 0) + 1;
+  G.guide.on = false; G.incoming = null;
+  /* 준비 여유 동안 이전 공이 날아가다 착지 이벤트를 또 만들지 않게 거둬들입니다 */
+  if (G.sh) G.sh.landed = true;
+  shuttleView.hide();
+  machine.group.visible = true;
+  machine.group.position.set(0, 0, 4.6);
+  machine.ring.material.emissiveIntensity = 1.1 + (t.launchesPending % 2) * 0.5;
+  ui.callout('준비…', 'late small', Math.round(wait * 1000));
+  sfx.ui && sfx.ui();
+  return true;
 }
 
 function launchTutorialBall(st) {
@@ -5771,16 +5806,24 @@ function launchTutorialBall(st) {
   G.rallyShots = 0;
   G.rally = 0;
   G.netFault = false;
+  /* v1.28.64 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
+  P.x = st.px != null ? st.px : 0;
+  P.z = st.pz != null ? st.pz : -2.6;
+  P.vx = 0; P.vz = 0; P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.recoverT = 0; P.pending = null; P.swingCool = 0;
+  playerBody.root.position.set(P.x, 0, P.z);
   launch({ x: from.x, y: from.y, z: from.z }, best.vel, 'ai', st.title, 'none');
   G.lastShotType = inc.shotType || (inc.kind === 'net' ? 'drop' : (inc.kind === 'drive' ? 'drive' : (inc.kind === 'smash' ? 'smash' : 'clear')));
   G.lastShotKind = st.title;
   t.launches = (t.launches || 0) + 1;
+  /* v1.28.64 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
+  t.flightExpect = +best.t.toFixed(3); t.flightStart = G.now;
   G.guide.x = best.landX; G.guide.z = best.landZ; G.guide.t = best.t; G.guide.in = true; G.guide.on = true;
   G.guideLive = 0;
   machine.group.visible = true;
   machine.group.position.set(0, 0, 4.6);
   machine.ring.material.emissiveIntensity = 2.0;
   sfx.hit('serve', 0.65);
+  ui.hint('');
   tutorialRefreshUi();
   return true;
 }
@@ -5797,12 +5840,14 @@ function retryTutorialStep() {
   P.z = st.pz != null ? st.pz : -2.6;
   P.vx = 0; P.vz = 0; P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.air = false; P.jy = 0; P.jvy = 0;
   playerBody.root.position.set(P.x, 0, P.z);
+  G.lastSwing = null; t.lastHint = null; t.pendingLaunch = false;
+  ui.hint('');
   if (st.id === 'serve') {
     G.match.server = 'me';
     beginServe();
   } else {
     G.phase = 'rally';
-    launchTutorialBall(st);
+    scheduleTutorialBall(t, st);
   }
 }
 
@@ -5831,11 +5876,36 @@ function tutorialHit() {
     sfx.combo(3);
     after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   } else {
-    tutorialPraise('다른 구질이에요 · 다시!', true);
-    ui.callout('다시 한 번 — ' + st.title, 'late small', 760);
+    /* v1.28.64 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
+    const hint = tutorialFailHint(st, type, G.lastSwing || {});
+    t.lastHint = hint;
+    t.lastResult = { step: st.id, type, ok, hint };
+    tutorialPraise(hint, true);
+    ui.callout(hint, 'late small', 900);
     sfx.lose();
-    after(1.0, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
+    after(1.15, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
   }
+}
+
+/* v1.28.64 — 튜토리얼 오구질 원인별 한 줄 힌트 */
+function tutorialFailHint(st, got, gs) {
+  const expect = (st.expect || [])[0] || '';
+  const dir = (gs && gs.dir) || '';
+  const tooStrong = got === 'clear' || got === 'under' || got === 'smash' || got === 'jumpSmash' || got === 'kill' || got === 'drive';
+  if (expect === 'clear' || expect === 'under') {
+    if (dir && dir !== 'up') return '아래에서 위로 길게 그어요!';
+    return '조금만 더 세게!';
+  }
+  if (expect === 'drop' || expect === 'hairpin' || expect === 'cut') {
+    if (tooStrong) return dir === 'down' ? '살살 내려놓듯이 그어요!' : '살살 올려 보세요!';
+    if (dir === 'down') return '살살 내려놓듯이 그어요!';
+    if (dir === 'flat') return '살살 위로 올려 보세요!';
+    return '살살 올려 보세요!';
+  }
+  if (expect === 'smash') return dir === 'down' ? '조금만 더 세게! 아래로 강하게 내려쳐요!' : '아래로 강하게 내려쳐요!';
+  if (expect === 'drive') return dir === 'flat' ? '조금만 더 세게 옆으로!' : '옆으로 빠르게 그어요!';
+  if (expect === 'push') return '위에서 아래로 내려밀어요!';
+  return '다시 한 번 — ' + (st.title || '');
 }
 
 function tutorialServe(type) {
@@ -5892,7 +5962,13 @@ function tutorialUpdate(dt) {
   const t = G.tutorial;
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
-  if (!st || st.id !== 'move') return;
+  if (!st) return;
+  /* v1.28.64 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
+  if (t.pendingLaunch) {
+    if (G.now >= t.readyAt) { t.pendingLaunch = false; launchTutorialBall(st); }
+    return;
+  }
+  if (st.id !== 'move') return;
   if (!G.guide.on) return;
   const d = Math.hypot(P.x - G.guide.x, P.z - G.guide.z);
   if (d <= (st.ringR || 0.62)) {
@@ -5920,7 +5996,9 @@ function startTutorial(from) {
     step: 0, cleared: 0, attempts: 0, success: 0, misses: 0, launches: 0,
     token: (G.tutorialToken || 0) + 1, busy: false, done: false,
     t0: performance.now ? performance.now() : Date.now(), from: from || 'menu', lastResult: null,
+    pendingLaunch: false, readyAt: 0, lastHint: null, launchesPending: 0, slow: TUTORIAL_SHUTTLE_SLOW, readySec: TUTORIAL_READY_SEC,
   };
+  G.lastSwing = null;
   G.tutorialToken = t.token;
   ui.showTutEnd(false);
   ui.showTrainEnd(false);
@@ -6463,6 +6541,9 @@ window.__SR = {
       active: true, step: t.step, stepId: (TUTORIAL_STEPS[t.step] || {}).id, total: TUTORIAL_STEPS.length,
       cleared: t.cleared || 0, success: t.success || 0, attempts: t.attempts || 0, misses: t.misses || 0, launches: t.launches || 0,
       busy: !!t.busy, done: !!t.done, lastResult: t.lastResult, phase: G.phase, guideOn: !!G.guide.on,
+      ready: !!t.pendingLaunch, readyIn: t.pendingLaunch ? +Math.max(0, t.readyAt - G.now).toFixed(2) : 0, slow: t.slow || TUTORIAL_SHUTTLE_SLOW, readySec: t.readySec || TUTORIAL_READY_SEC,
+      lastHint: t.lastHint || null, lastSwing: G.lastSwing || null, launchesPending: t.launchesPending || 0,
+      flightExpect: t.flightExpect || null, flightStart: t.flightStart || null, now: +G.now.toFixed(3),
       guide: { x: +G.guide.x.toFixed(2), z: +G.guide.z.toFixed(2), t: G.guide.t != null ? +G.guide.t.toFixed(2) : null },
       px: +P.x.toFixed(2), pz: +P.z.toFixed(2), pz0: +(((TUTORIAL_STEPS[t.step] || {}).pz != null) ? TUTORIAL_STEPS[t.step].pz : 0),
       sh: { x: +G.sh.x.toFixed(2), y: +G.sh.y.toFixed(2), z: +G.sh.z.toFixed(2), landed: !!G.sh.landed },
@@ -6584,7 +6665,7 @@ window.__SR = {
     score: () => (gym && gym.score ? gym.score() : null),
     cheer: (v) => (gym && gym.cheer ? gym.cheer(v) : null),
     probe: (i) => (gym && gym.crowdProbe ? gym.crowdProbe(i == null ? 0 : i) : null),
-    /* v1.28.63 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
+    /* v1.28.64 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
     look: () => (gym && gym.lookState ? gym.lookState() : null),
     cam: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1), look: G.camLook.toArray().map((v) => +v.toFixed(2)) }),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(3) }; },
