@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.74';
-import { COURT } from './config.js?v=1.28.74';
+import { mergeSubtree } from './merge.js?v=1.28.75';
+import { COURT } from './config.js?v=1.28.75';
 
 const TAU = Math.PI * 2;
 
@@ -383,7 +383,7 @@ function paintSkyBand(g, w, h) {
 }
 
 /* ============================================================
- * v1.28.74 — 입체감 강화 공통 헬퍼
+ * v1.28.75 — 입체감 강화 공통 헬퍼
  *   · contactTexShared()  : 접지 그림자(contact shadow) 라디얼 텍스처
  *   · sheenTexShared()    : 코트 바닥 천장 채광 반사(sheen) 레이어 텍스처
  *   · addSheenPlane()     : 매트/바닥 위 애디티브 광택 평면 1장(드로우콜 +1)
@@ -668,7 +668,7 @@ export function buildGym(scene, renderer) {
   mat.receiveShadow = true;
   group.add(mat);
 
-  /* ---------- v1.28.74 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
+  /* ---------- v1.28.75 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
    *  · 매트 위 천장 채광 반사 레이어(애디티브 1콜) — 밋밋한 매트에 광택·원근감을 줍니다.
    *  · 마루 바닥에도 같은 반사 풀 1장(낮은 불투명도).
    *  · 접지 그림자: 선수 2명(동적) + 네트 폴·심판대·스툴·네트 아래 띠 → InstancedMesh 1콜. */
@@ -866,7 +866,7 @@ export function buildGym(scene, renderer) {
     new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
   );
   netGroup.add(cord);
-  /* v1.28.74 — 네트 물리 흔들림(출렁!) 준비: 상단 테이프·그물·코드 정점을 감쇠 사인파로 흔듭니다 */
+  /* v1.28.75 — 네트 물리 흔들림(출렁!) 준비: 상단 테이프·그물·코드 정점을 감쇠 사인파로 흔듭니다 */
   netMesh.userData.noMerge = true;
   const gymWaver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
@@ -874,7 +874,7 @@ export function buildGym(scene, renderer) {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x * 0.985, COURT.NET_POST + 0.01, 0));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.5, 0), new THREE.Vector3(x, 0.42, 0));
   });
-  /* v1.28.74 — 장력 끈(가이 로프) 4줄: 폴 상단 → 코트 밖 바닥 앵커(같은 LineSegments 콜에 추가) */
+  /* v1.28.75 — 장력 끈(가이 로프) 4줄: 폴 상단 → 코트 밖 바닥 앵커(같은 LineSegments 콜에 추가) */
   [-COURT.POST_X, COURT.POST_X].forEach((x) => {
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, 0.92));
     wirePts.push(new THREE.Vector3(x, COURT.NET_POST - 0.14, 0), new THREE.Vector3(x * 1.075, 0.012, -0.92));
@@ -1812,7 +1812,7 @@ export function buildGym(scene, renderer) {
   rays.name = 'god-rays';
   group.add(rays);
 
-  /* v1.28.74 — 천장 볼륨 빛줄기(실내 체육관): 코트 한가운데로 비스듬힝 내려오는 은은한 빛기둥 3장(인스턴스 1콜).
+  /* v1.28.75 — 천장 볼륨 빛줄기(실내 체육관): 코트 한가운데로 비스듬힝 내려오는 은은한 빛기둥 3장(인스턴스 1콜).
    *  화면 왼쪽 위에서 오른쪽 아래로 사선 강하 — 먼지·공기감을 살리고 코트 중앙에 밝은 풀을 만듭니다. */
   const shaftTex = canvasTex(64, 256, (g, w, h) => {
     const gx = g.createLinearGradient(0, 0, w, 0);
@@ -2102,15 +2102,15 @@ export function buildGym(scene, renderer) {
   }
 
   function updateStage(dt) {
-    /* v1.28.74 — 네트 흔들림(출렁!) 갱신: 체육관 + 지연 생성된 해변·네온 네트 */
+    /* v1.28.75 — 네트 흔들림(출렁!) 갱신: 체육관 + 지연 생성된 해변·네온 네트 */
     gymWaver.update(dt);
     if (beachSkin && beachSkin.net && beachSkin.net.waver) beachSkin.net.waver.update(dt);
     if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.update(dt);
-    /* v1.28.74 — 새 코트 2종: 네트 흔들림 + 블로섬 꽃잎 파티클(보일 때만) */
+    /* v1.28.75 — 새 코트 2종: 네트 흔들림 + 블로섬 꽃잎 파티클(보일 때만) */
     if (sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver) sunsetSkin.net.waver.update(dt);
     if (blossomSkin && blossomSkin.net && blossomSkin.net.waver) blossomSkin.net.waver.update(dt);
     if (blossomSkin && blossomSkin.group.visible && blossomSkin.petals) blossomSkin.petals.update(dt);
-    /* v1.28.74 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
+    /* v1.28.75 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
     if (group.visible) {
       matSheen.material.opacity = 0.34 + 0.05 * Math.sin(crowdT * 0.7);
       floorSheen.material.opacity = 0.16 + 0.03 * Math.sin(crowdT * 0.55 + 1.3);
@@ -2182,7 +2182,7 @@ export function buildGym(scene, renderer) {
     }
     return neonSkin;
   }
-  /* v1.28.74 — 새 코트 아레나 2종(선셋 루프탑 · 스프링 블로섬): 해변·네온처럼 고를 때만 지연 생성 */
+  /* v1.28.75 — 새 코트 아레나 2종(선셋 루프탑 · 스프링 블로섬): 해변·네온처럼 고를 때만 지연 생성 */
   function ensureSunset() {
     if (!sunsetSkin) {
       _deferBig = false;
@@ -2238,7 +2238,7 @@ export function buildGym(scene, renderer) {
     windowLight.color.setHex(0x7a4cff); windowLight.intensity = 0.45;
     lampA.intensity = 0; lampB.intensity = 0;
   }
-  /* v1.28.74 — 선셋 루프탑(따뜻한 노을) · 스프링 블로섬(맑은 봄 햇살) 조명 */
+  /* v1.28.75 — 선셋 루프탑(따뜻한 노을) · 스프링 블로섬(맑은 봄 햇살) 조명 */
   function lightSunset() {
     hemi.color.setHex(0xffc890); hemi.groundColor.setHex(0x4a2a30); hemi.intensity = 1.08;
     key.color.setHex(0xffb070); key.position.set(-7, 9, 10); key.intensity = 2.10;
@@ -2325,7 +2325,7 @@ export function buildGym(scene, renderer) {
     shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : skinId === 'sunset' ? 1.3 : skinId === 'blossom' ? 1.45 : 1),
     /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
     ringBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'blossom' ? 1.35 : skinId === 'sunset' ? 1.15 : 1),
-    /* v1.28.74 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
+    /* v1.28.75 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
     netWave: (amp, x, dir) => {
       const cur = skinId === 'beach' && beachSkin && beachSkin.net ? beachSkin.net.waver
         : skinId === 'neon' && neonSkin && neonSkin.net ? neonSkin.net.waver
@@ -2517,7 +2517,7 @@ function buildProNet(parent, opt) {
   }
   const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cordPts), new THREE.LineBasicMaterial({ color: opt.cordCol || 0xffffff, transparent: true, opacity: 0.92 }));
   netGroup.add(cord);
-  /* v1.28.74 — 프로 네트도 물리 흔들림(출렁!) — 정점 변형(드로우콜 0) + 장력 끈 */
+  /* v1.28.75 — 프로 네트도 물리 흔들림(출렁!) — 정점 변형(드로우콜 0) + 장력 끈 */
   netMesh.userData.noMerge = true;
   const waver = makeNetWaver({ tapeGeo, netMesh, cord, postX: COURT.POST_X });
   const wirePts = [];
@@ -3044,7 +3044,7 @@ function buildBeachCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'beach-mat';
   g.add(mat);
-  /* v1.28.74 — 해변 매트에도 채광 광택(sheen) 레이어 1장 */
+  /* v1.28.75 — 해변 매트에도 채광 광택(sheen) 레이어 1장 */
   const beachSheen = addSheenPlane(g, matW, matL, 0.006, 'beach-sheen');
   beachSheen.material.opacity = 0.22;
   const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -3632,7 +3632,7 @@ function buildNeonCourt(scene, root) {
   mat.receiveShadow = true;
   mat.name = 'neon-mat';
   g.add(mat);
-  /* v1.28.74 — 나이트 네온 매트에도 반사 광택(sheen) 레이어 1장(네온 블루 틴트) */
+  /* v1.28.75 — 나이트 네온 매트에도 반사 광택(sheen) 레이어 1장(네온 블루 틴트) */
   const neonSheen = addSheenPlane(g, matW, matL, 0.006, 'neon-sheen');
   neonSheen.material.opacity = 0.30;
   neonSheen.material.color.setHex(0x8fb8ff);
@@ -3820,7 +3820,7 @@ function buildNeonCourt(scene, root) {
 }
 
 /* ============================================================
- *  v1.28.74 — 🌇 선셋 루프탑 (sunset) · 🌸 스프링 블로섬 (blossom) — 새 코트 아레나 2종 (3 → 5종)
+ *  v1.28.75 — 🌇 선셋 루프탑 (sunset) · 🌸 스프링 블로섬 (blossom) — 새 코트 아레나 2종 (3 → 5종)
  *   · 선셋 루프탑: 2048px 노을 하늘 그라데이션 + 도시 스카이라인(창문 불빛) + 웜 오렌지/딥틸 코트
  *                  + 바닥 석양 반사 광택(sheen) + 루프탑 난간·스트링 라이트 + 네트 출렁
  *   · 스프링 블로섬: 맑은 봄 하늘 + 벚꽃 나무 실루엣(배경 + 3D) + 꽃잎 미세 파티클(저부하 36장 인스턴스 1콜)
@@ -4376,45 +4376,47 @@ function buildBlossomCourt(scene, root) {
   lawn.name = 'blossom-lawn';
   g.add(lawn);
 
-  /* 코트 매트 — 산뜻한 세이지 에이프런 + 크림 코트 + 분홍 포인트 */
+  /* 코트 매트 — v1.28.75: 차분한 세이지 그린 코트(#5f8f72~#6b9b7d 계열) + 분홍 포인트.
+   *  v1.28.75까지 크림(#c7d5ae~#dfe7c6) 바탕이라 흰 코트 라인이 거의 안 보였습니다(육안 적발).
+   *  바탕을 세이지 그린으로 내려 흰/아이보리 라인 대비 ≥3.5:1 · 핑크 벚꽃·네트·셔틀콕 시인성 UP. */
   const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
   const matTex = canvasTex(512, 1024, (c, w, h) => {
     const SX = w / matW, SZ = h / matL;
-    c.fillStyle = '#8fbf9c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#4c7a61'; c.fillRect(0, 0, w, h);                 // 에이프런 — 깊은 세이지
     for (let i = 0; i < 1200; i++) {
-      c.fillStyle = i % 3 ? 'rgba(240,255,235,0.30)' : 'rgba(70,120,90,0.18)';
+      c.fillStyle = i % 3 ? 'rgba(190,228,200,0.20)' : 'rgba(20,56,40,0.22)';
       c.fillRect(Math.random() * w, Math.random() * h, 1.8, 1.8);
     }
     const fx0 = (matW / 2 - COURT.DX - 0.14) * SX, fx1 = w - fx0;
     const fz0 = (matL / 2 - COURT.HALF_L - 0.14) * SZ, fz1 = h - fz0;
     const fw = fx1 - fx0, fh = fz1 - fz0;
     const gx = c.createLinearGradient(fx0, fz0, fx1, fz1);
-    gx.addColorStop(0, '#c7d5ae'); gx.addColorStop(0.45, '#d6e0bc'); gx.addColorStop(0.55, '#dfe7c6'); gx.addColorStop(1, '#c1d0a7');
+    gx.addColorStop(0, '#588f77'); gx.addColorStop(0.45, '#609a84'); gx.addColorStop(0.55, '#64a088'); gx.addColorStop(1, '#5b9480');
     c.fillStyle = gx; c.fillRect(fx0, fz0, fw, fh);
-    /* 중앙 봄 햇살 + 분홍 포인트 */
+    /* 중앙 봄 햇살 + 분홍 포인트 (바탕이 짙어져 옅게 — 라인 대비 보호) */
     c.save(); c.translate(w / 2, h / 2); c.scale(0.72, 1);
     const rg = c.createRadialGradient(0, 0, 10, 0, 0, h * 0.34);
-    rg.addColorStop(0, 'rgba(255,214,228,0.35)'); rg.addColorStop(0.55, 'rgba(255,236,244,0.16)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    rg.addColorStop(0, 'rgba(255,214,228,0.16)'); rg.addColorStop(0.55, 'rgba(255,236,244,0.07)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = rg; c.fillRect(-w, -h, w * 2, h * 2); c.restore();
     /* 가장자리 그늘 */
     for (const s of [0, w - 82]) {
       const eg = c.createLinearGradient(s, 0, s + 82, 0);
-      if (s === 0) { eg.addColorStop(0, 'rgba(70,104,84,0.34)'); eg.addColorStop(1, 'rgba(70,104,84,0)'); }
-      else { eg.addColorStop(0, 'rgba(70,104,84,0)'); eg.addColorStop(1, 'rgba(70,104,84,0.34)'); }
+      if (s === 0) { eg.addColorStop(0, 'rgba(16,44,30,0.36)'); eg.addColorStop(1, 'rgba(16,44,30,0)'); }
+      else { eg.addColorStop(0, 'rgba(16,44,30,0)'); eg.addColorStop(1, 'rgba(16,44,30,0.36)'); }
       c.fillStyle = eg; c.fillRect(s, fz0, 82, fh);
     }
     c.strokeStyle = 'rgba(0,0,0,0.10)'; c.lineWidth = 2;
     for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(fx0, fz0 + (fh / 10) * i); c.lineTo(fx1, fz0 + (fh / 10) * i); c.stroke(); }
     noiseFill(c, w, h, 6);
-    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#e88aa8', 0.18);
-    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#e88aa8', 0.18);
-    /* 필드 테두리: 세이지 그린 + 분홍 트림 */
-    c.strokeStyle = '#5f9a78'; c.lineWidth = 10; c.strokeRect(fx0, fz0, fw, fh);
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#ffb6cd', 0.26);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#ffb6cd', 0.26);
+    /* 필드 테두리: 딥 세이지 + 분홍 트림 */
+    c.strokeStyle = '#315f49'; c.lineWidth = 10; c.strokeRect(fx0, fz0, fw, fh);
     c.strokeStyle = '#ffb6cd'; c.lineWidth = 4; c.strokeRect(fx0 + 7, fz0 + 7, fw - 14, fh - 14);
   });
   const mat = new THREE.Mesh(
     new THREE.PlaneGeometry(matW, matL),
-    new THREE.MeshStandardMaterial({ map: matTex, color: 0xd4e0c2, roughness: 0.62, metalness: 0.01, envMapIntensity: 0.9 })
+    new THREE.MeshStandardMaterial({ map: matTex, color: 0x8c8c8c, roughness: 0.85, metalness: 0.01, envMapIntensity: 0.15 })
   );
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = 0.004;
@@ -4423,10 +4425,10 @@ function buildBlossomCourt(scene, root) {
   g.add(mat);
   /* 봄 햇살 반사 광택(sheen) — 은은한 화이트 핑크 */
   const sheen = addSheenPlane(g, matW, matL, 0.006, 'blossom-sheen');
-  sheen.material.opacity = 0.16;
-  sheen.material.color.setHex(0xfff0f4);
+  sheen.material.opacity = 0.10;                       /* v1.28.75 — 짙어진 코트 위 광택은 은은하게(라인 대비 보호) */
+  sheen.material.color.setHex(0xdfeee4);
   const lineMat = new THREE.MeshStandardMaterial({
-    color: 0xfffdf6, roughness: 0.46, metalness: 0, emissive: 0xfff4e0, emissiveIntensity: 0.22,
+    color: 0xffffff, roughness: 0.42, metalness: 0, emissive: 0xfff6e6, emissiveIntensity: 0.30,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   buildCourtLines(g, lineMat, 0.012);

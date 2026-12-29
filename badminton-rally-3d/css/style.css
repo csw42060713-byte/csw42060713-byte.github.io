@@ -4650,11 +4650,11 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.74");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.75");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
-/* v1.28.74 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
+/* v1.28.75 — 시우 & 하린 투샷 스플래시: 상단 딥 에메랄드 스크림 + 읽히는 COURT SMASH 로고 */
 #boot.splash .splash-topscrim {
   position: absolute; left: 0; right: 0; top: 0; height: 30%; pointer-events: none;
   background: linear-gradient(180deg, rgba(4,22,16,.90) 0%, rgba(4,22,16,.58) 34%, rgba(4,22,16,0) 100%);
@@ -4688,7 +4688,7 @@ body { background: #eef5fa; }
   font-size: 13px; font-weight: 800; line-height: 1.38; color: #ffffff; word-break: keep-all;
 }
 #boot.splash .splash-bar {
-  /* v1.28.74 — 얇은 네온 라임 로딩 바 */
+  /* v1.28.75 — 얇은 네온 라임 로딩 바 */
   height: 9px; border-radius: 999px; padding: 1px;
   background: rgba(4, 20, 15, .82); border: 1.5px solid rgba(214, 255, 79, .42);
   box-shadow: 0 0 12px rgba(201, 255, 67, .32), inset 0 1px 0 rgba(255, 255, 255, .10);
@@ -7538,7 +7538,7 @@ button, input, select, textarea { font-synthesis: none; }
 }
 
 /* ============================================================
-   v1.28.74 — 상자 개봉 손맛 대개편
+   v1.28.75 — 상자 개봉 손맛 대개편
    · 뚜껑·상단 파편만 위로 터져 날아가고 하단 열린 상자 몸통이 남아 빛이 솟아오름
    · 실제 재화가 상자 입구에서: 골드 동전 6~10개 분수 · 스킬 조각 카드 3D 플립 · 등급 색 빛기둥
    · 탭마다 금 균열 확대 + 스쿼시·스트레치 · 등급별 히트스톱/슬로우 · 진동(navigator.vibrate)
@@ -7651,11 +7651,11 @@ button, input, select, textarea { font-synthesis: none; }
   100% { transform: scale(1, 1) rotate(0deg); }
 }
 .co-card.stage-1.crack .co-artwrap { transition: filter .12s linear; }
-/* v1.28.74 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
+/* v1.28.75 — 개봉 순간 재화(동전·카드)가 폭발 플래시 위로 보이도록 아트웍 레이어 승격 */
 #chestopen .co-card.looting .co-artwrap { z-index: 6; }
 
 /* ============================================================
-   v1.28.74 — 시원한 로비(시작화면) 리뉴얼 · 브롤스타즈/클래시 로얄식 3단 구조
+   v1.28.75 — 시원한 로비(시작화면) 리뉴얼 · 브롤스타즈/클래시 로얄식 3단 구조
    · 상단: 재화 바 + LV·XP 바 + 엠블렘·트로피 스트립(.lobby-head)
    · 중앙: 넓게 비운 라이브 3D 코트 + 주인공! 배너 4줄은 좌/우 컴팩트 아이콘 칩(.lobby-chips)으로
    · 하단: 상자 4칸 + 시합 시작 + 5탭 (.m-body — 그대로)
@@ -7746,7 +7746,7 @@ button, input, select, textarea { font-synthesis: none; }
   #menu .lc-chip .lc-ico { font-size: 17px; }
 }
 
-/* v1.28.74 — 가방 코트·의상 탭: 코트 카드 5종(체육관·해변·네온·선셋·블로섬) — 3 + 2(가운데 정렬) 그리드 */
+/* v1.28.75 — 가방 코트·의상 탭: 코트 카드 5종(체육관·해변·네온·선셋·블로섬) — 3 + 2(가운데 정렬) 그리드 */
 .bag-outfits.bag-courts3 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .bag-courts3 .bag-outfit { grid-column: span 2; min-width: 0; }
 .bag-courts3 .bag-outfit:nth-child(4) { grid-column: 2 / span 2; }

@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.74';
+import { buildRacketModel } from './racket.js?v=1.28.75';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1324,7 +1324,7 @@ export class Athlete {
     this.jumpY = 0;
     this.swingState = null;
     this.lean = 0;
-    /* v1.28.74 — 이동 뱅크·스윙 후 착지 복원 상태 */
+    /* v1.28.75 — 이동 뱅크·스윙 후 착지 복원 상태 */
     this.bank = 0; this.pitchDyn = 0; this._swRec = 0; this._swPrev = null;
     this._pvR = null; this._pvF = null; this._bankT = 0; this._pitchDynT = 0;
     this.footstep = 0;
@@ -2391,7 +2391,8 @@ export class Athlete {
         const leadGap = (leadF.x - trailF.x) * dx + (leadF.z - trailF.z) * dz;
         hT = _homeOfW(leadKey, fc); const dLead = Math.hypot(st[leadKey].x - hT.x, st[leadKey].z - hT.z);
         hT = _homeOfW(trailKey, fc); const dTrail = Math.hypot(st[trailKey].x - hT.x, st[trailKey].z - hT.z);
-        const dur = Math.max(0.085, 0.125 - 0.030 * Math.min(1, spdS / 5.5));
+        /* v1.28.75 — 고속 샤세에서 스텝 시간을 줄여(0.085→0.060 하한) 발이 몸 뒤로 밀리기 전에 다음 발을 디딥니다 */
+        const dur = Math.max(0.060, 0.125 - 0.065 * Math.min(1, spdS / 5.5));
 
         // 리드발 → 따라발 → 리드발 … 교대(한 발이 땅에 닿는 순간 다음 발을 띄웁니다)
         /* v1.28.6 — 속도 4~4.5m/s 샤세에서 따라발이 몸 뒤로 끌려가며 무릎이 펴지던
@@ -2407,11 +2408,12 @@ export class Athlete {
            *  자리에 닿아(hold 0.72) 딛는 구간이 28% 남게 합니다.
            *  v1.28.6 — 이동 속도만큼 앞쪽으로 당겨 따라발이 몸 뒤로 끌리지 않게 합니다. */
           const wantProg = Math.min(0.56, Math.max(0.16, spdS * dur * 1.45));
-          const prog = Math.min(wantProg, maxProg);
+          /* v1.28.75 — 리드발이 가까워 maxProg 가 0 이 되더라도 따라발이 최소 0.10m 는 붙게(샤세 교대 유지) */
+          const prog = Math.min(wantProg, Math.max(maxProg, 0.10));
           if (prog > 0.05) {
             /* v1.28.6 — 따라발을 빠르게 당겨(0.60배 시간, hold 0.48) 몸이 앞서가기 전에 심음. */
             _startStep(st, trailKey, hTrail.x + dx * prog, hTrail.z + dz * prog,
-              Math.max(0.06, dur * 0.60), 0.48,
+              Math.max(0.055, dur * 0.60), 0.44,
               0.040 + 0.016 * Math.min(1, speed / 4.5), trailSide * 0.16, '');
             chSt = 'T';
           }
@@ -2424,10 +2426,14 @@ export class Athlete {
           /* v1.28.8 — 발이 IK 목표에 정확히 닿게 되면서(최종 발 고정 패스) 리드발 목표를
            *  조금 줄입니다. 0.54m 는 발이 목표에 못 미치던 시절의 보정값이라
            *  정확히 닿으면 최대 보폭이 0.88m·스윙 중 무릎이 펴졌습니다(0.40 → 0.78~0.84m). */
-          const ahead = Math.min(0.40, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
+          let ahead = Math.min(0.40, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
           const base = _footW(leadSide * baseHalf, 0, rootX, rootZ, cy, sy);
+          /* v1.28.75 — 스텝 각도 클램프: 리드발이 따라발에서 0.72m 넘게 벌어지지 않게 ahead 제한(최소 0.16 유지) */
+          const trailBehindN = Math.max(0, (rootX - trailF.x) * dx + (rootZ - trailF.z) * dz);
+          const maxAhead = Math.max(0.16, 0.72 - baseHalf - trailBehindN);
+          if (ahead > maxAhead) ahead = maxAhead;
           _startStep(st, leadKey, base.x + dx * ahead, base.z + dz * ahead,
-            dur, spdS < 2.4 ? 0.52 : 0.68,
+            dur, spdS < 2.4 ? 0.52 : 0.58,
             0.050 + 0.020 * Math.min(1, speed / 4.5),
             Math.max(-0.62, Math.min(0.62, Math.atan2(ldx, ldz) * 0.48 + leadSide * 0.10)), '');
           chSt = 'L';
@@ -3001,7 +3007,7 @@ export class Athlete {
     const rxv = -fz, rzv = fx;                       // 몸 기준 오른쪽
     const fwd = vx * fx + vz * fz;
     const side = vx * rxv + vz * rzv;
-    /* v1.28.74 — 이동 뱅크(가속 기울기 + 급정지 반대 브레이크): 절차형 남/여 선수도
+    /* v1.28.75 — 이동 뱅크(가속 기울기 + 급정지 반대 브레이크): 절차형 남/여 선수도
      *  실제 이동 속도·가속도를 몸 기준 오른쪽/앞으로 읽어 기울기를 보강합니다.
      *   · 이동 중: 가속·속도 방향으로 roll(좌우) · 달리면 앞으로 pitch
      *   · 급정지·방향 전환: 감속 가속도의 반대쪽으로 관성 브레이크 기울기 */
@@ -3026,7 +3032,8 @@ export class Athlete {
         this._baF += (aFb - this._baF) * ka;
       }
       /* roll + = 오른쪽으로 기움, pitch + = 앞으로 숙임 (VRM 쏠림과 같은 공식) */
-      this._bankT = Math.max(-0.22, Math.min(0.22, this._bvR * 0.050 + this._baR * 0.022));
+      /* v1.28.75 — 극단 뱅크 클램프 0.22→0.17: 5m/s 사이드 이동에서 몸이 20° 가까이 기울며 다리가 과도하게 벌어지던 것 완화 */
+      this._bankT = Math.max(-0.17, Math.min(0.17, this._bvR * 0.050 + this._baR * 0.022));
       this._pitchDynT = Math.max(-0.15, Math.min(0.17, this._bvF * 0.030 + this._baF * 0.020));
     }
     this.bank = this._spr('bank', this._bankT, 11, 0.9, dt);
@@ -3079,8 +3086,11 @@ export class Athlete {
      *  끝나고 복귀 스텝이 시작될 때 ikW 가 한 컷에 0.1→0.88 로 뛰어 무릎이 24~36° 꺾이던 끊김을
      *  ~0.1초에 걸쳐 이어 줍니다. 반대로 동작 시작(ikW 하강: 1→0.02)은 기존처럼 즉시 전환해
      *  런지·가위차기 동작 타이밍은 그대로입니다. */
-    if (ikW <= this.ikMix) this.ikMix = ikW;
-    else {
+    if (ikW <= this.ikMix) {
+      /* v1.28.75 — IK→포즈(런지·가위차기) 진입 순간 표시: 이어서 스냅 리미터가 부드럽게 감속 */
+      if (this.ikMix >= 0.6 && ikW < 0.6) this._ikDropT = 0;
+      this.ikMix = ikW;
+    } else {
       /* v1.28.50 — 런지 착지→중앙 복귀(recover)의 포즈→IK 인계는 빠르게(24→55/s):
        *  블렌딩이 길어지는 동안 포즈가 흔드는 발을 따라가며 접지 발이 미끄러졌습니다
        *  (21~28f 19.6cm). 인계를 3프레임으로 줄여 발이 제자리로 고정되게 합니다. */
@@ -3224,7 +3234,7 @@ export class Athlete {
      *  jumpSmash(공중 가위차기)는 기존 곡선을 그대로 둡니다. */
     let wtLoad = 0, wtPush = 0;
     if (this.swingState && !this.swingState.fake) {
-      /* v1.28.74 — 체중 이동을 모든 오버해드 빅 스윙으로 확장: 스매시 1.0 · 클리어/드롭/점프 커트 0.55
+      /* v1.28.75 — 체중 이동을 모든 오버해드 빅 스윙으로 확장: 스매시 1.0 · 클리어/드롭/점프 커트 0.55
        *  (백핸드 스매시는 기존처럼 0 · 점프 스매시는 공중이라 제외) */
       const wt = this.swingState.type;
       const wtW = wt === 'smash' && !this.swingState.backhand ? 1.0
@@ -3236,7 +3246,7 @@ export class Athlete {
       }
     }
     this._wtLoad = wtLoad; this._wtPush = wtPush;
-    /* v1.28.74 — 스윙 종료 감지 → 착지 복원 settle 트리거 */
+    /* v1.28.75 — 스윙 종료 감지 → 착지 복원 settle 트리거 */
     if (this._swPrev && !this.swingState && this._swPrev !== 'fake') {
       const pt = this._swPrev;
       if (pt === 'smash' || pt === 'clear' || pt === 'drop' || pt === 'jumpSmash' || pt === 'jumpCut' || pt === 'serveLong') this._swRec = 1;
@@ -4077,7 +4087,7 @@ export class Athlete {
       + 0.06 * serveK + 0.12 * recvK + 0.12 * wFollow + 0.10 * undK * (1 - 0.6 * Math.min(1, sideDef))
       - 0.08 * Math.min(1, sideDef);   // v1.28.57 — 사이드 수비는 상체를 덜 숙이고 옆으로 기입니다
     this.lean = this._spr('lean', leanT, 2.7, 0.5, dt);
-    /* v1.28.74 — 스윙 후 착지 복원(감쇠 settle): 스윙이 끝나는 순간 무게중심이 살짝 가라앉았다 올라오듯 부드럽게 정착 */
+    /* v1.28.75 — 스윙 후 착지 복원(감쇠 settle): 스윙이 끝나는 순간 무게중심이 살짝 가라앉았다 올라오듯 부드럽게 정착 */
     this._swRec = Math.max(0, (this._swRec || 0) - dt * 2.8);
     /* v1.18 — 몸 기울기를 전신에 그대로 주면 몸을 축으로 발이 공중/지하로 돌아갑니다.
      *  실제 선수도 골반은 수직에 가깝고 가슴이 앞으로 숙으므로, 기울기의 35%만
@@ -4085,7 +4095,7 @@ export class Athlete {
     this.body.rotation.x = this.lean * 0.35 + this.pitchDyn * 0.50 + 0.045 * this._swRec;
     this.body.rotation.z = -side * 0.020 - Math.cos(this.gait * 0.5) * 0.018 * runK
       - this.sideDir * 0.055 * this.sideK + sDir * 0.05 * sideDef + slideArm * 0.10 * sd
-      + this.bank * 0.55;   /* v1.28.74 — 이동 뱅크(급정지 브레이크 포함) */
+      + this.bank * 0.50;   /* v1.28.75 — 이동 뱅크 · v1.28.75 — 몸통 0.55→0.50(자연스러운 기울기) */
 
     if (s.faceYaw != null) this.root.rotation.y = s.faceYaw;
     /* v1.17 — 수비 자세에서는 상체를 숙인 만큼 목을 앞으로 내밀어
@@ -4833,7 +4843,7 @@ export class Athlete {
       spineT = BASE_OV + sv;
     }
     this.torso.rotation.x = this._spr('spine', spineT, 5.2, 0.8, dt);
-    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still * calm + sideBendT + this.bank * 0.60;   /* v1.28.74 — 가슴·어깨가 골반보다 더 기움 */
+    this.torso.rotation.z = -side * 0.035 + Math.sin(this.idleT * 2.1) * 0.004 * still * calm + sideBendT + this.bank * 0.55;   /* v1.28.75 — 가슴·어깨가 골반보다 더 기움 · v1.28.75 0.60→0.55 */
     /* v1.19 — 시선. 이제까지 머리는 늘 정면을 봤습니다(인형 같음).
      *  main.js/ai.js가 셔틀 방향을 '몸 기준 좌우·상하'로 넘겨 주면 목이 그쪽으로
      *  따라가고, 어깨 회전은 목이 일부만 상쇄합니다. 급격한 전환은 제한합니다. */
@@ -4973,7 +4983,15 @@ export class Athlete {
      *  IK 가 지배하는 걸음 구간(ikM>0.5)에서만 최종 다리 관절의 프레임 이동량을
      *  14°/f 로 부드럽게 제한합니다(포즈 주도 스윙·런지·가위차기는 그대로 — 스텝 전환만). */
     {
-      const stepBlend = ikM > 0.5 ? Math.min(1, (ikM - 0.5) / 0.4) : 0;
+      /* v1.28.75 — 블렌딩 중간(0.02<ikM≤0.5)에도 최소 0.30 상한: 포즈↔IK 인계 구간의 한 컷 점프 완화 */
+      let stepBlend = ikM > 0.5 ? Math.min(1, (ikM - 0.5) / 0.4) : (ikM > 0.02 ? 0.30 : 0);
+      /* v1.28.75 — 대각선 추격→런지 진입 한 프레임에 무릎이 28°/f 튀던 끊김:
+       *  IK 가 포즈로 넘어간 직후 ~0.10초 동안 리미터를 이어 걸어(0.55→0) 부드럽게 감속합니다. */
+      if (this._ikDropT != null) {
+        this._ikDropT += dt;
+        if (this._ikDropT < 0.14) stepBlend = Math.max(stepBlend, 0.60 * (1 - this._ikDropT / 0.14));
+        else this._ikDropT = null;
+      }
       const jp = this._jp || (this._jp = { hl: null, hr: null, kl: null, kr: null, sl: null, sr: null });
       const cap = 14 * 0.017453292519943295 * 60 * dt;
       const lim = (obj, prevKey, axis) => {
@@ -4992,7 +5010,7 @@ export class Athlete {
     }
     /* v1.28.70 — 승리 세리머니 라켓 던지기/바닥 배치 진행 */
     this._updateToss(dt);
-    /* v1.28.74 — 지연 로딩 VRM 아바타(시우·하린)가 붙어 있으면 같은 포즈를 VRM 본에 리타게팅 */
+    /* v1.28.75 — 지연 로딩 VRM 아바타(시우·하린)가 붙어 있으면 같은 포즈를 VRM 본에 리타게팅 */
     if (this.onAfterUpdate) this.onAfterUpdate(this, dt, s);
   }
 }
