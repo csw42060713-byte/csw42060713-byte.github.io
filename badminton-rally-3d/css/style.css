@@ -7124,19 +7124,20 @@ button.bag-outfit { appearance: none; font-family: inherit; cursor: pointer; col
 .emote-bubble.ai::after { left: auto; right: 14px; border-color: #ffb37a; }
 .emote-bubble.show { opacity: 1; transform: translate(-50%, -100%) scale(1); }
 
-/* 🏆 승리 세리머니 캡션 (#victory-ui) */
+/* 🏆 승리 세리머니 캡션 (#victory-ui) — v1.28.71: 하늘로 던진 라켓(화면 상단 중앙, 정점 y≈18px)과
+ *  겹치던 문제 → 화면 아래쪽 가로 알약으로 이동. HUD·결과 화면은 숨김 상태라 겹치는 UI 없음. */
 .victory-ui {
-  position: fixed; left: 50%; top: calc(16% + var(--sat)); transform: translateX(-50%); z-index: 40;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 18px 8px;
-  border-radius: 18px; text-align: center; cursor: pointer; pointer-events: auto;
+  position: fixed; left: 50%; top: auto; bottom: calc(22px + var(--sab)); transform: translateX(-50%); z-index: 40;
+  display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 8px; padding: 6px 14px 5px;
+  border-radius: 999px; text-align: center; cursor: pointer; pointer-events: auto;
   background: linear-gradient(180deg, rgba(12, 62, 47, 0.94), rgba(4, 28, 22, 0.96));
   border: 2px solid #ffd45e; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 212, 94, 0.3);
-  color: #f4ffe8; font-family: var(--font); max-width: calc(100% - 24px); backdrop-filter: none;
+  color: #f4ffe8; font-family: var(--font); width: max-content; max-width: calc(100vw - 16px); backdrop-filter: none;
 }
 .victory-ui.hidden { display: none; }
-.victory-ui b { font-size: 20px; font-weight: 900; letter-spacing: -.02em; color: #ffe27a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
-.victory-ui span { font-size: 12px; font-weight: 900; color: #f4ffe8; word-break: keep-all; }
-.victory-ui small { font-size: 8.5px; font-weight: 800; color: #b9d8cc; }
+.victory-ui b { font-size: 17px; font-weight: 900; letter-spacing: -.02em; color: #ffe27a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); line-height: 1.15; }
+.victory-ui span { font-size: 12px; font-weight: 900; color: #f4ffe8; word-break: keep-all; line-height: 1.2; }
+.victory-ui small { font-size: 9px; font-weight: 800; color: #cfe9df; line-height: 1.2; margin-left: 2px; }
 .victory-ui.pop { animation: vicPop .42s cubic-bezier(.2, 1.7, .4, 1) both; }
 @keyframes vicPop { 0% { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(.82); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
 
@@ -7220,8 +7221,10 @@ button.bag-outfit { appearance: none; font-family: inherit; cursor: pointer; col
   .cos-card b { font-size: 10.5px; }
   #hud .emote-btn { bottom: calc(206px + var(--sab)); padding: 3px 8px 3px 6px; }
   #hud .emote-btn small { max-width: 62px; font-size: 8.5px; }
-  .victory-ui b { font-size: 18px; }
+  .victory-ui { padding: 5px 10px 4px; gap: 1px 6px; }
+  .victory-ui b { font-size: 15px; }
   .victory-ui span { font-size: 11px; }
+  .victory-ui small { font-size: 8px; }
   .ki-wallet b { font-size: 12px; }
   .att-ms b { font-size: 8.5px; }
 }

@@ -1,12 +1,12 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.70)
+ * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.71)
  *   · 앱 셸(HTML·압축 CSS·번들 JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 접두사는 독립 앱 전용 'court-smash-standalone-' — 같은 오리진의
  *     다른 앱(badminton-rally-3d) 캐시는 건드리지 않습니다.
  *   · 외부 요청(온라인 대전 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.70';
+const VERSION = '1.28.71';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 

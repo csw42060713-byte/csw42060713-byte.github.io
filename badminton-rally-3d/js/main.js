@@ -15,7 +15,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT,
-} from './config.js?v=1.28.70';
+} from './config.js?v=1.28.71';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -25,30 +25,30 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.70';
+} from './store.js?v=1.28.71';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.70';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.70';
-import { mergeStaticScene } from './merge.js?v=1.28.70';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.70';
-import { Athlete } from './athlete.js?v=1.28.70';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.70';
-import { ShuttleView } from './shuttle.js?v=1.28.70';
-import { RestView } from './restview.js?v=1.28.70';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.70';
-import { Input } from './input.js?v=1.28.70';
-import { SwipeTrail } from './swipetrail.js?v=1.28.70';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.70';
-import { sfx } from './audio.js?v=1.28.70';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.70';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.70';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.70';
-import { OnlineNet } from './online.js?v=1.28.70';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.70';
-import { RacketViewer } from './viewer.js?v=1.28.70';
+} from './progress.js?v=1.28.71';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.71';
+import { mergeStaticScene } from './merge.js?v=1.28.71';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.71';
+import { Athlete } from './athlete.js?v=1.28.71';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.71';
+import { ShuttleView } from './shuttle.js?v=1.28.71';
+import { RestView } from './restview.js?v=1.28.71';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.71';
+import { Input } from './input.js?v=1.28.71';
+import { SwipeTrail } from './swipetrail.js?v=1.28.71';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.71';
+import { sfx } from './audio.js?v=1.28.71';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.71';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.71';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.71';
+import { OnlineNet } from './online.js?v=1.28.71';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.71';
+import { RacketViewer } from './viewer.js?v=1.28.71';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2208,7 +2208,17 @@ function resolvePlayerHit(now) {
     ui.setCombo(tier);
     addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
     /* v1.28.43 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
-    if (tier >= 10) sfx.cheer(tier >= 15 ? 0.62 : 0.42);
+    if (tier >= 10) {
+      sfx.cheer(tier >= 15 ? 0.62 : 0.42);
+      /* v1.28.71 — 장랠리 관중 환호 파도: 10·15타에 3D 관중이 일어나 팔을 흔들고(1차), 0.42초 뒤 2차 파도가
+       *  이어집니다. 무대 LED 보드도 crowdCheer 에 비례해 번쩍입니다. */
+      if (gym && gym.cheer) {
+        gym.cheer(tier >= 15 ? 0.85 : 0.55);
+        G.crowdWaveAt = G.now + 0.42;
+        G.crowdWaveV = tier >= 15 ? 0.8 : 0.5;
+        G.crowdWaveN = (G.crowdWaveN || 0) + 1;
+      }
+    }
   }
   recordDna(type, targetX, targetZ, vel, q, techUsed ? techUsed.id : null, isFever);
   // 풋워크 연출 — 앞발 런지 + (스매시면) 점프
@@ -2230,8 +2240,8 @@ function resolvePlayerHit(now) {
     G.combo += 1;
     G.comboBest = Math.max(G.comboBest, G.combo);
     ui.callout(G.combo >= 3 ? 'PERFECT x' + G.combo : 'PERFECT', 'perfect', 620);
-    G.punch = 0.5;
-    G.kick = 0.12;
+    G.punch = Math.max(G.punch || 0, 0.5);
+    G.kick = Math.max(G.kick || 0, 0.12);
     addCoinsLater(REWARD.perfect);
     sfx.combo(G.combo);
     /* v1.28.19 — 3·5·10 콤보 도달: 시각·타격 효과 + 코인 보너스 + 리듬 버프 */
@@ -2268,22 +2278,24 @@ function resolvePlayerHit(now) {
     : (fxStyle === 'burst' ? 'arc' : fxStyle);
   if (isFever) {
     fx.smash(hitPos, face.effect, (2.05 + fxEvo * 0.06) * powK, dirV, { evo: fxEvo, style: 'burst' });
-    G.shake = 0.025 * Math.sqrt(powK);
-    G.kick = 0.2;
-    G.punch = 1;
+    G.shake = Math.max(G.shake || 0, 0.025 * Math.sqrt(powK));
+    G.kick = Math.max(G.kick || 0, 0.2);
+    G.punch = Math.max(G.punch || 0, 1);
     screenFlash(pal.hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
     fx.smash(hitPos, face.effect, (1.55 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
-    G.shake = 0.013 * Math.sqrt(powK);
-    G.kick = 0.14;
-    G.punch = 0.78;
+    G.shake = Math.max(G.shake || 0, 0.013 * Math.sqrt(powK));
+    /* v1.28.71 — 아래 대입이 위 히트스톱 블록의 kick(0.22)을 더 작은 값으로 덮어쓰던 것 수정(Math.max) */
+    G.kick = Math.max(G.kick || 0, 0.14);
+    G.punch = Math.max(G.punch || 0, 0.78);
     screenFlash(pal.hot, 0.32);
     ui.callout(type === 'jumpCut' ? 'JUMP CUT' : 'JUMP SMASH', 'perfect', 900);
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
     fx.smash(hitPos, face.effect, (1.05 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
-    G.kick = 0.1 * qp;
-    G.punch = 0.38 * qp;
+    G.kick = Math.max(G.kick || 0, 0.1 * qp);
+    G.shake = Math.max(G.shake || 0, 0.009 * qp * Math.sqrt(powK));   // v1.28.71 — 일반 스매시에도 미세 카메라 셰이크
+    G.punch = Math.max(G.punch || 0, 0.38 * qp);
     screenFlash(pal.hot, 0.34);
   } else if (type === 'cut') {
     /* v1.28.37 — 수비 커트: 판정과 무관하게 깎아내는 전용 slice 임팩트(얇은 칼날 빛줄기 + 충격링) */
@@ -3228,6 +3240,19 @@ function judgeLocal() {
 
   // 서브가 상대 코트에 들어갔는데 리시버가 못 받음 → 서버 득점 (위 로직 유지)
 
+  /* v1.28.71 — 스매시 결정구 착지 임팩트: 상대 코트에 꽂히는 순간 코트 바닥 충격파·먼지·미세 셰이크.
+   *  (fx 풀을 재사용하므로 드로우콜 증가 없음 · 일반 랠리 착지에는 발동하지 않음) */
+  if (!G.netFault && pointTo === 'me' && reason === 'IN' &&
+      (G.lastShotType === 'smash' || G.lastShotType === 'kill' || G.lastShotType === 'jumpSmash' || G.lastShotType === 'jumpCut')) {
+    const lpx = new THREE.Vector3(x, 0.03, z);
+    fx.smash(lpx, racket().effect, 0.9 * (G.powerK || 1), new THREE.Vector3(0, 1, 0), { evo: G.evo || 0, style: 'burst' });
+    fx.dust(lpx, '#e8fff4', 14);
+    screenFlash(fxPalette(racket().effect).hot, 0.2);
+    G.shake = Math.max(G.shake || 0, 0.014);
+    G.landImpact = (G.landImpact || 0) + 1;
+    try { sfx.landHeavy(); } catch (e) { /* 무음 */ }
+  }
+
   if (pointTo === 'me' && !G.netFault && reason === 'IN') {
     G.matchStats.winners += 1;
     G.winnerTypes = G.winnerTypes || {};
@@ -3628,6 +3653,7 @@ function startMatch(rival, onlineCfg, training) {
   P.pivotK = 0;
   P.restLean = 0; P.splitT = 0;
   G.hitstop = 0; G.shake = 0; G.kick = 0; G.timeScale = 1; G.feverDecay = 0;
+  G.crowdWaveAt = 0; G.crowdWaveV = 0; G.crowdWaveN = 0; G.crowdWave2N = 0; G.landImpact = 0;
   G.rest = null; G.restNext = G.now + 4;
   G.restSeq = false;
   G.camOrbit = null;
@@ -4683,6 +4709,13 @@ function updateGame(dt) {
   if (G.speedBadgeUntil && now >= G.speedBadgeUntil) { G.speedBadgeUntil = 0; ui.hideSpeedBadge(); }
   if (G.tacticClearUntil && now >= G.tacticClearUntil) { G.tacticClearUntil = 0; ui.hideTacticClear(); }
   runTimers(dt);
+  /* v1.28.71 — 장랠리 관중 환호 파도 2차(10·15타 때 예약된 0.42초 뒤 물결) */
+  if (G.crowdWaveAt && now >= G.crowdWaveAt) {
+    const wv = G.crowdWaveV || 0.5;
+    G.crowdWaveAt = 0;
+    if (gym && gym.cheer) gym.cheer(wv);
+    G.crowdWave2N = (G.crowdWave2N || 0) + 1;
+  }
   /* v1.28.70 — 승리 세리머니 재생 중 */
   if (G.phase === 'victory') { updateVictory(dt); return; }
   /* v1.28.2 — 방장 리시브 판정 유예: 상대 코트에 공이 떨어진 순간 바로 점수를 확정하지
@@ -5054,8 +5087,11 @@ function updateGame(dt) {
   const speedF = Math.min(1, P.speedNow / 3);
   P.bobPhase += dt * (4 + speedF * 8);
   updatePlayerBody(dt, P.speedNow);
-  if (G.kick > 0) G.kick *= Math.pow(0.02, dt);
-  if (G.shake > 0) G.shake *= Math.pow(0.01, dt);
+  /* v1.28.71 — 타격 임펄스 감쇠: kick(FOV 펀치) · shake(미세 흔들림) · punch(롤/줌 잔상)가 모두 0으로 돌아갑니다.
+   *  이전에는 G.punch 가 감쇠 없이 남아 첫 타격 뒤 FOV(+3°)·롤 진동이 시합 내내 굳어 있었습니다. */
+  if (G.kick > 0) G.kick = G.kick < 0.002 ? 0 : G.kick * Math.pow(0.02, dt);
+  if (G.shake > 0) G.shake = G.shake < 0.0004 ? 0 : G.shake * Math.pow(0.01, dt);
+  if (G.punch > 0) G.punch = G.punch < 0.004 ? 0 : G.punch * Math.pow(0.004, dt);
 
   // --- HUD 힌트 (피로/랠리) ---
   if (G.tutorial) tutorialUpdate(dt);
@@ -5117,7 +5153,8 @@ function updateCamera(dt) {
       ey + Math.sin(pitch) * L,
       ez + Math.cos(yaw) * Math.cos(pitch) * L
     );
-    const roll = -P.vx * 0.0018 + (G.punch || 0) * 0.002;
+    /* v1.28.71 — 1인칭에도 미세 셰이크 롤(결정론적 사인) */
+    const roll = -P.vx * 0.0018 + (G.punch || 0) * 0.002 + Math.sin(G.now * 137.0 + 1.1) * (G.shake || 0) * 0.5;
     if (posSnap === 2) {
       G.camLook.copy(lookAt);                       // v1.28.50 — 초기화는 새 구도로 바로
     } else {
@@ -5130,7 +5167,7 @@ function updateCamera(dt) {
     }
     camera.lookAt(G.camLook);
     camera.rotateZ(roll + (P.camCrouch || 0) * 0.03);
-    applyFov(fov1p() + P.breathe * 2.2 + G.kick * 8 + (P.slide ? 3.5 : 0)
+    applyFov(fov1p() + P.breathe * 2.2 + (G.kick || 0) * 8 + (G.shake || 0) * 36 + (P.slide ? 3.5 : 0)
       + Math.min(1, P.jy / 0.65) * 3.2 - Math.max(0, -(P.camDip || 0)) * 9, dt);
   } else {
     /* v1.7 — 클래식 3D 배드민턴 카메라
@@ -5172,7 +5209,20 @@ function updateCamera(dt) {
     G.camLook.z += (lookAt.z - G.camLook.z) * kl;
     camera.lookAt(G.camLook);
     camera.rotateZ((G.punch || 0) * 0.003 * Math.sin(G.now * 46));
-    applyFov(CT.fov + P.breathe * 1.6 + (G.punch || 0) * 3 + (P.slide ? 2 : 0) + track3 * 2, dt);
+    /* v1.28.71 — 3인칭 타격 카메라: 스매시·강타 순간의 FOV 펀치(kick)와 미세 카메라 셰이크(shake)를
+     *  실제로 적용합니다. 그동안 G.kick·G.shake 는 값만 계산되고 3인칭 카메라에서는 쓰이지 않았습니다.
+     *  결정론적 사인 합성(프레임 난수 없음) — 잔상은 감쇠로 0.15초 안에 잦아듭니다. */
+    const shk3 = G.shake || 0;
+    if (shk3 > 0.0004) {
+      const ts3 = G.now;
+      const jdx = Math.sin(ts3 * 91.0) * shk3 * 0.9, jdy = Math.sin(ts3 * 113.0 + 0.7) * shk3 * 1.3, jrz = Math.sin(ts3 * 137.0 + 1.1) * shk3 * 0.55;
+      camera.position.x += jdx;
+      camera.position.y += jdy;
+      camera.rotateZ(jrz);
+      G.camJit = { dx: +jdx.toFixed(4), dy: +jdy.toFixed(4), rz: +jrz.toFixed(4) };
+    } else G.camJit = null;
+    G.camBaseFov = CT.fov + P.breathe * 1.6 + (P.slide ? 2 : 0) + track3 * 2;
+    applyFov(G.camBaseFov + (G.punch || 0) * 3 + (G.kick || 0) * 4.5, dt);
   }
   // 시점 전환 직후에는 보간 없이 바로 앉히도록 applyView 에서 카메라를 재설정합니다
   G.camSnap = false;                                  // v1.28.50 — 스냅 요청은 이 프레임에서 소비
@@ -7120,7 +7170,9 @@ window.__SR = {
   cam: () => camera.position.toArray().map(v => +v.toFixed(2)),
   /* v1.28.50 — 카메라 추적 실측용: 위치·시선·FOV·롤·흔들림 (프레임별 각속도·튐 측정) */
   camState: () => ({ pos: camera.position.toArray(), quat: camera.quaternion.toArray(), look: [G.camLook.x, G.camLook.y, G.camLook.z],
-    fov: camera.fov, shake: G.shake || 0, punch: G.punch || 0, kick: G.kick || 0 }),
+    fov: camera.fov, shake: G.shake || 0, punch: G.punch || 0, kick: G.kick || 0,
+    /* v1.28.71 — 타격 카메라 임펄스 실측: 이번 프레임에 적용된 셰이크 오프셋 · 임펄스 제외 기준 FOV */
+    jit: G.camJit ? Object.assign({}, G.camJit) : null, baseFov: +(G.camBaseFov || 0).toFixed(2) }),
   ff: (sec) => {
     const n = Math.max(1, Math.round((sec || 0.1) * 60));
     for (let i = 0; i < n; i++) stepGame(1 / 60);
