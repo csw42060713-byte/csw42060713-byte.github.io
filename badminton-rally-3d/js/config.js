@@ -454,8 +454,11 @@ export function fx(s) {
   const lv = (k) => Math.max(STAT.MIN, Math.min(STAT.MAX, s[k] | 0));
   const sta = lv('stamina'), spd = lv('speed'), pow = lv('power');
   return {
-    staminaMax: 72 + sta * 4,         // 92 → 152
-    staminaDrain: 1.06 - sta * 0.028, // 0.92 → 0.5
+    /* v1.28.65 — 체력 밸런스 조정(사용자 피드백: 기존 92→152 체력량이 너무 많아 체력 강화 체감이 약함)
+     *  max 52 + sta×3 (기본 sta5 = 67 · 만렙 sta20 = 112) · drain 1.25 − sta×0.032 (sta5 = 1.09 · sta20 = 0.61).
+     *  → 같은 시간 랠리에서 게이지가 눈에 보이게 줄고, 체력 한 칸마다 최대치 +3·소모 −3.2% 체감이 살아납니다. */
+    staminaMax: 52 + sta * 3,          // 67 → 112
+    staminaDrain: 1.25 - sta * 0.032,  // 1.09 → 0.61
     staminaRegen: 0.7 + sta * 0.045,
     setRecover: 0.3 + sta * 0.021,    // 세트 간 회복률 0.4 → 0.72
     /* v1.28.61 — 초반 이동 속도 상향(사용자: "처음 스피드 좀 답답한데"): 3.45 + spd×0.135 →
@@ -820,9 +823,10 @@ export const RACKET_SKINS = [
     desc: '금빛 프레임에 골드 거트·그립, 번개 스텐실과 골드 번개 오라가 어울리는 우승자 스킨',
     cfg: { body: 'power77', frame: 'gold', string: 'gold', grip: 'gold', stencil: 'bolt', charm: 'none', effect: 'goldbolt', initial: '' } },
   { id: 'blazeRed', name: '블레이즈 레드', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff5a2f', color2: '#ffc36b',
-    tag: '불꽃 오라', hint: '파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 블레이즈 오라',
-    desc: '붉은 프레임과 크림슨 거트, 블레이즈 오라가 타오르는 공격형 스킨',
-    cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'none', charm: 'none', effect: 'blaze', initial: '' } },
+    tag: '불꽃 투톤 라인', hint: '파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 스피드 윙 라인',
+    desc: '붉은 프레임과 크림슨 거트, 코랄 그립에 스피드 윙 라인을 얹은 고급 투톤 스킨',
+    /* v1.28.65 — 고급(a)은 투톤 + 얇은 라인 스텐실까지(전용 오라 이펙트는 에픽 이상으로 절제) */
+    cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
   { id: 'frostIce', name: '프로스트 아이스', emoji: '❄', hidden: false, rarity: 'r', color: '#a9e8ff', color2: '#ffffff',
     tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크',
     desc: '아크 화이트 프레임에 아이스 블루 거트와 깃털 아크가 서리처럼 내려앉은 스킨',
@@ -836,9 +840,10 @@ export const RACKET_SKINS = [
     desc: '깊은 바다빛 틸 프레임에 아쿠아 거트·그립, 물결 파문 오라가 퍼지는 스킨',
     cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'aqua', stencil: 'shuttle', charm: 'none', effect: 'riptide', initial: '' } },
   { id: 'copperForge', name: '코퍼 포지', emoji: '🔥', hidden: false, rarity: 'n', color: '#e2743a', color2: '#ffd9a0',
-    tag: '용암 열기', hint: '코퍼 브론즈 프레임 · 코퍼 거트·그립 · 용암 균열',
-    desc: '구리빛 프레임과 코퍼 거트·그립에 용암 균열 오라가 번지는 스킨',
-    cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'copper', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
+    tag: '매트 코퍼', hint: '코퍼 브론즈 프레임 · 코퍼 거트·그립 — 장식 없는 매트 단색',
+    desc: '구리빛 프레임과 코퍼 거트·그립만으로 승부하는 일반 등급 매트 단색 스킨',
+    /* v1.28.65 — 6등급 비주얼 계단: 일반(n)은 매트 단색(이펙트·스텐실 없음)으로 절제 */
+    cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'copper', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   /* ---------- 히든 10종 ---------- */
   { id: 'phantom', name: '팬텀 라이트닝', emoji: '🌩', hidden: true, rarity: 'e', color: '#a487ff', color2: '#efe6ff',
     tag: '보랏빛 낙뢰', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트 · 바이올렛 그립 · 번개 셔틀 오라',
@@ -901,8 +906,98 @@ export const RACKET_SKINS = [
     tag: '구름과 바람', hint: '스카이 블루 프레임 · 클라우드 화이트 거트 · 스카이 그립 · 클라우드 크레스트 · 구름 참 · 스카이 클라우드',
     desc: '맑은 하늘빛 프레임 위로 구름 솜털과 바람 링이 맴도는 구름·바람 테마 스킨',
     cfg: { body: 'aero', frame: 'sky', string: 'cloud', grip: 'sky', stencil: 'cloud', charm: 'cloud_puff', effect: 'cloud', initial: '' } },
+  /* ---------- v1.28.65 — 신규 10종(일반 +5 · 고급 +5 · 총 31종) — 6등급 비주얼 계단 · 속성 진화 라인 1·2단계 ---------- */
+  /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 (속성 진화 1단계) */
+  { id: 'emberSpark', name: '불씨', emoji: '🔥', hidden: false, rarity: 'n', color: '#c96a3a', color2: '#ffd9a0',
+    tag: '은은한 불씨', hint: '코퍼 프레임 · 코퍼 거트 · 블랙 그립 — 장식 없는 매트 단색',
+    desc: '이제 막 피어나는 불씨처럼 구리빛 한 줄기만 남긴 일반 등급 매트 스킨',
+    evo: { line: 'fire', stage: 1 },
+    cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'dewDrop', name: '이슬방울', emoji: '💧', hidden: false, rarity: 'n', color: '#3f9fd0', color2: '#d7f5ff',
+    tag: '맑은 이슬', hint: '로열 네이비 프레임 · 아쿠아 거트 · 블랙 그립 — 매트 단색',
+    desc: '이슬 맺힌 아침처럼 짙은 네이비 위에 아쿠아 거트 한 줌 — 물 속성 진화의 시작',
+    evo: { line: 'water', stage: 1 },
+    cfg: { body: 'control', frame: 'navy', string: 'aqua', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'iceShard', name: '성에', emoji: '❄', hidden: false, rarity: 'n', color: '#bfe7f7', color2: '#ffffff',
+    tag: '창가의 성에', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 — 매트 단색',
+    desc: '추운 아침 창가에 낀 성에처럼 흰 프레임과 아이스 거트만으로 맑게 번지는 스킨',
+    evo: { line: 'ice', stage: 1 },
+    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'leafWind', name: '산들바람', emoji: '🌿', hidden: false, rarity: 'n', color: '#5fae72', color2: '#d9ffd0',
+    tag: '솔솔 산들바람', hint: '스텔스 카본 프레임 · 형광 라임 거트 · 블랙 그립 — 매트 단색',
+    desc: '코트 위로 스치는 산들바람처럼 검은 카본에 라임 거트 하나만 얹은 스킨',
+    evo: { line: 'wind', stage: 1 },
+    cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'moonSilver', name: '달빛', emoji: '🌙', hidden: false, rarity: 'n', color: '#c7d3e6', color2: '#ffffff',
+    tag: '고요한 달빛', hint: '스텔스 카본 프레임 · 화이트 거트 · 화이트 그립 — 매트 단색',
+    desc: '밤하늘 달빛처럼 검은 프레임에 화이트 거트·그립을 담백하게 올린 스킨',
+    evo: { line: 'light', stage: 1 },
+    cfg: { body: 'control', frame: 'carbon', string: 'white', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  /* [고급 a] 투톤 + 얇은 라인 스텐실 — 오라 이펙트 없이 색 대비와 라인으로 (속성 진화 2단계) */
+  { id: 'flameStripe', name: '화염 라인', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff6a3a', color2: '#ffd166',
+    tag: '타오르는 두 색', hint: '파이어 레드 프레임 · 네온 오렌지 거트 · 크림슨 그립 · 스피드 윙 라인',
+    desc: '붉은 프레임과 주황 거트의 투톤 대비, 헤드의 윙 라인이 불꽃처럼 번지는 고급 스킨',
+    evo: { line: 'fire', stage: 2 },
+    cfg: { body: 'smash', frame: 'red', string: 'orange', grip: 'crimson', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'waveLine', name: '파도 라인', emoji: '🌊', hidden: false, rarity: 'a', color: '#3fc7d6', color2: '#d9fbff',
+    tag: '밀려오는 두 색', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 스카이 그립 · 깃털 아크 라인',
+    desc: '깊은 틸 프레임과 아쿠아 거트가 파도처럼 겹치고 깃털 아크가 물결을 그리는 고급 스킨',
+    evo: { line: 'water', stage: 2 },
+    cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'sky', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'frostBloom', name: '서리꽃', emoji: '❄', hidden: false, rarity: 'a', color: '#9bd8f0', color2: '#ffffff',
+    tag: '피어나는 서리', hint: '글레이셔 블루 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크 라인',
+    desc: '얼음빛 프레임 위에 서리 결정 같은 깃털 아크 라인이 핀 고급 스킨',
+    evo: { line: 'ice', stage: 2 },
+    cfg: { body: 'control', frame: 'ice', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'galeLine', name: '돌풍 라인', emoji: '🌪', hidden: false, rarity: 'a', color: '#2fbf92', color2: '#c6f24e',
+    tag: '몰아치는 두 색', hint: '에메랄드 티탄 프레임 · 에메랄드 거트 · 네온 투톤 그립 · 스피드 윙 라인',
+    desc: '에메랄드 프레임과 네온 투톤 그립이 돌풍처럼 맞물리는 고급 스킨',
+    evo: { line: 'wind', stage: 2 },
+    cfg: { body: 'aero', frame: 'emerald', string: 'emerald', grip: 'neon2tone', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'dawnLine', name: '여명 라인', emoji: '🌅', hidden: false, rarity: 'a', color: '#ffb15c', color2: '#ffe9b0',
+    tag: '해 뜨는 두 색', hint: '코퍼 브론즈 프레임 · 골드 거트 · 선셋 그립 · 스피드 윙 라인',
+    desc: '해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨',
+    evo: { line: 'light', stage: 2 },
+    cfg: { body: 'power77', frame: 'copper', string: 'gold', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
 ];
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
+
+/* ============================================================
+ * v1.28.65 — 6등급 비주얼 계단 + 속성 진화 라인
+ *   n 매트 단색 → a 투톤·라인 → r 메탈릭·포인트 → e 부분 발광·무늬 → l 풀 이펙트·전용 오라 → h 프리즘·홀로그램
+ *   속성 라인: 불 → 화염 → 용암 · 물 → 파도 → 해일 · 얼음 → 서리 → 빙하 · 바람 → 돌풍 → 태풍 · 빛 → 여명 → 오로라
+ * ============================================================ */
+export const SKIN_GRADE_VISUAL = {
+  n: { key: 'n', rank: 1, style: '매트 단색', desc: '심플 단색·매트 — 이펙트·장식 없음' },
+  a: { key: 'a', rank: 2, style: '투톤·라인', desc: '투톤 배색 + 얇은 라인 스텐실' },
+  r: { key: 'r', rank: 3, style: '메탈릭·포인트', desc: '메탈릭 프레임 + 포인트 글린트' },
+  e: { key: 'e', rank: 4, style: '부분 발광·무늬', desc: '은은한 발광 오라 + 무늬·참' },
+  l: { key: 'l', rank: 5, style: '풀 이펙트·전용 오라', desc: '전용 오라 + 참·스텐실 풀 세트' },
+  h: { key: 'h', rank: 6, style: '프리즘·홀로그램', desc: '프리즘·홀로그램 최고급 연출' },
+};
+/* 속성 진화 라인 — 각 라인의 1→2→3단계 스킨 id (등급도 n→a→r/e/l 로 상승) */
+export const SKIN_EVOLUTION_LINES = [
+  { id: 'fire', name: '불 → 화염 → 용암', icon: '🔥', color: '#ff7a2f', stageNames: ['불', '화염', '용암'], stages: ['emberSpark', 'flameStripe', 'magmaCore'] },
+  { id: 'water', name: '물 → 파도 → 해일', icon: '💧', color: '#4ad9e6', stageNames: ['물', '파도', '해일'], stages: ['dewDrop', 'waveLine', 'aquaRipple'] },
+  { id: 'ice', name: '얼음 → 서리 → 빙하', icon: '❄', color: '#a9e8ff', stageNames: ['얼음', '서리', '빙하'], stages: ['iceShard', 'frostBloom', 'frostIce'] },
+  { id: 'wind', name: '바람 → 돌풍 → 천둥폭풍', icon: '🌪', color: '#45e0b0', stageNames: ['바람', '돌풍', '천둥폭풍'], stages: ['leafWind', 'galeLine', 'thunderGold'] },
+  { id: 'light', name: '빛 → 여명 → 오로라', icon: '🌌', color: '#ffd45e', stageNames: ['빛', '여명', '오로라'], stages: ['moonSilver', 'dawnLine', 'aurora'] },
+];
+export function skinEvoOf(id) {
+  for (const ln of SKIN_EVOLUTION_LINES) {
+    const i = ln.stages.indexOf(id);
+    if (i >= 0) {
+      return { line: ln.id, name: ln.name, icon: ln.icon, color: ln.color, stage: i + 1, total: ln.stages.length, stageName: ln.stageNames[i], stages: ln.stages.slice() };
+    }
+  }
+  return null;
+}
+RACKET_SKINS.forEach((sk) => {
+  const e = skinEvoOf(sk.id);
+  if (e) { sk.evo = e.line; sk.evoStage = e.stage; sk.evoName = e.stageName; sk.evoLine = e.name; }
+});
+/** 등급별 비주얼 계단 순위(1~6) — 2D 카드·검증 공용 */
+export function skinVisualRank(key) { return (SKIN_GRADE_VISUAL[key] || SKIN_GRADE_VISUAL.n).rank; }
 export function skinById(id) { return RACKET_SKINS.find((k) => k.id === id) || null; }
 export function skinRarityPool(rarity) { return RACKET_SKINS.filter((k) => k.rarity === rarity); }
 /** 스킨 구성 파츠 목록 — [{slot, id}] (body 포함) */
@@ -1053,7 +1148,7 @@ export const KEY = {
   start: 0,
   maxStack: 99,
 };
-/* v1.28.64 — 상자 6종 체계 (사용자 확정 수치 — 그대로 구현)
+/* v1.28.65 — 상자 6종 체계 (사용자 확정 수치 — 그대로 구현)
  *   · grade = 상자 자체 등급(1~6) → 스킨 등급 확률표 CHEST_GRADE_SKIN_PCT[grade] 를 그대로 사용합니다.
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
@@ -1069,9 +1164,9 @@ export const CHEST_TYPES = {
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
-/* v1.28.64 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
+/* v1.28.65 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
 export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 1 };
-/* v1.28.64 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
+/* v1.28.65 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
 export function chestTypeOdds() {
   return CHEST_ORDER.map((id) => {
     const t = CHEST_TYPES[id];
@@ -1089,7 +1184,7 @@ export function chestTypeOdds() {
     };
   });
 }
-/* v1.28.64 — 아레나별 승리 상자 드롭 가중치 표(확률표 모달용) */
+/* v1.28.65 — 아레나별 승리 상자 드롭 가중치 표(확률표 모달용) */
 export function arenaChestOdds() {
   return ARENAS.map((a) => {
     const keys = Object.keys(a.chests || {});
@@ -1250,9 +1345,9 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
 export const TUTORIAL_REWARD = { keys: 1, coins: 150 };
-/* v1.28.64 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
+/* v1.28.65 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
- *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.64)
+ *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.65)
  *  · "그어지는대로 하는데 잘안되는거 같아" → tutorial 모드 판정 완화(shotmap TUT_*) + 원인별 한 줄 힌트 */
 export const TUTORIAL_SHUTTLE_SLOW = 0.65;
 export const TUTORIAL_READY_SEC = 1.0;

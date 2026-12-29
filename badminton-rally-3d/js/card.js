@@ -1,7 +1,7 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.64';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.28.65';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
@@ -23,6 +23,12 @@ export function drawRacket(canvas, cfg, opt) {
     bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.6, '#f3f8f5'); bg.addColorStop(1, '#e4eee8');
     g.fillStyle = bg;
     if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); } else g.fillRect(0, 0, w, h);
+  } else if (opt.studio) {
+    /* v1.28.65 — 다크 스튜디오 배경(가방·라켓 랩 카드): 흰 네모 배경 제거 — 3D 뷰어 무대와 같은 딥 에메랄드 스포트라이트 */
+    const bg = g.createRadialGradient(w * 0.5, h * 0.40, 2, w * 0.5, h * 0.52, Math.max(w, h) * 0.78);
+    bg.addColorStop(0, '#1d5541'); bg.addColorStop(0.52, '#0c2b22'); bg.addColorStop(1, '#04130f');
+    g.fillStyle = bg;
+    if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, w, h, 10); g.fill(); } else g.fillRect(0, 0, w, h);
   }
 
   const body = BODIES[cfg.body] || BODIES.power77;
@@ -37,6 +43,9 @@ export function drawRacket(canvas, cfg, opt) {
   const stringCol = partColor('string', cfg.string) || '#c6f24e';
   const gripCol = partColor('grip', cfg.grip) || '#1d2124';
   const gripCol2 = partColor2('grip', cfg.grip);
+  /* v1.28.65 — 6등급 비주얼 계단: 일반=매트 단색(장식 0) → 고급=투톤 라인 → 레어=메탈릭·포인트 →
+   *  에픽=부분 발광·무늬 → 레전드=풀 이펙트 전용 오라 → 히든=프리즘/홀로그램. */
+  if (opt.tier) drawTierAura(g, opt.tier, cx, headCy, rx, ry, opt.tierColor || stringCol, opt.tierColor2 || '#ffffff');
 
   g.save();
   g.translate(cx, 0);
@@ -152,7 +161,7 @@ export function drawRacket(canvas, cfg, opt) {
   g.stroke();
   g.shadowColor = 'transparent';
   /* v1.28.36 — 림라이트/음영 한 겹: 어두운 프레임도 입체·색 구분이 보이게 */
-  if (opt.light) {
+  if (opt.light || opt.studio) {
     g.beginPath();
     g.ellipse(0, headCy, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.70);
     g.strokeStyle = 'rgba(255,255,255,0.62)';
@@ -211,6 +220,82 @@ export function drawRacket(canvas, cfg, opt) {
       g.arc(0, bottom + 4 * scale * 0.4, Math.max(1.4, 0.016 * scale), 0, Math.PI * 2);
       g.fill();
     }
+  }
+  g.restore();
+}
+
+/* v1.28.65 — 등급별 2D 카드 장식(비주얼 계단) */
+function star4(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const rr = i % 2 === 0 ? r : r * 0.32;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+    if (i) g.lineTo(px, py); else g.moveTo(px, py);
+  }
+  g.closePath(); g.fill();
+}
+function hexA(hex, a) {
+  const h = String(hex || '#ffffff').replace('#', '');
+  const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const num = parseInt(n, 16);
+  if (!isFinite(num)) return 'rgba(255,255,255,' + a + ')';
+  return 'rgba(' + ((num >> 16) & 255) + ',' + ((num >> 8) & 255) + ',' + (num & 255) + ',' + a + ')';
+}
+function drawTierAura(g, tier, cx, cy, rx, ry, col, col2) {
+  const R = Math.max(rx, ry);
+  g.save();
+  if (tier === 'a') {
+    /* 고급: 투톤 라인 2줄 — 은은한 대각 아크 */
+    g.lineWidth = Math.max(1.1, R * 0.05); g.lineCap = 'round';
+    g.strokeStyle = hexA(col2, 0.55);
+    g.beginPath(); g.ellipse(cx, cy, rx * 1.18, ry * 1.06, -0.5, Math.PI * 0.12, Math.PI * 0.58); g.stroke();
+    g.strokeStyle = hexA(col, 0.60);
+    g.beginPath(); g.ellipse(cx, cy, rx * 1.18, ry * 1.06, -0.5, Math.PI * 0.72, Math.PI * 1.10); g.stroke();
+  } else if (tier === 'r') {
+    /* 레어: 메탈릭 후광 + 포인트 글린트 */
+    g.globalAlpha = 0.16; g.fillStyle = col;
+    g.beginPath(); g.arc(cx, cy, R * 1.55, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,0.92)';
+    star4(g, cx + rx * 0.96, cy - ry * 0.84, R * 0.15);
+    star4(g, cx - rx * 1.02, cy + ry * 0.5, R * 0.09);
+  } else if (tier === 'e') {
+    /* 에픽: 부분 발광 + 무늬 점 6개 */
+    const rg = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 2.0);
+    rg.addColorStop(0, hexA(col, 0.46)); rg.addColorStop(0.6, hexA(col2, 0.16)); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, R * 2.0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = hexA(col2, 0.92);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + 0.4;
+      g.beginPath(); g.arc(cx + Math.cos(a) * rx * 1.52, cy + Math.sin(a) * ry * 1.24, R * 0.045, 0, Math.PI * 2); g.fill();
+    }
+  } else if (tier === 'l') {
+    /* 레전드: 전용 오라 — 이중 광선 링 + 글린트 */
+    const rg = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 2.2);
+    rg.addColorStop(0, hexA(col2, 0.55)); rg.addColorStop(0.5, hexA(col, 0.32)); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, R * 2.2, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = hexA(col2, 0.88); g.lineWidth = Math.max(1.3, R * 0.05);
+    g.beginPath(); g.ellipse(cx, cy, rx * 1.40, ry * 1.28, 0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = hexA(col, 0.78); g.lineWidth = Math.max(1.0, R * 0.035);
+    g.beginPath(); g.ellipse(cx, cy, rx * 1.62, ry * 1.48, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = hexA(col2, 0.95);
+    star4(g, cx + rx * 1.16, cy - ry * 0.96, R * 0.18); star4(g, cx - rx * 1.16, cy + ry * 0.66, R * 0.11);
+  } else if (tier === 'h') {
+    /* 히든: 프리즘/홀로그램 — 무지개 원뿔 그라디언트 링 + 반짝임 */
+    let st = null;
+    try {
+      if (g.createConicGradient) {
+        st = g.createConicGradient(0.3, cx, cy);
+        ['#ff6bd6', '#ffd45e', '#7cffd4', '#5fb8ff', '#b48cff', '#ff6bd6'].forEach((c, i, arr) => st.addColorStop(i / (arr.length - 1), hexA(c, 0.85)));
+      }
+    } catch (e) { st = null; }
+    g.strokeStyle = st || hexA(col, 0.85); g.lineWidth = Math.max(1.8, R * 0.085);
+    g.beginPath(); g.ellipse(cx, cy, rx * 1.46, ry * 1.34, 0, 0, Math.PI * 2); g.stroke();
+    const rg = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 2.1);
+    rg.addColorStop(0, 'rgba(255,255,255,0.40)'); rg.addColorStop(0.5, 'rgba(180,140,255,0.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, R * 2.1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    star4(g, cx + rx * 1.20, cy - ry * 0.90, R * 0.17); star4(g, cx - rx * 1.10, cy - ry * 0.20, R * 0.10); star4(g, cx + rx * 0.20, cy + ry * 1.15, R * 0.09);
   }
   g.restore();
 }

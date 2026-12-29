@@ -2,12 +2,54 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { COURT } from './config.js?v=1.28.64';
+import { mergeSubtree } from './merge.js?v=1.28.65';
+import { COURT } from './config.js?v=1.28.65';
 
 const TAU = Math.PI * 2;
 
+/* ============================================================
+ * v1.28.65 — 부팅 최적화: 대형 CanvasTexture(2048×512 등) 지연 페인트 큐
+ *   buildGym 안에서는 무거운 캔버스 텍스처를 즉시 그리지 않고 빈 캔버스로 만들어 두었다가
+ *   스플래시가 뜬 뒤 청크(paintDeferredAtMost)로 나눠 그립니다.
+ *   texture.image.width 는 처음부터 실제 크기라 lookState() 등 기존 검증과 호환됩니다.
+ * ============================================================ */
+export const DEFERRED_TEX = [];
+export let DEFERRED_TEX_TOTAL = 0;
+let _deferBig = false;
+const DEFER_AREA = 131072;   // 512×256 이상(= 대형 텍스처)만 지연 페인트
+/** 예산(ms) 안에서 지연 텍스처를 순서대로 페인트합니다. */
+export function paintDeferredAtMost(budgetMs) {
+  const t0 = performance.now();
+  let painted = 0;
+  let labels = [];
+  while (DEFERRED_TEX.length) {
+    if (painted > 0 && performance.now() - t0 >= budgetMs) break;
+    const job = DEFERRED_TEX.shift();
+    const g = job.tex.image.getContext('2d');
+    job.draw(g, job.w, job.h);
+    job.tex.needsUpdate = true;
+    painted += 1;
+    labels.push(job.label);
+  }
+  return { painted, remaining: DEFERRED_TEX.length, labels, ms: +(performance.now() - t0).toFixed(1) };
+}
+
 export function canvasTex(w, h, draw, opts) {
   opts = opts || {};
+  const defer = _deferBig && (opts.defer || (w * h >= DEFER_AREA));
+  if (defer) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opts.repeat[0], opts.repeat[1]); }
+    DEFERRED_TEX.push({ w, h, draw, tex: t, label: opts.label || (w + 'x' + h) });
+    DEFERRED_TEX_TOTAL += 1;
+    return t;
+  }
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
@@ -61,7 +103,7 @@ function envTexture() {
 }
 
 /* ============================================================
- *  v1.28.64 — 파 엔드 관중석 일러스트 배경 (2048×512 · 80px/m)
+ *  v1.28.65 — 파 엔드 관중석 일러스트 배경 (2048×512 · 80px/m)
  *  world: x −12.8..12.8 (25.6m) · y 0..6.4m.  캔버스 왼쪽 = 화면 왼쪽(world +x, rotation.y=π 평면)
  *  아래층 6열 · 발코니 LED 리본 · 위층 5열 · 상단 조명 띠 — 고해상도 CanvasTexture 1장(드로우콜 1).
  * ============================================================ */
@@ -252,7 +294,7 @@ function paintStadiumBackdrop(g, w, h) {
 }
 
 /* ============================================================
- *  v1.28.64 — 채광창 밴드(27.6m × 6.3m · 2048×512): 하늘 유리 + 창틀 격자 + 태양 광휘
+ *  v1.28.65 — 채광창 밴드(27.6m × 6.3m · 2048×512): 하늘 유리 + 창틀 격자 + 태양 광휘
  *  world y 6.0(아래)~12.3(위) · 캔버스 왼쪽 = 화면 왼쪽(world +x)
  * ============================================================ */
 function paintSkyBand(g, w, h) {
@@ -305,12 +347,22 @@ export function buildGym(scene, renderer) {
   group.name = 'skin-gym';
   root.add(group);
 
-  const env = envTexture();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromEquirectangular(env);
-  scene.environment = envRT.texture;
-  env.dispose();
-  pmrem.dispose();
+  /* v1.28.65 — PMREM 환경맵은 부팅 후 청크(ensureEnv)로 미룹니다.
+   *  예전에는 buildGym 안에서 바로 PMREMGenerator.fromEquirectangular 로 첫 WebGL 렌더·셰이더 컴파일을
+   *  일으켜 부팅 롱태스크의 대부분을 차지했습니다. 메뉴에서는 3D 씬을 숨기므로 뒤로 미뤄도 화면은 같습니다. */
+  let envRT = null;
+  function ensureGymEnv() {
+    if (envRT) return envRT;
+    const env = envTexture();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    envRT = pmrem.fromEquirectangular(env);
+    scene.environment = envRT.texture;
+    env.dispose();
+    pmrem.dispose();
+    return envRT;
+  }
+  _deferBig = true;
+  const _deferRestore = () => { _deferBig = false; };
 
   /* ---------- 조명 (v1.26 — 밝고 산뜻한 실내 체육관) ---------- */
   /* v1.28.19 — 모바일 프래그먼트 비용 절감: 포인트 라이트를 5개 → 2개(하이베이 램프 2개)로
@@ -394,7 +446,7 @@ export function buildGym(scene, renderer) {
   //  (학교 체육관 초록 → 지역 리그 → 전국대회 파랑 → 아레나 네이비 → 체전급 청록)
   const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
   const matTex = canvasTex(512, 1024, (g, w, h) => {
-    /* v1.28.64 — 에메랄드 매트 입체감: 가장자리는 깊고 중앙(네트 앞)은 조명이 떨어지는 밝은 하이라이트 */
+    /* v1.28.65 — 에메랄드 매트 입체감: 가장자리는 깊고 중앙(네트 앞)은 조명이 떨어지는 밝은 하이라이트 */
     const grd = g.createLinearGradient(0, 0, 0, h);
     grd.addColorStop(0, '#9cc0b0');
     grd.addColorStop(0.34, '#b4d2c2');
@@ -466,7 +518,7 @@ export function buildGym(scene, renderer) {
   linesMesh.receiveShadow = false;
   group.add(linesMesh);
 
-  /* ---------- 네트 (v1.28.64 — 고대비 흰 상단 테이프·또렷한 격자 메시·폴/와이어 디테일) ---------- */
+  /* ---------- 네트 (v1.28.65 — 고대비 흰 상단 테이프·또렷한 격자 메시·폴/와이어 디테일) ---------- */
   const netGroup = new THREE.Group();
   netGroup.name = 'court-net';
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1b2a38, roughness: 0.3, metalness: 0.74 });
@@ -492,7 +544,7 @@ export function buildGym(scene, renderer) {
     netGroup.add(base);
   });
 
-  /* 네트 그물 — v1.28.64: 밋밋하던 1cm 안개 망(1024×160 · repeat 6) → 4.8cm 정사각 격자(80열×16행 · 1024×128).
+  /* 네트 그물 — v1.28.65: 밋밋하던 1cm 안개 망(1024×160 · repeat 6) → 4.8cm 정사각 격자(80열×16행 · 1024×128).
    *  어두운 외곽선(2.8px) 위에 밝은 실(1.45px)을 얹어, 밝은 매트·하얀 벽 앞에서도 어두운 관중석 앞에서도
    *  격자가 또렷하게 남습니다. 맨 윗단에는 테이프가 드리우는 그림자 그라데이션. */
   const netTex = canvasTex(1024, 128, (g, w, h) => {
@@ -530,7 +582,7 @@ export function buildGym(scene, renderer) {
   netMesh.name = 'net-mesh';
   netGroup.add(netMesh);
 
-  /* 상단 테이프 — v1.28.64: 0.062 → 0.078m 두께 + 직조(가로·세로 실) 텍스처 + 아래 그림자.
+  /* 상단 테이프 — v1.28.65: 0.062 → 0.078m 두께 + 직조(가로·세로 실) 텍스처 + 아래 그림자.
    *  UV 를 직접 넣어(u=가로 · v=위→아래) 흰 천이 위에서 아래로 살짝 어두워지며 아래 모서리에 그림자가 집힙니다. */
   const tapeTex = canvasTex(256, 32, (g, w, h) => {
     const grd = g.createLinearGradient(0, 0, 0, h);
@@ -668,7 +720,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
   });
   const fadeMat = new THREE.MeshBasicMaterial({ map: fadeTex, transparent: true, depthWrite: false });
-  /* v1.28.64 — 파 엔드(+z) 벽 하단 띠는 새 관중석 배경(백드롭)이 덮으므로 뒤쪽(-z) 벽만 남깁니다 */
+  /* v1.28.65 — 파 엔드(+z) 벽 하단 띠는 새 관중석 배경(백드롭)이 덮으므로 뒤쪽(-z) 벽만 남깁니다 */
   [[-13.55, 0, 30]].forEach(([z, ry, w]) => {
     const band = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), dadoMat);
     band.position.set(0, 1.1, z);
@@ -773,7 +825,7 @@ export function buildGym(scene, renderer) {
   group.add(banner);
 
   // 상단 벽면 — 흡음 패널 + LED 라인으로 어두운 벽을 경기장처럼 (v1.10)
-  /* v1.28.64 — 26장 개별 메시 → 뒤쪽 벽 13장 인스턴스 1콜. 파 엔드(+z) 패널은 새 채광창 밴드·관중석 배경이 덮습니다. */
+  /* v1.28.65 — 26장 개별 메시 → 뒤쪽 벽 13장 인스턴스 1콜. 파 엔드(+z) 패널은 새 채광창 밴드·관중석 배경이 덮습니다. */
   const panelMat = new THREE.MeshStandardMaterial({ color: 0xd5e5ec, roughness: 0.86, metalness: 0.03 });
   const panelGeo = new THREE.BoxGeometry(0.9, 4.6, 0.07);
   const panelsBack = new THREE.InstancedMesh(panelGeo, panelMat, 13);
@@ -798,7 +850,7 @@ export function buildGym(scene, renderer) {
   /* v1.28.57 — 광고 보드 문구를 'COURT SMASH' 로 통일.
    *  이전 3단 나열 문구는 관중석·선수에 가려 'SH … LE …' 조각만 보여
    *  옛 브랜드 문구가 남은 것처럼 읽혔습니다(라이벌 근접 캡처의 낮은 초록 보드).
-   * v1.28.64 — 초록 보드 → 'COURT SMASH' 딥 네이비(#08182f) + 라임 + 스카이블루 LED 톤. */
+   * v1.28.65 — 초록 보드 → 'COURT SMASH' 딥 네이비(#08182f) + 라임 + 스카이블루 LED 톤. */
   const adTex = canvasTex(1024, 128, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0b2140'); bg.addColorStop(1, '#061426');
@@ -811,7 +863,7 @@ export function buildGym(scene, renderer) {
   });
   const adMat = new THREE.MeshStandardMaterial({ map: adTex, emissive: 0x1b3f6a, emissiveIntensity: 0.45, roughness: 0.66 });
   // 평면 보드 — 상자(Box)를 돌리면 뒷면 UV로 글자가 거울처럼 보입니다
-  /* v1.28.64 — 개별 7장 → InstancedMesh 1콜(뒤쪽 3 + 사이드 4). 파 엔드(z=+8.3)는 아래 LED 리본 보드 한 장으로 대체. */
+  /* v1.28.65 — 개별 7장 → InstancedMesh 1콜(뒤쪽 3 + 사이드 4). 파 엔드(z=+8.3)는 아래 LED 리본 보드 한 장으로 대체. */
   const adGeo = new THREE.PlaneGeometry(4.2, 0.85);
   const adSpots = [[-4.6, 0.42, -8.3, 0], [0, 0.42, -8.3, 0], [4.6, 0.42, -8.3, 0],
     [-5.6, 0.42, -2.6, Math.PI / 2], [-5.6, 0.42, 2.6, Math.PI / 2],
@@ -826,7 +878,7 @@ export function buildGym(scene, renderer) {
   });
   ads.instanceMatrix.needsUpdate = true;
   group.add(ads);
-  /* v1.28.64 — 파 엔드 LED 리본 보드(코트 뒤 16.6m 한 장): 딥 네이비 + 라임 COURT SMASH + 스카이블루 구분등.
+  /* v1.28.65 — 파 엔드 LED 리본 보드(코트 뒤 16.6m 한 장): 딥 네이비 + 라임 COURT SMASH + 스카이블루 구분등.
    *  관중석 배경 바로 앞을 가로질러 '경기장 LED 광고 띠' 느낌을 만듭니다. */
   const ribbonTex = canvasTex(1024, 128, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
@@ -855,7 +907,7 @@ export function buildGym(scene, renderer) {
   farRibbon.name = 'far-led-ribbon';
   group.add(farRibbon);
 
-  // 스폰서 띠 — (v1.28.64: 파 엔드 메시는 관중석 배경 리본으로 흡수, 뒤쪽 벽 텍스처만 유지)
+  // 스폰서 띠 — (v1.28.65: 파 엔드 메시는 관중석 배경 리본으로 흡수, 뒤쪽 벽 텍스처만 유지)
   const sponsorTex = canvasTex(1024, 128, (g, w, h) => {
     g.fillStyle = '#0a1712'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#93b07a';
@@ -874,7 +926,7 @@ export function buildGym(scene, renderer) {
     group.add(sp);
   }
 
-  // 관중석 단 (v1.28.64 — 민트 블록 → 딥 네이비 스탠드 + 팀 컬러 좌석)
+  // 관중석 단 (v1.28.65 — 민트 블록 → 딥 네이비 스탠드 + 팀 컬러 좌석)
   const standMat = new THREE.MeshStandardMaterial({ color: 0x14304e, roughness: 0.88 });
   const seatGeo = new THREE.BoxGeometry(0.46, 0.4, 0.42);
   const seatMat = new THREE.MeshStandardMaterial({ color: 0x1f4a7c, roughness: 0.78 });
@@ -920,7 +972,7 @@ export function buildGym(scene, renderer) {
   const armMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   crowd.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  /* v1.28.64 — 파스텔 캡슐 → 팀 응원 색(스카이블루·코발트·라임·틸·코랄·화이트)으로 짙고 또렷하게 */
+  /* v1.28.65 — 파스텔 캡슐 → 팀 응원 색(스카이블루·코발트·라임·틸·코랄·화이트)으로 짙고 또렷하게 */
   const crowdCols = [0x2f78d8, 0xd9503f, 0xefb02c, 0x1fa98e, 0x7a52b8, 0xef7a2a, 0xeef3f7, 0x24405e, 0x3aa0c8, 0xd85a8c, 0x4f8a2e, 0xb8302a];
   const hairCols = [0x1d1613, 0x2a211c, 0x3a2a1f, 0x55483c, 0x8a8f96, 0x15110f];
   const skinCols = [0xe3b98f, 0xd8a87a, 0xf0cba6, 0xc08f63];
@@ -928,7 +980,7 @@ export function buildGym(scene, renderer) {
   for (let sId = 0; sId < 2; sId++) for (let r = 0; r < rows; r++) for (let i = 0; i < perRow; i++) seatCells.push([sId, r, i]);
   let cSeed = 20261223;
   const cRnd = () => { cSeed = (cSeed * 1664525 + 1013904223) >>> 0; return cSeed / 4294967296; };
-  /* v1.28.64 — 무작위로 흩뿌려 띄엄띄엄 서 있던 관중 → 앞줄(r=0)부터 파 엔드(z 큰 자리) 순으로 빽빽이 채워
+  /* v1.28.65 — 무작위로 흩뿌려 띄엄띄엄 서 있던 관중 → 앞줄(r=0)부터 파 엔드(z 큰 자리) 순으로 빽빽이 채워
    *  화면에 들어오는 스탠드 끝(파 엔드 쪽)이 꽉 찬 응원석으로 보입니다. */
   seatCells.sort((a, b) => (a[1] - b[1]) || (b[2] - a[2]) || (a[0] - b[0]));
   const nearAgents = [];
@@ -962,7 +1014,7 @@ export function buildGym(scene, renderer) {
   if (heads.instanceColor) heads.instanceColor.needsUpdate = true;
   group.add(crowd, heads);
 
-  // 관중석 계단/난간 (v1.28.64 — 딥 네이비 베이스 + 스틸 블루 난간)
+  // 관중석 계단/난간 (v1.28.65 — 딥 네이비 베이스 + 스틸 블루 난간)
   for (let side = -1; side <= 1; side += 2) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 22), new THREE.MeshStandardMaterial({ color: 0x3a6ea5, metalness: 0.6, roughness: 0.4 }));
     rail.position.set(side * 5.15, 0.9, 0);
@@ -972,9 +1024,9 @@ export function buildGym(scene, renderer) {
     group.add(base);
   }
 
-  /* ---------- 천장 · 채광창 · 조명 (v1.28.64 — 채광창 지붕 + 아치 트러스 + 사선 햇빛) ---------- */
+  /* ---------- 천장 · 채광창 · 조명 (v1.28.65 — 채광창 지붕 + 아치 트러스 + 사선 햇빛) ---------- */
   // 실제 경기장 권장 높이(12m) — 클리어·로브가 천장을 뚫지 않도록 넉넉히
-  /* v1.28.64 — 밋밋한 흰 판 → 채광창 지붕 텍스처(1024²): 강철 지붕 덱 + 하늘 유리 채광창 띠 + 창틀 격자.
+  /* v1.28.65 — 밋밋한 흰 판 → 채광창 지붕 텍스처(1024²): 강철 지붕 덱 + 하늘 유리 채광창 띠 + 창틀 격자.
    *  텍스처 위 = +z(파 엔드) · 좌우 = world x. 드로우콜 증가 0. */
   const ceilTex = canvasTex(1024, 1024, (g, w, h) => {
     const base = g.createLinearGradient(0, 0, 0, h);
@@ -1056,7 +1108,7 @@ export function buildGym(scene, renderer) {
       setBeam(x, 11.24, z, 1.15, 1.0, 1.0);
     }
   }
-  /* v1.28.64 — 라인등 패널·하우징 9+9개 개별 메시 → InstancedMesh 1+1콜 */
+  /* v1.28.65 — 라인등 패널·하우징 9+9개 개별 메시 → InstancedMesh 1+1콜 */
   const lightPanels = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.62), lightPanelMat, 9);
   const lightHousings = new THREE.InstancedMesh(new THREE.BoxGeometry(2.9, 0.24, 0.9), trussMat, 9);
   let lpI = 0;
@@ -1093,7 +1145,7 @@ export function buildGym(scene, renderer) {
     g.fillStyle = rg; g.fillRect(0, 0, w, h);
   });
   // 코트 뒤쪽(백월) 천장을 가로지르는 트러스 2열 + 상현재 + 사재 + 현수재
-  /* v1.28.64 — 36개 개별 메시 → InstancedMesh 1콜(단위 박스를 행렬로 늘여 빔·상현재·사재·현수재를 모두 그림) */
+  /* v1.28.65 — 36개 개별 메시 → InstancedMesh 1콜(단위 박스를 행렬로 늘여 빔·상현재·사재·현수재를 모두 그림) */
   const hiTruss = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), trussHiMat, 36);
   let htI = 0;
   const _hte = new THREE.Euler();
@@ -1131,7 +1183,7 @@ export function buildGym(scene, renderer) {
     halo.scale.set(4.0, 4.0, 1);
     halo.position.set(x, 10.72, 12.5);
     group.add(halo);
-    /* v1.28.64 — 벽면 반사광 스프라이트는 새 채광창 밴드 뒤가 돼 제거(3콜 절약) */
+    /* v1.28.65 — 벽면 반사광 스프라이트는 새 채광창 밴드 뒤가 돼 제거(3콜 절약) */
   }
   // 상단 벽면 반사 띠 — LED 라인 빛이 위로 번지는 느낌 (보이지 않는 쪽 벽은 생략)
   const spillTex = canvasTex(64, 128, (g, w, h) => {
@@ -1333,7 +1385,7 @@ export function buildGym(scene, renderer) {
   const crateIn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.22), propCork);
   crateIn.position.set(3.5, 0.145, 3.5);
   group.add(crateIn);
-  /* v1.28.64 — 셔틀 바구니 셔틀콕 6개: 그룹×2메시 = 12콜 → 코르크·깃통 InstancedMesh 2콜 */
+  /* v1.28.65 — 셔틀 바구니 셔틀콕 6개: 그룹×2메시 = 12콜 → 코르크·깃통 InstancedMesh 2콜 */
   {
     const cGeo = new THREE.SphereGeometry(0.0125 * 1.15, 8, 6);
     const sGeo = new THREE.CylinderGeometry(0.021 * 1.15, 0.0135 * 1.15, 0.05 * 1.15, 10, 1, true);
@@ -1397,7 +1449,7 @@ export function buildGym(scene, renderer) {
     map: fenceTex, emissive: 0x1b3a2a, emissiveIntensity: 0.35, roughness: 0.62, side: THREE.DoubleSide,
   });
   const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x1a2420, metalness: 0.5, roughness: 0.45 });
-  /* v1.28.64 — 사이드 펜스 판 20장 + 기둥 20개 + 가로대 2개 = 42개 개별 메시 → InstancedMesh 3콜 */
+  /* v1.28.65 — 사이드 펜스 판 20장 + 기둥 20개 + 가로대 2개 = 42개 개별 메시 → InstancedMesh 3콜 */
   const fenceGeo = new THREE.PlaneGeometry(1.55, 0.72);
   const fencePl = new THREE.InstancedMesh(fenceGeo, fenceMat, 20);
   const fencePo = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.86, 8), fencePostMat, 20);
@@ -1448,7 +1500,7 @@ export function buildGym(scene, renderer) {
     group.add(c2);
   });
 
-  /* ---------- v1.28.64 — 파 엔드 다층 관중석 배경 · 채광창 밴드 · 아치 트러스 · 사선 햇빛 ----------
+  /* ---------- v1.28.65 — 파 엔드 다층 관중석 배경 · 채광창 밴드 · 아치 트러스 · 사선 햇빛 ----------
    *  기존: 민트 블록 5단 계단 + 파스텔 캡슐 관중 70명(개별 메시 8콜)
    *  → 2048×512 일러스트 관중석 배경(1콜) + 채광창 밴드(1콜) + 아치 트러스 인스턴스(1콜) + 사선 햇빛 인스턴스(1콜) */
   const stadiumTex = canvasTex(2048, 512, paintStadiumBackdrop);
@@ -1560,7 +1612,7 @@ export function buildGym(scene, renderer) {
    *  · 평상시: 앉은 채 아주 작게 좌우로 흔들림(sway) · 숨쉬는 정도의 미세한 위아래.
    *  · 득점 환호(cheer): crowdCheer 가 1 → 지수 감쇠하며 일부가 팔을 들고 가볍게 튑니다.
    *  · 30Hz 로만 행렬을 다시 쓰고, 팔 메시는 환호 중에만 count>0 (평상시 드로우콜 0). */
-  /* v1.28.64 — 파 엔드 관중은 배경 일러스트로 대체(3D 몸이 없으므로 응원 팔은 사이드 스탠드 관중만) */
+  /* v1.28.65 — 파 엔드 관중은 배경 일러스트로 대체(3D 몸이 없으므로 응원 팔은 사이드 스탠드 관중만) */
   const armAgents = [];
   for (const a of nearAgents) if (a.idx % 3 === 0) armAgents.push({ a, grp: 0 });
   const arms = new THREE.InstancedMesh(armGeo, armMat, armAgents.length * 2);
@@ -1577,7 +1629,7 @@ export function buildGym(scene, renderer) {
   let crowdT = 0, crowdCheer = 0, crowdAcc = 1;
   const _cp = new THREE.Vector3(), _cs = new THREE.Vector3(), _ce = new THREE.Euler(), _cq = new THREE.Quaternion(), _cm = new THREE.Matrix4();
   function poseCrowd(t, ck) {
-    {                                   // v1.28.64 — 사이드 스탠드 3D 관중(파 엔드 70명은 일러스트 배경으로 대체)
+    {                                   // v1.28.65 — 사이드 스탠드 3D 관중(파 엔드 70명은 일러스트 배경으로 대체)
       const agents = nearAgents;
       const bodyM = crowd;
       const headM = heads;
@@ -1630,7 +1682,7 @@ export function buildGym(scene, renderer) {
   // 파 엔드 대형 배너는 3인칭 시점에서 점수판과 겹쳐 '3D'만 떠 보여서 제거 (LED 보드가 대회 느낌을 냅니다)
   //  ※ v1.8 — 무대 단계마다 LED 문구가 바뀝니다.
   const ledTextures = {};
-  /* v1.28.64 — 무대 LED 보드: 초록 판 → 딥 네이비 LED 도트 매트릭스(라임 제목 + 스카이블루 부제).
+  /* v1.28.65 — 무대 LED 보드: 초록 판 → 딥 네이비 LED 도트 매트릭스(라임 제목 + 스카이블루 부제).
    *  관중석 배경의 발코니 LED 리본 한가운데(y 3.94)에 얹혀 무대 단계마다 문구가 바뀝니다. */
   const makeLed = (title, sub, accent) => canvasTex(1024, 160, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
@@ -1791,7 +1843,7 @@ export function buildGym(scene, renderer) {
     if (crowd) crowd.count = Math.min(crowdN, th.crowd);
     if (heads) heads.count = Math.min(crowdN, th.crowd);
     visNear = Math.min(crowdN, th.crowd);
-    visFar = Math.min(farCrowdN, th.far);   // v1.28.64 — 파 엔드 3D 관중 메시 없음(일러스트 배경) · 통계값만 유지
+    visFar = Math.min(farCrowdN, th.far);   // v1.28.65 — 파 엔드 3D 관중 메시 없음(일러스트 배경) · 통계값만 유지
     crowdAcc = 1;                       // 다음 updateStage 에서 새로 배치된 관중을 바로 반영
     stripMat.opacity = th.strip;
     spotGroup.visible = th.spot > 0;
@@ -1808,7 +1860,7 @@ export function buildGym(scene, renderer) {
       if (crowdCheer > 0) { crowdCheer *= Math.pow(0.16, dt); if (crowdCheer < 0.004) crowdCheer = 0; }
       crowdAcc += dt;
       if (crowdAcc >= 1 / 30) { poseCrowd(crowdT, crowdCheer); crowdAcc = 0; }
-      /* v1.28.64 — 득점 환호 때 무대 LED 보드가 환하게 번쩍입니다(관중석 배경엔 3D 몸이 없으므로 LED가 반응) */
+      /* v1.28.65 — 득점 환호 때 무대 LED 보드가 환하게 번쩍입니다(관중석 배경엔 3D 몸이 없으므로 LED가 반응) */
       const lk = 1 + 0.4 * crowdCheer;
       ledMat.color.setRGB(lk, lk, lk * 0.94);
     }
@@ -1830,7 +1882,7 @@ export function buildGym(scene, renderer) {
   function setScore(me, ai) { drawScore(me, ai); return { me: sbMe, ai: sbAi }; }
   cheer(0);
 
-  // 벽면 라임 라인 (아레나 감성) — v1.28.64: 뒤쪽 벽만(파 엔드 +z는 관중석 배경 뒤)
+  // 벽면 라임 라인 (아레나 감성) — v1.28.65: 뒤쪽 벽만(파 엔드 +z는 관중석 배경 뒤)
   const stripMat = new THREE.MeshBasicMaterial({ color: 0x8fbf3a, transparent: true, opacity: 0.32 });
   [[-13.5, 0]].forEach(([z, ry]) => {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(17, 0.08), stripMat);
@@ -1845,16 +1897,36 @@ export function buildGym(scene, renderer) {
    *  · 배경색·안개·조명은 스킨값으로 교체하고, 실내 체육관으로 돌아오면 급수 무대(setStage)를
    *    다시 입힙니다(급수별 매트·벽·관중 색은 그대로 유지).
    * ============================================================ */
-  const beachSkin = buildBeachCourt(scene, root);
-  const neonSkin = buildNeonCourt(scene, root);
+  /* v1.28.65 — 해변·나이트 네온 코트는 부팅 시 동기 생성하지 않고, 스킨을 고를 때만(또는 유휴 워밍업에서)
+   *  지연 생성합니다. 기본 체육관만 쓰는 사용자는 부팅에서 두 코트 전체(텍스처·메시) 비용을 아낍니다. */
+  let beachSkin = null, neonSkin = null;
+  function ensureBeach() {
+    if (!beachSkin) {
+      _deferBig = false;
+      beachSkin = buildBeachCourt(scene, root);
+      beachSkin._env.renderer = renderer;
+      beachSkin.group.visible = (skinId === 'beach');
+      /* 지연 생성된 코트도 정적 메시를 병합해 드로우콜을 낮춥니다 */
+      try { mergeSubtree(beachSkin.group); } catch (e) { /* 무시 */ }
+    }
+    return beachSkin;
+  }
+  function ensureNeon() {
+    if (!neonSkin) {
+      _deferBig = false;
+      neonSkin = buildNeonCourt(scene, root);
+      neonSkin._env.renderer = renderer;
+      neonSkin.group.visible = (skinId === 'neon');
+      try { mergeSubtree(neonSkin.group); } catch (e) { /* 무시 */ }
+    }
+    return neonSkin;
+  }
   const SKY = {
     gym: { bg: 0xdcecf5, fog: 0xdcecf5, density: 0.0042 },
     beach: { bg: 0x9fd0ee, fog: 0xdceef8, density: 0.0030 },
     neon: { bg: 0x060a16, fog: 0x0a1024, density: 0.0072 },
   };
   let skinId = 'gym';
-  beachSkin._env.renderer = renderer;
-  neonSkin._env.renderer = renderer;
 
   function lightGym() {
     /* v1.28.19 — 포인트 라이트 3개(courtGlow·washBack·washFront) 제거 → 헴라이트 1.12→1.30 보정
@@ -1887,8 +1959,10 @@ export function buildGym(scene, renderer) {
     const next = SKY[id] ? id : 'gym';
     skinId = next;
     group.visible = next === 'gym';
-    beachSkin.group.visible = next === 'beach';
-    neonSkin.group.visible = next === 'neon';
+    if (next === 'beach') ensureBeach();
+    if (next === 'neon') ensureNeon();
+    if (beachSkin) beachSkin.group.visible = next === 'beach';
+    if (neonSkin) neonSkin.group.visible = next === 'neon';
     if (next !== 'gym') { crowdCheer = 0; arms.count = 0; }   // v1.28.43 — 다른 스킨으로 가면 관중 환호도 끔
     const sky = SKY[next];
     if (scene.background && scene.background.isColor) scene.background.setHex(sky.bg);
@@ -1899,12 +1973,17 @@ export function buildGym(scene, renderer) {
     else { lightGym(); setStage(stageId); }
     // 금속 반사 환경도 스킨에 맞춥니다(실내 → 야외 → 야경)
     scene.environment = next === 'beach' ? beachSkin.env()
-      : next === 'neon' ? neonSkin.env() : envRT.texture;
+      : next === 'neon' ? neonSkin.env() : ensureGymEnv().texture;
     return skinId;
   }
 
+  /* v1.28.65 — buildGym 이 끝나면 지연 페인트 모드를 끕니다(해변·네온 빌더는 동기 페인트 유지) */
+  _deferBig = false;
   return {
-    group, root, envRT, key, setStage, updateStage, setSkin,
+    group, root, key, setStage, updateStage, setSkin,
+    ensureEnv: ensureGymEnv,
+    warmSkins: () => { ensureBeach(); ensureNeon(); return true; },
+    get envRT() { return ensureGymEnv(); },
     /* v1.28.43 — 관중 반응·전자 점수판 */
     cheer, setScore,
     crowdState: () => ({
@@ -1913,7 +1992,7 @@ export function buildGym(scene, renderer) {
       nearAgents: nearAgents.length, farAgents: farAgents.length, armAgents: armAgents.length,
       armCap: armAgents.length * 2, beamCount: beams.count, t: +crowdT.toFixed(2),
     }),
-    /* v1.28.64 — 경기장 배경(관중석·채광창·아치·햇빛·네트) 검증용 상태 */
+    /* v1.28.65 — 경기장 배경(관중석·채광창·아치·햇빛·네트) 검증용 상태 */
     lookState: () => ({
       backdrop: { name: stadium.name, w: 25.6, h: 6.4, z: 12.6, tex: [stadiumTex.image.width, stadiumTex.image.height] },
       skyBand: { name: skyBand.name, z: 13.15, tex: [skyTex.image.width, skyTex.image.height] },

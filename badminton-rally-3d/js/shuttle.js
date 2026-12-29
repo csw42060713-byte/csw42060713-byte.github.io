@@ -2,7 +2,7 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.64';
+import { RacketTrail } from './racket.js?v=1.28.65';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -56,49 +56,125 @@ function arcDotTex() {
 }
 const ARC_MAX = 64;
 
+/* v1.28.65 — 리얼 셔틀콕 텍스처: 코르크 가죽 질감 + 16깃 깃털 결/줄기.
+ *  Cone/Cylinder 의 UV 가 둘레를 u 0..1 로 감으므로 16칸(깃뿌리 16개) × 각 칸에
+ *  깃축(줄기) 1개 + 좌우 깃가지 결 + 칸 경계 그림자를 그려 넣습니다. */
+function featherTex() {
+  const w = 512, h = 128, n = 16;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  /* 바탕: 깃털 안쪽 밝은 크림 → 끝부분 흰색 */
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#f6f2e4');
+  bg.addColorStop(0.55, '#ffffff');
+  bg.addColorStop(1, '#eef3f0');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const cw = w / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = i * cw;
+    /* 깃 사이 경계 홈(살짝 어두운 선) */
+    g.fillStyle = 'rgba(70,92,84,0.28)';
+    g.fillRect(x0, 0, 1.4, h);
+    g.fillStyle = 'rgba(70,92,84,0.10)';
+    g.fillRect(x0 + 1.4, 0, 3, h);
+    /* 깃축(줄기) — 깃 끝 쪽으로 가늘게 */
+    const cx = x0 + cw * 0.5;
+    const sg = g.createLinearGradient(0, 0, 0, h);
+    sg.addColorStop(0, 'rgba(186,176,148,0.95)');
+    sg.addColorStop(1, 'rgba(228,224,208,0.55)');
+    g.strokeStyle = sg; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.stroke();
+    /* 깃가지 결 — 줄기에서 양쪽으로 비스듬히 뻗는 미세 선 */
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(150,162,158,0.34)';
+    for (let y = 6; y < h; y += 7) {
+      const len = cw * 0.42;
+      g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + len, y + 5); g.stroke();
+      g.beginPath(); g.moveTo(cx, y); g.lineTo(cx - len, y + 5); g.stroke();
+    }
+    /* 깃 끝의 옅은 회색 테두리(깃털 끝 질감) */
+    g.fillStyle = 'rgba(205,214,212,0.5)';
+    g.fillRect(x0 + 2, h - 4, cw - 4, 4);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function corkTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f4ecdb'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 110; i++) {
+    g.fillStyle = 'rgba(196,176,142,' + (0.18 + Math.random() * 0.25) + ')';
+    g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 0.6 + Math.random() * 1.4, 0, Math.PI * 2); g.fill();
+  }
+  /* 가죽 랩 이음선 */
+  g.strokeStyle = 'rgba(160,140,110,0.45)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, 32); g.lineTo(64, 32); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class ShuttleView {
   constructor(scene) {
     this.scene = scene;
     this.group = new THREE.Group();
 
-    const corkMat = new THREE.MeshStandardMaterial({ color: 0xf3ead7, roughness: 0.6, metalness: 0.02 });
-    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 12, 10), corkMat);
+    const corkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: corkTex(), roughness: 0.58, metalness: 0.02 });
+    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 14, 10), corkMat);
     cork.position.y = 0.018;
     cork.scale.set(1, 1.06, 1);
     cork.castShadow = true;
     this.group.add(cork);
-    // 코르크 밴드
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0126, 0.0126, 0.006, 12), new THREE.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.8 }));
-    band.position.y = 0.006;
+    /* v1.28.65 — 코르크 래핑 빨간 띠 + 깃털 묶음 띠 */
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0128, 0.0034, 14), new THREE.MeshStandardMaterial({ color: 0xd2453a, roughness: 0.7 }));
+    band.position.y = 0.0105;
     this.group.add(band);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0118, 0.0132, 0.006, 14), new THREE.MeshStandardMaterial({ color: 0xefe6d2, roughness: 0.85 }));
+    collar.position.y = 0.0055;
+    this.group.add(collar);
 
-    // 깃털 스커트 — 위가 좁고 아래가 넓은 원뿔
+    /* v1.28.65 — 16깃 깃털 스커트: 코르크 쪽이 좁고 뒤로 갈수록 넓어지는 실제 셔틀 실루엣.
+     *  UV 둘레 16칸 = 깃뿌리 16개에 1:1로 맞춰 깃털 결 텍스처를 입힙니다. */
     const featherMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff, roughness: 0.95, metalness: 0, transparent: true, opacity: 0.92,
-      side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.16,
+      color: 0xffffff, map: featherTex(), roughness: 0.9, metalness: 0, transparent: true, opacity: 0.97,
+      side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.12,
     });
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.029, 0.062, 16, 1, true), featherMat);
-    skirt.position.y = -0.026;
-    skirt.rotation.x = Math.PI;
+    const SK_TOP = 0.0108, SK_BOT = 0.0305, SK_H = 0.066, SK_Y = -0.022;
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(SK_TOP, SK_BOT, SK_H, 16, 1, true), featherMat);
+    skirt.position.y = SK_Y;
+    skirt.castShadow = true;
     this.group.add(skirt);
-    // 깃털 결 (얇은 선)
-    const ribGeo = new THREE.CylinderGeometry(0.0008, 0.0008, 0.06, 3);
-    const ribMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.55 });
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      const rib = new THREE.Mesh(ribGeo, ribMat);
-      rib.position.set(Math.cos(a) * 0.0175, -0.026, Math.sin(a) * 0.0175);
-      rib.rotation.z = Math.cos(a) * 0.24;
-      rib.rotation.x = -Math.sin(a) * 0.24;
-      this.group.add(rib);
+    /* 16개 깃축(줄기) — InstancedMesh 1콜로 묶어 기존 10개 개별 메시보다 드로우콜을 줄입니다 */
+    const dr = SK_BOT - SK_TOP;
+    const ribLen = Math.hypot(SK_H, dr) + 0.002;
+    const ribGeo = new THREE.CylinderGeometry(0.00055, 0.00085, ribLen, 3);
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0xfffdf2, roughness: 0.85, transparent: true, opacity: 0.72 });
+    const ribs = new THREE.InstancedMesh(ribGeo, ribMat, 16);
+    const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+    const rMid = (SK_TOP + SK_BOT) * 0.5;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      _p.set(Math.cos(a) * rMid, SK_Y, Math.sin(a) * rMid);
+      _d.set(Math.cos(a) * dr, -SK_H, Math.sin(a) * dr).normalize();
+      _q.setFromUnitVectors(_up, _d);
+      _m4.compose(_p, _q, _s);
+      ribs.setMatrixAt(i, _m4);
     }
-    // 깃털 끝 링
+    ribs.instanceMatrix.needsUpdate = true;
+    this.group.add(ribs);
+    this.ribs = ribs;
+    // 깃털 끝 띠 링
     const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0285, 0.0016, 4, 20),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, emissive: 0xffffff, emissiveIntensity: 0.2 })
+      new THREE.TorusGeometry(SK_BOT - 0.001, 0.0014, 5, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf4f6f2, roughness: 0.82, emissive: 0xffffff, emissiveIntensity: 0.16 })
     );
     rim.rotation.x = Math.PI / 2;
-    rim.position.y = -0.056;
+    rim.position.y = SK_Y - SK_H * 0.5;
     this.group.add(rim);
 
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -190,6 +266,24 @@ export class ShuttleView {
     this.ringGlow.position.y = 0.0122;
     this.ringGlow.visible = false;
     scene.add(this.ringGlow);
+    /* v1.28.65 — 과녁 타깃 링: 바깥 4방향 눈금(십자 조준) + 안쪽 불스아이 링으로 입체감·시인성 강화.
+     *  모두 바닥(y≈0.012)에 눕고 반투명이라 플레이어·상대 시야를 가리지 않습니다. */
+    this.tickMat = new THREE.MeshBasicMaterial({ color: 0xfff7dc, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.ticks = [];
+    for (let i = 0; i < 4; i++) {
+      const tk = new THREE.Mesh(new THREE.RingGeometry(0.606, 0.668, 8, 1, i * Math.PI / 2 - 0.16, 0.32), this.tickMat);
+      tk.rotation.x = -Math.PI / 2;
+      tk.position.y = 0.0126;
+      tk.visible = false;
+      scene.add(tk);
+      this.ticks.push(tk);
+    }
+    this.bullMat = new THREE.MeshBasicMaterial({ color: 0xfff7dc, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.bull = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.125, 28), this.bullMat);
+    this.bull.rotation.x = -Math.PI / 2;
+    this.bull.position.y = 0.0128;
+    this.bull.visible = false;
+    scene.add(this.bull);
     this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), this.ringMat.clone());
     this.ringEdgeIn.renderOrder = 0;
     this.dot.rotation.x = -Math.PI / 2;
@@ -332,6 +426,8 @@ export class ShuttleView {
     if (this.ringEdge) this.ringEdge.visible = false;
     if (this.ringEdgeIn) this.ringEdgeIn.visible = false;
     if (this.ringGlow) this.ringGlow.visible = false;
+    if (this.ticks) this.ticks.forEach((tk) => { tk.visible = false; });
+    if (this.bull) this.bull.visible = false;
     if (this.arc) this.arc.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
@@ -419,6 +515,8 @@ export class ShuttleView {
       this.ringEdge.visible = false;
       this.ringEdgeIn.visible = false;
       this.ringGlow.visible = false;
+      if (this.ticks) this.ticks.forEach((tk) => { tk.visible = false; });
+      if (this.bull) this.bull.visible = false;
       this.timing.visible = false;
       this.beam.visible = false;
       return;
@@ -455,6 +553,24 @@ export class ShuttleView {
     this.dot.material.opacity = (0.88 + 0.10 * eb) * alpha;
     this.ringEdgeMat.opacity = (0.36 + 0.56 * eb) * alpha;
     this.ringEdgeInMat.opacity = (0.22 + 0.52 * eb) * alpha;
+    /* v1.28.65 — 과녁 눈금 4방향 + 안쪽 불스아이 (pulse·eb 계산 뒤에 적용) */
+    if (this.ticks) {
+      for (let i = 0; i < this.ticks.length; i++) {
+        const tk = this.ticks[i];
+        tk.visible = true;
+        tk.position.set(x, 0.0126, z);
+        tk.scale.setScalar(pulse);
+      }
+      this.tickMat.color.setHex(inCourt ? 0xfff7dc : 0xffd6d6);
+      this.tickMat.opacity = (0.84 + 0.14 * eb) * alpha;
+    }
+    if (this.bull) {
+      this.bull.visible = true;
+      this.bull.position.set(x, 0.0128, z);
+      this.bull.scale.setScalar(2 - pulse);
+      this.bullMat.color.setHex(inCourt ? 0xffffff : 0xffd6d6);
+      this.bullMat.opacity = (0.80 + 0.16 * eb) * alpha;
+    }
 
     // 타이밍 링 — 남은 시간이 줄수록 바깥에서 안으로 조여듭니다
     const t = Math.max(0, Math.min(2.6, timeLeft == null ? 1.2 : timeLeft));

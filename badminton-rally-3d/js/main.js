@@ -13,7 +13,8 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
-} from './config.js?v=1.28.64';
+  SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank,
+} from './config.js?v=1.28.65';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -21,30 +22,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.64';
+} from './store.js?v=1.28.65';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.64';
-import { buildGym } from './court.js?v=1.28.64';
-import { mergeStaticScene } from './merge.js?v=1.28.64';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.64';
-import { Athlete } from './athlete.js?v=1.28.64';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.64';
-import { ShuttleView } from './shuttle.js?v=1.28.64';
-import { RestView } from './restview.js?v=1.28.64';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.64';
-import { Input } from './input.js?v=1.28.64';
-import { SwipeTrail } from './swipetrail.js?v=1.28.64';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.64';
-import { sfx } from './audio.js?v=1.28.64';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.64';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.64';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.64';
-import { OnlineNet } from './online.js?v=1.28.64';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.64';
-import { RacketViewer } from './viewer.js?v=1.28.64';
+} from './progress.js?v=1.28.65';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.65';
+import { mergeStaticScene } from './merge.js?v=1.28.65';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.65';
+import { Athlete } from './athlete.js?v=1.28.65';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.65';
+import { ShuttleView } from './shuttle.js?v=1.28.65';
+import { RestView } from './restview.js?v=1.28.65';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.65';
+import { Input } from './input.js?v=1.28.65';
+import { SwipeTrail } from './swipetrail.js?v=1.28.65';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.65';
+import { sfx } from './audio.js?v=1.28.65';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.65';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.65';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.65';
+import { OnlineNet } from './online.js?v=1.28.65';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.65';
+import { RacketViewer } from './viewer.js?v=1.28.65';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -57,8 +58,10 @@ const activeDiff = () => {
   if (save.settings.diff && DIFF[save.settings.diff]) return DIFF[save.settings.diff];
   return autoDiff(save.trophy || 0);
 };
-// 화면 비율에 맞는 기본 시야각 (세로 화면 74°, 가로/데스크톱 62°)
-const fov1p = () => (window.innerWidth > window.innerHeight ? 64 : 74);
+/* v1.28.65 — 1인칭 넓은 화각(사용자: 사이드라인과 높은 공이 더 잘 보이게):
+ *  가로 64→72° · 세로 74→76°. 피치 고정(-0.15)과 함께 써도 어지럽지 않은 선에서
+ *  390×844 실측으로 양 사이드라인·코트 뒤쪽·높은 클리어가 화면 안에 들어오는 값을 고릅니다. */
+const fov1p = () => (window.innerWidth > window.innerHeight ? 72 : 76);
 
 /* ---------------- 렌더러 · 씬 ---------------- */
 const canvas = document.getElementById('scene');
@@ -1472,7 +1475,7 @@ const POSE_OF = { crossDrop: 'drop', crossHairpin: 'hairpin', jumpSmash: 'smash'
 
 const shotLabel = (t) => (SHOT[t] ? SHOT[t].label : t);
 
-/* v1.28.64 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
+/* v1.28.65 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
 function shuttleRate() {
   if (isOnline()) return 1;
   return (activeDiff().tempo || 1) * (G.tutorial ? TUTORIAL_SHUTTLE_SLOW : 1);
@@ -1630,7 +1633,7 @@ function onSwing(sw) {
       tutorial: !!G.tutorial,
     });
   }
-  /* v1.28.64 — 튜토리얼 원인별 힌트용: 방금 스와이프의 방향·세기·길이와 판정된 구질 */
+  /* v1.28.65 — 튜토리얼 원인별 힌트용: 방금 스와이프의 방향·세기·길이와 판정된 구질 */
   if (G.tutorial && sw.gesture) {
     G.lastSwing = { dir: sw.gesture.dir, power: sw.power, dist: sw.gesture.dist == null ? null : sw.gesture.dist, aim: aim || 0, zone: shotZone(contact.z), type };
   }
@@ -3020,7 +3023,7 @@ function updateShuttle(dt) {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(tempo 1.0 · 중수·고수·선수와 동일).
    *  난이도별 tempo 값은 남아 있어(1.0) 궤적(어디로 떨어지나)과 비행 시간이 모든 난이도에서 같습니다.
    *  1:1 온라인은 두 기기 궤적이 같아야 하므로 tempo 를 쓰지 않습니다. */
-  /* v1.28.64 — 튜토리얼 피더 공은 0.65× 속도로 천천히 (shuttleRate 에 포함) */
+  /* v1.28.65 — 튜토리얼 피더 공은 0.65× 속도로 천천히 (shuttleRate 에 포함) */
   const tempo = shuttleRate();
   G.shAcc = (G.shAcc || 0) + Math.min(0.1, dt) * tempo * shSlow;
   const STEP2 = 1 / 120;
@@ -3848,7 +3851,7 @@ function goMenu() {
    *  (v1.28.52 은 경기 중 카메라·선수 방향이 남은 채 다음 rAF 프레임까지 측면으로 보였습니다) */
   updatePlayerBody(0, 0);
   updateMenuCam(0);
-  if (!viewer.open) renderer.render(scene, camera);
+  if (!viewer.open && !window.__SR_BOOT_DEFER_RENDER) renderer.render(scene, camera);
   /* v1.28.52 — 경기 후 시작 화면 복귀: 직전 매치 트로피 변화를 칩·진행 바·+N 플로팅으로 올립니다 */
   if (G.trophyAnim) { try { ui.playTrophyGain(G.trophyAnim); } catch (e) {} G.trophyAnim = null; }
 }
@@ -3892,8 +3895,9 @@ function applyView() {
     camera.position.set(P.x * 0.82 + 0.3, 3.05, P.z - 5.3);
     G.camLook.set(P.x * 0.9 + 0.05, 1.0, P.z + 6.6);
   } else {
+    /* v1.28.65 — 1인칭 초기 구도: 피치 고정(-0.15 rad) 과 같은 시선으로 바로 맞춥니다 */
     camera.position.set(P.x, 1.62 + (P.jy || 0) * 0.92, P.z - 0.55);
-    G.camLook.set(P.x, 1.45, P.z + 5.0);
+    G.camLook.set(P.x, 1.62 + Math.sin(-0.15) * 6.0, P.z - 0.55 + Math.cos(-0.15) * 6.0);
   }
   camera.lookAt(G.camLook);
   // v1.15 — 시점 전환 순간에는 스무딩 상태를 비워 새 구도로 즉시 앉힙니다
@@ -4582,7 +4586,7 @@ function updateGame(dt) {
     P.footPhase = k;
     if (P.stepT <= 0) P.stepHold = 0.004;             // 발이 땅에 붙는 순간(물 흐르듯)
   } else if (P.recoverT > 0 && !G.tutorial) {
-    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.64: 튜토리얼은 지정 위치 고정)
+    // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.65: 튜토리얼은 지정 위치 고정)
     if (P.stepFromX == null) anchorStep();
     if (P.stepT <= 0 && P.stepHold <= 0) {
       const bx = -P.x, bz = -2.6 - P.z;
@@ -4803,65 +4807,34 @@ function updateCamera(dt) {
     /* --- 고개 들기: 높이 뜬 셔틀콕을 따라 시선(pitch)을 부드럽게 올립니다 --- */
     const ex = camera.position.x, ey = camera.position.y, ez = camera.position.z;
     const dxs = sh.x - ex, dzs = sh.z - ez;
-    const hdS = Math.max(0.85, Math.hypot(dxs, dzs));
-    const shPitch = Math.atan2(sh.y - ey, hdS);
-    // 공이 높고 내 코트(또는 머리 위)로 올 때만 강하게 추적 — 멀미 방지 완만한 가중치
-    //  v1.14 — 클리어 정점이 6~7m로 낮아진 만큼 고개를 덜 들어도 공이 잡힙니다.
-    //  상대 선수과 공이 한 화면에 같이 남도록 시선 상한을 낮췄습니다.
-    let track = clamp((sh.y - 1.50) / 2.30, 0, 1);
-    /* v1.26.1 — 하이클리어 끊김 수정: 공이 네트(z=1.6)를 넘는 순간·착지 순간에
-     *  배율이 0.42/0.35로 '툭' 바뀌며 시선이 한 번 튀었습니다. 경계를 부드럽게
-     *  넘어가도록 smoothstep 으로 바꿉니다. */
-    track *= 1 - 0.58 * smoothstep(1.4, 2.6, sh.z);          // 상대 코트의 공은 살짝만
-    const landK = G.sh.landed || G.sh.serveHold ? 1 : 0;
-    track *= 1 - 0.65 * landK;
-    // 공은 화면 위쪽 1/3에 두고 코트·상대도 함께 보이게 — 정점 7m에서도 화면 안
-    let pitch = lerp(-0.12, clamp(shPitch - 0.34, -0.18, 0.40), track) - (P.restLean || 0) * 0.05;
-    let yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.38, 0.38) * track * 0.55;
-
-    // 착지 지점이 가까우면(공이 낮게 내려올 때) 코트를 함께 내려다봅니다
-    if (G.guide.on && !sh.landed && sh.z < 3.2 && sh.y < 2.5) {
-      const gd = Math.hypot(G.guide.x - ex, G.guide.z - ez);
-      const w = clamp(1.5 - gd / 2.0, 0, 0.8);
-      if (w > 0.02) {
-        const gp = Math.atan2(0.12 - ey, Math.max(1.2, gd));
-        pitch = lerp(pitch, gp, w * 0.65);
-        yaw = lerp(yaw, Math.atan2(G.guide.x - ex, Math.max(0.7, G.guide.z - ez)), w * 0.4);
-      }
-    }
-
+    /* v1.28.65 — 1인칭 카메라 상하 피치 고정(사용자: "카메라가 위로 따라올리면 조작이 어려울 듯").
+     *  높은 클리어·로브를 따라 고개를 들던 자동 피치 틸트, 착지점 내려다보기, 서브 숙임을 모두 제거하고
+     *  수평각(yaw)만 셔틀 쪽으로 살짝 따라갑니다. 시선 피치는 항상 PITCH_1P(-0.15 rad ≈ -8.6°) 로 고정되어
+     *  화면이 위아래로 흔들리지 않고 스와이프 방향 감각이 일정합니다. 높은 공은 상단 셔틀 마커(#shuttle-top)와
+     *  바닥 착지 링이 알려 줍니다. */
+    const PITCH_1P = -0.15;
+    const pitch = PITCH_1P;
+    const yaw = clamp(Math.atan2(dxs, Math.max(0.7, dzs)), -0.32, 0.32) * 0.42;
     const L = 6.0;
-    // 서브 준비 중에는 살짝 아래를 보아 손의 셔틀과 서비스 코트가 함께 보이게
-    if (G.phase === 'serve' && G.match && G.match.server === 'me' && !G.pause) pitch = lerp(pitch, -0.3, 0.85);
     const lookAt = _lookT.set(
       ex + Math.sin(yaw) * Math.cos(pitch) * L,
-      ey + Math.sin(pitch) * L + bob * 0.6,
+      ey + Math.sin(pitch) * L,
       ez + Math.cos(yaw) * Math.cos(pitch) * L
     );
     const roll = -P.vx * 0.0018 + (G.punch || 0) * 0.002;
-    const pitchShake = 0;
-    // 가로/세로를 따로 부드럽게 — 고개를 드는 동작은 더 완만하게 (지수 감쇠: 프레임률과 무관)
     if (posSnap === 2) {
       G.camLook.copy(lookAt);                       // v1.28.50 — 초기화는 새 구도로 바로
     } else {
-      /* v1.28.50 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지
-       *  (스냅 순간 회전 0°). 이후 아래 지수 감쇠가 새 구도로 부드럽게 팬합니다. */
-      if (posSnap === 1) { G.camLook.x += sdx; G.camLook.y += sdy; G.camLook.z += sdz; }
+      /* v1.28.50 — 위치 스냅 프레임: 카메라가 옮겨간 만큼 camLook 도 같이 옮겨 시선 방향 유지 */
+      if (posSnap === 1) { G.camLook.x += sdx; G.camLook.z += sdz; }
       G.camLook.x += (lookAt.x - G.camLook.x) * (1 - Math.exp(-8 * dt));
-      G.camLook.y += (lookAt.y - G.camLook.y) * (1 - Math.exp(-(lookAt.y > G.camLook.y ? 6.2 : 4.2) * dt));
       G.camLook.z += (lookAt.z - G.camLook.z) * (1 - Math.exp(-8 * dt));
+      /* 상하 각도는 고정 — camLook.y 를 항상 카메라 높이 기준 sin(PITCH_1P) 로 되돌립니다 */
+      G.camLook.y = ey + Math.sin(PITCH_1P) * L;
     }
-    // 시선 상하 각도 제한 — 높은 공을 따라갈 땐 더 올려(정수리 위) 시야 밖으로 놓치지 않게
-    const rel = _relT.set(G.camLook.x - camera.position.x, G.camLook.y + pitchShake - ey, G.camLook.z - camera.position.z);
-    const horiz = Math.hypot(rel.x, rel.z) || 1;
-    /* v1.26.1 — 시선 상한도 track 이 0.3을 넘는 순간 1.15→1.45로 튀지 않게 연속으로 */
-    const upLim = lerp(1.15, 1.45, smoothstep(0.12, 0.52, track));
-    if (rel.y / horiz > upLim) rel.y = horiz * upLim;
-    if (rel.y / horiz < -0.4) rel.y = -horiz * 0.4;
-    G.camLook.set(camera.position.x + rel.x, ey + rel.y, camera.position.z + rel.z);
     camera.lookAt(G.camLook);
     camera.rotateZ(roll + (P.camCrouch || 0) * 0.03);
-    applyFov(fov1p() + P.breathe * 2.2 + G.kick * 8 + clamp(pitch, 0, 1) * 6 + (P.slide ? 3.5 : 0)
+    applyFov(fov1p() + P.breathe * 2.2 + G.kick * 8 + (P.slide ? 3.5 : 0)
       + Math.min(1, P.jy / 0.65) * 3.2 - Math.max(0, -(P.camDip || 0)) * 9, dt);
   } else {
     /* v1.7 — 클래식 3D 배드민턴 카메라
@@ -4925,6 +4898,9 @@ const _spv = new THREE.Vector3();
 const _lpv = new THREE.Vector3();
 let _siEl = null, _siAlt = null, _siArrow = null;
 let _liEl = null, _liAlt = null, _liArrow = null;
+/* v1.28.65 — 상단 셔틀 위치 마커(높은 클리어·로브가 화면 위로 벗어날 때) */
+let _stEl = null, _stH = null, _stD = null;
+let _stShow = false;
 
 /* NDC → 화면 가장자리 위치·바깥 방향 각도 */
 function edgePlace(ndc, mBIn, out) {
@@ -4954,20 +4930,38 @@ function updateShuttleIndicator() {
     _liEl = document.getElementById('land-ind');
     _liAlt = document.getElementById('land-alt');
     _liArrow = document.getElementById('land-arrow');
+    _stEl = document.getElementById('shuttle-top');
+    _stH = document.getElementById('st-height');
+    _stD = document.getElementById('st-dist');
     if (!_siEl) return;
   }
   const setSi = (on) => { if (_siShow.on !== on) { _siShow.on = on; _siEl.classList.toggle('show', on); } };
   const setLi = (on) => { if (_liEl && _siShow.land !== on) { _siShow.land = on; _liEl.classList.toggle('show', on); } };
+  const setSt = (on) => { if (_stEl && _stShow !== on) { _stShow = on; _stEl.classList.toggle('show', on); } };
   const active = G.phase === 'rally' || G.phase === 'serve';
   if (!active || G.pause || G.camOrbit) {
-    setSi(false); setLi(false);
+    setSi(false); setLi(false); setSt(false);
     return;
   }
 
   // --- 셔틀콕 인디케이터 ---
   _spv.set(G.sh.x, G.sh.y, G.sh.z).project(camera);
   const visible = _spv.z < 1 && Math.abs(_spv.x) < 0.9 && Math.abs(_spv.y) < 0.86 && !G.sh.landed;
-  if (!visible) {
+  /* v1.28.65 — 화면 위쪽으로 벗어남(높은 클리어·로브): 상단 마커에 ↓ 화살표 + 높이/거리 표시 */
+  const aboveTop = _spv.z < 1 && _spv.y >= 0.86 && !G.sh.landed;
+  setSt(aboveTop);
+  if (aboveTop && _stEl) {
+    const wpx = window.innerWidth;
+    const pxS = ((_spv.x + 1) / 2) * wpx;
+    const lxT = clamp(pxS, 76, Math.max(76, wpx - 76)).toFixed(1) + 'px';   // 마커 폭(~140px) 절반만큼 안쪽으로 — 좌우에서 잘리지 않게
+    if (_stEl.style.left !== lxT) _stEl.style.left = lxT;
+    const htTx = G.sh.y.toFixed(1) + 'm';
+    if (_stH && _stH.textContent !== htTx) _stH.textContent = htTx;
+    const distS = Math.hypot(G.sh.x - camera.position.x, G.sh.y - camera.position.y, G.sh.z - camera.position.z);
+    const dtTx = distS.toFixed(1) + 'm';
+    if (_stD && _stD.textContent !== dtTx) _stD.textContent = dtTx;
+  }
+  if (!visible && !aboveTop) {
     _siN.x = _spv.z > 1 ? -_spv.x : _spv.x; _siN.y = _spv.z > 1 ? -_spv.y : _spv.y;
     if (_spv.z > 1) _siN.y = Math.max(_siN.y, 0.95);   // 등 뒤로 간 공은 위쪽 화살표로
     const p = edgePlace(_siN, 0, _siP);
@@ -5741,14 +5735,14 @@ function tutorialEnterStep(idx) {
     playerBody.root.position.set(P.x, 0, P.z);
     if (playerBody.resetForServe) playerBody.resetForServe(false);
     ui.showServe(false);
-    /* v1.28.64 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
+    /* v1.28.65 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
     scheduleTutorialBall(t, st);
   }
   tutorialRefreshUi();
   return st;
 }
 
-/* v1.28.64 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
+/* v1.28.65 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
 function scheduleTutorialBall(t, st) {
   const wait = st.id === 'move' ? 0 : TUTORIAL_READY_SEC;
   if (wait <= 0) { t.pendingLaunch = false; launchTutorialBall(st); return false; }
@@ -5806,7 +5800,7 @@ function launchTutorialBall(st) {
   G.rallyShots = 0;
   G.rally = 0;
   G.netFault = false;
-  /* v1.28.64 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
+  /* v1.28.65 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
   P.x = st.px != null ? st.px : 0;
   P.z = st.pz != null ? st.pz : -2.6;
   P.vx = 0; P.vz = 0; P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.recoverT = 0; P.pending = null; P.swingCool = 0;
@@ -5815,7 +5809,7 @@ function launchTutorialBall(st) {
   G.lastShotType = inc.shotType || (inc.kind === 'net' ? 'drop' : (inc.kind === 'drive' ? 'drive' : (inc.kind === 'smash' ? 'smash' : 'clear')));
   G.lastShotKind = st.title;
   t.launches = (t.launches || 0) + 1;
-  /* v1.28.64 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
+  /* v1.28.65 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
   t.flightExpect = +best.t.toFixed(3); t.flightStart = G.now;
   G.guide.x = best.landX; G.guide.z = best.landZ; G.guide.t = best.t; G.guide.in = true; G.guide.on = true;
   G.guideLive = 0;
@@ -5876,7 +5870,7 @@ function tutorialHit() {
     sfx.combo(3);
     after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   } else {
-    /* v1.28.64 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
+    /* v1.28.65 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
     const hint = tutorialFailHint(st, type, G.lastSwing || {});
     t.lastHint = hint;
     t.lastResult = { step: st.id, type, ok, hint };
@@ -5887,7 +5881,7 @@ function tutorialHit() {
   }
 }
 
-/* v1.28.64 — 튜토리얼 오구질 원인별 한 줄 힌트 */
+/* v1.28.65 — 튜토리얼 오구질 원인별 한 줄 힌트 */
 function tutorialFailHint(st, got, gs) {
   const expect = (st.expect || [])[0] || '';
   const dir = (gs && gs.dir) || '';
@@ -5963,7 +5957,7 @@ function tutorialUpdate(dt) {
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
   if (!st) return;
-  /* v1.28.64 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
+  /* v1.28.65 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
   if (t.pendingLaunch) {
     if (G.now >= t.readyAt) { t.pendingLaunch = false; launchTutorialBall(st); }
     return;
@@ -6284,6 +6278,10 @@ canvas.addEventListener('pointerdown', () => { sfx.unlock(); }, { once: true });
 
 /* 시작 */
 window.__SR_BOOTED = true;
+window.__SR_BOOT_AT = performance.now();
+window.__SR_INPUT_GUARD_UNTIL = Math.max(window.__SR_INPUT_GUARD_UNTIL || 0, window.__SR_BOOT_AT + 450);
+/* v1.28.65 — 부팅 후 첫 렌더(셰이더 컴파일 포함)는 아래 웜업 청크에서 한 번만 합니다 */
+window.__SR_BOOT_DEFER_RENDER = true;
 
 /* 초대 링크(?room=XXXXX&n=닉네임&c=라켓) — 열면 바로 대기실로 */
 (function initOnlineInvite() {
@@ -6301,24 +6299,78 @@ window.__SR_BOOTED = true;
 })();
 
 goMenu();
-/* v1.28.57 — 키아트 로딩 스플래시: 부팅 완료를 알리고 0→100% → 페이드아웃 뒤 제거 */
-if (window.__SPLASH && window.__SPLASH.ready) window.__SPLASH.ready();
-else ui.showBoot(false);
-/* v1.28.23 — 셰이더 웜업: 첫 스매시·첫 이펙트 순간에 새 재질의 셰이더를 즉석 컴파일하며
- *  생기던 한두 프레임 끊김을 막기 위해, 로딩(메뉴) 때 씬 전체 재질을 미리 컴파일해 둡니다. */
-function warmShaders() {
-  try { renderer.compile(scene, camera); } catch (e) { /* 일부 구형 환경 무시 */ }
-}
-if (TESTMODE) {
-  // 헤드리스 검증용 — rAF 프레임이 오지 않는 환경에서도 고정 스텝으로 검증
-  renderer.render(scene, camera);
-} else {
-  // 첫 프레임을 즉시 그려 두고 rAF 루프 시작 (검은 화면 깜빡임 방지)
-  renderer.render(scene, camera);
-  warmShaders();
+
+/* ============================================================
+ * v1.28.65 — 부팅 최적화: 스플래시가 먼저 그려진 뒤 청크/비동기 초기화
+ *   ① PMREM 환경맵(첫 WebGL 사용·컴파일)  ② 대형 CanvasTexture(2048×512 등) 지연 페인트(10ms 청크)
+ *   ③ 해변·네온 코트 지연 생성  ④ renderer.compile(scene, camera) 셰이더 사전 컴파일 + 첫 렌더 프라임
+ *   → 끝나면 스플래시 ready(100% → 페이드아웃) 및 메인 rAF 루프 시작.
+ *   실측 지표는 window.__SR_PERF 에 남깁니다.
+ * ============================================================ */
+const _warmPerf = window.__SR_PERF = {
+  t0: +(window.__SR_T0 || 0).toFixed(1),
+  bootAt: Math.round(performance.now()),
+  bootFromNav: Math.round(performance.now() - (window.__SR_T0 || 0)),
+  deferredTotal: DEFERRED_TEX_TOTAL,
+  deferredLeft: DEFERRED_TEX.length,
+  phases: [], chunks: 0, warmDoneAt: 0, warmTotal: 0, taskMs: {},
+};
+const _warmMark = (name, t0) => { _warmPerf.phases.push({ name, ms: +(performance.now() - t0).toFixed(1), at: Math.round(performance.now()) }); };
+let _warmDone = false;
+let _rafLoopStarted = false;
+window.__SR_WARM_DONE = false;
+function _startRafLoop() {
+  if (_rafLoopStarted) return;
+  _rafLoopStarted = true;
   const raf = () => { requestAnimationFrame(raf); frame(); };
   requestAnimationFrame(raf);
 }
+/* 셰이더 사전 컴파일(로딩 중 renderer.compile) — 재질별 프로그램을 미리 만들어 첫 랠리 끊김 제거 */
+function warmShaders() {
+  try { renderer.compile(scene, camera); } catch (e) { /* 일부 구형 환경 무시 */ }
+}
+const _warmTasks = [
+  { name: 'env', run: () => { const t = performance.now(); gym.ensureEnv(); _warmMark('env', t); } },
+  { name: 'deferred-tex', run: () => {
+      const r = paintDeferredAtMost(10);
+      _warmPerf.deferredLeft = r.remaining;
+      return r.remaining > 0;   // 남으면 다음 프레임에 계속
+    } },
+  { name: 'lazy-courts', run: () => { const t = performance.now(); gym.warmSkins(); _warmMark('lazyCourts', t); } },
+  { name: 'compile', run: () => {
+      const t = performance.now();
+      if (!TESTMODE) warmShaders();
+      renderer.render(scene, camera);
+      window.__SR_BOOT_DEFER_RENDER = false;
+      _warmMark('compilePrime', t);
+    } },
+];
+let _warmIdx = 0;
+function _finishWarm() {
+  if (_warmDone) return;
+  _warmDone = true;
+  window.__SR_WARM_DONE = true;
+  _warmPerf.warmDoneAt = Math.round(performance.now());
+  _warmPerf.warmTotal = _warmPerf.warmDoneAt - _warmPerf.bootAt;
+  /* TESTMODE(헤드리스 검증)에서는 고정 스텝(S.step·ff)만 쓰도록 rAF 루프를 시작하지 않습니다 */
+  if (!TESTMODE) _startRafLoop();
+  if (window.__SPLASH && window.__SPLASH.ready) window.__SPLASH.ready();
+  else ui.showBoot(false);
+}
+function _warmStep() {
+  if (_warmIdx >= _warmTasks.length) { _finishWarm(); return; }
+  const task = _warmTasks[_warmIdx];
+  const t0 = performance.now();
+  let again = false;
+  try { again = task.run() === true; } catch (e) { /* 청크 실패가 부팅을 막지 않게 */ }
+  if (again) { _warmPerf.chunks += 1; }
+  else { task.ms = +(performance.now() - t0).toFixed(1); _warmPerf.taskMs[task.name] = task.ms; _warmIdx += 1; }
+  if (window.__SPLASH && window.__SPLASH.stage) window.__SPLASH.stage(34 + Math.round(64 * (_warmIdx / Math.max(1, _warmTasks.length))));
+  requestAnimationFrame(_warmStep);
+}
+_warmPerf.tasks = _warmTasks.map((t) => t.name);
+/* 스플래시가 화면에 한 프레임 그려진 뒤 웜업 시작 */
+requestAnimationFrame(_warmStep);
 
 /* v1.28.52 — 설정 시트 '데이터 초기화(처음부터 다시)': 저장을 기본값으로 되돌리고 화면·라켓·랭크를 즉시 재적용 */
 function resetGameData() {
@@ -6620,6 +6672,23 @@ window.__SR = {
   swipeVizClear: () => { swipeTrail.clear(); return swipeTrail.debug(); },
   lastShotInfo: () => G.lastShotInfo || null,
   skid: () => skid.list.filter((x) => x.m.visible).length,
+  /* v1.28.65 — 16깃 리얼 셔틀콕 + 과녁 타깃 링 검증용 */
+  shuttleViewState: () => {
+    const sv = shuttleView; const ch = sv.group ? sv.group.children : [];
+    let skirt = null;
+    for (const m of ch) if (m.isMesh && m.geometry && m.geometry.parameters && m.geometry.parameters.openEnded && m.geometry.parameters.radialSegments === 16) skirt = m;
+    return {
+      visible: !!(sv.group && sv.group.visible), parts: ch.length,
+      ribs: sv.ribs ? sv.ribs.count : 0, ribsInstanced: !!(sv.ribs && sv.ribs.isInstancedMesh),
+      featherMap: !!(skirt && skirt.material && skirt.material.map), featherRadial: skirt ? skirt.geometry.parameters.radialSegments : 0,
+      ringOn: !!(sv.ring && sv.ring.visible), ticksOn: (sv.ticks || []).filter((t) => t.visible).length,
+      bullOn: !!(sv.bull && sv.bull.visible), ringPos: sv.ring ? sv.ring.position.toArray().map((v) => +v.toFixed(2)) : null,
+      tickMatColor: sv.tickMat ? '#' + sv.tickMat.color.getHexString() : null, bullMatColor: sv.bullMat ? '#' + sv.bullMat.color.getHexString() : null,
+      groupPos: sv.group ? sv.group.position.toArray().map((v) => +v.toFixed(2)) : null, scale: sv.group ? +sv.group.scale.x.toFixed(2) : null,
+      parent: sv.group && sv.group.parent ? (sv.group.parent === scene ? 'scene' : sv.group.parent.type) : null,
+      childVis: sv.group ? sv.group.children.map((c) => c.visible) : [], childTypes: sv.group ? sv.group.children.map((c) => c.type + (c.isInstancedMesh ? ':inst' : '')) : [],
+    };
+  },
   audio: () => ({
     muted: sfx.muted,
     ctx: sfx.ctx ? sfx.ctx.state : null,
@@ -6665,7 +6734,7 @@ window.__SR = {
     score: () => (gym && gym.score ? gym.score() : null),
     cheer: (v) => (gym && gym.cheer ? gym.cheer(v) : null),
     probe: (i) => (gym && gym.crowdProbe ? gym.crowdProbe(i == null ? 0 : i) : null),
-    /* v1.28.64 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
+    /* v1.28.65 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
     look: () => (gym && gym.lookState ? gym.lookState() : null),
     cam: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1), look: G.camLook.toArray().map((v) => +v.toFixed(2)) }),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(3) }; },
@@ -6982,7 +7051,12 @@ window.__SR = {
     coreBodies: () => CORE_BODIES.slice(),
     pool: () => coreSkinPool(),
     buy: (slot, id) => buySkin(slot, id),
-    catalog: () => RACKET_SKINS.map((k) => ({ id: k.id, name: k.name, emoji: k.emoji, rarity: k.rarity, hidden: k.hidden, color: k.color, color2: k.color2, tag: k.tag, cfg: Object.assign({}, k.cfg) })),
+    catalog: () => RACKET_SKINS.map((k) => ({ id: k.id, name: k.name, emoji: k.emoji, rarity: k.rarity, hidden: k.hidden, color: k.color, color2: k.color2, tag: k.tag, cfg: Object.assign({}, k.cfg),
+      evo: k.evo || null, evoStage: k.evoStage || 0, evoName: k.evoName || null, evoLine: k.evoLine || null, visualRank: skinVisualRank(k.rarity) })),
+    evoLines: () => SKIN_EVOLUTION_LINES.map((ln) => ({ id: ln.id, name: ln.name, icon: ln.icon, stages: ln.stages.slice(), stageNames: ln.stageNames.slice(),
+      resolved: ln.stages.map((id) => { const sk = skinById(id); return sk ? { id, rarity: sk.rarity, name: sk.name } : null; }) })),
+    evoOf: (id) => skinEvoOf(id),
+    gradeVisual: () => JSON.parse(JSON.stringify(SKIN_GRADE_VISUAL)),
     skinsPool: () => RACKET_SKINS.filter((k) => k.rarity !== 'c').map((k) => ({ id: k.id, name: k.name, rarity: k.rarity, hidden: k.hidden })),
     owned: () => ownedSkins(),
     ownedOf: (id) => skinOwned(id),

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.64 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
+"""코트 스매시 (COURT SMASH) v1.28.65 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
 셔틀릭스 3D 라켓 뷰어 1:1 이식(스튜디오 환경맵/조명·밴드 프레임·17×19 거트·그립 나선·참·오라·임팩트) ·
 6등급 스킨(일반·고급·레어·에픽·레전드·히든) 가방 필터/보유 수 · 6등급 상자 확률표(50/20/12/10/7/1 · 4/5/6등급 10/25/100% = 3.75%) ·
 스킨 중복 방지 + 소진 시 보너스 스킬 조각/골드 전환 + 스킬 조각 레벨업.
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12864)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12865)
 
-  A 정적: 버전 1.28.64 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
+  A 정적: 버전 1.28.65 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
   B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12861-bag-grades-390.png
   C 3D 뷰어: 가방 카드 → 열림 · 셔틀릭스 스튜디오(환경맵/조명 8·27° 카메라/거트 40줄/밴드 프레임/그립 나선/참/오라) ·
         등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12861-racket-viewer-390.png
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9360
-VER = '1.28.64'
+VER = '1.28.65'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12864&test=1'
+    BASE = ORIGIN + '?nocache=12865&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12864' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12865' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12864'
+    url = ORIGIN + path + sep + 'nc=12865'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -123,7 +123,7 @@ mk_s = {
     'roll': ("export function rollChestDropGrade(rng)" in stc and "export function rollSkinGradeForChest(dropGrade, rng)" in stc and "export function rollChestSkin(def, arenaIdx, rng)" in stc),
     'nodup': ("fresh = pool.filter((sk) => ownedList.indexOf(sk.id) < 0)" in stc and "kind: 'exhausted'" in stc and "bonusShard: bonus.shard, bonusGold: bonus.gold" in stc),
     'open_convert': ("bonusShards = rolled.bonusShard || 0;" in stc and "bonusCoin = rolled.bonusGold || 0;" in stc and "nSh += bonusShards;" in stc),
-    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.64 — 6등급 필터는 '도감 전체' 탭 안
+    'ui_filter': ('class="bag-filters"' in ui and 'data-bagfilter="all"' in ui and 'data-bagtab="codex"' in ui and "RACKET_SKINS.filter((sk) => bf === 'all' || sk.rarity === bf);" in ui),   # v1.28.65 — 6등급 필터는 '도감 전체' 탭 안
     'ui_odds': ("_oddsHtml()" in ui and 'id="kc-odds"' in ui and 'chestOddsTable()' in ui and 'ko-table' in ui),
     'ui_badge': ('class="bs-grade"' in ui and 'class="rv-grade-num"' in vw and 'this.root.className = \'overlay rv-overlay gr-\' + gd.key' in vw),
 }
@@ -195,9 +195,9 @@ with sync_playwright() as p:
     bag = pg.evaluate(BAG_JS)
     tabs = bag['tabs']
     labels = [(t['label'], t['count']) for t in tabs]
-    exp_tabs = [('전체', '5/21'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/6'), ('에픽', '1/5'), ('레전드', '1/2'), ('히든', '1/2')]
-    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.64 신규 5종) · 카드 등급 배지 6종' % (labels,),
-          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 21
+    exp_tabs = [('전체', '5/31'), ('일반', '1/8'), ('고급', '0/8'), ('레어', '1/6'), ('에픽', '1/5'), ('레전드', '1/2'), ('히든', '1/2')]
+    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.65 신규 5종) · 카드 등급 배지 6종' % (labels,),
+          len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 31
           and all(c['badge'] and c['gradeName'] == c['badge'] for c in bag['cards'])
           and set(c['grade'] for c in bag['cards']) == {'n', 'a', 'r', 'e', 'l', 'h'},
           {'tabs': labels, 'n': len(bag['cards']), 'count': bag['count']})
@@ -209,12 +209,12 @@ with sync_playwright() as p:
         out[k] = { n: cards.length, grades: [...new Set(cards.map((c) => c.dataset.grade))], ids: cards.map((c) => c.dataset.skin), count: (document.getElementById('bag-skin-count') || {}).textContent,
           active: act ? act.dataset.bagfilter : null, aria: act ? act.getAttribute('aria-selected') : null, sl: Math.round((document.querySelector('.bag-filters') || {}).scrollLeft || 0) }; }
       const r = {}; for (const k of ['n', 'a', 'r', 'e', 'l', 'h', 'all']) r[k] = out[k]; return r; }""")
-    ok_f = (filt['n']['n'] == 3 and filt['n']['grades'] == ['n'] and filt['a']['n'] == 3 and filt['a']['grades'] == ['a']
+    ok_f = (filt['n']['n'] == 8 and filt['n']['grades'] == ['n'] and filt['a']['n'] == 8 and filt['a']['grades'] == ['a']
             and filt['r']['n'] == 6 and filt['r']['grades'] == ['r'] and filt['e']['n'] == 5 and filt['e']['grades'] == ['e']
             and filt['l']['n'] == 2 and filt['l']['grades'] == ['l'] and filt['h']['n'] == 2 and filt['h']['grades'] == ['h']
-            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 21
+            and sorted(filt['h']['ids']) == ['celestialCrown', 'champion'] and filt['all']['n'] == 31
             and all(filt[k]['active'] == k and filt[k]['aria'] == 'true' for k in ('n', 'a', 'r', 'e', 'l', 'h', 'all'))
-            and '일반 보유 1 / 3' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 21' in (filt['all']['count'] or ''))
+            and '일반 보유 1 / 8' in (filt['n']['count'] or '') and '히든 보유 1 / 2' in (filt['h']['count'] or '') and '보유 5 / 31' in (filt['all']['count'] or ''))
     check('B2 등급 필터 전환: 일반 3(보유 1/3) · 고급 3(0/3) · 레어 6(1/6) · 에픽 5(1/5) · 레전드 2(1/2) · 히든 2(champion·celestialCrown, 1/2) · 전체 21 · 활성 탭 aria-selected',
           ok_f, {k: (v['n'], v['count']) for k, v in filt.items()})
     # 등급별 고유 배지·테두리 색
@@ -365,7 +365,7 @@ with sync_playwright() as p:
     check('D2 몬테카를로 60,000회: 드롭%% %s (50/20/12/10/7/1) · 스킨등급%% %s · 전설/히든 %.2f%% (기대 3.75±0.45)' % (d, s, sim['legendPct']), ok_sim, sim)
     det = pg.evaluate("""() => { const C = window.__SR.chests; const seq = (vals) => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
       const out = {};
-      /* v1.28.64 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
+      /* v1.28.65 — rng 호출 순서: skinChance 롤 → (통과 시) 상자 자체 등급(def.grade) 표 롤 → pick */
       out.g1n = C.rollSkin('wood', seq([0.01, 0.01, 0.0]));      /* 일반 상자(15%): 통과 → 일반 75% */
       out.g1a = C.rollSkin('wood', seq([0.01, 0.80, 0.0]));      /* 일반 상자 → 고급 25% */
       out.g1none = C.rollSkin('wood', seq([0.50, 0.01, 0.0]));   /* 일반 상자: skinChance 0.15 실패 → none */
@@ -388,7 +388,7 @@ with sync_playwright() as p:
               and det['g4h']['drop'] == 4 and det['g4h']['grade'] == 6 and det['g4h']['gradeName'] == '히든'
               and det['g5l']['drop'] == 5 and det['g5l']['grade'] == 5 and det['g5h']['drop'] == 5 and det['g5h']['grade'] == 6
               and det['g6l']['drop'] == 6 and det['g6l']['grade'] == 5 and det['g6h']['drop'] == 6 and det['g6h']['grade'] == 6)
-    check('D3 결정론적 추첨(v1.28.64 상자 자체 등급 표 + skinChance) — 일반: 통과→일반/고급 · 0.50→none · 에픽→에픽 · 마스터 93→레전드/99→히든 · 선수 76→레전드/97→히든 · 레전드 30→레전드/80→히든',
+    check('D3 결정론적 추첨(v1.28.65 상자 자체 등급 표 + skinChance) — 일반: 통과→일반/고급 · 0.50→none · 에픽→에픽 · 마스터 93→레전드/99→히든 · 선수 76→레전드/97→히든 · 레전드 30→레전드/80→히든',
           ok_det, det)
     # 상자 개봉 — 새 스킨 + 스킬 조각 함께 지급 (중복 없음)
     fresh = pg.evaluate("""() => { const S = window.__SR, sv = S.save;
@@ -410,7 +410,7 @@ with sync_playwright() as p:
     chain = pg.evaluate("""() => { const S = window.__SR, sv = S.save;
       sv.skins.owned = ['thunderGold', 'frostIce', 'cyber', 'aquaRipple', 'champion'];
       const seq = []; const logs = [];
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < 9; k++) {
         sv.chests.slots[0] = { type: 'wood', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;
         const c0 = sv.coins, sh0 = Object.values(sv.skills.shards).reduce((a, b) => a + b, 0);
         const r = S.chests.open(0, false, { rng: () => 0.01 });
@@ -420,15 +420,15 @@ with sync_playwright() as p:
       return { logs, owned: sv.skins.owned.slice() }; }""")
     L = chain['logs']
     skin_ids = [x['id'] for x in L if x['id'] and x['kind'] == 'racket']
-    ok_chain = (len(skin_ids) == 2 and len(set(skin_ids)) == 2 and 'cyber' not in skin_ids
-                and all(not x['exhausted'] for x in L[:2]) and all(x['exhausted'] for x in L[2:])
-                and L[2]['bonusShards'] == 2 and L[2]['bonusCoin'] == 12 and L[2]['dCoins'] == L[2]['baseCoin'] + 12 and L[2]['dShards'] == L[2]['shardsN']
-                and L[3]['bonusShards'] == 2 and L[3]['dCoins'] == L[3]['baseCoin'] + 12 and L[3]['nOwned'] == L[1]['nOwned'] and L[2]['nOwned'] == L[1]['nOwned'])
+    ok_chain = (len(skin_ids) == 7 and len(set(skin_ids)) == 7 and 'cyber' not in skin_ids
+                and all(not x['exhausted'] for x in L[:7]) and all(x['exhausted'] for x in L[7:])
+                and L[7]['bonusShards'] == 2 and L[7]['bonusCoin'] == 12 and L[7]['dCoins'] == L[7]['baseCoin'] + 12 and L[7]['dShards'] == L[7]['shardsN']
+                and L[8]['bonusShards'] == 2 and L[8]['dCoins'] == L[8]['baseCoin'] + 12 and L[8]['nOwned'] == L[6]['nOwned'] and L[7]['nOwned'] == L[6]['nOwned'])
     check('D5 중복 방지 + 소진 전환(1등급): 연속 4회 개봉 → 새 스킨 %s(중복 0) → 3·4회차는 일반 등급 소진으로 자동 전환(스킬 조각 +2 · 골드 +12 · 보유 수 유지)' % (skin_ids,), ok_chain, chain)
     # 히든 등급 소진 전환
     exh = pg.evaluate("""() => { const S = window.__SR, sv = S.save;
       sv.skins.owned = S.skins.catalog().map((k) => k.id);
-      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.64 — 6등급 = 레전드 상자 */
+      sv.chests.slots[0] = { type: 'legend', state: 'ready', endsAt: 0 }; sv.chests.unlocking = -1;   /* v1.28.65 — 6등급 = 레전드 상자 */
       const c0 = sv.coins, sh0 = Object.values(sv.skills.shards).reduce((a, b) => a + b, 0);
       const r = S.chests.open(0, false, { rng: () => 0.995 });
       return { ok: r.ok, drop: r.drop, grade: r.grade, exhausted: r.exhausted, bonusShards: r.bonusShards, bonusCoin: r.bonusCoin, skin: r.skin && { kind: r.skin.kind, gradeName: r.skin.gradeName },
@@ -474,7 +474,7 @@ with sync_playwright() as p:
              and ui_odds['trs'][1]['pct'] == '35%' and ui_odds['trs'][2]['pct'] == '55%' and ui_odds['trs'][3]['pct'] == '70%' and ui_odds['trs'][4]['pct'] == '85%' and ui_odds['trs'][5]['pct'] == '100%'
              and '레전드8' in ui_odds['trs'][3]['skins'] and '히든2' in ui_odds['trs'][3]['skins'] and '레전드20' in ui_odds['trs'][4]['skins'] and '히든60' in ui_odds['trs'][5]['skins']
              and ui_odds['inCard'] and ui_odds['inView'] and len(ui_odds['clip']) == 0 and ui_odds['cardScroll']['sw'] <= ui_odds['cardScroll']['cw'] + 1 and ui_odds['docSw'] <= ui_odds['docCw'] + 1)
-    check('D8 확률표 공개 UI(390) v1.28.64 상자 6종 표: ' + (' | '.join((t['grade'] + ' ' + t['pct']) for t in (ui_odds['trs'] if ui_odds else []))) + ' · 일반 상자 → 에픽 0% 문구 · 카드 안 스크롤(' + str(ui_odds['cardScroll']['sh']) + '/' + str(ui_odds['cardScroll']['ch']) + ') · 잘림 0 · 가로 넘침 0',
+    check('D8 확률표 공개 UI(390) v1.28.65 상자 6종 표: ' + (' | '.join((t['grade'] + ' ' + t['pct']) for t in (ui_odds['trs'] if ui_odds else []))) + ' · 일반 상자 → 에픽 0% 문구 · 카드 안 스크롤(' + str(ui_odds['cardScroll']['sh']) + '/' + str(ui_odds['cardScroll']['ch']) + ') · 잘림 0 · 가로 넘침 0',
           ok_uo, {'chips': ui_odds and ui_odds['chips'], 'trs': ui_odds and ui_odds['trs'], 'clip': ui_odds and ui_odds['clip'], 'card': ui_odds and ui_odds['cardScroll'], 'inView': ui_odds and ui_odds['inView']})
     pg.evaluate("() => window.__SR.ui.closeKeyChest()")
     pg.wait_for_timeout(150)

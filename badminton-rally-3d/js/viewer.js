@@ -9,8 +9,8 @@
  *   · 상단에 스킨 6등급 배지(일반·고급·레어·에픽·레전드·히든) 선명하게 표시 + 360° 드래그 회전/확대 유지.
  * ============================================================ */
 import * as THREE from 'three';
-import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.64';
-import { FX_SIG } from './effects.js?v=1.28.64';
+import { RARITY, SKIN_GRADE_BY_KEY, BODIES, partName, partColor, partColor2, FX_STYLE, EVOLVE, evoStage } from './config.js?v=1.28.65';
+import { FX_SIG } from './effects.js?v=1.28.65';
 
 /* ---------- 캔버스 텍스처 캐시 (한 번만 굽습니다) ---------- */
 const TEX = new Map();
@@ -1157,6 +1157,10 @@ export class RacketViewer {
     this.cb = opts;
     this.open = false;
     this.spin = true;
+    /* v1.28.65 — 추가 컨트롤: 오라 토글 · 셔틀 타격(스윙) 미리보기 */
+    this.auraOn = true;
+    this.shuttleFx = null;
+    this._shActive = false; this._shT = 0; this._shCount = 0; this._shFired = false;
     this.yaw = 0; this.pitch = 0; this.zoom = 1;
     this._vel = 0;
     this._raf = 0;
@@ -1186,6 +1190,8 @@ export class RacketViewer {
       '<div class="rv-actions">' +
         '<button class="rv-btn" id="rv-spin" aria-pressed="true">⟳ 자동 회전</button>' +
         '<button class="rv-btn" id="rv-impact" aria-label="임팩트 미리보기">✦ 임팩트</button>' +
+        '<button class="rv-btn" id="rv-aura" aria-pressed="true">✨ 오라</button>' +
+        '<button class="rv-btn" id="rv-shuttle" aria-label="셔틀 타격 미리보기">🏸 셔틀 타격</button>' +
         '<button class="rv-btn" id="rv-reset">↺ 시점 초기화</button>' +
         '<button class="rv-btn rv-equip hidden" id="rv-equip">장착하기</button>' +
       '</div>';
@@ -1195,6 +1201,8 @@ export class RacketViewer {
     root.querySelector('#rv-close').addEventListener('click', () => this.close());
     root.querySelector('#rv-spin').addEventListener('click', () => { this.spin = !this.spin; this._syncSpin(); });
     root.querySelector('#rv-impact').addEventListener('click', () => this.triggerImpact());
+    root.querySelector('#rv-aura').addEventListener('click', () => this.setAura(!this.auraOn));
+    root.querySelector('#rv-shuttle').addEventListener('click', () => this.triggerShuttle());
     root.querySelector('#rv-reset').addEventListener('click', () => { this.yaw = 0; this.pitch = 0; this.zoom = 1; this._vel = 0; });
     root.querySelector('#rv-equip').addEventListener('click', () => this._equip());
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
@@ -1317,6 +1325,8 @@ export class RacketViewer {
     });
     this.model = null;
     this.impact = null;
+    this._shActive = false; this._shT = 0; this._shFired = false;
+    if (this.holder) this.holder.rotation.z = 0;
   }
 
   /** 뷰어 열기 — info: { name, rarity, gradeName, gradeNum, emoji, desc, skinId, owned, equipped, cfg } */
@@ -1346,6 +1356,11 @@ export class RacketViewer {
     const fxs = FX_STYLE[effId] || null;
     const pal = { sig: FX_SIG[effId] || (fxs && fxs.c) || info.color || '#c6f24e', mid: (fxs && fxs.mid) || FX_SIG[effId] || '#8fd0ff' };
     this.impact = buildImpact(this.holder, built.headCY, built.gm, pal);
+    /* v1.28.65 — 셔틀 타격 미리보기: 스윙으로 날아가는 셔틀콕 + 충격파 (뷰어 로컬 좌표) */
+    this._buildShuttleFx();
+    this.holder.rotation.z = 0;
+    this.auraOn = true;
+    this._syncAura();
 
     this._info = info;
     this.root.style.setProperty('--rv-r', gd.color);
@@ -1411,6 +1426,54 @@ export class RacketViewer {
     b.setAttribute('aria-pressed', this.spin ? 'true' : 'false');
   }
 
+  /* v1.28.65 — 오라(스킨 효과) 토글 */
+  setAura(on) {
+    this.auraOn = !!on;
+    this._syncAura();
+    return this.auraOn;
+  }
+  _syncAura() {
+    const fxGroup = this.model && this.model.parts && this.model.parts.fxGroup;
+    if (fxGroup) fxGroup.visible = this.auraOn;
+    const b = this.root.querySelector('#rv-aura');
+    if (b) {
+      b.classList.toggle('on', this.auraOn);
+      b.setAttribute('aria-pressed', this.auraOn ? 'true' : 'false');
+      b.textContent = this.auraOn ? '✨ 오라' : '✨ 오라 꺼짐';
+    }
+  }
+
+  /* v1.28.65 — 셔틀 타격(스윙) 미리보기 무대 — 뷰어 단위(≈mm) 로컬 좌표 */
+  _buildShuttleFx() {
+    if (this.shuttleFx) { this.pivot.remove(this.shuttleFx.group); this.shuttleFx = null; }
+    const g = new THREE.Group();
+    const cork = new THREE.Mesh(new THREE.SphereGeometry(11, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf4ecdb, roughness: 0.55 }));
+    cork.position.y = 4;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(10.2, 10.2, 3.2, 12), new THREE.MeshStandardMaterial({ color: 0xd2453a, roughness: 0.7 }));
+    band.position.y = -6;
+    const skirtMat = new THREE.MeshStandardMaterial({ map: shuttleFeatherTex(), color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.16 });
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 25, 52, 16, 1, true), skirtMat);
+    skirt.position.y = -35;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(24.2, 1.2, 5, 24), new THREE.MeshStandardMaterial({ color: 0xf4f6f2, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.18 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = -61;
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('sh_glow', '255,244,214'), color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(120);
+    const ball = new THREE.Group();
+    ball.add(cork, band, skirt, rim, glow);
+    g.add(ball);
+    g.visible = false;
+    this.pivot.add(g);
+    this.shuttleFx = { group: g, ball, glow, headY: this._baseY + this.headCY };
+  }
+
+  /* v1.28.65 — 셔틀 타격 발동: 백스윙→스윙→임팩트→셔틀 비행 */
+  triggerShuttle() {
+    if (!this.shuttleFx) return false;
+    this._shActive = true; this._shT = 0; this._shFired = false; this._shCount += 1;
+    this.shuttleFx.group.visible = true;
+    return true;
+  }
+
   _resize() {
     if (!this.renderer) return;
     const w = this.root.clientWidth || window.innerWidth;
@@ -1448,6 +1511,7 @@ export class RacketViewer {
   _animateEffect(dt) {
     const fx = this.model && this.model.parts && this.model.parts.fx;
     if (!fx || !fx.bits) return;
+    if (!this.auraOn) return;
     const t = this._t;
     for (let bi = 0; bi < fx.bits.length; bi++) {
       const b = fx.bits[bi];
@@ -1556,6 +1620,42 @@ export class RacketViewer {
     if (k >= 1) { imp.t = -1; imp.rings.forEach((r) => { r.material.opacity = 0; }); imp.core.material.opacity = 0; imp.star.material.opacity = 0; imp.spPts.material.opacity = 0; }
   }
 
+  /* v1.28.65 — 셔틀 타격 미리보기 애니메이션: 라켓 스윙 + 셔틀 발사·포물선 비행 */
+  _animateShuttle(dt) {
+    if (!this.shuttleFx) return;
+    if (!this._shActive) { if (this.holder.rotation.z !== 0) this.holder.rotation.z = 0; return; }
+    this._shT += dt;
+    const T = this._shT;
+    /* 스윙: 0~0.10 백스윙(-0.36) → 0.10~0.22 임팩트(+0.59) → 0.55 복귀 */
+    let swing = 0;
+    if (T < 0.10) swing = -0.36 * (T / 0.10);
+    else if (T < 0.22) { const k = (T - 0.10) / 0.12; swing = -0.36 + 0.95 * (1 - Math.pow(1 - k, 2)); }
+    else if (T < 0.62) swing = 0.59 * (1 - (T - 0.22) / 0.40);
+    this.holder.rotation.z = swing;
+    if (!this._shFired && T >= 0.185) { this._shFired = true; this.triggerImpact(); }
+    const fx = this.shuttleFx;
+    const s = Math.max(0, Math.min(1, (T - 0.14) / 0.80));
+    if (T >= 0.14 && s <= 1) {
+      /* 헤드 앞에서 카메라 쪽으로 포물선으로 날아가는 궤적 */
+      const x = 12 + 190 * s + 30 * s * s;
+      const y = fx.headY - 6 + 250 * s - 300 * s * s;
+      const z = 34 + 470 * s;
+      fx.ball.position.set(x, y, z);
+      const vx = 190 + 60 * s, vy = 250 - 600 * s, vz = 470;
+      const len = Math.hypot(vx, vy, vz) || 1;
+      fx.ball.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(vx / len, vy / len, vz / len));
+      fx.glow.material.opacity = 0.5 * (1 - s * 0.4);
+    } else if (T < 0.14) {
+      fx.ball.position.set(10, fx.headY - 8, 34);
+      fx.ball.quaternion.identity();
+    }
+    if (T > 1.05) {
+      this._shActive = false;
+      fx.group.visible = false;
+      this.holder.rotation.z = 0;
+    }
+  }
+
   _frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - this._last) / 1000));
     this._last = now;
@@ -1578,6 +1678,7 @@ export class RacketViewer {
       }
       this._animateEffect(dt);
       this._animateImpact(dt);
+      this._animateShuttle(dt);
     }
     this.renderer.render(this.scene, this.camera);
   }
@@ -1649,6 +1750,29 @@ export class RacketViewer {
       engine: 'three-studio', grade: this._info ? gradeOfKey(this._info.rarity || 'c').key : null,
       effect: this.model && this.model.parts && this.model.parts.fx ? this.model.parts.fx.id : 'none',
       hasImpact: !!this.impact, impactOn: !!(this.impact && this.impact.t >= 0),
+      auraOn: !!this.auraOn, auraVisible: !!(this.model && this.model.parts && this.model.parts.fxGroup && this.model.parts.fxGroup.visible),
+      hasShuttle: !!this.shuttleFx, shuttleActive: !!this._shActive, shuttleT: +this._shT.toFixed(2), shuttleCount: this._shCount,
+      shuttlePos: this.shuttleFx ? this.shuttleFx.ball.position.toArray().map((v) => +v.toFixed(1)) : null,
     };
   }
+}
+
+/* v1.28.65 — 뷰어 셔틀 타격 미리보기용 16깃 깃털 텍스처 */
+function shuttleFeatherTex() {
+  return tex('rv_shuttle_feather', 256, 64, (g, w, h) => {
+    g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, w, h);
+    const n = 16, cw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = i * cw;
+      g.fillStyle = 'rgba(70,92,84,0.30)'; g.fillRect(x0, 0, 1.2, h);
+      g.strokeStyle = 'rgba(186,176,148,0.9)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(x0 + cw / 2, 0); g.lineTo(x0 + cw / 2, h); g.stroke();
+      g.strokeStyle = 'rgba(150,162,158,0.34)'; g.lineWidth = 0.8;
+      for (let y = 4; y < h; y += 5) {
+        g.beginPath(); g.moveTo(x0 + cw / 2, y); g.lineTo(x0 + cw * 0.92, y + 3); g.stroke();
+        g.beginPath(); g.moveTo(x0 + cw / 2, y); g.lineTo(x0 + cw * 0.08, y + 3); g.stroke();
+      }
+      g.fillStyle = 'rgba(205,214,212,0.5)'; g.fillRect(x0 + 1.5, h - 3, cw - 3, 3);
+    }
+  });
 }

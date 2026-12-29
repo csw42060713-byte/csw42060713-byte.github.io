@@ -10,7 +10,7 @@ import {
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
-} from './config.js?v=1.28.64';
+} from './config.js?v=1.28.65';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -735,7 +735,7 @@ export function chestSlots(now) {
     if (!c) return { index: i, empty: true };
     const t = CHEST_TYPES[c.type];
     const remain = c.state === 'unlocking' ? Math.max(0, Math.ceil((c.endsAt - now) / 1000)) : 0;
-    /* v1.28.64 — 상자 6종: 상자마다 🔑 열쇠 소모(keyCost 1·1·2·3·5·8)가 다릅니다. 보유 열쇠가 keyCost 이상일 때만 즉시 열기 가능 */
+    /* v1.28.65 — 상자 6종: 상자마다 🔑 열쇠 소모(keyCost 1·1·2·3·5·8)가 다릅니다. 보유 열쇠가 keyCost 이상일 때만 즉시 열기 가능 */
     const canKey = c.state !== 'ready';
     const keyCost = t.keyCost || 1;
     return {
@@ -806,7 +806,7 @@ export function chestOddsTable() {
 /** 판당 기대 전설/히든 확률(%) — 3.75 */
 export function chestLegendOdds() { return +chestLegendOddsPct().toFixed(4); }
 
-/** v1.28.64 — 상자 스킨 추첨 (버그 2건 수정):
+/** v1.28.65 — 상자 스킨 추첨 (버그 2건 수정):
  *  ① def.skinChance 를 실제로 뽑습니다 — (1 - skinChance) 확률이면 스킨 없음 { kind:'none' }.
  *  ② 상자 자체 등급(def.grade 1~6)을 그대로 사용해 CHEST_GRADE_SKIN_PCT[grade] 표로 스킨 등급을 뽑습니다.
  *     (일반 상자는 grade 1 → 일반 75% · 고급 25% 뿐 → 에픽/레전드/히든 0%)
@@ -901,7 +901,7 @@ export function openChestSlot(i, opt) {
   let nSh = rint(shDef[0], shDef[1]);
   const shId = SKILL_IDS[Math.floor(rnd() * SKILL_IDS.length) % SKILL_IDS.length];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
-  /* v1.28.64 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
+  /* v1.28.65 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);
   const skinKind = rolled.kind || 'none';
   let skin = null;

@@ -30,64 +30,74 @@ function canMerge(o) {
 export function mergeStaticScene(root) {
   root.updateMatrixWorld(true);
   let merged = 0;
-  const inv = new THREE.Matrix4();
   const containers = root.children.filter((c) => c.isGroup || c.isObject3D);
   for (const box of containers) {
     if (box.name && KEEP.has(box.name)) continue;
-    box.updateMatrixWorld(true);
-    inv.copy(box.matrixWorld).invert();
-    const buckets = new Map();
-    box.traverse((o) => {
-      if (!canMerge(o)) return;
-      const g = o.geometry;
-      const hasUV = !!(g.attributes.uv);
-      const key = o.material.uuid + '|' + (hasUV ? 'uv' : 'nouv');
-      let b = buckets.get(key);
-      if (!b) { b = { mat: o.material, hasUV, items: [], cast: false, recv: false }; buckets.set(key, b); }
-      b.items.push(o);
-      if (o.castShadow) b.cast = true;
-      if (o.receiveShadow) b.recv = true;
-    });
-    for (const b of buckets.values()) {
-      if (b.items.length < 3) continue;          // 2개 이하는 그대로 두는 편이 이득
-      let total = 0;
-      const parts = [];
-      const mat4 = new THREE.Matrix4();
-      for (const o of b.items) {
-        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        mat4.multiplyMatrices(inv, o.matrixWorld);
-        g.applyMatrix4(mat4);
-        parts.push(g);
-        total += g.attributes.position.count;
-      }
-      const P = new Float32Array(total * 3);
-      const N = new Float32Array(total * 3);
-      const U = b.hasUV ? new Float32Array(total * 2) : null;
-      let off = 0;
-      for (const g of parts) {
-        P.set(g.attributes.position.array, off * 3);
-        N.set(g.attributes.normal.array, off * 3);
-        if (U && g.attributes.uv) U.set(g.attributes.uv.array, off * 2);
-        off += g.attributes.position.count;
-        g.dispose();
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
-      geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-      if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-      geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, b.mat);
-      mesh.castShadow = b.cast;
-      mesh.receiveShadow = b.recv;
-      mesh.userData.merged = true;
-      mesh.name = 'merged-' + (b.mat.name || b.mat.type);
-      box.add(mesh);
-      for (const o of b.items) {
-        if (o.parent) o.parent.remove(o);
-        if (o.geometry && o.geometry !== geo) o.geometry.dispose();
-      }
-      merged += b.items.length;
-    }
+    merged += mergeSubtree(box);
   }
   return merged;
 }
+
+/** v1.28.65 — 한 묶음(box) 안의 정적 메시만 병합 (지연 생성된 해변·네온 코트용) */
+export function mergeSubtree(box) {
+  if (!box || (box.name && KEEP.has(box.name))) return 0;
+  let merged = 0;
+  const inv = new THREE.Matrix4();
+  box.updateMatrixWorld(true);
+  inv.copy(box.matrixWorld).invert();
+  const buckets = new Map();
+  box.traverse((o) => {
+    if (!canMerge(o)) return;
+    if (o.userData && o.userData.merged) return;
+    const g = o.geometry;
+    const hasUV = !!(g.attributes.uv);
+    const key = o.material.uuid + '|' + (hasUV ? 'uv' : 'nouv');
+    let b = buckets.get(key);
+    if (!b) { b = { mat: o.material, hasUV, items: [], cast: false, recv: false }; buckets.set(key, b); }
+    b.items.push(o);
+    if (o.castShadow) b.cast = true;
+    if (o.receiveShadow) b.recv = true;
+  });
+  for (const b of buckets.values()) {
+    if (b.items.length < 3) continue;
+    let total = 0;
+    const parts = [];
+    const mat4 = new THREE.Matrix4();
+    for (const o of b.items) {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      mat4.multiplyMatrices(inv, o.matrixWorld);
+      g.applyMatrix4(mat4);
+      parts.push(g);
+      total += g.attributes.position.count;
+    }
+    const P = new Float32Array(total * 3);
+    const N = new Float32Array(total * 3);
+    const U = b.hasUV ? new Float32Array(total * 2) : null;
+    let off = 0;
+    for (const g of parts) {
+      P.set(g.attributes.position.array, off * 3);
+      N.set(g.attributes.normal.array, off * 3);
+      if (U && g.attributes.uv) U.set(g.attributes.uv.array, off * 2);
+      off += g.attributes.position.count;
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, b.mat);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.recv;
+    mesh.userData.merged = true;
+    mesh.name = 'merged-' + (b.mat.name || b.mat.type);
+    box.add(mesh);
+    for (const o of b.items) {
+      if (o.parent) o.parent.remove(o);
+      if (o.geometry && o.geometry !== geo) o.geometry.dispose();
+    }
+    merged += b.items.length;
+  }
+  return merged;
+}
+
