@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.62 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
+"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 매끈한 단일 곡선 포니테일 · 얇은 스킨 컬러 충격파 ·
 셔틀릭스 3D 라켓 뷰어 1:1 이식(스튜디오 환경맵/조명·밴드 프레임·17×19 거트·그립 나선·참·오라·임팩트) ·
 6등급 스킨(일반·고급·레어·에픽·레전드·히든) 가방 필터/보유 수 · 6등급 상자 확률표(50/20/12/10/7/1 · 4/5/6등급 10/25/100% = 3.75%) ·
 스킨 중복 방지 + 소진 시 보너스 스킬 조각/골드 전환 + 스킬 조각 레벨업.
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12862)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12863)
 
-  A 정적: 버전 1.28.62 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
+  A 정적: 버전 1.28.63 · 신규 소스/CSS 마커 · 6등급 분포(3/3/3/3/2/2) · 구 브랜드 0건
   B 가방(390·320): 6등급 필터 탭(전체+6) · 등급별 보유 n/N · 필터 전환 · 배지/테두리 색 · 가로 넘침 0 · 잘림 0 · v12861-bag-grades-390.png
   C 3D 뷰어: 가방 카드 → 열림 · 셔틀릭스 스튜디오(환경맵/조명 8·27° 카메라/거트 40줄/밴드 프레임/그립 나선/참/오라) ·
         등급 배지(히든 6등급) · 360° 회전/확대/초기화 · 임팩트 미리보기 · v12861-racket-viewer-390.png
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9360
-VER = '1.28.62'
+VER = '1.28.63'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12862&test=1'
+    BASE = ORIGIN + '?nocache=12863&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12862' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12862'
+    url = ORIGIN + path + sep + 'nc=12863'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -193,7 +193,7 @@ with sync_playwright() as p:
     tabs = bag['tabs']
     labels = [(t['label'], t['count']) for t in tabs]
     exp_tabs = [('전체', '5/21'), ('일반', '1/3'), ('고급', '0/3'), ('레어', '1/6'), ('에픽', '1/5'), ('레전드', '1/2'), ('히든', '1/2')]
-    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.62 신규 5종) · 카드 등급 배지 6종' % (labels,),
+    check('B1 🎒 가방 6등급 필터 탭 7개(전체·일반·고급·레어·에픽·레전드·히든) + 등급별 보유 현황 n/N %s · 기본 전체 21종(v1.28.63 신규 5종) · 카드 등급 배지 6종' % (labels,),
           len(tabs) == 7 and labels == exp_tabs and tabs[0]['active'] and tabs[0]['aria'] == 'true' and len(bag['cards']) == 21
           and all(c['badge'] and c['gradeName'] == c['badge'] for c in bag['cards'])
           and set(c['grade'] for c in bag['cards']) == {'n', 'a', 'r', 'e', 'l', 'h'},

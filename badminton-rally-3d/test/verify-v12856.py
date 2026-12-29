@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.62 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
+"""코트 스매시 (COURT SMASH) v1.28.63 검증 — 순하고 밝은 얼굴 · 둥근 정수리 · 슬림 목선 · 광고 보드 COURT SMASH 통일 · SW 구 캐시 정리/네트워크 우선
 
   python3 test/verify-v12857.py            # 로컬
-  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12862)
+  python3 test/verify-v12857.py --live     # 라이브 (?nocache=12863)
 
-  A 정적: 버전 1.28.62 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
+  A 정적: 버전 1.28.63 · sw.js 레거시 캐시(smash-rally-3d-*) 삭제 + navigate 네트워크 우선 ·
          구 브랜드 문구 0건 · 광고 보드 'COURT SMASH' 통일(SH… LE… 출처 제거) ·
          athlete.js 마커(큰 홍채 r19.5·하이라이트 2점·부드러운 눈썹·올린 입·둥근 정수리 돔·슬림 목)
   B 로비(390·320): 가로 넘침 0 · 3D 캔버스 숨김 · 콘솔 오류 0
@@ -35,14 +35,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9358
-VER = '1.28.62'
+VER = '1.28.63'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12862&test=1'
+    BASE = ORIGIN + '?nocache=12863&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12862' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12863' % PORT
 
 fails = []
 res = []
@@ -57,7 +57,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12862'
+    url = ORIGIN + path + sep + 'nc=12863'
     try:
         r = urllib.request.urlopen(url, timeout=30)
         return r.status, r.read().decode('utf-8', 'replace')
@@ -107,7 +107,7 @@ hits = []
 for f in FILES:
     t = texts[f]
     if f == 'sw.js':
-        t = t.replace("'smash-rally-3d-'", '')   # v1.28.62 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
+        t = t.replace("'smash-rally-3d-'", '')   # v1.28.63 — 레거시 캐시 삭제용 상수는 브랜드 노출 아님
     for pat in OLD_BRAND:
         if pat in t:
             hits.append(f + ':' + pat)
@@ -144,7 +144,7 @@ am = {
 check('A6 athlete.js 마커: 큰 둥근 눈·홍채 r19.5(따뜻한 다크브라운·하이라이트 2점 6.4/3.2)·날카로운 눈꼬리 윙 제거·부드러운 눈썹(7.4/8.8/2.2)·올린 입(0.082) 부드러운 미소·피치 홍조 0.40·작은 콧날 · 완만한 정수리 돔(Y_DOME 0.243·H 0.0295)·둥근 턱(0.020)·슬림 목(0.0385)',
       all(am.values()), am)
 
-# v1.28.62 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
+# v1.28.63 — 스와이프 구질 판정: 전위 헤어핀(front)과 중위·후위 클리어(mid/rear) 기준 분리
 smj = texts['js/shotmap.js']
 sm_ok = {
     'up': 'export const POWER_STRONG_UP = 0.62;' in smj,
@@ -182,9 +182,9 @@ with sync_playwright() as p:
     shot(pg320, OUT + '/v12857-menu-320.png')
     pg320.context.close()
 
-    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.62) =================
+    # ================= H. classifyShot 단위 검증 (위 스와이프 구역 분리 — v1.28.63) =================
     cls = pg.evaluate("""async () => {
-      const SM = await import('./js/shotmap.js?v=1.28.62');
+      const SM = await import('./js/shotmap.js?v=1.28.63');
       const upP = (speed, dist) => 0.2 + Math.max(0, SM.swipePower(speed, dist) - 0.2) * 0.84;   // input._classify 위 스와이프 감쇠(×0.84)
       const run = (zone, dir, power, dist, dy, aim) => SM.classifyShot({ zone, dir, power, dist, dy: dy == null ? (dir === 'up' ? -Math.max(60, dist) : Math.max(60, dist)) : dy, aim: aim || 0, contactY: 1.6 });
       const normal = upP(1.42, 220), gentle = upP(0.85, 150), hard = upP(1.70, 240);

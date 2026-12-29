@@ -10,7 +10,7 @@ import {
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
-} from './config.js?v=1.28.62';
+} from './config.js?v=1.28.63';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */

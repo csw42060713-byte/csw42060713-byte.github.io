@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.62");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.63");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4647,7 +4647,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.62");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.63");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }

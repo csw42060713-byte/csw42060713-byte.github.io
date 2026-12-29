@@ -13,7 +13,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, ADMIN_AUTH,
-} from './config.js?v=1.28.62';
+} from './config.js?v=1.28.63';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -21,30 +21,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.62';
+} from './store.js?v=1.28.63';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.62';
-import { buildGym } from './court.js?v=1.28.62';
-import { mergeStaticScene } from './merge.js?v=1.28.62';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.62';
-import { Athlete } from './athlete.js?v=1.28.62';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.62';
-import { ShuttleView } from './shuttle.js?v=1.28.62';
-import { RestView } from './restview.js?v=1.28.62';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.62';
-import { Input } from './input.js?v=1.28.62';
-import { SwipeTrail } from './swipetrail.js?v=1.28.62';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.62';
-import { sfx } from './audio.js?v=1.28.62';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.62';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.62';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.62';
-import { OnlineNet } from './online.js?v=1.28.62';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.62';
-import { RacketViewer } from './viewer.js?v=1.28.62';
+} from './progress.js?v=1.28.63';
+import { buildGym } from './court.js?v=1.28.63';
+import { mergeStaticScene } from './merge.js?v=1.28.63';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.63';
+import { Athlete } from './athlete.js?v=1.28.63';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.63';
+import { ShuttleView } from './shuttle.js?v=1.28.63';
+import { RestView } from './restview.js?v=1.28.63';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.63';
+import { Input } from './input.js?v=1.28.63';
+import { SwipeTrail } from './swipetrail.js?v=1.28.63';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.63';
+import { sfx } from './audio.js?v=1.28.63';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.63';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.63';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.63';
+import { OnlineNet } from './online.js?v=1.28.63';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.63';
+import { RacketViewer } from './viewer.js?v=1.28.63';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -6584,6 +6584,10 @@ window.__SR = {
     score: () => (gym && gym.score ? gym.score() : null),
     cheer: (v) => (gym && gym.cheer ? gym.cheer(v) : null),
     probe: (i) => (gym && gym.crowdProbe ? gym.crowdProbe(i == null ? 0 : i) : null),
+    /* v1.28.63 — 경기장 배경(관중석·채광창·네트) 구도·명암 검증용 */
+    look: () => (gym && gym.lookState ? gym.lookState() : null),
+    cam: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1), look: G.camLook.toArray().map((v) => +v.toFixed(2)) }),
+    project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(3) }; },
   },
   /* v1.28.43 — AI 구종 습관 대응 검증용 */
   aiHabit: {
