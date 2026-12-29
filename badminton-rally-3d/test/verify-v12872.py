@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.72 검증 — 시우·하린 VRM 선택형(지연 로딩) 3D 캐릭터
+"""코트 스매시 (COURT SMASH) v1.28.73 검증 — 시우·하린 VRM 선택형(지연 로딩) 3D 캐릭터
 
-  A. 정적 — 버전 1.28.72 통일 · vrm-avatar.js/에셋/가방 4카드/지연 로딩 마커 · sw 프리캐시에 VRM 없음 · 독립 앱 동기화
+  A. 정적 — 버전 1.28.73 통일 · vrm-avatar.js/에셋/가방 4카드/지연 로딩 마커 · sw 프리캐시에 VRM 없음 · 독립 앱 동기화
   B1. 기본 m/f: VRM·로더 fetch 0건 · 절차형 선수 그대로 · 드로우콜 ≤ 360 (기존 플레이 영향 0)
   B2. 가방 → 코트·의상 → 캐릭터 카드 4종(남자·여자·시우·하린): 썸네일 · 활성 · 390/320 넘침 0 · 글씨 감사 · 캡처
   B3. 시우 선택 → 지연 로딩(vrm-avatar.js + GLTFLoader + siwoo.vrm) → 저장 · playerBody 지연 부착 · 라켓 그립
@@ -38,8 +38,8 @@ AP = argparse.ArgumentParser()
 AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
-PORT = 9397
-VER = '1.28.72'
+PORT = 9412
+VER = '1.28.73'
 TAG = 'v12872-live' if args.live else 'v12872'
 LIVE_MAIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
 LIVE_CS = 'https://csw42060713-byte.github.io/court-smash/'
@@ -150,8 +150,8 @@ if not args.live:
           and ("VERSION = '%s'" % VER) in sw and ('"version": "%s"' % VER) in pkg and ('v' + VER) in prv
           and ('1.28.71' not in (html + sw + uij + mn + stc + cfg + ath)),
           {'sw': ("VERSION = '%s'" % VER) in sw, 'pkg': ('"version": "%s"' % VER) in pkg})
-    check('A2 v1.28.72 마커 — 지연 로딩 동적 import · VRM 1.0 humanoid 매핑 · 리타게팅/몸 쏠림(_roll·_pitch·slerp) · 라켓 그립 · 기본 몸 숨김',
-          "import('./vrm-avatar.js?v=' + APP_VER)" in mn and 'APP_VER = \'1.28.72\'' in mn and 'setAvatar' in mn and 'vrmState' in mn and 'avatarId' in mn
+    check('A2 v1.28.73 마커 — 지연 로딩 동적 import · VRM 1.0 humanoid 매핑 · 리타게팅/몸 쏠림(_roll·_pitch·slerp) · 라켓 그립 · 기본 몸 숨김',
+          "import('./vrm-avatar.js?v=' + APP_VER)" in mn and 'APP_VER = \'1.28.73\'' in mn and 'setAvatar' in mn and 'vrmState' in mn and 'avatarId' in mn
           and 'onAfterUpdate' in ath and 'onAfterUpdate' in mn
           and 'VRMC_vrm' in vrmj and 'loadVrmAvatar' in vrmj and 'C_RIGHT' in vrmj and 'setRacket(cfg)' in vrmj
           and '.slerp(this.aq.torso, 0.55)' in vrmj and '_roll' in vrmj and '_pitch' in vrmj and '_aR' in vrmj
@@ -188,7 +188,7 @@ if not args.live:
         raw = open(os.path.join(ROOT, f), 'rb').read(200000)
         hdr[f] = (raw[:4] == b'glTF' and b'VRMC_vrm' in raw and b'humanoid' in raw)
     check('A7 VRM 1.0 컨테이너/확장 보존 — glTF 2.0 + VRMC_vrm + humanoid', all(hdr.values()), hdr)
-    check('A8 실존 선수 이름 0 (v1.28.72 소스 기준)', not any(nm in (cfg + stc + uij + mn + ath + vrmj) for nm in ['김원호', '안세영', '서승재']))
+    check('A8 실존 선수 이름 0 (v1.28.73 소스 기준)', not any(nm in (cfg + stc + uij + mn + ath + vrmj) for nm in ['김원호', '안세영', '서승재']))
     check('A9 v1.28.71 핵심 기능 보존(정적) — 타격 카메라 임펄스·착지 임팩트·관중 파도·세리머니 캡션',
           'G.camJit' in mn and 'G.landImpact' in mn and 'G.crowdWaveAt' in mn and 'v1.28.71' in css and 'bottom: calc(22px + var(--sab))' in css)
     try:
@@ -197,7 +197,7 @@ if not args.live:
         h2 = open(os.path.join(CS, 'index.html'), encoding='utf-8').read()
         app2 = open(os.path.join(CS, 'js', 'app.min.js'), encoding='utf-8').read()
         ex = {f: os.path.exists(os.path.join(CS, f)) for f in ('js/vrm-avatar.js', 'vendor/GLTFLoader.js', 'vendor/BufferGeometryUtils.js', 'assets/vrm/siwoo.vrm', 'assets/vrm/harin.vrm', 'assets/vrm/siwoo-thumb.jpg', 'css/style.min.css')}
-        check('A10 독립 앱 court-smash 1.28.72 동기화 — sw VERSION · index · app.min.js 동적 import(로더 미포함) · vrm-avatar/GLTFLoader/VRM 에셋',
+        check('A10 독립 앱 court-smash 1.28.73 동기화 — sw VERSION · index · app.min.js 동적 import(로더 미포함) · vrm-avatar/GLTFLoader/VRM 에셋',
               ("VERSION = '%s'" % VER) in sw2 and ('v' + VER) in h2 and 'app.min.js' in h2 and 'style.min.css' in h2
               and 'vrm-avatar' in app2 and 'VRMC_vrm' not in app2 and 'GLTFLoader' not in app2 and all(ex.values()),
               {'ex': ex, 'bundled_loader': 'VRMC_vrm' in app2})
