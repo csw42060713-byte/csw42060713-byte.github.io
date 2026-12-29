@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.66';
-import { COURT } from './config.js?v=1.28.66';
+import { mergeSubtree } from './merge.js?v=1.28.67';
+import { COURT } from './config.js?v=1.28.67';
 
 const TAU = Math.PI * 2;
 
@@ -76,6 +76,51 @@ function noiseFill(g, w, h, amount, alpha) {
     if (alpha != null) d[i + 3] = alpha;
   }
   g.putImageData(img, 0, 0);
+}
+
+/* v1.28.67 — 코트 반쪽 중앙에 은은한 셔틀콕 · COURT SMASH 엠블럼 데칼(양 반코트 2개)
+ *  별도 오프스크린 캔버스에 꽉 찬 색으로 그린 뒤 globalAlpha 로 한 번에 얹어 겹침 알파 누적을 막는다.
+ *  (흰·시안 계열 저알파 → 3종 코트 모두 배경 대비를 해치지 않는 스포츠 코트 워터마크)
+ *  텍스처 좌표 기준: 코트 매트 7.3m×14.7m → 512×1024 (약 70px/m). 반코트 중앙 z=±3.55m → cy = h/2 ± 247. */
+function paintCourtDecal(g, cx, cy, r, color, alpha) {
+  const N = Math.ceil(r * 2 + 6);
+  const tc = document.createElement('canvas'); tc.width = N; tc.height = N;
+  const c = tc.getContext('2d');
+  c.translate(N / 2, N / 2);
+  c.fillStyle = color; c.strokeStyle = color;
+  /* 바깥 링 + 안쪽 얇은 링 */
+  c.lineWidth = Math.max(2.4, r * 0.060);
+  c.beginPath(); c.arc(0, 0, r * 0.96, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = Math.max(1.2, r * 0.028);
+  c.beginPath(); c.arc(0, 0, r * 0.81, 0, Math.PI * 2); c.stroke();
+  /* 셔틀콕 실루엣 — 위로 퍼지는 깃 5장 + 코르크 볼 */
+  c.save();
+  c.translate(0, r * 0.04);
+  for (let i = -2; i <= 2; i++) {
+    c.save();
+    c.rotate(i * 0.20);
+    c.beginPath();
+    c.moveTo(-r * 0.070, r * 0.10);
+    c.lineTo(-r * 0.150, -r * 0.52);
+    c.lineTo(r * 0.150, -r * 0.52);
+    c.lineTo(r * 0.070, r * 0.10);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+  /* 깃 상단 밴드 + 코르크 */
+  c.fillRect(-r * 0.34, -r * 0.56, r * 0.68, r * 0.085);
+  c.beginPath(); c.arc(0, r * 0.22, r * 0.135, 0, Math.PI * 2); c.fill();
+  c.restore();
+  /* 아래쪽 COURT SMASH 문구(작게) */
+  c.save();
+  c.font = '900 ' + Math.max(9, Math.round(r * 0.17)) + 'px system-ui, -apple-system, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('COURT SMASH', 0, r * 0.60);
+  c.restore();
+  g.save();
+  g.globalAlpha = alpha;
+  g.drawImage(tc, cx - N / 2, cy - N / 2);
+  g.restore();
 }
 
 function envTexture() {
@@ -475,6 +520,9 @@ export function buildGym(scene, renderer) {
     for (let i = 1; i < 10; i++) {
       g.beginPath(); g.moveTo(0, (h / 10) * i); g.lineTo(w, (h / 10) * i); g.stroke();
     }
+    /* v1.28.67 — 반코트 중앙 엠블럼 데칼(실내 체육관) */
+    paintCourtDecal(g, w * 0.5, h * 0.5 - 247, 91, '#ffffff', 0.11);
+    paintCourtDecal(g, w * 0.5, h * 0.5 + 247, 91, '#ffffff', 0.11);
   });
   const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.56, metalness: 0.04, color: 0x1a6b47 });
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(matW, matL), matMat);
@@ -2681,6 +2729,9 @@ function buildBeachCourt(scene, root) {
     c.strokeStyle = 'rgba(0,0,0,0.14)'; c.lineWidth = 2;
     for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(fx0, fz0 + (fh / 10) * i); c.lineTo(fx1, fz0 + (fh / 10) * i); c.stroke(); }
     noiseFill(c, w, h, 8);
+    // v1.28.67 — 반코트 중앙 엠블럼 데칼(해변)
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#ffffff', 0.11);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#ffffff', 0.11);
     // 필드 테두리: 밝은 터콰이즈 트림 + 짙은 외곽선
     c.strokeStyle = '#0a6d72'; c.lineWidth = 10; c.strokeRect(fx0, fz0, fw, fh);
     c.strokeStyle = '#8ff3e6'; c.lineWidth = 4; c.strokeRect(fx0 + 7, fz0 + 7, fw - 14, fh - 14);
@@ -3260,6 +3311,9 @@ function buildNeonCourt(scene, root) {
     for (let i = 1; i < 13; i++) { c.beginPath(); c.moveTo(0, (h / 13.4) * i); c.lineTo(w, (h / 13.4) * i); c.stroke(); }
     for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo((w / 6.1) * i, 0); c.lineTo((w / 6.1) * i, h); c.stroke(); }
     noiseFill(c, w, h, 8);
+    // v1.28.67 — 반코트 중앙 엠블럼 데칼(나이트 네온 · 시안 저알파)
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#8fe9ff', 0.17);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#8fe9ff', 0.17);
     // 매트 테두리 네온 라인(시안 + 마젠타)
     const fx0 = (matW / 2 - COURT.DX - 0.1) / matW * w, fx1 = w - fx0;
     const fz0 = (matL / 2 - COURT.HALF_L - 0.1) / matL * h, fz1 = h - fz0;

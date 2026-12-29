@@ -14,7 +14,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank,
-} from './config.js?v=1.28.66';
+} from './config.js?v=1.28.67';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -22,30 +22,30 @@ import {
   keysCount, keyPrice, buyKey, addKeys, courtOwned, unlockCourt, courtsState, courtCost, skinOwned, ownedSkins, grantSkin, equipSkin, resetAll,
   promoReady, promoteLeague, dropForPromoLoss, unlockedLeague, syncUnlockedToTrophy, setUnlockedLeague,
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
-} from './store.js?v=1.28.66';
+} from './store.js?v=1.28.67';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.66';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.66';
-import { mergeStaticScene } from './merge.js?v=1.28.66';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.66';
-import { Athlete } from './athlete.js?v=1.28.66';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.66';
-import { ShuttleView } from './shuttle.js?v=1.28.66';
-import { RestView } from './restview.js?v=1.28.66';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.66';
-import { Input } from './input.js?v=1.28.66';
-import { SwipeTrail } from './swipetrail.js?v=1.28.66';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.66';
-import { sfx } from './audio.js?v=1.28.66';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.66';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.66';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.66';
-import { OnlineNet } from './online.js?v=1.28.66';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.66';
-import { RacketViewer } from './viewer.js?v=1.28.66';
+} from './progress.js?v=1.28.67';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.67';
+import { mergeStaticScene } from './merge.js?v=1.28.67';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.67';
+import { Athlete } from './athlete.js?v=1.28.67';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.67';
+import { ShuttleView } from './shuttle.js?v=1.28.67';
+import { RestView } from './restview.js?v=1.28.67';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.67';
+import { Input } from './input.js?v=1.28.67';
+import { SwipeTrail } from './swipetrail.js?v=1.28.67';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.67';
+import { sfx } from './audio.js?v=1.28.67';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.67';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.67';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.67';
+import { OnlineNet } from './online.js?v=1.28.67';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.67';
+import { RacketViewer } from './viewer.js?v=1.28.67';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -266,6 +266,19 @@ const ui = new UI({
   startChallenge: (i) => startChallenge(i),
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
+  /* v1.28.67 — VS 점수판 상대 트로피(🏆): 라이벌·급수 도전 태그의 조, 일반 AI 는 난이도 구간 기준값. 온라인은 미표시(null) */
+  opponentTrophy: () => {
+    if (isOnline()) return null;
+    const r = G.rival;
+    if (r && r.tag) {
+      const tag = String(r.tag);
+      for (const [k, v] of [['체전급', 1450], ['자강조', 1450], ['B~A조', 850], ['A조', 1050], ['B조', 850], ['C조', 420], ['D조', 120]]) {
+        if (tag.indexOf(k) >= 0) return v;
+      }
+    }
+    const dk = (r && r.diff) || save.settings.diff || 'rookie';
+    return ({ rookie: 120, mid: 420, pro: 850, elite: 1450 })[dk] || 120;
+  },
   pause: (on) => setPause(on),
   quitToMenu,
   serve,
@@ -1280,7 +1293,7 @@ function jump() {
   P.landT = -1;                   // v1.28.37 — 새 도약이 시작되면 이전 착지 흡수 곡선을 끝냄
   P.jumps = (P.jumps || 0) + 1;
   P.lastJumpAt = G.now;
-  P.stamina = Math.max(0, P.stamina - 3.0 * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - 5.6 * G.stats.staminaDrain);   // v1.28.67 — 점프 소모 3.0→5.6
   P.stepT = 0; P.stepHold = 0; P.recoverT = 0;
   sfx.jump();
   fx.dust(_dustV.set(P.x, 0.06, P.z), '#c6d6cc');
@@ -1368,7 +1381,7 @@ function startSlide(tx, tz, ttl, forced) {
   P.slideN = (P.slideN || 0) + 1;
   P.slideT = 0;
   P.stepT = 0; P.stepHold = 0; P.recoverT = 0; P.lunge = 0.25;
-  P.stamina = Math.max(0, P.stamina - 2.2 * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - 4.2 * G.stats.staminaDrain);   // v1.28.67 — 슬라이드/런지 2.2→4.2
   sfx.skid(dur);
   return true;
 }
@@ -1571,7 +1584,7 @@ function tryDiveForSwing(type, aim, power) {
     contactY: G.sh.y, tech: null, jump: 0, air: false, dive: true,
   };
   P.swingCool = 0.3;
-  P.stamina = Math.max(0, P.stamina - 2.6 * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - 4.8 * G.stats.staminaDrain);   // v1.28.67 — 다이브 수비 2.6→4.8
   rig.swing(POSE_OF[type] || type, {});
   playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type));
   if (isOnline()) online.sendSwing(type);
@@ -1684,7 +1697,7 @@ function onSwing(sw) {
     backhand,
   };
   P.swingCool = 0.18;
-  P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 2.6 : 1.4) * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 5.0 : 3.0) * G.stats.staminaDrain);   // v1.28.67 — 스윙 소모 2.6/1.4→5.0/3.0
 
   const swingOpt = { fake: P.pending.fake, backhand };
   rig.swing(POSE_OF[type] || type, swingOpt);
@@ -1712,7 +1725,7 @@ function whiff(sw, pred, hd) {
   // 상대 코트의 먼 공에 미리 스윙한 경우는 조용히 넘어갑니다(헛스윙 도배 방지)
   if (hd <= 2.6 && pred && pred.z <= REACH.netSide + 0.4) ui.callout('헛스윙', 'bad small', 620);
   ui.hitTag('');
-  P.stamina = Math.max(0, P.stamina - 0.8 * G.stats.staminaDrain);
+  P.stamina = Math.max(0, P.stamina - 1.5 * G.stats.staminaDrain);   // v1.28.67 — 헛스윙 0.8→1.5
 }
 
 function resolvePlayerHit(now) {
@@ -1971,7 +1984,7 @@ function resolvePlayerHit(now) {
     // 방향대로 직접 강타 (거리 부족 시)
     const dx = targetX - contact.x, dz = targetZ - contact.z;
     const d = Math.hypot(dx, dz) || 1;
-    const sp = (type === 'smash' || type === 'kill') ? cfg.smashSpeed * qp : 18;
+    const sp = (type === 'smash' || type === 'kill') ? cfg.smashSpeed * qp * (1 - 0.15 * (P.lowK || 0)) : 18;
     const dy = (type === 'smash' || type === 'kill') ? -0.22 : 0.1;
     vel = { vx: (dx / d) * sp, vy: sp * dy, vz: (dz / d) * sp };
   }
@@ -1984,6 +1997,7 @@ function resolvePlayerHit(now) {
     boost *= evoT.speed;                                            // 라켓 진화 — 단계별 구속 상승
     if (type === 'jumpSmash' || type === 'jumpCut') boost *= 1 + tacJump * 0.012;  // 전술 — 점프 스매시 강화
     boost *= 1 + comboBuffPct() * 0.6;                              // v1.28.19 — 콤보 리듬 버프(스매시)
+    boost *= 1 - 0.15 * (P.lowK || 0);                               // v1.28.67 — 저체력(<25%) 스매시 파워 -15%
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
 
@@ -3202,7 +3216,8 @@ function awardPoint(who, reason, opt) {
 
   // v1.12 — 득점 사이 숨 고르기(실제 경기처럼 랠리 사이 짧은 회복). 빈 체력바로 경기가
   //  굳는 것을 막고, 긴 랠리를 뛰는 대가(체력 관리)는 그대로 남깁니다.
-  P.stamina = Math.min(P.maxStamina, P.stamina + 5);
+  /* v1.28.67 — 득점 직후 회복(체력 스탯 비례 6.5→14) · 서브 대기 회복은 위 자연 회복이 담당 */
+  P.stamina = Math.min(P.maxStamina, P.stamina + (G.stats.staminaRecover != null ? G.stats.staminaRecover : 5));
 
   // 서브 처리
   G.serveTaken = false;
@@ -4456,7 +4471,8 @@ function updateGame(dt) {
   let my = input.move.y + km.y;
   let mm = Math.hypot(mx, my);
   if (mm > 1) { mx /= mm; my /= mm; }
-  const fatigueFactor = 1 - 0.3 * P.fatigue;
+  /* v1.28.67 — 체력 <25% 구간에선 이동 추가 페널티(최대 -18%)가 분명히 체감 */
+  const fatigueFactor = (1 - 0.3 * P.fatigue) * (1 - 0.18 * (P.lowK || 0));
   /* v1.28 — 액티브 스킬 이동 보정: 질풍스텝(가속) · 철벽수비 자동 커버 · 시간정지 감속 */
   let skillSpd = 1;
   if (G.skill) {
@@ -4660,13 +4676,16 @@ function updateGame(dt) {
   if (G.phase === 'rally' || G.phase === 'serve') {
     // v1.12 — 랠리가 길어지면 1레벨 기준 80초 만에 체력이 0이 되어 대부분의 경기를
     //  '빈 체력바'로 뛰던 문제를 완화했습니다(달리기 소모 -22%, 가만히 있을 때 회복 +30%).
-    P.stamina -= (moving * 0.82 + 0.18) * G.stats.staminaDrain * dt;
-    if (moving < 0.15) P.stamina += G.stats.staminaRegen * 0.9 * dt;
+    P.stamina -= (moving * 2.3 + 0.08) * G.stats.staminaDrain * dt;   // v1.28.67 — 이동 소모 상향(0.82/0.18→2.3/0.08)
+    /* v1.28.67 — 랠리 중 자연 회복은 55%로 축소 · 서브 대기(득점 후)에는 전속 회복 */
+    if (moving < 0.15) P.stamina += G.stats.staminaRegen * (G.phase === 'rally' ? 0.55 : 1.0) * dt;
   }
   P.stamina = clamp(P.stamina, 0, P.maxStamina);
   P.fatigue = 1 - P.stamina / P.maxStamina;
+  /* v1.28.67 — 저체력(<25%) 페널티 계수 0→1 (이동 -18% · 스매시 파워 -15%) */
+  P.lowK = clamp((0.25 - P.stamina / P.maxStamina) / 0.25, 0, 1);
   P.breathe = clamp((P.fatigue - 0.45) / 0.55, 0, 1) * 0.6 + clamp((G.rallyShots - 8) / 10, 0, 1) * 0.4;
-  ui.setStamina(P.stamina / P.maxStamina, P.stamina);
+  ui.setStamina(P.stamina / P.maxStamina, P.stamina, opponent && opponent.maxStamina ? opponent.stamina / opponent.maxStamina : 1);
 
   if (P.swingCool > 0) P.swingCool -= dt;
 
@@ -6077,6 +6096,21 @@ function adminGrant(kind) {
     SKILLS.forEach((s) => { save.skills.shards[s.id] = (save.skills.shards[s.id] || 0) + gr.shards; });
     persist();
     res = { ok: true, shards: gr.shards, totals: Object.assign({}, save.skills.shards) };
+  } else if (kind === 'skills') {
+    /* v1.28.67 — 관리자용 전체 스킬 해금: 4개 스킬 lv 를 최소 1 로 열어 레벨 제한과 무관하게 즉시 장착·사용 + 조각 +20장씩 */
+    const gs = gr.skills || { lv: 1, shards: 20 };
+    save.skills = save.skills || {};
+    save.skills.lv = save.skills.lv || {};
+    save.skills.shards = save.skills.shards || {};
+    let opened = 0;
+    SKILLS.forEach((s) => {
+      const cur = save.skills.lv[s.id] | 0;
+      if (cur < 1) { save.skills.lv[s.id] = Math.max(1, gs.lv | 0); opened += 1; }
+      save.skills.shards[s.id] = (save.skills.shards[s.id] || 0) + gs.shards;
+    });
+    if (!save.skills.equipped || (save.skills.lv[save.skills.equipped] | 0) < 1) save.skills.equipped = SKILLS[0].id;
+    persist();
+    res = { ok: true, unlocked: opened, total: SKILLS.length, shards: gs.shards, equipped: save.skills.equipped };
   } else if (kind === 'skins') {
     let n = 0;
     RACKET_SKINS.forEach((sk) => { if (grantSkin(sk.id)) n += 1; });

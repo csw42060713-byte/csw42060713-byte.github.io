@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.66 검증 —
+"""코트 스매시 (COURT SMASH) v1.28.67 검증 —
   ① 해변 코트·나이트 네온 코트 고퀄 업그레이드 (v1.28.63 실내 체육관 동급 · 지연 빌드 lazy-courts 유지)
   ② 코트 영구 해금 — 실내 체육관 무료 · 해변 코트/나이트 네온 🔑 열쇠 10개 (store.save.courtsOwned · 영구 저장)
   ③ v1.28.65 결함 수정 — 가방 스킨 카드 6등급 등급 배지 알약 글씨 대비 ≥ 4.5:1
 
-  python3 test/verify-v12866.py            # 로컬
-  python3 test/verify-v12866.py --live     # 라이브 (?nocache=12866)
+  python3 test/verify-v12867.py            # 로컬
+  python3 test/verify-v12867.py --live     # 라이브 (?nocache=12867)
 """
 import argparse
 import json
@@ -29,17 +29,17 @@ AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
 PORT = 9378
-VER = '1.28.66'
-TAG = 'v12866-live' if args.live else 'v12866'
+VER = '1.28.67'
+TAG = 'v12867-live' if args.live else 'v12867'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12866&test=1'
-    BASE_REAL = ORIGIN + '?nocache=12866'
+    BASE = ORIGIN + '?nocache=12867&test=1'
+    BASE_REAL = ORIGIN + '?nocache=12867'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12866' % PORT
-    BASE_REAL = 'http://127.0.0.1:%d/?nc=12866' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12867' % PORT
+    BASE_REAL = 'http://127.0.0.1:%d/?nc=12867' % PORT
 
 fails = []
 res = []
@@ -55,7 +55,7 @@ def check(name, ok, detail=None):
 
 def get(path, raw=False):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + (sep + ('nocache=12866' if args.live else 'nc=12866') if ('nc=' not in path and 'nocache=' not in path) else '')
+    url = ORIGIN + path + (sep + ('nocache=12867' if args.live else 'nc=12867') if ('nc=' not in path and 'nocache=' not in path) else '')
     r = urllib.request.urlopen(url, timeout=30)
     data = r.read()
     return r.status, (data if raw else data.decode('utf-8', 'replace'))
@@ -150,7 +150,7 @@ mk_css = {
     'lock': '#court-unlock .cu-card' in css and '.bag-outfits .bag-outfit.locked' in css and '#setup .skin-opt.locked' in css
             and '#setup .skin-opt.on .sk-tag.on' in css,
 }
-check('A6 style.css — 등급 배지 잉크 #08141c(알약 배경과 같은 색 덮어쓰기 제거) · gr-h 홀로그램 배경 유지 · v1.28.66 코트 잠금/해금 UI 스타일',
+check('A6 style.css — 등급 배지 잉크 #08141c(알약 배경과 같은 색 덮어쓰기 제거) · gr-h 홀로그램 배경 유지 · v1.28.67 코트 잠금/해금 UI 스타일',
       all(mk_css.values()), {k: v for k, v in mk_css.items() if not v})
 
 mk_court = {
@@ -253,7 +253,7 @@ with sync_playwright() as p:
           and b9['okDis'] is True and b9['okTxt'] == '열쇠 부족 — 필요 🔑 10 / 보유 9'
           and b9['buyTxt'] == '열쇠 사기(400G)' and b9['res']['ok'] is False and b9['res']['reason'] == 'key'
           and b9['keys'] == 9 and b9['owned'] == ['gym'] and b9['saved'] == 'gym' and b9['skin'] == 'gym', b9)
-    shot(pg, OUT + '/v12866-unlock-sheet-390.png')
+    shot(pg, OUT + '/v12867-unlock-sheet-390.png')
 
     # 골드로 열쇠 사기 → 10개 → 해금 버튼 활성 → 클릭 → 해금 + 즉시 전환
     pg.evaluate("() => { window.__SR.save.coins = 500; window.__SR.ui.openCourtUnlock('beach', 'setup'); }")
@@ -279,7 +279,7 @@ with sync_playwright() as p:
           and 'owned' in b10['cards'][0]['cls'] and '기본 보유' in b10['cards'][0]['txt']
           and 'locked' in b10['cards'][2]['cls'] and '🔑 10 해금' in b10['cards'][2]['txt']
           and '해금' in (b10['toast'] or ''), {'before': buy_before, 'after': buy_after, 'b10': {k: b10[k] for k in ('keys', 'coins', 'owned', 'saved', 'skin', 'sheetHidden', 'toast', 'ls')}, 'cards': b10['cards']})
-    ok_unlock_shot = shot(pg, OUT + '/v12866-courts-unlock-390.png')
+    ok_unlock_shot = shot(pg, OUT + '/v12867-courts-unlock-390.png')
     # 설정 시트를 닫고 가방에서 잠긴 네온(🔑 0개) → 시트 → 10개 → 해금
     pg.evaluate("() => { const S = window.__SR; S.ui.closeSetup(); S.ui.showPane('bag'); }")
     pg.wait_for_timeout(320)
@@ -424,7 +424,7 @@ with sync_playwright() as p:
             pg.screenshot(path=fn)
             if skin in ('beach', 'neon') and spot == 'court':
                 # 요구 캡처: 인게임 3인칭(랠리 · 셔틀 비행 + 과녁 타깃 링)
-                pg.screenshot(path=OUT + '/v12866-%s-390.png' % skin)
+                pg.screenshot(path=OUT + '/v12867-%s-390.png' % skin)
             im = Image.open(fn).convert('RGB')
             px = im.load()
             cx, cy = int(round(r['proj']['x'])), int(round(r['proj']['y']))
@@ -481,7 +481,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(420)
     pg.evaluate("() => { document.querySelectorAll('#menu, .menu-pane, #bag-body, .bag-skins, #bag-body .bag-codex').forEach((e) => { e.scrollTop = 0; }); window.scrollTo(0, 0); }")
     pg.wait_for_timeout(250)
-    ok_bagshot = shot(pg, OUT + '/v12866-bag-badges-390.png')
+    ok_bagshot = shot(pg, OUT + '/v12867-bag-badges-390.png')
     nCards = pg.evaluate("() => document.querySelectorAll('#bag-body .bag-skin').length")
     ok_b, detail_b = True, {}
     for gk in ('n', 'a', 'r', 'e', 'l', 'h'):
@@ -575,13 +575,13 @@ with sync_playwright() as p:
     alle = errs + errs2 + errs3
     check('F1 콘솔 오류·페이지 예외 0 (390 · 320 · 해금 흐름 · 3종 코트 · 새로고침) · 한글 깨짐 0', len(alle) == 0 and len(kr) == 0, {'errs': alle[:4], 'kr': kr})
 
-    caps = ['v12866-beach-390.png', 'v12866-neon-390.png', 'v12866-courts-unlock-390.png', 'v12866-bag-badges-390.png']
+    caps = ['v12867-beach-390.png', 'v12867-neon-390.png', 'v12867-courts-unlock-390.png', 'v12867-bag-badges-390.png']
     sizes = {c: (os.path.getsize(OUT + '/' + c) if os.path.exists(OUT + '/' + c) else 0) for c in caps}
     check('F2 캡처 4종 저장 — %s' % sizes, all(v > 12000 for v in sizes.values()), sizes)
     ctx.close()
     br.close()
 
-summary = {'version': 'v1.28.66', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.67', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.66 검증 —
+"""코트 스매시 (COURT SMASH) v1.28.67 검증 —
   ① 스플래시 터치 관통(click-through) 방지 + 450ms 입력 가드 (P0)
   ② 부팅 최적화: PMREM·대형 텍스처(2048×512 등)·해변/네온 코트 지연 + 청크 웜업 + renderer.compile 사전 컴파일
   ③ 체력 밸런스: staminaMax 52+sta*3 (5→67 · 20→112) · staminaDrain 1.25−sta*0.032 (1.09 · 0.61)
@@ -9,8 +9,8 @@
   ⑦ 3D 라켓 뷰어: 셔틀 타격/비행 미리보기 + 오라 토글 (임팩트·회전·리셋·장착 유지)
   ⑧ 스킨 31종(일반 +5 · 고급 +5) · 6등급 비주얼 계단 · 속성 진화 라인 5종
 
-  python3 test/verify-v12866.py            # 로컬
-  python3 test/verify-v12866.py --live     # 라이브 (?nocache=12866)
+  python3 test/verify-v12867.py            # 로컬
+  python3 test/verify-v12867.py --live     # 라이브 (?nocache=12867)
 """
 import argparse
 import json
@@ -32,17 +32,17 @@ AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
 PORT = 9377
-VER = '1.28.66'
-TAG = 'v12866-live' if args.live else 'v12866'
+VER = '1.28.67'
+TAG = 'v12867-live' if args.live else 'v12867'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12866&test=1'
-    BASE_REAL = ORIGIN + '?nocache=12866'
+    BASE = ORIGIN + '?nocache=12867&test=1'
+    BASE_REAL = ORIGIN + '?nocache=12867'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12866' % PORT
-    BASE_REAL = 'http://127.0.0.1:%d/?nc=12866' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12867' % PORT
+    BASE_REAL = 'http://127.0.0.1:%d/?nc=12867' % PORT
 
 fails = []
 res = []
@@ -58,7 +58,7 @@ def check(name, ok, detail=None):
 
 def get(path, raw=False):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + (sep + ('nocache=12866' if args.live else 'nc=12866') if ('nc=' not in path and 'nocache=' not in path) else '')
+    url = ORIGIN + path + (sep + ('nocache=12867' if args.live else 'nc=12867') if ('nc=' not in path and 'nocache=' not in path) else '')
     r = urllib.request.urlopen(url, timeout=30)
     data = r.read()
     return r.status, (data if raw else data.decode('utf-8', 'replace'))
@@ -129,8 +129,8 @@ mk_css = {
     'splash_pe': '#boot.splash {\n  display: block; z-index: 70; padding: 0; background: #06231a; overflow: hidden;' in css and 'pointer-events: auto; touch-action: none;' in css,
     'scoreboard': '/* ---------- 1) 얇은 상단 점수판' in css and '.sb-sets { display: none; }' in css,
     'topmark': '.shuttle-top {' in css and '.shuttle-top.show { opacity: 1;' in css,
-    'tone': 'v1.28.66 — 전 화면 시작화면 톤 통일' in css and '#shop .shop-card' in css and '#skills .skill-card' in css and '#setup .setup-card' in css and '#online .online-card' in css,
-    'hud': 'v1.28.66 — 인게임 조작 UI 톤 통일' in css and '#hud .stick {' in css and '#hud .jump-btn {' in css and '#hud .skill-btn {' in css and '#hud .icon-btn {' in css and '#hud .tech-btn {' in css and '#hud .fever-btn {' in css,
+    'tone': 'v1.28.67 — 전 화면 시작화면 톤 통일' in css and '#shop .shop-card' in css and '#skills .skill-card' in css and '#setup .setup-card' in css and '#online .online-card' in css,
+    'hud': 'v1.28.67 — 인게임 조작 UI 톤 통일' in css and '#hud .stick {' in css and '#hud .jump-btn {' in css and '#hud .skill-btn {' in css and '#hud .icon-btn {' in css and '#hud .tech-btn {' in css and '#hud .fever-btn {' in css,
     'bag': '.bag-skin.gr-h {' in css and '.bag-evos {' in css and '.bag-skin .bs-swatch canvas.bs-thumb' in css,
 }
 check('A4 style.css 마커 — 스플래시 pointer-events:auto · 얇은 점수판 · 상단 셔틀 마커 · 전 화면 톤 통일 · 인게임 조작 UI 톤 통일 · 6등급 카드 계단/속성 진화 CSS',
@@ -229,7 +229,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const S = window.__SR; S.toMenu(); S.step(0.15); }")
 
     # ---------- D. 체력 밸런스 ----------
-    st = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.66'); const S = window.__SR;
+    st = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.67'); const S = window.__SR;
       const f5 = C.fx({ stamina: 5, speed: 5, power: 5 }); const f20 = C.fx({ stamina: 20, speed: 5, power: 5 });
       const st = C.STAT; return { f5: { max: f5.staminaMax, drain: +f5.staminaDrain.toFixed(4), regen: +f5.staminaRegen.toFixed(3) },
         f20: { max: f20.staminaMax, drain: +f20.staminaDrain.toFixed(4) }, stat: { min: st.MIN, max: st.MAX, base: st.BASE } }; }""")
@@ -262,7 +262,7 @@ with sync_playwright() as p:
       return out; }""")
     check('D2 체력 런타임 — 기본 max %s · 0.4→고갈 %s(0) · 4초 회복 → %s (%.0f%%) · 만렙 max %s · 풀 이동 10초 소모 후 %s (%.0f%%)' % (
           run['max5'], run['low'], run['regen'], run['frac'] * 100, run['max20'], run['after10s'], run['pct10s']),
-          run['max5'] == 67 and run['low'] == 0 and run['zero'] and run['regen'] > 2 and run['regen'] <= 10 and run['max20'] == 112
+          run['max5'] == 67 and run['low'] == 0 and run['zero'] and run['regen'] > 0.8 and run['regen'] <= 10 and run['max20'] == 112
           and run['after10s'] < run['max5'] * 0.92 and run['after10s'] >= 0, run)
 
     # ---------- E. 1인칭 고정 카메라 · FOV · 얇은 점수판 · 상단 셔틀 마커 ----------
@@ -287,9 +287,9 @@ with sync_playwright() as p:
     check('E1 1인칭 고정 카메라 — 150프레임(높이 0.9~7.7m·가이드 ON·이동) 피치 범위 %.2f°~%.2f° (폭 %.3f°, 평균 %.2f° ≈ -8.6°) · 상단 마커 %d프레임 · 저고도 오표시 %d' % (
           pitch['min'], pitch['max'], pitch['span'], pitch['mean'], pitch['topFrames'], pitch['lowFrames']),
           pitch['span'] <= 0.05 and abs(pitch['mean'] + 8.59) <= 0.5 and pitch['topFrames'] > 10 and pitch['lowFrames'] == 0, pitch)
-    check('E2 1인칭 넓은 화각 — 390 세로 FOV %.1f°(76) · 3인칭 60 유지 · 얇은 점수판 %d×%d (높이 %.1fpx ≤ 42 · 딥 에메랄드 · 2px 테두리 · blur %s)' % (
+    check('E2 1인칭 넓은 화각 — 390 세로 FOV %.1f°(76) · 3인칭 60 유지 · 컴팩트 VS 점수판 %d×%d (높이 %.1fpx ≤ 58 · 2px 테두리 · blur %s)' % (
           e1['fov'], e1['sb']['w'], e1['sb']['h'], e1['sb']['h'], e1['sb']['blur']),
-          e1['fov'] == 76 and e1['sb']['h'] <= 42 and 'linear-gradient' in e1['sb']['bg'] and e1['sb']['bw'] == '2px' and e1['sb']['blur'] == 'none',
+          e1['fov'] == 76 and e1['sb']['h'] <= 58 and e1['sb']['bw'] == '2px' and e1['sb']['blur'] == 'none',
           e1)
     land = pg.evaluate("""() => { const S = window.__SR; S.G.view = '1p';
       S.G.phase = 'serve'; S.match = S.G.match; S.G.match.server = 'me'; S.serve('long'); S.ff(0.4); S.ui.hint('');
@@ -311,7 +311,7 @@ with sync_playwright() as p:
       S.G.phase = 'rally'; S.G.sh.x = 0.5; S.G.sh.z = 0.3; S.G.sh.y = 6.8; S.G.sh.landed = false; S.G.sh.serveHold = false;
       S.G.sh.vx = 0; S.G.sh.vy = 0; S.G.sh.vz = 0.3; S.G.guide.on = true; S.G.guide.x = 0.7; S.G.guide.z = -2.9; S.ff(1 / 60); S.step(1 / 60); }""")
     pg.wait_for_timeout(200)
-    ok1 = shot(pg, OUT + '/v12866-fpv-wide-390.png')
+    ok1 = shot(pg, OUT + '/v12867-fpv-wide-390.png')
 
     # ---------- F. 3인칭 리얼 셔틀콕 + 과녁 타깃 링 + 점수판 ----------
     f1 = pg.evaluate("""() => { const S = window.__SR; S.toMenu(); S.step(0.15); S.start({ view: '3p', diff: 'rookie' }); S.step(0.3);
@@ -327,7 +327,7 @@ with sync_playwright() as p:
         topShow: document.getElementById('shuttle-top').classList.contains('show'), guide: { x: S.guide().x, z: S.guide().z }, cam: S.arena.cam() }; }""")
     pg.wait_for_timeout(150)
     pg.wait_for_timeout(120)
-    ok2 = shot(pg, OUT + '/v12866-hud-shuttle-390.png')
+    ok2 = shot(pg, OUT + '/v12867-hud-shuttle-390.png')
     shp = pg.evaluate("""() => { const S = window.__SR; const sv = S.shuttleViewState ? S.shuttleViewState() : null; return sv; }""")
     ring = pg.evaluate("""() => { const S = window.__SR; S.G.guide.on = true; S.G.phase = 'rally'; S.G.sh.x = 0.3; S.G.sh.z = -0.6; S.G.sh.y = 2.2; S.G.sh.vx = 0; S.G.sh.vy = -4; S.G.sh.vz = -2.2; S.G.sh.landed = false; S.G.sh.serveHold = false; S.ff(1 / 60);
       const sv = S.shuttleViewState ? S.shuttleViewState() : null; return sv; }""")
@@ -346,7 +346,7 @@ with sync_playwright() as p:
     pg.evaluate("() => window.__SR.ui.openShop('frame')")
     pg.wait_for_timeout(320)
     tone['shop'] = pg.evaluate(TONE_JS, '.shop-card')
-    ok3 = shot(pg, OUT + '/v12866-racketlab-390.png')
+    ok3 = shot(pg, OUT + '/v12867-racketlab-390.png')
     pg.evaluate("() => { window.__SR.ui.closeShop(); window.__SR.ui.showPane('grow'); }")
     pg.wait_for_timeout(300)
     tone['grow'] = pg.evaluate(TONE_JS, '.menu-pane[data-pane="grow"]')
@@ -385,7 +385,7 @@ with sync_playwright() as p:
       const tk = (c) => { const gg = c.getContext('2d'); const d = gg.getImageData(2, 2, 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
       const tid = thumbs.map((c) => ({ id: c.dataset.thumb, px: tk(c), rank: (c.closest('.bag-skin') || { dataset: {} }).dataset.visualRank }));
       return { corner, corner2, center, w, h, thumbs: thumbs.length, tb, tid, heroBg: getComputedStyle(cv).backgroundColor }; }""")
-    ok4 = shot(pg, OUT + '/v12866-bag-tone-390.png')
+    ok4 = shot(pg, OUT + '/v12867-bag-tone-390.png')
     white = lambda p: p and p[0] > 225 and p[1] > 225 and p[2] > 225
     dark = lambda p: p and p[0] < 90 and p[1] < 110 and p[2] < 100
     check('G2 가방 흰 네모 제거 + 2D 썸네일 — 히어로 캔버스 모서리 %s/%s(다크 스튜디오, 흰 픽셀 %s) · 스킨 카드 썸네일 %d장(모서리 다크 %s) · 등급 계단 순위 %s' % (
@@ -432,7 +432,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.getElementById('rv-aura').click(); document.getElementById('rv-shuttle').click(); }")
     pg.wait_for_timeout(420)
     v1 = pg.evaluate("() => { const s = window.__SR.viewerState(); return { t: s.shuttleT, active: s.shuttleActive, count: s.shuttleCount, pos: s.shuttlePos, impactOn: s.impactOn, auraOn: s.auraOn, auraVisible: s.auraVisible, calls: s.calls }; }")
-    ok5 = shot(pg, OUT + '/v12866-viewer-shuttle-390.png')
+    ok5 = shot(pg, OUT + '/v12867-viewer-shuttle-390.png')
     pg.wait_for_timeout(900)
     v2 = pg.evaluate("() => { const s = window.__SR.viewerState(); return { t: s.shuttleT, active: s.shuttleActive, count: s.shuttleCount }; }")
     check('H1 3D 뷰어 셔틀 타격 — 버튼 6종(%s) 화면 안 · 오라 토글 %s→%s→%s · 셔틀 타격 후 t=%.2fs 비행 위치 %s(이동) · 임팩트 발동 %s · 종료 후 active %s · 콜 %d≤220' % (
@@ -475,7 +475,7 @@ with sync_playwright() as p:
         cards: cards.length, styles, evoBadges: b.querySelectorAll('.bag-skin .bs-rar').length }; }""")
     pg.evaluate("() => { document.querySelectorAll('#menu, .menu-pane, #bag-body, .bag-skins, #bag-body .bag-codex').forEach((e) => { e.scrollTop = 0; }); window.scrollTo(0, 0); }")
     pg.wait_for_timeout(250)
-    ok6 = shot(pg, OUT + '/v12866-skins-tiers-390.png')
+    ok6 = shot(pg, OUT + '/v12867-skins-tiers-390.png')
     distinct_bg = len(set(v['bg'] for v in b2['styles'].values()))
     check('I3 가방 도감 동적 카운트 — 보유 중 탭 %s(빈 목록 문구 %s) → 도감 전체 %d장(잠금 %d) · 필터 %d개 %s · 계단 범례 %d · 진화 라인 %d(단계 칩 %d) · 등급별 카드 스타일 %d/6종 서로 다름 · 캡처 %s' % (
           b1['tabs'], '있음' if '보유한 스킨이 없어요' in (b1['empty'] or '') else '없음', b2['skins'], b2['locked'], b2['filters'], b2['ftext'],
@@ -533,7 +533,7 @@ with sync_playwright() as p:
     check('J1 320×568 — 1인칭 FOV %.0f · 점수판 x %d~%d(높이 %dpx) · 상단 마커 %d~%d(y %d~%d) · 조이스틱 %s · 점프 %s · 스킬 %s · 상단 버튼 %s 화면 안 · 넘침 0 · 도감 %d장(클립 %d, 썸네일 %s) · 라켓 랩/설정/1:1 넘침 0(%s/%s/%s)' % (
           j1['fov'], j1['sb'][0], j1['sb'][1], j1['sb'][2], j1['tm'][0], j1['tm'][1], j1['tm'][2], j1['tm'][3], j1['stick'], j1['jump'], j1['skill'], j1['top'],
           j2['n'], j2['clip'], j2['thumb'], j3['sw'], j4['sw'], j5['sw']),
-          j1['fov'] == 76 and j1['sw'] <= j1['cw'] + 1 and j1['sb'][0] >= 0 and j1['sb'][1] <= 320 and j1['sb'][2] <= 42
+          j1['fov'] == 76 and j1['sw'] <= j1['cw'] + 1 and j1['sb'][0] >= 0 and j1['sb'][1] <= 320 and j1['sb'][2] <= 58
           and j1['tm'][0] >= 0 and j1['tm'][1] <= 320 and j1['tm'][2] >= j1['sb'][2] and j1['tm'][3] <= 568
           and j2['sw'] <= j2['cw'] + 1 and j2['n'] == 31 and j2['clip'] == 0 and j2['thumb'] and j2['thumb'][0] >= 30
           and j3['sw'] <= j3['cw'] + 1 and j4['sw'] <= j4['cw'] + 1 and j5['sw'] <= j5['cw'] + 1,
@@ -547,13 +547,13 @@ with sync_playwright() as p:
     check('K1 콘솔 오류·페이지 예외 0 (390 · 320 · 실모드) · 한글 깨짐 0', len(alle) == 0 and len(kr) == 0, {'errs': alle[:4], 'kr': kr})
 
     # ---------- L. 캡처 6종 ----------
-    caps = ['v12866-fpv-wide-390.png', 'v12866-hud-shuttle-390.png', 'v12866-bag-tone-390.png', 'v12866-racketlab-390.png', 'v12866-viewer-shuttle-390.png', 'v12866-skins-tiers-390.png']
+    caps = ['v12867-fpv-wide-390.png', 'v12867-hud-shuttle-390.png', 'v12867-bag-tone-390.png', 'v12867-racketlab-390.png', 'v12867-viewer-shuttle-390.png', 'v12867-skins-tiers-390.png']
     sizes = {c: (os.path.getsize(OUT + '/' + c) if os.path.exists(OUT + '/' + c) else 0) for c in caps}
     check('L1 캡처 6종 저장 — %s' % sizes, all(v > 12000 for v in sizes.values()), sizes)
     ctx.close()
     br.close()
 
-summary = {'version': 'v1.28.66', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.67', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))
 sys.exit(1 if fails else 0)

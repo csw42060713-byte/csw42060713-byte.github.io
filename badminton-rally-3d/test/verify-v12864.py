@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.66 검증 —
+"""코트 스매시 (COURT SMASH) v1.28.67 검증 —
   ① 상자 6종(시간 60/600/1800/7200/21600/43200s · 열쇠 1/1/2/3/5/8 · 스킨 등장 15/35/55/70/85/100% · 등급 확률표)
   ② 상자 6종 디자인 #2 아트(assets/chests/chest-*.png · 256×256 투명 PNG)
   ③ 상자 개봉 3단계 인터랙티브 연출(두근거림 탭 → 뚜껑 팡! 파티클 → 보상 카드 1장씩 톡!)
@@ -10,7 +10,7 @@
   ⑧ 가방 기본 '보유 중' / '도감 전체 (21)' 탭 분리
 
   python3 test/verify-v12864.py            # 로컬
-  python3 test/verify-v12864.py --live     # 라이브 (?nocache=12866)
+  python3 test/verify-v12864.py --live     # 라이브 (?nocache=12867)
 """
 import argparse
 import io
@@ -32,15 +32,15 @@ AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
 PORT = 9376
-VER = '1.28.66'
+VER = '1.28.67'
 TAG = 'v12864-live' if args.live else 'v12864'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12866&test=1'
+    BASE = ORIGIN + '?nocache=12867&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12866' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12867' % PORT
 
 fails = []
 res = []
@@ -55,7 +55,7 @@ def check(name, ok, detail=None):
 
 def get(path, raw=False):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + (sep + ('nocache=12866' if args.live else 'nc=12866') if ('nc=' not in path and 'nocache=' not in path) else '')
+    url = ORIGIN + path + (sep + ('nocache=12867' if args.live else 'nc=12867') if ('nc=' not in path and 'nocache=' not in path) else '')
     r = urllib.request.urlopen(url, timeout=30)
     data = r.read()
     return r.status, (data if raw else data.decode('utf-8', 'replace'))
@@ -161,9 +161,9 @@ if not args.live:
         p = os.path.join(ROOT, 'test', f)
         if os.path.exists(p):
             s = open(p, encoding='utf-8').read()
-            if "1.28.66" not in s or '12866' not in s:
+            if "1.28.67" not in s or '12867' not in s:
                 bad_ref.append(f)
-    check('A8 회귀 테스트 버전 참조 갱신 — verify-v12860~63 1.28.66 / nc=12866', len(bad_ref) == 0, {'bad': bad_ref})
+    check('A8 회귀 테스트 버전 참조 갱신 — verify-v12860~63 1.28.67 / nc=12867', len(bad_ref) == 0, {'bad': bad_ref})
     # 상자 PNG 6종: 256×256 · 모서리 알파 0 · 불투명 픽셀 충분
     try:
         from PIL import Image
@@ -196,7 +196,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(500)
 
     # ---------- B. 상자 6종 데이터 + 확률 실측 ----------
-    data = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.66'); const S = window.__SR;
+    data = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.67'); const S = window.__SR;
       const rows = C.CHEST_ORDER.map((id) => { const t = C.CHEST_TYPES[id]; return { id, name: t.name, grade: t.grade, unlockSec: t.unlockSec, keyCost: t.keyCost, chance: t.skinChance, img: t.img }; });
       const odds = C.chestTypeOdds(); const arenas = C.arenaChestOdds();
       const arenaLegend = arenas.map((a) => ({ id: a.id, legend: (a.rows.find((r) => r.id === 'legend') || { pct: 0 }).pct, sum: a.rows.reduce((s, r) => s + r.w, 0) }));
@@ -213,7 +213,7 @@ with sync_playwright() as pw:
           and all(abs(sum(s['pct'] for s in o['skin']) - 100) < 1e-6 for o in data['odds']), data['arenaLegend'])
 
     # 500회 시뮬(일반 상자) · 100회(레전드 상자) — 실제 rollChestSkin
-    sim = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.66'); const ST = await import('./js/store.js?v=1.28.66'); const S = window.__SR;
+    sim = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.67'); const ST = await import('./js/store.js?v=1.28.67'); const S = window.__SR;
       const sv = S.save; const keep = JSON.parse(JSON.stringify(sv.skins || {}));
       sv.skins = { owned: [] };
       const tally = (def, n) => { const out = { none: 0, n: 0, r: 0, a: 0, e: 0, l: 0, h: 0, exhausted: 0, kinds: {} }; const grades = {};
@@ -269,7 +269,7 @@ with sync_playwright() as pw:
           and r['sw'] <= r['cw'] + 1, r)
 
     # ---------- D. 열쇠 소모(1/1/2/3/5/8) + 부족 거절 ----------
-    keys_res = pg.evaluate("""async () => { const S = window.__SR; const ST = await import('./js/store.js?v=1.28.66'); const C = await import('./js/config.js?v=1.28.66');
+    keys_res = pg.evaluate("""async () => { const S = window.__SR; const ST = await import('./js/store.js?v=1.28.67'); const C = await import('./js/config.js?v=1.28.67');
       const sv = S.save; const out = {};
       sv.skins = { owned: [] };
       for (const id of C.CHEST_ORDER) {
@@ -370,7 +370,7 @@ with sync_playwright() as pw:
                and '조별 승리 상자' in odds['txt'] and '에픽/레전드/히든 = 0%' in odds['txt'])
     check('F1 설정 "상자 확률표" 버튼(%s) → 📊 상자 확률표 모달: 6종 전부 해금 시간·🔑·스킨 등장%%/등급별 확률 일치 · 일반/레어 "에픽 이상 0%%" · 조별 상자 표 · 390 화면 안 · 넘침 %d/%d' % (
           btn['text'][:26], odds['sw'], odds['cw']), btn['vis'] and btn['inView'] and '상자 확률표' in btn['text'] and ok_odds, {'miss': miss, 'r': odds['r']})
-    dyn = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.66'); const el = document.getElementById('odds-modal');
+    dyn = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.67'); const el = document.getElementById('odds-modal');
       const txt = String(el.innerText || el.textContent || '');
       return { rows: C.chestTypeOdds().map((r) => ({ id: r.id, ch: r.skinChance, k: r.keyCost, u: r.unlockSec, inTxt: txt.indexOf('스킨 ' + r.skinChance + '%') >= 0 })), arena: C.arenaChestOdds().map((a) => a.name).filter((n) => txt.indexOf(n) >= 0) }; }""")
     check('F2 확률표 동적 생성 — CHEST_TYPES/CHEST_GRADE_SKIN_PCT/ARENAS 상수와 1:1(%d/%d) · 조 이름 %s' % (sum(1 for x in dyn['rows'] if x['inTxt']), len(dyn['rows']), dyn['arena']),
@@ -417,7 +417,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(250)
 
     # ---------- H. 튜토리얼 3대 교정 ----------
-    tv = pg.evaluate("""async () => { const SM = await import('./js/shotmap.js?v=1.28.66');
+    tv = pg.evaluate("""async () => { const SM = await import('./js/shotmap.js?v=1.28.67');
       const p = (speed, dist) => SM.swipePower(speed, dist);
       const att = (sp, d) => { const x = p(sp, d); return 0.2 + Math.max(0, x - 0.2) * 0.84; };
       const cls = (o) => SM.classifyShot(o);
@@ -467,7 +467,7 @@ with sync_playwright() as pw:
           and r['midUpAt16Old'] == 'clear' and r['underReach'] is True, r)
 
     # 9단계 가이드 ↔ 판정 1:1 전수 점검 (shotmap classifyShot · tutorial 완화 포함)
-    audit = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.66'); const SM = await import('./js/shotmap.js?v=1.28.66');
+    audit = pg.evaluate("""async () => { const C = await import('./js/config.js?v=1.28.67'); const SM = await import('./js/shotmap.js?v=1.28.67');
       const zoneOf = (z) => SM.shotZone(z);
       function mapTut(st, type) {
         // main.js resolvePlayerHit 의 튜토리얼 관련 매핑(상대 스매시 → 수비 커트 · 낮은 타점 보정 없음 기준)
@@ -717,6 +717,6 @@ with sync_playwright() as pw:
     check('L1 캡처 6종 저장 — %s' % sizes, all(v > 12000 for v in sizes.values()), sizes)
     br.close()
 
-summary = {'version': 'v1.28.66', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.67', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))

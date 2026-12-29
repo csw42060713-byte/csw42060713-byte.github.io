@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.min.css?v=1.28.66" />
+<link rel="stylesheet" href="./css/style.min.css?v=1.28.67" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -145,7 +145,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.66';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.67';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -246,7 +246,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.66</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.67</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -412,6 +412,7 @@
             <button type="button" class="admin-grant" data-admin="gold"><b>🪙 +10,000 G</b><small>골드 지급</small></button>
             <button type="button" class="admin-grant" data-admin="keys"><b>🔑 +10개</b><small>열쇠 지급</small></button>
             <button type="button" class="admin-grant" data-admin="shards"><b>🧩 전체 +5장</b><small>스킬 조각 지급</small></button>
+            <button type="button" class="admin-grant admin-allskills" data-admin="skills"><b>⚡ 전체 스킬 해금</b><small>레벨 제한 무시 · 조각 +20장</small></button>
             <button type="button" class="admin-grant" data-admin="skins"><b>🏸 전체 해금</b><small>라켓 스킨 해금</small></button>
             <button type="button" class="admin-grant" data-admin="trophy"><b>🏆 +300</b><small>트로피 지급</small></button>
           </div>
@@ -461,30 +462,42 @@
 
   <!-- ================= HUD ================= -->
   <div id="hud" class="hidden">
-    <div class="scoreboard">
-      <div class="sb-side me">
-        <div class="sb-name">나 <i class="serve-dot" id="serve-me"></i></div>
+    <!-- v1.28.67 — 양 팀 컬러 VS 점수판(블루 나 · 레드/오렌지 상대) · 트로피 · 이름 · 실시간 체력 바 · 큰 점수 (컴팩트 높이 ≤58px) -->
+    <div class="scoreboard vs-hud" role="status" aria-label="점수판">
+      <div class="sb-team me">
+        <div class="sbt-info">
+          <div class="sbt-top">
+            <i class="sbt-tro" aria-hidden="true">🏆</i><b class="sbt-tro-n" id="vs-my-trophy">0</b>
+            <span class="sbt-name" id="vs-my-name">나</span>
+            <i class="serve-dot" id="serve-me"></i>
+          </div>
+          <div class="sbt-sta" id="vs-my-sta"><i id="vs-my-sta-fill"></i></div>
+        </div>
         <div class="sb-score" id="me-score">0</div>
         <div class="sb-sets" id="me-sets"></div>
       </div>
       <div class="sb-mid">
+        <span class="sb-vs" aria-hidden="true">VS</span>
         <div class="sb-set-label" id="set-label">1세트</div>
         <div class="sb-rally">랠리 <b id="rally-count">0</b></div>
         <div class="sb-diff" id="diff-label">중급</div>
       </div>
-      <div class="sb-side ai">
-        <div class="sb-name"><i class="serve-dot" id="serve-ai"></i><span id="ai-name">AI</span></div>
-        <div class="sb-score" id="ai-score">0</div>
+      <div class="sb-team ai">
         <div class="sb-sets" id="ai-sets"></div>
+        <div class="sb-score" id="ai-score">0</div>
+        <div class="sbt-info">
+          <div class="sbt-top">
+            <i class="serve-dot" id="serve-ai"></i>
+            <span class="sbt-name" id="ai-name">AI</span>
+            <b class="sbt-tro-n" id="vs-ai-trophy">0</b><i class="sbt-tro" aria-hidden="true">🏆</i>
+          </div>
+          <div class="sbt-sta" id="vs-ai-sta"><i id="vs-ai-sta-fill"></i></div>
+        </div>
       </div>
     </div>
 
+    <!-- v1.28.67 — 체력 게이지는 상단 VS 점수판으로 이동 · 하단 왼쪽은 급수/스탯만 -->
     <div class="vitals">
-      <div class="vital-row">
-        <span class="vital-label">체력</span>
-        <div class="stamina"><i id="stamina-fill"></i></div>
-        <span class="vital-num" id="stamina-num">100</span>
-      </div>
       <div class="rank-chip" id="rank-chip"><b>D조</b><span>동네 체육관 새내기</span></div>
       <div class="chips">
         <span class="chip">체력 <b id="chip-sta">5</b></span>
@@ -904,8 +917,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.66" } }
+{ "imports": { "three": "./vendor/three.module.min.js?v=1.28.67" } }
 </script>
-<script type="module" src="./js/app.min.js?v=1.28.66"></script>
+<script type="module" src="./js/app.min.js?v=1.28.67"></script>
 </body>
 </html>

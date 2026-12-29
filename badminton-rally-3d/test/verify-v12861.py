@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.66 검증 — 레벨 곡선 개편 · 5레벨 🔑 마일스톤 열쇠 · 레벨업 축하 팝업 · 초반 이동속도/초보 템포.
+"""코트 스매시 (COURT SMASH) v1.28.67 검증 — 레벨 곡선 개편 · 5레벨 🔑 마일스톤 열쇠 · 레벨업 축하 팝업 · 초반 이동속도/초보 템포.
 
   · 레벨 경험치 곡선: expFor = 120 + 28 × level^1.65  (Lv.1→2 = 148 · Lv.2→3 = 208 · Lv.5 = 519 · Lv.10 = 1,371 · Lv.20 = 4,045 · Lv.49 = 17,338 · Lv.1→50 총합 332,907)
   · 5레벨 마일스톤 🔑 열쇠: LEVEL.keysFor(level) — level % 5 === 0 → 1개, level === 50 → 3개, 그 외 0
@@ -10,9 +10,9 @@
   · 초보(D조) 템포 정속 통일: DIFF.rookie.tempo 0.82 → 1.0 (초보 배려 수치는 유지)
 
   python3 test/verify-v12861.py            # 로컬
-  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12866)
+  python3 test/verify-v12861.py --live     # 라이브 (?nocache=12867)
 
-  A 정적: 버전 1.28.66 · config/progress/ui/css/index 마커 · 구 브랜드 0 · 회귀 테스트 버전 참조
+  A 정적: 버전 1.28.67 · config/progress/ui/css/index 마커 · 구 브랜드 0 · 회귀 테스트 버전 참조
   B 수치: 곡선 목표값 · keysFor/nextKeyLevel · moveSpeed(4.63/6.35) · rookie tempo 1.0
   C addExp: Lv.1→2 · Lv.4→6(열쇠 +1) · Lv.9→16(열쇠 +2) · Lv.49→50(열쇠 +3) · 중복 0 · 만렙 초과 0
   D 실전 정산: 일반 승리 Lv.1→2 1~2판 (settleMatch) · 강한 승리 1판 · 보통 승리 2판
@@ -36,14 +36,14 @@ ap.add_argument('--live', action='store_true')
 args = ap.parse_args()
 
 PORT = 9362
-VER = '1.28.66'
+VER = '1.28.67'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12866&test=1'
+    BASE = ORIGIN + '?nocache=12867&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12866' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12867' % PORT
 
 fails = []
 res = []
@@ -58,7 +58,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + sep + 'nc=12866'
+    url = ORIGIN + path + sep + 'nc=12867'
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read().decode('utf-8', 'replace')
 
@@ -96,7 +96,7 @@ mk_c = {
     'rookie_tempo': 'perfectR: 0.64, goodR: 1.16, shuttle: 1.0, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.95,' in cfg,
     'no_old_exp': '1120 * Math.pow' not in cfg,
 }
-check('A2 config.js v1.28.66 마커 — expFor 120+28×level^1.65 · keysFor(5레벨=1 · 50레벨=3) · nextKeyLevel · moveSpeed 4.05+0.115 · rookie tempo 1.0',
+check('A2 config.js v1.28.67 마커 — expFor 120+28×level^1.65 · keysFor(5레벨=1 · 50레벨=3) · nextKeyLevel · moveSpeed 4.05+0.115 · rookie tempo 1.0',
       all(mk_c.values()), {k: v for k, v in mk_c.items() if not v})
 
 mk_p = {
@@ -105,7 +105,7 @@ mk_p = {
     'keys_field': 'levelUps.push({ level: p.level, coin, shard: shId, sp: 0, keys });' in prg,
     'expInfo_hint': 'nextKey: LEVEL.nextKeyLevel(lv)' in prg,
 }
-check('A3 progress.js v1.28.66 마커 — addKeys 지급(레벨 루프 안, 중복 0) · levelUps.keys 필드 · expInfo.nextKey',
+check('A3 progress.js v1.28.67 마커 — addKeys 지급(레벨 루프 안, 중복 0) · levelUps.keys 필드 · expInfo.nextKey',
       all(mk_p.values()), {k: v for k, v in mk_p.items() if not v})
 
 mk_u = {
@@ -125,7 +125,7 @@ hits = [f + ':' + pat for f in FILES for pat in OLD_BRAND if pat in (texts[f].re
 check('A5 구 브랜드 문구 잔존 0건', len(hits) == 0, {'hits': hits[:6]})
 t60 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verify-v12860.py'), encoding='utf-8').read()
 check('A6 회귀 테스트 버전 참조 갱신 — verify-v12860.py VER %s / nocache 12861' % VER,
-      ("VER = '%s'" % VER) in t60 and 'nocache=12866' in t60, None)
+      ("VER = '%s'" % VER) in t60 and 'nocache=12867' in t60, None)
 
 # ================= 브라우저 공통 =================
 INIT = """(() => { const k='courtsmash.save.v1'; let s={}; try { s = JSON.parse(localStorage.getItem(k)||'{}'); } catch(e) {}
@@ -134,7 +134,7 @@ INIT = """(() => { const k='courtsmash.save.v1'; let s={}; try { s = JSON.parse(
   localStorage.setItem(k, JSON.stringify(s)); })()"""
 
 CFG_JS = r"""async () => {
-  const C = await import('./js/config.js?v=1.28.66');
+  const C = await import('./js/config.js?v=1.28.67');
   const L = C.LEVEL;
   const curve = {};
   for (const lv of [1, 2, 3, 4, 5, 10, 20, 49, 50]) curve[lv] = L.expFor(lv);
@@ -150,8 +150,8 @@ CFG_JS = r"""async () => {
 }"""
 
 ADDEXP_JS = r"""async () => {
-  const P = await import('./js/progress.js?v=1.28.66');
-  const C = await import('./js/config.js?v=1.28.66');
+  const P = await import('./js/progress.js?v=1.28.67');
+  const C = await import('./js/config.js?v=1.28.67');
   const L = C.LEVEL;
   const S = window.__SR, sv = S.save;
   const snap = JSON.parse(JSON.stringify({ profile: sv.profile, keys: sv.keys, coins: sv.coins, skills: sv.skills }));
@@ -203,8 +203,8 @@ ADDEXP_JS = r"""async () => {
 }"""
 
 SETTLE_JS = r"""async () => {
-  const P = await import('./js/progress.js?v=1.28.66');
-  const C = await import('./js/config.js?v=1.28.66');
+  const P = await import('./js/progress.js?v=1.28.67');
+  const C = await import('./js/config.js?v=1.28.67');
   const S = window.__SR, sv = S.save;
   const snap = JSON.parse(JSON.stringify({ profile: sv.profile, keys: sv.keys, coins: sv.coins, skills: sv.skills, daily: sv.daily, ach: sv.ach, record: sv.record }));
   const reset = () => {
@@ -235,7 +235,7 @@ HIDE_TOAST = """() => { const t = document.getElementById('toast'); if (t) { t.c
 
 # 실제 경기 종료 → 결과 → 레벨업 팝업 (Lv.4, exp=expFor(4)-40, keys=0 → 승리 후 Lv.5 · 🔑 +1)
 REAL_END_JS = r"""async () => {
-  const C = await import('./js/config.js?v=1.28.66');
+  const C = await import('./js/config.js?v=1.28.67');
   const S = window.__SR, G = S.G, sv = S.save;
   S.toMenu(); S.step(0.2);
   sv.profile.level = 4; sv.profile.exp = C.LEVEL.expFor(4) - 40; sv.profile.totalExp = 0;
@@ -290,8 +290,8 @@ FIT_JS = r"""() => {
 }"""
 
 MULTI_JS = r"""async () => {
-  const P = await import('./js/progress.js?v=1.28.66');
-  const C = await import('./js/config.js?v=1.28.66');
+  const P = await import('./js/progress.js?v=1.28.67');
+  const C = await import('./js/config.js?v=1.28.67');
   const S = window.__SR, sv = S.save;
   const L = C.LEVEL;
   const snap = JSON.parse(JSON.stringify({ profile: sv.profile, keys: sv.keys, coins: sv.coins, skills: sv.skills }));
@@ -346,8 +346,8 @@ CRAFT_JS = r"""() => {
 }"""
 
 HINT_JS = r"""async () => {
-  const C = await import('./js/config.js?v=1.28.66');
-  const P = await import('./js/progress.js?v=1.28.66');
+  const C = await import('./js/config.js?v=1.28.67');
+  const P = await import('./js/progress.js?v=1.28.67');
   const S = window.__SR, sv = S.save;
   const snap = JSON.parse(JSON.stringify({ profile: sv.profile, keys: sv.keys }));
   const out = {};
@@ -534,7 +534,7 @@ with sync_playwright() as p:
     check('E7 다중 레벨업 Lv.9→16 팝업(실제 addExp 7레벨): 열림 %s · LV "%s" · 골드 %s(=1,715) · 조각 "%s" · 🔑 %s 배지 %s · 다음 "%s" · 요약 "%s"' % (
           mu['open'], mu['lvText'], mu['coin'], mu['shards'], mu['keyRow'], mu['badge'], mu['next'], mu['progress']),
           mu['open'] and mu['level'] == 16 and mu['keys'] == 2 and mu['n'] == 7 and mu['lvText'] == 'LV 9 → LV 16'
-          and mu['coin'] == '+1,715' and '×2' in mu['shards'] and '×1' in mu['shards'] and mu['keyRow'] and mu['badge'] == '+2'
+          and mu['coin'] == '+1,715' and '질풍스텝' in mu['shards'] and '×1' in mu['shards'] and '시간정지' not in mu['shards'] and '철벽수비' not in mu['shards'] and mu['keyRow'] and mu['badge'] == '+2'
           and mu['next'] == '다음 🔑 열쇠 보상: LV 20 · 4레벨 남음' and '🔑 열쇠 +2' in mu['progress'], mu)
     pg.click('#lu-ok')
     pg.wait_for_timeout(150)

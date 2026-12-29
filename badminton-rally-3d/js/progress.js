@@ -4,12 +4,12 @@
  * ============================================================ */
 import {
   save, persist, addCoins, addKeys,
-} from './store.js?v=1.28.66';
+} from './store.js?v=1.28.67';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost,
-} from './config.js?v=1.28.66';
+} from './config.js?v=1.28.67';
 
 export const todayKey = () => {
   const d = new Date();
@@ -76,7 +76,9 @@ export function addExp(n) {
     /* v1.28.19 — 레벨업마다 스킬 조각 1장 지급 (SP 화폐 제거 · 조각은 상자에서도 나옵니다) */
     save.skills = save.skills || { lv: {}, shards: {}, equipped: 'gale_step' };
     save.skills.shards = save.skills.shards || {};
-    const shId = SKILLS[(p.level + (p.totalExp || 0)) % SKILLS.length].id;
+    const shP = SKILLS.filter((s) => p.level >= s.unlockLevel || ((save.skills.lv || {})[s.id] | 0) >= 1);
+    const shPool = shP.length ? shP : [SKILLS[0]];
+    const shId = shPool[(p.level + (p.totalExp || 0)) % shPool.length].id;
     save.skills.shards[shId] = (save.skills.shards[shId] || 0) + 1;
     addCoins(coin);
     /* v1.28.61 — 5레벨 마일스톤마다 🔑 열쇠 지급(50레벨은 3개). 한 번에 여러 레벨이
@@ -224,7 +226,7 @@ export function skillLevel(id) {
 }
 export function skillTierOk(id) {
   const d = skillDef(id);
-  return !!d && (save.profile.level || 1) >= d.unlockLevel;
+  return !!d && ((save.profile.level || 1) >= d.unlockLevel || skillLevel(id) >= 1);
 }
 export function equippedSkill() {
   const id = save.skills && save.skills.equipped;
@@ -238,7 +240,8 @@ export function skillRows() {
   return SKILLS.map((d) => {
     const lv = skillLevel(d.id);
     const max = lv >= SKILL_MAX;
-    const tierOk = plv >= d.unlockLevel;
+    /* v1.28.67 — 이미 조각으로 해금(lv>=1)된 스킬은 레벨 제한과 무관하게 장착·레벨업 가능 */
+    const tierOk = plv >= d.unlockLevel || lv >= 1;
     const learned = lv >= 1;
     const equipped = !!save.skills && save.skills.equipped === d.id && learned;
     const effLv = Math.max(1, lv);
@@ -268,8 +271,8 @@ export function upgradeSkill(id) {
   const d = skillDef(id);
   if (!d) return { ok: false, reason: 'unknown' };
   const plv = save.profile.level || 1;
-  if (plv < d.unlockLevel) return { ok: false, reason: 'level', level: d.unlockLevel };
   const lv = skillLevel(id);
+  if (plv < d.unlockLevel && lv < 1) return { ok: false, reason: 'level', level: d.unlockLevel };
   if (lv >= SKILL_MAX) return { ok: false, reason: 'max' };
   const need = skillShardNeed(lv);
   const cost = skillCoinCost(lv);

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""코트 스매시 (COURT SMASH) v1.28.66 검증 — 경기장 배경·관중석·채광창·아치 트러스·사선 햇빛·고대비 네트·힙 실루엣.
+"""코트 스매시 (COURT SMASH) v1.28.67 검증 — 경기장 배경·관중석·채광창·아치 트러스·사선 햇빛·고대비 네트·힙 실루엣.
 
   python3 test/verify-v12864.py            # 로컬
-  python3 test/verify-v12864.py --live     # 라이브 (?nocache=12866)
+  python3 test/verify-v12864.py --live     # 라이브 (?nocache=12867)
 
-  A 정적: 버전 1.28.66 통일 · court.js(crowd backdrop 2048×512 일러스트 관중석 · 채광창 밴드 2048×512 ·
+  A 정적: 버전 1.28.67 통일 · court.js(crowd backdrop 2048×512 일러스트 관중석 · 채광창 밴드 2048×512 ·
           아치 트러스 인스턴스 · 사선 햇빛 인스턴스 · 채광창 지붕 1024² · LED 리본 · 고대비 네트 테이프/격자) ·
           athlete.js(힙 실루엣 프로파일) · 구 브랜드 0 · 회귀 테스트 버전 참조
   B 인게임 3인칭 390: 드로우콜 ≤360 · 가로 넘침 0 · lookState · 채광창 밝기/관중석 명암·채도 픽셀 실측(셔틀 대비)
@@ -33,15 +33,15 @@ AP.add_argument('--live', action='store_true')
 args = AP.parse_args()
 
 PORT = 9367
-VER = '1.28.66'
+VER = '1.28.67'
 TAG = 'v12864-live' if args.live else 'v12864'
 if args.live:
     ORIGIN = 'https://csw42060713-byte.github.io/badminton-rally-3d/'
-    BASE = ORIGIN + '?nocache=12866&test=1'
+    BASE = ORIGIN + '?nocache=12867&test=1'
 else:
     P.serve(PORT)
     ORIGIN = 'http://127.0.0.1:%d/' % PORT
-    BASE = 'http://127.0.0.1:%d/?test=1&nc=12866' % PORT
+    BASE = 'http://127.0.0.1:%d/?test=1&nc=12867' % PORT
 
 fails = []
 res = []
@@ -56,7 +56,7 @@ def check(name, ok, detail=None):
 
 def get(path):
     sep = '?' if '?' not in path else '&'
-    url = ORIGIN + path + (sep + ('nocache=12866' if args.live else 'nc=12866') if ('nc=' not in path and 'nocache=' not in path) else '')
+    url = ORIGIN + path + (sep + ('nocache=12867' if args.live else 'nc=12867') if ('nc=' not in path and 'nocache=' not in path) else '')
     r = urllib.request.urlopen(url, timeout=30)
     return r.status, r.read().decode('utf-8', 'replace')
 
@@ -127,9 +127,9 @@ if not args.live:
     bad_ref = []
     for f in ['verify-v12859.py', 'verify-v12860.py', 'verify-v12861.py']:
         s = open(os.path.join(ROOT, 'test', f), encoding='utf-8').read()
-        if "VER = '1.28.66'" not in s or 'nc=12866' not in s or 'nocache=12866' not in s:
+        if "VER = '1.28.67'" not in s or 'nc=12867' not in s or 'nocache=12867' not in s:
             bad_ref.append(f)
-    check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.66 · nc/nocache 12864', len(bad_ref) == 0, {'bad': bad_ref})
+    check('A5 회귀 테스트 버전 참조 갱신 — verify-v12859/60/61 VER 1.28.67 · nc/nocache 12864', len(bad_ref) == 0, {'bad': bad_ref})
 
 # ================= 런타임 =================
 with sync_playwright() as pw:
@@ -316,10 +316,10 @@ with sync_playwright() as pw:
         except Exception:
             fnt = ImageFont.load_default()
         dr.text((8, 6), 'BEFORE  v1.28.62  (326콜)', fill=(200, 224, 240), font=fnt)
-        dr.text((w + 20, 6), 'AFTER  v1.28.66  (%d콜)' % r3['calls'], fill=(214, 255, 79), font=fnt)
+        dr.text((w + 20, 6), 'AFTER  v1.28.67  (%d콜)' % r3['calls'], fill=(214, 255, 79), font=fnt)
         sheet.paste(a, (0, 34)); sheet.paste(b, (w + 12, 34))
         sheet.save(OUT + '/v12864-arena-compare.png')
-        check('F1 전/후 비교 시트(v12864-arena-compare.png): 이전 v1.28.62 vs v1.28.66 · %dx%d' % sheet.size, sheet.size[0] == w * 2 + 12 and sheet.size[1] == h + 34, {'size': sheet.size})
+        check('F1 전/후 비교 시트(v12864-arena-compare.png): 이전 v1.28.62 vs v1.28.67 · %dx%d' % sheet.size, sheet.size[0] == w * 2 + 12 and sheet.size[1] == h + 34, {'size': sheet.size})
     except Exception as ex:
         check('F1 전/후 비교 시트', False, str(ex))
 
@@ -330,6 +330,6 @@ with sync_playwright() as pw:
     check('G1 콘솔 오류·페이지 예외 0 · 한글 깨짐 0', len(errs) == 0 and len(kr) == 0, {'errs': errs[:4], 'kr': kr})
     br.close()
 
-summary = {'version': 'v1.28.66', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
+summary = {'version': 'v1.28.67', 'live': bool(args.live), 'pass': len(res) - len(fails), 'fail': len(fails), 'total': len(res), 'fails': fails}
 open(os.path.join(OUT, 'verify-%s.json' % TAG), 'w').write(json.dumps({'summary': summary, 'res': res}, ensure_ascii=False, indent=1))
 print('SUMMARY', json.dumps(summary, ensure_ascii=False))

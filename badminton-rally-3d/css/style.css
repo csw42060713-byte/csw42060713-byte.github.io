@@ -4447,7 +4447,7 @@ body { background: #eef5fa; }
 #app.menu-on #swipe-trail-canvas { display: none; }
 #menu {
   background-color: #0b3226;
-  background-image: url("../assets/lobby-bg.jpg?v=1.28.66");
+  background-image: url("../assets/lobby-bg.jpg?v=1.28.67");
   background-size: cover; background-position: 50% 22%; background-repeat: no-repeat;
 }
 /* 상단·하단만 읽기 좋은 에메랄드 스크림 — 가운데는 밝은 경기장이 시원하게 보입니다 */
@@ -4650,7 +4650,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.66");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.67");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -6327,3 +6327,266 @@ button.bag-outfit { appearance: none; font-family: inherit; cursor: pointer; col
 #court-unlock #cu-buy { background: linear-gradient(180deg, #ffe89a, #ffc73a); border: 2px solid #b98a10; color: #10240a; box-shadow: 0 3px 0 #7a5a06; font-weight: 900; min-height: 42px; border-radius: 13px; font-size: 12.5px; }
 #court-unlock #cu-buy:disabled { background: rgba(255, 255, 255, 0.05); border-color: rgba(190, 240, 200, 0.14); color: #7f99ab; box-shadow: none; }
 #court-unlock #cu-cancel { background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(190, 240, 200, 0.3); color: #eaf4ff; box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8); font-weight: 900; min-height: 42px; border-radius: 13px; font-size: 12.5px; }
+
+/* ============================================================
+ * v1.28.67 — 1시간 전수 QA 스윕 결함 수정
+ *   ① 훈련장(#train) 헤더: 트로피 로드(.tr-*) 규칙과 클래스가 겹쳐 흰 카드 위 흰 글씨
+ *     (제목 #f4f9ff · 킥커 #ffd76a)로 안 보이고 헤더가 가로 flex 로 찌그러지던 문제
+ *     → #train 전용 스코프로 헤더 정렬 복원 + v1.28.65 통일 톤(딥 에메랄드) 적용
+ *   ② 인게임 체력 라벨·수치(#40565f 그대로라 해변 1.6~2.7:1 · 네온 1.2~1.3:1)를
+ *     딥 에메랄드 알약 위 밝은 글씨(라임 수치)로 올려 3종 코트 모두 대비 확보
+ *   ③ 320 강화 화면 스킬 효과 문장이 말줄임(…)으로 잘리던 문제 → 줄바꿈 허용
+ *   ④ 열쇠·상자 시트 모바일 확률표: 헤더가 숨겨져 숫자만 남던 '1 15%' → 🔑/스킨 라벨 부착
+ * ============================================================ */
+
+/* ① 훈련장 6구질 발사기 */
+#train .train-card {
+  background-color: #0c2238;
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, rgba(47, 156, 58, 0.30) 0%, rgba(12, 28, 46, 0) 60%),
+    linear-gradient(180deg, #14324c 0%, #0c2238 46%, #07182a 100%);
+  border: 2px solid #9be04a;
+  box-shadow: 0 7px 0 #04101a, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #eaf4ff;
+  backdrop-filter: none;
+}
+#train .tr-head { display: block; text-align: center; margin-bottom: 10px; gap: 0; }
+#train .tr-kicker {
+  display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: .14em; color: #c6ff5e;
+  background: rgba(198, 255, 94, 0.10); border: 1px solid rgba(198, 255, 94, 0.40); border-radius: 999px; padding: 3px 9px;
+}
+#train .tr-head h2 { margin: 8px 0 5px; font-size: 19px; font-weight: 900; color: #f2fbff; }
+#train .tr-sub { margin: 0; font-size: 10.5px; line-height: 1.55; color: #b9d0e4; }
+#train .tr-sub b { color: #c6ff5e; }
+#train .tr-list { gap: 7px; }
+#train .tr-shot {
+  background: linear-gradient(180deg, rgba(20, 56, 76, 0.88) 0%, rgba(7, 26, 40, 0.94) 100%);
+  border: 2px solid rgba(190, 240, 200, 0.16);
+  box-shadow: 0 3px 0 rgba(4, 16, 26, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #eaf4ff;
+}
+#train .tr-shot:active { border-color: #c6ff5e; }
+#train .ts-ico { background: rgba(255, 255, 255, 0.07); }
+#train .ts-top b { color: #f2fbff; }
+#train .ts-top span { color: #8fb3c8; }
+#train .ts-desc { color: #b9d0e4; }
+#train .ts-go { color: #10240a; background: linear-gradient(180deg, #eeff9e 0%, #b6ec38 100%); box-shadow: 0 2px 0 #4a860c; }
+#train .ov-btns .ghost-btn {
+  min-height: 46px; font-weight: 900; font-size: 13px; border-radius: 12px;
+  border: 2px solid rgba(190, 240, 200, 0.30); background: rgba(255, 255, 255, 0.06); color: #eaf4ff;
+  box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* ② 인게임 체력 줄 — 딥 에메랄드 알약 + 밝은 글씨/라임 수치 */
+#hud .vital-row {
+  background: linear-gradient(180deg, rgba(18, 66, 50, 0.90) 0%, rgba(6, 30, 24, 0.94) 100%);
+  border: 1.5px solid rgba(201, 255, 67, 0.55);
+  border-radius: 999px; padding: 4px 8px 4px 10px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+#hud .vital-label { color: #f2fbff; font-weight: 900; letter-spacing: .06em; }
+#hud .vital-num { color: #c9ff43; font-weight: 900; width: 24px; }
+#hud .stamina { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(190, 240, 200, 0.25); }
+
+/* ③ 320 강화 — 스킬 효과 문장 줄바꿈 허용 (말줄임 … 제거) */
+.us-eff { white-space: normal; line-height: 1.32; word-break: keep-all; }
+
+/* ④ 열쇠·상자 시트 모바일 확률표 — 숨겨진 헤더 대신 숫자 앞 라벨 */
+.kc-odds .ko-types td:nth-child(3)::before { content: '🔑'; margin-right: 1px; }
+.kc-odds .ko-types td.ko-pct::before { content: '스킨'; color: #9fb8cd; font-weight: 800; margin-right: 1px; }
+
+/* ============================================================
+ * v1.28.67 — ⑤ VS 상단 점수판 리디자인 (SMASH Badminton 장점 반영)
+ *   블루 팀(나) vs 레드/오렌지 팀(상대) · 🏆 트로피 · 이름 · 실시간 체력 바 · 큰 점수
+ *   컴팩트 높이 ≤ 58px — 1인칭 상단 시야를 가리지 않음
+ * ============================================================ */
+#hud .scoreboard.vs-hud {
+  top: calc(6px + var(--sat));
+  width: min(374px, calc(100% - 10px));
+  grid-template-columns: 1fr auto 1fr;
+  border-radius: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  background: #07131f;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.32);
+  backdrop-filter: none;
+  overflow: hidden;
+}
+#hud .scoreboard.vs-hud .sb-team {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 0;
+  min-height: 52px; padding: 4px 7px 5px;
+}
+#hud .scoreboard.vs-hud .sb-team.me {
+  background: linear-gradient(180deg, #2a72d8 0%, #1a55b0 48%, #0e3478 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+}
+#hud .scoreboard.vs-hud .sb-team.ai {
+  background: linear-gradient(180deg, #e4572c 0%, #bf3a18 48%, #86220c 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+#hud .scoreboard.vs-hud .sbt-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-info { align-items: flex-end; text-align: right; }
+#hud .scoreboard.vs-hud .sbt-top {
+  display: flex; align-items: center; gap: 3px; min-width: 0; max-width: 100%; width: 100%; line-height: 1; height: 12px;
+}
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-top { justify-content: flex-end; }
+#hud .scoreboard.vs-hud .sbt-tro { font-style: normal; font-size: 9px; line-height: 1; flex: 0 0 auto; }
+#hud .scoreboard.vs-hud .sbt-tro-n { font-size: 9px; font-weight: 900; color: #ffe27a; font-variant-numeric: tabular-nums; flex: 0 0 auto; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+#hud .scoreboard.vs-hud .sbt-name {
+  font-size: 9.5px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; flex: 0 1 auto; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+#hud .scoreboard.vs-hud #ai-name { max-width: 70px; }
+#hud .scoreboard.vs-hud .serve-dot { flex: 0 0 auto; }
+#hud .scoreboard.vs-hud .sbt-sta {
+  width: 100%; height: 6px; border-radius: 999px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.44); border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+#hud .scoreboard.vs-hud .sbt-sta i {
+  display: block; height: 100%; width: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #4fd96a, #8df24a);
+  transition: width .16s linear, background .25s;
+}
+#hud .scoreboard.vs-hud .sbt-sta.mid i { background: linear-gradient(90deg, #f2b705, #ffe04b); }
+#hud .scoreboard.vs-hud .sbt-sta.low i { background: linear-gradient(90deg, #e0452f, #ff6a4d); }
+#hud .scoreboard.vs-hud .sb-score {
+  flex: 0 0 auto; min-width: 26px; text-align: center; font-size: 26px; font-weight: 900; line-height: 1;
+  color: #ffffff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.38); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+#hud .scoreboard.vs-hud .sb-team.me .sb-score { color: #ffffff; }
+#hud .scoreboard.vs-hud .sb-team.ai .sb-score { color: #ffffff; }
+#hud .scoreboard.vs-hud .sb-sets { display: none; }
+#hud .scoreboard.vs-hud .sb-mid {
+  flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 58px; padding: 3px 4px; background: linear-gradient(180deg, #12283a 0%, #07131f 100%);
+}
+#hud .scoreboard.vs-hud .sb-vs {
+  font-size: 8.5px; font-weight: 900; letter-spacing: .08em; line-height: 1.15; padding: 1px 6px; border-radius: 999px;
+  color: #0a1622; background: linear-gradient(180deg, #fff1a8, #ffc93f); box-shadow: 0 1px 0 #8a6410;
+}
+#hud .scoreboard.vs-hud .sb-set-label { font-size: 7.5px; letter-spacing: 0; color: #c6ff5e; font-weight: 900; }
+#hud .scoreboard.vs-hud .sb-set-label.deuce { color: #7a4f00; background: #ffe9a8; padding: 0 5px; }
+#hud .scoreboard.vs-hud .sb-set-label.gpoint { color: #ffffff; background: #e0522a; padding: 0 5px; }
+#hud .scoreboard.vs-hud .sb-rally { font-size: 7.5px; color: #a9c8da; }
+#hud .scoreboard.vs-hud .sb-rally b { font-size: 9px; color: #ffffff; }
+#hud .scoreboard.vs-hud .sb-diff { display: none; }
+@media (max-width: 340px) {
+  #hud .scoreboard.vs-hud .sb-team { min-height: 50px; padding: 4px 5px 5px; gap: 3px; }
+  #hud .scoreboard.vs-hud .sb-score { font-size: 22px; min-width: 22px; }
+  #hud .scoreboard.vs-hud .sbt-name { font-size: 8.5px; }
+  #hud .scoreboard.vs-hud #ai-name { max-width: 46px; }
+  #hud .scoreboard.vs-hud .sbt-tro, #hud .scoreboard.vs-hud .sbt-tro-n { font-size: 8px; }
+  #hud .scoreboard.vs-hud .sb-mid { min-width: 46px; padding: 3px 2px; }
+  #hud .scoreboard.vs-hud .sb-vs { font-size: 8px; padding: 0 4px; }
+}
+
+/* v1.28.67 — 상단 셔틀 마커를 VS 점수판 아래로 (겹침 0) */
+.shuttle-top { top: calc(66px + var(--sat)); }
+
+/* v1.28.67 — 하단 왼쪽은 급수/스탯 칩만 (체력 게이지는 상단 VS 점수판으로 이동) */
+#hud .vitals { gap: 5px; }
+
+/* ============================================================
+ * v1.28.67 — ⑥ 도감(가방) 레이아웃 대정리
+ *   · 7개 등급 필터: 가로 스크롤·잘림 없이 2줄로 한눈에 (flex-wrap)
+ *   · 6등급 안내 칩 + 속성 진화 5선 → 1줄 토글 바(기본 접힘)
+ *   · 도감 열면 스킨 카드 그리드가 첫 화면에 바로 보이게 상단 여백 최소화
+ * ============================================================ */
+.bag-filters {
+  flex-wrap: wrap; overflow: visible; gap: 5px 5px;
+  padding: 0; margin: 0 0 6px;
+  -webkit-mask-image: none; mask-image: none;
+}
+.bag-filters .bf-tab { flex: 0 0 auto; padding: 5px 8px; font-size: 10px; gap: 3px; }
+.bag-filters .bf-tab i { font-size: 8.5px; }
+@media (max-width: 360px) {
+  .bag-filters { gap: 4px; }
+  .bag-filters .bf-tab { padding: 4px 6px; font-size: 9px; gap: 2px; }
+  .bag-filters .bf-tab i { font-size: 8px; }
+}
+
+/* 1줄 토글 바 — ✦ 속성 진화 5선 · 등급 안내 ▾ (탭하면 펼침) */
+.bag-aux { margin: 0 0 8px; }
+.bag-aux-toggle {
+  appearance: none; font-family: inherit; cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px;
+  border-radius: 12px; border: 1.5px solid rgba(190, 240, 200, 0.22);
+  background: linear-gradient(180deg, rgba(20, 56, 76, 0.84) 0%, rgba(7, 26, 40, 0.92) 100%);
+  color: #eaf4ff; font-size: 10.5px; font-weight: 900; text-align: left;
+  box-shadow: 0 2px 0 rgba(4, 16, 26, 0.7);
+}
+.bag-aux-toggle:active { transform: translateY(1px); }
+.bag-aux-toggle .bat-ico { font-style: normal; color: #c6ff5e; font-size: 11px; }
+.bag-aux-toggle b { flex: 1 1 auto; font-weight: 900; color: #f2fbff; }
+.bag-aux-toggle .bat-sub { font-size: 9px; font-weight: 800; color: #9fc0d4; }
+.bag-aux-toggle .bat-arrow { font-style: normal; color: #c6ff5e; font-size: 11px; width: 11px; text-align: center; }
+.bag-aux.open .bag-aux-toggle { border-color: #c6ff5e; }
+.bag-aux-body { padding: 8px 0 2px; }
+.bag-aux-body[hidden] { display: none; }
+.bag-aux-body .bag-evos { margin-bottom: 2px; }
+
+/* 스킨 섹션 상단 여백 최소화 · 카드 균일 높이 */
+#bag-body #bag-skins { padding-top: 7px; }
+#bag-body #bag-skins .bag-sec-head { margin-bottom: 5px; }
+#bag-body .bag-tabs { margin: 0 0 6px; }
+#bag-body .bag-skin { min-height: 60px; }
+@media (max-width: 360px) {
+  #bag-body .bag-skin { min-height: 50px; }
+}
+
+/* 도감 카드 내부 — 이름/등급 알약/진화 표시는 기존 줄바꿈 규칙 유지(잘림 0) · 균일 높이는 min-height 로 확보 */
+
+/* ============================================================
+ * v1.28.67 — ⑦ 상자 열기 단일 확인 모달 (#chest-confirm)
+ *   잠긴 상자 탭 = 아트 · 이름 · 해금 시간 · 스킨 확률 + ⏱ 시간 해금 시작 / 🔑 바로 열기 / 취소
+ *   톤: 딥 에메랄드 · 2px 테두리 · blur 0 하드 베벨
+ * ============================================================ */
+#chest-confirm { background: rgba(3, 10, 18, 0.86); backdrop-filter: none; z-index: 82; }
+#chest-confirm .cc-card {
+  background-color: #0c2238;
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, rgba(47, 156, 58, 0.30) 0%, rgba(12, 28, 46, 0) 60%),
+    linear-gradient(180deg, #14324c 0%, #0c2238 46%, #07182a 100%);
+  border: 2px solid #9be04a;
+  box-shadow: 0 7px 0 #04101a, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #eaf4ff; text-align: center;
+}
+#chest-confirm .cc-artwrap { display: flex; justify-content: center; margin: 0 0 4px; }
+#chest-confirm .cc-art {
+  width: 96px; height: 96px; object-fit: contain; display: block;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+#chest-confirm .cc-kicker { display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: .04em; color: #c6ff5e; background: rgba(198, 255, 94, 0.10); border: 1px solid rgba(198, 255, 94, 0.40); border-radius: 999px; padding: 2px 9px; }
+#chest-confirm h2 { margin: 7px 0 3px; font-size: 18px; font-weight: 900; color: #f2fbff; }
+#chest-confirm .cc-meta { margin: 0 0 6px; font-size: 10px; font-weight: 800; color: #a9c8da; }
+#chest-confirm .cc-note { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: #f2fbff; line-height: 1.45; word-break: keep-all; }
+#chest-confirm .cc-flow {
+  margin: 0 0 8px; padding: 6px 8px; border-radius: 11px; font-size: 12px; font-weight: 900; color: #ffe27a;
+  background: rgba(255, 212, 94, 0.10); border: 1.5px solid rgba(255, 212, 94, 0.45); font-variant-numeric: tabular-nums;
+}
+#chest-confirm .cc-cost {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding: 6px 10px; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(190, 240, 200, 0.18);
+}
+#chest-confirm .cc-cost span { font-size: 10.5px; font-weight: 800; color: #a9c8da; }
+#chest-confirm .cc-cost b { font-size: 13px; font-weight: 900; color: #f2fbff; font-variant-numeric: tabular-nums; }
+#chest-confirm .cc-btns { gap: 7px; margin-top: 10px; }
+#chest-confirm #cc-timer {
+  appearance: none; font-family: inherit; cursor: pointer; min-height: 44px; border-radius: 13px; font-size: 13px; font-weight: 900;
+  border: 2px solid rgba(190, 240, 200, 0.38); color: #eaf4ff;
+  background: linear-gradient(180deg, rgba(24, 62, 82, 0.92) 0%, rgba(8, 30, 46, 0.96) 100%);
+  box-shadow: 0 3px 0 rgba(4, 16, 26, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+#chest-confirm #cc-timer:active { transform: translateY(2px); }
+#chest-confirm #cc-timer:disabled { background: rgba(255, 255, 255, 0.05); border-color: rgba(190, 240, 200, 0.14); color: #7f99ab; box-shadow: none; }
+#chest-confirm #cc-ok {
+  background: linear-gradient(180deg, #eeff9e 0%, #a8e02e 100%); border: 2px solid #6d9a12; color: #10240a;
+  box-shadow: 0 3px 0 #4a860c; font-weight: 900; min-height: 44px; border-radius: 13px; font-size: 13px;
+}
+#chest-confirm #cc-ok:disabled { background: rgba(255, 255, 255, 0.05); border-color: rgba(190, 240, 200, 0.14); color: #7f99ab; box-shadow: none; }
+#chest-confirm #cc-cancel {
+  min-height: 42px; border-radius: 13px; font-size: 12.5px; font-weight: 900;
+  border: 2px solid rgba(190, 240, 200, 0.30); background: rgba(255, 255, 255, 0.06); color: #eaf4ff;
+  box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+#chest-confirm .cc-hint { margin: 8px 0 0; font-size: 10.5px; font-weight: 800; color: #ffd45e; line-height: 1.45; word-break: keep-all; }

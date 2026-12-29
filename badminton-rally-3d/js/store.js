@@ -10,7 +10,7 @@ import {
   LEAGUE_PROMO, leagueCap,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
-} from './config.js?v=1.28.66';
+} from './config.js?v=1.28.67';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -936,7 +936,13 @@ export function openChestSlot(i, opt) {
   const coin = rint(coinDef[0], coinDef[1]);
   const shDef = def.shard || [1, 1];
   let nSh = rint(shDef[0], shDef[1]);
-  const shId = SKILL_IDS[Math.floor(rnd() * SKILL_IDS.length) % SKILL_IDS.length];
+  /* v1.28.67 — 잠긴 스킬(레벨 제한 불꽃스매시 Lv.16 · 철벽수비 Lv.30 · 시간정지 Lv.44) 조각이 나오지 않도록
+   *  해금된 스킬 풀(playerLevel >= unlockLevel || save.skills.lv[id] >= 1) 에서만 뽑습니다 */
+  const plvPool = (save.profile && save.profile.level) || 1;
+  const lvPool = (save.skills && save.skills.lv) || {};
+  const skPool = SKILLS.filter((s) => plvPool >= s.unlockLevel || (lvPool[s.id] | 0) >= 1).map((s) => s.id);
+  const skPoolIds = skPool.length ? skPool : [SKILLS[0].id];
+  const shId = skPoolIds[Math.floor(rnd() * skPoolIds.length) % skPoolIds.length];
   const sk = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
   /* v1.28.66 — 상자 스킨 추첨: skinChance 를 실제로 뽑고 · 상자 자체 등급(def.grade) 확률표만 사용 */
   const rolled = rollChestSkin(def, arenaIdx, rnd);

@@ -462,9 +462,13 @@ export function fx(s) {
     /* v1.28.66 — 체력 밸런스 조정(사용자 피드백: 기존 92→152 체력량이 너무 많아 체력 강화 체감이 약함)
      *  max 52 + sta×3 (기본 sta5 = 67 · 만렙 sta20 = 112) · drain 1.25 − sta×0.032 (sta5 = 1.09 · sta20 = 0.61).
      *  → 같은 시간 랠리에서 게이지가 눈에 보이게 줄고, 체력 한 칸마다 최대치 +3·소모 −3.2% 체감이 살아납니다. */
+    /* v1.28.67 — 실전형 체력 밸런스(사용자 확정: "실전형 체력올리는게 의미가있게") — main.js 소모·회복도 함께 상향
+     *  sta5: max 67 · drain 1.09 · regen 0.95/s · 득점 회복 6.5 · sta20: max 112 · drain 0.61 · regen 2.3/s · 득점 회복 14
+     *  → 12타 랠리 뒤 sta5 ≈ 30~40% · sta20 ≥ 75% 유지(체력 투자 가치) */
     staminaMax: 52 + sta * 3,          // 67 → 112
     staminaDrain: 1.25 - sta * 0.032,  // 1.09 → 0.61
-    staminaRegen: 0.7 + sta * 0.045,
+    staminaRegen: 0.5 + sta * 0.09,    // 0.95 → 2.3
+    staminaRecover: 4 + sta * 0.5,     // v1.28.67 — 득점 직후 회복: 6.5 → 14
     setRecover: 0.3 + sta * 0.021,    // 세트 간 회복률 0.4 → 0.72
     /* v1.28.61 — 초반 이동 속도 상향(사용자: "처음 스피드 좀 답답한데"): 3.45 + spd×0.135 →
      *  4.05 + spd×0.115. spd 5(기본) 4.13 → 4.63 m/s(+12%) · spd 20(만렙) 6.15 → 6.35 m/s(+3%).
@@ -1398,5 +1402,5 @@ export const TUTORIAL_STEPS = [
  *  코드는 대소문자·앞뒤 공백을 정리한 뒤 해시합니다(trim → toUpperCase). */
 export const ADMIN_AUTH = {
   hash: '05123483e9163c062cc6f7acb664bb1ade4ae0d16af6c7fa8a45ebd93a09fd0b',
-  grants: { gold: 10000, keys: 10, shards: 5, trophy: 300 },
+  grants: { gold: 10000, keys: 10, shards: 5, trophy: 300, skills: { lv: 1, shards: 20 } },
 };
