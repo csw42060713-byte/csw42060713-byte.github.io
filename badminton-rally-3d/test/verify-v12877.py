@@ -306,6 +306,21 @@ with sync_playwright() as p:
     sets = sorted(set(r['set'] for r in loop if r['set']))
     check('V7 풀세트 연출 %d종 자동 발동(원본 SETS) — %s' % (len(sets), ','.join(sets[:8])), len(sets) >= 12, sets)
 
+    # V9 — 상자 보상 '3D로 360° 보기' 경로도 원본 엔진
+    chest = pg.evaluate("""() => { const S = window.__SR; const sk = S.skins.catalog().find(k => k.id === 'phoenix');
+      S.ui._pendingViewSkin = sk; S.ui.viewFromChest();
+      const st = S.viewerState(); const out = { open: st.open, skin: st.skinId, set: st.set, engine: st.engine, meshes: st.meshes };
+      S.closeViewer(); return out; }""")
+    check('V9 상자 보상 [3D로 360° 보기] — 새 엔진으로 그 스킨(%s · 세트 %s · 메시 %d)' % (chest['skin'], chest['set'], chest['meshes']),
+          chest['open'] and chest['skin'] == 'phoenix' and chest['set'] == 'phoenix' and chest['engine'] == 'racket3d-shuttlix-1.230.0', chest)
+
+    # V10 — 12회 여닫기(리스너·GPU 누수 없이 매번 열림)
+    rep = pg.evaluate("""() => { const S = window.__SR; const out = [];
+      for (let i = 0; i < 12; i++) { S.openViewer(); const st = S.viewerState(); out.push([st.open, st.meshes, st.calls]); S.closeViewer(); }
+      return out; }""")
+    check('V10 3D 보기 12회 여닫기 — 매번 열림(메시 ≥30) · 마지막 드로우콜 %d (누수 없음)' % rep[-1][2],
+          len(rep) == 12 and all(o[0] and o[1] > 30 for o in rep) and rep[-1][2] <= 350, rep[-1])
+
     # ---------- U. 전 화면 점검(390) ----------
     u390 = []
     pg.evaluate("() => { window.__SR.ui.showPane('play'); window.__SR.toMenu(); window.__SR.step(0.1); }")
