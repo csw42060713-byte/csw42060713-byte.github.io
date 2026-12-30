@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.84';
+import { buildRacketModel } from './racket.js?v=1.28.85';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -105,7 +105,7 @@ function _startStep(st, key, tx, tz, dur, hold, lift, ankY, ease) {
  *   · 하린 '깜찍 윙크'는 머리 위 핑크 하트 💕 팝업 + 두 손 하트 + 활짝 웃음(hearts: true).
  * ============================================================ */
 export const LOBBY_TAP_SIWOO = [
-  /* v1.28.84 — 실시간 rAF 톡! 지속 보강: 진입 0.14초 → 피크 유지 1.2초 이상 → 복귀 0.35초 */
+  /* v1.28.85 — 실시간 rAF 톡! 지속 보강: 진입 0.14초 → 피크 유지 1.2초 이상 → 복귀 0.35초 */
   { id: 'fist_bump', name: '주먹 불끈', icon: '✊', line: '한 판 가자!', dur: 1.80 },
   { id: 'cool_hi', name: '쿨한 손인사', icon: '😎', line: '어, 왔어?', dur: 1.80 },
   { id: 'racket_tap', name: '라켓 톡톡', icon: '🏸', line: '가볍게 톡!', dur: 1.90 },
@@ -1635,23 +1635,24 @@ export class Athlete {
   _lobbyPose(dt, female, t) {
     const br = Math.sin(t * 1.7);            // 부드러운 어깨 호흡(세로 바운스 없음)
     let o;
+    /* v1.28.85 — 로비 기본 자세: 몸통·머리 정면 0°(어깨·눈 좌우 대칭) · 턱 당김 0 · 고개는 3° 정도 귀엽게만 기울임 */
     if (!female) {
       /* 시우 — 오른팔을 몸 바깥으로 살짝 떼어 라켓을 오른쪽 옆구리~어깨 바깥에 세워 든다(관통 0·얼굴 가림 0) */
       o = { lx: 0.05 + 0.015 * br, sy: 0.0, lz: -0.32, le: -0.60 - 0.015 * br, lw: -1.40, ly: -0.30, lroll: -1.30,
         rx: 0.03, rsy: 0.0, rz: 0.20, re: -0.35 - 0.02 * br, rhand: 0,
-        head: -0.02, headZ: 0.05 + 0.015 * br, torso: 0.01, torsoZ: -0.02, body: 0 };
+        head: 0.0, headZ: 0.03 + 0.010 * br, torso: 0.0, torsoZ: 0.0, body: 0 };
     } else {
       /* 하린 — 같은 원형: 라켓을 오른쪽 옆구리~어깨 바깥에 세워 들고 후드·얼굴이 시원하게 보임 */
-      const tilt = Math.sin(t * 0.9) * 0.05;
+      const tilt = Math.sin(t * 0.9) * 0.03;
       o = { lx: 0.05 + 0.015 * br, sy: 0.0, lz: -0.30, le: -0.60 - 0.015 * br, lw: -1.40, ly: -0.30, lroll: -1.30,
         rx: 0.03, rsy: 0.0, rz: 0.20, re: -0.35 - 0.02 * br, rhand: 0,
-        head: -0.03, headZ: 0.09 + tilt + 0.012 * br, torso: 0.015, torsoZ: 0.02, body: 0 };
+        head: 0.0, headZ: 0.05 + tilt + 0.008 * br, torso: 0.0, torsoZ: 0.0, body: 0 };
     }
     if (this.lobbyA) {
       const e = this.lobbyA;
       e.t += dt;
       const k = Math.min(1, e.t / e.dur);
-      /* v1.28.84 — 실시간 rAF 재점검 반영(절대 시간 곡선): 빠른 진입 0.14초 → 피크 유지(dur−0.49초, 전 종목 ≥1.2초) → 부드러운 복귀 0.35초.
+      /* v1.28.85 — 실시간 rAF 재점검 반영(절대 시간 곡선): 빠른 진입 0.14초 → 피크 유지(dur−0.49초, 전 종목 ≥1.2초) → 부드러운 복귀 0.35초.
        *  비율 곡선(k/0.14·k>0.80)은 1.4초 반응에서 피크 유지가 0.7초뿐이라 다른 자세에 묻혀 실시간 톡!이 짧게 느껴졌습니다. */
       const inK = Math.min(1, e.t / 0.14);
       const holdEnd = Math.max(0.34, e.dur - 0.35);
@@ -1699,12 +1700,12 @@ export class Athlete {
           head: -0.07 - up * 0.03, headZ: 0.02, torso: -0.05, torsoZ: 0.0, body: 0.014 * up };
       }
       /* ---------------- 하린 4종 ---------------- */
-      case 'wink_heart': {       // 하린 — 양팔을 하트 실루엣으로(양 팔꿈치 바깥·양 손목이 가슴 앞 중앙에 맞닿음) + 고개 갸웃 + 핑크 하트 💕(라켓 숨김)
+      case 'wink_heart': {       // v1.28.85 — 🙆♀️ 머리 위 큰 하트(오버헤드 하트): 양 어깨를 위·바깥으로 올리고(sx −1.50 · sy ±1.10 으로 팔꿈치를 둥글게 말아) 양 손이 정수리 위 중앙에서 만나 둥근 하트 실루엣 + 핑크 하트 💕(라켓 숨김)
         const sw = Math.sin(e.t * 6.2);
-        const beat = Math.max(0, Math.sin(Math.min(1, k * 1.2) * Math.PI));
-        return { lx: -0.215 - beat * 0.03, sy: 0.713, lz: -0.949, le: -2.186, lw: -0.955 + sw * 0.04, ly: -0.686, lroll: 0.0,
-          rx: -0.215 - beat * 0.03, rsy: -0.713, rz: 0.949, re: -2.186, rhand: -0.955 - sw * 0.04,
-          head: 0.0, headZ: 0.17 + sw * 0.03, torso: 0.01, torsoZ: 0.05, body: 0.010 * beat };
+        const beat = Math.max(0, Math.sin(Math.min(1, k * 1.3) * Math.PI));
+        return { lx: -1.50, sy: 1.10, lz: -1.60 + sw * 0.015, le: -1.50 - beat * 0.05, lw: 0.10, ly: 0.0, lroll: 0.0,
+          rx: -1.50, rsy: -1.10, rz: 1.60 - sw * 0.015, re: -1.50 - beat * 0.05, rhand: 0.10,
+          head: -0.03, headZ: 0.09 + sw * 0.015, torso: 0.0, torsoZ: 0.02, body: 0.012 * beat };
       }
       case 'wave_both': {        // 하린 — 양팔을 어깨 높이 위로 번쩍 올려 좌우로 살랑살랑 흔드는 손인사(라켓 숨김)
         const a = Math.sin(e.t * 9.0);

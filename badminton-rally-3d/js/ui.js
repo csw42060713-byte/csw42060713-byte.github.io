@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.84';
+} from './config.js?v=1.28.85';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -27,14 +27,14 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.84';
+} from './store.js?v=1.28.85';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.84';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.84';
-import { AI_STYLES } from './ai.js?v=1.28.84';
+} from './progress.js?v=1.28.85';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.85';
+import { AI_STYLES } from './ai.js?v=1.28.85';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -1047,6 +1047,8 @@ export class UI {
   showPane(name) {
     /* v1.28.52 — play(시합) · grow(강화) · bag(🎒 가방) 3개 화면 */
     const tab = (name === 'grow' || name === 'bag') ? name : 'play';
+    /* v1.28.85 — 가방을 떠나면 히어로 3D 프리뷰 엔진 정지(WebGL 해제) */
+    if (tab !== 'bag') { try { const v = this.viewer || (this.game && this.game.viewer); if (v && v.closeInline) v.closeInline(); } catch (e) { /* 무시 */ } }
     this.menuTab = tab;
     $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
     const menu = $('#menu');
@@ -1337,7 +1339,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.84';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.85';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -2471,19 +2473,20 @@ export class UI {
     const xpPct = ex.max ? 100 : Math.max(0, Math.min(100, Math.round(ex.frac * 100)));
     const xpTxt = ex.max ? 'MAX' : (ex.exp + ' / ' + ex.need + ' EXP');
     let html = '<section class="bag-set" id="bag-set" style="--gc:' + curGd.color + '">';
-    /* 1행 — 라켓 아트(탭 → 3D 뷰어) · 이름 · 등급 배지 · 파워(강화 연결) · 패시브 1줄 */
-    html += '<div class="bset-row">' +
-      '<button type="button" class="bset-art" data-bag="view-cur" aria-label="장착 중인 라켓 3D로 크게 보기">' +
-        '<canvas id="bag-rk" width="132" height="220" aria-label="착용 중인 라켓"></canvas>' +
-        '<span class="bset-art-tag">3D</span>' +
-      '</button>' +
-      '<div class="bset-info">' +
-        '<div class="bset-kicker"><span>내 장착 세트</span><em class="bset-grade gr-' + curGd.key + '">' + curGd.name + ' ' + curGd.grade + '등급</em></div>' +
-        '<b class="bset-name bag-hero-name" title="' + this._esc(skName) + '">' + skName + '</b>' +
-        '<button type="button" class="bset-pow" data-bag="grow" aria-label="강화 화면으로 이동">⚡ 파워 Lv.' + powLv + ' <i>·</i> 스매시 ' + smashKmh + ' km/h <u>강화 ›</u></button>' +
-        '<span class="bset-pass bag-hero-sub" title="' + this._esc(passTxt) + '">' + passTxt + '</span>' +
-      '</div>' +
+    /* v1.28.85 — 상단 히어로 라이브 3D 라켓 프리뷰(기존 BM.racket3d 엔진 재사용 · 터치 드래그 360° · 🔍 크게 → 전체화면 3D 뷰어)
+     *  화면 세로 ~30%(390 기준 240~260px · 320 작은 화면 ~200px) 어두운 사파이어/시안 쇼케이스 박스 */
+    html += '<div class="bag-3d" id="bag-3d" role="img" aria-label="현재 장착한 라켓 3D 미리보기 — 드래그로 360도 회전">' +
+      '<canvas class="rk3d__cv" id="bag-3d-cv" aria-label="장착 중인 라켓 3D"></canvas>' +
+      '<span class="bag-3d-hint" aria-hidden="true">👆 드래그로 360° 회전</span>' +
+      '<button type="button" class="bag-3d-big" data-bag="view-cur" aria-label="장착 중인 라켓을 크게 3D로 보기">🔍 크게</button>' +
     '</div>';
+    /* 1행 — 이름 · 등급 배지 · 파워(강화) · 패시브 1줄 */
+    html += '<div class="bag-hero-line">' +
+      '<b class="bag-hero-name" title="' + this._esc(skName) + '">' + skName + '</b>' +
+      '<em class="bset-grade gr-' + curGd.key + '">' + curGd.name + ' ' + curGd.grade + '등급</em>' +
+      '<button type="button" class="bset-pow" data-bag="grow" aria-label="강화 화면으로 이동">⚡ 파워 Lv.' + powLv + ' <i>·</i> 스매시 ' + smashKmh + ' km/h <u>강화 ›</u></button>' +
+    '</div>' +
+    '<span class="bag-hero-sub" title="' + this._esc(passTxt) + '">' + passTxt + '</span>';
     /* 2행 — 내 레벨 LV.N 배지 + 경험치 게이지 바 (cur / need EXP · Lv.100 만렙은 MAX) */
     html += '<div class="bset-xp' + (ex.max ? ' max' : '') + '" id="bag-xp" data-lv="' + ex.level + '" data-exp="' + ex.exp + '" data-need="' + ex.need + '" data-max="' + (ex.max ? '1' : '0') + '">' +
       '<span class="bset-lv" id="bag-lv">LV.<b>' + ex.level + '</b></span>' +
@@ -2593,7 +2596,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.84" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.85" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2727,7 +2730,7 @@ export class UI {
         /* v1.28.70 — 가방 스킨 카드 레이아웃 개편: [썬네일 | 이름·등급] 상단 + 전체 폭 능력치/패시브 요약 + 하단 전체 폭 장착 버튼 */
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.84" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.85" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
           '</span>' +
@@ -2762,7 +2765,14 @@ export class UI {
         this._bagFilterCenter = false;
       }
     }
-    /* 착용 중 라켓 미리보기 — 3D 뷰어와 같은 다크 스튜디오 배경 */
+    /* v1.28.85 — 가방 상단 히어로 3D 프리뷰: 기존 BM.racket3d 엔진을 이 캔버스에 부착(가방 닫으면 dispose) */
+    try { if (this.viewer && this.viewer.closeInline) this.viewer.closeInline(); } catch (e) { /* 무시 */ }
+    const rvHost = body.querySelector('#bag-3d');
+    if (rvHost && this.viewer && this.viewer.openInline) {
+      const gNow2 = save.playerGender === 'female' ? 'female' : 'male';
+      try { this.viewer.openInline(rvHost, { skinId: curSkin ? curSkin.id : null, cfg: rkBag }); } catch (e) { /* 무시 */ }
+    }
+    /* 착용 중 라켓 미리보기(옛 2D 캔버스 — 히어로 3D 로 교체 후 없음) */
     const cv = body.querySelector('#bag-rk');
     if (cv) requestAnimationFrame(() => { try { drawRacket(cv, rkBag, { tilt: -0.10, studio: true }); } catch (e) { /* 무시 */ } });
     /* v1.28.80 — 스킨 카드 썸네일: 런타임 2D/3D 렌더링 대신 빌드 타임 실제 3D(racket3d.js) WebP 즉시 로드
@@ -3526,7 +3536,7 @@ export class UI {
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
     /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
     const icoHtml = (c.kind === 'skin' && c.skinId)
-      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.84" alt="" width="256" height="308" draggable="false"></i>'
+      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.85" alt="" width="256" height="308" draggable="false"></i>'
       : '<i class="cr-ico">' + c.icon + '</i>';
     elc.innerHTML = icoHtml + '<div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
@@ -4305,13 +4315,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.84';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.85';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.84';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.85';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -5142,7 +5152,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.28.84';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.28.85';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

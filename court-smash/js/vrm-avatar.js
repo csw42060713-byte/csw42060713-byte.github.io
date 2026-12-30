@@ -350,30 +350,45 @@ export class VrmAvatar {
      *  · 손바닥 굽힘 방향 N = normalize(cross(손끝 방향 F, 손허리 선 K)) — VRoid T-포즈(손바닥 아래) 기준
      *  · 각 관절의 굽힘 축 = normalize(cross(그 관절의 손끝 방향, N)) 을 관절 로컬 축으로 바꿔 미리 곱해 둡니다 */
     this.curlMap = new Map();
+    /* v1.28.85 — 양손 손가락 포즈 맵(그립·주먹·브이·둥근손·편안·활짝). 오른손=라켓 그립, 왼손=빈손 귀여운 포즈 */
+    this.handCurl = { R: {}, L: {} };
+    this.fingerSide = new Map();
     try {
-      const bw = {};
-      this._fingerChains = bw;
+      const bwAll = { R: {}, L: {} };
       this.model.traverse((o) => {
         if (!o.isBone) return;
         const nm = o.name || '';
-        const m = nm.match(/(?:^|_|[^a-z])R[_ ]?(Index|Middle|Ring|Little|Thumb)([123])(?:$|_|\b)/) || nm.match(/right(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal|1|2|3)/i);
+        const m = nm.match(/(?:^|_|[^a-z])([LR])[_ ]?(Index|Middle|Ring|Little|Thumb)([123])(?:$|_|\b)/) || nm.match(/(right|left)(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal|1|2|3)/i);
         if (!m) return;
-        const digit = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
-        const segRaw = m[2];
+        const side = /^(r|right)$/i.test(m[1]) ? 'R' : 'L';
+        const digit = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+        const segRaw = m[3];
         const seg = (/1|Prox/i.test(segRaw)) ? 1 : ((/2|Inter/i.test(segRaw)) ? 2 : 3);
-        if (!bw[digit]) bw[digit] = [null, null, null];
-        bw[digit][seg - 1] = o;
+        if (!bwAll[side][digit]) bwAll[side][digit] = [null, null, null];
+        bwAll[side][digit][seg - 1] = o;
       });
+      this._fingerChains = bwAll.R;
       const wp = (b) => { const v = new THREE.Vector3(); b.getWorldPosition(v); return v; };
-      const rh = this.bones.rightHand, m1 = bw.Middle && bw.Middle[0], i1 = bw.Index && bw.Index[0], l1 = bw.Little && bw.Little[0];
-      if (rh && m1 && i1 && l1) {
-        const w0 = wp(rh), pm1 = wp(m1), pi1 = wp(i1), pl1 = wp(l1);
+      /* [Index, Middle, Ring, Little, Thumb] 관절 3개 굽힘(rad) */
+      const SETS = {
+        grip:    { Index: [1.02, 1.22, 0.80], Middle: [1.06, 1.26, 0.84], Ring: [1.08, 1.28, 0.86], Little: [1.10, 1.30, 0.88], Thumb: [0.42, 0.55, 0.50] },
+        fist:    { Index: [1.05, 1.25, 0.85], Middle: [1.08, 1.28, 0.88], Ring: [1.10, 1.30, 0.90], Little: [1.12, 1.32, 0.92], Thumb: [0.50, 0.65, 0.55] },
+        soft:    { Index: [0.50, 0.65, 0.50], Middle: [0.52, 0.68, 0.52], Ring: [0.55, 0.72, 0.55], Little: [0.58, 0.75, 0.58], Thumb: [0.20, 0.28, 0.22] },
+        relaxed: { Index: [0.26, 0.38, 0.30], Middle: [0.28, 0.40, 0.32], Ring: [0.30, 0.42, 0.34], Little: [0.33, 0.45, 0.36], Thumb: [0.10, 0.16, 0.12] },
+        open:    { Index: [0.10, 0.16, 0.12], Middle: [0.10, 0.16, 0.12], Ring: [0.12, 0.18, 0.14], Little: [0.14, 0.20, 0.16], Thumb: [0.06, 0.10, 0.08] },
+        peace:   { Index: [0.04, 0.08, 0.05], Middle: [0.04, 0.08, 0.05], Ring: [0.95, 1.15, 0.82], Little: [0.98, 1.18, 0.85], Thumb: [0.55, 0.70, 0.55] },
+      };
+      for (const side of ['R', 'L']) {
+        const bw = bwAll[side];
+        const hb = side === 'R' ? this.bones.rightHand : this.bones.leftHand;
+        const m1 = bw.Middle && bw.Middle[0], i1 = bw.Index && bw.Index[0], l1 = bw.Little && bw.Little[0];
+        if (!hb || !m1 || !i1 || !l1) continue;
+        const w0 = wp(hb), pm1 = wp(m1), pi1 = wp(i1), pl1 = wp(l1);
         const F0 = pm1.clone().sub(w0).normalize();
         const K0 = pl1.clone().sub(pi1).normalize();
         const N0 = new THREE.Vector3().crossVectors(F0, K0).normalize();
-        this._palmN = N0.clone();
-        /* 관절별 굽힘 각(rad): 잡이를 감싸 쥐는 정도 — 엄지는 반대편에서 감아 쥠 */
-        const ANG = { Index: [1.02, 1.22, 0.80], Middle: [1.06, 1.26, 0.84], Ring: [1.08, 1.28, 0.86], Little: [1.10, 1.30, 0.88], Thumb: [0.42, 0.55, 0.50] };
+        if (side === 'R') this._palmN = N0.clone();
+        const axes = [];
         for (const digit of Object.keys(bw)) {
           const chain = bw[digit];
           for (let s = 0; s < 3; s++) {
@@ -388,11 +403,21 @@ export class VrmAvatar {
             axisW.normalize();
             const rw = (this.restWorld.get(b) || Q_ID).clone().invert();
             const axisL = axisW.clone().applyQuaternion(rw).normalize();
-            const qCurl = new THREE.Quaternion().setFromAxisAngle(axisL, ANG[digit][s]);
-            this.curlMap.set(b, b.quaternion.clone().multiply(qCurl));
+            axes.push({ b, digit, s, axisL });
           }
         }
+        for (const setName of Object.keys(SETS)) {
+          const ANG = SETS[setName];
+          const map = new Map();
+          for (const ax of axes) {
+            const a = ANG[ax.digit] ? ANG[ax.digit][ax.s] : 0;
+            map.set(ax.b, ax.b.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax.axisL, a)));
+          }
+          this.handCurl[side][setName] = map;
+        }
+        for (const b of this.handCurl[side].relaxed.keys()) this.fingerSide.set(b, side);
       }
+      this.curlMap = (this.handCurl.R && this.handCurl.R.grip) || new Map();
     } catch (e) { /* 손가락 파지 계산 실패는 아바타 동작을 막지 않음 */ }
 
 
@@ -466,9 +491,11 @@ export class VrmAvatar {
     this._eTmp = new THREE.Euler();
 
     /* ---- 표정 상태 ---- */
-    this.blinkNext = 1.2 + Math.random() * 2.2;
+    this.blinkNext = 3.2 + Math.random() * 3.0;   /* v1.28.85 — 깜빡임은 드물게(4.5~7.7초 간격) · 1회 0.085초 */
     this.blinkT = -1;
     this.happy = 0;
+    this.smile = 0;      /* v1.28.85 — 눈 뜬 미소(Fcl_ALL_Fun) */
+    this.joy = 0;        /* v1.28.85 — 입꼬리만 살짝(ALL_Joy 소량) */
     this.surprised = 0;
     this.relaxed = 0;
 
@@ -687,6 +714,20 @@ export class VrmAvatar {
     const wz = this._roll * 0.14 + 0.085 * shLoad * shSide - 0.035 * shPush * shSide;
     this._qExtra.setFromEuler(this._eTmp.set(wx, 0, wz, 'XYZ'));
 
+    /* v1.28.85 — 양손 손가락 포즈 선택: 오른손=라켓 그립(기본) · 왼손=편안히 살짝 오므린 귀여운 손.
+     *  톡! 반응에서는 브이(peace)·주먹(fist)·둥근손(soft)·활짝(open) — 오른손도 라켓을 숨긴 순간엔 둥근/활짝 손 */
+    const laId = ath.lobbyA ? ath.lobbyA.id : '';
+    let poseL = 'relaxed', poseR = 'grip';
+    if (laId === 'wink_heart') { poseL = 'soft'; poseR = 'soft'; }
+    else if (laId === 'wave_both') { poseL = 'open'; poseR = 'open'; }
+    else if (laId === 'hop_giggle') { poseL = 'peace'; poseR = 'grip'; }
+    else if (laId === 'excited') { poseL = 'soft'; poseR = 'grip'; }
+    else if (laId === 'fist_bump' || laId === 'cheer_up') { poseL = 'fist'; poseR = 'grip'; }
+    else if (laId === 'cool_hi') { poseL = 'open'; poseR = 'grip'; }
+    else if (ath.victA || ath.emoteA || (ath.reactA && ath.reactA.kind === 'win')) { poseL = 'fist'; poseR = 'grip'; }
+    this._fingerPose = { L: poseL, R: poseR };
+    const fk = Math.min(1, dt * 18);
+
     computeAth(ath, this.aq);
     const n = this.nodes.length;
     for (let i = 0; i < n; i++) {
@@ -710,8 +751,12 @@ export class VrmAvatar {
         }
         o.quaternion.copy(pw).invert().multiply(w);
       } else {
-        const cq = this.curlMap && this.curlMap.get(o);
-        if (cq) o.quaternion.copy(cq);          /* v1.28.83 — 손가락 그립 말아 쥐기 */
+        const fside = this.fingerSide && this.fingerSide.get(o);
+        if (fside) {
+          const tgt = this.handCurl[fside] && this.handCurl[fside][this._fingerPose[fside]];
+          const q = tgt && tgt.get(o);
+          if (q) o.quaternion.slerp(q, fk);     /* v1.28.85 — 손가락을 부드럽게 말아/펴기 */
+        }
         this.wq[i].multiplyQuaternions(pw, o.quaternion);
       }
     }
@@ -724,26 +769,33 @@ export class VrmAvatar {
       this.racketDetached = detached;
     }
 
-    /* ---- 표정: 깜빡임 · 기쁨(득점 리액션·감정표현·세리머니) · 놀람(실점) ---- */
+    /* ---- 표정: 깜빡임(0.085초·드물게) · 밝은 미소(눈 뜬 Fcl_ALL_Fun + 입꼬리만 살짝 ALL_Joy) ----
+     *  v1.28.85 — VRoid 'ALL_Joy' 는 눈을 감은 ^^ 웃음이라 로비 기본/톡!에서 눈이 반쯤 감긴 졸린 얼굴로 보였습니다.
+     *  이제 눈을 뜬 'ALL_Fun'(미소)이 기본이고, ALL_Joy 는 입꼬리를 살짝 올리는 소량(0.04~0.12)만 섞습니다. */
+    const BLINK_DUR = 0.085;
     this.blinkNext -= dt;
     if (this.blinkT >= 0) {
       this.blinkT += dt;
-      if (this.blinkT > 0.17) { this.blinkT = -1; }
+      if (this.blinkT > BLINK_DUR) { this.blinkT = -1; this.blinkNext = 4.5 + Math.random() * 3.2; }
     } else if (this.blinkNext <= 0) {
-      this.blinkT = 0; this.blinkNext = 2.0 + Math.random() * 2.8;
+      this.blinkT = 0; this.blinkNext = 4.5 + Math.random() * 3.2;
     }
     let blink = 0;
     if (this.blinkT >= 0) {
-      const u = this.blinkT / 0.17;
+      const u = this.blinkT / BLINK_DUR;
       blink = u < 0.4 ? u / 0.4 : Math.max(0, (1 - u) / 0.6);
     }
-    /* v1.28.80 — 로비 미소(시우 살짝 씩 / 하린 활짝) + 로비 톡! 반응 중 더 활짝 */
-    const lobbyHappy = Math.max(0, Math.min(1, (ath.lobbySmile || 0) + (ath.lobbyA ? 0.55 : 0)));
-    const happyT = ((ath.reactA && ath.reactA.kind === 'win') || ath.emoteA || ath.victA) ? 1 : lobbyHappy;
+    const lobbyK = Math.max(0, Math.min(1, ath.lobbySmile || 0));
+    const bigA = ((ath.reactA && ath.reactA.kind === 'win') || ath.emoteA || ath.victA) ? 1 : 0;
+    const laOn = ath.lobbyA ? 1 : 0;
+    const smileT = bigA ? 1.0 : Math.min(1, 0.58 + lobbyK * 0.45 + laOn * 0.22);
+    const joyT = bigA ? 0.16 : (laOn ? 0.10 : 0.04);
     const sadT = (ath.reactA && ath.reactA.kind === 'lose') ? 1 : 0;
     const relaxT = ath.restA ? 1 : 0;
     const k = Math.min(1, dt * 9);
-    this.happy += (happyT - this.happy) * k;
+    this.smile += (smileT - this.smile) * k;
+    this.joy += (joyT - this.joy) * k;
+    this.happy = this.smile;
     this.surprised += (sadT - this.surprised) * k;
     this.relaxed += (relaxT - this.relaxed) * k;
     for (let i = 0; i < this.faces.length; i++) {
@@ -752,9 +804,9 @@ export class VrmAvatar {
       if (!inf) continue;
       const d = f.dict;
       if (d.Fcl_EYE_Close !== undefined) inf[d.Fcl_EYE_Close] = blink;
-      if (d.Fcl_ALL_Joy !== undefined) inf[d.Fcl_ALL_Joy] = this.happy;
+      if (d.Fcl_ALL_Fun !== undefined) inf[d.Fcl_ALL_Fun] = Math.min(1, this.smile + this.relaxed * 0.15);
+      if (d.Fcl_ALL_Joy !== undefined) inf[d.Fcl_ALL_Joy] = Math.max(0, this.joy);
       if (d.Fcl_ALL_Surprised !== undefined) inf[d.Fcl_ALL_Surprised] = this.surprised * 0.75;
-      if (d.Fcl_ALL_Fun !== undefined) inf[d.Fcl_ALL_Fun] = this.relaxed;
     }
   }
 
@@ -786,7 +838,8 @@ export class VrmAvatar {
       footL: pos(this.bones.leftFoot), footR: pos(this.bones.rightFoot),
       racketHead: pos(this.racketHead),
       holder: [this.holder.position.x, this.holder.position.y, this.holder.position.z].map((v) => +v.toFixed(3)),
-      blink: this.blinkT >= 0, happy: +this.happy.toFixed(2),
+      blink: this.blinkT >= 0, happy: +this.happy.toFixed(2), smile: +this.smile.toFixed(2), joy: +this.joy.toFixed(2),
+      fingerPose: this._fingerPose || null, fingerBones: this.fingerSide ? this.fingerSide.size : 0,
       roll: +this._roll.toFixed(3), pitch: +this._pitch.toFixed(3), vR: +this._vR.toFixed(2), vF: +this._vF.toFixed(2),
       headTopOffset: +((this.headTopOffset || 0.225)).toFixed(3),
       mats: { toon: this.mats.toon, face: this.mats.face, faceSkin: this.mats.faceSkin, faceSkinTint: this.mats.faceSkinTint, skinTonals: this.mats.skinTonals, rival: this.mats.rival },
