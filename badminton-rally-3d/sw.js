@@ -1,19 +1,20 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.83)
- *   · 앱 셸(HTML·CSS·JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
- *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.84)
+ *   · v1.28.84 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
+ *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
+ *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
+ *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.83';
+const VERSION = '1.28.84';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
-/* 앱 셸 — index.html 이 실제로 불러오는 같은 출처 정적 파일 전부 */
+/* 필수 셸 — 첫 화면(스플래시 → 로비)에 지금 당장 필요한 것만 */
 const SHELL = [
   './',
   './index.html',
-  './privacy.html',
   './manifest.webmanifest',
   './css/style.css?v=' + VERSION,
   './vendor/three.module.js?v=' + VERSION,
@@ -43,17 +44,27 @@ const SHELL = [
   './js/vrm-avatar.js?v=' + VERSION,
   './vendor/GLTFLoader.js',
   './vendor/BufferGeometryUtils.js',
-  /* v1.28.77 — 셔틀릭스 원본 3D 라켓 엔진(racket3d.js · racketshim.js) + 원본 스매시 소리(smashsound.js) */
+  /* v1.28.77 — 셔틀릭스 원본 3D 라켓 엔진(racket3d.js · racketshim.js) + 원본 스매시 소리(smashsound.js) — viewer.js 가 정적 import */
   './js/smashsound.js?v=' + VERSION,
   './js/racketshim.js?v=' + VERSION,
   './js/racket3d.js?v=' + VERSION,
+  /* v1.28.57 — 키아트 로딩 스플래시 */
+  './assets/keyart-splash.jpg',
+];
+
+/* v1.28.84 — 뒤로 미룬 자산: 로비가 열린 뒤 유휴 시간에 백그라운드 캐시(첫 방문 대역폭 경합 제거) */
+const DEFERRED = [
+  './privacy.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  /* v1.28.57 — 키아트 로딩 스플래시 · 밝은 경기장 로비 배경 */
-  './assets/keyart-splash.jpg',
   './assets/lobby-bg.jpg',
+  './assets/vrm/siwoo-thumb.jpg',
+  './assets/vrm/harin-thumb.jpg',
+  /* VRM 2종 — 선택 캐릭터는 페이지가 부팅 때 직접 받아 런타임 캐시되므로 여기서는 이미 있는 것은 건너뜁니다 */
+  './assets/vrm/siwoo.vrm?v=' + VERSION,
+  './assets/vrm/harin.vrm?v=' + VERSION,
   /* v1.28.66 — 상자 6종 디자인 #2 아트 */
   './assets/chests/chest-wood.png',
   './assets/chests/chest-rare.png',
@@ -110,12 +121,43 @@ function passthrough(url) {
   return false;
 }
 
+/* v1.28.84 — 비필수 자산 백그라운드 캐시(한 번만): 이미 캐시에 있으면 건너뛰고, 40ms 씩 쉬어갑니다 */
+let _deferredStarted = false;
+async function warmDeferred(skipList) {
+  if (_deferredStarted) return;
+  _deferredStarted = true;
+  const skip = {};
+  (skipList || []).forEach((u) => { skip[u] = true; });
+  try {
+    const cache = await caches.open(CACHE);
+    for (const u of DEFERRED) {
+      if (skip[u]) continue;
+      try {
+        const has = await cache.match(u, { ignoreSearch: true });
+        if (has) continue;
+        await cache.add(new Request(u));
+      } catch (err) { /* 개별 실패는 무시 — 다음 런타임 요청이 채웁니다 */ }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  } catch (err) { /* 무시 */ }
+}
+self.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type === 'cs-skip') { try { e.waitUntil(self.skipWaiting()); } catch (err) { self.skipWaiting(); } return; }
+  if (d.type !== 'cs-lobby-ready') return;
+  /* 첫 방문: 페이지가 이미 직접 받은(런타임 캐시 전) 선택 VRM 은 다시 받지 않습니다 */
+  const skip = d.skipVrm ? ['./assets/vrm/' + d.skipVrm + '.vrm?v=' + VERSION] : [];
+  try { e.waitUntil(warmDeferred(skip)); } catch (err) { warmDeferred(skip); }
+});
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await Promise.all(SHELL.map(async (u) => {
       try {
-        await cache.add(new Request(u, { cache: 'reload' }));
+        /* ?v= 가 붙은 파일은 버전마다 URL 이 달라 HTTP 캐시를 재사용해도 안전(첫 방문 재다운로드 절약).
+         *  버전 없는 파일(index.html·manifest·vendor)만 reload 로 확실히 새로 받습니다. */
+        await cache.add(u.indexOf('?v=') >= 0 ? new Request(u) : new Request(u, { cache: 'reload' }));
       } catch (err) {
         /* 한 파일이 실패해도 설치는 계속 — 그 요청은 아래 런타임 캐시가 채웁니다 */
       }
@@ -136,6 +178,8 @@ self.addEventListener('activate', (e) => {
       try { await self.registration.navigationPreload.disable(); } catch (err) { /* 무시 */ }
     }
     await self.clients.claim();
+    /* 페이지가 'cs-lobby-ready' 를 보내지 못하는 경우(테스트·특수 진입)를 위한 폴백 — 로비가 열릴 시간을 두고 시작 */
+    setTimeout(() => { warmDeferred(); }, 9000);
   })());
 });
 

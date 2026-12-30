@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.83';
-import { COURT } from './config.js?v=1.28.83';
+import { mergeSubtree } from './merge.js?v=1.28.84';
+import { COURT } from './config.js?v=1.28.84';
 
 const TAU = Math.PI * 2;
 
@@ -20,8 +20,8 @@ export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 1
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x1a6a4f, local: 0x1a6a4f };
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.28.83',
-  mat: './assets/textures/bwf-mat.webp?v=1.28.83',
+  wood: './assets/textures/gym-wood.webp?v=1.28.84',
+  mat: './assets/textures/bwf-mat.webp?v=1.28.84',
 };
 
 /* ============================================================

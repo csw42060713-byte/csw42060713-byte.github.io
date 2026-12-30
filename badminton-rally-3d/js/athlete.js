@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.83';
+import { buildRacketModel } from './racket.js?v=1.28.84';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -105,16 +105,17 @@ function _startStep(st, key, tx, tz, dur, hold, lift, ankY, ease) {
  *   · 하린 '깜찍 윙크'는 머리 위 핑크 하트 💕 팝업 + 두 손 하트 + 활짝 웃음(hearts: true).
  * ============================================================ */
 export const LOBBY_TAP_SIWOO = [
-  { id: 'fist_bump', name: '주먹 불끈', icon: '✊', line: '한 판 가자!', dur: 1.25 },
-  { id: 'cool_hi', name: '쿨한 손인사', icon: '😎', line: '어, 왔어?', dur: 1.35 },
-  { id: 'racket_tap', name: '라켓 톡톡', icon: '🏸', line: '가볍게 톡!', dur: 1.45 },
-  { id: 'cheer_up', name: '파이팅', icon: '🔥', line: '파이팅!', dur: 1.35 },
+  /* v1.28.84 — 실시간 rAF 톡! 지속 보강: 진입 0.14초 → 피크 유지 1.2초 이상 → 복귀 0.35초 */
+  { id: 'fist_bump', name: '주먹 불끈', icon: '✊', line: '한 판 가자!', dur: 1.80 },
+  { id: 'cool_hi', name: '쿨한 손인사', icon: '😎', line: '어, 왔어?', dur: 1.80 },
+  { id: 'racket_tap', name: '라켓 톡톡', icon: '🏸', line: '가볍게 톡!', dur: 1.90 },
+  { id: 'cheer_up', name: '파이팅', icon: '🔥', line: '파이팅!', dur: 1.80 },
 ];
 export const LOBBY_TAP_HARIN = [
-  { id: 'wave_both', name: '양손 살랑', icon: '👋', line: '안녕하세요!', dur: 1.4 },
-  { id: 'hop_giggle', name: '총총 점프', icon: '🐰', line: '히히 신나!', dur: 1.35 },
-  { id: 'wink_heart', name: '깜찍 윙크', icon: '💕', line: '두근두근!', dur: 1.75, hearts: true },
-  { id: 'excited', name: '신난 포즈', icon: '✨', line: '좋았어!', dur: 1.4 },
+  { id: 'wave_both', name: '양손 살랑', icon: '👋', line: '안녕하세요!', dur: 1.80 },
+  { id: 'hop_giggle', name: '총총 점프', icon: '🐰', line: '히히 신나!', dur: 1.80 },
+  { id: 'wink_heart', name: '깜찍 윙크', icon: '💕', line: '두근두근!', dur: 1.95, hearts: true },
+  { id: 'excited', name: '신난 포즈', icon: '✨', line: '좋았어!', dur: 1.85 },
 ];
 export function lobbyTapList(female) { return female ? LOBBY_TAP_HARIN : LOBBY_TAP_SIWOO; }
 /** v1.28.80 — 인게임 전용 감정표현/세리머니는 로비 톡! 목록에 없습니다(검증용 합집합) */
@@ -1650,8 +1651,11 @@ export class Athlete {
       const e = this.lobbyA;
       e.t += dt;
       const k = Math.min(1, e.t / e.dur);
-      const inK = Math.min(1, k / 0.14);
-      const outK = k > 0.80 ? Math.min(1, (k - 0.80) / 0.20) : 0;
+      /* v1.28.84 — 실시간 rAF 재점검 반영(절대 시간 곡선): 빠른 진입 0.14초 → 피크 유지(dur−0.49초, 전 종목 ≥1.2초) → 부드러운 복귀 0.35초.
+       *  비율 곡선(k/0.14·k>0.80)은 1.4초 반응에서 피크 유지가 0.7초뿐이라 다른 자세에 묻혀 실시간 톡!이 짧게 느껴졌습니다. */
+      const inK = Math.min(1, e.t / 0.14);
+      const holdEnd = Math.max(0.34, e.dur - 0.35);
+      const outK = e.t > holdEnd ? Math.min(1, (e.t - holdEnd) / 0.35) : 0;
       const w = Math.max(0, inK - outK);
       const R = this._lobbyAct(e, k, w);
       if (R) for (const key in o) if (R[key] != null) o[key] = o[key] * (1 - w) + R[key] * w;
