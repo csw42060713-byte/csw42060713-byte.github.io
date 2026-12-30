@@ -51,13 +51,13 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<!-- v1.28.86 — importmap 을 head 로 이동(아래 modulepreload·preload 보다 먼저 있어야 'three' 를 해석해 바로 병렬 다운로드) -->
+<!-- v1.28.87 — importmap 을 head 로 이동(아래 modulepreload·preload 보다 먼저 있어야 'three' 를 해석해 바로 병렬 다운로드) -->
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.86" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.87" } }
 </script>
-<!-- v1.28.86 — 첫 로딩 단축: 선택 캐릭터 VRM·지연 모듈을 app.min.js 파싱을 기다리지 않고 즉시 병렬 다운로드
+<!-- v1.28.87 — 첫 로딩 단축: 선택 캐릭터 VRM·지연 모듈을 app.min.js 파싱을 기다리지 않고 즉시 병렬 다운로드
      · 저장값(localStorage: courtsmash.save.v1)의 avatar 를 읽어 시우/하린 동적 선택(기본 시우)
-     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.28.86' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
+     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.28.87' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
 <script>
 (function () {
   try {
@@ -75,9 +75,9 @@
     window.__SR_VRM_PRELOAD = av;
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
-    l.href = './assets/vrm/' + av + '.vrm?v=1.28.86';
+    l.href = './assets/vrm/' + av + '.vrm?v=1.28.87';
     document.head.appendChild(l);
-    var pre = ['./js/vrm-avatar.js?v=1.28.86', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
+    var pre = ['./js/vrm-avatar.js?v=1.28.87', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
     for (var i = 0; i < pre.length; i++) {
       var m = document.createElement('link');
       m.rel = 'modulepreload'; m.href = pre[i];
@@ -86,7 +86,7 @@
   } catch (e) { /* preload 실패는 로딩에 영향 없음(지연 import 가 그대로 받음) */ }
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.86" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.87" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -173,7 +173,7 @@
         if (boot) boot.classList.add('hidden');
         S.hidden = true;
         S.hiddenAt = performance.now();
-        /* v1.28.86 — 페이드아웃까지 끝난 '로비 열림' 순간: main.js 가 rAF 루프·후속 유휴 워밍을 시작 */
+        /* v1.28.87 — 페이드아웃까지 끝난 '로비 열림' 순간: main.js 가 rAF 루프·후속 유휴 워밍을 시작 */
         try { if (typeof window.__SR_ON_SPLASH_HIDDEN === 'function') window.__SR_ON_SPLASH_HIDDEN(); } catch (e) { /* 무시 */ }
       }, 340);
     };
@@ -187,7 +187,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.86';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.87';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -198,11 +198,18 @@
 
   <!-- ================= MENU (v1.28.57 — 코트 스매시 리디자인: 다크 스포츠 엠블럼 · 입체 상자 · 하단 독) ================= -->
   <div id="menu" class="screen hidden">
+    <!-- v1.28.87 — 비비드 2D 로비 키아트(시우 & 하린 · 로열 블루·일렉트릭 시안·에메랄드 코트 반사).
+         시합·가방 3D 히어로(라켓/캐릭터)·3D 보기는 그대로 3D 유지! (2D 로비는 키아트 자체로 깔끔하게 · 탭 팝업 없음)
+         하린 머리 위 하트·시우 톡! 반응은 가방 > 코트·의상 3D 캐릭터 히어로와 인게임 세리머니에서 보여 줍니다 -->
+    <div id="lobby-keyart" class="lobby-keyart" aria-hidden="true">
+      <img id="lobby-keyart-img" src="./assets/lobby-keyart-duo.webp?v=1.28.87" alt="" draggable="false" decoding="async" />
+      <span class="lk-shade" aria-hidden="true"></span>
+    </div>
     <div class="menu-wrap">
       <!-- v1.28.78 — 사파이어 블루·시안·골드 로비 상단: 좌측 시우/하린 실제 얼굴 아바타 + LV.N + XP 바 · 우측 골드·열쇠·체육관·설정 -->
       <header class="sb-top v78-top">
         <div class="v78-id">
-          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.86" alt="" width="44" height="44" draggable="false" /></span>
+          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.87" alt="" width="44" height="44" draggable="false" /></span>
           <div id="lobby-xp" class="lobby-xp v78-idm" role="status" aria-label="레벨과 경험치">
             <span class="v78-idrow"><b class="v78-name" id="lobby-name" role="button" tabindex="0" aria-label="내 닉네임 변경">시우</b><b class="lx-lv" id="lobby-lv">LV.1</b></span>
             <span class="lx-bar"><i id="lobby-xp-fill" style="width:0%"></i></span>
@@ -213,6 +220,8 @@
           <span class="top-coins"><i></i><b id="top-coins">420</b></span>
           <button id="top-keys-chip" class="top-keys" aria-label="보유 열쇠 · 눌러서 열쇠 획득 방법 보기"><span class="tk-ico">🔑</span><b id="top-keys">0</b></button>
         </span>
+        <!-- v1.28.87 — 🎁 혜택 통합 버튼(출석 + 전술 미션 한 모달/탭 · 알림 배지) -->
+        <button id="benefit-btn" class="top-benefit" type="button" aria-label="혜택 — 출석과 오늘의 전술 미션"><span class="tb-ico" aria-hidden="true">🎁</span><b>혜택</b><span id="benefit-badge" class="benefit-badge hidden" aria-label="받을 혜택">0</span></button>
         <button id="m-court" class="m-court" aria-label="코트 스킨 바꾸기">
           <b id="m-court-ico">🏟</b><span id="m-court-name">체육관</span>
         </button>
@@ -250,24 +259,8 @@
       <!-- v1.28.76 — 중앙은 넓게 비워 라이브 3D 코트 + 주인공(시우/하린 등)이 크게 보이게!
            배너 4줄(전술 도전 · 실전 튜토리얼 · 출석 · 15연승)은 좌/우 가장자리 컴팩트 아이콘 칩으로 이동.
            탭하면 기존 시트(전술 도전 · 열쇠/출석 · 튜토리얼)가 그대로 열립니다. -->
-      <div class="menu-center">
-        <div class="lobby-chips" id="lobby-chips" aria-label="로비 빠른 메뉴">
-          <div class="lc-col lc-l">
-            <!-- 오늘의 실전 전술 도전 3개 (일일 · 티어별) -->
-            <div id="tactic-strip" class="lc-chip lc-tactic" role="button" tabindex="0" aria-label="오늘의 전술 도전"></div>
-            <!-- v1.28.70 — 📅 출석 이벤트(5/10/30일 마일스톤) -->
-            <div id="attend-strip" class="lc-chip lc-attend" role="button" tabindex="0" aria-label="출석 이벤트 · 열쇠 획득 방법"></div>
-          </div>
-          <div class="lc-col lc-r">
-            <!-- v1.28.62 — 첫 실행/새 유저용 실전 튜토리얼 진입 칩 (완료 후 숨김) -->
-            <button id="tutorial-banner" class="lc-chip lc-tut hidden" type="button" aria-label="실전 튜토리얼 시작">
-              <i class="lc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.3V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.7"/><path d="M22 9v5"/></svg></i><b class="lc-lbl">튜토리얼</b><em class="lc-sub">9단계</em><i class="lc-dot" aria-hidden="true"></i>
-            </button>
-            <!-- v1.28.70 — 🔥 15연승 열쇠 배지 -->
-            <div id="streak-badge" class="lc-chip lc-streak" role="button" tabindex="0" aria-label="연승 현황"></div>
-          </div>
-        </div>
-      </div>
+      <!-- v1.28.87 — 로비 양옆 칩(출석·전술·튜토리얼·연승)은 상단 🎁 혜택 모달/탭으로 통합. 중앙은 키아트가 꽉 차게 비워 둡니다 -->
+      <div class="menu-center" id="menu-center"></div>
 
       <div class="m-body">
         <section id="chest-row" class="chest-row" aria-label="보물상자 4칸"></section>
@@ -291,7 +284,7 @@
           <button id="challenge-btn" class="m-tab m-quick-btn"><i>🏆</i><b>도전</b><small id="challenge-sub">D조</small></button>
         </div>
 
-        <!-- v1.28.86 — 하단 독 5칸: 🛒 상점(맨 왼쪽 · 옛 열쇠·상자 승격) → 🎒 가방 → 🏸 시합 → 🎯 훈련장 → ⚔️ 1:1 -->
+        <!-- v1.28.87 — 하단 독 5칸: 🛒 상점(맨 왼쪽 · 옛 열쇠·상자 승격) → 🎒 가방 → 🏸 시합 → 🎯 훈련장 → ⚔️ 1:1 -->
         <nav class="m-tabs m-dock" aria-label="주 메뉴">
           <button id="chest-tab" class="m-tab dock-item dock-shop"><i>🛒</i><b>상점</b><small id="key-sub">열쇠 0</small><span id="shop-badge" class="dock-badge hidden" aria-label="열 수 있는 상자">0</span></button>
           <button id="bag-tab" class="m-tab dock-item"><i>🎒</i><b>가방</b><small id="bag-sub">스킨 0</small></button>
@@ -299,7 +292,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.86</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.87</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -463,6 +456,17 @@
         </button>
       </section>
 
+      <!-- v1.28.87 — 로비 화면 선택: 설정 맨 아래 '화면 표시 · 고급' 접힘 안에 조용히 배치(기본 2D 키아트 / 3D 캐릭터 복원) -->
+      <details class="setup-sec setup-adv" id="setup-adv">
+        <summary>화면 표시 · 고급</summary>
+        <h3>로비 화면</h3>
+        <div class="seg lobby-mode-seg" id="lobby-mode-group" role="tablist" aria-label="로비 화면 선택">
+          <button type="button" class="seg-btn active" data-lobby-mode="2d" role="tab" aria-selected="true"><b>2D 키아트</b><span>빠름 · 기본</span></button>
+          <button type="button" class="seg-btn" data-lobby-mode="3d" role="tab" aria-selected="false"><b>3D 캐릭터</b><span>시우·하린 + 톡!</span></button>
+        </div>
+        <p class="skin-desc">2D 키아트는 로비 3D 렌더를 쉬어 빠르고 가벼워요 · 3D 캐릭터로 바꾸면 기존 3D 로비(탭하면 톡! 반응)가 그대로 나와요.</p>
+      </details>
+
       <section class="setup-sec admin-sec" id="admin-sec">
         <h3>관리자 모드</h3>
         <div class="admin-row">
@@ -529,7 +533,7 @@
     <!-- v1.28.83 — 2줄 레이아웃: 1줄 닉네임(최대 10자 온전히) / 2줄 🏆 N + 슬림 체력 바 · 서브 점은 아바타 모서리 배지 -->
     <div class="scoreboard vs-hud" role="status" aria-label="점수판">
       <div class="sb-team me">
-        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.86" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.87" alt="" width="34" height="34" draggable="false" /></span>
         <i class="serve-dot" id="serve-me"></i>
         <div class="sbt-info">
           <div class="sbt-top">
@@ -562,7 +566,7 @@
           </div>
         </div>
         <i class="serve-dot" id="serve-ai"></i>
-        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.28.86" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.28.87" alt="" width="34" height="34" draggable="false" /></span>
       </div>
     </div>
 
@@ -731,6 +735,7 @@
           <span class="res-kicker" id="res-kicker">시합 승리</span>
           <span class="res-opp" id="res-opp">vs 화력 공격형</span>
         </div>
+        <div class="res-cup" id="res-cup" aria-hidden="true"><span class="rc-glow"></span><span class="rc-ray"></span><span class="rc-trophy">🏆</span></div>
         <div class="res-emblem"><span class="res-ribbon" id="res-title">승리!</span></div>
         <div class="res-score-wrap"><b class="res-score" id="res-score">11 : 7</b></div>
         <div class="res-sets" id="res-sets"></div>
@@ -750,6 +755,9 @@
 
       <!-- v1.28.69 — 스킨 성장형 보너스(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) 별도 표기 -->
       <div class="res-skinbonus hidden" id="res-skinbonus"></div>
+
+      <!-- v1.28.87 — 한 줄 분석 팁(실제 경기 스탯 기반) -->
+      <div class="res-tip" id="res-tip"><span class="rtp-ico" aria-hidden="true">💡</span><div class="rtp-body"><b id="res-tip-main">상대에 비해 스매시가 부족했어요!</b><small id="res-tip-sub">더 강한 스매시 연습을 해보세요</small></div></div>
 
       <!-- v1.28.70 — 🔥 연승 배지 (15연승까지 M승 · 🔑+1) -->
       <div class="res-streak hidden" id="res-streak"></div>
@@ -824,6 +832,8 @@
         <span class="co-gold" id="co-gold" aria-label="보유 골드"><i aria-hidden="true">🪙</i><b id="co-gold-n">0</b></span>
         <span class="co-left" id="co-left">남은 3장</span>
       </div>
+      <!-- v1.28.87 — 브롤스타즈급 상자 손맛: 남은 보상 개수 카운트 배지(3 → 2 → 1) -->
+      <div class="co-countdown" id="co-countdown" aria-live="polite"><span class="cd-lbl">남은 보상</span><b class="cd-num" id="co-cd-num">3</b><span class="cd-txt" id="co-cd-txt">→ 2 → 1</span></div>
       <div class="chest-stage co-stage" id="co-stage">
         <div class="co-rays" id="co-rays"></div>
         <div class="co-glow" id="co-glow"></div>
@@ -1054,6 +1064,78 @@
     </div>
   </div>
 
+  <!-- ================= v1.28.87 — 🎁 혜택 모달 (출석 + 오늘의 전술 미션 통합 · 탭) ================= -->
+  <div id="benefit" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="benefit-title">
+    <div class="overlay-card benefit-card">
+      <div class="bn-head">
+        <div><span class="bn-kicker">🎁 혜택</span><h2 id="benefit-title">출석 · 전술 미션</h2></div>
+        <button id="benefit-close" class="bn-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="bn-tabs" role="tablist" aria-label="혜택 탭">
+        <button type="button" class="bn-tab active" data-bntab="attend" role="tab" aria-selected="true" aria-controls="bn-panel-attend"><i aria-hidden="true">📅</i><b>출석</b></button>
+        <button type="button" class="bn-tab" data-bntab="tactic" role="tab" aria-selected="false" aria-controls="bn-panel-tactic"><i aria-hidden="true">🎯</i><b>전술 미션</b></button>
+      </div>
+      <div class="bn-panels">
+        <section class="bn-panel" id="bn-panel-attend" data-bnpanel="attend" role="tabpanel">
+          <div id="attend-strip" class="lc-chip lc-attend bn-chip" role="button" tabindex="0" aria-label="출석 이벤트 · 열쇠 획득 방법"></div>
+          <div id="bn-attend" class="bn-attend-html"></div>
+          <div class="bn-row">
+            <div id="streak-badge" class="lc-chip lc-streak bn-chip" role="button" tabindex="0" aria-label="연승 현황"></div>
+            <button id="tutorial-banner" class="lc-chip lc-tut bn-chip hidden" type="button" aria-label="실전 튜토리얼 시작">
+              <i class="lc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.3V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.7"/><path d="M22 9v5"/></svg></i><b class="lc-lbl">튜토리얼</b><em class="lc-sub">9단계</em><i class="lc-dot" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button id="bn-keyguide" class="ghost-btn bn-guide" type="button">🔑 열쇠 획득 방법 보기</button>
+        </section>
+        <section class="bn-panel hidden" id="bn-panel-tactic" data-bnpanel="tactic" role="tabpanel">
+          <div id="tactic-strip" class="lc-chip lc-tactic bn-chip" role="button" tabindex="0" aria-label="오늘의 전술 도전"></div>
+          <div id="bn-tactic" class="bn-tactic-html"></div>
+          <div class="bn-tactic-btns">
+            <button id="bn-tactic-claim" class="primary-btn small" type="button">🔑 열쇠 1개 받기</button>
+            <button id="bn-tactic-start" class="primary-btn small" type="button">도전 시작 · 싱글</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= v1.28.87 — ⚔️ 3~5초 매칭 큐 + 3D 웜업 레이더 ================= -->
+  <div id="matchmake" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mm-title">
+    <div class="mm-card" id="mm-card">
+      <div class="mm-kicker" id="mm-kicker">🏸 시합 매칭</div>
+      <h2 id="mm-title">상대를 찾는 중…</h2>
+      <div class="mm-radar" id="mm-radar" aria-hidden="true">
+        <span class="mm-ring r1"></span><span class="mm-ring r2"></span><span class="mm-ring r3"></span>
+        <span class="mm-sweep"></span>
+        <span class="mm-blip b1"></span><span class="mm-blip b2"></span><span class="mm-blip b3"></span>
+        <span class="mm-center">🏸</span>
+      </div>
+      <div class="mm-ava"><span class="mm-ava-me" id="mm-ava-me">시우</span><span class="mm-vs">VS</span><span class="mm-ava-ai" id="mm-ava-ai">?</span></div>
+      <div class="mm-stage" id="mm-stage">실유저 온라인 매칭 탐색 중…</div>
+      <div class="mm-bar"><i id="mm-fill"></i></div>
+      <div class="mm-meta"><span id="mm-timer">0.0s</span><span class="mm-dot">·</span><span id="mm-warm">코트·상대 3D 웜업 중</span></div>
+      <div class="mm-steps" id="mm-steps">
+        <span data-mmstep="online">🌐 온라인 탐색</span>
+        <span data-mmstep="rival">🧑 상대 3D 웜업</span>
+        <span data-mmstep="shader">✨ 셰이더 웜업</span>
+      </div>
+      <button id="mm-cancel" class="ghost-btn mm-cancel" type="button">취소</button>
+    </div>
+  </div>
+
+  <!-- ================= v1.28.87 — 🎓 첫 90초 온보딩 가이드 바 ================= -->
+  <div id="onboard" class="onboard hidden" role="dialog" aria-live="polite" aria-label="첫 시작 가이드">
+    <div class="ob-card" id="ob-card">
+      <div class="ob-step" id="ob-step">1 / 3</div>
+      <div class="ob-main">
+        <b class="ob-title" id="ob-title">환영합니다!</b>
+        <span class="ob-desc" id="ob-desc">첫 90초 — 튜토리얼 → 상자 개봉 → 파츠 장착까지 함께 가요!</span>
+      </div>
+      <button id="ob-cta" class="ob-cta" type="button">시작!</button>
+      <button id="ob-skip" class="ob-skip" type="button" aria-label="건너뛰기">✕</button>
+    </div>
+  </div>
+
   <div id="fatal" class="hidden"></div>
 </div>
 
@@ -1066,7 +1148,7 @@
   if (!secure) return;
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
-      /* v1.28.86 — 재방문 시 SW 업데이트 확인을 확실히 실행하고, 대기 중인 새 SW 는 바로 활성화합니다
+      /* v1.28.87 — 재방문 시 SW 업데이트 확인을 확실히 실행하고, 대기 중인 새 SW 는 바로 활성화합니다
        *  (새 버전 설치 = skipWaiting → clients.claim → 구버전 캐시 즉시 삭제로 바로 교체) */
       try {
         if (reg.waiting) { try { reg.waiting.postMessage({ type: 'cs-skip' }); } catch (e) {} }
@@ -1078,6 +1160,6 @@
   });
 })();
 </script>
-<script type="module" src="./js/main.js?v=1.28.86"></script>
+<script type="module" src="./js/main.js?v=1.28.87"></script>
 </body>
 </html>

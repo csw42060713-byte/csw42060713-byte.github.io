@@ -350,7 +350,7 @@ export class VrmAvatar {
      *  · 손바닥 굽힘 방향 N = normalize(cross(손끝 방향 F, 손허리 선 K)) — VRoid T-포즈(손바닥 아래) 기준
      *  · 각 관절의 굽힘 축 = normalize(cross(그 관절의 손끝 방향, N)) 을 관절 로컬 축으로 바꿔 미리 곱해 둡니다 */
     this.curlMap = new Map();
-    /* v1.28.86 — 양손 손가락 포즈 맵(그립·주먹·브이·둥근손·편안·활짝). 오른손=라켓 그립, 왼손=빈손 귀여운 포즈 */
+    /* v1.28.87 — 양손 손가락 포즈 맵(그립·주먹·브이·둥근손·편안·활짝). 오른손=라켓 그립, 왼손=빈손 귀여운 포즈 */
     this.handCurl = { R: {}, L: {} };
     this.fingerSide = new Map();
     try {
@@ -491,11 +491,11 @@ export class VrmAvatar {
     this._eTmp = new THREE.Euler();
 
     /* ---- 표정 상태 ---- */
-    this.blinkNext = 3.2 + Math.random() * 3.0;   /* v1.28.86 — 깜빡임은 드물게(4.5~7.7초 간격) · 1회 0.085초 */
+    this.blinkNext = 3.2 + Math.random() * 3.0;   /* v1.28.87 — 깜빡임은 드물게(4.5~7.7초 간격) · 1회 0.085초 */
     this.blinkT = -1;
     this.happy = 0;
-    this.smile = 0;      /* v1.28.86 — 눈 뜬 미소(Fcl_ALL_Fun) */
-    this.joy = 0;        /* v1.28.86 — 입꼬리만 살짝(ALL_Joy 소량) */
+    this.smile = 0;      /* v1.28.87 — 눈 뜬 미소(Fcl_ALL_Fun) */
+    this.joy = 0;        /* v1.28.87 — 입꼬리만 살짝(ALL_Joy 소량) */
     this.surprised = 0;
     this.relaxed = 0;
 
@@ -714,7 +714,7 @@ export class VrmAvatar {
     const wz = this._roll * 0.14 + 0.085 * shLoad * shSide - 0.035 * shPush * shSide;
     this._qExtra.setFromEuler(this._eTmp.set(wx, 0, wz, 'XYZ'));
 
-    /* v1.28.86 — 양손 손가락 포즈 선택: 오른손=라켓 그립(기본) · 왼손=편안히 살짝 오므린 귀여운 손.
+    /* v1.28.87 — 양손 손가락 포즈 선택: 오른손=라켓 그립(기본) · 왼손=편안히 살짝 오므린 귀여운 손.
      *  톡! 반응에서는 브이(peace)·주먹(fist)·둥근손(soft)·활짝(open) — 오른손도 라켓을 숨긴 순간엔 둥근/활짝 손 */
     const laId = ath.lobbyA ? ath.lobbyA.id : '';
     let poseL = 'relaxed', poseR = 'grip';
@@ -755,7 +755,7 @@ export class VrmAvatar {
         if (fside) {
           const tgt = this.handCurl[fside] && this.handCurl[fside][this._fingerPose[fside]];
           const q = tgt && tgt.get(o);
-          if (q) o.quaternion.slerp(q, fk);     /* v1.28.86 — 손가락을 부드럽게 말아/펴기 */
+          if (q) o.quaternion.slerp(q, fk);     /* v1.28.87 — 손가락을 부드럽게 말아/펴기 */
         }
         this.wq[i].multiplyQuaternions(pw, o.quaternion);
       }
@@ -770,7 +770,7 @@ export class VrmAvatar {
     }
 
     /* ---- 표정: 깜빡임(0.085초·드물게) · 밝은 미소(눈 뜬 Fcl_ALL_Fun + 입꼬리만 살짝 ALL_Joy) ----
-     *  v1.28.86 — VRoid 'ALL_Joy' 는 눈을 감은 ^^ 웃음이라 로비 기본/톡!에서 눈이 반쯤 감긴 졸린 얼굴로 보였습니다.
+     *  v1.28.87 — VRoid 'ALL_Joy' 는 눈을 감은 ^^ 웃음이라 로비 기본/톡!에서 눈이 반쯤 감긴 졸린 얼굴로 보였습니다.
      *  이제 눈을 뜬 'ALL_Fun'(미소)이 기본이고, ALL_Joy 는 입꼬리를 살짝 올리는 소량(0.04~0.12)만 섞습니다. */
     const BLINK_DUR = 0.085;
     this.blinkNext -= dt;

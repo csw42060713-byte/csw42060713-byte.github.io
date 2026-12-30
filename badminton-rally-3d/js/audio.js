@@ -468,6 +468,17 @@ export class Sfx {
     this.tone('sine', 640 + k * 90, 960 + k * 120, 0.085, 0.26, t, 0.003);
     this.noise(0.028, 'highpass', 4200, 0.8, 0.07, t);
   }
+  /* v1.28.87 — 묵직한 타격(0.15초 정적 히트스톱 직후): 서브 썸 + 저역 노이즈 + 금속 울림 */
+  chestImpact(tier) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chest = (this.stat.chest || 0) + 1;
+    const t = this.t + 0.001;
+    const hi = tier >= 2;
+    this.tone('sine', 96, 34, 0.34, hi ? 0.62 : 0.5, t, 0.004);
+    this.tone('triangle', 180, 52, 0.22, 0.34, t + 0.004, 0.004);
+    this.noise(0.16, 'lowpass', 420, 0.8, hi ? 0.34 : 0.26, t, 160);
+    this.noise(0.05, 'highpass', 2600, 0.8, 0.1, t + 0.01);
+  }
   /* v1.28.78 — 4단계 사운드 싱크: 동전이 골드 칸으로 빨려 들어갈 때 짤랑임(금속 배음 3줄) */
   chestCoin() {
     if (!this.ctx || this.muted) return;

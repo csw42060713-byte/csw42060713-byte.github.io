@@ -1008,6 +1008,53 @@ export const RACKET_SKINS = [
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
 /* ============================================================
+ * v1.28.87 — 스킨 124피스(31종 × 4파츠) 개별 드롭 체계
+ *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
+ *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
+ *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
+ *   · 파츠 id = `${skinId}:${part}` — 총 31 × 4 = 124피스
+ * ============================================================ */
+export const SKIN_PART_ORDER = ['frame', 'string', 'grip', 'body'];
+export const SKIN_PART_LABEL = { frame: '프레임', string: '거트', grip: '그립', body: '샤프트' };
+export const SKIN_PART_ICON = { frame: '🪢', string: '🕸️', grip: '✊', body: '⚙️' };
+export const SKIN_PART_DESC = {
+  frame: '라켓 헤드 테두리 색·재질',
+  string: '라켓 줄(거트) 색',
+  grip: '손잡이 그립 색·패턴',
+  body: '라켓 바디(샤프트) 형태',
+};
+export function skinPieceId(skinId, part) { return String(skinId) + ':' + String(part); }
+export function skinPiecesOf(skinId) { return SKIN_PART_ORDER.map((p) => skinPieceId(skinId, p)); }
+export const ALL_PIECES = (() => {
+  const out = [];
+  RACKET_SKINS.forEach((sk) => {
+    SKIN_PART_ORDER.forEach((part) => {
+      const raw = sk.cfg ? sk.cfg[part] : null;
+      out.push({
+        id: sk.id + ':' + part, skinId: sk.id, part, label: SKIN_PART_LABEL[part], icon: SKIN_PART_ICON[part],
+        name: sk.name + ' ' + SKIN_PART_LABEL[part], skinName: sk.name, rarity: sk.rarity, grade: skinGradeNum(sk.rarity),
+        value: raw, color: sk.color, color2: sk.color2, emoji: sk.emoji, thumb: sk.id,
+      });
+    });
+  });
+  return out;
+})();
+export const PIECE_TOTAL = ALL_PIECES.length;   // 124
+export function pieceById(id) {
+  if (!id) return null;
+  const s = String(id);
+  const i = s.indexOf(':');
+  if (i < 0) return null;
+  const skin = skinById(s.slice(0, i));
+  const part = s.slice(i + 1);
+  if (!skin || SKIN_PART_ORDER.indexOf(part) < 0) return null;
+  return { id: s, skinId: skin.id, part, label: SKIN_PART_LABEL[part], icon: SKIN_PART_ICON[part],
+    name: skin.name + ' ' + SKIN_PART_LABEL[part], skinName: skin.name, rarity: skin.rarity, grade: skinGradeNum(skin.rarity),
+    value: skin.cfg[part], color: skin.color, color2: skin.color2, emoji: skin.emoji, thumb: skin.id, skin };
+}
+export function piecesOfGrade(gradeKey) { return ALL_PIECES.filter((p) => p.rarity === gradeKey); }
+
+/* ============================================================
  * v1.28.66 — 6등급 비주얼 계단 + 속성 진화 라인
  *   n 매트 단색 → a 투톤·라인 → r 메탈릭·포인트 → e 부분 발광·무늬 → l 풀 이펙트·전용 오라 → h 프리즘·홀로그램
  *   속성 라인: 불 → 화염 → 용암 · 물 → 파도 → 해일 · 얼음 → 서리 → 빙하 · 바람 → 돌풍 → 태풍 · 빛 → 여명 → 오로라
@@ -1389,7 +1436,7 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · expect: 이번 스와이프로 나와야 하는 실제 구질 키(SHOT)
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
-export const TUTORIAL_REWARD = { keys: 1, coins: 150 };
+export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.87 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
 /* v1.28.66 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
  *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.66)

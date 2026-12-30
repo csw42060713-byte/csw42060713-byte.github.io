@@ -14,13 +14,18 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.86';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.86';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.87';
+import * as THREE from 'three';
+import { Athlete } from './athlete.js?v=1.28.87';
+import { buildRacketModel } from './racket.js?v=1.28.87';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.87';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.28.86';
-import './racket3d.js?v=1.28.86';
+import './racketshim.js?v=1.28.87';
+import './racket3d.js?v=1.28.87';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
+/* v1.28.87 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
+const CHAR_VRM_VER = '1.28.87';
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire' },
@@ -121,7 +126,7 @@ export class RacketViewer {
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
   }
 
-  /* v1.28.86 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
+  /* v1.28.87 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
    *  · 가방이 닫히거나 다시 그려질 때 closeInline() 으로 dispose(WebGL 컨텍스트 해제) → 인게임/다른 화면 렉 0.
    *  · 엔진 자체 포인터 drag 로 360° 회전 + 톡 치면 스매시. [🔍 크게] 는 openWith() 전체화면 팝업. */
   openInline(host, info) {
@@ -139,7 +144,7 @@ export class RacketViewer {
     if (effId === 'none' && theme && THEME_FX[theme]) effId = THEME_FX[theme].fx;
     const lookCfg = Object.assign({}, cfg, { effect: effId });
     let api = null;
-    /* v1.28.86 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
+    /* v1.28.87 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
      *  .bag-3d 의 밝은 스카이/사파이어 그라데이션 위에 라켓이 뜨게 합니다(원본 racket3d.js 무수정 · 공개 옵션). */
     try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }, { transparent: true }); } catch (e) { api = null; }
     if (!api) return null;
@@ -166,9 +171,142 @@ export class RacketViewer {
     return { active: true, skinId: it.skinId, effect: it.effect, canvas: cv ? { w: cv.width, h: cv.height, cw: cv.clientWidth, ch: cv.clientHeight } : null, calls, smashing: !!(it.api.smashing && it.api.smashing()) };
   }
 
+  /* ============================================================
+   * v1.28.87 — 가방 '코트·의상' 탭 히어로: 내 3D VRM 캐릭터(시우/하린) 라이브 프리뷰
+   *   · 활성 탭이 '코트·의상'일 때만 1개 렌더(라켓 히어로와 동시 렌더 0 → A25 렉 0)
+   *   · 드래그 = 360° 회전 · 탭 = 기존 톡! 반응(하린 wink_heart 두근두근! 💕 / 시우 fist_bump)
+   *   · 탭을 떠나거나 closeCharInline() 호출 시 rAF·렌더러·VRM 완전 해제
+   * ============================================================ */
+  openCharInline(host, info) {
+    if (!host) return null;
+    this.closeCharInline();
+    info = info || {};
+    const want = info.avatar === 'harin' ? 'harin' : 'siwoo';
+    const cv = host.querySelector('.bag-char__cv');
+    if (!cv) return null;
+    let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
+      renderer.setPixelRatio(Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.16;
+    } catch (e) { return null; }
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xa6ccff, 2.05); scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xfff7ea, 2.25); key.position.set(0.7, 2.3, -2.4); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8fe0ff, 1.35); rim.position.set(-1.7, 1.5, 1.3); scene.add(rim);
+    const amb = new THREE.AmbientLight(0xcfe8ff, 0.55); scene.add(amb);
+    const baseCfg = Object.assign({ body: 'power77', frame: 'matte', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' }, info.cfg || {});
+    const ath = new Athlete({
+      kit: { shirt: 0x18a4f0, shorts: 0x1a2d5a, accent: 0xb4f034, shoe: 0xf4f8ff, hair: 0x24262b },
+      gender: want === 'harin' ? 'female' : 'male', femaleKit: true, racket: baseCfg,
+    });
+    ath.body.visible = false;                 // VRM 로딩 전까지 절차형 도형 숨김
+    scene.add(ath.root);
+    const st = {
+      host, cv, renderer, scene, camera, ath, av: null, want, raf: 0, alive: true, yaw: 0, pitch: 0, t: 0, last: 0,
+      lobbyS: { speed: 0, faceYaw: Math.PI, ready: 0.30, lobby: true, gaze: null },
+      ready: false, error: '', talk: null, talkCount: 0, lastMoved: 0, frames: 0, calls: 0,
+    };
+    this.charInline = st;
+    const resize = () => {
+      if (!st.alive) return;
+      const r = host.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    };
+    st.resize = resize;
+    resize();
+    camera.position.set(0, 1.30, -2.35); camera.lookAt(0, 1.26, 0);
+    /* 드래그 회전 + 탭 구분(드래그 직후 click 은 톡! 반응이 발동되지 않게 캡처에서 차단) */
+    let down = false, px = 0, py = 0, moved = 0, pid = null;
+    const onDown = (e) => { down = true; moved = 0; pid = e.pointerId; px = e.clientX; py = e.clientY; st.lastMoved = 0; try { cv.setPointerCapture(pid); } catch (er) { /* 무시 */ } };
+    const onMove = (e) => {
+      if (!down) return;
+      const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy); st.lastMoved = moved;
+      st.yaw += dx * 0.013; st.pitch = Math.max(-0.22, Math.min(0.22, st.pitch + dy * 0.004));
+    };
+    const onUp = () => { down = false; st.lastMoved = moved; try { if (pid != null) cv.releasePointerCapture(pid); } catch (er) { /* 무시 */ } pid = null; };
+    cv.addEventListener('pointerdown', onDown);
+    cv.addEventListener('pointermove', onMove);
+    cv.addEventListener('pointerup', onUp);
+    cv.addEventListener('pointercancel', onUp);
+    st.capClick = (e) => { if (st.lastMoved > 8) { e.stopPropagation(); e.preventDefault(); st.lastMoved = 0; } };
+    cv.addEventListener('click', st.capClick, true);
+    st.onResize = () => { try { resize(); } catch (e) { /* 무시 */ } };
+    window.addEventListener('resize', st.onResize);
+    const tick = (now) => {
+      if (!st.alive) return;
+      st.raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0.001, (now - (st.last || now)) / 1000)); st.last = now; st.t += dt;
+      try {
+        st.lobbyS.faceYaw = Math.PI + st.yaw;
+        ath.update(dt, st.lobbyS);
+        if (st.av && st.av.attached) st.av.sync(ath, dt);
+        renderer.render(scene, camera);
+        st.frames += 1;
+        st.calls = renderer.info.render.calls;
+      } catch (e) { st.error = String(e && e.message || e).slice(0, 120); }
+    };
+    st.raf = requestAnimationFrame(tick);
+    /* VRM 로드(지연 모듈 · 메인 로비와 같은 배포 파일 재사용) */
+    (async () => {
+      try {
+        const VER = CHAR_VRM_VER;
+        const mod = await import('./vrm-avatar.js?v=' + VER);
+        const av = await mod.loadVrmAvatar(want, { ver: VER, makeRacket: (cfg) => buildRacketModel(cfg), racket: baseCfg, maxAniso: 4 });
+        if (!st.alive) { try { av.detach(null); } catch (e) { /* 무시 */ } return; }
+        av.attach(ath);
+        st.av = av; st.ready = true;
+        try { av.sync(ath, 0.016); } catch (e) { /* 무시 */ }
+      } catch (e) {
+        st.error = String(e && e.message || e).slice(0, 120);
+        if (st.alive) ath.body.visible = true;
+      }
+    })();
+    return { avatar: want };
+  }
+  closeCharInline() {
+    const st = this.charInline;
+    if (!st) return false;
+    st.alive = false;
+    try { cancelAnimationFrame(st.raf); } catch (e) { /* 무시 */ }
+    try { window.removeEventListener('resize', st.onResize); } catch (e) { /* 무시 */ }
+    try { if (st.av) { if (st.av.attached) st.av.detach(st.ath); else st.av.dispose(); } } catch (e) { /* 무시 */ }
+    try { st.renderer.dispose(); } catch (e) { /* 무시 */ }
+    try { st.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose && !(o.isMesh && o.material.map && st.av && st.av.model && st.av.model.getObjectById(o.id))) o.material.dispose(); }); } catch (e) { /* 무시 */ }
+    try { if (st.cv) st.cv.getContext('webgl2') || st.cv.getContext('webgl'); } catch (e) { /* 무시 */ }
+    this.charInline = null;
+    return true;
+  }
+  /* 탭/버튼 → 기존 3D 톡! 반응 (하린 wink_heart 머리 위 하트 · 시우 톡!) */
+  charTalk(id) {
+    const st = this.charInline;
+    if (!st || !st.alive || !st.ath) return false;
+    const list = st.want === 'harin' ? ['wink_heart', 'wave_both', 'hop_giggle', 'excited'] : ['fist_bump', 'cool_hi', 'racket_tap', 'cheer_up'];
+    let want = id;
+    if (!want || list.indexOf(want) < 0) want = list[0];
+    const ok = st.ath.lobbyTap(want);
+    if (ok) { st.talk = { id: want, at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) }; st.talkCount += 1; }
+    return ok;
+  }
+  charInlineState() {
+    const st = this.charInline;
+    if (!st) return { active: false };
+    return { active: !!st.alive, avatar: st.want, ready: st.ready, error: st.error, frames: st.frames, calls: st.calls,
+      yaw: +st.yaw.toFixed(3), talk: st.talk, talkCount: st.talkCount,
+      lobby: st.ath && st.ath.lobbyTapState ? st.ath.lobbyTapState() : null,
+      vrm: st.av && st.av.state ? st.av.state() : null };
+  }
+
   /* 뷰어 열기 — info: { name, rarity, gradeName, gradeNum, emoji, desc, skinId, owned, equipped, cfg } */
   openWith(info) {
     this.closeInline();
+    this.closeCharInline();
     ensureHapticBridge();
     hookSoundCounter();
     info = info || {};
