@@ -299,6 +299,7 @@
 - **⑥ 톡! 8종**(`athlete.js _lobbyAct`): 하린 하트 손모양(양손 0.074m·라켓 숨김)·양손 살랑(왼손 1.56↑)·V 점프(벌림 0.63·+0.055)·허리+번쩍 / 시우 주먹 불끈·관자놀이 인사·라켓 톡톡·체스트 펌프.
 - **⑦ 스윙 차별화**(`athlete.js SW_VAR`·`vrm-avatar.js`): 샷별 로드 크라우치/임팩트 크런치/아치/팔로우(스매시 0.055/0.075 · 클리어 0.042/0.035 · 드롭 0.026/0.020 · 헤어핀 0.072/0.062 · 드라이브 0.020/0.046) — 실측 5구질 판정 1타 + 프로필 차.
 - **⑧ 얼굴 선명도**: `siwoo.vrm`/`harin.vrm` 얼굴·눈 텍스처 1024px 복원(시우 +55.9KB · 하린 +393.2KB) · 8x 비등방성·sRGB·밉맵 · 눈 원화 색 유지.
-- **검증**: `test/verify-v12882.py`(+`--part a/b`) · `test/verify-v12882-vrm.py`(파트 C) 로컬 **73/73 PASS** (`downloads/verify-v12882.json`) · dist 스모크 `smoke_dist_12882.py` 8/8.
+- **검증**: `test/verify-v12882.py`(+`--part a/b`) · `test/verify-v12882-vrm.py`(파트 C) 로컬 **73/73 PASS** (`downloads/verify-v12882.json`) · `test/live-v12882.py` 라이브 **5/5 PASS** (`downloads/verify-v12882-live.json`) · dist 스모크 `smoke_dist_12882.py` 8/8 · 커밋 `189df9e` · Actions 52712619379 success.
+- **APK**: `court-smash-v1.28.82.apk` — com.courtsmash.game · versionCode **5** · 193,383B · v2+v3 Verified · SHA-256 `db6cf791…0c36` · Drive ID `1z0-DCKaxtabddIuvMhFgYD95s5J6Z9op`(공유 미호출).
 - **캡처**: `downloads/v12882-vs-nick-fixed-390.png` · `v12882-vs-nick-fixed-320.png` · `v12882-vs-nick-fixed-online-390.png` · `v12882-nick-dup-390.png` · `v12882-qa-summary.png` · `v12882-grip-closeup.png` · `v12882-lobby-pose-natural.png` · `v12882-lobby-reactions-harin.png` · `v12882-lobby-reactions-siwoo.png` · `v12882-swing-variety.png` · `v12882-face-clarity-compare.png`.
 - **미검증**: 실기기 A25 체감(VRM 로딩·그립·스윙 손맛) · 전용 Supabase DB 유저 테이블(글로벌 닉 유니크) 미구축 · 하린 얼굴 피부 1024 PNG(+393KB) 실기기 로딩 시간.
