@@ -303,3 +303,19 @@
 - **APK**: `court-smash-v1.28.82.apk` — com.courtsmash.game · versionCode **5** · 193,383B · v2+v3 Verified · SHA-256 `db6cf791…0c36` · Drive ID `1z0-DCKaxtabddIuvMhFgYD95s5J6Z9op`(공유 미호출).
 - **캡처**: `downloads/v12882-vs-nick-fixed-390.png` · `v12882-vs-nick-fixed-320.png` · `v12882-vs-nick-fixed-online-390.png` · `v12882-nick-dup-390.png` · `v12882-qa-summary.png` · `v12882-grip-closeup.png` · `v12882-lobby-pose-natural.png` · `v12882-lobby-reactions-harin.png` · `v12882-lobby-reactions-siwoo.png` · `v12882-swing-variety.png` · `v12882-face-clarity-compare.png`.
 - **미검증**: 실기기 A25 체감(VRM 로딩·그립·스윙 손맛) · 전용 Supabase DB 유저 테이블(글로벌 닉 유니크) 미구축 · 하린 얼굴 피부 1024 PNG(+393KB) 실기기 로딩 시간.
+
+## v1.28.83 — 🚨 부팅 멈춤(관중석 캔버스 blur 19초+18초 롱태스크) 근본 수정 · VRM 로비 자세·톡! 8종 재구성 + APK(versionCode 6) (2026-12-30)
+- `js/court.js`: 관중석 배경 캔버스 `g.filter='blur(1.25px)'` 제거(그 텍스처 19,224ms → 26ms).
+- `js/main.js`: `checkShaderErrors=false`(프로덕션) · 웜업/VRM/라이벌 컴파일 `compileSceneAsync`(compileAsync 폴링) · VRM 완료까지 holder 숨김 · 스플래시 무조건 해제 안전망 9s/15s.
+- `js/athlete.js`: 라켓팔 `lz` 부호 교정 + `rsy` 신규 — 하린 양팔 하트·양팔 번쩍·총총 V·허리+번쩍 / 시우 주먹불끈·관자놀이 인사·라켓 톡톡·파이팅, 기본 로비 오른팔 바깥·라켓 세움.
+- 검증 `verify-v12883-vrm` 12/12 · `verify-v12883 --part a` 45/45 · dist 스모크 10/10 · APK `court-smash-v1.28.83.apk` versionCode 6 · Actions 52726532081 success.
+
+## v1.28.84 — ⚡ 첫 로딩 대폭 단축(화질·FOUC 0) · 실시간 rAF 톡! 모션 재점검·지속 보강 + APK(versionCode 7) (2026-12-30)
+- **요청(브리프)**: `"처음 들어가는 로딩이 너무길어졌어"` → `"첫로딩 줄이면 다시 이상해져?"`→`"ㄱㄱ"` · `"하나도안바뀌었는데?"`·`"캐릭터 모션이 같아"` — 실시간 rAF 에서 실제 로비 클릭 톡!(특히 하린 양손 하트 1.4~1.8s 유지)과 인게임 스윙 5종 차이 재검증·보강. 절대 금지: 얼굴 1024px 하향·구형 도형 FOUC·원본 엔진 3파일 수정 0.
+- **① 첫 로딩** (`index.html`·`js/main.js`·`sw.js`[repo·standalone]): head 에서 importmap 이동 + **선택 VRM preload**(localStorage avatar 동적)·`modulepreload`(vrm-avatar/GLTFLoader/BufferGeometryUtils) → VRM 다운로드가 app.min.js 와 병렬(live VRM ready **5.85s→1.84s**). SW `SHELL` 10개(필수)만 install 프리캐시, `DEFERRED` 52개(썸네일 34·상자 6·VRM 2·텍스처 2·기타)는 `cs-lobby-ready`/9s 폴백으로 유휴 백그라운드 캐시(첫 방문 선택 VRM 은 skipVrm). 웜업 = `env → deferred-tex(24ms 청크) → vrm-boot(≤1.5s 부착 대기) → compile(gym 프라임) → vrm-frame(VRM 컴파일 후 프레임 1장)` 2프레임 분할 · 스플래시 hidden 후 rAF 시작 · `_postLobbyWarm` 유휴 체인(비선택 코트 266ms·잔여 텍스처·재컴파일·라이벌 VRM 선로딩). SW 즉시 교체: `reg.update()`+`cs-skip`+skipWaiting+clients.claim+구캐시 삭제.
+  - 실측(동일 하네스 390×844 SwiftShader, 새 컨텍스트): 라이브 스플래시 닫힘 **7.43s→6.21s**(hidden 7.98→6.50s) · 로컬 dist **7.39→5.44~5.58s**(-25%) · 최대 롱태스크 2.6~2.8s(>3s 0) · 콘솔 0. 잔여 ~3.9s 는 소프트웨어 GL `Commit→ReadPixels`(실기기 GPU 에선 수십~수백 ms → 실기기 ~2.5–3.5s 추정).
+- **② 실시간 모션** (`js/athlete.js`·`js/main.js`): 톡! 블렌딩 절대시간 곡선 **진입 0.14s → 피크 유지(dur−0.49s, 전 종목 ≥1.2s) → 복귀 0.35s**, dur 1.80~1.95s(하린 wink_heart 1.95 → 피크 1.43s·표시 1.93s), 말풍선·하트 동기. 라이브 실시간 클릭 검증: 하린 9/9·시우 8/8(자세 차이 0.47~0.96 / 0.20~0.67) · 인게임 3p 실시간 스윙 5종 5/5(스매시·클리어·드롭·헤어핀·백핸드, 쌍별 차이 0.17~1.56).
+- **검증·배포**: `verify-v12884.py --part a` **45/45** · `verify-v12884-vrm.py` **12/12**(F1 FOUC 0·F3 폴백·W1 5.6s/2714ms) · `verify-v12884-live.py` 8/8·9/9·5/5(local·live) · SW 업그레이드 1.28.83→1.28.84 **PASS**(R1 즉시 교체·R2 62개 캐시·R3 정상) · dist 스모크 **10/10**(D9 5.5s/2403ms). 커밋 `03d977e` → Actions **52739584223 success** → 라이브 `/court-smash/` sw 1.28.84·app.min.js?v=1.28.84(1,154,324B).
+- **APK**: `court-smash-v1.28.84.apk` — com.courtsmash.game · **versionCode 7** · 193,383B · v2+v3 Verified · SHA-256 `6d73bc9c…49c2` · Drive ID `1JGALTx_RO7iIq3McX01tiD_IUi7SWy0K`(공유 미호출).
+- **캡처**: `downloads/v12884-live-lobby-390.png` · `v12884-live-harin-reactions.png` · `v12884-live-siwoo-reactions.png` · `v12884-live-swings.png` · `v12884-lobby-idle.png` · `v12884-harin-heart-reactions.png` · `v12884-siwoo-reactions.png` · `v12884-grip-closeup.png` · 문서 `badminton-rally-3d/QA_V12884.md`
+- **미검증**: 실기기 A25 체감 부팅(추정 ~2.5–3.5s) · `verify-v12883 --part b` 온라인 랠리 · 하네스 4fps 로 월드 지속시간은 게임시간으로 환산.
