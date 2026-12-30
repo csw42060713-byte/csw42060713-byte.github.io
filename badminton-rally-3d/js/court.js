@@ -2,10 +2,27 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.80';
-import { COURT } from './config.js?v=1.28.80';
+import { mergeSubtree } from './merge.js?v=1.28.81';
+import { COURT } from './config.js?v=1.28.81';
 
 const TAU = Math.PI * 2;
+
+/* ============================================================
+ * v1.28.81 — 실사급 생성 텍스처(512×512 WebP) — 기본 실내 체육관 코트 바닥 전용
+ *   · assets/textures/gym-wood.webp : 체육관 원목 마루(플랭크 · 512² · ~37KB)
+ *   · assets/textures/bwf-mat.webp  : 녹색 PVC 경기 매트(512² · ~54KB)
+ *   · 부팅을 막지 않는 비동기 로드 — 도착 전/실패 시 기존 절차형 캔버스 유지.
+ *   · 다른 코트 스킨 4종(해변·네온·선셋·블로솜)은 각자 빌더의 텍스처 그대로(영향 0).
+ * ============================================================ */
+export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 10×12 · 매트(7.3×14.7m) 2×4 — 정사각 타일 비율 유지
+/* v1.28.81 — 실내 체육관 조명(강한 헴·키라이트)에서도 실사 텍스처의 결이 살아 보이게 하는 재질 색조
+ *  (시료 원색 × 색조 → 밝은 체육관 조명에서도 과포화·과노출 없이 원목 마루·녹색 PVC 매트로 읽힘) */
+const SR_FLOOR_TINT = 0xa27a4e;
+const SR_MAT_TINT = { school: 0x1a6a4f, local: 0x1a6a4f };
+export const SR_TEX_URL = {
+  wood: './assets/textures/gym-wood.webp?v=1.28.81',
+  mat: './assets/textures/bwf-mat.webp?v=1.28.81',
+};
 
 /* ============================================================
  * v1.28.66 — 부팅 최적화: 대형 CanvasTexture(2048×512 등) 지연 페인트 큐
@@ -368,8 +385,8 @@ function paintStadiumBackdrop(g, w, h) {
   const Y = (y) => h - y * PXM;
   let seed = 20261229;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  /* v1.28.80 — 관중석 색감을 BWF 국제대회 중계처럼 어두운 네이비·딥 슬레이트 블루·차콜 계열로 차분하게
-   *  (사용자: "배경 관중석 원색 알록달록 블록 느낌 완전히 빼 주세요" · "실제 BWF 대회처럼 차분하게 톤다운") */
+  /* v1.28.80 — 관중석 색감을 국제대회 중계처럼 어두운 네이비·딥 슬레이트 블루·차콜 계열로 차분하게
+   *  (사용자: "배경 관중석 원색 알록달록 블록 느낌 완전히 빼 주세요" · "실제 국제대회처럼 차분하게 톤다운") */
   const JERSEY = ['#1d2f4d', '#233856', '#16263f', '#263a58', '#1b2c48', '#2b405e', '#1f3350', '#243b5c', '#182a45', '#20344f'];
   const HAIR = ['#0b1220', '#101a2c', '#141e33', '#1c2338', '#0a101c', '#121c30'];
   const SKIN = ['#7b716c', '#716863', '#857a73', '#685f5b', '#7d726c'];
@@ -887,6 +904,84 @@ export function buildGym(scene, renderer) {
   mat.position.y = 0.002;
   mat.receiveShadow = true;
   group.add(mat);
+
+  /* ============ v1.28.81 — 실사급 생성 텍스처(원목 마루 · 녹색 PVC 매트) 비동기 로드 ============
+   *  · floor(34×40m): gym-wood.webp 를 SR_REPEAT.wood 로 타일 → floorMat.map 교체(재질색=흰색).
+   *  · mat(7.3×14.7m): bwf-mat.webp 를 SR_REPEAT.mat 로 512×1024 캔버스에 타일한 뒤 기존의
+   *    중앙 조명 하이라이트·가장자리 그늘·매트 이음매·COURT SMASH 엠블럼을 그대로 얹어 matTexPhoto 로 만듭니다.
+   *    녹색 무대(school/local)에서만 map 으로 쓰고, 파랑·네이비·청록 무대(national/arena/champ)는
+   *    기존 절차형 캔버스 + 무대 색조를 유지합니다.
+   *  · 실패(오프라인·파일 없음)해도 기존 절차형 텍스처가 그대로 보입니다(폴백).
+   *  · 다른 코트 스킨 4종(해변·네온·선셋·블로솜)은 각자 빌더의 텍스처를 그대로 유지합니다. */
+  const srTex = { wood: { loaded: false, error: null, w: 0, h: 0 }, mat: { loaded: false, error: null, w: 0, h: 0 } };
+  let srFloorTex = null, matTexPhoto = null, srMatMean = null;
+  const matTexBase = matTex;
+  const _srLoader = new THREE.TextureLoader();
+  function _srPrep(t, repeat) {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat[0], repeat[1]);
+    t.anisotropy = 8;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    return t;
+  }
+  function _paintMatPhoto(img) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+    const g = c.getContext('2d');
+    const rx = SR_REPEAT.mat[0], ry = SR_REPEAT.mat[1];
+    const tw = c.width / rx, th = c.height / ry;
+    for (let j = 0; j < ry; j++) for (let i = 0; i < rx; i++) g.drawImage(img, i * tw, j * th, tw, th);
+    /* 중앙 조명 하이라이트(은은한 타원) — 기존 절차형 매트와 같은 위치 */
+    g.save();
+    g.translate(c.width * 0.5, c.height * 0.5); g.scale(0.8, 1);
+    const rg = g.createRadialGradient(0, 0, 8, 0, 0, c.height * 0.33);
+    rg.addColorStop(0, 'rgba(255,255,255,0.11)'); rg.addColorStop(0.55, 'rgba(255,255,255,0.045)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(-c.width, -c.height, c.width * 2, c.height * 2);
+    g.restore();
+    /* 좌우 가장자리 그늘 */
+    for (const sx of [0, c.width - 70]) {
+      const eg = g.createLinearGradient(sx, 0, sx + 70, 0);
+      if (sx === 0) { eg.addColorStop(0, 'rgba(4,28,22,0.42)'); eg.addColorStop(1, 'rgba(4,28,22,0)'); }
+      else { eg.addColorStop(0, 'rgba(4,28,22,0)'); eg.addColorStop(1, 'rgba(4,28,22,0.42)'); }
+      g.fillStyle = eg; g.fillRect(sx, 0, 70, c.height);
+    }
+    /* 매트 이음매 9줄 */
+    g.strokeStyle = 'rgba(0,0,0,0.17)'; g.lineWidth = 2;
+    for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(0, (c.height / 10) * i); g.lineTo(c.width, (c.height / 10) * i); g.stroke(); }
+    /* 반코트 중앙 엠블렘(유지) */
+    paintCourtDecal(g, c.width * 0.5, c.height * 0.5 - 247, 91, '#ffffff', 0.12);
+    paintCourtDecal(g, c.width * 0.5, c.height * 0.5 + 247, 91, '#ffffff', 0.12);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    return t;
+  }
+  /* 마루 PBR(광택·요철)도 같은 타일 비율로 맞춰 결 방향이 어긋나지 않게 */
+  floorPbr.rough.repeat.set(SR_REPEAT.wood[0], SR_REPEAT.wood[1]);
+  floorPbr.bump.repeat.set(SR_REPEAT.wood[0], SR_REPEAT.wood[1]);
+  _srLoader.load(SR_TEX_URL.wood, (t) => {
+    _srPrep(t, SR_REPEAT.wood);
+    srFloorTex = t;
+    floorMat.map = t;
+    floorMat.color.setHex(SR_FLOOR_TINT);
+    floorMat.needsUpdate = true;
+    srTex.wood.loaded = true; srTex.wood.w = t.image.width; srTex.wood.h = t.image.height;
+  }, undefined, (e) => { srTex.wood.error = String((e && e.message) || e || 'load-error'); });
+  _srLoader.load(SR_TEX_URL.mat, (t) => {
+    const img = t.image;
+    matTexPhoto = _paintMatPhoto(img);
+    try {
+      const mc = matTexPhoto.image.getContext('2d').getImageData(0, 0, 512, 1024).data;
+      let r0 = 0, g0 = 0, b0 = 0, n0 = 0;
+      for (let i = 0; i < mc.length; i += 4 * 97) { r0 += mc[i]; g0 += mc[i + 1]; b0 += mc[i + 2]; n0++; }
+      srMatMean = [Math.round(r0 / n0), Math.round(g0 / n0), Math.round(b0 / n0)];
+    } catch (e) { srMatMean = null; }
+    srTex.mat.loaded = true; srTex.mat.w = img.width; srTex.mat.h = img.height;
+    setStage(stageId);        // 녹색 무대(school/local)면 즉시 실사 매트로 교체
+  }, undefined, (e) => { srTex.mat.error = String((e && e.message) || e || 'load-error'); });
 
   /* ---------- v1.28.76 — 코트 바닥 광택(sheen) + 접지 그림자(contact shadow) ----------
    *  · 매트 위 천장 채광 반사 레이어(애디티브 1콜) — 밋밋한 매트에 광택·원근감을 줍니다.
@@ -2377,7 +2472,17 @@ export function buildGym(scene, renderer) {
   function setStage(id) {
     const th = STAGE_THEME[id] || STAGE_THEME.school;
     stageId = STAGE_THEME[id] ? id : 'school';
-    matMat.color.setHex(th.mat);
+    /* v1.28.81 — 실사 매트(녹색 PVC)는 녹색 무대(school/local)에서만 · 다른 무대는 절차형 캔버스 + 무대 색조 */
+    const srGreen = !!matTexPhoto && (stageId === 'school' || stageId === 'local');
+    if (srGreen) {
+      if (matMat.map !== matTexPhoto) { matMat.map = matTexPhoto; matMat.needsUpdate = true; }
+      matMat.color.setHex(stageId === 'local' ? SR_MAT_TINT.local : SR_MAT_TINT.school);
+      matMat.envMapIntensity = 0.5;      // v1.28.81 — 실사 매트: 낮은 각도(로비)에서 하늘 반사로 씻기지 않게
+    } else {
+      if (matMat.map !== matTexBase) { matMat.map = matTexBase; matMat.needsUpdate = true; }
+      matMat.color.setHex(th.mat);
+      matMat.envMapIntensity = 1.05;
+    }
     wallMat.color.setHex(th.wall);
     lineMat.color.setHex(th.line);
     lineMat.emissive.setHex(th.line);
@@ -2416,7 +2521,9 @@ export function buildGym(scene, renderer) {
     if (blossomSkin && blossomSkin.group.visible && blossomSkin.petals) blossomSkin.petals.update(dt);
     /* v1.28.76 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
     if (group.visible) {
-      matSheen.material.opacity = 0.34 + 0.05 * Math.sin(crowdT * 0.7);
+      /* v1.28.81 — 실사 매트(photo)일 때는 sheen 을 조금 낮춰(0.34→0.24) PVC 결이 광택에 씻기지 않게 */
+      const _shBase = (matTexPhoto && matMat.map === matTexPhoto) ? 0.24 : 0.34;
+      matSheen.material.opacity = _shBase + 0.05 * Math.sin(crowdT * 0.7);
       floorSheen.material.opacity = 0.16 + 0.03 * Math.sin(crowdT * 0.55 + 1.3);
     }
     /* v1.28.43 — 관중 애니메이션: 30Hz 로만 행렬 갱신(평상시 흔들림 + 득점 환호 반응) */
@@ -2652,6 +2759,32 @@ export function buildGym(scene, renderer) {
       sunset: sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver ? sunsetSkin.net.waver.state() : null,
       blossom: blossomSkin && blossomSkin.net && blossomSkin.net.waver ? blossomSkin.net.waver.state() : null,
       skin: skinId,
+    }),
+    /* v1.28.81 — 실사급 코트 텍스처 상태(검증용): 원목 마루 · 녹색 PVC 매트 · 타일 반복 · 적용 여부 */
+    /* v1.28.81 — 검증용: 바닥 sheen(애디티브) 잠시 켜기/끄기 */
+    srSheen: (on) => { matSheen.visible = !!on; floorSheen.visible = !!on; return { mat: matSheen.visible, floor: floorSheen.visible }; },
+    srMatColor: (hex) => { if (hex != null) { matMat.color.setHex(hex); } return '#' + matMat.color.getHexString(); },
+    srFloorColor: (hex) => { if (hex != null) { floorMat.color.setHex(hex); } return '#' + floorMat.color.getHexString(); },
+    srEnv: (v) => { if (v != null) { matMat.envMapIntensity = v; floorMat.envMapIntensity = v; } return [matMat.envMapIntensity, floorMat.envMapIntensity]; },
+    srTexState: () => ({
+      wood: {
+        loaded: srTex.wood.loaded, error: srTex.wood.error, w: srTex.wood.w, h: srTex.wood.h,
+        map: !!srFloorTex && floorMat.map === srFloorTex, url: SR_TEX_URL.wood,
+        repeat: floorMat.map && floorMat.map.repeat ? [+floorMat.map.repeat.x.toFixed(2), +floorMat.map.repeat.y.toFixed(2)] : null,
+        color: '#' + floorMat.color.getHexString(),
+      },
+      mat: {
+        loaded: srTex.mat.loaded, error: srTex.mat.error, w: srTex.mat.w, h: srTex.mat.h,
+        photo: !!matTexPhoto, map: matTexPhoto && matMat.map === matTexPhoto ? 'photo' : 'base',
+        repeat: SR_REPEAT.mat.slice(), color: '#' + matMat.color.getHexString(), url: SR_TEX_URL.mat,
+        emblem: true, size: [512, 1024],
+        photoMean: srMatMean,
+        mapSize: matMat.map && matMat.map.image ? [matMat.map.image.width, matMat.map.image.height] : null,
+        floorMapSize: floorMat.map && floorMat.map.image ? [floorMat.map.image.width, floorMat.map.image.height] : null,
+      },
+      repeat: { wood: SR_REPEAT.wood.slice(), mat: SR_REPEAT.mat.slice() },
+      skin: skinId, stage: stageId,
+      tint: { floor: '#' + SR_FLOOR_TINT.toString(16).padStart(6, '0'), mat: '#' + (stageId === 'local' ? SR_MAT_TINT.local : SR_MAT_TINT.school).toString(16).padStart(6, '0') },
     }),
     netResetPeak: () => {
       gymWaver.resetPeak();

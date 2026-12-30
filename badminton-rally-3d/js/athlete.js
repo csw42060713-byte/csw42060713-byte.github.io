@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.80';
+import { buildRacketModel } from './racket.js?v=1.28.81';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -4363,7 +4363,7 @@ export class Athlete {
       const aw = Math.min(1, Math.max(airK, ovType ? 1 : 0)) * (rxA ? 1 - rxA.w : 1);
       const spA = Math.min(1, this.swingState.t / this.swingState.dur);
       /* v1.27.1 — 비라켓 팔: 테이크백에서 셔틀을 가리키며 위로 들어 어깨선을 열고(균형),
-       *  가속~임팩트(0.40~0.60)에서 아래로 당겨져 몸통 회전을 완성합니다(BWF: front arm pulls in). */
+       *  가속~임팩트(0.40~0.60)에서 아래로 당겨져 몸통 회전을 완성합니다(국제 규정: front arm pulls in). */
       const bhL = !!(this.swingState.backhand && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash'));
       /* v1.28.19 — 스매시 비라켓(왼)팔: 로드에서 셔틀 쪽 위·앞으로 뻗어 조준(어깨선 열기) →
        *  가속 구간에서 가슴 앞·왼 옆구리로 강하게 당겨 몸통 회전을 가속(투구 동작의 반대팔).
@@ -4795,7 +4795,7 @@ export class Athlete {
       /* v1.26.2 — 어깨선 타이밍을 오버헤드 4단계(테이크백 → 드롭 → 임팩트 → 팔로우스루)에 맞춥니다.
        *  · 테이크백 끝(t1)에서 어깨를 최대로 열고(실측 스매시 -40°), 그 뒤로는 임팩트까지 풀립니다.
        *  · 팔로우스루에서 앞으로 조금 더 감긴 뒤(몸통 회전 완성) 0으로 돌아옵니다.
-       *  · BWF 연구(X-factor): 골반-흉추 분리가 클수록 셔틀 속도가 큽니다 — 골반은 반대로 0.26rad. */
+       *  · 국제 규정 연구(X-factor): 골반-흉추 분리가 클수록 셔틀 속도가 큽니다 — 골반은 반대로 0.26rad. */
       const isSmash = ty === 'smash' || ty === 'jumpSmash';
       const e0c = _e0c01;
       if (st.backhand && !st.fake && (over || ty === 'under' || ty === 'lift')) {

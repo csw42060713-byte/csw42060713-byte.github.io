@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.80';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.81';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -16,7 +16,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
-} from './config.js?v=1.28.80';
+} from './config.js?v=1.28.81';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -27,32 +27,32 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.80';
+} from './store.js?v=1.28.81';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.80';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.80';
-import { mergeStaticScene } from './merge.js?v=1.28.80';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.80';
-import { Athlete } from './athlete.js?v=1.28.80';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.80';
-import { ShuttleView } from './shuttle.js?v=1.28.80';
-import { RestView } from './restview.js?v=1.28.80';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.80';
-import { Input } from './input.js?v=1.28.80';
-import { SwipeTrail } from './swipetrail.js?v=1.28.80';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.80';
-import { sfx } from './audio.js?v=1.28.80';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.80';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.80';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.80';
-import { OnlineNet } from './online.js?v=1.28.80';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.80';
-import { RacketViewer } from './viewer.js?v=1.28.80';
+} from './progress.js?v=1.28.81';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.81';
+import { mergeStaticScene } from './merge.js?v=1.28.81';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.81';
+import { Athlete } from './athlete.js?v=1.28.81';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.81';
+import { ShuttleView } from './shuttle.js?v=1.28.81';
+import { RestView } from './restview.js?v=1.28.81';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.81';
+import { Input } from './input.js?v=1.28.81';
+import { SwipeTrail } from './swipetrail.js?v=1.28.81';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.81';
+import { sfx } from './audio.js?v=1.28.81';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.81';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.81';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.81';
+import { OnlineNet } from './online.js?v=1.28.81';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.81';
+import { RacketViewer } from './viewer.js?v=1.28.81';
 
-const APP_VER = '1.28.80';
+const APP_VER = '1.28.81';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -327,6 +327,26 @@ const ui = new UI({
   startLeaguePromo: () => startLeaguePromo(),
   startChallenge: (i) => startChallenge(i),
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
+  /* v1.28.81 — 내 닉네임 변경(로비 프로필 모달): 저장·영구 유지 + 즉시 반영
+   *  · 닉네임은 save.profile.nick(courtsmash.save.v1) 에 저장 · 비우면 기본 표시(시우/하린/나)
+   *  · 1:1 대전 중이면 상대 화면 페이로드(hello/announce)에 새 닉네임을 즉시 전파 */
+  nick: () => save.profile.nick || '',
+  setNick: (n) => {
+    const v = String(n == null ? '' : n).replace(/\s+/g, ' ').trim().slice(0, 10);
+    save.profile.nick = v;
+    persist();
+    return v;
+  },
+  onNickChange: (n) => {
+    try {
+      if (typeof online !== 'undefined' && online) {
+        if (online.el && online.el.nick) online.el.nick.value = n || '';
+        if (online.el && online.el.meName) online.el.meName.textContent = n || '나';
+        if (online.room) online.room.announce(n || '', online.game.racketCfg());
+      }
+    } catch (e) { /* 무시 */ }
+    return true;
+  },
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
   /* v1.28.76 — VS 점수판 상대 트로피(🏆): 라이벌·급수 도전 태그의 조, 일반 랭크전은 내 트로피 ±60 범위(매판 결정론). 온라인은 미표시(null)
    *  수정 전(v1.28.67)에는 일반 시합에서 save.settings.diff('rookie' 고정)를 보고 120 을 반환해
@@ -862,7 +882,7 @@ function courtBounds() {
   return { minX, maxX, minZ, maxZ };
 }
 
-/* ---------------- 서버 위치 (BWF 서비스 코트) ---------------- */
+/* ---------------- 서버 위치 (국제 규정 서비스 코트) ---------------- */
 function servicePos(who) {
   const sign = G.match.serveCourtSign(who);
   // 실제 규칙: 서버는 숏서비스라인(네트에서 1.98m) 뒤에서 친다 → 라인 22cm 뒤
@@ -2058,7 +2078,7 @@ function resolvePlayerHit(now) {
     return;
   }
   const contact = { x: s.x, y: Math.max(0.35, s.y), z: s.z };
-  /* v1.26 — 더블히트(BWF 15.3): 같은 선수가 셔틀을 두 번 연속으로 칠 수 없습니다.
+  /* v1.26 — 더블히트(국제 규정 15.3): 같은 선수가 셔틀을 두 번 연속으로 칠 수 없습니다.
    *  마지막 타자가 나인데 공이 아직 내 코트(z<0)에 있으면 = 내 타구를 내가 또 치는 것.
    *  (네트에 걸린 공·상대가 친 공은 여기 들어오지 않습니다) */
   if (G.lastHit === 'me' && s.z < -0.05 && (G.rallyShots || 0) > 0 && (G.now - (G.lastHitAt || 0)) > 0.22) {
@@ -7758,6 +7778,12 @@ window.__SR = {
     netState: () => (gym && gym.netState ? gym.netState() : null),
     netResetPeak: () => (gym && gym.netResetPeak ? gym.netResetPeak() : null),
     sheen: () => (gym && gym.sheenState ? gym.sheenState() : null),
+    /* v1.28.81 — 실사급 코트 텍스처(원목 마루 · 녹색 PVC 매트) 상태 */
+    srTex: () => (gym && gym.srTexState ? gym.srTexState() : null),
+    srSheen: (on) => (gym && gym.srSheen ? gym.srSheen(on) : null),
+    srMatColor: (hex) => (gym && gym.srMatColor ? gym.srMatColor(hex) : null),
+    srFloorColor: (hex) => (gym && gym.srFloorColor ? gym.srFloorColor(hex) : null),
+    srEnv: (v) => (gym && gym.srEnv ? gym.srEnv(v) : null),
     contact: (i, x, z, s) => (gym && gym.contact ? gym.contact(i, x, z, s) : null),
     cam: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(2)), fov: +camera.fov.toFixed(1), look: G.camLook.toArray().map((v) => +v.toFixed(2)) }),
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +((v.x * 0.5 + 0.5) * innerWidth).toFixed(1), y: +((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1), z: +v.z.toFixed(3) }; },

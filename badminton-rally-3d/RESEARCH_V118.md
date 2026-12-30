@@ -18,8 +18,8 @@
 | --- | --- | --- |
 | 라켓 | 몸 앞에 들고 **헤드는 네트 테이프 높이**(1.524m) 근처. 팔꿈치를 **위로 세우고** 손목만 내리지 않는다 | Badminton House *Net kill*, Badminton Insight *Net kill* |
 | 라켓 면 | 살짝 열어 두고, 셔틀이 뜨면 그 자리에서 짧게 내리친다 | rallycourt *The net shot*, ShuttleScience *net kill* |
-| 발 | 라켓 쪽 발을 앞으로 내딛고(**힐 → 토** 착지), 무릎은 발끝 방향. 뒷발 뒤꿈치는 들린다 | BWF Shuttle Time *Net & Lunge*, Sportdify *Lunge and recover* |
-| 상체 | 몸통은 크게 숙이지 않고 **가슴을 세운 채** 앞발 위로 체중. 비라켓 팔은 뒤·옆으로 뻗어 균형 | stevesbadminton *Heel landing*, BWF *net kill rush* |
+| 발 | 라켓 쪽 발을 앞으로 내딛고(**힐 → 토** 착지), 무릎은 발끝 방향. 뒷발 뒤꿈치는 들린다 | WB Shuttle Time *Net & Lunge*, Sportdify *Lunge and recover* |
+| 상체 | 몸통은 크게 숙이지 않고 **가슴을 세운 채** 앞발 위로 체중. 비라켓 팔은 뒤·옆으로 뻗어 균형 | stevesbadminton *Heel landing*, WB *net kill rush* |
 | 흔한 오류 | 네트에 너무 붙어 서기, 팔꿈치를 내리고 손목만 올리기 | Badminton Insight |
 
 **실제 경기 사진에서 읽은 실루엣**: 라켓 헤드가 얼굴 높이~테이프 높이에 있고, 앞발 뒤꿈치가 먼저 닿은 뒤 발바닥이 구르며, 뒷다리는 길게 펴져 발끝만 바닥에 남는다.
@@ -39,9 +39,9 @@
 | 항목 | 확인한 기준 | 출처 |
 | --- | --- | --- |
 | 골반 | 크게 내려가고, 나가는 쪽 다리 위로 체중 | 영상 스틸(올잉글랜드), Badminton England *Lunge* |
-| 앞발 | 라켓 쪽 발을 옆으로 길게, **힐 → 토** 착지, 무릎은 발끝과 같은 방향 | BWF *Lunge*, Sikana *How to lunge* |
-| 뒷발 | 발끝을 바깥으로 돌려 **안쪽·발등이 코트를 스치며 끌림**(heel up) | BWF *Lunge*, Sikana |
-| 상체 | 몸통·머리는 크게 숙이지 않고 균형 유지, 비라켓 팔은 반대로 뻗어 균형 | beastbadminton *Lunges*, BWF |
+| 앞발 | 라켓 쪽 발을 옆으로 길게, **힐 → 토** 착지, 무릎은 발끝과 같은 방향 | WB *Lunge*, Sikana *How to lunge* |
+| 뒷발 | 발끝을 바깥으로 돌려 **안쪽·발등이 코트를 스치며 끌림**(heel up) | WB *Lunge*, Sikana |
+| 상체 | 몸통·머리는 크게 숙이지 않고 균형 유지, 비라켓 팔은 반대로 뻗어 균형 | beastbadminton *Lunges*, WB |
 | 라켓 | 공 밑으로 들어가듯 낮게 뻗고, 면은 위를 본다 | Badminton Insight *Singles defence* |
 
 ### ④ 사이드 수비 (포핸드/백핸드 좌우 수비)
@@ -94,7 +94,7 @@
 - ShuttleScience — Scissor kick: https://shuttlescience.com/library/scissor-kick
 - ShuttleScience — Defensive block: https://shuttlescience.com/library/defensive-block
 - SBA — Jump smash technique: https://www.soorajbadmintonacademy.in/blog/badminton-jump-smash-technique-guide
-- Badminton England — Lunge / Backhand block defence (BWF coach education PDF)
+- Badminton England — Lunge / Backhand block defence (WB coach education PDF)
 - stevesbadminton — Heel landing & rear leg follow through: https://stevesbadminton.com/advanced-topics-heel-landing-and-rear-leg-follow-through/
 - beastbadminton — Lunges: https://beastbadminton.com/lunges-in-badminton/
 - Badminton Insight — Singles defence (photo still): https://badminton-insight.com/wp-content/uploads/2023/10/Singles-Defence.webp

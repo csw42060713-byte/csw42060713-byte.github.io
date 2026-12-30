@@ -25,20 +25,20 @@
 | 항목 | 확인한 기준 | 출처 |
 | --- | --- | --- |
 | 발 | **어깨보다 훨씬 넓게**, 발끝은 거의 정면(스퀘어). 라켓 쪽 발이 몇 cm 뒤 | Badminton House *Defense Ready Position*, Shuttle Smash *Defending* |
-| 무릎·높이 | **눈이 네트 테이프(1.524m) 높이에 가깝게** 앉는다. 못 내려가면 무릎을 더 굽히고 엉덩이를 덜 뺀다 | Badminton House (BWF Law 1.10 인용) |
+| 무릎·높이 | **눈이 네트 테이프(1.524m) 높이에 가깝게** 앉는다. 못 내려가면 무릎을 더 굽히고 엉덩이를 덜 뺀다 | Badminton House (WB Law 1.10 인용) |
 | 상체 | 가슴을 열고 등은 길게, 시선은 **치는 사람의 라켓 팔** | Badminton House |
 | 라켓 | 손은 몸 앞, **라켓 헤드는 무릎 높이까지 내리고** 팔꿈치는 몸통과 일직선(앞으로 뻗지 않는다). 면은 살짝 위 | Badminton Insight *How to defend in singles*, Badminton House ("waist level, head slightly up") |
 | 그립 | 중립(뉴트럴 베벨) 그립 — 포핸드·백핸드 블록을 바로 전환 | Badminton Insight |
 | 스플릿 스텝 | 상대 라켓이 앞으로 나오기 시작할 때 작게(수 cm) 뛰어 **타구 직후 착지** | Badminton House, Badminton Insight |
 | 위치 | 단식 수비 베이스는 센터보다 **한 걸음 뒤**. 리프트한 방향으로 살짝 붙는다 | Badminton Insight, ST Badminton Academy |
 
-**실제 경기 사진에서 읽은 실루엣** (BWF World Tour 결승·월드챔피언십 스틸)
+**실제 경기 사진에서 읽은 실루엣** (WB World Tour 결승·월드챔피언십 스틸)
 
 - 넓은 스탠스(어깨의 1.5~1.7배), 양발 바닥 접지, 무릎 깊은 굽힘.
 - **상체가 앞으로 30~40°** 기울고 머리는 힙보다 앞 — 어깨가 무릎 위에 온다.
 - 라켓 팔은 거의 편 채 손이 허벅지 높이, **헤드는 무릎~발목 사이**로 내려와 있다.
 - 비라켓 팔은 몸 옆·앞으로 열어 균형(팔꿈치 살짝 굽힘).
-- 참고 스틸: Badminton Insight 단식 수비 예시, Master Badminton defensive stance, Getty/BWF 2025 World Tour Finals 여자단식 수비 장면, Yonex IFB 2013 준준결승 수비 장면.
+- 참고 스틸: Badminton Insight 단식 수비 예시, Master Badminton defensive stance, Getty/WB 2025 World Tour Finals 여자단식 수비 장면, IFB 2013 준준결승 수비 장면.
 
 ## 2. 우리 캐릭터와의 간극 (수치 비교)
 
@@ -78,5 +78,5 @@ v1.16까지의 준비자세는 아래처럼 **서 있는 자세에 가까웠습�
 - rallycourt — The ready position: https://rallycourt.vercel.app/coaching/ready-position
 - ST Badminton Academy — Defence game (base position): https://stbadmintonacademy.my/how-to-develop-a-winning-badminton-defense-game-strategies-and-techniques/
 - BBG — Badminton: Steps to Success (ready position): https://repository.bbg.ac.id/bitstream/560/1/Badminton_Steps_to_Success.pdf
-- Getty Images — HSBC BWF World Tour Finals 2025 Day 3 (여자단식 수비 장면): https://www.gettyimages.co.uk/photos/putri-kusuma-wardani
-- Yonex IFB 2013 quarterfinal (수비 장면 스틸): https://shuttlesmash.com/defending-in-badminton-racket-body-positioning/
+- Getty Images — HSBC WB World Tour Finals 2025 Day 3 (여자단식 수비 장면): https://www.gettyimages.co.uk/photos/putri-kusuma-wardani
+- IFB 2013 quarterfinal (수비 장면 스틸): https://shuttlesmash.com/defending-in-badminton-racket-body-positioning/

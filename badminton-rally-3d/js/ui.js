@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.80';
+} from './config.js?v=1.28.81';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -27,14 +27,14 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.80';
+} from './store.js?v=1.28.81';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.80';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.80';
-import { AI_STYLES } from './ai.js?v=1.28.80';
+} from './progress.js?v=1.28.81';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.81';
+import { AI_STYLES } from './ai.js?v=1.28.81';
 
 /* v1.28.79 — 상자 보상 스킨 등급 문구 1:1: 보상 객체(r.skin)의 rarity·gradeName 이 아니라
  *  스킨 도감(skinById(id).rarity)을 단일 기준으로 6등급 문구(일반/고급/레어/에픽/레전드/히든)를 뽑습니다.
@@ -235,6 +235,35 @@ export class UI {
     /* v1.26.2 — 코트 스킨: 시작 화면 상단 칩 + 경기 설정 시트의 스킨 카드 */
     const mCourt = $('#m-court');
     if (mCourt) mCourt.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
+    /* v1.28.81 — 로비 좌상단 프로필(아바타/이름) 클릭 → 깔끔한 닉네임 편집 모달 */
+    const _openNick = () => { try { g.sfx.unlock(); g.sfx.ui(); } catch (e) { /* 무시 */ } this.openNickModal(); };
+    const _avaEl = $('#lobby-ava'), _nmEl = $('#lobby-name');
+    if (_avaEl) {
+      _avaEl.addEventListener('click', _openNick);
+      _avaEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _openNick(); } });
+    }
+    if (_nmEl) {
+      _nmEl.addEventListener('click', _openNick);
+      _nmEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _openNick(); } });
+    }
+    const _nickOv = $('#nickmodal');
+    if (_nickOv) {
+      const _nin = $('#nick-input'), _nerr = $('#nick-err');
+      const _nc = $('#nick-close'); if (_nc) _nc.addEventListener('click', () => this.closeNickModal());
+      _nickOv.addEventListener('click', (e) => { if (e.target === _nickOv) this.closeNickModal(); });
+      const _ns = $('#nick-save'); if (_ns) _ns.addEventListener('click', () => this.saveNickModal());
+      const _nr = $('#nick-reset'); if (_nr) _nr.addEventListener('click', () => { try { g.sfx.ui(); } catch (e) { /* 무시 */ } this.resetNick(); });
+      if (_nin) {
+        _nin.addEventListener('input', () => {
+          this._nickCount();
+          if (_nerr) { _nerr.textContent = ''; _nerr.classList.remove('ok'); }
+        });
+        _nin.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); this.saveNickModal(); }
+          else if (e.key === 'Escape') { this.closeNickModal(); }
+        });
+      }
+    }
     const skinBox = $('#skin-group');
     if (skinBox) {
       skinBox.addEventListener('click', (e) => {
@@ -1294,19 +1323,103 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.80';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.81';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
     const avWrap = document.getElementById('lobby-ava');
     if (avWrap) avWrap.dataset.avatar = avId;
     const nmEl = document.getElementById('lobby-name');
-    if (nmEl) nmEl.textContent = avId === 'harin' ? '하린' : '시우';
+    if (nmEl) {
+      /* v1.28.81 — 내 닉네임(저장값) 우선 · 없으면 기본 표시(시우/하린) 유지 */
+      const nick = String((save.profile && save.profile.nick) || '').trim();
+      nmEl.textContent = nick || (avId === 'harin' ? '하린' : '시우');
+      nmEl.title = '닉네임 변경';
+    }
     box.classList.toggle('max', !!e.max);
     box.setAttribute('aria-label', '레벨 ' + e.level + ' · 경험치 ' + (e.max ? '최고 레벨' : ((e.exp | 0) + ' / ' + e.need)));
   }
 
-  /* ---------------- v1.28.57 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
+  /* ---------------- v1.28.81 — 내 닉네임 변경 모달 ---------------- */
+  defaultNick() {
+    const avId = (save.avatar === 'harin' || save.avatar === 'f' || (save.playerGender === 'female' && save.avatar !== 'siwoo')) ? 'harin' : 'siwoo';
+    return avId === 'harin' ? '하린' : '시우';
+  }
+  currentNick() { return String((save.profile && save.profile.nick) || '').trim(); }
+
+  /* 닉네임 검증 — { ok, value, msg }
+   *  · 최대 10자(코드포인트 기준) · 공백만 불가 · 특수문자 과다(3개 이상) 불가 · 기본 금칙어 필터
+   *  · 허용 문자(한글·영문·숫자·공백·- _ .) 외는 제거 후 검증 */
+  validateNick(raw) {
+    const NICK_BAD = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '개색기', '좆', '존나', '졸라', '미친놈', 'fuck', 'shit', 'bitch', 'asshole', 'nigger', 'cunt', 'porn'];
+    let s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (!s) return { ok: false, value: '', msg: '닉네임을 입력해 주세요' };
+    s = Array.from(s).slice(0, 10).join('');
+    const hadDisallowed = /[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ _\-.]/.test(s);
+    s = s.replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ _\-.]/g, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) return { ok: false, value: '', msg: '한글·영문·숫자로 입력해 주세요' };
+    const special = (s.match(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ]/g) || []).length;
+    if (special > 2) return { ok: false, value: s, msg: '특수문자는 2개까지만 쓸 수 있어요' };
+    const low = s.toLowerCase().replace(/\s+/g, '');
+    if (NICK_BAD.some((w) => low.indexOf(w) >= 0)) return { ok: false, value: s, msg: '사용할 수 없는 단어가 들어 있어요' };
+    if (hadDisallowed && !s) return { ok: false, value: '', msg: '한글·영문·숫자로 입력해 주세요' };
+    return { ok: true, value: s, msg: '' };
+  }
+  _nickCount() {
+    const inp = $('#nick-input'); const cnt = $('#nick-count');
+    if (cnt) cnt.textContent = (inp ? Array.from(inp.value || '').length : 0) + '/10';
+  }
+  openNickModal() {
+    const ov = $('#nickmodal');
+    if (!ov) return null;
+    const inp = $('#nick-input');
+    if (inp) inp.value = this.currentNick() || this.defaultNick();
+    const err = $('#nick-err'); if (err) { err.textContent = ''; err.classList.remove('ok'); }
+    this._nickCount();
+    ov.classList.remove('hidden');
+    try { if (inp) { inp.focus(); if (inp.select) inp.select(); } } catch (e) { /* 무시 */ }
+    return ov;
+  }
+  closeNickModal() { const ov = $('#nickmodal'); if (ov) ov.classList.add('hidden'); }
+  /* 저장 — 즉시 로비 프로필 · VS 점수판 '나' 이름 · 1:1 온라인 페이로드 · localStorage 반영 */
+  saveNickModal() {
+    const inp = $('#nick-input'), err = $('#nick-err');
+    const v = this.validateNick(inp ? inp.value : '');
+    if (!v.ok) {
+      if (err) { err.classList.remove('ok'); err.textContent = v.msg; }
+      if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+      return v;
+    }
+    if (inp) inp.value = v.value;
+    if (this.game.setNick) this.game.setNick(v.value);
+    this.applyNickChange(v.value, v.value);
+    if (err) { err.classList.add('ok'); err.textContent = '저장했어요'; }
+    this.closeNickModal();
+    toast('닉네임을 ' + v.value + '(으)로 바꿨어요');
+    return { ok: true, value: v.value };
+  }
+  /* 기본 이름(시우/하린)으로 되돌리기 — 저장된 닉네임을 비웁니다 */
+  resetNick() {
+    if (this.game.setNick) this.game.setNick('');
+    this.applyNickChange('', '');
+    const inp = $('#nick-input'); if (inp) inp.value = this.defaultNick();
+    this._nickCount();
+    this.closeNickModal();
+    toast('기본 이름 ' + this.defaultNick() + '(으)로 되돌렸어요');
+    return { ok: true, value: this.defaultNick() };
+  }
+  /* 즉시 반영 — 로비 이름 · VS 점수판(나) · 1:1 온라인(대기실 이름/상대 화면 페이로드) */
+  applyNickChange(stored, shown) {
+    const pick = String(shown == null ? (stored || '') : shown).trim();
+    this.renderLobbyXp();
+    const myNameEl = $('#vs-my-name');
+    if (myNameEl) { const my = pick || '나'; myNameEl.textContent = my; myNameEl.title = my; }
+    try { if (this.game.onNickChange) this.game.onNickChange(stored == null ? '' : stored); } catch (e) { /* 무시 */ }
+    return pick;
+  }
+
+  /* v1.28.57 — 클래시 로얄식 트로피 로드: 스트립 + 세로 트랙 모달 ---------------- */
   _roadRewardIcon(m) { return m.chest ? '🎁' : '🪙'; }
 
   /* 시작 화면 상단 스트립: 진행 바 마커 · 다음 보상 타일(미수령 배지) */
@@ -1579,7 +1692,7 @@ export class UI {
     const chip = document.getElementById('tier-chip'), fl = document.getElementById('tp-float');
     const fill = document.getElementById('tp-fill'), tT = document.getElementById('tier-trophy'), big = document.getElementById('tro-big');
     const promo = document.getElementById('tp-promo'), strip = document.getElementById('trophy-strip'), pop = document.getElementById('tro-pop');
-    if (!chip || !fl || !fill || !tT || !big) return false;
+    if (!fl || !fill || !big) return false;      // v1.28.81 — 슬림 1줄 트로피 바(tier-chip/tier-trophy 제거)에서도 연출 유지
     this.cancelTrophyGain();
     this._tpTimers = [];
     this._tpAnimRun = true;
@@ -1589,13 +1702,13 @@ export class UI {
     const t0 = performance.now();
     const ti0 = arenaInfo(before), ti1 = arenaInfo(after);
     /* ① 시작 상태 */
-    tT.textContent = String(before);
+    if (tT) tT.textContent = String(before);
     big.textContent = String(before);
-    tT.style.color = up ? '#c6ff5e' : '#ff8a7a';
+    if (tT) tT.style.color = up ? '#c6ff5e' : '#ff8a7a';
     big.style.color = up ? '#c6ff5e' : '#ff8a7a';
     fill.style.transition = 'none';
     fill.style.width = Math.round(ti0.pct * 100) + '%';
-    chip.classList.remove('tp-glow'); void chip.offsetWidth; chip.classList.add('tp-glow');
+    if (chip) { chip.classList.remove('tp-glow'); void chip.offsetWidth; chip.classList.add('tp-glow'); }
     fl.classList.remove('show', 'down'); void fl.offsetWidth;
     fl.textContent = (up ? '+' : '−') + Math.abs(delta) + ' 🏆';
     if (!up) fl.classList.add('down');
@@ -1620,14 +1733,14 @@ export class UI {
       const e = 1 - Math.pow(1 - k, 3);
       const cur = Math.round(before + (after - before) * e);
       const ti = arenaInfo(cur);
-      tT.textContent = String(cur);
+      if (tT) tT.textContent = String(cur);
       big.textContent = String(cur);
       fill.style.width = Math.round(ti.pct * 100) + '%';
       const tiEl = document.getElementById('tier-ico'), tnEl = document.getElementById('tier-name'), mIco = document.getElementById('tro-medal-ico');
       if (tiEl) tiEl.textContent = ti.arena.icon;
       if (tnEl) tnEl.textContent = ti.arena.name;
       if (mIco) mIco.textContent = ti.arena.icon;
-      chip.style.setProperty('--tc', ti.arena.color);
+      if (chip) chip.style.setProperty('--tc', ti.arena.color);
       if (strip) strip.style.setProperty('--tc', ti.arena.color);
       if (up && cur > prevCur) {
         const rows = trophyRoadRows();
@@ -1650,10 +1763,11 @@ export class UI {
       prevCur = cur;
       if (k < 1) { this._tpRaf = requestAnimationFrame(step); return; }
       this._tpRaf = 0; this._tpAnimRun = false; fx.done = true;
-      tT.style.color = ''; big.style.color = '';
+      if (tT) tT.style.color = '';
+      big.style.color = '';
       fill.style.transition = '';
       fl.classList.remove('show', 'down');
-      chip.classList.remove('tp-glow');
+      if (chip) chip.classList.remove('tp-glow');
       this._updateTopBar();
       const anyClaim = trophyRoadRows().some((m) => m.state === 'claimable');
       if (strip) strip.classList.toggle('claim-glow', anyClaim);
@@ -2411,7 +2525,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.80" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.81" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2545,7 +2659,7 @@ export class UI {
         /* v1.28.70 — 가방 스킨 카드 레이아웃 개편: [썬네일 | 이름·등급] 상단 + 전체 폭 능력치/패시브 요약 + 하단 전체 폭 장착 버튼 */
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.80" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.81" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
           '</span>' +
@@ -3344,7 +3458,7 @@ export class UI {
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
     /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
     const icoHtml = (c.kind === 'skin' && c.skinId)
-      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.80" alt="" width="256" height="308" draggable="false"></i>'
+      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.81" alt="" width="256" height="308" draggable="false"></i>'
       : '<i class="cr-ico">' + c.icon + '</i>';
     elc.innerHTML = icoHtml + '<div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
@@ -4123,13 +4237,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.80';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.81';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.80';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.81';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -4920,13 +5034,20 @@ export class UI {
     if (this.shopTab === 'evolve') { this._renderEvolve(body); return; }
     if (this.shopTab === 'preset') {
       const wrap = el('div', 'shop-presets');
-      PRESETS.forEach((p) => {
+      /* v1.28.81 — 프리셋 카드 3D WebP 썸네일 통일 — 구형 작은 2D 캔버스(막대사탕) 아이콘 대신
+       *  가방 31종과 같은 실제 racket3d.js 렌더(assets/rackets/preset*.webp) 를 즉시 로드 */
+      const PRESET_THUMB = ['presetBasic', 'presetNeon', 'presetChampion'];
+      PRESETS.forEach((p, pi) => {
         const b = el('button', 'preset-btn');
-        const cv = document.createElement('canvas');
-        cv.width = 120; cv.height = 60;
-        b.appendChild(cv);
-        b.appendChild(document.createTextNode(p.name));
-        requestAnimationFrame(() => { cv.style.width = '100%'; cv.style.height = '40px'; drawRacket(cv, p.c, { tilt: -0.12 }); });
+        const pid = PRESET_THUMB[pi] || 'presetBasic';
+        b.dataset.preset = pid;
+        const im = document.createElement('img');
+        im.className = 'preset-thumb';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.28.81';
+        im.width = 256; im.height = 308; im.alt = '';
+        im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
+        b.appendChild(im);
+        b.appendChild(el('span', 'preset-name', p.name));
         b.addEventListener('click', () => {
           /* v1.28.36 — 프리셋은 '보유한 스킨'만 입힙니다(미보유 스킨은 기본값 유지). 스킨은 상자에서 획득. */
           const cfg = Object.assign({}, p.c);

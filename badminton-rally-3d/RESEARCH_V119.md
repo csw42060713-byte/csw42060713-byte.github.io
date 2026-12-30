@@ -98,8 +98,8 @@
 
 ## 6. 참고
 
-- 실사 기준: 2012 런던 올림픽·BWF 세계선수권 공식 경기 사진(위키미디어 공용, CC BY-SA). 비교 시트에는 **선수 식별 표시(등판 이름)를 가린** 크롭만 사용했습니다.
-- 코칭 기준: BWF Shuttle Time(런지·네트), Badminton Insight(단식 수비·네트 킬), ShuttleScience(점프 스매시·가위차기·수비 블록), Badminton House(수비 준비 자세), Badminton England(백핸드 블록).
+- 실사 기준: 2012 런던 올림픽·WB 세계선수권 공식 경기 사진(위키미디어 공용, CC BY-SA). 비교 시트에는 **선수 식별 표시(등판 이름)를 가린** 크롭만 사용했습니다.
+- 코칭 기준: WB Shuttle Time(런지·네트), Badminton Insight(단식 수비·네트 킬), ShuttleScience(점프 스매시·가위차기·수비 블록), Badminton House(수비 준비 자세), Badminton England(백핸드 블록).
 - 비교 시트: `downloads/smash-rally-v119/v119-compare-front.png`, `v119-compare-jumpsmash.png`, `v119-compare-sliding.png`, `v119-compare-side-defense.png`, `v119-compare-overhead.png`
 - 단품 3/4 캡처: `downloads/smash-rally-v119/final2/` (자세별 `*-q34.png`, `*-sideR.png`, `*-front.png`)
 - 실측 원본: `downloads/smash-rally-v119/measure-v119.json`

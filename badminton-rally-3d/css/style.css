@@ -5860,6 +5860,19 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
   box-shadow: 0 3px 0 rgba(4, 16, 26, 0.75);
 }
 #shop .preset-btn canvas { border-radius: 8px; background: #030812; }
+/* v1.28.81 — 프리셋 카드 3D WebP 썸네일(가방 bs-thumb 과 같은 256×308 · 투명 배경 · 실제 racket3d.js 렌더) */
+#shop .preset-btn .preset-thumb {
+  display: block; width: 100%; height: 94px; object-fit: contain; flex: 0 0 auto;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+#shop .preset-btn .preset-name { font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; color: #eaf4ff; word-break: keep-all; }
+#shop .preset-btn { min-height: 132px; padding: 8px 6px 7px; gap: 3px; }
+@media (max-width: 360px) {
+  #shop .preset-btn .preset-thumb { height: 72px; }
+  #shop .preset-btn .preset-name { font-size: 8.5px; }
+  #shop .preset-btn { min-height: 108px; padding: 6px 4px 6px; }
+}
 #shop .import-box textarea { background: #071a26; border: 2px solid rgba(189, 212, 241, 0.2); color: #eaf4ff; }
 #shop .import-note { color: #a9c8da; }
 #shop .import-note b { color: #f2fbff; }
@@ -8328,3 +8341,86 @@ button, input, select, textarea { font-synthesis: none; }
 .lobby-bubble.heart { border-color: #ff8fc4; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 120, 190, 0.5); }
 .lobby-bubble.heart::after { border-right-color: #ff8fc4; border-bottom-color: #ff8fc4; }
 .emote-bubble .eb-emo { color: #ffe27a; }
+
+/* ============================================================
+ * v1.28.81 — 로비 상단 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 모달 · 프리셋 3D 썸네일
+ * ============================================================ */
+/* 1) 슬림 1줄 트로피 바 — 메달 · 🏆 N · 게이지 · 보기 › · +10G 칩 (중복 줄 D조 100 / COURT SMASH BADMINTON 제거) */
+#menu .lobby-head.v81-slim { display: flex; flex-direction: row; align-items: center; justify-content: center; width: 100%; margin-top: 2px; padding: 0; }
+#menu .tier-progress.tro-strip.v81-tro {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center;
+  column-gap: 6px; row-gap: 0; width: min(356px, 100%); margin: 0 auto; padding: 4px 6px;
+  min-height: 0; border-radius: 15px;
+}
+#menu .tier-progress.tro-strip.v81-tro .tro-medal { width: 26px; height: 26px; border-width: 1.5px; box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+#menu .tier-progress.tro-strip.v81-tro .tro-medal i { font-size: 15px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-num { align-self: center; height: 22px; gap: 2px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-num .tro-t-ico { font-size: 13px; }
+#menu .tier-progress.tro-strip.v81-tro #tro-big { font-size: 19px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-barbox { height: 7px; margin: 0; width: 100%; min-width: 36px; }
+#menu .tier-progress.tro-strip.v81-tro .tp-bar { height: 7px; border-radius: 5px; }
+#menu .tier-progress.tro-strip.v81-tro .tp-marks { height: 7px; top: 0; }
+#menu .tier-progress.tro-strip.v81-tro .tp-marks i { top: .5px; width: 6px; height: 6px; margin-left: -3px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-go { padding: 2px 7px; font-size: 8.5px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-next { width: 44px; height: 28px; flex-direction: row; gap: 2px; border-radius: 10px; padding: 0 4px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-next .tro-next-ico { font-size: 13px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-next .tro-next-txt { font-size: 8.5px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-badge { top: -6px; right: -5px; min-width: 15px; height: 15px; font-size: 9px; }
+#menu .tier-progress.tro-strip.v81-tro .tro-pop { top: 50%; right: 47px; bottom: auto; transform: translateY(-50%); }
+#menu .tier-progress.tro-strip.v81-tro .tro-pop.pop { animation: trPopBubble .5s cubic-bezier(.2,1.8,.4,1); }
+@media (max-width: 360px) {
+  #menu .tier-progress.tro-strip.v81-tro { column-gap: 4px; padding: 3px 5px; width: 100%; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-medal { width: 22px; height: 22px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-medal i { font-size: 13px; }
+  #menu .tier-progress.tro-strip.v81-tro #tro-big { font-size: 16px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-go { font-size: 8px; padding: 2px 5px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-next { width: 40px; height: 26px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-next .tro-next-ico { font-size: 11px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-next .tro-next-txt { font-size: 8px; }
+  #menu .tier-progress.tro-strip.v81-tro .tro-pop { right: 43px; }
+}
+
+/* 2) 로비 좌상단 프로필(아바타·이름) = 닉네임 변경 버튼 */
+#menu #lobby-ava, #menu #lobby-name { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#menu #lobby-ava { transition: transform .1s ease, box-shadow .12s; }
+#menu #lobby-ava:active { transform: scale(.94); }
+#menu #lobby-name { border-bottom: 1px dashed rgba(94, 217, 255, 0.45); padding-bottom: 1px; }
+#menu #lobby-name:active { color: #5ed9ff; }
+#menu #lobby-ava:focus-visible, #menu #lobby-name:focus-visible { outline: 2px solid #5ed9ff; outline-offset: 2px; border-radius: 8px; }
+
+/* 3) 내 닉네임 변경 모달 (#nickmodal) — 딥 사파이어 유리 */
+#nickmodal { background: rgba(3, 10, 18, 0.86); backdrop-filter: none; z-index: 58; }
+#nickmodal > .nick-card {
+  width: min(340px, 100%); padding: 18px 18px 16px; text-align: left; border-radius: 22px;
+  background-color: #0c1c2e;
+  background-image: radial-gradient(120% 70% at 50% 0%, rgba(56, 214, 255, 0.22) 0%, rgba(12, 28, 46, 0) 60%), linear-gradient(180deg, #17324e 0%, #0d2036 44%, #081625 100%);
+  border: 1.5px solid rgba(94, 217, 255, 0.55);
+  box-shadow: 0 7px 0 #04101a, 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #eaf4ff;
+}
+#nickmodal:not(.hidden) > .nick-card { animation: csPopSolid .22s cubic-bezier(.2,1.4,.35,1); }
+#nickmodal .nick-head { position: relative; padding-right: 42px; }
+#nickmodal .nick-kicker { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #5ed9ff; }
+#nickmodal .nick-head h2 { margin: 2px 0 0; font-size: 19px; font-weight: 900; letter-spacing: -.02em; color: #f4f9ff; }
+#nickmodal .nick-close {
+  position: absolute; right: 0; top: 0; appearance: none; cursor: pointer; width: 34px; height: 34px;
+  border-radius: 11px; border: 1.5px solid rgba(189, 212, 241, 0.3); background: rgba(255, 255, 255, 0.06);
+  color: #eaf4ff; font-size: 14px; font-weight: 800; box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8);
+}
+#nickmodal .nick-close:active { transform: translateY(2px); box-shadow: none; }
+#nickmodal .nick-sub { margin: 6px 0 12px; font-size: 10.5px; line-height: 1.5; color: #b9d0e4; word-break: keep-all; }
+#nickmodal .nick-field { position: relative; display: flex; align-items: center; }
+#nickmodal #nick-input {
+  width: 100%; height: 46px; padding: 0 52px 0 13px; border-radius: 13px;
+  border: 2px solid rgba(94, 217, 255, 0.45); background: #06121f; color: #f2fbff;
+  font-family: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+  outline: none; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+#nickmodal #nick-input:focus { border-color: #5ed9ff; box-shadow: 0 0 0 3px rgba(94, 217, 255, 0.22), inset 0 2px 6px rgba(0, 0, 0, 0.55); }
+#nickmodal #nick-input::placeholder { color: #6f8ba1; font-weight: 700; }
+#nickmodal .nick-count { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 900; color: #8fb0c7; font-variant-numeric: tabular-nums; pointer-events: none; }
+#nickmodal .nick-err { min-height: 16px; margin: 6px 2px 0; font-size: 10.5px; font-weight: 800; line-height: 1.35; color: #ff9c94; }
+#nickmodal .nick-err.ok { color: #7ef0b0; }
+#nickmodal .nick-btns { margin-top: 6px; }
+#nickmodal .nick-btns .ghost-btn { border: 2px solid rgba(189, 212, 241, 0.3); background: rgba(255, 255, 255, 0.06); color: #eaf4ff; box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8); font-weight: 800; min-height: 44px; }
+#nickmodal .nick-btns .primary-btn { background: linear-gradient(180deg, #9eebff, #2cb7e2); color: #091a22; border: 2px solid #117b9b; box-shadow: 0 3px 0 #0b6687; font-weight: 900; min-height: 46px; }
