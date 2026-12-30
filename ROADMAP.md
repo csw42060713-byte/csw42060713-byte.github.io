@@ -288,3 +288,17 @@
 - **APK**: `court-smash-v1.28.81.apk` — com.courtsmash.game · versionCode **4** · 193,383B · v2+v3 Verified · SHA-256 `b6752e8c…4bd44` · Drive ID `1EgFKRIBzuB2J-iW0-TD7oB34sxqjRWjx`(공유 미호출).
 - **캡처**: `downloads/v12881-court-tex-compare.png` · `v12881-lobby-clean-390.png` · `v12881-lobby-clean-320.png` · `v12881-nick-modal-390.png` · `v12881-racketlab-thumbs-390.png` · `v12881-ingame-tex-390.png` · 문서 `badminton-rally-3d/QA_V12881.md`.
 - **미검증**: 실기기 A25 체감 · 매트 타일 최고 배율 반복 · 실제 2기기 Supabase 1:1 · VRM 라이선스 메타 정리(미완) · APK 실기기 설치.
+
+## v1.28.82 — VS 점수판 닉네임 2줄(잘림 0) · 닉네임 중복 방지 · VRM 깜빡임/그립/스윙/로비 반응/얼굴 선명도 · 심사 전수 점검 + APK(versionCode 5) (2026-12-30)
+- **요청(브리프 + 실기기 A25 제보 5건)**: VS 점수판 `"승우짱"→"승."` 잘림 · 닉네임 중복 방지(현 구조 최대치 + 한계 문서화) · 1시간 전수 점검 · 배포/APK · VRM 로딩 깜빡임(FOUC) · 라켓 그립 파지 · 샷별 스윙·스텝·시우/하린 개성 · 로비 톡! 8종 실루엣 · 로비 라켓 휴식 파지 · 얼굴 선명도.
+- **① VS 2줄**(`index.html`·`css`·`js/ui.js fitVsNick`): 1줄 닉네임(최대 10자) + 2줄 🏆 알약·슬림 체력 바(5px/4px) · 서브 점 아바타 배지 · 줄 폭 넘치면 **정수 px 자동 축소**(390 "승우짱" 10px 29.7/108 · 10자 99.0/108 · 12:10 → 9px · 320 10자 8px 79.2/89 · 12:10 → 7px) 잘림 0.
+- **② 닉 중복 방지**(`ui.js`·`online.js`·`net.js`·`main.js`·`privacy.html`): 예약어(ai·나·상대 / 관리자·운영자·admin·system·courtsmash·코트스매시·shuttlix·셔틀릭스 · 대소문자·공백 무시) · localStorage 이력 `courtsmash.nick.used.v1`(내 닉·1:1 상대 닉) · 대기열 presence·방 대기실 실시간 대조(매칭/준비 차단 · 닉 변경 시 실시간 해제) · 실시간 확인 실패 안내 · **한계: 전용 DB+로그인 전 글로벌 영구 유니크 불가(문서화)**.
+- **③ VRM FOUC 제거**(`main.js`·`vrm-avatar.js`): 로딩 중 절차형 도형 `visible=false` · 스플래시 최대 **6초** 유지 → 준비 순간 바로 등장 · 6초 타임아웃/오프라인 실패 때만 폴백 · 가방 전환 0.20s 페이드인 · AI 라이벌 로딩 중 숨김 + 0.22s 페이드인.
+- **④ 그립 파지**(`vrm-avatar.js`): 손가락 15본 말아 쥐기 + 말린 12관절 카사 원 피팅 → 손잡이 축(손허리 선)·중심 배치 — 그립 중심↔축 **시우 0.0056m·하린 0.0017m** · 관절↔축 0.013~0.031 · 관통 0.
+- **⑤ 로비 자연 파지**(`athlete.js _lobbyPose`): 시우 라켓 헤드 y0.86(머리 아래 0.69m) · 하린 y0.73(아래 0.61m) — 얼굴·목 가림 0.
+- **⑥ 톡! 8종**(`athlete.js _lobbyAct`): 하린 하트 손모양(양손 0.074m·라켓 숨김)·양손 살랑(왼손 1.56↑)·V 점프(벌림 0.63·+0.055)·허리+번쩍 / 시우 주먹 불끈·관자놀이 인사·라켓 톡톡·체스트 펌프.
+- **⑦ 스윙 차별화**(`athlete.js SW_VAR`·`vrm-avatar.js`): 샷별 로드 크라우치/임팩트 크런치/아치/팔로우(스매시 0.055/0.075 · 클리어 0.042/0.035 · 드롭 0.026/0.020 · 헤어핀 0.072/0.062 · 드라이브 0.020/0.046) — 실측 5구질 판정 1타 + 프로필 차.
+- **⑧ 얼굴 선명도**: `siwoo.vrm`/`harin.vrm` 얼굴·눈 텍스처 1024px 복원(시우 +55.9KB · 하린 +393.2KB) · 8x 비등방성·sRGB·밉맵 · 눈 원화 색 유지.
+- **검증**: `test/verify-v12882.py`(+`--part a/b`) · `test/verify-v12882-vrm.py`(파트 C) 로컬 **73/73 PASS** (`downloads/verify-v12882.json`) · dist 스모크 `smoke_dist_12882.py` 8/8.
+- **캡처**: `downloads/v12882-vs-nick-fixed-390.png` · `v12882-vs-nick-fixed-320.png` · `v12882-vs-nick-fixed-online-390.png` · `v12882-nick-dup-390.png` · `v12882-qa-summary.png` · `v12882-grip-closeup.png` · `v12882-lobby-pose-natural.png` · `v12882-lobby-reactions-harin.png` · `v12882-lobby-reactions-siwoo.png` · `v12882-swing-variety.png` · `v12882-face-clarity-compare.png`.
+- **미검증**: 실기기 A25 체감(VRM 로딩·그립·스윙 손맛) · 전용 Supabase DB 유저 테이블(글로벌 닉 유니크) 미구축 · 하린 얼굴 피부 1024 PNG(+393KB) 실기기 로딩 시간.

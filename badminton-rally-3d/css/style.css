@@ -5860,7 +5860,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
   box-shadow: 0 3px 0 rgba(4, 16, 26, 0.75);
 }
 #shop .preset-btn canvas { border-radius: 8px; background: #030812; }
-/* v1.28.81 — 프리셋 카드 3D WebP 썸네일(가방 bs-thumb 과 같은 256×308 · 투명 배경 · 실제 racket3d.js 렌더) */
+/* v1.28.82 — 프리셋 카드 3D WebP 썸네일(가방 bs-thumb 과 같은 256×308 · 투명 배경 · 실제 racket3d.js 렌더) */
 #shop .preset-btn .preset-thumb {
   display: block; width: 100%; height: 94px; object-fit: contain; flex: 0 0 auto;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
@@ -8343,7 +8343,7 @@ button, input, select, textarea { font-synthesis: none; }
 .emote-bubble .eb-emo { color: #ffe27a; }
 
 /* ============================================================
- * v1.28.81 — 로비 상단 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 모달 · 프리셋 3D 썸네일
+ * v1.28.82 — 로비 상단 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 모달 · 프리셋 3D 썸네일
  * ============================================================ */
 /* 1) 슬림 1줄 트로피 바 — 메달 · 🏆 N · 게이지 · 보기 › · +10G 칩 (중복 줄 D조 100 / COURT SMASH BADMINTON 제거) */
 #menu .lobby-head.v81-slim { display: flex; flex-direction: row; align-items: center; justify-content: center; width: 100%; margin-top: 2px; padding: 0; }
@@ -8424,3 +8424,79 @@ button, input, select, textarea { font-synthesis: none; }
 #nickmodal .nick-btns { margin-top: 6px; }
 #nickmodal .nick-btns .ghost-btn { border: 2px solid rgba(189, 212, 241, 0.3); background: rgba(255, 255, 255, 0.06); color: #eaf4ff; box-shadow: 0 3px 0 rgba(4, 16, 26, 0.8); font-weight: 800; min-height: 44px; }
 #nickmodal .nick-btns .primary-btn { background: linear-gradient(180deg, #9eebff, #2cb7e2); color: #091a22; border: 2px solid #117b9b; box-shadow: 0 3px 0 #0b6687; font-weight: 900; min-height: 46px; }
+
+/* ============================================================
+ * v1.28.82 — 인게임 VS 점수판 2줄 레이아웃 (닉네임 잘림 해결)
+ *   ① 1줄: 닉네임 최대 10자 온전히 (JS fitVsNick 자동 맞춤) · 서브 점은 아바타 모서리 배지
+ *   ② 2줄: 🏆 N 트로피 알약 + 슬림 체력 바
+ *   기존(≤v1.28.82): 트로피·이름·서브점이 한 줄에 몰려 390px 에서 "승우짱" → "승." 으로 잘림
+ * ============================================================ */
+#hud .scoreboard.vs-hud {
+  width: calc(100% - 8px);
+  max-width: 384px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+#hud .scoreboard.vs-hud .sb-team {
+  position: relative;
+  min-height: 46px;
+  padding: 4px 4px 4px 5px;
+  gap: 3px;
+}
+#hud .scoreboard.vs-hud .sb-team.ai { padding: 4px 5px 4px 4px; }
+#hud .scoreboard.vs-hud .sbt-ava { width: 24px; height: 24px; padding: 1px; }
+#hud .scoreboard.vs-hud .sbt-info { gap: 2px; }
+#hud .scoreboard.vs-hud .sbt-top {
+  height: auto; min-height: 0; width: 100%; gap: 0;
+  justify-content: flex-start;
+  overflow: visible;
+}
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-top { justify-content: flex-end; }
+#hud .scoreboard.vs-hud .sbt-name {
+  font-size: 10px; line-height: 13px; font-weight: 800; letter-spacing: -.01em;
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#hud .scoreboard.vs-hud #ai-name { max-width: none; }
+#hud .scoreboard.vs-hud .sbt-bot {
+  display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0;
+}
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-bot { flex-direction: row-reverse; }
+#hud .scoreboard.vs-hud .sbt-trobox {
+  height: 15px; padding: 0 4px 0 3px; gap: 2px; border-width: 1px;
+}
+#hud .scoreboard.vs-hud .sb-team.ai .sbt-trobox { padding: 0 3px 0 4px; }
+#hud .scoreboard.vs-hud .sbt-trobox .sbt-tro { font-size: 9px; }
+#hud .scoreboard.vs-hud .sbt-trobox .sbt-tro-n { font-size: 11px; }
+#hud .scoreboard.vs-hud .sbt-sta {
+  flex: 1 1 auto; width: auto; min-width: 0; height: 5px; border-width: 1px;
+}
+#hud .scoreboard.vs-hud .sb-score { min-width: 20px; font-size: 23px; }
+#hud .scoreboard.vs-hud .sb-mid { min-width: 44px; padding: 2px 3px; }
+/* 서브 점 — 아바타 모서리 배지 (이름 줄 폭을 온전히 닉네임에) */
+#hud .scoreboard.vs-hud .serve-dot {
+  position: absolute; top: 2px; width: 7px; height: 7px; z-index: 3;
+  border: 1px solid rgba(255, 255, 255, 0.92); box-sizing: content-box;
+  background: #23c8ff; box-shadow: 0 0 6px rgba(35, 200, 255, 0.95), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+#hud .scoreboard.vs-hud .sb-team.me .serve-dot { left: 24px; }
+#hud .scoreboard.vs-hud .sb-team.ai .serve-dot { right: 24px; }
+@media (max-width: 340px) {
+  #hud .scoreboard.vs-hud { width: calc(100% - 6px); }
+  #hud .scoreboard.vs-hud .sb-team { min-height: 42px; padding: 3px 3px 3px 4px; gap: 2px; }
+  #hud .scoreboard.vs-hud .sb-team.ai { padding: 3px 4px 3px 3px; }
+  #hud .scoreboard.vs-hud .sbt-ava { width: 20px; height: 20px; }
+  #hud .scoreboard.vs-hud .sbt-name { font-size: 9px; line-height: 12px; }
+  #hud .scoreboard.vs-hud .sbt-trobox { height: 13px; padding: 0 3px; gap: 1px; }
+  #hud .scoreboard.vs-hud .sbt-trobox .sbt-tro { font-size: 8px; }
+  #hud .scoreboard.vs-hud .sbt-trobox .sbt-tro-n { font-size: 10px; }
+  #hud .scoreboard.vs-hud .sbt-sta { height: 4px; }
+  #hud .scoreboard.vs-hud .sb-score { min-width: 17px; font-size: 19px; }
+  #hud .scoreboard.vs-hud .sb-mid { min-width: 36px; padding: 2px 1px; }
+  #hud .scoreboard.vs-hud .sb-vs { font-size: 7.5px; padding: 0 3px; }
+  #hud .scoreboard.vs-hud .sb-set-label { font-size: 6.5px; }
+  #hud .scoreboard.vs-hud .sb-rally { font-size: 6.5px; }
+  #hud .scoreboard.vs-hud .sb-rally b { font-size: 8px; }
+  #hud .scoreboard.vs-hud .sb-team.me .serve-dot { left: 19px; }
+  #hud .scoreboard.vs-hud .sb-team.ai .serve-dot { right: 19px; }
+  #hud .scoreboard.vs-hud .serve-dot { width: 6px; height: 6px; top: 1px; }
+}

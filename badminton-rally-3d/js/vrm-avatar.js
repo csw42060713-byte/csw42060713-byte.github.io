@@ -172,6 +172,8 @@ export class VrmAvatar {
     opts = opts || {};
     this.def = def;
     this.opts = opts;
+    /* v1.28.82 — 얼굴·눈 텍스처 비등방성 필터 상한(호출한 쪽이 renderer 최대값을 넘김, 최대 8) */
+    this.maxAniso = Math.max(1, Math.min(8, opts.maxAniso || 8));
     this.model = gltf.scene;
     this.parser = gltf.parser;
     this.holder = new THREE.Group();
@@ -281,6 +283,8 @@ export class VrmAvatar {
           if (isFace && /SKIN/i.test(nm)) {
             m.color.set(FACE_SKIN_TINT);          // setHex 는 숫자만 받음 — 문자열은 set() (sRGB→linear 변환)
             this.mats.faceSkin += 1;
+          } else if (/Eye/i.test(nm)) {
+            /* v1.28.82 — 눈동자·하이라이트·흰자는 원화 색을 그대로(어둡게 하지 않음) → 눈이 또렷·선명 */
           } else {
             m.color.multiplyScalar(0.92);
           }
@@ -290,6 +294,22 @@ export class VrmAvatar {
         } else {
           m.toneMapped = true;
           m.needsUpdate = true;
+        }
+      }
+      /* v1.28.82 — 얼굴·눈 텍스처 선명도: sRGB 색공간 + 비등방성 필터(최대 8x) + 트라이리니어 밉맵 */
+      const mmArr = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (let mi = 0; mi < mmArr.length; mi++) {
+        const mm = mmArr[mi];
+        for (const tk of ['map', 'emissiveMap']) {
+          const tx = mm[tk];
+          if (tx && tx.isTexture) {
+            tx.colorSpace = THREE.SRGBColorSpace;
+            tx.anisotropy = this.maxAniso;
+            tx.generateMipmaps = true;
+            tx.minFilter = THREE.LinearMipmapLinearFilter;
+            tx.magFilter = THREE.LinearFilter;
+            tx.needsUpdate = true;
+          }
         }
       }
       this.meshes.push(o);
@@ -324,6 +344,117 @@ export class VrmAvatar {
     this.wq = this.nodes.map(() => new THREE.Quaternion());
     this.aq = blankAq();
 
+    /* v1.28.82 — 라켓 그립 파지(grip curl): 오른손 손가락 본(Index·Middle·Ring·Little·Thumb 1·2·3)을
+     *  손바닥 안쪽으로 말아 쥐어 라켓 손잡이를 "손에 꽉 쥔" 모습으로 만듭니다.
+     *  (실기기 제보: "캐릭이 라캣을 제대로 안잡고 있고" — 손가락이 펴진 채 라켓이 손에 얹혀만 있었습니다)
+     *  · 손바닥 굽힘 방향 N = normalize(cross(손끝 방향 F, 손허리 선 K)) — VRoid T-포즈(손바닥 아래) 기준
+     *  · 각 관절의 굽힘 축 = normalize(cross(그 관절의 손끝 방향, N)) 을 관절 로컬 축으로 바꿔 미리 곱해 둡니다 */
+    this.curlMap = new Map();
+    try {
+      const bw = {};
+      this._fingerChains = bw;
+      this.model.traverse((o) => {
+        if (!o.isBone) return;
+        const nm = o.name || '';
+        const m = nm.match(/(?:^|_|[^a-z])R[_ ]?(Index|Middle|Ring|Little|Thumb)([123])(?:$|_|\b)/) || nm.match(/right(Index|Middle|Ring|Little|Thumb)(Proximal|Intermediate|Distal|1|2|3)/i);
+        if (!m) return;
+        const digit = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+        const segRaw = m[2];
+        const seg = (/1|Prox/i.test(segRaw)) ? 1 : ((/2|Inter/i.test(segRaw)) ? 2 : 3);
+        if (!bw[digit]) bw[digit] = [null, null, null];
+        bw[digit][seg - 1] = o;
+      });
+      const wp = (b) => { const v = new THREE.Vector3(); b.getWorldPosition(v); return v; };
+      const rh = this.bones.rightHand, m1 = bw.Middle && bw.Middle[0], i1 = bw.Index && bw.Index[0], l1 = bw.Little && bw.Little[0];
+      if (rh && m1 && i1 && l1) {
+        const w0 = wp(rh), pm1 = wp(m1), pi1 = wp(i1), pl1 = wp(l1);
+        const F0 = pm1.clone().sub(w0).normalize();
+        const K0 = pl1.clone().sub(pi1).normalize();
+        const N0 = new THREE.Vector3().crossVectors(F0, K0).normalize();
+        this._palmN = N0.clone();
+        /* 관절별 굽힘 각(rad): 잡이를 감싸 쥐는 정도 — 엄지는 반대편에서 감아 쥠 */
+        const ANG = { Index: [1.02, 1.22, 0.80], Middle: [1.06, 1.26, 0.84], Ring: [1.08, 1.28, 0.86], Little: [1.10, 1.30, 0.88], Thumb: [0.42, 0.55, 0.50] };
+        for (const digit of Object.keys(bw)) {
+          const chain = bw[digit];
+          for (let s = 0; s < 3; s++) {
+            const b = chain[s]; if (!b) continue;
+            const nb = chain[s + 1];
+            let fd;
+            if (nb) fd = wp(nb).sub(wp(b)).normalize();
+            else if (s > 0 && chain[s - 1]) fd = wp(b).sub(wp(chain[s - 1])).normalize();
+            else continue;
+            const axisW = new THREE.Vector3().crossVectors(fd, N0);
+            if (axisW.lengthSq() < 1e-8) continue;
+            axisW.normalize();
+            const rw = (this.restWorld.get(b) || Q_ID).clone().invert();
+            const axisL = axisW.clone().applyQuaternion(rw).normalize();
+            const qCurl = new THREE.Quaternion().setFromAxisAngle(axisL, ANG[digit][s]);
+            this.curlMap.set(b, b.quaternion.clone().multiply(qCurl));
+          }
+        }
+      }
+    } catch (e) { /* 손가락 파지 계산 실패는 아바타 동작을 막지 않음 */ }
+
+
+    /* v1.28.82 — 그립 해부학: 손가락을 말아 쥔 자세에서 네 손가락(집게·중지·약지·새끼) 둘째 관절의 중심 =
+     *  라켓 손잡이가 지나야 할 자리. 손허리 선(집게→새끼) = 손잡이 축.
+     *  라켓을 이 점·축에 맞춰 배치해 "손에 꽉 쥔" 모습으로 만듭니다(실기기 제보: 라켓을 제대로 안 잡고 있음). */
+    this.gripAnat = null;
+    try {
+      const bw = this._fingerChains || {};
+      const digits4 = ['Index', 'Middle', 'Ring', 'Little'];
+      const chains = digits4.map((d) => bw[d] || []);
+      if (chains.every((c) => c[0] && c[1] && c[2]) && this.bones.rightHand && this.curlMap.size >= 12) {
+        const saved = [];
+        this.curlMap.forEach((q, b) => { saved.push([b, b.quaternion.clone()]); b.quaternion.copy(q); });
+        this.model.updateMatrixWorld(true);
+        const WP = (b) => { const v = new THREE.Vector3(); b.getWorldPosition(v); return v; };
+        /* 말아 쥔 손가락 3관절(손허리·중간·끝) 12점을 지나는 원(카사 피팅) = 주먹 구멍(라켓 손잡이가 들어갈 자리)
+         *  · 손잡이 축 = 네 손가락 말림 축의 평균(평면이 서로 조금 달라도 공통 평면으로 감기게) */
+        const sumAxis = new THREE.Vector3();
+        for (let i = 0; i < 4; i++) {
+          const p1 = WP(chains[i][0]), p2 = WP(chains[i][1]);
+          const fd = p2.clone().sub(p1).normalize();
+          const ax = new THREE.Vector3().crossVectors(fd, this._palmN || new THREE.Vector3(0, -1, 0));
+          if (ax.lengthSq() > 1e-8) sumAxis.add(ax.normalize());
+        }
+        if (sumAxis.lengthSq() < 1e-8) sumAxis.copy(this._palmN || new THREE.Vector3(0, -1, 0));
+        const axisW = sumAxis.normalize();
+        const pts3 = [];
+        for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) pts3.push(WP(chains[i][k]));
+        const c0 = new THREE.Vector3();
+        pts3.forEach((p) => c0.add(p));
+        c0.multiplyScalar(1 / pts3.length);
+        const u = new THREE.Vector3(1, 0, 0).cross(axisW);
+        if (u.lengthSq() < 0.01) u.set(0, 1, 0).cross(axisW);
+        u.normalize();
+        const v = new THREE.Vector3().crossVectors(axisW, u).normalize();
+        let Sxx = 0, Sxy = 0, Syy = 0, Sx = 0, Sy = 0, Sxz = 0, Syz = 0, Sz = 0, n = 0;
+        for (const p of pts3) {
+          const d = p.clone().sub(c0); const x = d.dot(u), y = d.dot(v); const z = x * x + y * y;
+          Sxx += x * x; Sxy += x * y; Syy += y * y; Sx += x; Sy += y; Sxz += x * z; Syz += y * z; Sz += z; n += 1;
+        }
+        const A3 = [[Sxx, Sxy, Sx, Sxz], [Sxy, Syy, Sy, Syz], [Sx, Sy, n, Sz]];
+        for (let i = 0; i < 3; i++) {
+          let piv = i;
+          for (let r = i + 1; r < 3; r++) if (Math.abs(A3[r][i]) > Math.abs(A3[piv][i])) piv = r;
+          const tmp = A3[i]; A3[i] = A3[piv]; A3[piv] = tmp;
+          const dv = A3[i][i] || 1e-9;
+          for (let c = i; c < 4; c++) A3[i][c] /= dv;
+          for (let r = 0; r < 3; r++) { if (r === i) continue; const f = A3[r][i]; for (let c = i; c < 4; c++) A3[r][c] -= f * A3[i][c]; }
+        }
+        const cx = A3[0][3] / 2, cy = A3[1][3] / 2;
+        const center = c0.clone().addScaledVector(u, cx).addScaledVector(v, cy);
+        const radii = pts3.map((p) => { const d = p.clone().sub(center); const al = d.dot(axisW); return Math.sqrt(Math.max(0, d.lengthSq() - al * al)); });
+        const wh = WP(this.bones.rightHand);
+        saved.forEach(([b, q]) => { b.quaternion.copy(q); });
+        this.model.updateMatrixWorld(true);
+        this.gripAnat = { center: center.clone(), axisW: axisW.clone(), wrist: wh.clone(),
+          radius: +(radii.reduce((a, b) => a + b, 0) / radii.length).toFixed(4),
+          rMin: +Math.min(...radii).toFixed(4), rMax: +Math.max(...radii).toFixed(4) };
+      }
+    } catch (e) { this.gripAnat = null; }
+
     /* v1.28.76 — 몸 쏠림(Lean & Bank) 동역학 상태: 루트 이동 속도·가속도를 캐릭터 기준으로 추적 */
     this._hasPrev = false;
     this._prevX = 0; this._prevZ = 0;
@@ -346,6 +477,28 @@ export class VrmAvatar {
     this.racketDetached = false;
     this.attached = false;
     this.ready = true;
+    /* v1.28.82 — 로드 완료 후 투명→표시 페이드인(실기기 제보: 라이벌이 도형에서 VRM 으로 툭 바뀌던 깜빡임) */
+    this._fade = null;
+    this._fadeMats = null;
+  }
+
+  /* v1.28.82 — 부착 직후 0→1 투명도 페이드인(짧게 0.20~0.22초) */
+  startFade(dur) {
+    if (!this._fadeMats) {
+      const seen = new Set();
+      this._fadeMats = [];
+      for (let i = 0; i < this.meshes.length; i++) {
+        const mt = this.meshes[i].material;
+        if (!mt || seen.has(mt)) continue;
+        seen.add(mt);
+        this._fadeMats.push({ m: mt, opacity: mt.opacity == null ? 1 : mt.opacity, transparent: !!mt.transparent, depthWrite: !!mt.depthWrite });
+      }
+    }
+    this._fade = { t: 0, dur: Math.max(0.05, dur || 0.22) };
+    for (let i = 0; i < this._fadeMats.length; i++) {
+      const fm = this._fadeMats[i];
+      fm.m.transparent = true; fm.m.opacity = 0; fm.m.depthWrite = false; fm.m.needsUpdate = true;
+    }
   }
 
   /* 현재 장착 라켓(buildRacketModel cfg)을 rightHand 그립에 부착 */
@@ -359,23 +512,40 @@ export class VrmAvatar {
     let r;
     try { r = this.opts.makeRacket(cfg); } catch (e) { return; }
     if (!r || !r.group) return;
-    /* Athlete.setRacket 과 같은 그립 공식(주먹 중심 = 그립 아래 1/3) */
-    const GRIP_TILT = new THREE.Euler(1.15, 0, 0.10);
     const gripLen = r.body && r.body.gripLen ? r.body.gripLen : 0.198;
-    const gripCenter = new THREE.Vector3(0, gripLen / 2, 0).applyEuler(GRIP_TILT);
-    const shaftDir = new THREE.Vector3(0, 1, 0).applyEuler(GRIP_TILT);
-    const fist = new THREE.Vector3(0, -0.048, 0.006);            // Athlete 손 로컬 주먹 중심
-    const P_a = fist.clone().addScaledVector(shaftDir, gripLen * 0.28).sub(gripCenter);
-    const Q_a = new THREE.Quaternion().setFromEuler(GRIP_TILT);
-    /* Athlete 손 로컬 → VRM rightHand 로컬: R_rest⁻¹ · C_RIGHT⁻¹ (스케일 보정 1/s) */
     const hand = this.bones.rightHand;
     const rest = this.restWorld.get(hand) || Q_ID;
     const restInv = rest.clone().invert();
-    const p = P_a.applyQuaternion(C_RIGHT_INV).applyQuaternion(restInv).multiplyScalar(1 / this.scale);
-    const q = restInv.clone().multiply(C_RIGHT_INV).multiply(Q_a);
+    let p, q;
+    const ga = this.gripAnat;
+    if (ga) {
+      /* v1.28.82 — 손 해부 기준 배치: 말아 쥔 네 둘째 관절의 중심(그립 중심)에 손잡이 지점(로컬 (0, t0·L, 0))을 맞추고
+       *  손잡이 축을 손허리 선(집게→새끼)에 정렬. 기존 GRIP_TILT 자세(Q_a)에서 최소 회전(짧은 호)으로 축만 맞춰
+       *  라켓 면 방향은 그대로 유지합니다. (VRM 모델은 미터 단위 그대로라 스케일 보정 없음) */
+      const Q_a = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.15, 0, 0.10));
+      const oldShaftW = new THREE.Vector3(0, 1, 0).applyQuaternion(Q_a);
+      const axis = ga.axisW.clone();
+      if (axis.dot(oldShaftW) < 0) axis.negate();            // 라켓 헤드가 향하던 쪽(집게 손가락 쪽) 유지
+      const qAlign = new THREE.Quaternion().setFromUnitVectors(oldShaftW, axis);
+      const Qw = qAlign.clone().multiply(Q_a);
+      q = restInv.clone().multiply(Qw);
+      const t0 = 0.18;
+      const cLocal = ga.center.clone().sub(ga.wrist).applyQuaternion(restInv);
+      p = cLocal.clone().sub(new THREE.Vector3(0, t0 * gripLen, 0).applyQuaternion(q));
+    } else {
+      /* 기존: Athlete 손 로컬 → VRM rightHand 로컬 */
+      const GRIP_TILT = new THREE.Euler(1.15, 0, 0.10);
+      const gripCenter = new THREE.Vector3(0, gripLen / 2, 0).applyEuler(GRIP_TILT);
+      const shaftDir = new THREE.Vector3(0, 1, 0).applyEuler(GRIP_TILT);
+      const fist = new THREE.Vector3(0, -0.048, 0.006);
+      const Q_a = new THREE.Quaternion().setFromEuler(GRIP_TILT);
+      const P_a = fist.clone().addScaledVector(shaftDir, gripLen * 0.28).sub(gripCenter);
+      p = P_a.applyQuaternion(C_RIGHT_INV).applyQuaternion(restInv);
+      q = restInv.clone().multiply(C_RIGHT_INV).multiply(Q_a);
+    }
     r.group.position.copy(p);
     r.group.quaternion.copy(q);
-    r.group.scale.setScalar(1 / this.scale);
+    r.group.scale.setScalar(1);
     hand.add(r.group);
     this.racket = r.group;
     /* 스윙 리본·검증용 궤적 좌표(라켓 헤드는 그립 로컬 +Y = r.headCY) */
@@ -416,6 +586,21 @@ export class VrmAvatar {
     if (!this.attached) return;
     dt = dt || 0.016;
     const h = this.holder;
+
+    /* v1.28.82 — 페이드인 진행(0→1). 끝나면 원래 불투명·transparent·depthWrite 복원 */
+    if (this._fade) {
+      const f = this._fade; f.t += dt;
+      const k = Math.max(0, Math.min(1, f.t / f.dur));
+      const e = k * k * (3 - 2 * k);
+      for (let i = 0; i < this._fadeMats.length; i++) this._fadeMats[i].m.opacity = this._fadeMats[i].opacity * e;
+      if (k >= 1) {
+        for (let i = 0; i < this._fadeMats.length; i++) {
+          const fm = this._fadeMats[i];
+          fm.m.opacity = fm.opacity; fm.m.transparent = fm.transparent; fm.m.depthWrite = fm.depthWrite; fm.m.needsUpdate = true;
+        }
+        this._fade = null;
+      }
+    }
 
     /* ---------------- v1.28.76 몸 쏠림(Lean & Bank) ----------------
      *  Athlete 의 lean 은 주로 몸 전체 35% + 척추 65% 로 나뉘는데, VRM 은 키·비율이 달라
@@ -477,6 +662,9 @@ export class VrmAvatar {
       if (ath._wtLoad) shLoad = Math.max(shLoad, ath._wtLoad);
       if (ath._wtPush) shPush = Math.max(shPush, ath._wtPush);
     }
+    /* v1.28.82 — 샷별 몸통 차별화(스매시 크런치·클리어 아치·드롭 감속·헤어핀 크라우치)를 VRM 상체에도 반영 */
+    const sv = ath._swVar;
+    if (sv) { shLoad = Math.max(shLoad, sv.load * 1.05); shPush = Math.max(shPush, sv.push * 1.0 + sv.follow * 0.22); }
 
     /* 몸통 컨테이너: 몸 홉/점프(body.position.y) + 골반 높이(hips.position.y - 0.96) + 무게중심 이동 + 기울기 */
     h.position.set(
@@ -495,7 +683,7 @@ export class VrmAvatar {
     );
 
     /* 상체(척추·흉추) 추가 기울기: 스윙 로딩 아치(라켓 쪽 뒤로) + 임팩트 앞 기울기 + 뱅크 잔향(작게) */
-    const wx = this._pitch * 0.12 + 0.10 * shPush - 0.05 * shLoad;
+    const wx = this._pitch * 0.12 + 0.10 * shPush - 0.05 * shLoad + (sv ? 0.16 * sv.crunch : 0);
     const wz = this._roll * 0.14 + 0.085 * shLoad * shSide - 0.035 * shPush * shSide;
     this._qExtra.setFromEuler(this._eTmp.set(wx, 0, wz, 'XYZ'));
 
@@ -522,6 +710,8 @@ export class VrmAvatar {
         }
         o.quaternion.copy(pw).invert().multiply(w);
       } else {
+        const cq = this.curlMap && this.curlMap.get(o);
+        if (cq) o.quaternion.copy(cq);          /* v1.28.82 — 손가락 그립 말아 쥐기 */
         this.wq[i].multiplyQuaternions(pw, o.quaternion);
       }
     }
@@ -530,7 +720,7 @@ export class VrmAvatar {
     if (this.racket) {
       const ag = ath.racketGroup;
       const detached = !!(ag && ag.parent !== ath.racketPivot);
-      this.racket.visible = !detached;
+      this.racket.visible = !detached && !ath.racketHidden;   /* v1.28.82 — 하린 손하트 순간 라켓 숨김 */
       this.racketDetached = detached;
     }
 
@@ -592,6 +782,7 @@ export class VrmAvatar {
       missing: this.missing, meshes: this.meshes.length, faces: this.faces.length,
       racket: !!this.racket, racketVisible: !!(this.racket && this.racket.visible), racketDetached: this.racketDetached,
       hand: pos(this.bones.rightHand), leftHand: pos(this.bones.leftHand), head: pos(this.bones.head), hips: pos(this.bones.hips),
+      fingers: this.curlMap ? this.curlMap.size : 0,
       footL: pos(this.bones.leftFoot), footR: pos(this.bones.rightFoot),
       racketHead: pos(this.racketHead),
       holder: [this.holder.position.x, this.holder.position.y, this.holder.position.z].map((v) => +v.toFixed(3)),

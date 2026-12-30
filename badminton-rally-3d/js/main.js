@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.81';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.82';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -16,7 +16,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
-} from './config.js?v=1.28.81';
+} from './config.js?v=1.28.82';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -27,32 +27,32 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.81';
+} from './store.js?v=1.28.82';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.81';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.81';
-import { mergeStaticScene } from './merge.js?v=1.28.81';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.81';
-import { Athlete } from './athlete.js?v=1.28.81';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.81';
-import { ShuttleView } from './shuttle.js?v=1.28.81';
-import { RestView } from './restview.js?v=1.28.81';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.81';
-import { Input } from './input.js?v=1.28.81';
-import { SwipeTrail } from './swipetrail.js?v=1.28.81';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.81';
-import { sfx } from './audio.js?v=1.28.81';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.81';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.81';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.81';
-import { OnlineNet } from './online.js?v=1.28.81';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.81';
-import { RacketViewer } from './viewer.js?v=1.28.81';
+} from './progress.js?v=1.28.82';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.82';
+import { mergeStaticScene } from './merge.js?v=1.28.82';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.82';
+import { Athlete } from './athlete.js?v=1.28.82';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.82';
+import { ShuttleView } from './shuttle.js?v=1.28.82';
+import { RestView } from './restview.js?v=1.28.82';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.82';
+import { Input } from './input.js?v=1.28.82';
+import { SwipeTrail } from './swipetrail.js?v=1.28.82';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.82';
+import { sfx } from './audio.js?v=1.28.82';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.82';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.82';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.82';
+import { OnlineNet } from './online.js?v=1.28.82';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.82';
+import { RacketViewer } from './viewer.js?v=1.28.82';
 
-const APP_VER = '1.28.81';
+const APP_VER = '1.28.82';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -327,7 +327,7 @@ const ui = new UI({
   startLeaguePromo: () => startLeaguePromo(),
   startChallenge: (i) => startChallenge(i),
   styleKey: () => (G.rival && G.rival.style) || save.settings.style,
-  /* v1.28.81 — 내 닉네임 변경(로비 프로필 모달): 저장·영구 유지 + 즉시 반영
+  /* v1.28.82 — 내 닉네임 변경(로비 프로필 모달): 저장·영구 유지 + 즉시 반영
    *  · 닉네임은 save.profile.nick(courtsmash.save.v1) 에 저장 · 비우면 기본 표시(시우/하린/나)
    *  · 1:1 대전 중이면 상대 화면 페이로드(hello/announce)에 새 닉네임을 즉시 전파 */
   nick: () => save.profile.nick || '',
@@ -343,6 +343,7 @@ const ui = new UI({
         if (online.el && online.el.nick) online.el.nick.value = n || '';
         if (online.el && online.el.meName) online.el.meName.textContent = n || '나';
         if (online.room) online.room.announce(n || '', online.game.racketCfg());
+        if (online.recheckNick) online.recheckNick();
       }
     } catch (e) { /* 무시 */ }
     return true;
@@ -384,6 +385,7 @@ const ui = new UI({
     bodyVisible: playerBody.body.visible, rootVisible: playerBody.root.visible,
     ctl: vrmCtl ? vrmCtl.state() : null,
     warm: vrmWarmInfo,
+    bootVrmDone: _bootVrmDone,
     /* v1.28.76 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
     rival: {
       want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
@@ -439,6 +441,10 @@ const isOnline = () => !!(G.online && G.online.active);
 const online = new OnlineNet({
   nick: () => save.profile.nick || '',
   setNick: (n) => { save.profile.nick = n; persist(); },
+  /* v1.28.82 — 1:1 로비 닉네임도 프로필 모달과 같은 검증(예약어·이력·금칙어)을 거칩니다 */
+  validateNick: (n) => (ui && ui.validateNick ? ui.validateNick(n) : { ok: true, value: String(n == null ? '' : n).trim(), msg: '' }),
+  rememberNick: (n) => (ui && ui.rememberNick ? ui.rememberNick(n) : false),
+  rememberPeerNick: (n) => (ui && ui.rememberPeerNick ? ui.rememberPeerNick(n) : false),
   racketCfg: () => racket(),
   racketLabel: () => racketSpecText(racket()),
   sfx: () => sfx.ui(),
@@ -699,10 +705,19 @@ function applyAvatarPersist(id, opt) {
   detachRivalVrm();            // v1.28.76 — 캐릭터를 바꾸면 라이벌 VRM 도 새 반대 모델로 다시 맞춥니다
   vrmStatus = 'idle'; vrmError = '';
   if (!isVrmAvatar(next)) return Promise.resolve(next);
+  playerBody.body.visible = false;   // v1.28.82 — 새 VRM 이 붙기 전까지 구형 도형 숨김
   return loadAndAttachVrm(next, opt);
 }
 
+/* v1.28.82 — VRM 얼굴·눈 텍스처 비등방성 필터 상한(렌더러 최대치, 최대 8) */
+function vrmMaxAniso() {
+  try { return Math.max(1, Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4)); } catch (e) { return 4; }
+}
 function loadAndAttachVrm(id, opt) {
+  /* v1.28.82 — VRM 로딩·파싱이 끝나기 전에는 구형 절차형 도형 메시를 절대 보이지 않게 숨깁니다
+   *  (실기기 제보: "깔고 처음에 기본캐릭터도 되는데? 그러다가 바뀌어" — 지연 로딩 중 도형이 잠깐 빙하기)
+   *  · 성공: attach 가 body 를 숨긴 상태 그대로 VRM 이 등장 · 실패/타임아웃: catch 에서만 body.visible = true 로 폴백 */
+  playerBody.body.visible = false;
   /* 같은 캐릭터 로딩이 이미 진행 중이면 그 약속을 재사용 */
   if (vrmLoadP && vrmLoadId === id) return vrmLoadP;
   const seq = ++vrmLoadSeq;
@@ -714,7 +729,7 @@ function loadAndAttachVrm(id, opt) {
       }
       const mod = await vrmModP;
       const cfgNow = G.racketCfg || Object.assign(racket(), { evo: save.evo | 0 });
-      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, makeRacket: (cfg) => buildRacketModel(cfg), racket: cfgNow });
+      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, makeRacket: (cfg) => buildRacketModel(cfg), racket: cfgNow, maxAniso: vrmMaxAniso() });
       /* v1.28.76 — 텍스처 업로드를 프레임 분산(warmVrmGpu) 후 부착 → 첫 등장 프레임 스파이크 완화 */
       vrmWarmInfo = await warmVrmGpu(av, () => seq !== vrmLoadSeq || avatarId() !== id || !isVrmAvatar(avatarId()));
       if (seq !== vrmLoadSeq || avatarId() !== id || !isVrmAvatar(avatarId())) {
@@ -728,6 +743,8 @@ function loadAndAttachVrm(id, opt) {
       vrmStatus = 'ready';
       _mfr.age = 99;                  // v1.28.76 — VRM 부착 직후 로비 프레이밍 재계산
       try { av.sync(playerBody, 0.016); } catch (e) { /* 첫 동기화 실패는 다음 프레임에 복구 */ }
+      /* v1.28.82 — 가방에서 캐릭터를 직접 바꿀 때는 투명 상태에서 부드럽게 나타나게(부팅은 스플래시가 가림) */
+      if (opt.toast !== false && av.startFade) av.startFade(0.20);
       /* v1.28.76 — VRM Toon 머티리얼 셰이더를 미리 컴파일(등장 순간 히치 방지). TESTMODE 는 생략 */
       if (!TESTMODE) { try { renderer.compile(scene, camera); } catch (e) { /* 무시 */ } }
       if (opt.toast !== false) toast('✨ ' + av.def.name + ' 3D 캐릭터 장착! 내 라켓 그대로 챙겨요');
@@ -735,7 +752,7 @@ function loadAndAttachVrm(id, opt) {
       if (seq === vrmLoadSeq) {
         vrmStatus = 'error';
         vrmError = String((err && err.message) || err).slice(0, 120);
-        playerBody.body.visible = true;       // 조용히 기본 선수로 폴백
+        playerBody.body.visible = true;       // VRM 이 실제로 실패했을 때만 기본 선수로 폴백
         if (opt.toast !== false) toast('⚠ ' + (id === 'siwoo' ? '시우' : '하린') + ' 3D를 불러오지 못해 기본 선수로 진행할게요');
       }
     } finally {
@@ -787,12 +804,13 @@ function loadRivalVrm(id) {
   rivalVrmId = id; rivalVrmStatus = 'loading'; rivalVrmError = '';
   if (rivalVrmCtl) { try { rivalVrmCtl.detach(opponent.athlete); } catch (e) { /* 무시 */ } rivalVrmCtl = null; }
   opponent.athlete.onAfterUpdate = null;
-  opponent.athlete.body.visible = true;
+  /* v1.28.82 — 라이벌 VRM 로딩 중에는 절차형 AI 도형을 숨긴 상태(투명)로 두고, 로드 완료되면 페이드인 */
+  opponent.athlete.body.visible = false;
   const p = (async () => {
     try {
       if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
       const mod = await vrmModP;
-      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: true, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET });
+      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: true, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
       rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
       if (seq !== rivalVrmSeq) { try { av.detach(null); } catch (e) { /* 무시 */ } return id; }
       av.attach(opponent.athlete);
@@ -800,13 +818,14 @@ function loadRivalVrm(id) {
       opponent.athlete.onAfterUpdate = (ath, dt) => { if (rivalVrmCtl === av) av.sync(ath, dt); };
       rivalVrmStatus = 'ready';
       try { av.sync(opponent.athlete, 0.016); } catch (e) { /* 첫 동기화 실패는 다음 프레임에 복구 */ }
+      if (av.startFade) av.startFade(0.22);
       if (!TESTMODE) { try { renderer.compile(scene, camera); } catch (e) { /* 무시 */ } }
     } catch (err) {
       if (seq === rivalVrmSeq) {
         rivalVrmStatus = 'error';
         rivalVrmError = String((err && err.message) || err).slice(0, 120);
         opponent.athlete.onAfterUpdate = null;
-        opponent.athlete.body.visible = true;      // 절차형 AI 로 폴백
+        opponent.athlete.body.visible = true;      // VRM 이 실제로 실패했을 때만 절차형 AI 로 폴백
         rivalVrmCtl = null;
       }
     }
@@ -7247,6 +7266,8 @@ goMenu();
 
 /* v1.28.76 — 기본이 시우라 부팅 직후에만 조용히 1회 로딩(스플래시 동안).
  *  실패(오프라인·네트워크) 시에는 토스트 없이 절차형 선수로 조용히 폴백합니다. */
+/* v1.28.82 — 부팅 직후(스플래시 뒤)부터 구형 도형을 미리 숨겨 둡니다 — VRM 이 준비되는 순간 바로 시우/하린 등장 */
+if (isVrmAvatar(avatarId()) && !vrmCtl) playerBody.body.visible = false;
 setTimeout(() => {
   if (isVrmAvatar(avatarId()) && !vrmCtl && vrmStatus !== 'loading') {
     loadAndAttachVrm(avatarId(), { toast: false }).then(() => {
@@ -7333,7 +7354,19 @@ function _finishWarm() {
   let fired = false;
   const once = () => { if (fired) return; fired = true; _go(); };
   _bootVrmWaiters.push(once);
-  setTimeout(once, 3500);
+  /* v1.28.82 — 최대 6초: VRM 로드·파싱이 끝나는 순간 스플래시가 바로 열리며 시우/하린이 뜹니다.
+   *  6초가 지나도 못 받으면(오프라인·초저속) 타임아웃으로 보고 절차형 선수로 폴백합니다.
+   *  (로딩 중에는 loadAndAttachVrm 이 구형 도형을 숨겨 두므로 깜빡임이 없습니다) */
+  setTimeout(() => {
+    if (fired) return;
+    if (!vrmCtl) {
+      vrmLoadSeq++;
+      vrmLoadP = null; vrmLoadId = null;
+      vrmStatus = 'error'; vrmError = 'boot timeout';
+      playerBody.body.visible = true;        // 진짜 실패/타임아웃일 때만 폴백 도형 표시
+    }
+    once();
+  }, 6000);
 }
 function _warmStep() {
   if (_warmIdx >= _warmTasks.length) { _finishWarm(); return; }
@@ -7372,6 +7405,11 @@ window.__ONLINE = online;
 window.__SR = {
   G, P, save, opponent, rig: null, input,
   body: () => playerBody,
+  /* v1.28.82 — 검증용: VRM 아바타 객체(뼈·라켓 그립 실측) */
+  vrm: () => vrmCtl,
+  rivalVrm: () => rivalVrmCtl,
+  camObj: () => camera,
+  G_: () => G,
   /* v1.28.76 — 가방 캐릭터(시우·하린 2톱): 전환 · 저장값 · 지연 로딩 VRM 상태(검증용) */
   setAvatar: (id, opt) => applyAvatarPersist(id, opt),
   avatar: () => avatarId(),
@@ -7381,6 +7419,7 @@ window.__SR = {
     bodyVisible: playerBody.body.visible, rootVisible: playerBody.root.visible,
     ctl: vrmCtl ? vrmCtl.state() : null,
     warm: vrmWarmInfo,
+    bootVrmDone: _bootVrmDone,
     /* v1.28.76 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
     rival: {
       want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
@@ -7778,7 +7817,7 @@ window.__SR = {
     netState: () => (gym && gym.netState ? gym.netState() : null),
     netResetPeak: () => (gym && gym.netResetPeak ? gym.netResetPeak() : null),
     sheen: () => (gym && gym.sheenState ? gym.sheenState() : null),
-    /* v1.28.81 — 실사급 코트 텍스처(원목 마루 · 녹색 PVC 매트) 상태 */
+    /* v1.28.82 — 실사급 코트 텍스처(원목 마루 · 녹색 PVC 매트) 상태 */
     srTex: () => (gym && gym.srTexState ? gym.srTexState() : null),
     srSheen: (on) => (gym && gym.srSheen ? gym.srSheen(on) : null),
     srMatColor: (hex) => (gym && gym.srMatColor ? gym.srMatColor(hex) : null),

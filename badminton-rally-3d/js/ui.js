@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.81';
+} from './config.js?v=1.28.82';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -27,14 +27,21 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.81';
+} from './store.js?v=1.28.82';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.81';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.81';
-import { AI_STYLES } from './ai.js?v=1.28.81';
+} from './progress.js?v=1.28.82';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.82';
+import { AI_STYLES } from './ai.js?v=1.28.82';
+
+/* v1.28.82 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
+ *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
+ *    ① 예약어/사칭 금지 ② localStorage 사용 이력(내가 쓴 닉 · 1:1 에서 만난 상대 닉) ③ 1:1 매칭·대기실 실시간 상대 닉 대조 */
+export const NICK_RESERVED_EXACT = ['ai', '나', '상대'];
+export const NICK_RESERVED_PART = ['관리자', '운영자', 'admin', 'system', 'courtsmash', '코트스매시', 'shuttlix', '셔틀릭스'];
+export const NICK_USED_KEY = 'courtsmash.nick.used.v1';
 
 /* v1.28.79 — 상자 보상 스킨 등급 문구 1:1: 보상 객체(r.skin)의 rarity·gradeName 이 아니라
  *  스킨 도감(skinById(id).rarity)을 단일 기준으로 6등급 문구(일반/고급/레어/에픽/레전드/히든)를 뽑습니다.
@@ -235,7 +242,7 @@ export class UI {
     /* v1.26.2 — 코트 스킨: 시작 화면 상단 칩 + 경기 설정 시트의 스킨 카드 */
     const mCourt = $('#m-court');
     if (mCourt) mCourt.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
-    /* v1.28.81 — 로비 좌상단 프로필(아바타/이름) 클릭 → 깔끔한 닉네임 편집 모달 */
+    /* v1.28.82 — 로비 좌상단 프로필(아바타/이름) 클릭 → 깔끔한 닉네임 편집 모달 */
     const _openNick = () => { try { g.sfx.unlock(); g.sfx.ui(); } catch (e) { /* 무시 */ } this.openNickModal(); };
     const _avaEl = $('#lobby-ava'), _nmEl = $('#lobby-name');
     if (_avaEl) {
@@ -263,6 +270,13 @@ export class UI {
           else if (e.key === 'Escape') { this.closeNickModal(); }
         });
       }
+    }
+    /* v1.28.82 — 저장된 닉네임이 있으면 사용 이력에 시드(이전 버전에서 바꾼 닉도 중복 검사 대상) */
+    try { const _sn = this.currentNick(); if (_sn) this.rememberNick(_sn); } catch (e) { /* 무시 */ }
+    /* v1.28.82 — 창 폭이 바뀌면 VS 점수판 닉네임 맞춤(fitVsNick)을 다시 계산 */
+    if (typeof window !== 'undefined' && !this._nickResizeBound) {
+      this._nickResizeBound = true;
+      window.addEventListener('resize', () => { try { this.fitVsNick(true); } catch (e) { /* 무시 */ } });
     }
     const skinBox = $('#skin-group');
     if (skinBox) {
@@ -1323,7 +1337,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.81';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.82';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -1331,7 +1345,7 @@ export class UI {
     if (avWrap) avWrap.dataset.avatar = avId;
     const nmEl = document.getElementById('lobby-name');
     if (nmEl) {
-      /* v1.28.81 — 내 닉네임(저장값) 우선 · 없으면 기본 표시(시우/하린) 유지 */
+      /* v1.28.82 — 내 닉네임(저장값) 우선 · 없으면 기본 표시(시우/하린) 유지 */
       const nick = String((save.profile && save.profile.nick) || '').trim();
       nmEl.textContent = nick || (avId === 'harin' ? '하린' : '시우');
       nmEl.title = '닉네임 변경';
@@ -1340,16 +1354,57 @@ export class UI {
     box.setAttribute('aria-label', '레벨 ' + e.level + ' · 경험치 ' + (e.max ? '최고 레벨' : ((e.exp | 0) + ' / ' + e.need)));
   }
 
-  /* ---------------- v1.28.81 — 내 닉네임 변경 모달 ---------------- */
+  /* ---------------- v1.28.82 — 내 닉네임 변경 모달 ---------------- */
   defaultNick() {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || (save.playerGender === 'female' && save.avatar !== 'siwoo')) ? 'harin' : 'siwoo';
     return avId === 'harin' ? '하린' : '시우';
   }
   currentNick() { return String((save.profile && save.profile.nick) || '').trim(); }
 
+  /* v1.28.82 — 닉네임 비교 정규화: NFC + 모든 공백 제거 + 소문자 ("Admin" = "a d m i n" = "ADMIN") */
+  nickNorm(raw) {
+    const t = String(raw == null ? '' : raw);
+    let n = t;
+    try { n = t.normalize('NFC'); } catch (e) { /* 구형 브라우저는 그대로 */ }
+    return n.replace(/\s+/g, '').toLowerCase();
+  }
+  /* v1.28.82 — localStorage 닉네임 사용 이력: { mine: [내가 쓴 닉], others: [1:1 에서 만난 상대 닉] } (정규화 키) */
+  _nickStore() {
+    const arr = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : []);
+    try {
+      const o = JSON.parse(localStorage.getItem(NICK_USED_KEY) || '{}') || {};
+      return { mine: arr(o.mine), others: arr(o.others) };
+    } catch (e) { return { mine: [], others: [] }; }
+  }
+  _nickStoreSave(o) {
+    try {
+      o.mine = Array.from(new Set(o.mine)).slice(-40);
+      o.others = Array.from(new Set(o.others)).slice(-60);
+      localStorage.setItem(NICK_USED_KEY, JSON.stringify(o));
+    } catch (e) { /* 무시 */ }
+  }
+  nickHistory() { return this._nickStore(); }
+  /* 내가 실제로 저장한 닉네임만 이력에 기록(타이핑 중간값은 기록하지 않음) */
+  rememberNick(raw) {
+    const key = this.nickNorm(raw);
+    if (!key) return false;
+    const o = this._nickStore();
+    if (o.mine.indexOf(key) < 0) { o.mine.push(key); this._nickStoreSave(o); }
+    return true;
+  }
+  /* 1:1 대전에서 본 상대 닉네임을 이 기기 이력에 기록 → 같은 닉으로 바꾸는 것을 차단 */
+  rememberPeerNick(raw) {
+    const key = this.nickNorm(raw);
+    if (!key || key.length < 2) return false;
+    const o = this._nickStore();
+    if (o.others.indexOf(key) < 0) { o.others.push(key); this._nickStoreSave(o); }
+    return true;
+  }
+
   /* 닉네임 검증 — { ok, value, msg }
    *  · 최대 10자(코드포인트 기준) · 공백만 불가 · 특수문자 과다(3개 이상) 불가 · 기본 금칙어 필터
-   *  · 허용 문자(한글·영문·숫자·공백·- _ .) 외는 제거 후 검증 */
+   *  · 허용 문자(한글·영문·숫자·공백·- _ .) 외는 제거 후 검증
+   *  · v1.28.82 — ① 예약어/사칭 금지 ② 이 기기 사용 이력(내 닉·1:1 상대 닉) 중복 금지 (대소문자·공백 무시) */
   validateNick(raw) {
     const NICK_BAD = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '개색기', '좆', '존나', '졸라', '미친놈', 'fuck', 'shit', 'bitch', 'asshole', 'nigger', 'cunt', 'porn'];
     let s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
@@ -1363,6 +1418,17 @@ export class UI {
     if (special > 2) return { ok: false, value: s, msg: '특수문자는 2개까지만 쓸 수 있어요' };
     const low = s.toLowerCase().replace(/\s+/g, '');
     if (NICK_BAD.some((w) => low.indexOf(w) >= 0)) return { ok: false, value: s, msg: '사용할 수 없는 단어가 들어 있어요' };
+    /* ① 시스템 예약어·사칭 방지 — 대소문자·공백 무시 비교 */
+    const key = this.nickNorm(s);
+    if (NICK_RESERVED_EXACT.indexOf(key) >= 0) return { ok: false, value: s, msg: '사용할 수 없는 예약어예요' };
+    if (NICK_RESERVED_PART.some((w) => key.indexOf(w) >= 0)) return { ok: false, value: s, msg: '운영자·게임 이름은 닉네임으로 쓸 수 없어요' };
+    /* ② localStorage 사용 이력 — 기본 이름(시우/하린)과 지금 쓰는 닉네임은 통과 */
+    const curKey = this.nickNorm(this.currentNick());
+    if (key !== this.nickNorm('시우') && key !== this.nickNorm('하린') && key !== curKey) {
+      const hist = this._nickStore();
+      if (hist.mine.indexOf(key) >= 0) return { ok: false, value: s, msg: '이 기기에서 이미 사용한 닉네임이에요' };
+      if (hist.others.indexOf(key) >= 0) return { ok: false, value: s, msg: '1:1 대전에서 만난 상대가 쓰던 닉네임이에요' };
+    }
     if (hadDisallowed && !s) return { ok: false, value: '', msg: '한글·영문·숫자로 입력해 주세요' };
     return { ok: true, value: s, msg: '' };
   }
@@ -1393,6 +1459,7 @@ export class UI {
     }
     if (inp) inp.value = v.value;
     if (this.game.setNick) this.game.setNick(v.value);
+    this.rememberNick(v.value);
     this.applyNickChange(v.value, v.value);
     if (err) { err.classList.add('ok'); err.textContent = '저장했어요'; }
     this.closeNickModal();
@@ -1415,6 +1482,7 @@ export class UI {
     this.renderLobbyXp();
     const myNameEl = $('#vs-my-name');
     if (myNameEl) { const my = pick || '나'; myNameEl.textContent = my; myNameEl.title = my; }
+    this.fitVsNick(true);
     try { if (this.game.onNickChange) this.game.onNickChange(stored == null ? '' : stored); } catch (e) { /* 무시 */ }
     return pick;
   }
@@ -1692,7 +1760,7 @@ export class UI {
     const chip = document.getElementById('tier-chip'), fl = document.getElementById('tp-float');
     const fill = document.getElementById('tp-fill'), tT = document.getElementById('tier-trophy'), big = document.getElementById('tro-big');
     const promo = document.getElementById('tp-promo'), strip = document.getElementById('trophy-strip'), pop = document.getElementById('tro-pop');
-    if (!fl || !fill || !big) return false;      // v1.28.81 — 슬림 1줄 트로피 바(tier-chip/tier-trophy 제거)에서도 연출 유지
+    if (!fl || !fill || !big) return false;      // v1.28.82 — 슬림 1줄 트로피 바(tier-chip/tier-trophy 제거)에서도 연출 유지
     this.cancelTrophyGain();
     this._tpTimers = [];
     this._tpAnimRun = true;
@@ -2525,7 +2593,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.81" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.82" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2659,7 +2727,7 @@ export class UI {
         /* v1.28.70 — 가방 스킨 카드 레이아웃 개편: [썬네일 | 이름·등급] 상단 + 전체 폭 능력치/패시브 요약 + 하단 전체 폭 장착 버튼 */
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.81" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.82" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
           '</span>' +
@@ -3458,7 +3526,7 @@ export class UI {
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
     /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
     const icoHtml = (c.kind === 'skin' && c.skinId)
-      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.81" alt="" width="256" height="308" draggable="false"></i>'
+      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.82" alt="" width="256" height="308" draggable="false"></i>'
       : '<i class="cr-ico">' + c.icon + '</i>';
     elc.innerHTML = icoHtml + '<div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
@@ -4237,13 +4305,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.81';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.82';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.81';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.82';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -4264,6 +4332,37 @@ export class UI {
     $('#diff-label').textContent = onl
       ? '1:1 온라인'
       : (DIFF[dk] || DIFF.mid).short + ' · ' + (AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'] || AI_STYLES.attacker).tag;
+    this.fitVsNick();
+  }
+
+  /* v1.28.82 — VS 점수판 닉네임이 이름 줄 폭을 넘으면 폰트를 줄여 최대 10자까지 온전히 보이게 합니다.
+   *  (v1.28.82 은 이름 칸이 13px 로 눌려 "승우짱" → "승." 으로 잘렸습니다.)
+   *  · 이름·이름 줄 폭(점수 두자리·중앙 라벨 변화 포함)·뷰포트가 그대로면 다시 계산하지 않습니다. */
+  fitVsNick(force) {
+    if (typeof document === 'undefined') return;
+    const els = [document.getElementById('vs-my-name'), document.getElementById('ai-name')];
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 0;
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (!el) continue;
+      const row = el.parentElement;
+      const avail = row && row.getBoundingClientRect ? row.getBoundingClientRect().width : 0;
+      if (!(avail > 0)) continue;
+      const key = (el.textContent || '') + '|' + Math.round(avail * 10) + '|' + vw;
+      if (!force && el.dataset.fitKey === key) continue;
+      el.dataset.fitKey = key;
+      el.style.fontSize = '';
+      /* 브라우저는 소수 폰트 크기를 정수 px 로 반올림해 그립니다(8.6→9 · 9.5→10) — 실제 그려지는 정수 크기로 계산 */
+      const baseFs = parseFloat(getComputedStyle(el).fontSize) || 10;
+      const effBase = Math.max(1, Math.round(baseFs));
+      let need = el.scrollWidth;
+      try { const rg = document.createRange(); rg.selectNodeContents(el); const rw = rg.getBoundingClientRect().width; if (rw > 0) need = rw; } catch (e) { /* 무시 */ }
+      if (need > avail - 0.25) {   /* 0.25px 여유 — 소수점 반올림으로 말줄임(…)이 뜨지 않게 */
+        const per = need / effBase;                    /* 글자 크기 1px 당 실제 폭 */
+        const fit = Math.max(6, Math.floor((avail - 0.75) / per));
+        if (fit < effBase) el.style.fontSize = fit + 'px';
+      }
+    }
   }
   setRally(n) {
     const e = $('#rally-count');
@@ -5034,7 +5133,7 @@ export class UI {
     if (this.shopTab === 'evolve') { this._renderEvolve(body); return; }
     if (this.shopTab === 'preset') {
       const wrap = el('div', 'shop-presets');
-      /* v1.28.81 — 프리셋 카드 3D WebP 썸네일 통일 — 구형 작은 2D 캔버스(막대사탕) 아이콘 대신
+      /* v1.28.82 — 프리셋 카드 3D WebP 썸네일 통일 — 구형 작은 2D 캔버스(막대사탕) 아이콘 대신
        *  가방 31종과 같은 실제 racket3d.js 렌더(assets/rackets/preset*.webp) 를 즉시 로드 */
       const PRESET_THUMB = ['presetBasic', 'presetNeon', 'presetChampion'];
       PRESETS.forEach((p, pi) => {
@@ -5043,7 +5142,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.28.81';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.28.82';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

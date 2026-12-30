@@ -70,6 +70,9 @@ export class NetRoom {
     this.cb = opts.on || {};
     this.status = 'idle';
     this.peer = null;              // { id, nick, racket, ready, host }
+    this.peers = [];               // v1.28.82 — 같은 채널의 모든 참가자(닉네임 중복 실시간 확인용)
+    this._peerMap = Object.create(null);
+    this._peersSig = '';
     this.peerCount = 0;
     this.rtt = null;
     this._ref = 0;
@@ -228,9 +231,9 @@ export class NetRoom {
     }
   }
 
-  _trackPresence() {
+  _trackPresence(force) {
     const now = Date.now();
-    if (this._trackedAt && now - this._trackedAt < 1400) return;   // 프레즌스 rate limit 회피
+    if (!force && this._trackedAt && now - this._trackedAt < 1400) return;   // 프레즌스 rate limit 회피
     this._trackedAt = now;
     this._sendRaw({
       topic: this.topic, event: 'presence', ref: this._nextRef(), join_ref: this._joinRef,
@@ -243,23 +246,39 @@ export class NetRoom {
 
   _readPresence(payload, diff) {
     const seen = Object.create(null);
+    const map = this._peerMap || (this._peerMap = Object.create(null));
     const add = (key, metas) => {
       if (key === this.id) return;
       const meta = (metas && metas[0]) || {};
-      seen[key] = { key, nick: String(meta.nick || '').slice(0, 12), host: !!meta.host, racket: meta.racket || null };
+      const p = { key, nick: String(meta.nick || '').slice(0, 12), host: !!meta.host, racket: meta.racket || null };
+      seen[key] = p; map[key] = p;
     };
     if (diff) {
       Object.keys(payload.joins || {}).forEach((k) => add(k, payload.joins[k].metas));
-      Object.keys(payload.leaves || {}).forEach((k) => { if (k !== this.id) this._peerLeft(k); });
+      Object.keys(payload.leaves || {}).forEach((k) => { if (k !== this.id) { delete map[k]; this._peerLeft(k); } });
       const keys = Object.keys(seen);
       if (keys.length) this._onPeerMeta(seen[keys[0]]);
+      this._emitPeers();
       return;
     }
+    Object.keys(map).forEach((k) => { delete map[k]; });
     Object.keys(payload || {}).forEach((k) => add(k, payload[k].metas));
     const keys = Object.keys(seen);
     this.peerCount = keys.length;
     if (keys.length) this._onPeerMeta(seen[keys[0]]);
     else if (this._peerSeen) this._peerLeft();
+    this._emitPeers();
+  }
+
+  /* v1.28.82 — 참가자 목록 변경 시 on.peers(list) 알림 (닉네임 중복 확인용) */
+  _emitPeers() {
+    const map = this._peerMap || {};
+    const list = Object.keys(map).map((k) => map[k]);
+    const sig = list.map((p) => p.key + ':' + p.nick + ':' + (p.host ? 1 : 0)).join(',');
+    if (sig === this._peersSig) return;
+    this._peersSig = sig;
+    this.peers = list;
+    this._emit('peers', list);
   }
 
   _onPeerMeta(meta) {
@@ -322,6 +341,8 @@ export class NetRoom {
   announce(nick, racket, extra) {
     this._me = { nick: nick || '', racket: racket || null };
     this.send('hello', Object.assign({ nick: this._me.nick, racket: this._me.racket, host: this.host ? 1 : 0 }, extra || {}));
+    /* v1.28.82 — 닉네임을 바꿔 알릴 때 프레즌스 메타도 즉시 갱신(상대의 실시간 닉 중복 대조가 옛 닉을 보지 않게) */
+    if (this._joined) this._trackPresence(true);
   }
 
   /* 방 코드가 살아 있는지(상대가 붙어 있는지) 확인용 */

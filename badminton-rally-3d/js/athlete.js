@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.81';
+import { buildRacketModel } from './racket.js?v=1.28.82';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -975,6 +975,31 @@ for (const k0 in OH_POSE) {
 }
 const SW_S0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
 const SW_R0 = { sx: -0.72, sz: 0.10, ex: -1.00, wr: 0.04, roll: 0.06, sy: -0.32 };
+/* v1.28.82 — 샷별 몸통·무게중심 프로필(실기기 제보: "움직이는게 다 같아"):
+ *  스매시·점프 스매시 = 깊은 로드(뒤로 젖힘) → 강한 전경 크런치 + 긴 팔로우
+ *  클리어 = 아치형 로드 → 완만한 전경 + 길게 뻗는 팔로우(체중 앞발 이동)
+ *  드롭 = 작은 로드 → 임팩트 직전 감속(팔로우 짧음)
+ *  킬(공죽이기) = 짧은 로드 + 날카로운 크런치 · 드라이브/푸시 = 적은 상하 이동 + 빠른 수평 채찍
+ *  헤어핀/네트 = 무릎 깊은 크라우치 + 상체 전경(런지) */
+const SW_VAR = {
+  smash:     { crouch: 0.055, dip: 0.022, crunch: 0.075, follow: 0.055, arch: 0.035, twist: 1.15 },
+  jumpSmash: { crouch: 0.030, dip: 0.010, crunch: 0.085, follow: 0.060, arch: 0.045, twist: 1.15 },
+  clear:     { crouch: 0.042, dip: 0.016, crunch: 0.035, follow: 0.048, arch: 0.065, twist: 0.95 },
+  drop:      { crouch: 0.026, dip: 0.010, crunch: 0.020, follow: 0.012, arch: 0.032, twist: 0.75 },
+  kill:      { crouch: 0.026, dip: 0.016, crunch: 0.058, follow: 0.032, arch: 0.026, twist: 1.00 },
+  drive:     { crouch: 0.020, dip: 0.015, crunch: 0.046, follow: 0.032, arch: 0.010, twist: 0.60 },
+  push:      { crouch: 0.015, dip: 0.010, crunch: 0.032, follow: 0.022, arch: 0.008, twist: 0.45 },
+  hairpin:   { crouch: 0.072, dip: 0.032, crunch: 0.062, follow: 0.018, arch: 0.008, twist: 0.30 },
+  net:       { crouch: 0.072, dip: 0.032, crunch: 0.062, follow: 0.018, arch: 0.008, twist: 0.30 },
+  crossHairpin: { crouch: 0.072, dip: 0.032, crunch: 0.062, follow: 0.018, arch: 0.008, twist: 0.30 },
+  lift:      { crouch: 0.060, dip: 0.026, crunch: 0.050, follow: 0.022, arch: 0.010, twist: 0.35 },
+  under:     { crouch: 0.060, dip: 0.026, crunch: 0.050, follow: 0.022, arch: 0.010, twist: 0.35 },
+  serve:     { crouch: 0.020, dip: 0.012, crunch: 0.024, follow: 0.018, arch: 0.016, twist: 0.50 },
+  serveLong: { crouch: 0.042, dip: 0.016, crunch: 0.035, follow: 0.048, arch: 0.065, twist: 0.95 },
+  crossDrop: { crouch: 0.026, dip: 0.010, crunch: 0.020, follow: 0.012, arch: 0.032, twist: 0.75 },
+  jumpDrop:  { crouch: 0.026, dip: 0.010, crunch: 0.020, follow: 0.012, arch: 0.032, twist: 0.75 },
+  jumpCut:   { crouch: 0.026, dip: 0.016, crunch: 0.058, follow: 0.032, arch: 0.026, twist: 1.00 },
+};
 
 /* v1.28.57 — 같은 머티리얼끼리 작은 가닥 메시를 한 덩어리로 합칩니다(스파이키 헤어 21개 → 2드로우콜) */
 function mergeByMaterial(group) {
@@ -1590,20 +1615,26 @@ export class Athlete {
     return { active: !!a, id: a ? a.id : null, t: a ? +a.t.toFixed(2) : 0, dur: a ? a.dur : 0,
       list: list.map((x) => x.id), lobbyK: +this.lobbyK.toFixed(2), smile: +this.lobbySmile.toFixed(2) };
   }
-  /* v1.28.80 — 로비 대기 포즈 + 톡! 반응 오버레이(rxA 포맷) */
+  /* v1.28.80 — 로비 대기 포즈 + 톡! 반응 오버레이(rxA 포맷)
+   * v1.28.82 — 실기기 제보: "라캣 들고있는게 어색해"(얼굴·목 앞을 가리는 마이크 자세) →
+   *  · 시우: 오른팔을 어깨 옆으로 자연스럽게 내려 라켓을 옆·아래로 비스듬히(스포츠 선수 스탠스)
+   *  · 하린: 라켓을 오른쪽 옆구리 아래로 편하게 내려(약 40° 바깥) 후드·얼굴이 시원하게 보이는 스탠스
+   *  · 톡! 반응 8종(시우 4·하린 4)은 말풍선 컨셉에 맞는 \"확연히 다른 실루엣\"으로 분리했습니다:
+   *    하린 두근두근=양손 하트(라켓 잠시 숨김) · 양손 살랑=한 손 높게 번갈아 손인사 · 총총 점프=양팔 V 점프 · 신난 포즈=한 손 허리+한 손 번쩍
+   *    시우 주먹 불끈=두 주먹 가슴 앞 펌프 · 쿨한 손인사=관자놀이 옆 손 흔들기 · 라켓 톡톡=라켓 헤드 위아래 톡톡 · 파이팅=두 팔 앞으로 체스트 펌프 */
   _lobbyPose(dt, female, t) {
     const br = Math.sin(t * 1.7);            // 부드러운 어깨 호흡(세로 바운스 없음)
     let o;
     if (!female) {
-      /* 시우: 편안한 어깨너비 · 라켓을 오른 어깨에 기대듯 팔꿈치를 굽혀 들기 · 살짝 씩 미소 */
-      o = { lx: -0.56 + 0.025 * br, lz: 0.30, le: -1.88, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
-        rx: 0.02 - 0.03 * br, rz: 0.15, re: -0.30, rhand: 0,
+      /* 시우: 편안한 스포츠 스탠스 — 오른팔을 어깨 옆으로 내려 라켓을 옆·아래로 비스듬히(얼굴·목 가림 0) */
+      o = { lx: 0.10 + 0.02 * br, lz: 0.34, le: -0.46 - 0.02 * br, lw: 0.28, lroll: 0.14, ly: 0.14, sy: -0.05,
+        rx: 0.04 - 0.02 * br, rz: 0.16, re: -0.32, rhand: 0,
         head: -0.02, headZ: 0.045 + 0.018 * br, torso: 0.01, torsoZ: -0.02, body: 0 };
     } else {
-      /* 하린: 귀여운 스탠스 · 라켓을 가슴 옆에 톡 들기 · 고개 살짝 까딱 + 활짝 미소 */
+      /* 하린: 편안한 스탠스 — 라켓을 오른쪽 옆구리 아래로 비스듬히 내려 후드·얼굴이 시원하게 보임 */
       const tilt = Math.sin(t * 0.9) * 0.05;
-      o = { lx: -0.78 + 0.02 * br, lz: 0.40, le: -1.48, lw: 0.34, lroll: 0.22, ly: 0.12, sy: -0.10,
-        rx: 0.12 - 0.02 * br, rz: 0.44, re: -1.22, rhand: 0.05,
+      o = { lx: 0.10 + 0.02 * br, lz: 0.28, le: -0.56 - 0.02 * br, lw: 0.30, lroll: 0.12, ly: 0.16, sy: -0.02,
+        rx: 0.05 - 0.02 * br, rz: 0.15, re: -0.28, rhand: 0,
         head: -0.03, headZ: 0.11 + tilt + 0.012 * br, torso: 0.015, torsoZ: 0.035, body: 0 };
     }
     if (this.lobbyA) {
@@ -1617,58 +1648,69 @@ export class Athlete {
       if (R) for (const key in o) if (R[key] != null) o[key] = o[key] * (1 - w) + R[key] * w;
       if (k >= 1) this.lobbyA = null;
     }
+    /* 하린 손하트(두근두근!) 동안은 라켓을 잠시 숨겨 하트 실루엣이 100% 보이게 — 반응이 끝나면 원래대로 */
+    const hideRk = !!(this.lobbyA && this.lobbyA.id === 'wink_heart');
+    if (hideRk && !this._lobbyRkHidden) { this._lobbyRkHidden = true; if (this.racketGroup) this.racketGroup.visible = false; }
+    else if (!hideRk && this._lobbyRkHidden) { this._lobbyRkHidden = false; if (this.racketGroup) this.racketGroup.visible = true; }
+    this.racketHidden = !!this._lobbyRkHidden;
     return o;
   }
   _lobbyAct(e, k, w) {
-    const pump = Math.sin(Math.min(1, k / 0.5) * Math.PI);
     switch (e.id) {
-      case 'fist_bump': {        // 시우 — 주먹 불끈
-        const p = 0.5 + 0.5 * Math.sin(k * Math.PI * 3);
-        return { lx: -0.70 - p * 0.10, lz: 0.30, le: -1.95, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
-          rx: -0.95 - p * 0.35, rz: 0.42, re: -2.20 + p * 0.25, rhand: -0.25,
-          head: -0.05 - p * 0.03, headZ: 0.03, torso: -0.03, torsoZ: 0.02, body: 0 };
+      /* ---------------- 시우 4종 ---------------- */
+      case 'fist_bump': {        // 시우 — 두 주먹 가슴 앞 꽉 쥔 채 어깨를 당기며 씩씩하게 한 번 끌어당김
+        const p = 0.5 + 0.5 * Math.sin(Math.min(1, k * 1.25) * Math.PI * 2 - Math.PI / 2);
+        const pull = Math.max(0, Math.min(1, p));
+        return { lx: -0.84 - pull * 0.10, lz: 0.14, le: -2.16 + pull * 0.16, lw: 0.55, lroll: 0.25, ly: 0.75, sy: 0.22,
+          rx: -0.86 - pull * 0.10, rz: 0.10, re: -2.14 + pull * 0.18, rhand: 0.55,
+          head: -0.06 - pull * 0.03, headZ: 0.02, torso: -0.045, torsoZ: 0.01, body: 0.008 * pull };
       }
-      case 'cool_hi': {          // 시우 — 쿨한 손인사(이마 옆 손 + 고개 살짝 끄덕)
+      case 'cool_hi': {          // 시우 — 왼손을 관자놀이 옆에 가볍게 올려 흔들고 여유롭게 고개 끄덕
+        const wv = Math.sin(e.t * 8.2);
         const nod = Math.sin(Math.min(1, k * 1.7) * Math.PI);
-        return { lx: -0.62, lz: 0.30, le: -1.95, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
-          rx: -0.30 - 1.50, rz: 0.12 - 0.54 + Math.sin(k * Math.PI * 2) * 0.10 * (k < 0.6 ? 1 : 0), re: -0.45 - 1.48, rhand: -0.22,
-          head: 0.03 + 0.06 * nod, headZ: 0.05, torso: 0.0, torsoZ: 0.03, body: 0 };
+        return { lx: 0.10, lz: 0.34, le: -0.46, lw: 0.28, lroll: 0.14, ly: 0.14, sy: -0.05,
+          rx: -2.02 + wv * 0.06, rz: 0.34 + wv * 0.22, re: -1.78, rhand: 0.20,
+          head: 0.03 + 0.07 * nod, headZ: 0.07 + wv * 0.02, torso: 0.0, torsoZ: 0.03, body: 0 };
       }
-      case 'racket_tap': {       // 시우 — 라켓 톡톡(라켓을 가슴 앞으로 세워 두 번 톡)
+      case 'racket_tap': {       // 시우 — 라켓을 앞에 세우고 손목으로 라켓 헤드를 위아래로 톡톡 두 번 튕김
         const tap = Math.abs(Math.sin(k * Math.PI * 3));
-        return { lx: -0.98 - tap * 0.14, lz: 0.24, le: -1.25 - tap * 0.10, lw: 0.42, lroll: 0.12, ly: 0.15, sy: -0.10,
-          rx: -0.88 - tap * 0.06, rz: 0.18, re: -1.30, rhand: -0.18,
-          head: 0.07 + tap * 0.02, headZ: 0.03, torso: 0.02, torsoZ: 0.0, body: 0 };
+        return { lx: -1.02 - tap * 0.14, lz: 0.26, le: -1.12 - tap * 0.16, lw: 0.52 + tap * 0.42, lroll: 0.30, ly: 0.60, sy: 0.20,
+          rx: 0.06, rz: 0.18, re: -0.38, rhand: 0,
+          head: 0.12 + tap * 0.03, headZ: 0.03, torso: 0.03, torsoZ: 0.0, body: 0.006 * tap };
       }
-      case 'cheer_up': {         // 시우 — 파이팅(두 주먹 번쩍)
-        const p = 0.5 + 0.5 * Math.sin(k * Math.PI * 3);
-        return { lx: -1.35 - p * 0.30, lz: 0.36, le: -1.65 + p * 0.2, lw: 0.95, lroll: 0.35, ly: 0.2, sy: -0.1,
-          rx: -1.45 - p * 0.30, rz: 0.34, re: -1.95 + p * 0.22, rhand: -0.2,
-          head: -0.06, headZ: 0.04, torso: -0.04, torsoZ: 0.0, body: 0.010 * p };
+      case 'cheer_up': {         // 시우 — 두 팔을 크게 앞으로 당기며 어퍼컷/체스트 펌프
+        const p = 0.5 - 0.5 * Math.cos(Math.min(1, k * 1.15) * Math.PI * 2);
+        const up = Math.max(0, Math.min(1, p));
+        return { lx: -1.06 - up * 0.62, lz: 0.06, le: -2.12 + up * 1.02, lw: 0.86, lroll: 0.28, ly: 0.48, sy: 0.16,
+          rx: -1.06 - up * 0.62, rz: 0.06, re: -2.12 + up * 1.02, rhand: 0.5,
+          head: -0.07 - up * 0.04, headZ: 0.02, torso: -0.055, torsoZ: 0.0, body: 0.016 * up };
       }
-      case 'wave_both': {        // 하린 — 양손 살랑 흔들기
-        const wv = Math.sin(e.t * 9.5), wv2 = Math.sin(e.t * 9.5 + 0.7);
-        return { lx: -1.42 + wv * 0.16, lz: 0.30 + wv * 0.10, le: -1.30, lw: 0.30, lroll: 0.15, ly: 0.10, sy: -0.05,
-          rx: -1.48 + wv2 * 0.16, rz: 0.30 + wv2 * 0.12, re: -1.25, rhand: 0,
-          head: -0.03, headZ: 0.10 + wv * 0.04, torso: 0.005, torsoZ: 0.04 + wv * 0.02, body: 0 };
-      }
-      case 'hop_giggle': {       // 하린 — 총총 작은 점프 + 웃음
-        const hop = Math.abs(Math.sin(k * Math.PI * 3));
-        return { lx: -0.55 - hop * 0.25, lz: 0.50, le: -1.30, lw: 0.35, lroll: 0.2, ly: 0.1, sy: -0.10,
-          rx: -0.50 - hop * 0.25, rz: 0.55, re: -1.25, rhand: 0,
-          head: -0.05, headZ: 0.13, torso: -0.02, torsoZ: 0.03, body: 0.055 * hop };
-      }
-      case 'wink_heart': {       // 하린 — 깜찍 윙크 + 두 손 하트 + 핑크 하트 💕 팝업 (활짝 웃음)
+      /* ---------------- 하린 4종 ---------------- */
+      case 'wink_heart': {       // 하린 — 양손을 가슴 앞에 모아 하트 모양(양쪽 팔꿈치 바깥·손목 모음) + 고개 갸웃 + 활짝 미소 (라켓은 잠시 숨김)
         const sw = Math.sin(e.t * 6.2);
-        return { lx: -0.92 + sw * 0.05, lz: 0.46, le: -1.62, lw: 0.30, lroll: 0.30, ly: 0.12, sy: -0.06,
-          rx: -0.88 - sw * 0.05, rz: 0.50, re: -1.72, rhand: -0.1,
-          head: -0.02, headZ: 0.16 + sw * 0.03, torso: 0.005, torsoZ: 0.06, body: 0 };
+        const beat = Math.max(0, Math.sin(Math.min(1, k * 1.2) * Math.PI));
+        return { lx: -0.74 - beat * 0.04, lz: -0.22, le: -2.05, lw: 1.15 + sw * 0.05, lroll: -0.40, ly: 1.15, sy: 0.45,
+          rx: -0.74 - beat * 0.04, rz: -0.22, re: -2.05, rhand: 1.15 - sw * 0.05,
+          head: 0.0, headZ: 0.17 + sw * 0.03, torso: 0.01, torsoZ: 0.05, body: 0.010 * beat };
       }
-      case 'excited': {          // 하린 — 신난 포즈(두 주먹 가슴 앞에서 씰룩)
-        const sh = Math.sin(e.t * 8.5);
-        return { lx: -0.88 + sh * 0.08, lz: 0.42, le: -1.95, lw: 0.40, lroll: 0.25, ly: 0.12, sy: -0.08,
-          rx: -0.85 - sh * 0.08, rz: 0.55, re: -2.05, rhand: -0.15,
-          head: 0.02 + sh * 0.03, headZ: 0.09 + sh * 0.04, torso: 0.01, torsoZ: 0.05 + sh * 0.03, body: 0.012 * Math.abs(sh) };
+      case 'wave_both': {        // 하린 — 라켓팔은 옆으로 내리고, 왼손을 높이 올려 좌우로 살랑살랑 크게 손인사(+라켓 손도 가볍게 흔들)
+        const a = Math.sin(e.t * 9.0), b = Math.sin(e.t * 9.0 + Math.PI);
+        return { lx: 0.10 + a * 0.10, lz: 0.30, le: -0.50, lw: 0.28, lroll: 0.12, ly: 0.16, sy: -0.02,
+          rx: -2.30 + b * 0.08, rz: 0.30 + b * 0.26, re: -0.70, rhand: 0.25,
+          head: -0.02, headZ: 0.13 + a * 0.04, torso: 0.0, torsoZ: 0.04 + a * 0.02, body: 0 };
+      }
+      case 'hop_giggle': {       // 하린 — 무릎 살짝 굽혔다 톡 튀어 오르며 양팔 V자로 크게 벌림
+        const hop = Math.abs(Math.sin(k * Math.PI * 3));
+        const upK = Math.min(1, k / 0.12);
+        return { lx: -2.30 - hop * 0.06, lz: -0.46 - hop * 0.08, le: -0.32, lw: 0.34, lroll: 0.14, ly: 0.10, sy: 0.06,
+          rx: -2.30 - hop * 0.06, rz: 0.46 + hop * 0.08, re: -0.32, rhand: 0.30,
+          head: -0.08 * upK, headZ: 0.10 + hop * 0.03, torso: -0.03 * upK, torsoZ: 0.02, body: 0.075 * hop };
+      }
+      case 'excited': {          // 하린 — 한 손(왼손)은 허리에, 라켓 손은 위로 번쩍 + 고개 갸웃·통통 리듬
+        const bnc = Math.abs(Math.sin(e.t * 8.0));
+        return { lx: -2.52 - bnc * 0.06, lz: 0.26, le: -0.42, lw: 1.38 + bnc * 0.08, lroll: 0.14, ly: 0.20, sy: 0.05,
+          rx: 0.30, rz: 0.60, re: -1.74, rhand: 0.0,
+          head: 0.02, headZ: 0.16 + bnc * 0.03, torso: -0.02, torsoZ: 0.05, body: 0.018 * bnc };
       }
       default: return null;
     }
@@ -3059,7 +3101,11 @@ export class Athlete {
     const lobbyK = this.lobbyK;
     const lobbySmileT = this.lobbyK * (this._isFemale === true ? 0.58 : 0.34);
     this.lobbySmile += (lobbySmileT - this.lobbySmile) * (1 - Math.exp(-6 * dt));
-    if (!s.lobby) this.lobbyA = null;
+    if (!s.lobby) {
+      this.lobbyA = null;
+      if (this._lobbyRkHidden) { this._lobbyRkHidden = false; if (this.racketGroup) this.racketGroup.visible = true; }
+      this.racketHidden = false;
+    }
 
     /* ---------------- v1.12 득점 · 실점 리액션 ----------------
      *  실제 경기처럼 짧고 자연스럽게: 득점은 라켓을 들어 올리며 주먹을 불끈,
@@ -3427,6 +3473,25 @@ export class Athlete {
       }
     }
     this._wtLoad = wtLoad; this._wtPush = wtPush;
+    /* v1.28.82 — 샷별 몸통 프로필 포락선(로드 → 임팩트 전경 → 팔로우) */
+    let swVar = null;
+    if (this.swingState && !this.swingState.fake) {
+      const stY = this.swingState;
+      const keyY = stY.type;
+      const P = SW_VAR[keyY];
+      if (P) {
+        const pY = Math.max(0, Math.min(1, stY.t / stY.dur));
+        const eY = _e0c01;
+        const lK = pY < 0.30 ? eY(pY / 0.30) : (pY < 0.36 ? 1 : Math.max(0, 1 - eY((pY - 0.36) / 0.14)));
+        const pK = pY < 0.38 ? 0 : (pY < 0.62 ? eY((pY - 0.38) / 0.24) : (pY < 0.80 ? 1 : Math.max(0, 1 - eY((pY - 0.80) / 0.20))));
+        const fK = pY < 0.62 ? 0 : (pY < 0.84 ? eY((pY - 0.62) / 0.22) : Math.max(0, 1 - eY((pY - 0.84) / 0.16)));
+        swVar = { key: keyY, load: lK, push: pK, follow: fK,
+          dip: P.crouch * lK + P.dip * pK,
+          crunch: P.crunch * pK + P.follow * fK - P.arch * lK,
+          twist: P.twist, backhand: !!stY.backhand };
+      }
+    }
+    this._swVar = swVar;
     /* v1.28.76 — 스윙 종료 감지 → 착지 복원 settle 트리거 */
     if (this._swPrev && !this.swingState && this._swPrev !== 'fake') {
       const pt = this._swPrev;
@@ -4257,7 +4322,8 @@ export class Athlete {
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
-      + scHop - scDip * 0.045 - 0.030 * wtLoad + 0.040 * wtPush - 0.026 * (this._swRec || 0);
+      + scHop - scDip * 0.045 - 0.030 * wtLoad + 0.040 * wtPush - 0.026 * (this._swRec || 0)
+      - (swVar ? swVar.dip : 0);   /* v1.28.82 — 샷별 크라우치/딥 */
     this.body.position.z = lg * 0.20 + sd * 0.08 + 0.085 * wShift + 0.075 * scW * scTl
       - 0.045 * scW * (1 - scTl) + 0.05 * defPush + 0.055 * wFollow + 0.065 * undK - 0.050 * wtLoad + 0.045 * wtPush;
 
@@ -4265,6 +4331,7 @@ export class Athlete {
     const leanT = runK * 0.075 + lg * 0.14 + landK * 0.13 * landImp + backK * -0.06 + 0.055 * wFwd - 0.035 * wBack
       + frontK * 0.05 + 0.05 * scW * scTl - 0.04 * scW * (1 - scTl) + 0.18 * defK - 0.22 * jArch
       - 0.030 * wtLoad + 0.055 * wtPush
+      + (swVar ? swVar.crunch : 0)   /* v1.28.82 — 샷별 전경 크런치/아치 */
       + 0.26 * sd + 0.10 * Math.max(0, sideDef)
       + 0.06 * serveK + 0.12 * recvK + 0.12 * wFollow + 0.10 * undK * (1 - 0.6 * Math.min(1, sideDef))
       - 0.08 * Math.min(1, sideDef);   // v1.28.57 — 사이드 수비는 상체를 덜 숙이고 옆으로 기입니다

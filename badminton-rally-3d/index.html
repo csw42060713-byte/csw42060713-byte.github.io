@@ -51,7 +51,7 @@
   window.__SR_SHOW_FATAL = showFatal;
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.28.81" />
+<link rel="stylesheet" href="./css/style.css?v=1.28.82" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -149,7 +149,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.28.81';
+      img.src = 'assets/keyart-splash.jpg?v=1.28.82';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -164,7 +164,7 @@
       <!-- v1.28.78 — 사파이어 블루·시안·골드 로비 상단: 좌측 시우/하린 실제 얼굴 아바타 + LV.N + XP 바 · 우측 골드·열쇠·체육관·설정 -->
       <header class="sb-top v78-top">
         <div class="v78-id">
-          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.81" alt="" width="44" height="44" draggable="false" /></span>
+          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.82" alt="" width="44" height="44" draggable="false" /></span>
           <div id="lobby-xp" class="lobby-xp v78-idm" role="status" aria-label="레벨과 경험치">
             <span class="v78-idrow"><b class="v78-name" id="lobby-name" role="button" tabindex="0" aria-label="내 닉네임 변경">시우</b><b class="lx-lv" id="lobby-lv">LV.1</b></span>
             <span class="lx-bar"><i id="lobby-xp-fill" style="width:0%"></i></span>
@@ -186,7 +186,7 @@
       <div id="tp-promo" class="tp-promo hidden" aria-live="polite"></div>
       <div id="tro-fly" class="tro-fly" aria-hidden="true"></div>
 
-      <!-- v1.28.81 — 로비 상단 대청소: 중복 줄(D조 100 | COURT SMASH BADMINTON) 완전히 제거 · 트로피 바는 슬림 1줄
+      <!-- v1.28.82 — 로비 상단 대청소: 중복 줄(D조 100 | COURT SMASH BADMINTON) 완전히 제거 · 트로피 바는 슬림 1줄
            (메달 아이콘 · 🏆 N · 슬림 게이지 바 · 보기 › · 우측 보상 +10G 칩)만 남겼습니다. -->
       <div class="lobby-head v78-head v81-slim">
         <div id="trophy-strip" class="tier-progress tro-strip v81-tro" role="button" tabindex="0" aria-label="트로피 로드 열기">
@@ -260,7 +260,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b>훈련장</b><small>6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small>실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.81</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.28.82</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -487,16 +487,19 @@
   <!-- ================= HUD ================= -->
   <div id="hud" class="hidden">
     <!-- v1.28.67 — 양 팀 컬러 VS 점수판(블루 나 · 레드/오렌지 상대) · 트로피 · 이름 · 실시간 체력 바 · 큰 점수 (컴팩트 높이 ≤58px) -->
+    <!-- v1.28.82 — 2줄 레이아웃: 1줄 닉네임(최대 10자 온전히) / 2줄 🏆 N + 슬림 체력 바 · 서브 점은 아바타 모서리 배지 -->
     <div class="scoreboard vs-hud" role="status" aria-label="점수판">
       <div class="sb-team me">
-        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.81" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.28.82" alt="" width="34" height="34" draggable="false" /></span>
+        <i class="serve-dot" id="serve-me"></i>
         <div class="sbt-info">
           <div class="sbt-top">
-            <span class="sbt-trobox" aria-label="내 트로피"><i class="sbt-tro" aria-hidden="true">🏆</i><b class="sbt-tro-n" id="vs-my-trophy">0</b></span>
             <span class="sbt-name" id="vs-my-name">나</span>
-            <i class="serve-dot" id="serve-me"></i>
           </div>
-          <div class="sbt-sta" id="vs-my-sta"><i id="vs-my-sta-fill"></i></div>
+          <div class="sbt-bot">
+            <span class="sbt-trobox" aria-label="내 트로피"><i class="sbt-tro" aria-hidden="true">🏆</i><b class="sbt-tro-n" id="vs-my-trophy">0</b></span>
+            <div class="sbt-sta" id="vs-my-sta"><i id="vs-my-sta-fill"></i></div>
+          </div>
         </div>
         <div class="sb-score" id="me-score">0</div>
         <div class="sb-sets" id="me-sets"></div>
@@ -512,13 +515,15 @@
         <div class="sb-score" id="ai-score">0</div>
         <div class="sbt-info">
           <div class="sbt-top">
-            <i class="serve-dot" id="serve-ai"></i>
             <span class="sbt-name" id="ai-name">AI</span>
-            <span class="sbt-trobox" aria-label="상대 트로피"><b class="sbt-tro-n" id="vs-ai-trophy">0</b><i class="sbt-tro" aria-hidden="true">🏆</i></span>
           </div>
-          <div class="sbt-sta" id="vs-ai-sta"><i id="vs-ai-sta-fill"></i></div>
+          <div class="sbt-bot">
+            <span class="sbt-trobox" aria-label="상대 트로피"><b class="sbt-tro-n" id="vs-ai-trophy">0</b><i class="sbt-tro" aria-hidden="true">🏆</i></span>
+            <div class="sbt-sta" id="vs-ai-sta"><i id="vs-ai-sta-fill"></i></div>
+          </div>
         </div>
-        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.28.81" alt="" width="34" height="34" draggable="false" /></span>
+        <i class="serve-dot" id="serve-ai"></i>
+        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.28.82" alt="" width="34" height="34" draggable="false" /></span>
       </div>
     </div>
 
@@ -989,7 +994,7 @@
   <div id="lobby-bubble" class="lobby-bubble" aria-live="polite"></div>
   <div id="lobby-hearts" class="lobby-hearts" aria-hidden="true"></div>
 
-  <!-- v1.28.81 — 내 닉네임 변경 모달 (로비 좌상단 프로필 아바타/이름 클릭) -->
+  <!-- v1.28.82 — 내 닉네임 변경 모달 (로비 좌상단 프로필 아바타/이름 클릭) -->
   <div id="nickmodal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nick-title">
     <div class="overlay-card nick-card">
       <div class="nick-head">
@@ -1026,8 +1031,8 @@
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.28.81" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.28.82" } }
 </script>
-<script type="module" src="./js/main.js?v=1.28.81"></script>
+<script type="module" src="./js/main.js?v=1.28.82"></script>
 </body>
 </html>

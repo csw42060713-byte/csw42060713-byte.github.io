@@ -6,13 +6,14 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.81';
-import { drawRacket } from './card.js?v=1.28.81';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.82';
+import { drawRacket } from './card.js?v=1.28.82';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
 const num = (v, def, min, max) => (typeof v === 'number' && isFinite(v) ? clampNum(v, min, max) : def);
 const str = (v, n) => String(v == null ? '' : v).slice(0, n || 12);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const POS_HZ = 30;             // 위치 브로드캐스트 30Hz (33ms) — 보간과 함께 60fps 곡선을 만듭니다
 const PEER_TIMEOUT = 6500;     // 이 시간 동안 상대 신호가 없으면 끊김 안내
@@ -97,13 +98,28 @@ export class OnlineNet {
     this._bound = true;
     const B = this.el;
     if (B.nick) {
+      /* v1.28.82 — 1:1 로비 닉네임도 프로필 모달과 같은 검증(예약어·이력·금칙어·공백/대소문자 정규화) */
       B.nick.addEventListener('input', () => {
         const n = str(B.nick.value.replace(/[^\w가-힣ㄱ-ㅎㅏ-ㅣ\-_. ]/g, ''), 10);
         if (B.nick.value !== n) B.nick.value = n;
-        this.game.setNick(n);
+        if (!B.nick.value.trim()) { this._err(''); return; }
+        const v = this._validateNick(B.nick.value);
+        if (!v.ok) { this._err(v.msg); return; }
+        this._err('');
+        if (v.value !== this.game.nick()) this.game.setNick(v.value);
       });
       B.nick.addEventListener('blur', () => {
-        if (!B.nick.value.trim()) { B.nick.value = this.game.nick(); this.game.setNick(B.nick.value); }
+        if (!B.nick.value.trim()) { B.nick.value = this.game.nick(); this._err(''); return; }
+        const v = this._validateNick(B.nick.value);
+        if (!v.ok) {
+          this._err(v.msg);
+          B.nick.value = this.game.nick();
+          return;
+        }
+        this._err('');
+        if (B.nick.value !== v.value) B.nick.value = v.value;
+        this._rememberNick(v.value);
+        if (v.value !== this.game.nick()) this.game.setNick(v.value);
       });
     }
     if (B.create) B.create.addEventListener('click', () => { this.game.sfx(); this._create(); });
@@ -160,11 +176,29 @@ export class OnlineNet {
     if (Q.ai) Q.ai.addEventListener('click', () => { this.game.sfx(); this.queueToAI('manual'); });
     if (Q.cancel) Q.cancel.addEventListener('click', () => { this.game.sfx(); this.cancelQueue(); });
   }
+  /* ---------------- v1.28.82 — 닉네임 중복 방지 보조 ---------------- */
+  _normNick(v) {
+    const t = String(v == null ? '' : v);
+    let n = t;
+    try { n = t.normalize('NFC'); } catch (e) { /* 구형 브라우저 */ }
+    return n.replace(/\s+/g, '').toLowerCase();
+  }
+  _myNick() { return String(this.game.nick() || '').trim(); }
+  _sameNick(a, b) { const x = this._normNick(a); return !!x && x === this._normNick(b); }
+  _validateNick(raw) {
+    if (this.game.validateNick) { try { return this.game.validateNick(raw); } catch (e) { /* 무시 */ } }
+    const s = str(String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim(), 10);
+    return s ? { ok: true, value: s, msg: '' } : { ok: false, value: '', msg: '닉네임을 입력해 주세요' };
+  }
+  _rememberNick(n) { if (n && this.game.rememberNick) { try { this.game.rememberNick(n); } catch (e) { /* 무시 */ } } }
+  _rememberPeerNick(n) { if (n && this.game.rememberPeerNick) { try { this.game.rememberPeerNick(n); } catch (e) { /* 무시 */ } } }
   trophyNow() { try { return Math.max(0, Math.round(this.game.trophy ? this.game.trophy() : 0)); } catch (e) { return 0; } }
   queueRangeFor(t) { return t < 7 ? 150 : (t < 14 ? 300 : 500); }
   startQueue() {
     if (this.state === 'playing' || this.state === 'countdown') return false;
     if (this._offlineGuard()) return false;
+    /* v1.28.82 — 대기열 시작 전에도 닉네임 검증(예약어·이력·금칙어)을 통과해야 합니다 */
+    if (!this._ensureNick()) return false;
     this._closeRoom(true);
     if (this.el.lobby) this.el.lobby.classList.add('hidden');
     if (this.el.roomScreen) this.el.roomScreen.classList.add('hidden');
@@ -183,8 +217,32 @@ export class OnlineNet {
     if (Q.range) Q.range.textContent = '트로피 범위 ±' + q.range + ' · 내 🏆 ' + q.trophy;
     if (Q.fill) Q.fill.style.width = Math.round(Math.min(1, q.t / q.max) * 100) + '%';
     if (Q.note) Q.note.textContent = (q.netState === 'error' || q.netState === 'closed')
-      ? '실시간 서버에 연결되지 않아 20초 후 AI 대전으로 자동 전환됩니다'
-      : (q.rangeIdx === 0 ? '±150 트로피 상대를 찾는 중…' : (q.rangeIdx === 1 ? '범위를 넓혀 ±300 상대를 찾는 중…' : '마지막 ±500 범위로 넓혀 찾는 중…'));
+      ? '실시간 서버에 연결하지 못해 닉네임 중복을 확인할 수 없어요 · 20초 후 AI 대전으로 자동 전환됩니다'
+      : (q.dup
+        ? ('같은 닉네임 ' + q.dup + ' 참가자가 있어 매칭하지 않았어요 · 닉네임을 바꿔 주세요')
+        : ((q.netState === 'connecting' || q.netState === 'idle' || q.netState === 'reconnecting')
+          ? '닉네임 중복을 확인하는 중… '
+          : '') + (q.rangeIdx === 0 ? '±150 트로피 상대를 찾는 중…' : (q.rangeIdx === 1 ? '범위를 넓혀 ±300 상대를 찾는 중…' : '마지막 ±500 범위로 넓혀 찾는 중…')));
+  }
+  /* v1.28.82 — 대기열 채널 참가자 목록에서 같은 닉네임(대소문자·공백 무시)을 찾으면 매칭을 막습니다 */
+  _queuePeers(list) {
+    const q = this.queue; if (!q) return;
+    const mine = this._normNick(this._myNick());
+    let dup = '';
+    (list || []).forEach((p) => {
+      const nk = str((p && p.nick) || '', 10);
+      if (!nk) return;
+      this._rememberPeerNick(nk);
+      if (mine && this._normNick(nk) === mine) dup = nk;
+    });
+    if ((q.dup || '') !== dup) { q.dup = dup; this._paintQueue(); }
+  }
+  recheckNick() {
+    if (this.state === 'queue' && this.queue) {
+      if (this.room && this.room.peers) this._queuePeers(this.room.peers);
+      return;
+    }
+    if (this.state === 'waiting') this._checkRoomDup();
   }
   _queueTry() {
     const q = this.queue; if (!q) return;
@@ -207,6 +265,7 @@ export class OnlineNet {
             } else this._onChannelReady();
           },
           rejoined: () => this._onRejoined(),
+          peers: (list) => { if (this.state === 'queue' && this.queue) this._queuePeers(list); },
           peer: (p) => { if (this.state === 'queue' && this.queue) this._queueMatched(p); else this._onPeer(p); },
           peerGone: () => { if (this.state !== 'queue') this._onPeerGone(); },
           msg: (n, d) => { if (this.state !== 'queue') this._onMsg(n, d); },
@@ -220,6 +279,18 @@ export class OnlineNet {
   _queueMatched(p) {
     const q = this.queue; if (!q) return;
     if (p && p.nick) this._lastNick = str(p.nick, 10);
+    if (p && p.nick) this._rememberPeerNick(p.nick);
+    /* v1.28.82 — 같은 닉네임 참가자와는 매칭하지 않습니다(둘 다 대기열에 남아 다른 상대를 찾게 됩니다) */
+    if (p && this._sameNick(p.nick, this._myNick())) {
+      const nk = str(p.nick, 10);
+      if (q.dup !== nk) { q.dup = nk; this._paintQueue(); }
+      const now = Date.now();
+      if (!q.dupToastAt || now - q.dupToastAt > 3500) {
+        q.dupToastAt = now;
+        if (this.game.toast) this.game.toast('같은 닉네임(' + nk + ')을 쓰는 참가자가 있어 매칭하지 않았어요 · 닉네임을 바꿔 주세요');
+      }
+      return;
+    }
     this.queue = null;
     const Q = this._queueEls(); if (Q.box) Q.box.classList.add('hidden');
     this.state = 'waiting';
@@ -273,6 +344,7 @@ export class OnlineNet {
       overlay: !!(Q.box && !Q.box.classList.contains('hidden')),
       leftText: Q.left ? Q.left.textContent : '', rangeText: Q.range ? Q.range.textContent : '',
       note: Q.note ? Q.note.textContent : '', aiBtn: Q.ai ? Q.ai.textContent : '',
+      dup: q ? (q.dup || '') : '', peers: (this.room && this.room.peers) ? this.room.peers.length : 0,
     };
   }
 
@@ -342,16 +414,32 @@ export class OnlineNet {
 
   _normCode() { return normalizeCode(this.el.code ? this.el.code.value : ''); }
 
-  /* 닉네임이 비어 있으면 '선수NN' 으로 자동 생성 (입력은 언제든 바꿀 수 있음) */
+  /* 닉네임이 비어 있으면 '선수NN' 으로 자동 생성 (입력은 언제든 바꿀 수 있음)
+   *  v1.28.82 — 시작 전에 로비 입력값을 한 번 더 검증(예약어·이력·금칙어)하고 통과한 값만 저장 */
   _ensureNick() {
-    let n = String(this.game.nick() || '').trim();
+    const B = this.el;
+    let n = (B && B.nick ? String(B.nick.value || '') : '').trim();
+    if (!n) n = this._myNick();
     if (!n) {
-      n = '선수' + (10 + Math.floor(Math.random() * 90));
-      this.game.setNick(n);
-      if (this.el.nick) this.el.nick.value = n;
+      for (let i = 0; i < 12; i++) {
+        const cand = '선수' + (10 + Math.floor(Math.random() * 90));
+        const cv = this._validateNick(cand);
+        if (cv.ok) { n = cv.value; break; }
+      }
+      if (!n) n = '선수' + (10 + Math.floor(Math.random() * 90));
+      if (B && B.nick) B.nick.value = n;
     }
+    const v = this._validateNick(n);
+    if (!v.ok) {
+      this._err(v.msg);
+      if (B && B.nick) { try { B.nick.focus(); } catch (e) { /* 무시 */ } }
+      return false;
+    }
+    if (v.value !== this.game.nick()) this.game.setNick(v.value);
+    if (B && B.nick && B.nick.value !== v.value) B.nick.value = v.value;
+    this._rememberNick(v.value);
     this._err('');
-    return !!n;
+    return true;
   }
 
   _err(msg) { if (this.el.err) this.el.err.textContent = msg || ''; }
@@ -398,6 +486,7 @@ export class OnlineNet {
         status: (s, detail) => this._onStatus(s, detail),
         ready: () => this._onChannelReady(),
         rejoined: () => this._onRejoined(),
+        peers: (list) => this._onRoomPeers(list),
         peer: (p) => this._onPeer(p),
         peerGone: () => this._onPeerGone(),
         msg: (name, data) => this._onMsg(name, data),
@@ -445,6 +534,8 @@ export class OnlineNet {
     clearTimeout(this._connectWatch);
     if (this.room) { try { this.room.close(silent); } catch (e) { /* 무시 */ } }
     this.room = null;
+    this._dupNick = '';
+    this._roomPeers = [];
   }
 
   /* ---------------- 대기실 ---------------- */
@@ -468,6 +559,57 @@ export class OnlineNet {
       if (B.peerName) B.peerName.textContent = this._invite.nick || '초대한 친구';
       if (B.peerState) { B.peerState.textContent = '접속 중…'; B.peerState.className = 'rv-state'; }
     }
+    this._checkRoomDup();
+  }
+
+  /* ---------------- v1.28.82 — 대기실 실시간 닉네임 중복 확인 ---------------- */
+  _onRoomPeers(list) {
+    this._roomPeers = list || [];
+    (this._roomPeers || []).forEach((p) => { if (p && p.nick) this._rememberPeerNick(str(p.nick, 10)); });
+    if (this.state === 'waiting') this._checkRoomDup();
+  }
+  _roomDupNick() {
+    const mine = this._normNick(this._myNick());
+    if (!mine) return '';
+    const p = this.peer;
+    if (p && p.nick && this._normNick(p.nick) === mine) return str(p.nick, 10);
+    /* 프레즌스 목록은 hello 보다 늦을 수 있어 — 현재 상대(peer.id)는 hello 의 최신 닉을 믿습니다 */
+    const pid = p ? p.id : null;
+    const list = this._roomPeers || [];
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!it) continue;
+      if (pid && it.key === pid) continue;
+      const nk = str(it.nick || '', 10);
+      if (nk && this._normNick(nk) === mine) return nk;
+    }
+    return '';
+  }
+  _checkRoomDup() {
+    if (this.state !== 'waiting') return false;
+    const B = this.el;
+    const dup = this._roomDupNick();
+    this._dupNick = dup;
+    if (dup) {
+      this.ready.me = false;
+      if (B.readyBtn) B.readyBtn.disabled = true;
+      if (B.roomTip) {
+        B.roomTip.className = 'room-tip warn';
+        B.roomTip.innerHTML = '상대와 닉네임이 같아요(' + esc(dup) + '). 한쪽이 프로필에서 닉네임을 바꿔야 시작할 수 있어요.';
+      }
+      this._err('상대와 닉네임이 같아 시작할 수 없어요 · 닉네임을 바꿔 주세요');
+      this._updateReadyUI();
+      return true;
+    }
+    if (this.peer) {
+      if (B.readyBtn) B.readyBtn.disabled = false;
+      if (B.roomTip) {
+        B.roomTip.className = 'room-tip';
+        B.roomTip.innerHTML = '두 사람 모두 <b>준비 완료</b>를 누르면 3·2·1 후 시작합니다.';
+      }
+      if (this._dupNick) this._err('');
+    }
+    return false;
   }
 
   _paintPeer() {
@@ -528,6 +670,8 @@ export class OnlineNet {
         this.el.roomTip.className = 'room-tip';
         this.el.roomTip.innerHTML = '두 사람 모두 <b>준비 완료</b>를 누르면 3·2·1 후 시작합니다.';
       }
+      if (p && p.nick) this._rememberPeerNick(str(p.nick, 10));
+      this._checkRoomDup();
       if (!wasPeer) this.game.sfxPeer && this.game.sfxPeer();
       // 게스트는 접속 사실을 알립니다(방장이 응답)
       if (!this.isHost() && !this._helloAt) this._hello();
@@ -542,6 +686,7 @@ export class OnlineNet {
     this.peer = null;
     this.ready.peer = false;
     this.willing.peer = false;
+    this._dupNick = '';
     if (this.state === 'waiting') {
       this._paintPeer();
       this._roomMeta();
@@ -595,6 +740,10 @@ export class OnlineNet {
 
   _toggleReady() {
     if (!this.peer) return;
+    if (this._checkRoomDup()) {
+      if (this.game.toast) this.game.toast('상대와 닉네임이 같아 준비할 수 없어요 · 닉네임을 바꿔 주세요');
+      return;
+    }
     this.ready.me = !this.ready.me;
     if (this.room) this.room.send('ready', { r: this.ready.me ? 1 : 0, nick: this.game.nick() });
     this._updateReadyUI();
@@ -619,6 +768,7 @@ export class OnlineNet {
   _maybeStart() {
     if (!this.isHost()) return;
     if (!this.peer || !this.ready.me || !this.ready.peer) return;
+    if (this._checkRoomDup()) return;
     if (this._started) return;
     this._started = true;
     this._round = Math.max(1, this._round || 0);
@@ -753,7 +903,12 @@ export class OnlineNet {
           ready: this.ready.peer || false,
         };
         this._peerBack();
-        if (this.state === 'waiting') { this._paintPeer(); this._roomMeta(); if (this.el.readyBtn) this.el.readyBtn.disabled = false; }
+        if (this.state === 'waiting') {
+          this._paintPeer(); this._roomMeta();
+          if (data.nick) this._rememberPeerNick(str(data.nick, 10));
+          this._checkRoomDup();
+          if (this.el.readyBtn) this.el.readyBtn.disabled = !!this._dupNick;
+        }
         // 방장만 응답 (무한 핑퐁 방지)
         if (this.isHost() && !data.back) {
           const now = Date.now();
@@ -779,6 +934,7 @@ export class OnlineNet {
       case 'start': {
         this.mode = 11;   // v1.28.33 — 11점 단 1세트 고정
         if (this.isHost()) break;
+        if (this._sameNick(this.peer && this.peer.nick, this._myNick())) break;   // v1.28.82 — 같은 닉이면 시작하지 않음
         const round = num(data.round, 0, 0, 1e9);
         // 옛 판의 start(늦게 도착)는 무시합니다
         if (round && this._round && round < this._round) break;
