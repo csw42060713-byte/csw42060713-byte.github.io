@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.78';
+} from './config.js?v=1.28.79';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -27,14 +27,28 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.78';
+} from './store.js?v=1.28.79';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.78';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.78';
-import { AI_STYLES } from './ai.js?v=1.28.78';
+} from './progress.js?v=1.28.79';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.79';
+import { AI_STYLES } from './ai.js?v=1.28.79';
+
+/* v1.28.79 — 상자 보상 스킨 등급 문구 1:1: 보상 객체(r.skin)의 rarity·gradeName 이 아니라
+ *  스킨 도감(skinById(id).rarity)을 단일 기준으로 6등급 문구(일반/고급/레어/에픽/레전드/히든)를 뽑습니다.
+ *  (v1.28.78 은 능력치 보너스는 도감 rarity 로(+6% 에픽), 카드 문구는 보상 객체 rarity 로 따로 그려
+ *   둘이 어긋나면 '히든 라켓 스킨 획득!' + '에픽 +6%' 처럼 섞여 보였습니다 — 31종 전수 도감 기준) */
+export function chestSkinGradeKey(sk) {
+  if (!sk) return 'n';
+  const cat = sk.id ? skinById(sk.id) : null;
+  if (cat && SKIN_GRADE_BY_KEY[cat.rarity]) return cat.rarity;
+  if (sk.rarity && SKIN_GRADE_BY_KEY[sk.rarity]) return sk.rarity;
+  if (sk.gradeKey && SKIN_GRADE_BY_KEY[sk.gradeKey]) return sk.gradeKey;
+  if (sk.gradeName) { for (let i = 0; i < SKIN_GRADES.length; i++) if (SKIN_GRADES[i].name === sk.gradeName) return SKIN_GRADES[i].key; }
+  return 'n';
+}
 
 /* v1.28.78 — 로비 좌/우 컴팩트 유리 칩용 화이트 라인 아이콘(외부 이미지 0 · 인라인 SVG) */
 export const LC_SVG = {
@@ -1280,7 +1294,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.78';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.79';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -2382,7 +2396,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.78" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.79" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2760,18 +2774,21 @@ export class UI {
     items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : ''), kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
     if (r.shards) items.push({ cls: 'shard', icon: r.shards.icon || '🧩', main: '+' + r.shards.n, sub: r.shards.name + ' 조각' + (noSkin && r.bonusShards ? ' · 보너스 +' + r.bonusShards : ''), kind: 'shard', bonus: noSkin ? (r.bonusShards || 0) : 0 });
     if (r.skin) {
-      const rn = (r.skin.gradeName || (RARITY[r.skin.rarity] || {}).name || r.skin.rarity);
+      /* v1.28.79 — 등급 문구·테두리색은 스킨 도감 rarity 기준(능력치 보너스 skinBonusLines 와 같은 출처) */
+      const gk = chestSkinGradeKey(r.skin);
+      const gd = SKIN_GRADE_BY_KEY[gk] || SKIN_GRADE_BY_KEY.n;
+      const rn = gd.name;
       if (r.exhausted || r.skin.exhausted) {
-        items.push({ cls: 'part dup exhausted gr-' + r.skin.rarity, icon: '♻️', main: rn + ' 등급 소진 전환', sub: '보너스 스킬 조각 +' + r.bonusShards + ' · 골드 +' + r.bonusCoin,
-          gc: (SKIN_GRADE_BY_KEY[r.skin.rarity] || {}).color, kind: 'exhausted', rarity: r.skin.rarity });
+        items.push({ cls: 'part dup exhausted gr-' + gk, icon: '♻️', main: rn + ' 등급 소진 전환', sub: '보너스 스킬 조각 +' + r.bonusShards + ' · 골드 +' + r.bonusCoin,
+          gc: gd.color, kind: 'exhausted', rarity: gk });
       } else if (r.skin.dup) {
-        items.push({ cls: 'part dup', icon: '🧩', main: r.skin.name + ' × 중복', sub: rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환', kind: 'dup', rarity: r.skin.rarity });
+        items.push({ cls: 'part dup', icon: '🧩', main: r.skin.name + ' × 중복', sub: rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환', kind: 'dup', rarity: gk });
       } else {
         /* v1.28.69 — 스킨 획득 카드에 능력치 보너스 · 속성 패시브 두 줄 */
         const bl = r.skinBonus || skinBonusLines(r.skin.id);
-        items.push({ cls: 'part skin gr-' + r.skin.rarity + ' rar-' + r.skin.rarity, icon: r.skin.emoji || '🏸', main: r.skin.name, sub: rn + ' 라켓 스킨 획득!',
-          sc: r.skin.color || '#c6f24e', sc2: r.skin.color2 || '#7fd8ff', gc: (SKIN_GRADE_BY_KEY[r.skin.rarity] || {}).color,
-          kind: 'skin', rarity: r.skin.rarity, skin: r.skin, lines: bl });
+        items.push({ cls: 'part skin gr-' + gk + ' rar-' + gk, icon: r.skin.emoji || '🏸', main: r.skin.name, sub: rn + ' 라켓 스킨 획득!',
+          sc: r.skin.color || '#c6f24e', sc2: r.skin.color2 || '#7fd8ff', gc: gd.color,
+          kind: 'skin', rarity: gk, skin: r.skin, lines: bl });
       }
     }
     if (r.part) {
@@ -2810,15 +2827,17 @@ export class UI {
     const okBtn = $('#chest-ok');
     const newSkin = !!(r.skin && !r.skin.dup && !r.exhausted);
     const cards = this._chestRewardCards(r);
-    /* v1.28.76 — 최상위 등급(스킨 > 감정표현 > 세리머니) 과 골드 총액 — 등급별 빛기둥·슬로우·히트스톱·진동 */
-    const topDrop = (r.skin && !r.skin.dup && !r.exhausted && r.skin.rarity) ? r.skin.rarity
-      : r.emote ? (r.emote.rarity || 'e') : r.celeb ? (r.celeb.rarity || 'l') : 'n';
+    /* v1.28.76 — 최상위 등급(스킨 > 감정표현 > 세리머니) 과 골드 총액 — 등급별 빛기둥·슬로우·히트스톱·진동
+     * v1.28.79 — 스킨 등급은 도감 rarity 기준(chestSkinGradeKey)으로 통일 */
+    const skinAvail = !!(r.skin && !r.skin.dup && !r.skin.exhausted && !r.exhausted);
+    const skinGKey = skinAvail ? chestSkinGradeKey(r.skin) : null;
+    const topDrop = skinGKey || (r.emote ? (r.emote.rarity || 'e') : r.celeb ? (r.celeb.rarity || 'l') : 'n');
     const grade = topDrop;
     const goldTotal = (r.coins || 0) + (r.bonusCoin || 0);
     const hi = !!(grade === 'l' || grade === 'h');
-    const gc = (SKIN_GRADE_BY_KEY[(r.skin && r.skin.rarity) || (grade !== 'n' ? grade : 'n')] || {}).color || def.color;
+    const gc = (SKIN_GRADE_BY_KEY[skinGKey || (grade !== 'n' ? grade : 'n')] || {}).color || def.color;
     /* 등급 색 — 상자 기본색 / 스킨·감정표현·세리머니 등급 색 */
-    const col = ((r.skin && r.skin.rarity) || grade !== 'n') ? gc : def.color;
+    const col = (skinGKey || grade !== 'n') ? gc : def.color;
     const taps = hi ? 3 : 2;                         /* 2~3탭 뒤 마지막 탭에서 오픈 */
     this._chestSnd = { tap: 0, burst: 0, coin: 0, fanfare: 0 };   /* v1.28.78 — 상자마다 사운드 싱크 카운터 초기화 */
     /* v1.28.78 — 5단계 개봉: 등급별 플래시 횟수(일반 1 · 레어 2 · 에픽 3 · 전설/히든 4) · 골드 카운트업 시작값 */
@@ -3070,7 +3089,8 @@ export class UI {
       info.shard = true;
     }
     const skinDrop = (r.skin && !r.skin.dup && !r.exhausted) ? r.skin : null;
-    const top = skinDrop && skinDrop.rarity ? { icon: skinDrop.emoji || '🏸', grade: skinDrop.rarity, gc: (SKIN_GRADE_BY_KEY[skinDrop.rarity] || {}).color || '#c6f24e' }
+    const skinDropKey = skinDrop ? chestSkinGradeKey(skinDrop) : null;   /* v1.28.79 — 도감 rarity 기준 */
+    const top = skinDropKey ? { icon: skinDrop.emoji || '🏸', grade: skinDropKey, gc: (SKIN_GRADE_BY_KEY[skinDropKey] || {}).color || '#c6f24e' }
       : r.emote ? { icon: r.emote.icon || '🎭', grade: r.emote.rarity || 'e', gc: (SKIN_GRADE_BY_KEY[r.emote.rarity || 'e'] || {}).color || '#a678ff' }
       : r.celeb ? { icon: r.celeb.icon || '🏆', grade: r.celeb.rarity || 'l', gc: (SKIN_GRADE_BY_KEY[r.celeb.rarity || 'l'] || {}).color || '#f2c14e' } : null;
     if (top) {
@@ -3167,6 +3187,18 @@ export class UI {
     this._chestSndInc('burst');
     try { g.sfx.chestBurst(st.hi ? 2 : 1); } catch (e) { /* 무시 */ }
     if (st.hi) { this._chestSndInc('fanfare'); try { g.sfx.chestFanfare(st.grade === 'h'); } catch (e) { /* 무시 */ } }
+    /* v1.28.79 — 파열·플래시·빛줄기·파편·빛기둥은 1.45초 뒤 DOM·클래스까지 완전히 정리해
+     *  카드/요약 단계에 어떤 잔상 레이어도 남지 않게 합니다(상자 위 분홍 원형 잔상 제거) */
+    st.timers.push(setTimeout(() => {
+      if (this._co !== st) return;
+      if (st.rays) st.rays.className = 'co-rays';
+      if (st.glow) st.glow.className = 'co-glow';
+      if (st.flash) st.flash.className = 'co-flash';
+      const shEl = document.getElementById('co-shock'); if (shEl) shEl.className = 'co-shock';
+      const bmEl = document.getElementById('co-beam'); if (bmEl) bmEl.className = 'co-beam';
+      if (st.parts) { st.parts.className = 'co-parts'; st.parts.innerHTML = ''; }
+      const shs = document.getElementById('co-shards'); if (shs) shs.innerHTML = '';
+    }, 1450));
     /* v1.28.78 — 3단계 포물선 분출 → 상단 골드 칸으로 빨려 들어가며 숫자 카운트업 */
     st.timers.push(setTimeout(() => { if (this._co === st) this._chestCoinArc(st); }, 240));
     if (st.prompt) { st.prompt.textContent = st.hi ? '⚡ 전설급 스킨의 기운이!! 탭해서 보상 확인' : '팡! 탭해서 보상 카드 열기'; }
@@ -3308,6 +3340,9 @@ export class UI {
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
       '</div>' + (c.kind === 'skin' ? '<em class="cr-new">NEW!</em>' : '');
     st.rew.appendChild(elc);
+    /* v1.28.79 — 카드가 열리기 시작하면 상자 아래 남아 있던 카운터 알약(co-count)은 사라집니다(상자 아래 잔상 제거) */
+    if (st.countTimer) { clearTimeout(st.countTimer); st.countTimer = 0; }
+    if (st.countEl) st.countEl.className = 'co-count';
     /* v1.28.70 — 스티어링: 보상 카드가 따로 뜨지 않고 깨진 상자 한가운데(빛 코어)에서 작은 크기로 튀어나와 커지며 카드가 됩니다 */
     let pop = false;
     const core = document.getElementById('co-core');
@@ -4078,13 +4113,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.78';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.79';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.78';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.79';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }

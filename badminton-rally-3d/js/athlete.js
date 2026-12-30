@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.78';
+import { buildRacketModel } from './racket.js?v=1.28.79';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -2203,6 +2203,8 @@ export class Athlete {
     fL.x = hl.x; fL.z = hl.z; fL.y = 0.10; fL.swing = 0; fL.ankY = -0.10;
     fR.x = hr.x; fR.z = hr.z; fR.y = 0.10; fR.swing = 0; fR.ankY = 0.10;
     st.phase = 0; st.last = ''; st.px = fc.rootX; st.pz = fc.rootZ; st.init = true;
+    /* v1.28.79 — 이 IK 발 목표가 어느 루트 위치·방향에서 심어졌는지 기록 */
+    st.hx = fc.rootX; st.hz = fc.rootZ; st.yaw = this.root.rotation.y || 0; st.tp = 0;
   }
 
   /* v1.28.36 — 포인트 종료 → 서브 시작 재배치 순간의 무릎 스냅 제거.
@@ -2327,11 +2329,30 @@ export class Athlete {
     fc.recovK = this.recovK; fc.cosL = cosL; fc.sinL = sinL; fc.underK = underK;
     fc.defK = defK51; fc.sdK = sdK51; fc.leadSign = -sdDirSig;
     fc.rootX = rootX; fc.rootZ = rootZ; fc.cy = cy; fc.sy = sy;
+    /* v1.28.79 — 다리 X자 꼬임 수정: IK 발 목표(st.L/st.R)는 월드 좌표에 심겨 있는데
+     *  루트가 순간이동(시합 시작·메뉴 복귀)하거나 방향이 크게 꺾이면(로비 정면 MENU_FACE_YAW ≈ π+0.14,
+     *  인게임 0) 옛 발 목표가 몸의 반대편에 남아 좌/우 고관절 벌림(spread)의 부호가 뒤집혔습니다.
+     *  → 왼다리가 오른쪽으로, 오른다리가 왼쪽으로 꺾여 X자로 교차(시우·하린 VRM 로비·인게임 실측).
+     *  · 루트가 한 프레임에 0.9m 넘게 움직임(순간이동) → 새 자리 홈 스탠스로 재심기
+     *  · 거의 멈춰 있는데(yaw < 0.6rad) 루트 yaw 가 0.6rad 넘게 꺾임(메뉴↔시합 전환) → 재심기
+     *  (이동 중 방향 전환은 bodyYaw 가 부드럽게 따라와 걸음 IK 가 그대로 이어집니다) */
     if (!st.init) this._initFeet();
     else {
       const mx = (st.L.x + st.R.x) / 2, mz = (st.L.z + st.R.z) / 2;
-      if (!isFinite(mx) || !isFinite(mz) || Math.hypot(rootX - mx, rootZ - mz) > 1.35) this._initFeet();
+      const hdx = rootX - (st.hx == null ? rootX : st.hx), hdz = rootZ - (st.hz == null ? rootZ : st.hz);
+      const tele = Math.hypot(hdx, hdz) > 0.9;
+      const dyaw = Math.abs(Math.atan2(Math.sin(yaw - (st.yaw || 0)), Math.cos(yaw - (st.yaw || 0))));
+      if (!isFinite(mx) || !isFinite(mz) || Math.hypot(rootX - mx, rootZ - mz) > 1.35 || tele
+        || (dyaw > 0.6 && speed < 0.5)) {
+        this._initFeet();
+        if (tele || dyaw > 0.6) {
+          st.tp = (st.tp || 0) + 1;   /* v1.28.79 — 검증용: 순간이동·급회전 재심기 횟수 */
+          /* 재심기 순간 다리가 한 프레임에 튀지 않게 기존 정착 리미터(9°/f)로 0.22s 부드럽게 */
+          this.settleT = Math.max(this.settleT || 0, 0.22);
+        }
+      }
     }
+    st.hx = rootX; st.hz = rootZ; st.yaw = yaw;
     // 걸음 위상 — 실제 이동 거리로 돕니다(발이 미끄러지지 않는 속도)
     let trav = Math.hypot(rootX - st.px, rootZ - st.pz);
     if (!isFinite(trav) || trav > 1.5) trav = 0;
