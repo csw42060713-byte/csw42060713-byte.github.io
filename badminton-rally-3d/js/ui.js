@@ -17,7 +17,7 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.76';
+} from './config.js?v=1.28.77';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
@@ -27,14 +27,14 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.76';
+} from './store.js?v=1.28.77';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.76';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.76';
-import { AI_STYLES } from './ai.js?v=1.28.76';
+} from './progress.js?v=1.28.77';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.77';
+import { AI_STYLES } from './ai.js?v=1.28.77';
 
 export const GRADES = [
   { min: 0, name: 'D조', color: '#9aa6b0', sub: '입문' },
@@ -2361,7 +2361,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.76" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.77" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2500,7 +2500,7 @@ export class UI {
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
           '</span>' +
           '<span class="bs-bonus"><span class="bs-stat">📊 ' + cp.stat + '</span><span class="bs-pass">' + cp.pass + '</span></span>' +
-          '<span class="bs-foot">' + (eq ? '<span class="bs-eq">✓ 장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착하기</span>' : '<span class="bs-lock">🔒 상자에서 흭득</span>')) + '</span>' +
+          '<span class="bs-foot">' + (eq ? '<span class="bs-eq">✓ 장착 중</span>' : (own ? '<span class="bs-equip" data-equip="' + sk.id + '" role="button" aria-label="' + sk.name + ' 장착">장착하기</span>' : '<span class="bs-lock">🔒 상자에서 획득</span>')) + '</span>' +
           '</button>';
       });
       if (!shownSkins.length) html += (tab === 'owned'
@@ -2608,7 +2608,12 @@ export class UI {
       '<label class="gut-f"><span>교체일</span><input id="gut-date" type="date" value="' + this._esc(st.date) + '" /></label>' +
       '<label class="gut-f"><span>주기</span><select id="gut-cycle">' + [30, 45, 60, 90].map(opt).join('') + '</select></label>' +
       '</div>' +
-      '<div class="gut-foot"><span id="gut-due">다음 교체 예정일 <b>' + dd.due + '</b></span><span id="gut-sum">' + this._esc(st.str) + ' · ' + this._esc(st.tension) + 'lbs</span></div></section>';
+      '<div class="gut-foot"><span id="gut-due">다음 교체 예정일 <b>' + dd.due + '</b></span><span id="gut-sum">' + this._esc(st.str) + ' · ' + this._esc(st.tension) + 'lbs</span></div>' +
+      '<div class="gut-actions">' +
+        '<button type="button" class="gut-btn save" id="gut-save">💾 저장</button>' +
+        '<button type="button" class="gut-btn del" id="gut-del">🗑 삭제</button>' +
+        '<span class="gut-auto" id="gut-auto">바꾸면 자동 저장돼요</span>' +
+      '</div></section>';
   }
   _esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   _bindGut() {
@@ -2629,6 +2634,16 @@ export class UI {
     };
     sec.addEventListener('change', apply);
     sec.addEventListener('input', apply);
+    /* v1.28.77 — 💾 저장(명시 저장 + 토스트) · 🗑 삭제(기록 지우고 오늘 날짜·기본값으로) */
+    const saveBtn = sec.querySelector('#gut-save');
+    if (saveBtn) saveBtn.addEventListener('click', () => { apply(); try { this.game.sfx.ui(); } catch (e) {} toast('거트 D-day를 저장했어요'); });
+    const delBtn = sec.querySelector('#gut-del');
+    if (delBtn) delBtn.addEventListener('click', () => {
+      try { localStorage.removeItem('courtsmash.gut.v1'); } catch (e) { /* 무시 */ }
+      try { this.game.sfx.ui(); } catch (e) {}
+      toast('거트 기록을 삭제했어요 — 처음부터 다시 적을 수 있어요');
+      this.renderBag();
+    });
   }
 
   equipSkinTap(id) {
@@ -4609,8 +4624,9 @@ export class UI {
       <div class="shop-card">
         <div class="shop-head">
           <h2>🏸 라켓 랩 · 스킨 컬렉션</h2>
-          <div style="display:flex;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:6px">
             <span class="shop-coins">🪙 0</span>
+            <button class="shop-3d" id="shop-3d" type="button" aria-label="지금 조합한 라켓을 3D로 보기">🔍 3D</button>
             <button class="shop-close" aria-label="닫기">✕</button>
           </div>
         </div>
@@ -4621,6 +4637,8 @@ export class UI {
       </div>`;
     document.body.appendChild(ov);
     ov.querySelector('.shop-close').addEventListener('click', () => this.closeShop());
+    const s3d = ov.querySelector('#shop-3d');
+    if (s3d) s3d.addEventListener('click', () => { this.game.sfx.ui(); this.openCurrentRacketViewer(); });
     const tabs = ov.querySelector('.shop-tabs');
     const order = [['preset', '프리셋'], ['evolve', '진화'], ['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과'], ['import', '라켓 코드']];
     order.forEach(([k, label]) => {

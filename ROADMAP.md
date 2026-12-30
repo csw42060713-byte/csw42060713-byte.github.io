@@ -227,3 +227,16 @@
 - **검증**: `test/verify-v12876.py` 로컬 **32/32** PASS · **라이브 30/30** PASS · dist smoke PASS · `/court-smash/` 동기화(app.min.js 945,460B · style.min.css 396,015B · vrm-avatar 32,249B) · 커밋 `163177c` · Actions `52638469658` success · 라이브 메인 v1.28.76(신규 기본 시우 px/m 219·AI 라이벌 하린 ready·콘솔 0) · `/court-smash/` v1.28.76(px/m 221·콘솔 0).
 - **캡처**: `downloads/v12876-lobby-default-siwoo-390.png` · `v12876-bag-2chars-390.png` · `v12876-ingame-duo-390.png` · `v12876-bag-2chars-320.png` · `v12876-two-top-sheet.png` · 문서 `badminton-rally-3d/QA_V12876.md`.
 - **미검증**: 실기기 A25 부팅 체감(스플래시 3.5s 게이트)·프레임/발열 · 시우 호흡 깊은 순간 머리끝이 띠 위로 최대 ~12px(상단 패널 아래와 2~3px 접촉 여지, 기존 애니메이션) · 폰 바탕화면 .apk · LTE 1:1 · iOS.
+
+## v1.28.77 — 셔틀릭스 원본 3D 라켓 1:1 이식(요약·재작성 없음) + 전 화면 실제 클릭·플레이 점검 (2026-12-30 오전)
+- **요청(사용자 원문)**: **"3D라캣 너무 다른데 셔틀릭스랑 공치는게"** · **"그리고 안되는게 너무많아"** · **"거의다 이상해"** · **"셔틀릭스랑 같게 하면 안된거야?"** · **"안줄이면 렉걸려?"**
+  → 요약 없이 `work/bm-check/js/racket3d.js`(384KB·8,098줄)+`smashsound.js` 를 **그대로** 이식, `3D 보기` 팝업에서만 구동, 전 화면을 실제로 눌러 이상한 곳 즉시 수정.
+- **① 원본 엔진 이식**: `js/racket3d.js` **347KB·8,125줄**(원문 그대로, 다른 곳 5가지 — ESM three 주입·r160 색 API 3줄·사생활 키 `courtsmash_wallpaper_motion`·`dispose` 에서 visibilitychange 해제·`cloud` 2줄, + 팝업 여백 `opts.fitK/fitUp`·`api.setFit`) ·
+  `js/smashsound.js` **18.7KB**(VOLUME 0.72 · 17효과 층 · HIT_AT 0.346s 그대로, 키만 `courtsmash.smashsound.v1`) ·
+  `js/racketshim.js` **59KB·1,076줄**(racketcustom 456KB 중 `RC()` 로 묻는 순수 부분만 원문 복사 — 파츠 108품목·바디 4종·풀세트 16종·스매시 시계/팔레트·모션 5종·스텐실 좌표·그립 각인 + 코트 스매시 전용 sky/cloud/cloud_puff 6품목 + 내 거트 D-day→worn) ·
+  `js/viewer.js` **19KB**(축소판 135KB 폐기 → 팝업 껍데기: 열 때 `BM.racket3d.create` / 닫으면 `api.dispose`). `sw.js` 셸에 엔진 3파일 추가. 앱 번들 **1,095,819B**.
+- **② 1:1 실측**: idle 라켓 높이 **원본 736px = 코트 스매시 735px**(390×844, fit k=1) · 풀세트 **16종** 동일 발동 · 스매시 시계 WIND 250/HIT 346/히트스톱 88/END 1250 동일 · 소리 9효과 서명 중복 0 · 바닥 강타 파편 **38조각** 동일 · idle/250/346/500ms 4프레임 픽셀차 15만↑로 모양 일치 — `downloads/v12877-viewer-compare.png`.
+- **③ 전수 점검 수정 7건**: ① 라켓 랩 헤더 **[🔍 3D]**(지금 조합 그대로) ② 내 거트 **[💾 저장]·[🗑 삭제]** ③ 진화 단계 글자 안 보임(대비 1.05:1) → 어두운 시트용 색 ④ **"상자에서 흭득"→"획득"** ⑤ 1:1 [시합 시작] 안내 글씨 묻힘 → #173a08·9.5px 900 ⑥ 18~26px 버튼(받기!·열쇠로 열기·장착하기·스킬 강화) **28px**(주요 내비 30px) ⑦ 320 세로 568 은 설명·보너스 접고(`rv-compact`) 배율 1.15.
+- **검증**: `test/verify-v12877.py` **로컬 27/27**(A 정적 · V 3D 8종 · U 전 화면 390/320 · G 인게임 · C 캡처) · 회귀 `verify-v12876.py` **31/32**(실패 1 = 버전 문자열) · dist 스모크 **7/7**(압축·난독화 후에도 원본 엔진 동일) · 콘솔 오류 0(390/320/인게임/3D).
+- **캡처**: `downloads/v12877-viewer-compare.png` · `v12877-viewer-idle-390.png` · `v12877-viewer-smash-390.png` · `v12877-viewer-follow-390.png` · `v12877-viewer-slam-390.png` · `v12877-viewer-idle-320.png` · `v12877-viewer-smash-320.png` · `v12877-bag-racket-390.png` · `v12877-bag-gut-390.png` · `v12877-racketlab-390.png` · `v12877-racketlab-evolve-390.png` · `v12877-chest-confirm-390.png` · 문서 `badminton-rally-3d/QA_V12877.md`.
+- **미검증**: 실기기 A25 에서 3D 보기 첫 프레임·발열·소리 크기(헤드리스 swiftshader 만) · 320+셀레스티얼 크라운 compact 에서 왕관 끝이 제목 줄에 살짝 닿음 · 세트 연출(셀레스티얼) 스매시 화면 번짐은 원본과 동일 · 진동은 안드로이드만 · 폰 바탕화면 .apk·LTE 1:1·iOS.

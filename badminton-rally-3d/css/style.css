@@ -4650,7 +4650,7 @@ body { background: #eef5fa; }
 #boot.splash > * { pointer-events: none; }
 #boot.splash .splash-art {
   position: absolute; inset: 0;
-  background-image: url("../assets/keyart-splash.jpg?v=1.28.76");
+  background-image: url("../assets/keyart-splash.jpg?v=1.28.77");
   background-size: cover; background-position: 50% 0%; background-repeat: no-repeat;
   transform: scale(1.001); transition: transform .34s ease;
 }
@@ -7769,3 +7769,43 @@ button, input, select, textarea { font-synthesis: none; }
   .bag-courts3 .bag-outfit i { height: 28px; }
   .bag-courts3 .bag-outfit b { font-size: 9.5px; }
 }
+
+
+/* v1.28.77 — 라켓 랩(어두운 시트) 안 진화 단계 이름이 어두운 글자라 안 보이던 것 교정 + 진화/거트 버튼 */
+#shop .evo-step { background: rgba(255, 255, 255, 0.06); border-color: rgba(190, 240, 200, 0.18); }
+#shop .evo-step i { background: rgba(255, 255, 255, 0.22); }
+#shop .evo-step b { color: #c8dcec; }
+#shop .evo-step.on i { background: var(--c); }
+#shop .evo-step.on b { color: #ffffff; }
+#shop .evo-step.cur { border-color: var(--c); background: rgba(255, 255, 255, 0.10); }
+.shop-3d { appearance: none; font-family: inherit; cursor: pointer; padding: 7px 10px; border-radius: 11px; border: 1px solid rgba(190, 240, 200, 0.32); background: rgba(12, 40, 34, 0.72); color: #d6ff9a; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.shop-3d:active { transform: scale(.94); }
+.oc-quick small { font-size: 9.5px; font-weight: 900; opacity: 1; color: #173a08; }
+.gut-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.gut-btn { appearance: none; font-family: inherit; cursor: pointer; padding: 8px 12px; border-radius: 11px; font-size: 11px; font-weight: 900; border: 1px solid rgba(190, 240, 200, 0.26); background: rgba(12, 40, 34, 0.72); color: #eaf6ff; }
+.gut-btn.save { background: linear-gradient(180deg, #e8ff92, #bced38); color: #14240a; border-color: #6d9a12; }
+.gut-btn.del { border-color: rgba(255, 120, 120, 0.45); color: #ffd0d0; }
+.gut-btn:active { transform: scale(.95); }
+.gut-auto { font-size: 9.5px; font-weight: 800; color: rgba(200, 226, 244, 0.72); }
+
+/* v1.28.77 — 3D 뷰어: 세로가 짧은 화면(320×568)은 설명·보너스를 접어 라켓이 글자에 닿지 않게 */
+.rv-overlay.rv-compact .rv-desc, .rv-overlay.rv-compact .rv-bonus { display: none; }
+.rv-overlay.rv-compact { padding-top: calc(46px + var(--sat)); }
+
+/* v1.28.77 — 손가락으로 누르는 작은 버튼 높이 보장(24px 미만이던 '받기!'·열쇠로 열기·장착하기·더보기) */
+#menu .top-keys { min-height: 28px; padding-top: 4px; padding-bottom: 4px; }
+#menu .tier-chip { min-height: 30px; }
+.tro-road .tr-chip, .tr-node .tr-chip { min-height: 28px; padding: 6px 11px; font-size: 10px; }
+#keychest .kcc-key { min-height: 28px; padding: 6px 10px; font-size: 9.5px; }
+.bag-skin .bs-equip, .bag-skin .bs-lock, .bag-skin .bs-eq { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 5px 8px; font-size: 9px; }
+.bag-more { min-height: 28px; display: inline-flex; align-items: center; padding: 2px 2px; }
+.up-skins .us-eq, .up-skins .us-buy { min-height: 26px; }
+.shop-3d, .shop-close { min-height: 32px; }
+.rv-overlay .rv-btn { min-height: 30px; }
+.gut-btn { min-height: 32px; }
+
+/* v1.28.77 — 스킬 카드 [강화·장착] · 강화 화면 [장착/보기] 버튼도 손가락 크기로 */
+.bsk-btns .bsk-up, .bsk-btns .bsk-eq, .up-skills .us-btn, .up-skills .us-eq, .us-card .us-eq, .up-more { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* v1.28.77 — 320 하단 독(시합·가방·열쇠…) 버튼 높이 27 → 30 */
+@media (max-width: 360px) { #menu .m-quick .m-tab, #menu .m-dock .m-tab { min-height: 30px; } }

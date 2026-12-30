@@ -15,7 +15,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT,
-} from './config.js?v=1.28.76';
+} from './config.js?v=1.28.77';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -25,32 +25,32 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.76';
+} from './store.js?v=1.28.77';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.76';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.76';
-import { mergeStaticScene } from './merge.js?v=1.28.76';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.76';
-import { Athlete } from './athlete.js?v=1.28.76';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.76';
-import { ShuttleView } from './shuttle.js?v=1.28.76';
-import { RestView } from './restview.js?v=1.28.76';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.76';
-import { Input } from './input.js?v=1.28.76';
-import { SwipeTrail } from './swipetrail.js?v=1.28.76';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.76';
-import { sfx } from './audio.js?v=1.28.76';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.76';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.76';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.76';
-import { OnlineNet } from './online.js?v=1.28.76';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.76';
-import { RacketViewer } from './viewer.js?v=1.28.76';
+} from './progress.js?v=1.28.77';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.77';
+import { mergeStaticScene } from './merge.js?v=1.28.77';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.77';
+import { Athlete } from './athlete.js?v=1.28.77';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.77';
+import { ShuttleView } from './shuttle.js?v=1.28.77';
+import { RestView } from './restview.js?v=1.28.77';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.77';
+import { Input } from './input.js?v=1.28.77';
+import { SwipeTrail } from './swipetrail.js?v=1.28.77';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.77';
+import { sfx } from './audio.js?v=1.28.77';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.77';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.77';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.77';
+import { OnlineNet } from './online.js?v=1.28.77';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.77';
+import { RacketViewer } from './viewer.js?v=1.28.77';
 
-const APP_VER = '1.28.76';
+const APP_VER = '1.28.77';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
