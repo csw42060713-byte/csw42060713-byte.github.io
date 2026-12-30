@@ -8183,3 +8183,148 @@ button, input, select, textarea { font-synthesis: none; }
 @media (max-width: 360px) { #menu .v78-logo .cs-em-kr { font-size: 8px; } }
 #menu .chest-slot .cs-key { min-height: 28px; display: inline-flex; align-items: center; top: -12px; line-height: 1.1; padding: 3px 6px; }
 .bset-pow { min-height: 28px; }
+
+/* ============================================================
+ * v1.28.80 — 31종 스킨 썸네일 = 실제 3D(racket3d.js) WebP + 6등급 광채 유리 배경
+ *   사용자: "가방안에서 선택할때 너무 3D랑 보이는거랑 차이가나서 사고싶지 않아"
+ *   · 투명 WebP(assets/rackets/{id}.webp)를 6등급 광채 그라데이션 위에 즉시 로드 (런타임 3D 렌더 0)
+ *   · 일반=스틸 블루 · 고급=블루 · 레어=시안 · 에픽=보라 · 레전드=골드 · 히든=프리즘
+ * ============================================================ */
+.bag-skin .bs-swatch {
+  flex: 0 0 46px; width: 46px; height: 54px; border-radius: 12px; padding: 0; overflow: hidden; position: relative;
+  background-color: #0a1730;
+  background-image: radial-gradient(120% 92% at 50% 20%, rgba(140, 170, 210, 0.34) 0%, rgba(22, 38, 68, 0.85) 56%, #080f20 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(154, 176, 206, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.bag-skin .bs-swatch img.bs-thumb {
+  width: 100%; height: 100%; display: block; object-fit: contain; padding: 1px; box-sizing: border-box;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.bag-skin.locked .bs-swatch img.bs-thumb { filter: grayscale(.6) brightness(.72) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); opacity: .9; }
+.bag-skin.gr-a .bs-swatch {
+  background-image: radial-gradient(120% 92% at 50% 20%, rgba(92, 148, 232, 0.62) 0%, rgba(22, 54, 118, 0.88) 56%, #081630 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(120, 168, 240, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 8px rgba(76, 126, 211, 0.35);
+}
+.bag-skin.gr-r .bs-swatch {
+  background-image: radial-gradient(120% 92% at 50% 20%, rgba(64, 200, 255, 0.6) 0%, rgba(12, 70, 118, 0.88) 56%, #061a30 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(110, 218, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 8px rgba(56, 214, 255, 0.38);
+}
+.bag-skin.gr-e .bs-swatch {
+  background-image: radial-gradient(120% 92% at 50% 20%, rgba(172, 124, 255, 0.62) 0%, rgba(58, 34, 128, 0.9) 56%, #140a34 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(200, 176, 255, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 9px rgba(166, 120, 255, 0.42);
+}
+.bag-skin.gr-l .bs-swatch {
+  background-image: radial-gradient(120% 92% at 50% 20%, rgba(255, 220, 118, 0.62) 0%, rgba(128, 84, 14, 0.9) 56%, #2a1a04 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 2px #ffd76a, inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 9px rgba(255, 205, 80, 0.45);
+}
+.bag-skin.gr-h .bs-swatch {
+  background-image:
+    radial-gradient(120% 92% at 50% 18%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(255, 107, 214, 0.68) 0%, rgba(124, 166, 255, 0.62) 34%, rgba(180, 140, 255, 0.64) 64%, rgba(255, 212, 94, 0.62) 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 2px #ff9be8, inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 10px rgba(255, 155, 232, 0.45);
+}
+@media (max-width: 360px) {
+  .bag-skin .bs-swatch { flex-basis: 38px; width: 38px; height: 45px; }
+}
+/* 상자 보상 카드의 스킨 3D 썸네일 아이콘 */
+.co-cards .cr-card .cr-ico.cr-ico-skin {
+  width: 44px; height: 52px; border-radius: 11px; padding: 1px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(120% 92% at 50% 20%, color-mix(in srgb, var(--gc, #38d6ff) 46%, #0d2246) 0%, #081428 78%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc, #38d6ff) 62%, transparent), 0 0 8px color-mix(in srgb, var(--gc, #38d6ff) 35%, transparent);
+  filter: none;
+}
+.co-cards .cr-card .cr-ico.cr-ico-skin img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* v1.28.80 — 결과 화면 연승 트로피 보너스 배지 */
+.res-streak em.st-tr { background: linear-gradient(180deg, #ffe680, #f2b133); border-color: #a85e00; color: #2b1800; }
+.res-streak.tr-hit { border-color: #ffd45e; box-shadow: 0 0 14px rgba(255, 200, 70, 0.25); }
+
+/* ============================================================
+ * v1.28.80 — 물 마시기(인터벌) 흰색 잔상 제거 + 큰 만화 말풍선(도발)
+ *   사용자: "물마실때 힌색 잔상이 생기고 실제 물마시는것처럼 하고 상대의 이모티콘이 보여야 사는맛이 날거 같아 도발"
+ *   · #setbreak.interval-lite 의 흰색 그라데이션 워시(상반신을 덮던 흰 잔상) 제거 → 딥 사파이어 유리 배너
+ * ============================================================ */
+#setbreak.interval-lite {
+  background: linear-gradient(180deg, rgba(4, 14, 34, 0.72) 0%, rgba(4, 14, 34, 0.30) 12%, rgba(4, 14, 34, 0) 24%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#setbreak.interval-lite .overlay-card {
+  background: linear-gradient(180deg, rgba(16, 40, 84, 0.94) 0%, rgba(6, 18, 46, 0.96) 100%);
+  border: 1.5px solid rgba(94, 217, 255, 0.55);
+  box-shadow: 0 5px 0 rgba(3, 12, 34, 0.8), 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+#setbreak.interval-lite .sb-kicker { color: #5ed9ff; }
+#setbreak.interval-lite .overlay-card h2 { color: #ffffff; }
+#setbreak.interval-lite .sb-scores { color: #ffe27a; }
+#setbreak.interval-lite .sb-note { color: #cfe6ff; }
+#setbreak.interval-lite .set-dots i { background: rgba(255, 255, 255, 0.2); }
+#setbreak.interval-lite .set-dots i.on { background: #5ed9ff; }
+#setbreak.interval-lite .sb-steps b {
+  color: rgba(200, 228, 255, 0.62); border-color: rgba(94, 217, 255, 0.32); background: rgba(255, 255, 255, 0.06);
+}
+#setbreak.interval-lite .sb-steps b.on {
+  color: #05232e; background: linear-gradient(180deg, #8fe8ff, #2cb7e2); border-color: #0f7090;
+}
+/* 큰 만화 말풍선 — 이모지(큰 글씨) + 짧은 도발 한 마디, 상대 머리 위 */
+.emote-bubble {
+  padding: 6px 14px 7px; border-radius: 20px 20px 20px 6px;
+  background: rgba(6, 16, 38, 0.97); border: 2.5px solid #4ccef4;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 16px rgba(76, 206, 244, 0.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  max-width: min(230px, 78vw); text-align: center;
+}
+.emote-bubble .eb-emo { display: block; font-size: 30px; line-height: 1.05; white-space: nowrap; }
+.emote-bubble .eb-txt {
+  display: block; font-size: 12.5px; font-weight: 900; line-height: 1.2; color: #f4fbff;
+  letter-spacing: -.01em; white-space: normal; word-break: keep-all;
+}
+.emote-bubble.ai {
+  border-color: #ffb37a; border-width: 3px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 20px rgba(255, 160, 90, 0.55);
+}
+.emote-bubble.ai .eb-emo { font-size: 34px; }
+.emote-bubble.ai .eb-txt { color: #ffe4cc; font-size: 13.5px; }
+.emote-bubble.ai::after { border-right: 2.5px solid #ffb37a; border-bottom: 2.5px solid #ffb37a; }
+@media (max-width: 360px) {
+  .emote-bubble .eb-emo { font-size: 26px; }
+  .emote-bubble.ai .eb-emo { font-size: 29px; }
+  .emote-bubble .eb-txt { font-size: 11px; }
+}
+
+/* ============================================================
+ * v1.28.80 — 로비 캐릭터 톡! 말풍선 · 하린 핑크 하트 💕 팝업
+ *   사용자: "누를때마다 인게임 감정버튼 표현하기 어때?" · "여자 남자 나눠서" · "여자하트도 만들자"
+ * ============================================================ */
+#menu .menu-center { pointer-events: auto; cursor: pointer; }
+.lobby-bubble {
+  position: fixed; left: 50%; top: 30%; z-index: 46; pointer-events: none;
+  transform: translate(-50%, -100%) scale(.55); transform-origin: 50% 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  padding: 7px 14px 8px; border-radius: 20px 20px 20px 6px;
+  background: rgba(6, 16, 38, 0.96); border: 2.5px solid #5ed9ff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 18px rgba(94, 217, 255, 0.45);
+  opacity: 0; transition: opacity .12s ease, transform .2s cubic-bezier(.2, 1.7, .4, 1);
+  max-width: min(230px, 76vw); text-align: center;
+}
+.lobby-bubble::after {
+  content: ''; position: absolute; left: 16px; bottom: -8px; width: 12px; height: 12px;
+  background: rgba(6, 16, 38, 0.96); border-right: 2.5px solid #5ed9ff; border-bottom: 2.5px solid #5ed9ff;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+.lobby-bubble.show { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+.lobby-bubble .lb-emo { display: block; font-size: 28px; line-height: 1.05; }
+.lobby-bubble .lb-txt { display: block; font-size: 12.5px; font-weight: 900; color: #f4fbff; letter-spacing: -.01em; white-space: nowrap; }
+.lobby-hearts { position: fixed; inset: 0; z-index: 47; pointer-events: none; overflow: hidden; }
+.lobby-hearts .lh {
+  position: absolute; transform: translate(-50%, -50%); opacity: 0; will-change: transform, opacity;
+  filter: drop-shadow(0 2px 4px rgba(255, 80, 160, 0.45));
+  user-select: none; pointer-events: none;
+}
+/* v1.28.80 — 말풍선 이모지 색 보정(일부 환경의 단색 이모지 폴백도 또렷하게) */
+.lobby-bubble .lb-emo { color: #ffd86b; }
+.lobby-bubble.heart .lb-emo { color: #ff86bd; }
+.lobby-bubble.heart { border-color: #ff8fc4; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 120, 190, 0.5); }
+.lobby-bubble.heart::after { border-right-color: #ff8fc4; border-bottom-color: #ff8fc4; }
+.emote-bubble .eb-emo { color: #ffe27a; }

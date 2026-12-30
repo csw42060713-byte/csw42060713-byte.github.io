@@ -3,6 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
+import { lobbyTapList } from './athlete.js?v=1.28.80';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -15,8 +16,9 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
-} from './config.js?v=1.28.79';
+} from './config.js?v=1.28.80';
 import {
+  streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
   trophyRoadRows, claimTrophyRoad,
@@ -25,32 +27,32 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.79';
+} from './store.js?v=1.28.80';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.79';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.79';
-import { mergeStaticScene } from './merge.js?v=1.28.79';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.79';
-import { Athlete } from './athlete.js?v=1.28.79';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.79';
-import { ShuttleView } from './shuttle.js?v=1.28.79';
-import { RestView } from './restview.js?v=1.28.79';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.79';
-import { Input } from './input.js?v=1.28.79';
-import { SwipeTrail } from './swipetrail.js?v=1.28.79';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.79';
-import { sfx } from './audio.js?v=1.28.79';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.79';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.79';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.79';
-import { OnlineNet } from './online.js?v=1.28.79';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.79';
-import { RacketViewer } from './viewer.js?v=1.28.79';
+} from './progress.js?v=1.28.80';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.80';
+import { mergeStaticScene } from './merge.js?v=1.28.80';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.80';
+import { Athlete } from './athlete.js?v=1.28.80';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.80';
+import { ShuttleView } from './shuttle.js?v=1.28.80';
+import { RestView } from './restview.js?v=1.28.80';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.80';
+import { Input } from './input.js?v=1.28.80';
+import { SwipeTrail } from './swipetrail.js?v=1.28.80';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.80';
+import { sfx } from './audio.js?v=1.28.80';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.80';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.80';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.80';
+import { OnlineNet } from './online.js?v=1.28.80';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.80';
+import { RacketViewer } from './viewer.js?v=1.28.80';
 
-const APP_VER = '1.28.77';
+const APP_VER = '1.28.80';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -902,6 +904,7 @@ function placeForServe() {
      *  순간이동시키면 상대 아바타가 1~2m 튀어 '끊김'으로 보였습니다. */
     if (!isOnline()) {
       opponent.x = sp.x; opponent.z = sp.z;
+      opponent.vx = 0; opponent.vz = 0;          // v1.28.80 — 서브 자리로 갈 때 이전 랠리 이동 속도 잔재 제거
       /* v1.28.36 — AI 도 서브 자리로 순간이동할 때 같은 정착 리셋(서브 스탠스 홈) */
       if (opponent.athlete && opponent.athlete.resetForServe) {
         opponent.athlete.root.position.set(sp.x, 0, sp.z);
@@ -2102,8 +2105,9 @@ function resolvePlayerHit(now) {
     if (gentleDef && contact.z <= -0.6) type = 'cut';
     else if (type === 'drive' && contact.y < 1.8) cutDrive = true;
   }
-  if (type === 'hairpin' && contact.y < 0.85) type = 'lift';
-  if (type === 'crossHairpin' && contact.y < 0.85) type = 'lift';
+  /* v1.28.80 — 헤어핀 저점 기준 0.85→0.42m: 낮은 헤어핀이 자꾸 리프트로 강제 변환되던 문제 완화 (극저점만 lift) */
+  if (type === 'hairpin' && contact.y < 0.42) type = 'lift';
+  if (type === 'crossHairpin' && contact.y < 0.42) type = 'lift';
   /* v1.21 — 살짝 노린 드롭이 낮은 타점에서 리프트로 덮이지 않게 바닥을 조금 더 내렸습니다.
    *  (실제로 드롭이 불가능한 코트에 닿을 만큼 낮은 공에서만 리프트·네트드롭)
    *  v1.24 — 크로스 드롭 기준을 1.05 → 0.95로 더 내려 평소 손높이 드롭이
@@ -2157,8 +2161,8 @@ function resolvePlayerHit(now) {
     targetZ = 4.6 + pow * 1.75 + Math.max(0, (cfg.clearDepth - 5.5)) * 0.6 - (1 - qp) * 1.15;
     targetX = -aim * 1.7;
   } else if (type === 'hairpin') {
-    // 네트 바로 뒤로 살짝 — 세기에 따라 길이 조절
-    targetZ = 0.82 + (1 - pow) * 0.55 + (q === 'late' ? 0.45 : 0);
+    // v1.28.80 — 거꾸로 된 (1 - pow) 교정: 살살(낮은 pow) = 네트 바짝(0.82m) · 세게(높은 pow) = 조금 더 길게(+0.55m)
+    targetZ = 0.82 + pow * 0.55 + (q === 'late' ? 0.45 : 0);
     targetX = -aim * 1.25;
   } else if (type === 'push') {
     // 네트 앞에서 빠르게 밀어넣는 푸시(네트 킬)
@@ -2177,7 +2181,7 @@ function resolvePlayerHit(now) {
     //  v1.8 전술 스킬 '크로스 헤어핀 각도' — 레벨마다 벌림 폭이 커지고 더 짧게 떨어집니다
     const tacX = tacticLevel('crossHairpin');
     const lat = Math.min(2.3, Math.max(0.98, Math.abs(contact.z) * 0.82 + 0.18 + pow * 0.1) + tacX * 0.1);
-    targetZ = 0.76 + (1 - pow) * 0.34 + (q === 'late' ? 0.45 : 0) - tacX * 0.02;
+    targetZ = 0.76 + pow * 0.34 + (q === 'late' ? 0.45 : 0) - tacX * 0.02;   // v1.28.80 — 살살=네트 바짝 · 세게=더 길게
     targetX = -Math.sign(aim || 1) * lat;
   } else if (type === 'cut') {
     /* v1.28.36 — 수비 커트: 네트를 낮게 넘겨 상대 전위(서비스라인 앞)에 뚝 떨어지는 깎은 수비 */
@@ -3714,7 +3718,12 @@ function showInterval(next) {
   if (ov) ov.classList.add('interval-lite');
   const stage = (n) => {
     if (n === 0) {
-      startRest('drink', 2.5);
+      startRest('drink', 2.5, { noTaunt: true });
+      /* v1.28.80 — 인터벌에 AI 도 물을 마시고, 가끔 도발(smirk_sip)로 상대 머리 위 말풍선을 띄웁니다 */
+      if (!isOnline() && opponent && opponent.athlete && !(save.settings && save.settings.emoteBlock)) {
+        if (Math.random() < 0.6) aiTaunt(Math.random() < 0.6 ? 'smirk_sip' : undefined);
+        else opponent.athlete.rest('drink');
+      }
       markStep(0);
       if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
       if (note) note.textContent = '물 한 모금 · 숨 고르기 (체력 20% 회복)';
@@ -3724,6 +3733,10 @@ function showInterval(next) {
       // 물병을 내려놓고 수건으로 땀을 닦는 두 번째 동작
       if (G.rest) { G.rest = null; P.restLean = 0; if (G.view === '1p') rig.setVisible(true); }
       startRest('wipe', 2.3);
+      if (!isOnline() && opponent && opponent.athlete && !opponent.athlete.emoteA && !opponent.athlete.victA) {
+        if (opponent.athlete.restA && opponent.athlete.restA.kind === 'drink') opponent.athlete.restA = null;
+        opponent.athlete.rest('wipe');
+      }
       markStep(1);
       ui.setSetBreak({ kicker: 'INTERVAL', title: '6점 인터벌', score, note: '수건으로 땀 닦기 · 곧 다음 랠리', dots });
       if (kicker) kicker.textContent = 'INTERVAL 2/2 · 땀 닦기';
@@ -3752,7 +3765,22 @@ function showInterval(next) {
 }
 
 /* ---------------- 휴식 연출 (물 마시기 · 땀 닦기) ---------------- */
-function startRest(kind, dur) {
+/* v1.28.80 — AI 도발: 상대 머리 위 큰 만화 말풍선(이모지 + 한 마디) + 감정표현 모션.
+ *   · AI 는 물 마실 때 가끔 '물 마시며 씩 웃기(smirk_sip)' 등 도발 감정표현을 씁니다 (인게임 전용)
+ *   · 감정표현 차단 설정(save.settings.emoteBlock) 이면 표시하지 않습니다. */
+const AI_TAUNT_POOL = ['smirk_sip', 'yawn', 'fist', 'salute', 'guitar', 'polish_trophy'];
+function aiTaunt(id) {
+  if (G.training || G.feeder || G.tutorial || !G.match) return { ok: false, reason: 'mode' };
+  if (save.settings && save.settings.emoteBlock) { G.emoteBlocked = (G.emoteBlocked || 0) + 1; return { ok: false, blocked: true }; }
+  if (!opponent || !opponent.athlete) return { ok: false, reason: 'none' };
+  const def = id ? emoteById(id) : emoteById(AI_TAUNT_POOL[Math.floor(Math.random() * AI_TAUNT_POOL.length)]);
+  if (!def) return { ok: false, reason: 'id' };
+  const ok = opponent.athlete.emote(def.id);
+  if (!ok) return { ok: false, reason: 'busy', id: def.id };
+  showEmoteBubble('ai', def);
+  return { ok: true, id: def.id, name: def.name, line: emoteLine(def), bubble: def.bubble || def.icon };
+}
+function startRest(kind, dur, opt) {
   if (G.rest) return false;
   const k = kind === 'wipe' ? 'wipe' : 'drink';
   const d = dur || (k === 'drink' ? 2.8 : 2.3);
@@ -3760,6 +3788,10 @@ function startRest(kind, dur) {
   P.restLean = 0;
   playerBody.rest(k);
   if (G.view === '1p') { restView.play(k); rig.setVisible(false); }
+  /* v1.28.80 — 내가 물 마실 때 AI 도발도 가끔 (상대 이모티콘이 살아 있게) · 인터벌은 stage(0) 에서 따로 처리 */
+  if (k === 'drink' && !(opt && opt.noTaunt) && !isOnline() && !G.training && !G.feeder && G.match && Math.random() < 0.55) {
+    aiTaunt(Math.random() < 0.6 ? 'smirk_sip' : undefined);
+  }
   return true;
 }
 
@@ -3832,11 +3864,24 @@ function toggleEmoteBlock(v) {
   toast(save.settings.emoteBlock ? '상대 감정표현·세리머니를 차단했어요' : '상대 감정표현을 다시 보여줘요');
   return save.settings.emoteBlock;
 }
+/* v1.28.80 — 도발 한 마디(말풍선 문구): 이모지 + 짧은 한 마디가 큰 만화 말풍선에 함께 보입니다 */
+const EMOTE_LINES = {
+  fist: '한 판 더?', smirk_sip: '여유롭지?', guitar: '분위기 좋은데?', yawn: '심심한데?',
+  salute: '잘 받아 봐', polish_trophy: '트로피 닦는 중',
+  floor_roar: '끝이다!', knee_roar: '승리는 내 거!', racket_toss: '이게 실력이야!',
+};
+function emoteLine(def) {
+  if (!def) return '';
+  if (def.line) return def.line;
+  if (def.id && EMOTE_LINES[def.id]) return EMOTE_LINES[def.id];
+  return def.name || '';
+}
 function showEmoteBubble(who, def) {
-  const box = G.emoteFxSelf || (G.emoteFxSelf = { me: 0, ai: 0, meIcon: '', aiIcon: '' });
-  box[who] = performance.now() + 1500;
+  const box = G.emoteFxSelf || (G.emoteFxSelf = { me: 0, ai: 0, meIcon: '', aiIcon: '', meTxt: '', aiTxt: '' });
+  box[who] = performance.now() + 2300;
   box[who + 'Icon'] = (def && (def.bubble || def.icon)) || '💬';
-  try { ui.setEmoteBubble(who, box[who + 'Icon'], true); } catch (e) { /* 무시 */ }
+  box[who + 'Txt'] = emoteLine(def);
+  try { ui.setEmoteBubble(who, box[who + 'Icon'], true, box[who + 'Txt']); } catch (e) { /* 무시 */ }
 }
 const _emV = new THREE.Vector3();
 function updateEmoteBubbles() {
@@ -3845,11 +3890,11 @@ function updateEmoteBubbles() {
   const now = performance.now();
   const one = (who, ath) => {
     const on = fx[who] > now;
-    ui.setEmoteBubble(who, fx[who + 'Icon'], on);
+    ui.setEmoteBubble(who, fx[who + 'Icon'], on, fx[who + 'Txt']);
     if (!on || !ath || !ath.head) return;
     try {
       ath.root.updateMatrixWorld(true);
-      _emV.set(0, 0.27, 0);
+      _emV.set(0, 0.40, 0);        // v1.28.80 — 머리카락 위로 (큰 말풍선이 얼굴을 가리지 않게)
       ath.head.localToWorld(_emV);
       _emV.project(camera);
       const x = (_emV.x * 0.5 + 0.5) * window.innerWidth;
@@ -4218,6 +4263,23 @@ function endMatch() {
     skinExpPct: (G.skinPass && G.skinPass.expPct) || 0,
     skinGoldPct: (G.skinPass && G.skinPass.goldPct) || 0,
   });
+  /* v1.28.80 — 🔥 연승 트로피 보너스: 랭크 승리(내 조 AI 매치 · 승급 도전 승리)에서 현재 연승 구간만큼 트로피 추가
+   *  · 3~4연승 +2 · 5~9연승 +4 · 10~14연승 +6 · 15연승 이상 +8
+   *  · 하위 조 친선 도전(challenge)·도장깨기(rival)·1:1 온라인(친선)·훈련은 제외 (streakEligible && !friendly)
+   *  · 기존 15연승마다 🔑+1 은 settleMatch 그대로 유지 */
+  let streakTrophy = 0;
+  if (win && streakEligible && !friendly) streakTrophy = streakTrophyBonus(prog.streak || 0);
+  if (streakTrophy > 0) {
+    const rSt = addTrophy(streakTrophy);
+    trophyRes = Object.assign({}, rSt, {
+      delta: (trophyRes.delta || 0) + rSt.delta,
+      arenaBefore: trophyRes.arenaBefore, arenaAfter: rSt.arenaAfter,
+      streakTrophy, streak: prog.streak || 0,
+    });
+    if (!friendly && (trophyRes.delta !== 0 || leagueUp)) {
+      G.trophyAnim = { before: trophyRes.before, after: trophyRes.after, delta: trophyRes.delta, arenaUp: leagueUp || trophyRes.arenaAfter > trophyRes.arenaBefore, leagueUp };
+    }
+  }
   let rivalClear = null;
   const isPromo = !!(G.rival && G.rival.promo);
   if (win && G.rival && !isPromo && !G.rival.leaguePromo && !G.rival.challenge) {
@@ -4283,6 +4345,7 @@ function endMatch() {
     levelUps: prog.levelUps,
     streak: prog.streak,
     streakKey: prog.streakKey || 0,
+    streakTrophy,   /* v1.28.80 — 🔥 N연승 보너스 트로피 +X */
     streakRemain: prog.streakRemain,
     streakEligible: prog.streakEligible,
     missionsDone: prog.missionsDone.length,
@@ -4402,6 +4465,7 @@ function quitToMenu() {
 }
 
 function goMenu() {
+  bindLobbyTap();   // v1.28.80 — 로비 캐릭터 톡! 클릭 바인딩(1회)
   clearTimers();
   setTempo(1);
   G.phase = 'menu';
@@ -4623,6 +4687,8 @@ function stepGame(rawDt) {
 
   if (G.phase === 'menu') shuttleView.hide();
   else if (G.phase === 'rally' || G.sh.serveHold) { holdShuttleInHand(); shuttleView.update(rawDt, G.sh); }
+  /* v1.28.80 — 로비 전용 '찰싹' 접지 그림자는 로비 밖에서는 끕니다 */
+  if (G.phase !== 'menu' && G._lobbyContactOn) { G._lobbyContactOn = 0; if (gym && gym.lobbyContact) gym.lobbyContact(false); }
   else shuttleView.update(rawDt, G.sh.landed ? G.sh : null);
   if (online.state !== 'idle') online.tick(rawDt, onlineSnap());
   rig.update(rawDt);
@@ -4658,15 +4724,11 @@ function frame() {
     renderer.shadowMap.autoUpdate = (_frameNo % 2) === 0;
   }
   if (!viewer.open) {
-    /* v1.28.69 — 로비 라이브 배경은 30fps 캡(에너지 절약). 인게임·리플레이는 기존 60fps 그대로 */
-    if (G.phase === 'menu') {
-      const nowMs = performance.now();
-      if (nowMs - (G._lastLobbyRender || 0) >= 33) {
-        G._lastLobbyRender = nowMs;
-        G.lobbyRenders = (G.lobbyRenders || 0) + 1;
-        renderer.render(scene, camera);
-      }
-    } else renderer.render(scene, camera);
+    /* v1.28.80 — 로비 30fps 강제 캡 해제 → 인게임과 같은 60fps (사용자: "가운데 캐릭이 툭툭 끊겨")
+     *  · 예전: performance.now() 경과 >= 33ms 일 때만 renderer.render → 로비 캐릭터가 30fps 로 툭툭 끊김
+     *  · 탭 숨김(frame 첫 줄 document.hidden early-return)·3D 뷰어 열림(viewer.open) 시 일시정지는 그대로 유지 */
+    if (G.phase === 'menu') { G.lobbyRenders = (G.lobbyRenders || 0) + 1; G._lastLobbyRender = performance.now(); }
+    renderer.render(scene, camera);
   }
   adaptQuality(raw);
 }
@@ -4794,6 +4856,118 @@ function menuFrame(px, pz) {
   return _mfr;
 }
 
+/* v1.28.80 — 로비 캐릭터 톡! (시우/하린 남·여 분리 · 무료 기본 인사/포즈만, 인게임 전용 도발·세리머니는 로비에 없음) */
+const _lobbyS = { speed: 0, faceYaw: 0, ready: 0.30, lobby: true, gaze: null };
+const _lbV = new THREE.Vector3();
+function lobbyHeadScreen() {
+  if (!playerBody || !playerBody.head) return { x: (window.innerWidth || 390) / 2, y: 250 };
+  try {
+    playerBody.root.updateMatrixWorld(true);
+    _lbV.set(0, 0.34, 0);
+    playerBody.head.localToWorld(_lbV);
+    _lbV.project(camera);
+    return { x: (_lbV.x * 0.5 + 0.5) * window.innerWidth, y: (-_lbV.y * 0.5 + 0.5) * window.innerHeight };
+  } catch (e) { return { x: (window.innerWidth || 390) / 2, y: 250 }; }
+}
+function spawnLobbyHearts(x, y) {
+  /* v1.28.80 — 하린 핑크 하트 💕 팝업: CSS 애니메이션 대신 JS 타이머로 직접 띄워
+   *  (헤드리스/절전 환경에서도 확실히 보이고) 살짝 흩날리며 위로 떠오릅니다. */
+  const box = document.getElementById('lobby-hearts');
+  if (!box) return 0;
+  try { box.innerHTML = ''; } catch (e) { /* 무시 */ }
+  const glyphs = ['💕', '💗', '💖', '💓', '💞', '💕'];
+  const t0 = performance.now();
+  const items = [];
+  const W = window.innerWidth || 390;
+  /* 말풍선(y) 아래 · 머리 둘레에서 피어올라 화면 위쪽(말풍선 옆)에서 잦아들게 */
+  const baseY = Math.min((window.innerHeight || 844) * 0.55, Math.max(y + 58, 150));
+  for (let i = 0; i < 6; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'lh';
+    sp.textContent = glyphs[i % glyphs.length];
+    const ox = (i - 2.5) * 24 + (((i * 37) % 17) - 8);
+    sp.style.left = Math.round(Math.max(18, Math.min(W - 18, x + ox))) + 'px';
+    sp.style.top = Math.round(baseY + ((i % 3) - 1) * 12) + 'px';
+    sp.style.fontSize = (19 + (i % 3) * 6) + 'px';
+    sp.style.opacity = '1';
+    sp.style.transform = 'translate(-50%, -50%) scale(1)';
+    box.appendChild(sp);
+    items.push({ el: sp, delay: i * 55, dur: 1150 + (i % 3) * 140, rise: 58 + (i % 3) * 17, rot: (i % 2 ? 1 : -1) * (8 + i * 2), sway: ((i % 2) ? 1 : -1) * (10 + (i % 3) * 6) });
+  }
+  const tick = () => {
+    const now = performance.now();
+    let alive = 0;
+    for (const it of items) {
+      const k = (now - t0 - it.delay) / it.dur;
+      if (k >= 1) { it.el.style.opacity = '0'; continue; }
+      alive++;
+      const u = Math.max(0, k);
+      const op = u < 0.16 ? u / 0.16 : (u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.38));
+      const ease = 1 - (1 - u) * (1 - u);
+      const sc = u < 0.16 ? 0.45 + (u / 0.16) * 0.75 : 1.2 - (u - 0.16) * 0.28;
+      const dx = it.sway * Math.sin(u * Math.PI);
+      it.el.style.opacity = op.toFixed(2);
+      it.el.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% - ' + (it.rise * ease).toFixed(1) + 'px)) scale(' + sc.toFixed(2) + ') rotate(' + (it.rot * u).toFixed(1) + 'deg)';
+    }
+    if (alive > 0) setTimeout(tick, 30);
+    else { for (const it of items) { try { it.el.remove(); } catch (e) { /* 무시 */ } } }
+  };
+  tick();
+  return items.length;
+}
+function lobbyTap(id) {
+  if (G.phase !== 'menu' || !playerBody) return { ok: false, reason: 'phase' };
+  const female = playerBody._isFemale === true;
+  const list = lobbyTapList(female);
+  const seq = G.lobbyTapSeq || 0;
+  const def = id ? list.find((x) => x.id === id) : list[seq % list.length];
+  if (!def) return { ok: false, reason: 'id' };
+  const ok = playerBody.lobbyTap(def.id);
+  if (!ok) return { ok: false, reason: 'busy' };
+  if (!id) G.lobbyTapSeq = seq + 1;
+  const hs = lobbyHeadScreen();
+  G.lobbyTap = { at: performance.now(), id: def.id, name: def.name, icon: def.icon, line: def.line, hearts: !!def.hearts, female, n: (G.lobbyTapSeq || 1) };
+  G.lobbyTapUntil = G.lobbyTap.at + 1700;
+  const bub = document.getElementById('lobby-bubble');
+  if (bub) {
+    bub.innerHTML = '<span class="lb-emo">' + def.icon + '</span><span class="lb-txt">' + def.line + '</span>';
+    bub.classList.toggle('heart', !!def.hearts);
+    bub.classList.add('show');
+    bub.style.left = Math.round(Math.max(84, Math.min((window.innerWidth || 390) - 84, hs.x))) + 'px';
+    bub.style.top = Math.round(Math.max(104, hs.y - 2)) + 'px';
+  }
+  if (def.hearts) G.lobbyHearts = spawnLobbyHearts(hs.x, hs.y);
+  try { sfx.ui(); } catch (e) { /* 무시 */ }
+  return { ok: true, id: def.id, name: def.name, icon: def.icon, line: def.line, hearts: !!def.hearts, female, n: G.lobbyTap.n };
+}
+function updateLobbyBubble() {
+  const bub = document.getElementById('lobby-bubble');
+  const until = G.lobbyTapUntil || 0;
+  const now = performance.now();
+  if (now > until) {
+    if (bub && bub.classList.contains('show')) bub.classList.remove('show');
+    return;
+  }
+  if (!bub) return;
+  const hs = lobbyHeadScreen();
+  bub.style.left = Math.round(Math.max(84, Math.min((window.innerWidth || 390) - 84, hs.x))) + 'px';
+  bub.style.top = Math.round(Math.max(104, hs.y - 2)) + 'px';
+}
+function bindLobbyTap() {
+  const mc = document.querySelector('#menu .menu-center');
+  if (!mc || mc.__srTap) return;
+  mc.__srTap = true;
+  mc.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest('button, a, .lc-chip, input, select')) return;
+    if (G.phase !== 'menu') return;
+    if (window.__SR_INPUT_GUARD_UNTIL && performance.now() < window.__SR_INPUT_GUARD_UNTIL) return;
+    lobbyTap();
+  });
+  mc.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (G.phase === 'menu') lobbyTap(); }
+  });
+}
+
 function updateMenuCam(dt) {
   /* v1.28.76 — 로비 = 라이브 3D 코트 + 주인공(시우·하린 VRM 또는 남·여 선수) 쇼케이스:
    *   · 상단 머리(재화·XP·엠블렘·트로피)와 하단 패널 사이의 '넓게 빈 띠'에 주인공이 크게 들어오도록 자동 프레이밍(menuFrame)
@@ -4814,8 +4988,17 @@ function updateMenuCam(dt) {
   if (opponent && opponent.athlete && opponent.athlete.root) opponent.athlete.root.visible = false;
   playerBody.root.position.set(px, 0, pz);
   playerBody.root.rotation.y = yaw;
-  playerBody.update(dt, { speed: 0, faceYaw: yaw });
+  /* v1.28.80 — 로비 전용 귀여운 대기 포즈(발 바닥 고정 · 붕붕 뜨는 바운스 0 · 시우/하린 남·여 포즈) */
+  _lobbyS.faceYaw = yaw;
+  playerBody.update(dt, _lobbyS);
   if (gym && gym.contact) { gym.contact(0, px, pz, 0.98); gym.contact(1, 0, 8, 0); }
+  /* v1.28.80 — 발밑 '찰싹' 전용 접지 그림자(더 진하고 촘촘 · 로비에서만) */
+  if (gym && gym.lobbyContact) {
+    const femL = playerBody._isFemale === true;
+    gym.lobbyContact(true, px, pz + 0.02, femL ? 0.80 : 0.92, femL ? 0.50 : 0.60);
+    G._lobbyContactOn = 1;
+  }
+  updateLobbyBubble();
   if (camera.fov !== 56) { camera.fov = 56; camera.updateProjectionMatrix(); }
   let fr = _mfr;
   if (mc) {
@@ -5390,6 +5573,9 @@ function updateGame(dt) {
       // 내가 서브할 때 상대는 내 서브가 떨어지는 '대각' 서비스 박스 안으로 복귀합니다(v1.27.1 부호 수정)
       receiveSpot: G.phase === 'serve' && G.match.server === 'me'
         ? { x: -servicePos('me').x, z: 2.85 } : null,
+      /* v1.28.80 — AI 서브 자리: 자기 서비스 코트(짝수=오른쪽/홀수=왼쪽 · 숏서비스라인 22cm 뒤)에 서서 서브 */
+      serveSpot: G.phase === 'serve' && G.match.server === 'ai'
+        ? { x: servicePos('ai').x, z: servicePos('ai').z } : null,
       // v1.17 — 상대의 수비 자세 판단에 내 마지막 구질을 넘깁니다
       shotKind: G.lastHit === 'me' ? G.lastShotType : null,
       /* v1.28 — 시간정지 감속(상대 0.35배) · AI 불꽃스매시 준비 · v1.28.69 스킨 패시브 구속(불 연속 스매시 / 서리 -5%) */
@@ -7599,6 +7785,8 @@ window.__SR = {
   bounds: () => courtBounds(),
   serveBoxLim: () => serveBoxLim(),
   render: () => renderer.render(scene, camera),
+  /* v1.28.80 — rAF 프레임 함수 1회 실행(로비 60fps 렌더 스로틀 해제 검증용) */
+  frame: () => { frame(); return { frames: G.frames, lobbyFrames: G.lobbyFrames || 0, lobbyRenders: G.lobbyRenders || 0 }; },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
   /* v1.28.57 — 인게임 히어로 근접 캡처용(검증 전용): 플레이어 정면 3/4 클로즈업 카메라로 한 프레임 렌더 */
   heroCloseup: (o) => {
@@ -7899,6 +8087,7 @@ window.__SR = {
     skip: () => finishVictory(true),
   },
   emoteBlock: (v) => toggleEmoteBlock(v),
+  aiTaunt: (id) => aiTaunt(id),   // v1.28.80 — AI 도발(상대 말풍선) 검증용
   peerEmote: (p) => applyPeerEmote(p),
   peerVictory: (p) => applyPeerVictory(p),
   attendance: {
@@ -7909,7 +8098,17 @@ window.__SR = {
     milestones: () => ATTENDANCE_MILESTONES.map((m) => Object.assign({}, m)),
     setDays: (n) => { save.attendance.days = Math.max(0, Math.round(n || 0)); persist(); try { ui.refreshMenu(); } catch (e) {} return attendanceState(); },
   },
-  streakInfo: () => ({ streak: save.profile.streak || 0, best: save.profile.bestStreak || 0, remain: streakKeyRemain(save.profile.streak || 0), every: STREAK_KEY_EVERY, reward: STREAK_KEY_REWARD }),
+  streakInfo: () => ({ streak: save.profile.streak || 0, best: save.profile.bestStreak || 0, remain: streakKeyRemain(save.profile.streak || 0), every: STREAK_KEY_EVERY, reward: STREAK_KEY_REWARD, trophyBonus: streakTrophyBonus(save.profile.streak || 0) }),
+  streakTrophy: (n) => streakTrophyBonus(n),
+  /* v1.28.80 — 로비 캐릭터 톡! 반응 검증 훅 */
+  lobby: {
+    tap: (id) => lobbyTap(id),
+    state: () => ({ seq: G.lobbyTapSeq || 0, last: G.lobbyTap || null, body: playerBody ? playerBody.lobbyTapState() : null,
+      bubbleOn: !!(document.getElementById('lobby-bubble') && document.getElementById('lobby-bubble').classList.contains('show')),
+      bubbleTxt: (document.getElementById('lobby-bubble') || {}).textContent || '',
+      hearts: document.querySelectorAll('#lobby-hearts .lh').length,
+      contact: gym && gym.lobbyContact ? gym.lobbyContact(null) : null }),
+  },
   setStreak: (n) => { save.profile.streak = Math.max(0, Math.round(n || 0)); save.profile.bestStreak = Math.max(save.profile.bestStreak || 0, save.profile.streak); persist(); try { ui.refreshMenu(); } catch (e) {} return save.profile.streak; },
   viewerObj: viewer,
   viewerState: () => viewer.state(),

@@ -9,7 +9,7 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.79';
+import { buildRacketModel } from './racket.js?v=1.28.80';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -71,9 +71,14 @@ function _homeOfW(key, fc) {
   const sdLat = fc.sdK > 0 ? (isLead ? fc.leadSign * 0.30 : -fc.leadSign * 0.02) * fc.sdK : 0;   // v1.28.57 — 리드 발 옆 거리 0.38→0.30(리드 무릎 80~95° 런지)
   const sdFwd = fc.sdK > 0 ? (isLead ? 0.10 : -0.04) * fc.sdK : 0;
   const dfFwd = fc.defK * (key === 'L' ? -0.02 : 0.02);
+  /* v1.28.80 — 로비 포즈: 시우는 한쪽 발 살짝 빼고(natural), 하린은 살짝 모은 귀여운 스탠스 */
+  const lobbyFwd = fc.lobbyK > 0 ? fc.lobbyK * (fc.female
+    ? (key === 'L' ? -0.020 : 0.045)
+    : (key === 'L' ? 0.085 : -0.035)) : 0;
   const fwd = fc.stag + dfFwd + sdFwd + fc.serveK * (key === 'L' ? 0.21 : -0.19) + fc.recvK * (key === 'L' ? -0.24 : 0.18)
     + lf * fc.cosL
-    + fc.underK * (key === 'L' ? 0.30 : -0.26);
+    + fc.underK * (key === 'L' ? 0.30 : -0.26)
+    + lobbyFwd;
   return _footW(side * (fc.baseHalf + 0.02 * fc.recvK + 0.02 * fc.lgK + 0.015 * fc.underK) + sdLat + lf * fc.sinL, fwd,
     fc.rootX, fc.rootZ, fc.cy, fc.sy);
 }
@@ -90,6 +95,30 @@ function _startStep(st, key, tx, tz, dur, hold, lift, ankY, ease) {
   f.swing = 1;
   st.last = key;
 }
+
+/* ============================================================
+ * v1.28.80 — 로비 캐릭터 톡! 반응 목록 (시우=남 4종 · 하린=여 4종)
+ *   사용자: "누를때마다 인게임 감정버튼 표현하기 어때?" · "여자 남자 나눠서" · "인게임에서만 되는것도 있고"
+ *           · "여자하트도 만들자" · "캐릭터들 포즈 귀엽고 자연스럽게"
+ *   · 로비 전용(무료 기본 인사·포즈) — 인게임 전용 도발(물 마시며 씩 웃기·하품·라켓 기타 등)과
+ *     승리 세리머니(라켓 던지기 등)는 로비에서 절대 나오지 않습니다.
+ *   · 하린 '깜찍 윙크'는 머리 위 핑크 하트 💕 팝업 + 두 손 하트 + 활짝 웃음(hearts: true).
+ * ============================================================ */
+export const LOBBY_TAP_SIWOO = [
+  { id: 'fist_bump', name: '주먹 불끈', icon: '✊', line: '한 판 가자!', dur: 1.25 },
+  { id: 'cool_hi', name: '쿨한 손인사', icon: '😎', line: '어, 왔어?', dur: 1.35 },
+  { id: 'racket_tap', name: '라켓 톡톡', icon: '🏸', line: '가볍게 톡!', dur: 1.45 },
+  { id: 'cheer_up', name: '파이팅', icon: '🔥', line: '파이팅!', dur: 1.35 },
+];
+export const LOBBY_TAP_HARIN = [
+  { id: 'wave_both', name: '양손 살랑', icon: '👋', line: '안녕하세요!', dur: 1.4 },
+  { id: 'hop_giggle', name: '총총 점프', icon: '🐰', line: '히히 신나!', dur: 1.35 },
+  { id: 'wink_heart', name: '깜찍 윙크', icon: '💕', line: '두근두근!', dur: 1.75, hearts: true },
+  { id: 'excited', name: '신난 포즈', icon: '✨', line: '좋았어!', dur: 1.4 },
+];
+export function lobbyTapList(female) { return female ? LOBBY_TAP_HARIN : LOBBY_TAP_SIWOO; }
+/** v1.28.80 — 인게임 전용 감정표현/세리머니는 로비 톡! 목록에 없습니다(검증용 합집합) */
+export const LOBBY_TAP_IDS = LOBBY_TAP_SIWOO.map((x) => x.id).concat(LOBBY_TAP_HARIN.map((x) => x.id));
 
 function mat(color, opt) {
   return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0.03 }, opt || {}));
@@ -1263,18 +1292,23 @@ export class Athlete {
     this.armR = this._makeArm(1);
     this.torso.add(this.armL.shoulder, this.armR.shoulder);
 
-    /* ---------------- 휴식 소품 (물병 · 수건) ---------------- */
-    const plastic = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.72 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.5 });
+    /* ---------------- 휴식 소품 (물병 · 수건) ----------------
+     * v1.28.80 — 흰 반투명 플라스틱(투명 정렬 잔상·백색 번쩍임) → 불투명 스포츠 물병(시안 바디 + 화이트 라벨 + 네이비 캡) */
+    const bottleBodyMat = new THREE.MeshStandardMaterial({ color: 0x2fb4ea, roughness: 0.34, metalness: 0.08 });
+    const bottleBandMat = new THREE.MeshStandardMaterial({ color: 0xf2f8fd, roughness: 0.55 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x123a66, roughness: 0.5 });
     this.bottleProp = new THREE.Group();
-    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.15, 12), plastic);
-    bottle.position.y = -0.06;
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.15, 14), bottleBodyMat);
+    bottle.position.y = -0.075;
     this.bottleProp.add(bottle);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.075, 10), new THREE.MeshStandardMaterial({ color: 0x59c6ff, roughness: 0.2, transparent: true, opacity: 0.75 }));
-    water.position.y = -0.085;
-    this.bottleProp.add(water);
+    const bottleBand = new THREE.Mesh(new THREE.CylinderGeometry(0.0315, 0.0315, 0.045, 14), bottleBandMat);
+    bottleBand.position.y = -0.075;
+    this.bottleProp.add(bottleBand);
+    const bottleNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.031, 0.03, 14), bottleBodyMat);
+    bottleNeck.position.y = 0.0;
+    this.bottleProp.add(bottleNeck);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.028, 10), capMat);
-    cap.position.y = 0.017;
+    cap.position.y = 0.028;
     this.bottleProp.add(cap);
     this.bottleProp.visible = false;
     this.armR.hand.add(this.bottleProp);
@@ -1305,6 +1339,10 @@ export class Athlete {
     this.emoteA = null;
     this.victA = null;
     this.tossA = null;
+    /* v1.28.80 — 로비 전용 귀여운 대기 포즈 + 톡! 반응(시우/하린 남·여 분리) */
+    this.lobbyA = null;      // { id, t, dur, seed }
+    this.lobbyK = 0;         // 로비 대기 포즈 블렌드 0..1
+    this.lobbySmile = 0;     // 로비 미소(VRM Fcl_ALL_Joy 블렌드)
     this.racketGroup = null;
     this._rkLocalPos = null; this._rkLocalQuat = null;
 
@@ -1538,6 +1576,103 @@ export class Athlete {
     return true;
   }
   victoryActive() { return !!this.victA; }
+  /* v1.28.80 — 로비 캐릭터 톡! 반응 시작 (남=시우 / 여=하린 전용 목록만 허용 · 인게임 감정표현 ID는 거절) */
+  lobbyTap(id) {
+    const list = lobbyTapList(this._isFemale === true);
+    const def = list.find((x) => x.id === id);
+    if (!def) return false;
+    this.lobbyA = { id: def.id, t: 1e-4, dur: def.dur, seed: Math.random() };
+    return true;
+  }
+  lobbyTapState() {
+    const a = this.lobbyA;
+    const list = lobbyTapList(this._isFemale === true);
+    return { active: !!a, id: a ? a.id : null, t: a ? +a.t.toFixed(2) : 0, dur: a ? a.dur : 0,
+      list: list.map((x) => x.id), lobbyK: +this.lobbyK.toFixed(2), smile: +this.lobbySmile.toFixed(2) };
+  }
+  /* v1.28.80 — 로비 대기 포즈 + 톡! 반응 오버레이(rxA 포맷) */
+  _lobbyPose(dt, female, t) {
+    const br = Math.sin(t * 1.7);            // 부드러운 어깨 호흡(세로 바운스 없음)
+    let o;
+    if (!female) {
+      /* 시우: 편안한 어깨너비 · 라켓을 오른 어깨에 기대듯 팔꿈치를 굽혀 들기 · 살짝 씩 미소 */
+      o = { lx: -0.56 + 0.025 * br, lz: 0.30, le: -1.88, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
+        rx: 0.02 - 0.03 * br, rz: 0.15, re: -0.30, rhand: 0,
+        head: -0.02, headZ: 0.045 + 0.018 * br, torso: 0.01, torsoZ: -0.02, body: 0 };
+    } else {
+      /* 하린: 귀여운 스탠스 · 라켓을 가슴 옆에 톡 들기 · 고개 살짝 까딱 + 활짝 미소 */
+      const tilt = Math.sin(t * 0.9) * 0.05;
+      o = { lx: -0.78 + 0.02 * br, lz: 0.40, le: -1.48, lw: 0.34, lroll: 0.22, ly: 0.12, sy: -0.10,
+        rx: 0.12 - 0.02 * br, rz: 0.44, re: -1.22, rhand: 0.05,
+        head: -0.03, headZ: 0.11 + tilt + 0.012 * br, torso: 0.015, torsoZ: 0.035, body: 0 };
+    }
+    if (this.lobbyA) {
+      const e = this.lobbyA;
+      e.t += dt;
+      const k = Math.min(1, e.t / e.dur);
+      const inK = Math.min(1, k / 0.14);
+      const outK = k > 0.80 ? Math.min(1, (k - 0.80) / 0.20) : 0;
+      const w = Math.max(0, inK - outK);
+      const R = this._lobbyAct(e, k, w);
+      if (R) for (const key in o) if (R[key] != null) o[key] = o[key] * (1 - w) + R[key] * w;
+      if (k >= 1) this.lobbyA = null;
+    }
+    return o;
+  }
+  _lobbyAct(e, k, w) {
+    const pump = Math.sin(Math.min(1, k / 0.5) * Math.PI);
+    switch (e.id) {
+      case 'fist_bump': {        // 시우 — 주먹 불끈
+        const p = 0.5 + 0.5 * Math.sin(k * Math.PI * 3);
+        return { lx: -0.70 - p * 0.10, lz: 0.30, le: -1.95, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
+          rx: -0.95 - p * 0.35, rz: 0.42, re: -2.20 + p * 0.25, rhand: -0.25,
+          head: -0.05 - p * 0.03, headZ: 0.03, torso: -0.03, torsoZ: 0.02, body: 0 };
+      }
+      case 'cool_hi': {          // 시우 — 쿨한 손인사(이마 옆 손 + 고개 살짝 끄덕)
+        const nod = Math.sin(Math.min(1, k * 1.7) * Math.PI);
+        return { lx: -0.62, lz: 0.30, le: -1.95, lw: 0.62, lroll: 0.55, ly: 0.22, sy: -0.18,
+          rx: -0.30 - 1.50, rz: 0.12 - 0.54 + Math.sin(k * Math.PI * 2) * 0.10 * (k < 0.6 ? 1 : 0), re: -0.45 - 1.48, rhand: -0.22,
+          head: 0.03 + 0.06 * nod, headZ: 0.05, torso: 0.0, torsoZ: 0.03, body: 0 };
+      }
+      case 'racket_tap': {       // 시우 — 라켓 톡톡(라켓을 가슴 앞으로 세워 두 번 톡)
+        const tap = Math.abs(Math.sin(k * Math.PI * 3));
+        return { lx: -0.98 - tap * 0.14, lz: 0.24, le: -1.25 - tap * 0.10, lw: 0.42, lroll: 0.12, ly: 0.15, sy: -0.10,
+          rx: -0.88 - tap * 0.06, rz: 0.18, re: -1.30, rhand: -0.18,
+          head: 0.07 + tap * 0.02, headZ: 0.03, torso: 0.02, torsoZ: 0.0, body: 0 };
+      }
+      case 'cheer_up': {         // 시우 — 파이팅(두 주먹 번쩍)
+        const p = 0.5 + 0.5 * Math.sin(k * Math.PI * 3);
+        return { lx: -1.35 - p * 0.30, lz: 0.36, le: -1.65 + p * 0.2, lw: 0.95, lroll: 0.35, ly: 0.2, sy: -0.1,
+          rx: -1.45 - p * 0.30, rz: 0.34, re: -1.95 + p * 0.22, rhand: -0.2,
+          head: -0.06, headZ: 0.04, torso: -0.04, torsoZ: 0.0, body: 0.010 * p };
+      }
+      case 'wave_both': {        // 하린 — 양손 살랑 흔들기
+        const wv = Math.sin(e.t * 9.5), wv2 = Math.sin(e.t * 9.5 + 0.7);
+        return { lx: -1.42 + wv * 0.16, lz: 0.30 + wv * 0.10, le: -1.30, lw: 0.30, lroll: 0.15, ly: 0.10, sy: -0.05,
+          rx: -1.48 + wv2 * 0.16, rz: 0.30 + wv2 * 0.12, re: -1.25, rhand: 0,
+          head: -0.03, headZ: 0.10 + wv * 0.04, torso: 0.005, torsoZ: 0.04 + wv * 0.02, body: 0 };
+      }
+      case 'hop_giggle': {       // 하린 — 총총 작은 점프 + 웃음
+        const hop = Math.abs(Math.sin(k * Math.PI * 3));
+        return { lx: -0.55 - hop * 0.25, lz: 0.50, le: -1.30, lw: 0.35, lroll: 0.2, ly: 0.1, sy: -0.10,
+          rx: -0.50 - hop * 0.25, rz: 0.55, re: -1.25, rhand: 0,
+          head: -0.05, headZ: 0.13, torso: -0.02, torsoZ: 0.03, body: 0.055 * hop };
+      }
+      case 'wink_heart': {       // 하린 — 깜찍 윙크 + 두 손 하트 + 핑크 하트 💕 팝업 (활짝 웃음)
+        const sw = Math.sin(e.t * 6.2);
+        return { lx: -0.92 + sw * 0.05, lz: 0.46, le: -1.62, lw: 0.30, lroll: 0.30, ly: 0.12, sy: -0.06,
+          rx: -0.88 - sw * 0.05, rz: 0.50, re: -1.72, rhand: -0.1,
+          head: -0.02, headZ: 0.16 + sw * 0.03, torso: 0.005, torsoZ: 0.06, body: 0 };
+      }
+      case 'excited': {          // 하린 — 신난 포즈(두 주먹 가슴 앞에서 씰룩)
+        const sh = Math.sin(e.t * 8.5);
+        return { lx: -0.88 + sh * 0.08, lz: 0.42, le: -1.95, lw: 0.40, lroll: 0.25, ly: 0.12, sy: -0.08,
+          rx: -0.85 - sh * 0.08, rz: 0.55, re: -2.05, rhand: -0.15,
+          head: 0.02 + sh * 0.03, headZ: 0.09 + sh * 0.04, torso: 0.01, torsoZ: 0.05 + sh * 0.03, body: 0.012 * Math.abs(sh) };
+      }
+      default: return null;
+    }
+  }
   _restoreRacket() {
     const g = this.racketGroup;
     if (!g) return false;
@@ -2290,8 +2425,12 @@ export class Athlete {
     const defK51 = clamp01(s.defend || 0);
     const sdK51 = clamp01(s.sideDef || 0) * clamp01(1 - Math.max(0, speed - 0.35) / 2.2);
     const sdDirSig = (s.sideDefDir || 0) >= 0 ? 1 : -1;      // +1 포핸드(월드 -x) / -1 백핸드(+x)
+    const lobbyLegK = clamp01(this.lobbyK || 0);
+    const femaleK = this._isFemale === true ? 1 : 0;
+    /* v1.28.80 — 로비 스탠스: 편안한 어깨너비(시우) / 살짝 모은 귀여운 스탠스(하린) */
     const baseHalf = 0.225 + 0.13 * defK51 + 0.075 * clamp01(s.sideDef || 0)   // v1.28.57 — 0.045→0.075(뒷다리 길게 뻗는 사이드 스탠스)
-      + 0.05 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0);
+      + 0.05 * (this.split > 0 ? Math.sin((1 - this.split / 0.34) * Math.PI) * this.splitPow : 0)
+      - lobbyLegK * (0.035 + 0.015 * femaleK);
     const serveK = clamp01(this.serveK || 0);
     /* v1.25 — 리시브 스탠스: 비라켓 발(R) 앞 0.18m · 라켓 발(L) 뒤 -0.24m로 엇갈려 섭니다. */
     const recvK = clamp01(this.recvK || 0) * (1 - serveK);
@@ -2321,13 +2460,14 @@ export class Athlete {
     /* v1.28.5 — 언더클리어/리프트: 낮게 쪼그려 앉는 런지. 라켓발(L)을 앞으로 내딛고
      *  반대발(R)은 뒤로 빼 체중을 앞발에 싣습니다(가중치는 update 가 스윙 위상으로 계산). */
     const underK = clamp01(this._undK || 0);
-    const stag = 0.05 * clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7));
+    const stag = 0.05 * clamp01(s.ready == null ? 1 : s.ready) * (1 - Math.min(1, speed / 1.7)) * (1 - 0.6 * lobbyLegK);
     /* v1.28.30 — 프레임 상수를 재사용 버퍼에 담아 클로저 없이 홈 자리를 계산합니다.
      *  (v1.25.1 백핸드 숏서브 스탠스 · v1.28.19 복귀 스텝 런지 스탠스 해제 규칙은 그대로) */
     const fc = this._fc;
     fc.baseHalf = baseHalf; fc.recvK = recvK; fc.serveK = serveK; fc.stag = stag; fc.lgK = lgK;
     fc.recovK = this.recovK; fc.cosL = cosL; fc.sinL = sinL; fc.underK = underK;
     fc.defK = defK51; fc.sdK = sdK51; fc.leadSign = -sdDirSig;
+    fc.lobbyK = lobbyLegK; fc.female = femaleK;
     fc.rootX = rootX; fc.rootZ = rootZ; fc.cy = cy; fc.sy = sy;
     /* v1.28.79 — 다리 X자 꼬임 수정: IK 발 목표(st.L/st.R)는 월드 좌표에 심겨 있는데
      *  루트가 순간이동(시합 시작·메뉴 복귀)하거나 방향이 크게 꺾이면(로비 정면 MENU_FACE_YAW ≈ π+0.14,
@@ -2641,7 +2781,7 @@ export class Athlete {
     /* v1.28.31 — 호흡 바운스(1.4cm)는 거의 멈췄을 때만. 복귀 스텝(속도 0.6~1.2m/s)에서도
      *  남아 있던 바운스가 idleT 위상에 따라 첫 걸음 무릎 스냅을 ±1.2°/f 흔들었습니다
      *  (verify-v12820 4.6 diagFwdR/L 11.6~13.9°/f 변동의 원인). */
-    const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0)) * Math.max(0, 1 - speed / 0.55);
+    const bobK = standReady * (1 - 0.6 * clamp01(s.defend || 0)) * Math.max(0, 1 - speed / 0.55) * (1 - clamp01(this.lobbyK || 0));   // v1.28.80 — 로비는 골반 바운스 0
     /* v1.28.52 — 수비 준비(defK)·사이드 수비(sdK51)는 골반을 실제 선수 높이까지 내립니다.
      *  · 수비 준비: hipY ≈ 0.63~0.66m(무릎 약 90°) — 허벅지·정강이·무릎이 함께 굽는 앉은 자세.
      *  · 사이드 수비: 나가는 발이 멀어 maxH 가 커지면서 골반이 바닥(약 0.53m)까지 내려가고,
@@ -2913,6 +3053,13 @@ export class Athlete {
     const speed = s.speed != null ? s.speed : Math.hypot(vx, vz);
     this.idleT += dt;
     if (this.settleT > 0) this.settleT = Math.max(0, this.settleT - dt);
+    /* v1.28.80 — 로비 전용 대기 포즈/톡! 블렌드(인게임에서는 0) */
+    const lobbyIn = (s.lobby && !this.victA && !this.emoteA && !this.reactA) ? 1 : 0;
+    this.lobbyK += (lobbyIn - this.lobbyK) * (1 - Math.exp(-7 * dt));
+    const lobbyK = this.lobbyK;
+    const lobbySmileT = this.lobbyK * (this._isFemale === true ? 0.58 : 0.34);
+    this.lobbySmile += (lobbySmileT - this.lobbySmile) * (1 - Math.exp(-6 * dt));
+    if (!s.lobby) this.lobbyA = null;
 
     /* ---------------- v1.12 득점 · 실점 리액션 ----------------
      *  실제 경기처럼 짧고 자연스럽게: 득점은 라켓을 들어 올리며 주먹을 불끈,
@@ -2984,11 +3131,14 @@ export class Athlete {
         ovA = { w, lx: -2.78 - pump * 0.08, lz: 0.04, le: -0.40 - pump * 0.10, lw: 1.55 + pump * 0.15, lroll: 0.1,
           rx: -0.70 - pump * 0.18, rz: 0.62, re: -1.95, head: -0.10 - pump * 0.05, torso: -0.04, body: pump * 0.035 };
       } else if (e.id === 'smirk_sip') {
+        /* v1.28.80 — 실제로 물을 마시는 것처럼: 병을 입가로 올려 젖히고 꿀꺽(고개 젖힘 + smirk) */
         const lift = Math.sin(Math.min(1, k / 0.30) * Math.PI * 0.5) * (k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : 1);
-        this.bottleProp.rotation.x = -1.05 * lift;
+        const gulp = Math.max(0, Math.min(1, (k - 0.28) / 0.08)) * Math.max(0, Math.min(1, (0.72 - k) / 0.08)) * Math.abs(Math.sin(Math.max(0, k - 0.30) * Math.PI * 8));
+        this.bottleProp.rotation.x = -1.22 * lift - gulp * 0.22;
+        this.bottleProp.rotation.z = 0.10 * lift;
         ovA = { w, lx: 0.16, lz: -0.06, le: -0.16, lw: 0.22, lroll: 0,
-          rx: -0.18 - lift * 1.72, rz: 0.12 - lift * 0.62, re: -0.45 - lift * 1.50,
-          head: -0.20 * lift, headZ: 0.16 * lift, torso: 0.02, torsoZ: 0.05 * lift, body: 0.01 };
+          rx: -0.18 - lift * 1.86 - gulp * 0.05, rz: 0.12 - lift * 0.66, re: -0.45 - lift * 1.66 - gulp * 0.08, rhand: -0.20 * lift,
+          head: -0.36 * lift - gulp * 0.05, headZ: 0.16 * lift, torso: 0.02, torsoZ: 0.05 * lift, body: 0.01 };
       } else if (e.id === 'guitar') {
         const strum = Math.sin(e.t * 15);
         ovA = { w, lx: -0.95, lz: 0.42, le: -1.35, lw: 0.55, lroll: 1.25, ly: 0.35, sy: 0.30,
@@ -3016,11 +3166,17 @@ export class Athlete {
       }
       if (k >= 1) {
         this.emoteA = null; ovA = null;
-        this.bottleProp.visible = false; this.bottleProp.rotation.x = 0;
+        this.bottleProp.visible = false; this.bottleProp.rotation.set(0, 0, 0);
         this.trophyProp.visible = false; this.trophyProp.rotation.set(0, 0, 0);
       }
     }
     if (ovA) { ovA.direct = true; rxA = ovA; }
+    /* v1.28.80 — 로비 대기 포즈 · 톡! 반응(시우/하린 남·여 분리): 인게임 리액션/감정표현이 없을 때만 */
+    if (this.lobbyK > 0.01 && !rxA) {
+      const lv = this._lobbyPose(dt, this._isFemale === true, this.idleT);
+      lv.w = this.lobbyK; lv.direct = true;
+      rxA = lv;
+    }
 
     // ---- 몸 기준 앞/옆 성분 ----
     const yaw = this.root.rotation.y;
@@ -4096,7 +4252,8 @@ export class Athlete {
     /* v1.21 — 몸통 상하 흔들림을 줄였습니다(보폭 0.028→0.010m, 스플릿 스텝 0.018→0).
      *  실제 선수는 중심 높이가 거의 일정하고 발만 코트를 스칩니다. */
     const bob = Math.abs(sw) * 0.010 * runK * (1 - 0.5 * footAct);
-    const breathe = (Math.sin(this.idleT * 2.1) * 0.008 + Math.sin(this.idleT * 0.83) * 0.005) * still * calm;   // v1.28.52 — 대기 호흡 바운스 강화
+    /* v1.28.80 — 로비에서는 세로 호흡 바운스 제거(발은 바닥 고정 · "붕붕 뜨는 느낌" 제거 · 어깨 호흡만) */
+    const breathe = (Math.sin(this.idleT * 2.1) * 0.008 + Math.sin(this.idleT * 0.83) * 0.005) * still * calm * (1 - lobbyK);   // v1.28.52 — 대기 호흡 바운스
     // v1.10 — 임팩트에서 몸이 앞으로 실리며 허리 높이가 살짝 내려갑니다
     this.body.position.y = this.jumpY + bob + breathe - lg * 0.10 - frontK * 0.035
       - landK * 0.03 - sd * 0.05 - windIn * 0.10 - 0.015 * wFwd
@@ -4313,35 +4470,43 @@ export class Athlete {
     }
 
     // ---- 휴식: 물 마시기 / 수건으로 땀 닦기 ----
+    /* v1.28.80 — 실제 물 마시기: 왼손으로 물병을 들어 입가까지 올리고(elbow 접어 당김)
+     *  고개를 살짝 젖힌 채 병을 기울여 '꿀꺽 꿀꺽'(3번 삼킴 보브) — 고개 각도는 아래 머리 섹션에서 restDrinkLift 로 반영 */
+    let restDrinkLift = 0, restGulp = 0;
     if (this.restA && !this.swingState) {
       const r = this.restA;
       r.t += dt;
       const k = Math.min(1, r.t / r.dur);
-      const rise = Math.min(1, k / 0.28);
-      const fall = k > 0.74 ? Math.min(1, (k - 0.74) / 0.26) : 0;
-      const lift = Math.max(0, rise - fall);
+      const sm3 = (t) => t * t * (3 - 2 * t);
+      const rise = Math.min(1, k / 0.26);
+      const fall = k > 0.76 ? Math.min(1, (k - 0.76) / 0.24) : 0;
+      const lift = Math.max(0, sm3(rise) - sm3(fall));
       if (r.kind === 'drink') {
-        this.armR.shoulder.rotation.x = -0.18 - lift * 1.72;
-        this.armR.shoulder.rotation.z = 0.12 - lift * 0.62;
-        this.armR.elbow.rotation.x = -0.45 - lift * 1.5;
-        this.bottleProp.rotation.x = -1.05 * lift;
-        this.head.rotation.x = -0.24 * lift;
-        this.restLean = 0.25 * lift;
+        const holdK = Math.max(0, Math.min(1, (k - 0.26) / 0.08)) * Math.max(0, Math.min(1, (0.76 - k) / 0.08));
+        const gulp = holdK * Math.abs(Math.sin(Math.max(0, k - 0.28) * Math.PI * 9));
+        restDrinkLift = lift; restGulp = gulp;
+        this.armR.shoulder.rotation.x = -0.18 - lift * 1.86 - gulp * 0.05;
+        this.armR.shoulder.rotation.z = 0.12 - lift * 0.66;
+        this.armR.elbow.rotation.x = -0.45 - lift * 1.66 - gulp * 0.08;
+        this.armR.hand.rotation.x = -0.20 * lift;
+        this.bottleProp.rotation.x = -1.22 * lift - gulp * 0.22;
+        this.bottleProp.rotation.z = 0.10 * lift;
+        this.restLean = 0.22 * lift;
       } else {
         const sweep = Math.sin(Math.max(0, Math.min(1, (k - 0.18) / 0.6)) * Math.PI);
         this.armR.shoulder.rotation.x = -0.18 - lift * 1.6;
         this.armR.shoulder.rotation.z = 0.12 + sweep * 0.62 * r.side;
         this.armR.elbow.rotation.x = -0.45 - lift * 1.62;
         this.towelProp.rotation.z = (sweep - 0.5) * 0.5 * r.side;
-        this.head.rotation.x = 0.06 + lift * 0.14;
         this.restLean = 0.2 * lift;
       }
       if (k >= 1) {
         this.restA = null;
         this.bottleProp.visible = false;
         this.towelProp.visible = false;
-        this.head.rotation.x = 0;
+        this.bottleProp.rotation.set(0, 0, 0);
         this.restLean = 0;
+        restDrinkLift = 0; restGulp = 0;
       }
     }
 
@@ -4839,6 +5004,7 @@ export class Athlete {
       + smashArch
       - 0.08 * overK * (this.swingState ? 0 : 1)
       + this.lean * 0.55 + this.pitchDyn * 0.55;
+    if (restDrinkLift > 0) spineT = Math.max(0, spineT - 0.07 * restDrinkLift);   // v1.28.80 — 물 마실 때 상체 살짝 젖힘
     const ovSw = this.swingState && (this.swingState.type === 'smash' || this.swingState.type === 'jumpSmash'
       || this.swingState.type === 'clear' || this.swingState.type === 'drop'
       || this.swingState.type === 'serveLong' || this.swingState.type === 'crossDrop'
@@ -4902,6 +5068,10 @@ export class Athlete {
       + Math.sin(this.idleT * 1.16) * 0.022 * headStill;
     headPitchT += 0.20 * serveK;                             // 서브: 손에 든 셔틀을 내려봄
     headPitchT += 0.07 * recvK;                              // 리시브: 턱을 살짝 당김
+    /* v1.28.80 — 물 마시기: 고개를 젖혀(위로) 병을 기울이고, 꿀꺽할 때 턱이 살짝 따라 움직입니다 */
+    if (restDrinkLift > 0) {
+      headPitchT = headPitchT * (1 - restDrinkLift) + (-0.36 - restGulp * 0.05) * restDrinkLift;
+    }
     /* 목 관절 범위 — 고개가 어깨를 넘어 꺾이지 않게 */
     headYawT = Math.max(-0.95, Math.min(0.95, headYawT));
     headPitchT = Math.max(-0.58, Math.min(0.62, headPitchT));

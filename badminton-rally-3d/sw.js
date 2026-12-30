@@ -1,11 +1,11 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.79)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.80)
  *   · 앱 셸(HTML·CSS·JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.79';
+const VERSION = '1.28.80';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
@@ -40,6 +40,9 @@ const SHELL = [
   './js/swipetrail.js?v=' + VERSION,
   './js/ui.js?v=' + VERSION,
   './js/viewer.js?v=' + VERSION,
+  './js/vrm-avatar.js?v=' + VERSION,
+  './vendor/GLTFLoader.js',
+  './vendor/BufferGeometryUtils.js',
   /* v1.28.77 — 셔틀릭스 원본 3D 라켓 엔진(racket3d.js · racketshim.js) + 원본 스매시 소리(smashsound.js) */
   './js/smashsound.js?v=' + VERSION,
   './js/racketshim.js?v=' + VERSION,
@@ -58,6 +61,38 @@ const SHELL = [
   './assets/chests/chest-master.png',
   './assets/chests/chest-pro.png',
   './assets/chests/chest-legend.png',
+  /* v1.28.80 — 31종 라켓 3D 썸네일(빌드 시 실제 racket3d.js 로 렌더한 WebP) */
+  './assets/rackets/abyss.webp',
+  './assets/rackets/aquaRipple.webp',
+  './assets/rackets/aurora.webp',
+  './assets/rackets/blazeRed.webp',
+  './assets/rackets/blizzard.webp',
+  './assets/rackets/celestialCrown.webp',
+  './assets/rackets/champion.webp',
+  './assets/rackets/cobaltWing.webp',
+  './assets/rackets/copperForge.webp',
+  './assets/rackets/crimsonWing.webp',
+  './assets/rackets/cyber.webp',
+  './assets/rackets/cyclone.webp',
+  './assets/rackets/darkOnyx.webp',
+  './assets/rackets/dawnLine.webp',
+  './assets/rackets/dewDrop.webp',
+  './assets/rackets/emberSpark.webp',
+  './assets/rackets/emeraldWing.webp',
+  './assets/rackets/flameStripe.webp',
+  './assets/rackets/frostBloom.webp',
+  './assets/rackets/frostIce.webp',
+  './assets/rackets/galeLine.webp',
+  './assets/rackets/iceShard.webp',
+  './assets/rackets/leafWind.webp',
+  './assets/rackets/magmaCore.webp',
+  './assets/rackets/moonSilver.webp',
+  './assets/rackets/phantom.webp',
+  './assets/rackets/phoenix.webp',
+  './assets/rackets/skyCloud.webp',
+  './assets/rackets/thunderGold.webp',
+  './assets/rackets/violetCrest.webp',
+  './assets/rackets/waveLine.webp',
 ];
 
 /* 가로채면 안 되는 요청 — 1:1 온라인 대전의 시그널링·외부 API */

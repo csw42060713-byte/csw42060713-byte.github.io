@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.79';
-import { COURT, DIFF } from './config.js?v=1.28.79';
+import { Athlete } from './athlete.js?v=1.28.80';
+import { COURT, DIFF } from './config.js?v=1.28.80';
 
 export const AI_STYLES = {
   defender: {
@@ -221,6 +221,11 @@ export class Opponent {
     // 서브 준비 중(내 서브)에는 대각 리시브 자리로 돌아감니다
     if (ctx.receiveSpot && this.phase !== 'chase' && this.phase !== 'react') {
       target = { x: ctx.receiveSpot.x, z: ctx.receiveSpot.z };
+    }
+    /* v1.28.80 — AI 가 서브할 때는 자기 서비스 코트(짝수=오른쪽 · 홀수=왼쪽, 숏서비스라인 22cm 뒤)에 그대로 섭니다.
+     *  전에는 placeForServe 가 한 번 놓은 뒤 basePosition(중앙·백 3m)으로 걸어가 버려 "상대 서브 위치도 이상하다" 제보. */
+    if (ctx.serveSpot && this.phase !== 'chase' && this.phase !== 'react') {
+      target = { x: ctx.serveSpot.x, z: ctx.serveSpot.z };
     }
     if (this.phase === 'react' && this.predicted) {
       this.reactionT -= dt * slowMul;

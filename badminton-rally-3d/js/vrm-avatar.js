@@ -547,7 +547,9 @@ export class VrmAvatar {
       const u = this.blinkT / 0.17;
       blink = u < 0.4 ? u / 0.4 : Math.max(0, (1 - u) / 0.6);
     }
-    const happyT = ((ath.reactA && ath.reactA.kind === 'win') || ath.emoteA || ath.victA) ? 1 : 0;
+    /* v1.28.80 — 로비 미소(시우 살짝 씩 / 하린 활짝) + 로비 톡! 반응 중 더 활짝 */
+    const lobbyHappy = Math.max(0, Math.min(1, (ath.lobbySmile || 0) + (ath.lobbyA ? 0.55 : 0)));
+    const happyT = ((ath.reactA && ath.reactA.kind === 'win') || ath.emoteA || ath.victA) ? 1 : lobbyHappy;
     const sadT = (ath.reactA && ath.reactA.kind === 'lose') ? 1 : 0;
     const relaxT = ath.restA ? 1 : 0;
     const k = Math.min(1, dt * 9);

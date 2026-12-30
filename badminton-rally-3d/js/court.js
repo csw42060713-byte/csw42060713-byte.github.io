@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.79';
-import { COURT } from './config.js?v=1.28.79';
+import { mergeSubtree } from './merge.js?v=1.28.80';
+import { COURT } from './config.js?v=1.28.80';
 
 const TAU = Math.PI * 2;
 
@@ -368,15 +368,17 @@ function paintStadiumBackdrop(g, w, h) {
   const Y = (y) => h - y * PXM;
   let seed = 20261229;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const JERSEY = ['#4ea9f2', '#2c74d8', '#1f4c94', '#cdf55a', '#25c2a8', '#eef5fc', '#ff9a5e', '#ffc54a', '#6f8cf2', '#56c6ea', '#9ae66c', '#f6fafe'];
-  const HAIR = ['#0f1829', '#1b2337', '#252e47', '#382c25', '#46526a', '#0a101c'];
-  const SKIN = ['#e8bd94', '#d8a87a', '#f0cba6', '#c9966a', '#bb865e'];
+  /* v1.28.80 — 관중석 색감을 BWF 국제대회 중계처럼 어두운 네이비·딥 슬레이트 블루·차콜 계열로 차분하게
+   *  (사용자: "배경 관중석 원색 알록달록 블록 느낌 완전히 빼 주세요" · "실제 BWF 대회처럼 차분하게 톤다운") */
+  const JERSEY = ['#1d2f4d', '#233856', '#16263f', '#263a58', '#1b2c48', '#2b405e', '#1f3350', '#243b5c', '#182a45', '#20344f'];
+  const HAIR = ['#0b1220', '#101a2c', '#141e33', '#1c2338', '#0a101c', '#121c30'];
+  const SKIN = ['#7b716c', '#716863', '#857a73', '#685f5b', '#7d726c'];
   const ASLE = [-8.6, -2.9, 2.9, 8.6];
-  const teamPal = (x) => x < -7 ? ['#3f95e8', '#2a6ccc', '#dfeefb', '#1f4a8c', '#27bfa4']
-    : x < -2 ? ['#c6f24e', '#22b6a0', '#4aa4ee', '#e8f2fa', '#234a80']
-      : x < 3 ? ['#2f78d8', '#55aef0', '#b9e64c', '#f4f9ff', '#ffb84a']
-        : x < 8 ? ['#26bfa6', '#3c82dc', '#ff8f5a', '#eef4fb', '#55abe8']
-          : ['#3a86de', '#1f4a8c', '#c6f24e', '#e9f2fa', '#ffc247'];
+  const teamPal = (x) => x < -7 ? ['#1c2e4c', '#223656', '#1a2a46', '#243c5e', '#18283f']
+    : x < -2 ? ['#1e3250', '#253b5c', '#1b2c49', '#223858', '#16263f']
+      : x < 3 ? ['#1d304e', '#243a5a', '#1a2c48', '#263e60', '#17273f']
+        : x < 8 ? ['#20344f', '#273c5a', '#1c2d47', '#223652', '#182942']
+          : ['#1c2f4c', '#223756', '#192a45', '#21344f', '#15253d'];
 
   g.fillStyle = '#07162a'; g.fillRect(0, 0, w, h);
 
@@ -430,19 +432,21 @@ function paintStadiumBackdrop(g, w, h) {
   const deck = (yBase, nRows, rowH, sc, occ) => {
     const yTop = yBase + nRows * rowH;
     for (let r = nRows - 1; r >= 0; r--) {
+      g.save();
+      g.filter = 'blur(1.25px)';      /* v1.28.80 — 관중에 미세 블러: 거리감·보케 (텍스처 생성 시 1회) */
       const yb = yBase + r * rowH;
       const yt = yb + rowH;
       const tg = g.createLinearGradient(0, Y(yt), 0, Y(yb));
       tg.addColorStop(0, '#1a3c66'); tg.addColorStop(1, '#0d2544');
       g.fillStyle = tg; g.fillRect(0, Y(yt), w, Y(yb) - Y(yt) + 1);
-      // 좌석 등받이 — 섹션별 팀 컬러 좌석
+      // 좌석 등받이 — 차분한 딥 슬레이트 블루 (원색 팀 컬러 블록 제거)
       const seatStep = 0.46;
       for (let sx = -12.6; sx < 12.8; sx += seatStep) {
         const block = Math.floor((12.8 - sx) / 3.4) % 3;
-        g.fillStyle = block === 0 ? 'rgba(58,120,192,0.6)' : block === 1 ? 'rgba(150,186,70,0.55)' : 'rgba(30,74,128,0.62)';
+        g.fillStyle = block === 0 ? 'rgba(34,58,94,0.55)' : block === 1 ? 'rgba(40,64,100,0.5)' : 'rgba(28,50,84,0.6)';
         g.fillRect(X(sx + 0.05), Y(yb + 0.33 * sc), 0.36 * sc * PXM, 0.26 * sc * PXM);
       }
-      // 관중
+      // 관중 — v1.28.80 미세 블러(거리감·보케) 처리로 실루엣처럼 부드럽게
       for (let sx = -12.6; sx < 12.8; sx += seatStep) {
         if (rnd() > occ) continue;
         const cxw = sx + 0.23;
@@ -464,8 +468,8 @@ function paintStadiumBackdrop(g, w, h) {
           const dir = rnd() < 0.5 ? -1 : 1;
           g.strokeStyle = skin; g.lineWidth = 0.06 * s * PXM; g.lineCap = 'round';
           g.beginPath(); g.moveTo(fx + dir * bW * 0.42, shY + 1); g.lineTo(fx + dir * bW * 0.72, shY - 0.22 * s * PXM); g.stroke();
-          if (rnd() < 0.5) {
-            g.fillStyle = rnd() < 0.5 ? '#d6ff4f' : '#56b6f0';
+          if (rnd() < 0.42) {
+            g.fillStyle = rnd() < 0.5 ? '#2f6a8e' : '#2d5d8c';   /* v1.28.80 — 형광 응원 깃발 → 차분한 딥 블루 */
             g.fillRect(fx + dir * bW * 0.72 - 8, shY - 0.32 * s * PXM, 16, 11);
           }
         }
@@ -474,13 +478,13 @@ function paintStadiumBackdrop(g, w, h) {
         rrPath(g, fx - bW / 2, shY, bW, hipY - shY, bW * 0.32);
         g.fill();
         const bg = g.createLinearGradient(0, shY, 0, hipY);
-        bg.addColorStop(0, 'rgba(255,255,255,0.12)'); bg.addColorStop(0.5, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(2,10,22,0.46)');
+        bg.addColorStop(0, 'rgba(150,190,235,0.07)'); bg.addColorStop(0.5, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(2,8,18,0.55)');
         g.fillStyle = bg; rrPath(g, fx - bW / 2, shY, bW, hipY - shY, bW * 0.32); g.fill();
-        g.strokeStyle = 'rgba(4,14,28,0.42)'; g.lineWidth = 1.1;
+        g.strokeStyle = 'rgba(3,10,22,0.5)'; g.lineWidth = 1.1;
         rrPath(g, fx - bW / 2, shY, bW, hipY - shY, bW * 0.32); g.stroke();
-        // 머리(피부) + 헤어/팀 모자
+        // 머리(어둡게 톤다운한 피부) + 헤어/모자
         g.fillStyle = skin; g.beginPath(); g.arc(fx, headY, hR, 0, TAU); g.fill();
-        g.strokeStyle = 'rgba(4,14,28,0.34)'; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = 'rgba(3,10,22,0.4)'; g.lineWidth = 1; g.stroke();
         if (rnd() < 0.16) {
           g.fillStyle = jersey; g.beginPath(); g.arc(fx, headY - hR * 0.12, hR * 1.04, Math.PI, TAU); g.fill();
           g.fillRect(fx - hR * 1.04, headY - hR * 0.2, hR * 2.08, hR * 0.26);
@@ -488,8 +492,9 @@ function paintStadiumBackdrop(g, w, h) {
           g.fillStyle = hair; g.beginPath(); g.arc(fx, headY - hR * 0.1, hR * 1.04, Math.PI * 1.02, Math.PI * 1.98); g.fill();
         }
         // 어깨 아래 잘룩한 그림자(앞줄과 구분)
-        g.fillStyle = 'rgba(3,10,22,0.5)'; g.fillRect(0, Y(yb) - 1.5, w, 3);
+        g.fillStyle = 'rgba(2,8,18,0.55)'; g.fillRect(0, Y(yb) - 1.5, w, 3);
       }
+      g.restore();
     }
     // 계단 통로(멀리언처럼 보이는 수직 통로 + 계단선 + 난간)
     for (const ax of ASLE) {
@@ -529,12 +534,23 @@ function paintStadiumBackdrop(g, w, h) {
     else { sg.addColorStop(0, 'rgba(3,10,22,0)'); sg.addColorStop(1, 'rgba(3,10,22,0.55)'); }
     g.fillStyle = sg; g.fillRect(x0, 0, x1 - x0, h);
   }
-  // 관객 카메라 플래시(작은 점) — 활기
-  for (let i = 0; i < 46; i++) {
-    const px = X(-12 + rnd() * 24), py = Y(1.2 + rnd() * 4.9);
-    g.fillStyle = 'rgba(255,252,235,' + (0.35 + rnd() * 0.45).toFixed(2) + ')';
-    g.beginPath(); g.arc(px, py, 0.9 + rnd() * 1.3, 0, TAU); g.fill();
+  // v1.28.80 — 은은한 응원 불빛(보케 점): 작은 시안/화이트 점이 살짝 반짝 (원색·흰 플래시 남발 제거)
+  for (let i = 0; i < 86; i++) {
+    const px = X(-12 + rnd() * 24), py = Y(1.25 + rnd() * 4.8);
+    const warm = rnd() < 0.14;
+    const r = 2.2 + rnd() * 3.6;
+    const col = warm ? '180,220,255' : (rnd() < 0.5 ? '150,225,255' : '235,246,255');
+    const a = 0.16 + rnd() * 0.30;
+    const bg2 = g.createRadialGradient(px, py, 0, px, py, r);
+    bg2.addColorStop(0, 'rgba(' + col + ',' + a.toFixed(2) + ')');
+    bg2.addColorStop(0.45, 'rgba(' + col + ',' + (a * 0.45).toFixed(2) + ')');
+    bg2.addColorStop(1, 'rgba(' + col + ',0)');
+    g.fillStyle = bg2; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
   }
+  // 대기 원근 헤이즈 — 관중석 전체를 살짝 푸른 어둠으로 덮어 차분하게
+  const hzAll = g.createLinearGradient(0, 0, 0, Y(1.0));
+  hzAll.addColorStop(0, 'rgba(6,18,38,0.30)'); hzAll.addColorStop(0.55, 'rgba(6,18,38,0.14)'); hzAll.addColorStop(1, 'rgba(6,18,38,0.08)');
+  g.fillStyle = hzAll; g.fillRect(0, 0, w, Y(1.0));
 }
 
 /* ============================================================
@@ -899,6 +915,16 @@ export function buildGym(scene, renderer) {
   setContact(5, -(COURT.POST_X + 0.7), 1.25, 0.56);
   setContact(6, 0, 0, 6.6, 0.42);
   root.add(contacts);
+
+  /* v1.28.80 — 로비 캐릭터 발밑 '찰싹' 전용 접지 그림자(더 진하고 촘촘 · 로비에서만 표시, 1콜) */
+  const lobbyContactMat = new THREE.MeshBasicMaterial({ map: contactTexShared(), transparent: true, depthWrite: false, toneMapped: false });
+  const lobbyContactMesh = new THREE.Mesh(contactGeo, lobbyContactMat);
+  lobbyContactMesh.name = 'lobby-contact';
+  lobbyContactMesh.position.set(0, 0.012, -2.6);
+  lobbyContactMesh.scale.set(0.90, 1, 0.58);
+  lobbyContactMesh.renderOrder = 2;
+  lobbyContactMesh.visible = false;
+  root.add(lobbyContactMesh);
 
   /* ---------- 라인 ---------- */
   /* v1.28.36 — 라인 z-fighting 방지 polygonOffset + 선명한 흰 라인 */
@@ -1361,7 +1387,7 @@ export function buildGym(scene, renderer) {
   const seats = new THREE.InstancedMesh(seatGeo, seatMat, rows * perRow * 2);
   let si = 0;
   const tmpC = new THREE.Color();
-  const colors = [0x2a5f9e, 0x3273b8, 0x204a80, 0x3a82c4];
+  const colors = [0x17304f, 0x1d3a5e, 0x142a46, 0x214066];   /* v1.28.80 — 원색 좌석 → 딥 슬레이트 블루 */
   for (let side = -1; side <= 1; side += 2) {
     for (let r = 0; r < rows; r++) {
       const x = side * (5.3 + r * 0.72);
@@ -1399,10 +1425,11 @@ export function buildGym(scene, renderer) {
   const armMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   crowd.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  /* v1.28.66 — 파스텔 캡슐 → 팀 응원 색(스카이블루·코발트·라임·틸·코랄·화이트)으로 짙고 또렷하게 */
-  const crowdCols = [0x2f78d8, 0xd9503f, 0xefb02c, 0x1fa98e, 0x7a52b8, 0xef7a2a, 0xeef3f7, 0x24405e, 0x3aa0c8, 0xd85a8c, 0x4f8a2e, 0xb8302a];
-  const hairCols = [0x1d1613, 0x2a211c, 0x3a2a1f, 0x55483c, 0x8a8f96, 0x15110f];
-  const skinCols = [0xe3b98f, 0xd8a87a, 0xf0cba6, 0xc08f63];
+  /* v1.28.80 — 원색 알록달록(노랑·주황·초록·분홍) 완전 제거 → 어두운 네이비·딥 슬레이트·차콜 실루엣
+   *  (사용자: "너무 촌스러워" · "사람들이 ... 네모/원통형 블록 사람 모양 자체가 촌스러움") */
+  const crowdCols = [0x14213a, 0x18263f, 0x101c30, 0x1d2c46, 0x162438, 0x1a2a44, 0x122036, 0x1b2b47];
+  const hairCols = [0x0b1220, 0x101a2c, 0x141e33, 0x1c2338, 0x0a101c, 0x121c30];
+  const skinCols = [0x6f665f, 0x7a7068, 0x665e59, 0x847870];   /* 어둡게 톤다운한 피부(실루엣) */
   const seatCells = [];
   for (let sId = 0; sId < 2; sId++) for (let r = 0; r < rows; r++) for (let i = 0; i < perRow; i++) seatCells.push([sId, r, i]);
   let cSeed = 20261223;
@@ -1412,34 +1439,69 @@ export function buildGym(scene, renderer) {
   seatCells.sort((a, b) => (a[1] - b[1]) || (b[2] - a[2]) || (a[0] - b[0]));
   const nearAgents = [];
   const farAgents = [];
+  /* v1.28.80 — 캡슐 총높이 = 0.30 + 2*0.128 = 0.556 → 반높이 0.278.
+   *  예전엔 half = syK*0.34 로 부풀려 앉은 관중 엉덩이·선 관중 발이 좌석/계단에서 6cm 떠 있었습니다(붕붕 뜸).
+   *  이제 실제 반높이(0.278)로 계산해 좌석 윗면(rowY+0.2)과 계단 바닥(rowY−0.21)에 딱 안착시킵니다. */
+  const CAP_HALF = 0.278;
   for (let i = 0; i < crowdN; i++) {
     const cell = seatCells[i];
     const side = cell[0] === 0 ? -1 : 1;
     const r = cell[1], ci = cell[2];
-    const rowY = 0.42 + r * 0.42;              // 좌석 박스 중심 y · 계단 윗면 = rowY − 0.21
-    const stand = cRnd() < 0.3;                // 3할은 서 있는 관중
-    const hK = 0.88 + cRnd() * 0.26;           // 키 편차
-    const wK = 0.88 + cRnd() * 0.24;
+    const rowY = 0.42 + r * 0.42;              // 좌석 박스 중심 y · 계단 윗면 = rowY − 0.21 · 좌석 윗면 = rowY + 0.2
+    const stand = cRnd() < 0.22;               // 2할 정도만 서 있는 관중(차분한 응원석)
+    const hK = 0.94 + cRnd() * 0.14;           // 키 편차(완만하게)
+    const wK = 1.05 + cRnd() * 0.22;           // 어깨 폭 — 옆 사람과 실루엣이 겹쳐 사람 모양이 덜 튀어나오게
     const x = side * (5.3 + r * 0.72) + (cRnd() - 0.5) * 0.06;
     const z = -10.4 + ci * 0.84 + (cRnd() - 0.5) * 0.08;
-    const syK = stand ? 1.62 * hK : hK;
-    const half = syK * 0.34;
+    const syK = stand ? 1.55 * hK : hK;
+    const half = syK * CAP_HALF;
     const col = crowdCols[(i * 5 + r * 3 + ci) % crowdCols.length];
     const a = {
       idx: i, x, z, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2,
-      sx: wK, sy: syK, sz: wK, headS: wK * (0.94 + cRnd() * 0.12),
-      y: (stand ? (rowY - 0.21) : (rowY + 0.2)) + half, headDy: half + (stand ? 0.02 : 0.045),
-      ph: cRnd() * TAU, swayAmp: 0.018 + cRnd() * 0.03, jumpAmp: 0.55 + cRnd() * 0.45,
+      sx: wK, sy: syK, sz: wK * 1.15, headS: wK * (0.86 + cRnd() * 0.10),
+      y: (stand ? (rowY - 0.21) : (rowY + 0.2)) + half,
+      headDy: half + CAP_HALF * syK * 0.62,
+      ph: cRnd() * TAU, swayAmp: 0.012 + cRnd() * 0.018, jumpAmp: 0.55 + cRnd() * 0.45,
       stand, col,
     };
     nearAgents.push(a);
     tmpC.setHex(col); crowd.setColorAt(i, tmpC);
-    tmpC.setHex(cRnd() < 0.68 ? hairCols[(i + r) % hairCols.length] : skinCols[(i + r) % skinCols.length]);
+    tmpC.setHex(cRnd() < 0.70 ? hairCols[(i + r) % hairCols.length] : skinCols[(i + r) % skinCols.length]);
     heads.setColorAt(i, tmpC);
   }
   if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true;
   if (heads.instanceColor) heads.instanceColor.needsUpdate = true;
   group.add(crowd, heads);
+
+  /* v1.28.80 — 은은한 응원 불빛(보케 점): 어두운 관중석 위에 시안·화이트 작은 점이 잔잔히 반짝 (Points 1콜) */
+  const bokehTex = canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.35, 'rgba(200,238,255,0.55)'); rg.addColorStop(1, 'rgba(120,200,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  const BOKEH_N = 64;
+  const bokehPos = new Float32Array(BOKEH_N * 3);
+  const bokehCol = new Float32Array(BOKEH_N * 3);
+  const bokehBase = [];
+  let bSeed = 20261230;
+  const bRnd = () => { bSeed = (bSeed * 1664525 + 1013904223) >>> 0; return bSeed / 4294967296; };
+  for (let i = 0; i < BOKEH_N; i++) {
+    const side = bRnd() < 0.5 ? -1 : 1;
+    const rr2 = bRnd(), cci = bRnd();
+    bokehPos[i * 3] = side * (5.35 + rr2 * 3.0) + (bRnd() - 0.5) * 0.3;
+    bokehPos[i * 3 + 1] = 1.55 + rr2 * 0.42 + bRnd() * 0.5;
+    bokehPos[i * 3 + 2] = -10.0 + cci * 17.6;
+    const warm = bRnd() < 0.12;
+    bokehBase.push({ ph: bRnd() * TAU, sp: 0.5 + bRnd() * 1.3, r: warm ? 1.0 : 0.62, g: warm ? 0.84 : 0.90, b: warm ? 0.55 : 1.0, a: 0.5 + bRnd() * 0.5 });
+  }
+  const bokehGeo = new THREE.BufferGeometry();
+  bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPos, 3));
+  bokehGeo.setAttribute('color', new THREE.BufferAttribute(bokehCol, 3));
+  const bokehMat = new THREE.PointsMaterial({ map: bokehTex, size: 0.13, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, opacity: 0.85, toneMapped: false });
+  const bokeh = new THREE.Points(bokehGeo, bokehMat);
+  bokeh.name = 'crowd-bokeh'; bokeh.frustumCulled = false; bokeh.renderOrder = 2;
+  group.add(bokeh);
 
   // 관중석 계단/난간 (v1.28.66 — 딥 네이비 베이스 + 스틸 블루 난간)
   for (let side = -1; side <= 1; side += 2) {
@@ -2133,6 +2195,17 @@ export function buildGym(scene, renderer) {
       bodyM.instanceMatrix.needsUpdate = true;
       headM.instanceMatrix.needsUpdate = true;
     }
+    // v1.28.80 — 보케 점 반짝임(잔잔하게) · 어두운 관중 사이로 시안/화이트 불빛
+    {
+      const bc = bokehGeo.attributes.color;
+      for (let i = 0; i < bokehBase.length; i++) {
+        const b = bokehBase[i];
+        const tw = 0.30 + 0.70 * (0.5 + 0.5 * Math.sin(t * b.sp + b.ph));
+        const k2 = b.a * tw * (1 + 0.5 * ck);
+        bc.array[i * 3] = b.r * k2; bc.array[i * 3 + 1] = b.g * k2; bc.array[i * 3 + 2] = b.b * k2;
+      }
+      bc.needsUpdate = true;
+    }
     // 응원 팔 — 환호 중에만
     let ac = 0;
     if (ck > 0.02) {
@@ -2530,7 +2603,7 @@ export function buildGym(scene, renderer) {
       cheer: +crowdCheer.toFixed(3), arms: arms.count, near: crowd.count, far: visFar,
       standing: nearAgents.filter((a) => a.stand && a.idx < visNear).length + farAgents.filter((a) => a.stand && a.idx < visFar).length,
       nearAgents: nearAgents.length, farAgents: farAgents.length, armAgents: armAgents.length,
-      armCap: armAgents.length * 2, beamCount: beams.count, t: +crowdT.toFixed(2),
+      armCap: armAgents.length * 2, beamCount: beams.count, bokeh: BOKEH_N, t: +crowdT.toFixed(2),
     }),
     /* v1.28.66 — 경기장 배경(관중석·채광창·아치·햇빛·네트) 검증용 상태 */
     lookState: () => ({
@@ -2589,6 +2662,17 @@ export function buildGym(scene, renderer) {
       return true;
     },
     contact: (i, x, z, s) => { setContact(i | 0, x, z, s == null ? 0.98 : s); return true; },
+    /* v1.28.80 — 로비 발밑 전용 접지 그림자 on/off · (x,z) 추적 · (sx,sz) 타원 크기 */
+    lobbyContact: (on, x, z, sx, sz) => {
+      if (on != null) lobbyContactMesh.visible = !!on;   // on === null → 상태 조회만
+      if (on) {
+        if (x != null) lobbyContactMesh.position.x = x;
+        if (z != null) lobbyContactMesh.position.z = z;
+        if (sx != null) lobbyContactMesh.scale.x = sx;
+        if (sz != null) lobbyContactMesh.scale.z = sz;
+      }
+      return { on: lobbyContactMesh.visible, x: +lobbyContactMesh.position.x.toFixed(2), z: +lobbyContactMesh.position.z.toFixed(2), sx: +lobbyContactMesh.scale.x.toFixed(2), sz: +lobbyContactMesh.scale.z.toFixed(2) };
+    },
     sheenState: () => ({
       mat: +matSheen.material.opacity.toFixed(3), floor: +floorSheen.material.opacity.toFixed(3), y: +matSheen.position.y.toFixed(4),
       map: [matSheen.material.map.image.width, matSheen.material.map.image.height], additive: matSheen.material.blending === THREE.AdditiveBlending,

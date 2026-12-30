@@ -17,24 +17,24 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-} from './config.js?v=1.28.79';
+} from './config.js?v=1.28.80';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
-  parseRacketInput, applyImported, exportCode, racket, evoInfo, evolveRacket,
+  racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
   racketBonus, racketGrade, chestSlots, startChestUnlock, openChestSlot, chestsTick,
   trophyRoadRows, claimTrophyRoad, keysCount, keyPrice, buyKey, skinOwned, ownedSkins, equipSkin,
   courtOwned, unlockCourt, courtsState, courtCost,
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-} from './store.js?v=1.28.79';
+} from './store.js?v=1.28.80';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.79';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.79';
-import { AI_STYLES } from './ai.js?v=1.28.79';
+} from './progress.js?v=1.28.80';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.80';
+import { AI_STYLES } from './ai.js?v=1.28.80';
 
 /* v1.28.79 — 상자 보상 스킨 등급 문구 1:1: 보상 객체(r.skin)의 rarity·gradeName 이 아니라
  *  스킨 도감(skinById(id).rarity)을 단일 기준으로 6등급 문구(일반/고급/레어/에픽/레전드/히든)를 뽑습니다.
@@ -1294,7 +1294,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.79';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.80';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -1477,8 +1477,18 @@ export class UI {
     if (r.ok) {
       if (this.game && this.game.sfx && this.game.sfx.buy) this.game.sfx.buy();
       toast('트로피 보상 획득! ' + (r.text || ''));
+      if (r.reward) {
+        /* v1.28.80 — 트로피 로드 상자는 슬롯에 넣지 않고 받기 즉시 5단계 개봉 연출로 팡! 오픈
+         *  (#chestopen 은 #app 안이라 body 레이어인 트로피 로드 모달을 먼저 닫아야 가려지지 않음) */
+        this.closeTrophyRoad();
+        this.renderChests();
+        this._updateTopBar();
+        this.showChestReward(r.reward);
+        return r;
+      }
       if (r.chest) this.renderChests();
       this._updateTopBar();
+      if (this._trOpen) this.renderTrophyRoadTrack();
     } else if (r.reason === 'full') {
       toast('상자 칸이 가득 찼어요 — 하나 열고 받아요');
     }
@@ -2231,20 +2241,25 @@ export class UI {
     v.classList.remove('hidden');
     v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop');
   }
-  setEmoteBubble(who, icon, on) {
+  /* v1.28.80 — 큰 만화 말풍선: 이모지 + 짧은 한 마디(도발) / 상대 머리 위 3D→2D 추적 */
+  setEmoteBubble(who, icon, on, txt) {
     const b = document.getElementById('emote-bubble-' + who);
     if (!b) return;
-    const key = (on ? '1' : '0') + '|' + (icon || '');
+    const key = (on ? '1' : '0') + '|' + (icon || '') + '|' + (txt || '');
     if (b.dataset.key === key) return;
     b.dataset.key = key;
-    if (on) { b.textContent = icon || '💬'; b.classList.add('show'); }
-    else b.classList.remove('show');
+    if (on) {
+      b.innerHTML = '<span class="eb-emo">' + (icon || '💬') + '</span>' + (txt ? '<span class="eb-txt">' + txt + '</span>' : '');
+      b.classList.toggle('has-txt', !!txt);
+      b.classList.add('show');
+    } else { b.classList.remove('show'); }
   }
   placeEmoteBubble(who, x, y) {
     const b = document.getElementById('emote-bubble-' + who);
     if (!b) return;
-    const lx = Math.max(44, Math.min((window.innerWidth || 390) - 44, x));
-    const ly = Math.max(54, y - 8);
+    const W = window.innerWidth || 390;
+    const lx = Math.max(70, Math.min(W - 70, x));
+    const ly = Math.max(78, y - 6);
     b.style.left = Math.round(lx) + 'px';
     b.style.top = Math.round(ly) + 'px';
   }
@@ -2396,7 +2411,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.79" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.80" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -2530,7 +2545,7 @@ export class UI {
         /* v1.28.70 — 가방 스킨 카드 레이아웃 개편: [썬네일 | 이름·등급] 상단 + 전체 폭 능력치/패시브 요약 + 하단 전체 폭 장착 버튼 */
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (own ? ' owned' : ' locked') + (eq ? ' equipped' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<canvas class="bs-thumb" data-thumb="' + sk.id + '" width="40" height="48" aria-hidden="true"></canvas>') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.80" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><small class="bs-rar">' + (sk.evo ? ('✦ ' + sk.evoName + ' ' + sk.evoStage + '/3') : (own ? '' : '상자')) + '</small></span></span>' +
           '</span>' +
@@ -2568,17 +2583,8 @@ export class UI {
     /* 착용 중 라켓 미리보기 — 3D 뷰어와 같은 다크 스튜디오 배경 */
     const cv = body.querySelector('#bag-rk');
     if (cv) requestAnimationFrame(() => { try { drawRacket(cv, rkBag, { tilt: -0.10, studio: true }); } catch (e) { /* 무시 */ } });
-    /* v1.28.66 — 스킨 카드 썸네일(2D): 3D 뷰어·실제 라켓 모델과 같은 파츠 색/스텐실 + 6등급 비주얼 계단 */
-    body.querySelectorAll('canvas.bs-thumb').forEach((tc) => {
-      const sk2 = skinById(tc.dataset.thumb);
-      if (!sk2) return;
-      try {
-        drawRacket(tc, sk2.cfg, {
-          w: 40, h: 48, tilt: -0.14, studio: true, tier: sk2.rarity,
-          tierColor: sk2.color, tierColor2: sk2.color2,
-        });
-      } catch (e) { /* 무시 */ }
-    });
+    /* v1.28.80 — 스킨 카드 썸네일: 런타임 2D/3D 렌더링 대신 빌드 타임 실제 3D(racket3d.js) WebP 즉시 로드
+     *  (assets/rackets/{id}.webp · 투명 배경 + 6등급 광채 카드 배경 → 3D 보기와 외형 100% 일치 · A25 렌더 0) */
     const coins = $('#bag-coins'); if (coins) coins.textContent = (save.coins || 0).toLocaleString();
     const keys = $('#bag-keys'); if (keys) keys.textContent = String(kc);
     /* v1.28.67 — 도감 탭 1회 스크롤 플래그 정리(탭 레이아웃에서는 패널이 바로 이어짐) */
@@ -2788,7 +2794,7 @@ export class UI {
         const bl = r.skinBonus || skinBonusLines(r.skin.id);
         items.push({ cls: 'part skin gr-' + gk + ' rar-' + gk, icon: r.skin.emoji || '🏸', main: r.skin.name, sub: rn + ' 라켓 스킨 획득!',
           sc: r.skin.color || '#c6f24e', sc2: r.skin.color2 || '#7fd8ff', gc: gd.color,
-          kind: 'skin', rarity: gk, skin: r.skin, lines: bl });
+          kind: 'skin', rarity: gk, skin: r.skin, skinId: r.skin.id || null, lines: bl });
       }
     }
     if (r.part) {
@@ -3336,7 +3342,11 @@ export class UI {
     if (c.gc) elc.style.setProperty('--gc', c.gc);
     if (c.sc) elc.style.setProperty('--sc', c.sc);
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
-    elc.innerHTML = '<i class="cr-ico">' + c.icon + '</i><div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
+    /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
+    const icoHtml = (c.kind === 'skin' && c.skinId)
+      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.80" alt="" width="256" height="308" draggable="false"></i>'
+      : '<i class="cr-ico">' + c.icon + '</i>';
+    elc.innerHTML = icoHtml + '<div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
       '</div>' + (c.kind === 'skin' ? '<em class="cr-new">NEW!</em>' : '');
     st.rew.appendChild(elc);
@@ -4113,13 +4123,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.79';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.80';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.79';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.80';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -4618,8 +4628,10 @@ export class UI {
         rsEl.classList.remove('hidden');
         rsEl.classList.toggle('key-hit', (data.streakKey || 0) > 0);
         rsEl.classList.toggle('zero', stN === 0);
+        rsEl.classList.toggle('tr-hit', (data.streakTrophy || 0) > 0);
         rsEl.innerHTML = '🔥 <b>' + stN + '연승</b> <span>(15연승까지 ' + rem + '승 · 🔑+1)</span>' +
-          ((data.streakKey || 0) > 0 ? '<em>🔑 +' + data.streakKey + ' 달성!</em>' : '');
+          ((data.streakKey || 0) > 0 ? '<em>🔑 +' + data.streakKey + ' 달성!</em>' : '') +
+          ((data.streakTrophy || 0) > 0 ? '<em class="st-tr">🔥 ' + stN + '연승 보너스 🏆 +' + data.streakTrophy + '</em>' : '');
       } else rsEl.classList.add('hidden');
     }
     /* v1.28.69 — 결과 화면에 스킨 보너스 수치 별도 표기(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) */
@@ -4744,6 +4756,7 @@ export class UI {
       const lvKeys = (data.levelUps || []).reduce((a, x) => a + (x.keys || 0), 0);
       if (lvKeys > 0) bits.push('🔑 열쇠 <b>+' + lvKeys + '</b>');
       if (data.streakKey > 0) bits.push('🔥 ' + data.streak + '연승 보상 🔑 <b>+' + data.streakKey + '</b>');
+      if (data.streakTrophy > 0) bits.push('🔥 ' + data.streak + '연승 보너스 🏆 <b>+' + data.streakTrophy + '</b>');
       if (data.missionsDone) bits.push('받을 미션 <b>' + data.missionsDone + '</b>');
       if (data.tactics && data.tactics.coins) bits.push('🎯 전술 미션 <b>' + (data.tactics.cleared.length) + '개 · +' + data.tactics.coins + ' 코인</b>');
       if (data.rivalClear) bits.push('<b>' + data.rivalClear.name + ' 격파</b> +' + data.rivalClear.coin);
@@ -4875,7 +4888,8 @@ export class UI {
     const s3d = ov.querySelector('#shop-3d');
     if (s3d) s3d.addEventListener('click', () => { this.game.sfx.ui(); this.openCurrentRacketViewer(); });
     const tabs = ov.querySelector('.shop-tabs');
-    const order = [['preset', '프리셋'], ['evolve', '진화'], ['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과'], ['import', '라켓 코드']];
+    /* v1.28.80 — '라켓 코드'(JSON 가져오기) 탭 제거: 사용자 "그리고 라캣 가져오기는 왜있어?" → "빼야지" (탭 10→9개) */
+    const order = [['preset', '프리셋'], ['evolve', '진화'], ['body', '바디'], ['frame', '프레임'], ['string', '거트'], ['grip', '그립'], ['stencil', '스텐실'], ['charm', '참'], ['effect', '효과']];
     order.forEach(([k, label]) => {
       const b = el('button', 'shop-tab' + (k === this.shopTab ? ' active' : ''), label);
       b.dataset.tab = k;
@@ -4902,7 +4916,7 @@ export class UI {
     ov.querySelector('.cur-name').textContent = (BODIES[rk.body] || {}).name + ' · ' + racketSpecText(rk);
     const body = ov.querySelector('.shop-body');
     body.innerHTML = '';
-    if (this.shopTab === 'import') { this._renderImport(body); return; }
+    if (this.shopTab === 'import') this.shopTab = 'preset';   // v1.28.80 — 제거된 탭으로 열려 있으면 프리셋으로
     if (this.shopTab === 'evolve') { this._renderEvolve(body); return; }
     if (this.shopTab === 'preset') {
       const wrap = el('div', 'shop-presets');
@@ -5047,40 +5061,6 @@ export class UI {
     return card;
   }
 
-  _renderImport(root) {
-    const box = el('div', 'import-box');
-    box.innerHTML =
-      '<div class="import-note">내 라켓 조합을 <b>라켓 코드(JSON)</b>로 복사하거나, 다른 기기에서 만든 코드를 붙여넣어 그대로 입을 수 있어요. 프레임·거트·그립·스텐실·참·스매시 효과가 함께 바뀝니다.</div>' +
-      '<textarea id="rk-input" placeholder=\'{"body":"power77","frame":"onyx","string":"lime","grip":"twotone","stencil":"bolt","charm":"medal","effect":"goldbolt","initial":"SW"}\'></textarea>' +
-      '<div class="ib-row"><button id="rk-apply" class="primary-btn small">라켓 코드 입기</button><button id="rk-copy" class="ghost-btn">내 라켓 코드 복사</button></div>' +
-      '<div class="import-err" id="rk-err"></div>' +
-      '<div class="import-note">코트 스매시 라켓 코드 형식 — <code>{ "body", "frame", "string", "grip", "stencil", "charm", "effect", "initial" }</code></div>' +
-      '<div class="import-note" id="rk-status"></div>';
-    root.appendChild(box);
-    const inp = box.querySelector('#rk-input');
-    const err = box.querySelector('#rk-err');
-    const st = box.querySelector('#rk-status');
-    if (save.imported) {
-      st.innerHTML = '📥 마지막 가져오기: ' + new Date(save.imported.at).toLocaleString('ko-KR') +
-        (save.imported.missing && save.imported.missing.length ? '<br/>이 게임에 없는 파츠는 기본값으로: ' + save.imported.missing.join(', ') : '');
-    }
-    const doImport = (txt) => {
-      err.textContent = '';
-      const r = parseRacketInput(txt);
-      if (!r.ok) { err.textContent = '⚠ ' + r.error; return; }
-      applyImported(r.config, { name: r.name, missing: r.missing });
-      this.game.applyRacket();
-      this._renderShop(); this._syncCoins();
-      toast('라켓 코드를 입었어요');
-    };
-    box.querySelector('#rk-apply').addEventListener('click', () => doImport(inp.value));
-    box.querySelector('#rk-copy').addEventListener('click', async () => {
-      const code = exportCode();
-      inp.value = code;
-      try { await navigator.clipboard.writeText(code); toast('라켓 코드를 복사했어요'); }
-      catch (e) { toast('코드를 입력창에 넣었어요 (직접 복사)'); }
-    });
-  }
 }
 
 function goodParts(c) {

@@ -1,12 +1,12 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.79)
+ * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.28.80)
  *   · 앱 셸(HTML·압축 CSS·번들 JS·three·아이콘·manifest)을 버전 캐시에 미리 담아
  *     비행기 모드에서도 새로고침으로 바로 실행되게 합니다.
  *   · 캐시 접두사는 독립 앱 전용 'court-smash-standalone-' — 같은 오리진의
  *     다른 앱(badminton-rally-3d) 캐시는 건드리지 않습니다.
  *   · 외부 요청(온라인 대전 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.79';
+const VERSION = '1.28.80';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 
@@ -19,12 +19,17 @@ const SHELL = [
   './css/style.min.css?v=' + VERSION,
   './vendor/three.module.min.js?v=' + VERSION,
   './js/app.min.js?v=' + VERSION,
+  './js/vrm-avatar.js?v=' + VERSION,
+  './vendor/GLTFLoader.js',
+  './vendor/BufferGeometryUtils.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './assets/keyart-splash.jpg',
   './assets/lobby-bg.jpg',
+  './assets/vrm/siwoo-thumb.jpg',
+  './assets/vrm/harin-thumb.jpg',
   /* v1.28.64 — 상자 6종 디자인 #2 아트 */
   './assets/chests/chest-wood.png',
   './assets/chests/chest-rare.png',
@@ -32,6 +37,38 @@ const SHELL = [
   './assets/chests/chest-master.png',
   './assets/chests/chest-pro.png',
   './assets/chests/chest-legend.png',
+  /* v1.28.80 — 31종 라켓 3D 썸네일(빌드 시 실제 racket3d.js 로 렌더한 WebP) */
+  './assets/rackets/abyss.webp',
+  './assets/rackets/aquaRipple.webp',
+  './assets/rackets/aurora.webp',
+  './assets/rackets/blazeRed.webp',
+  './assets/rackets/blizzard.webp',
+  './assets/rackets/celestialCrown.webp',
+  './assets/rackets/champion.webp',
+  './assets/rackets/cobaltWing.webp',
+  './assets/rackets/copperForge.webp',
+  './assets/rackets/crimsonWing.webp',
+  './assets/rackets/cyber.webp',
+  './assets/rackets/cyclone.webp',
+  './assets/rackets/darkOnyx.webp',
+  './assets/rackets/dawnLine.webp',
+  './assets/rackets/dewDrop.webp',
+  './assets/rackets/emberSpark.webp',
+  './assets/rackets/emeraldWing.webp',
+  './assets/rackets/flameStripe.webp',
+  './assets/rackets/frostBloom.webp',
+  './assets/rackets/frostIce.webp',
+  './assets/rackets/galeLine.webp',
+  './assets/rackets/iceShard.webp',
+  './assets/rackets/leafWind.webp',
+  './assets/rackets/magmaCore.webp',
+  './assets/rackets/moonSilver.webp',
+  './assets/rackets/phantom.webp',
+  './assets/rackets/phoenix.webp',
+  './assets/rackets/skyCloud.webp',
+  './assets/rackets/thunderGold.webp',
+  './assets/rackets/violetCrest.webp',
+  './assets/rackets/waveLine.webp',
 ];
 
 /* 가로채면 안 되는 요청 — 1:1 온라인 대전의 시그널링·외부 API */

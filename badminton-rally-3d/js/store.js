@@ -14,7 +14,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.79';
+} from './config.js?v=1.28.80';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -800,6 +800,17 @@ export function spendShards(id, n) {
 }
 
 /* ---------------- 트로피 ---------------- */
+/* v1.28.80 — 🔥 연승 트로피 보너스: 연승 중 승리하면 현재 구간만큼 트로피를 더 줍니다.
+ *   3~4연승 +2 · 5~9연승 +4 · 10~14연승 +6 · 15연승 이상 +8
+ *   (하위 조 친선 도전·도장깨기·1:1 친선·훈련은 연승 정산 대상이 아니라 보너스도 없음 · 기존 15연승 🔑+1 유지) */
+export function streakTrophyBonus(streak) {
+  const st = Math.max(0, Math.floor(Number(streak) || 0));
+  if (st >= 15) return 8;
+  if (st >= 10) return 6;
+  if (st >= 5) return 4;
+  if (st >= 3) return 2;
+  return 0;
+}
 /* v1.28.57 — 승급 도전 대기 상태: 아직 정식 승급하지 않은 다음 조 커트라인에 트로피가 닿은 상태 */
 export function promoReady() {
   const unl = Math.max(0, Math.min(ARENAS.length - 1, save.unlockedLeague | 0));
@@ -879,11 +890,13 @@ export function claimTrophyRoad(id) {
   if (trophyRoadClaimed().indexOf(id) >= 0) return { ok: false, reason: 'claimed' };
   if ((save.trophy || 0) < m.trophy) return { ok: false, reason: 'locked' };
   if (m.chest) {
-    const g = grantChest(m.chest);
-    if (!g.ok) return { ok: false, reason: g.reason || 'full', chest: m.chest };
+    /* v1.28.80 — 트로피 로드 보상 상자는 슬롯에 넣지 않고 '받기!' 즉시 열어 버립니다(5단계 개봉 연출로 팡!)
+     *  사용자: "그리고 트로피보상 상자는 바로 열리게" · 슬롯 4칸이 차 있어도 그대로 받아서 바로 개봉 */
+    const rr = openChestDirect(m.chest);
+    if (!rr.ok) return { ok: false, reason: rr.reason || 'type', chest: m.chest };
     save.trophyRoad.claimed.push(id);
     persist();
-    return { ok: true, id, chest: m.chest, slot: g.slot, text: rewardText(m) };
+    return { ok: true, id, chest: m.chest, direct: true, reward: rr, text: rewardText(m) };
   }
   save.trophyRoad.claimed.push(id);
   save.coins += m.gold || 0;
@@ -1145,21 +1158,14 @@ export function equipSkin(id) {
  *  열쇠가 없거나 부족하면 { ok:false, reason:'key' } — 골드로는 바로 열지 않습니다(열쇠 구매 → 사용).
  *  골드 차감(열쇠 소모)·코인/조각/스킨 지급·슬롯 비움을 한 번에 반영하고 persist 1회(원자적).
  *  이미 비워진 슬롯은 { ok:false, reason:'empty' } → 연타·재개봉 중복 지급 차단. */
-export function openChestSlot(i, opt) {
+/* v1.28.80 — 상자 보상 추첨·지급 코어(슬롯/열쇠 처리 없음)
+ *  · openChestSlot(슬롯 상자)과 openChestDirect(트로피 로드 보상 즉시 개봉)가 함께 씁니다. */
+function _rollChestReward(type, opt) {
   opt = opt || {};
   const rnd = typeof opt.rng === 'function' ? opt.rng : Math.random;
   const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-  chestsTick();
-  const c = save.chests.slots[i];
-  if (!c) return { ok: false, reason: 'empty' };
-  const def = CHEST_TYPES[c.type];
-  const keyCost = Math.max(1, def.keyCost || 1);
-  let paidKey = 0;
-  if (c.state !== 'ready') {
-    if (!opt.instant) return { ok: false, reason: c.state };
-    if (keysCount() < keyCost) return { ok: false, reason: 'key', need: keyCost, have: keysCount(), cost: KEY.price };
-    paidKey = keyCost;
-  }
+  const def = CHEST_TYPES[type];
+  if (!def) return { ok: false, reason: 'type' };
   const arenaIdx = arenaIndex(save.trophy || 0);
   const coinDef = def.coin || [6, 10];
   const coin = rint(coinDef[0], coinDef[1]);
@@ -1200,30 +1206,63 @@ export function openChestSlot(i, opt) {
     grantSkinParts(skinById(rolled.id));
     skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
   }
-  /* ---- 원자적 반영: 열쇠 소모 → 보상 → 슬롯 비움 → persist 1회 ---- */
+  /* ---- 원자적 반영: 보상 지급 → persist 1회 (열쇠·슬롯 정리는 호출부) ---- */
   if (emote) { save.emotes = save.emotes || { owned: ['fist'], equipped: 'fist' }; save.emotes.owned.push(emote.id); }
   if (celeb) { save.celebs = save.celebs || { owned: [], equipped: '' }; save.celebs.owned.push(celeb.id); }
-  if (paidKey > 0) save.keys = Math.max(0, keysCount() - paidKey);
   save.coins = (save.coins || 0) + coin + bonusCoin;
   save.earned = (save.earned || 0) + coin + bonusCoin;
   save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
-  save.chests.slots[i] = null;
-  if (save.chests.unlocking === i) save.chests.unlocking = -1;
   save.chests.opened = (save.chests.opened || 0) + 1;
   persist();
   return {
-    ok: true, index: i, type: c.type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: skinKind === 'exhausted', skinKind,
+    ok: true, index: -1, type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: skinKind === 'exhausted', skinKind,
     drop: { grade: rolled.dropGrade, name: rolled.dropName },
     grade: skin ? { grade: rolled.grade, key: rolled.gradeKey, name: rolled.gradeName } : null,
     skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,
     shards: { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' },
-    skin, part: null, instant: paidKey > 0, cost: 0, keyUsed: paidKey, keyCost,
+    skin, part: null, instant: false, cost: 0, keyUsed: 0, keyCost: 0,
     /* v1.28.70 — 희소 감정표현 · 승리 세리머니 드롭 */
     emote, celeb,
     /* v1.28.69 — 스킨 획득 카드용 능력치 보너스 · 속성 패시브 두 줄 */
     skinBonus: skin && skin.id ? skinBonusLines(skin.id) : null,
     skinPassive: skin && skin.id ? skinPassive(skin.id) : null,
   };
+}
+
+export function openChestSlot(i, opt) {
+  opt = opt || {};
+  chestsTick();
+  const c = save.chests.slots[i];
+  if (!c) return { ok: false, reason: 'empty' };
+  const def = CHEST_TYPES[c.type];
+  if (!def) return { ok: false, reason: 'type' };
+  const keyCost = Math.max(1, def.keyCost || 1);
+  let paidKey = 0;
+  if (c.state !== 'ready') {
+    if (!opt.instant) return { ok: false, reason: c.state };
+    if (keysCount() < keyCost) return { ok: false, reason: 'key', need: keyCost, have: keysCount(), cost: KEY.price };
+    paidKey = keyCost;
+  }
+  /* ---- 원자적 반영: 열쇠 소모 → 보상 → 슬롯 비움 → persist ---- */
+  if (paidKey > 0) save.keys = Math.max(0, keysCount() - paidKey);
+  save.chests.slots[i] = null;
+  if (save.chests.unlocking === i) save.chests.unlocking = -1;
+  const r = _rollChestReward(c.type, opt);
+  if (!r.ok) { persist(); return r; }
+  r.index = i; r.instant = paidKey > 0; r.cost = 0; r.keyUsed = paidKey; r.keyCost = keyCost;
+  persist();
+  return r;
+}
+
+/** v1.28.80 — 트로피 로드 보상 상자 즉시 개봉: 슬롯·열쇠 없이 바로 추첨·지급 (받기 클릭 → 5단계 개봉 연출) */
+export function openChestDirect(type, opt) {
+  const def = CHEST_TYPES[type];
+  if (!def) return { ok: false, reason: 'type' };
+  const r = _rollChestReward(type, Object.assign({ rng: Math.random }, opt || {}));
+  if (!r.ok) return r;
+  r.index = -1; r.instant = false; r.cost = 0; r.keyUsed = 0; r.keyCost = 0; r.direct = true;
+  persist();
+  return r;
 }
 
 /* ---------------- 라켓 스킨 등급 보너스 ---------------- */
