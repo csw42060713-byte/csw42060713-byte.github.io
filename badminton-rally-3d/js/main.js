@@ -14,8 +14,8 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct,
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
-  EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT,
-} from './config.js?v=1.28.77';
+  EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
+} from './config.js?v=1.28.78';
 import {
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
   racketBonus, racketGrade, addTrophy, grantChest, rollChestForArena, chestSlots, startChestUnlock, openChestSlot, chestsTick, addShards, buy as buySkin,
@@ -25,30 +25,30 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.77';
+} from './store.js?v=1.28.78';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.77';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.77';
-import { mergeStaticScene } from './merge.js?v=1.28.77';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.77';
-import { Athlete } from './athlete.js?v=1.28.77';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.77';
-import { ShuttleView } from './shuttle.js?v=1.28.77';
-import { RestView } from './restview.js?v=1.28.77';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.77';
-import { Input } from './input.js?v=1.28.77';
-import { SwipeTrail } from './swipetrail.js?v=1.28.77';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.77';
-import { sfx } from './audio.js?v=1.28.77';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.77';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.77';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.77';
-import { OnlineNet } from './online.js?v=1.28.77';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.77';
-import { RacketViewer } from './viewer.js?v=1.28.77';
+} from './progress.js?v=1.28.78';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.78';
+import { mergeStaticScene } from './merge.js?v=1.28.78';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.78';
+import { Athlete } from './athlete.js?v=1.28.78';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.78';
+import { ShuttleView } from './shuttle.js?v=1.28.78';
+import { RestView } from './restview.js?v=1.28.78';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.78';
+import { Input } from './input.js?v=1.28.78';
+import { SwipeTrail } from './swipetrail.js?v=1.28.78';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.78';
+import { sfx } from './audio.js?v=1.28.78';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.78';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.78';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.78';
+import { OnlineNet } from './online.js?v=1.28.78';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.78';
+import { RacketViewer } from './viewer.js?v=1.28.78';
 
 const APP_VER = '1.28.77';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
@@ -1571,13 +1571,15 @@ function canJump() {
 function jump() {
   if (G.phase !== 'rally') { P.jumpBlock = 'phase'; return false; }
   if (P.air || P.jy > 0.02) {
-    // 체공 중 누름 → 착지 직후로 예약(점프 버퍼). 연타가 씹히지 않습니다
+    // 체공 중 누름 → 착지 직전 0.12초 입력 버퍼에 기억(연타 씹힘 방지)
     P.jumpQueuedAt = G.now;
+    P.jumpBufferSaved = (P.jumpBufferSaved || 0) + 1;
     P.jumpBlock = 'air';
     return false;
   }
   if (P.jumpCd > 0.12) {
     P.jumpQueuedAt = G.now;
+    P.jumpBufferSaved = (P.jumpBufferSaved || 0) + 1;
     P.jumpBlock = 'cool';
     return false;
   }
@@ -1641,11 +1643,11 @@ function updateJump(dt) {
     anchorStep();
     sfx.landHeavy();
     fx.dust(_dustV.set(P.x, 0.06, P.z), '#c6d6cc');
-    // 체공 중 예약한 점프가 있으면 착지와 동시에 이어서 뜁니다
-    if (P.jumpQueuedAt && G.now - P.jumpQueuedAt < 0.28) {
+    /* v1.28.78 — 입력 버퍼(0.12초): 착지 직전 0.12초 안의 점프 탭은 기억했다가 착지 "즉시" 실행(지연 0·씹힘 0) */
+    if (P.jumpQueuedAt && G.now - P.jumpQueuedAt < FEEL.INPUT_BUFFER_S) {
       P.jumpQueuedAt = 0;
       P.jumpCd = 0;
-      after(0.02, () => { if (G.phase === 'rally') jump(); });
+      if (G.phase === 'rally' && jump()) P.jumpBufferHits = (P.jumpBufferHits || 0) + 1;
     }
   }
 }
@@ -1905,7 +1907,12 @@ function onSwing(sw) {
     return;
   }
   if (G.phase !== 'rally') return;
-  if (P.pending || P.swingCool > 0) return;
+  if (P.pending || P.swingCool > 0) {
+    /* v1.28.78 — 입력 버퍼(0.12초): 직전 스윙·쿨다운이 끝나기 직전의 스와이프를 기억했다가 즉시 실행 */
+    P.swingBuf = { sw, at: G.now };
+    P.swingBufSaved = (P.swingBufSaved || 0) + 1;
+    return;
+  }
   // 네트에 걸려 죽은 공은 다시 칠 수 없습니다 (계속 쳐서 랠리가 끝나지 않던 문제)
   if (G.netFault || G.sh.caught || G.sh.landed) return;
 
@@ -2452,6 +2459,12 @@ function resolvePlayerHit(now) {
   }
   trackMyHit(type, targetX, targetZ, contact);   // v1.28.19 — 전술 챌린지 랠리 기록
   shuttleView.setShot(type);
+  /* v1.28.78 — 왁스 코트 광택 위 스매시/셔틀 잔상 트레일: 강타 순간 궤적을 더 굵고 길게(잔상 1.22배) */
+  if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') {
+    G.smashGhostT = 0.22; G.smashGhostN = (G.smashGhostN || 0) + 1;
+    shuttleView.trail.maxAge += 0.10;
+    shuttleView.trail.widthScale *= 1.22;
+  }
   G.rally = G.rallyShots;
   ui.setRally(G.rally);
   G.matchStats.hits += 1;
@@ -2569,6 +2582,24 @@ function resolvePlayerHit(now) {
     fx.smash(hitPos, face.effect, 0.5 * powK, dirV, { evo: fxEvo, style: fxStyle });
     screenFlash(pal.ring, 0.16);
   }
+  /* v1.28.78 — ① 히트 플래시(@zun_it_): 스매시·강타 임팩트 순간 0.08초 셔틀/라켓 백색 번쩍 */
+  {
+    const strongHit = (isFever || type === 'jumpSmash' || type === 'jumpCut' || type === 'smash' || type === 'kill'
+      || ((type === 'drive' || type === 'clear' || type === 'under' || type === 'push') && pow >= 0.86 && q !== 'late'));
+    if (strongHit && q !== 'late') {
+      const hf = fx.hitFlashAt(hitPos, isFever ? 1.2 : qp, FEEL.HIT_FLASH_S);
+      G.lastHitFlash = hf; G.hitFlashT = FEEL.HIT_FLASH_S;
+      G.hitFlashN = (G.hitFlashN || 0) + 1;
+    }
+  }
+  /* v1.28.78 — ④ 스크린 셰이크 세기 제곱(k*k): 약한 공은 잔잔, 스매시는 묵직하게 */
+  {
+    const k0 = Math.max(0, Math.min(1.4, isFever ? 1.15 : qp * (type === 'jumpSmash' || type === 'jumpCut' || type === 'kill' ? 1.0 : 0.85)));
+    if (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' || isFever) {
+      G.shake = Math.max(G.shake || 0, 0.03 * Math.pow(k0, FEEL.SHAKE_EXP));
+      G.lastShakeK = +k0.toFixed(3); G.shakeSq = +(k0 * k0).toFixed(3);
+    }
+  }
   /* v1.28.37 — 샷별 타구음 구분: 스매시 · 클리어 · 드롭 · 헤어핀 · 커트 · 드라이브 */
   /* v1.28.69 — 샷별 타구음 차별화: 클리어·드롭·헤어핀·드라이브·푸시·스매시·점프스매시·킬·서브 ... */
   const hitSfxKind = (type === 'jumpSmash' || type === 'jumpCut') ? 'jumpSmash'
@@ -2651,6 +2682,15 @@ function onAiHitPrediction(target) {
 }
 
 /* ---------------- AI 타구 ---------------- */
+/* v1.28.78 — ④ 상대 강타 예고 강화: AI 가 스매시를 준비하는 순간 라켓 위로 짧은 광채 링(텔레그래프) */
+opponent.onSwingStart = (kind) => {
+  if (G.phase !== 'rally' || isOnline()) return;
+  if (kind !== 'smash') return;
+  const p = new THREE.Vector3(opponent.x, 1.95 + (opponent.jump || 0) * 0.5, opponent.z);
+  G.aiTelegraph = fx.telegraph(p, '#ffd233', FEEL.TELEGRAPH_S);
+  G.aiTelegraphN = (G.aiTelegraphN || 0) + 1;
+  G.aiTelegraphAt = +G.now.toFixed(3);
+};
 opponent.onHit = (hit) => {
   if (G.phase !== 'rally' || G.lastHit !== 'me') return;
   if (!hit) return;
@@ -2876,6 +2916,17 @@ function aiReturn(hit) {
     }
   }
   launch(contact, vel, 'ai', 'AI ' + type, type === 'smash' ? 'smash' : (type === 'clear' ? 'clear' : (type === 'drive' ? 'drive' : 'drop')));
+  /* v1.28.78 — 상대 스매시·강타 임팩트에도 히트 플래시 0.08초 + 세기 제곱(k*k) 셰이크 */
+  if (type === 'smash' || (type === 'drive' && q !== 'late')) {
+    const hpA = new THREE.Vector3(contact.x, contact.y, contact.z);
+    const hfA = fx.hitFlashAt(hpA, type === 'smash' ? qp : 0.7, FEEL.HIT_FLASH_S);
+    G.lastHitFlash = hfA; G.hitFlashN = (G.hitFlashN || 0) + 1;
+    if (type === 'smash') {
+      const kA = Math.max(0, Math.min(1.2, qp));
+      G.shake = Math.max(G.shake || 0, 0.022 * Math.pow(kA, FEEL.SHAKE_EXP));
+      G.aiShakeK = +kA.toFixed(3); G.aiShakeSq = +(kA * kA).toFixed(3);
+    }
+  }
   G.shFx = aiFlamed ? 'flame' : null;
   shuttleView.setShot(type);
   G.lastAiShotType = type;
@@ -5291,6 +5342,17 @@ function updateGame(dt) {
 
   // --- 스윙 해결 ---
   if (P.pending && now >= P.pending.at) resolvePlayerHit(now);
+  /* v1.28.78 — 입력 버퍼(0.12초) 소비: 직전 스윙이 끝난 직후 버퍼에 남은 스와이프를 즉시 실행 */
+  if (P.swingBuf) {
+    if (now - P.swingBuf.at > FEEL.INPUT_BUFFER_S || P.pending || P.swingCool > 0) {
+      if (now - P.swingBuf.at > FEEL.INPUT_BUFFER_S) P.swingBuf = null;
+    } else if (G.phase === 'rally' && !G.netFault && !G.sh.caught && !G.sh.landed) {
+      const bsw = P.swingBuf.sw;
+      P.swingBuf = null;
+      P.swingBufHits = (P.swingBufHits || 0) + 1;
+      onSwing(bsw);
+    }
+  }
 
   // --- 셔틀 ---
   if (G.phase === 'rally') updateShuttle(dt);
@@ -7271,6 +7333,22 @@ window.__SR = {
       evo: m.evo, aura: !!m.aura, bits: !!m.evoBits,
     };
   },
+  /* v1.28.78 — @zun_it_ 손맛 4종 상태(검증용): 히트 플래시 · 타구음 피치 · 입력 버퍼 · 예고/셰이크 */
+  feel: () => ({
+    hitFlash: fx.lastHitFlash, hitFlashVisible: fx.hitFlash.visible, hitFlashDur: fx.hfinfo ? fx.hfinfo.dur : 0,
+    hitFlashN: G.hitFlashN || 0, hitFlashConst: FEEL.HIT_FLASH_S,
+    telegraph: fx.lastTelegraph, telegraphVisible: fx.tgRing.visible, telegraphN: G.aiTelegraphN || 0, telegraphConst: FEEL.TELEGRAPH_S,
+    shake: +(G.shake || 0).toFixed(4), shakeK: G.lastShakeK == null ? null : G.lastShakeK, shakeSq: G.shakeSq == null ? null : G.shakeSq,
+    aiShakeK: G.aiShakeK == null ? null : G.aiShakeK, aiShakeSq: G.aiShakeSq == null ? null : G.aiShakeSq,
+    pitch: sfx.lastHitPitch, pitchLog: sfx.hitPitchLog.slice(-16), pitchMin: FEEL.PITCH_MIN, pitchMax: FEEL.PITCH_MAX,
+    swingBuf: P.swingBuf ? { age: +(G.now - P.swingBuf.at).toFixed(3) } : null,
+    swingBufSaved: P.swingBufSaved || 0, swingBufHits: P.swingBufHits || 0,
+    jumpQueuedAge: P.jumpQueuedAt ? +(G.now - P.jumpQueuedAt).toFixed(3) : null,
+    jumpBufferSaved: P.jumpBufferSaved || 0, jumpBufferHits: P.jumpBufferHits || 0,
+    bufferS: FEEL.INPUT_BUFFER_S,
+    ghostN: G.smashGhostN || 0, ghostT: +(G.smashGhostT || 0).toFixed(3),
+    trail: { kind: shuttleView.trailKind, width: +(shuttleView.trail.widthScale || 0).toFixed(2), maxAge: +(shuttleView.trail.maxAge || 0).toFixed(3), color: '#' + shuttleView.trail.color.getHexString(), pts: shuttleView.trail.pts ? shuttleView.trail.pts.length : 0 },
+  }),
   impact: () => ({ ring: fx.ring.visible, ring2: fx.ring2.visible, burst: fx.burst.visible, flash: fx.flash.visible,
     burstOpacity: +fx.burstMat.opacity.toFixed(2), burstScale: +fx.burst.scale.x.toFixed(2), color: '#' + fx.burstMat.color.getHexString(),
     /* v1.28.57 — 3겹 충격파 · 코어 섬광 · 오라 잔광 · 방사 스파크 */

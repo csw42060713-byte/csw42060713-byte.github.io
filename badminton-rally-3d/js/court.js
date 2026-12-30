@@ -2,8 +2,8 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.77';
-import { COURT } from './config.js?v=1.28.77';
+import { mergeSubtree } from './merge.js?v=1.28.78';
+import { COURT } from './config.js?v=1.28.78';
 
 const TAU = Math.PI * 2;
 
@@ -65,6 +65,205 @@ export function canvasTex(w, h, draw, opts) {
     t.repeat.set(opts.repeat[0], opts.repeat[1]);
   }
   return t;
+}
+
+/* v1.28.78 — PBR 데이터 맵(roughness/bump)용 경량 절차형 캔버스 텍스처(선형 색공간 · 다운로드 0) */
+function dataTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (repeat) t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+
+/* v1.28.78 — PBR 질감 512px 절차형: 체육관 마루 결(roughness/bump) */
+function floorPbrMaps() {
+  const rough = dataTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#4d4d4d'; g.fillRect(0, 0, w, h);          // 왁스 광택(≈0.30)
+    let sd = 1717;
+    const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+    for (let x = 0; x < w; x += 32) {                            // 플랭크별 미세한 광택 차이
+      const v = Math.round(56 + rnd() * 46);
+      g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      g.fillRect(x + 2, 0, 30, h);
+      g.fillStyle = '#9a9a9a'; g.fillRect(x, 0, 2, h);          // 플랭크 이음매는 더 거침
+    }
+    for (let k = 0; k < 220; k++) {                              // 결 방향 미세 스크래치
+      const x = rnd() * w, y = rnd() * h, l = 10 + rnd() * 34;
+      g.strokeStyle = 'rgba(20,20,20,' + (0.10 + rnd() * 0.16).toFixed(3) + ')';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 2, y + l); g.stroke();
+    }
+  }, [7, 7]);
+  const bump = dataTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+    let sd = 919;
+    const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+    for (let x = 0; x < w; x += 32) {
+      const v = Math.round(110 + rnd() * 36);
+      g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      g.fillRect(x + 1, 0, 31, h);
+      g.fillStyle = '#2e2e2e'; g.fillRect(x, 0, 2, h);          // 이음매 홈
+      for (let k = 0; k < 3; k++) {
+        const gx = x + 5 + k * 9 + ((x * 7 + k * 13) % 5);
+        g.fillStyle = 'rgba(40,40,40,0.45)'; g.fillRect(gx, 0, 1, h);
+      }
+    }
+  }, [7, 7]);
+  return { rough, bump, size: [512, 512] };
+}
+
+/* v1.28.78 — PBR 질감 512px 절차형: 코트 매트 입자(roughness/bump) */
+function matPbrMaps() {
+  const rough = dataTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#7c7c7c'; g.fillRect(0, 0, w, h);          // 매트 기본 거칠기(≈0.49)
+    let sd = 991;
+    const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+    for (let k = 0; k < 4200; k++) {                             // 매트 입자별 광택 변화
+      const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
+      const v = Math.round(70 + rnd() * 92);
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.72)';
+      g.fillRect(x, y, 2, 2);
+    }
+    g.strokeStyle = '#d2d2d2'; g.lineWidth = 2;                 // 매트 이음매는 거침
+    for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(0, (h / 10) * i); g.lineTo(w, (h / 10) * i); g.stroke(); }
+  }, [1, 1]);
+  const bump = dataTex(512, 512, (g, w, h) => {
+    const img = g.createImageData(w, h); const d = img.data;
+    let sd = 4242;
+    for (let i = 0; i < d.length; i += 4) {
+      sd = (sd * 1103515245 + 12345) & 0x7fffffff;
+      const v = 128 + Math.round(((sd / 0x7fffffff) - 0.5) * 84);
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    g.strokeStyle = 'rgba(30,30,30,0.6)'; g.lineWidth = 2;
+    for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(0, (h / 10) * i); g.lineTo(w, (h / 10) * i); g.stroke(); }
+  }, [1, 1]);
+  return { rough, bump, size: [512, 512] };
+}
+
+/* v1.28.78 — PBR 질감: 네트 그물 실 굵기 bump + roughness(512×64 · 8px 격자) */
+function netPbrMaps(cellPx) {
+  const cell = cellPx || 4;
+  const rough = dataTex(512, 64, (g, w, h) => {
+    g.fillStyle = '#f0f0f0'; g.fillRect(0, 0, w, h);           // 구멍(투명)은 거침
+    g.strokeStyle = '#5e5e5e'; g.lineWidth = 1.8;              // 실은 매끄럽게
+    g.beginPath();
+    for (let x = 0; x <= w; x += cell) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); }
+    for (let y = 0; y <= h; y += cell) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); }
+    g.stroke();
+    g.fillStyle = '#484848';
+    for (let x = 0; x <= w; x += cell) for (let y = 0; y <= h; y += cell) g.fillRect(x - 1, y - 1, 2.6, 2.6);
+  }, [1, 1]);
+  const bump = dataTex(512, 64, (g, w, h) => {
+    g.fillStyle = '#000000'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.8;
+    g.beginPath();
+    for (let x = 0; x <= w; x += cell) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); }
+    for (let y = 0; y <= h; y += cell) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); }
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    for (let x = 0; x <= w; x += cell) for (let y = 0; y <= h; y += cell) g.fillRect(x - 1, y - 1, 2.6, 2.6);
+  }, [1, 1]);
+  return { rough, bump, size: [512, 64], cell };
+}
+
+/* v1.28.78 — 프로시저럴 도시 야경 밀도(InstancedMesh: 빌딩 1콜 + 안테나 1콜 + 비콘 Points 1콜) */
+function buildCityDensity(parent, opt) {
+  opt = opt || {};
+  let sd = opt.seed || 20261230;
+  const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  const pal = opt.palette || ['#5fe6ff', '#ff5ad0', '#ffd98a', '#8f9cff', '#69ffd0'];
+  const winTex = canvasTex(128, 256, (g, w, h) => {
+    g.fillStyle = opt.wall || '#0b1230'; g.fillRect(0, 0, w, h);
+    const cols = 8, rows = 16, cw = w / cols, ch = h / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (rnd() < 0.40) continue;
+      g.fillStyle = pal[Math.floor(rnd() * pal.length)];
+      g.globalAlpha = 0.55 + rnd() * 0.45;
+      g.fillRect(c * cw + 2, r * ch + 2.5, cw - 4, ch - 5);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(0,0,0,0.38)';
+    for (let r = 0; r < rows; r++) g.fillRect(0, r * ch, w, 1.5);
+  });
+  winTex.magFilter = THREE.NearestFilter;
+  const N = opt.count || 26;
+  const mat = new THREE.MeshBasicMaterial({ map: winTex, color: 0xffffff, toneMapped: false, fog: false });
+  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, N);
+  const zBase = opt.z || 12.7;
+  const col = new THREE.Color();
+  const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
+  const tops = [];
+  const sideN = Math.floor(N * 0.3);
+  for (let i = 0; i < N; i++) {
+    let x, z, wd, ht, dp;
+    if (i < sideN) {                       // 좌우 가장자리 옆 건물(|x| 9.4~13.4) — 코트 시야 가림 0
+      const side = i % 2 === 0 ? -1 : 1;
+      x = side * (9.4 + rnd() * 4.0); z = 4.5 + rnd() * 8.0; wd = 1.9 + rnd() * 1.8; ht = 4.2 + rnd() * 6.8; dp = 1.8 + rnd() * 1.8;
+    } else {                               // 뒤쪽 스카이라인(z 13.0~16.0)
+      x = (rnd() * 2 - 1) * 13.4; z = zBase + 0.3 + rnd() * 3.0; wd = 1.25 + rnd() * 1.7; ht = 3.0 + rnd() * 7.2; dp = 1.2 + rnd() * 1.4;
+      tops.push([x, ht, z]);
+    }
+    vv.set(x, ht / 2, z); ss.set(wd, ht, dp); qq.identity();
+    mm.compose(vv, qq, ss); inst.setMatrixAt(i, mm);
+    col.set(opt.tint || 0xffffff).multiplyScalar(0.68 + rnd() * 0.42);
+    inst.setColorAt(i, col);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.frustumCulled = false; inst.name = opt.name || 'city-buildings';
+  parent.add(inst);
+
+  const AN = Math.min(14, tops.length);
+  const aGeo = new THREE.CylinderGeometry(0.028, 0.05, 1, 5);
+  aGeo.translate(0, 0.5, 0);
+  const aMat = new THREE.MeshBasicMaterial({ color: opt.antenna || 0x9fb8ff, toneMapped: false, fog: false });
+  const ants = new THREE.InstancedMesh(aGeo, aMat, AN);
+  const bp = new Float32Array(AN * 3);
+  for (let i = 0; i < AN; i++) {
+    const t = tops[i]; const hgt = 1.1 + rnd() * 2.3;
+    vv.set(t[0], t[1], t[2]); ss.set(1, hgt, 1); qq.identity(); mm.compose(vv, qq, ss); ants.setMatrixAt(i, mm);
+    bp[i * 3] = t[0]; bp[i * 3 + 1] = t[1] + hgt; bp[i * 3 + 2] = t[2];
+  }
+  ants.instanceMatrix.needsUpdate = true; ants.frustumCulled = false; ants.name = (opt.name || 'city') + '-antennas';
+  parent.add(ants);
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  const beacons = new THREE.Points(bg, new THREE.PointsMaterial({ color: opt.beacon || 0xff4d5e, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, fog: false }));
+  beacons.name = (opt.name || 'city') + '-beacons'; beacons.frustumCulled = false;
+  parent.add(beacons);
+  return { buildings: inst, antennas: ants, beacons, count: N, antennasCount: AN, winSize: [128, 256], sideN };
+}
+
+/* v1.28.78 — 가짜 네온 글로우: 후처리 Bloom 없이 가벼운 radial-gradient additive 할로(인스턴스 1콜) */
+function addGlowHalos(parent, spots, opt) {
+  opt = opt || {};
+  const tex = canvasTex(128, 128, (g, w, h) => {
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.28, 'rgba(255,255,255,0.42)'); rg.addColorStop(0.62, 'rgba(255,255,255,0.10)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: opt.opacity == null ? 0.62 : opt.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  const inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, spots.length);
+  const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new THREE.Vector3(), ss = new THREE.Vector3(), col = new THREE.Color();
+  qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  spots.forEach((s, i) => {
+    vv.set(s[0], s[1], s[2]); ss.set(s[3], s[4] || s[3], 1); mm.compose(vv, qq, ss); inst.setMatrixAt(i, mm);
+    col.set(s[5] || '#5fe6ff'); inst.setColorAt(i, col);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.frustumCulled = false; inst.name = opt.name || 'glow-halos'; inst.renderOrder = 5;
+  parent.add(inst);
+  return { inst, count: spots.length, size: [128, 128], additive: true };
 }
 
 function noiseFill(g, w, h, amount, alpha) {
@@ -614,10 +813,13 @@ export function buildGym(scene, renderer) {
     }
     noiseFill(g, w, h, 5);
   }, { repeat: [7, 7] });
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 40),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.26, metalness: 0.06, color: 0xf2e4d0, envMapIntensity: 1.35 })
-  );
+  /* v1.28.78 — PBR 질감: 마루 결 roughnessMap/bumpMap (512px 절차형) */
+  const floorPbr = floorPbrMaps();
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorTex, roughness: 1.0, roughnessMap: floorPbr.rough, bumpMap: floorPbr.bump, bumpScale: 0.012,
+    metalness: 0.06, color: 0xf2e4d0, envMapIntensity: 1.35,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 40), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
   floor.receiveShadow = true;
@@ -661,7 +863,9 @@ export function buildGym(scene, renderer) {
     paintCourtDecal(g, w * 0.5, h * 0.5 - 247, 91, '#ffffff', 0.11);
     paintCourtDecal(g, w * 0.5, h * 0.5 + 247, 91, '#ffffff', 0.11);
   });
-  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.48, metalness: 0.05, color: 0x1a6b47, envMapIntensity: 1.05 });
+  /* v1.28.78 — PBR 질감: 매트 입자 roughnessMap/bumpMap (512px 절차형) */
+  const matPbr = matPbrMaps();
+  const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 1.0, roughnessMap: matPbr.rough, bumpMap: matPbr.bump, bumpScale: 0.012, metalness: 0.05, color: 0x1a6b47, envMapIntensity: 1.05 });
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(matW, matL), matMat);
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = 0.002;
@@ -783,14 +987,15 @@ export function buildGym(scene, renderer) {
   netTex.minFilter = THREE.LinearMipmapLinearFilter;
   netTex.magFilter = THREE.LinearFilter;
   const netH = COURT.NET_POST - 0.76;
-  const netMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 24, 4),
-    new THREE.MeshStandardMaterial({
-      map: netTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
-      roughness: 0.85, metalness: 0, depthWrite: false, opacity: 1,
-      emissive: 0xa8d8c8, emissiveIntensity: 0.16,
-    })
-  );
+  /* v1.28.78 — PBR 질감: 네트 실 굵기 bumpMap + roughnessMap (512×64 절차형) */
+  const netPbr = netPbrMaps(4);
+  const netMat = new THREE.MeshStandardMaterial({
+    map: netTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
+    roughness: 1.0, roughnessMap: netPbr.rough, bumpMap: netPbr.bump, bumpScale: 0.02,
+    metalness: 0, depthWrite: false, opacity: 1,
+    emissive: 0xa8d8c8, emissiveIntensity: 0.16,
+  });
+  const netMesh = new THREE.Mesh(new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 24, 4), netMat);
   netMesh.position.set(0, 0.76 + netH / 2, 0);
   netMesh.name = 'net-mesh';
   netGroup.add(netMesh);
@@ -1838,6 +2043,32 @@ export function buildGym(scene, renderer) {
   shafts.name = 'volume-shafts';
   group.add(shafts);
 
+  /* v1.28.78 — 볼류메트릭 스포트라이트 빛줄기(A25 무렉): 천장 하이베이 램프에서 코트로 떨어지는
+   *  반투명 additive 콘 메쉬 4기(인스턴스 1콜). 후처리 Bloom 없이도 3인칭·로비에서 공기감·깊이감을 줍니다. */
+  const coneTex = canvasTex(64, 128, (g, w, h) => {
+    const gy = g.createLinearGradient(0, 0, 0, h);
+    gy.addColorStop(0, 'rgba(255,250,232,0.95)');
+    gy.addColorStop(0.32, 'rgba(226,244,255,0.46)');
+    gy.addColorStop(0.78, 'rgba(206,238,255,0.13)');
+    gy.addColorStop(1, 'rgba(200,236,255,0)');
+    g.fillStyle = gy; g.fillRect(0, 0, w, h);
+    const gx = g.createLinearGradient(0, 0, w, 0);
+    gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.26, 'rgba(0,0,0,1)'); gx.addColorStop(0.74, 'rgba(0,0,0,1)'); gx.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-in'; g.fillStyle = gx; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+  });
+  const coneMat = new THREE.MeshBasicMaterial({ map: coneTex, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  const CONE_DEFS = [[-4.5, -4.0], [4.5, 4.0], [-3.3, 3.1], [3.5, -3.1]];
+  const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(2.35, 9.6, 18, 1, true), coneMat, CONE_DEFS.length);
+  CONE_DEFS.forEach((d, i) => {
+    pos.set(d[0], 10.5 - 4.8, d[1]); q.identity(); sc.set(1, 1, 1);
+    m4.compose(pos, q, sc); cones.setMatrixAt(i, m4);
+  });
+  cones.instanceMatrix.needsUpdate = true;
+  cones.renderOrder = 4;
+  cones.frustumCulled = false;
+  cones.name = 'spot-cones';
+  group.add(cones);
+
   /* 파 엔드 관중 데이터 — 3D 메시는 배경 일러스트로 대체했지만, 단계별 인원·서 있는 비율 통계용으로 유지 */
   const farCrowdN = 70;
   const farCells = [];
@@ -2310,6 +2541,13 @@ export function buildGym(scene, renderer) {
       rays: { instances: rays.count, opacity: rayMat.opacity },
       led: { name: led.name, pos: led.position.toArray().map((v) => +v.toFixed(2)), opacity: +ledMat.opacity.toFixed(2), map: [ledMat.map.image.width, ledMat.map.image.height] },
       net: { tapeH: 0.078, tex: [netTex.image.width, netTex.image.height], cellPx: 8, tapeMap: !!tape.material.map, tapeShadow: !!tapeShadow },
+      /* v1.28.78 — PBR 질감(roughnessMap/bumpMap) · 볼류메트릭 스포트라이트 콘 */
+      pbr: {
+        floor: { rough: !!floorMat.roughnessMap, bump: !!floorMat.bumpMap, size: floorPbr.size, roughTex: [floorPbr.rough.image.width, floorPbr.rough.image.height] },
+        mat: { rough: !!matMat.roughnessMap, bump: !!matMat.bumpMap, size: matPbr.size },
+        net: { rough: !!netMat.roughnessMap, bump: !!netMat.bumpMap, size: netPbr.size, cell: netPbr.cell },
+      },
+      volumetric: { name: cones.name, instances: cones.count, opacity: +coneMat.opacity.toFixed(3), additive: coneMat.blending === THREE.AdditiveBlending, tex: [coneTex.image.width, coneTex.image.height], height: 9.6, radius: 2.35 },
       farRibbon: { name: farRibbon.name, pos: farRibbon.position.toArray().map((v) => +v.toFixed(2)) },
       armAgents: armAgents.length,
     }),
@@ -2398,6 +2636,7 @@ function buildCourtLines(parent, mat, y) {
  *  · opt 로 해변(흰 테이프)·네온(빛나는 시안 테이프) 색을 바꿉니다.
  * ============================================================ */
 function buildProNet(parent, opt) {
+  const netPbr = netPbrMaps(4);   // v1.28.78 — 네트 PBR(실 굵기 bump · roughness)
   opt = opt || {};
   const netGroup = new THREE.Group();
   netGroup.name = 'court-net';
@@ -2447,7 +2686,8 @@ function buildProNet(parent, opt) {
     new THREE.PlaneGeometry(COURT.POST_X * 2, netH, 24, 4),
     new THREE.MeshStandardMaterial({
       map: netTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
-      roughness: 0.85, metalness: 0, depthWrite: false, opacity: 1,
+      roughness: 1.0, roughnessMap: netPbr.rough, bumpMap: netPbr.bump, bumpScale: 0.02,
+      metalness: 0, depthWrite: false, opacity: 1,
       emissive: opt.netEmissive || 0xa8d8c8, emissiveIntensity: opt.netGlowI == null ? 0.16 : opt.netGlowI,
     })
   );
@@ -2530,7 +2770,7 @@ function buildProNet(parent, opt) {
   const wires = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wirePts), new THREE.LineBasicMaterial({ color: opt.wireCol || 0xe8f4ff, transparent: true, opacity: 0.85 }));
   netGroup.add(wires);
   parent.add(netGroup);
-  return { group: netGroup, netTex, tapeTex, tapeMesh: tape, netMesh, waver };
+  return { group: netGroup, netTex, tapeTex, tapeMesh: tape, netMesh, waver, netPbr };
 }
 
 /* ============================================================
@@ -3578,6 +3818,14 @@ function buildNeonCourt(scene, root) {
   backdrop.name = 'neon-backdrop';
   g.add(backdrop);
 
+  /* v1.28.78 — 프로시저럴 도시 야경 밀도(InstancedMesh 빌딩+안테나+비콘) + 가짜 네온 글로우 할로(Bloom 금지) */
+  const city = buildCityDensity(g, { seed: 78031, z: 12.7, name: 'neon-city', palette: ['#5fe6ff', '#ff5ad0', '#ffd98a', '#8f9cff', '#69ffd0'], wall: '#0a1030', antenna: 0xa9c4ff, beacon: 0xff4d5e, tint: 0xbfd0ff });
+  const halos = addGlowHalos(g, [
+    [-6.3, 0.32, 0.2, 3.2, 2.4, '#4fe0ff'], [6.3, 0.32, 0.2, 3.2, 2.4, '#ff4fd8'],
+    [0, 0.42, 6.9, 3.8, 2.6, '#4fe0ff'], [-2.4, 0.42, 6.9, 2.6, 2.0, '#ff4fd8'],
+    [3.2, 3.42, 10.15, 4.2, 2.2, '#5fe6ff'], [-5.2, 3.42, 10.15, 3.4, 2.0, '#ff5ad0'],
+  ], { name: 'neon-halos', opacity: 0.5 });
+
   /* ---------- 루프탑 바닥 ---------- */
   const roofTex = canvasTex(256, 256, (c, w, h) => {
     c.fillStyle = '#11172e'; c.fillRect(0, 0, w, h);
@@ -3815,6 +4063,10 @@ function buildNeonCourt(scene, root) {
       strips: { count: stripCount, colors: ['#4fe0ff', '#ff4fd8', '#c6ff5e'] },
       net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
       mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
+      /* v1.28.78 — 도시 야경 밀도 · 가짜 네온 글로우 · 네트 PBR */
+      city: { buildings: city.count, antennas: city.antennasCount, beacons: city.antennasCount, winTex: city.winSize, side: city.sideN, instanced: !!(city.buildings.isInstancedMesh && city.antennas.isInstancedMesh), drawCalls: 3 },
+      halos: { count: halos.count, additive: halos.additive, size: halos.size, drawCalls: 1 },
+      pbr: { net: { rough: !!net.netMesh.material.roughnessMap, bump: !!net.netMesh.material.bumpMap, size: net.netPbr.size } },
     }),
   };
 }
@@ -4007,6 +4259,12 @@ function buildSunsetCourt(scene, root) {
   backdrop.name = 'sunset-backdrop';
   g.add(backdrop);
 
+  /* v1.28.78 — 프로시저럴 도시 야경 밀도 + 가짜 노을 글로우 할로 */
+  const city = buildCityDensity(g, { seed: 78032, z: 12.8, name: 'sunset-city', palette: ['#ffd98a', '#ffb56b', '#ffe9b0', '#ff8a5a', '#8fb8ff'], wall: '#241436', antenna: 0xffd0a0, beacon: 0xff5a4d, tint: 0xffd8b8 });
+  const halos = addGlowHalos(g, [
+    [-10, 5.2, 12.4, 5.2, 3.4, '#ffb070'], [9.5, 5.0, 12.4, 4.6, 3.0, '#ffd58a'], [0, 2.6, 12.5, 5.0, 2.2, '#ff8a5a'],
+  ], { name: 'sunset-halos', opacity: 0.42 });
+
   /* 루프탑 바닥 (따뜻한 테라코타 콘크리트) */
   const roofTex = canvasTex(256, 256, (c, w, h) => {
     c.fillStyle = '#6a4640'; c.fillRect(0, 0, w, h);
@@ -4174,6 +4432,10 @@ function buildSunsetCourt(scene, root) {
       rails: { name: rails.name, instances: rails.count, trim: trims.name },
       bulbs: { name: bulbs.name, instances: bulbs.count },
       sheen: { name: sheen.name, mat: +sheen.material.opacity.toFixed(2), color: '#' + sheen.material.color.getHexString() },
+      /* v1.28.78 — 도시 야경 밀도 · 가짜 노을 글로우 · 네트 PBR */
+      city: { buildings: city.count, antennas: city.antennasCount, beacons: city.antennasCount, winTex: city.winSize, side: city.sideN, instanced: !!(city.buildings.isInstancedMesh && city.antennas.isInstancedMesh), drawCalls: 3 },
+      halos: { count: halos.count, additive: halos.additive, size: halos.size, drawCalls: 1 },
+      pbr: { net: { rough: !!net.netMesh.material.roughnessMap, bump: !!net.netMesh.material.bumpMap, size: net.netPbr.size } },
       net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
       mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
     }),

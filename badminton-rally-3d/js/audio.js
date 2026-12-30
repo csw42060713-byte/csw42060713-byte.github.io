@@ -16,6 +16,9 @@ export class Sfx {
     this.noiseBuf = null;
     // v1.13 — 합성 카운터 (음소거 상태에서 노드가 하나도 생기지 않는지 검증용)
     this.stat = { tone: 0, noise: 0, squeak: 0, clap: 0, ref: 0 };
+    /* v1.28.78 — @zun_it_ 타구음 피치 랜덤(0.93~1.07배): 같은 소리 연속 재생이 기계적으로 반복되지 않게 */
+    this._pm = 1; this._lastHitKind = null; this._lastPitch = 0;
+    this.lastHitPitch = null; this.hitPitchLog = [];
   }
 
   unlock() {
@@ -83,6 +86,9 @@ export class Sfx {
     const c = this.ctx;
     if (!c || !this.noiseBuf) return null;
     this.stat.noise += 1;
+    /* v1.28.78 — 타구음 피치 배율을 노이즈 필터에도 똑같이 적용 */
+    const pmN = this._pm || 1;
+    if (pmN !== 1) { freq = (freq || 1800) * pmN; if (sweepTo) sweepTo = sweepTo * pmN; }
     gain = Math.max(0.0002, (gain || 0.2) * this.noiseNorm(filterType || 'bandpass', freq || 1800, q || 1));
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
@@ -109,6 +115,9 @@ export class Sfx {
     const c = this.ctx;
     if (!c) return;
     this.stat.tone += 1;
+    /* v1.28.78 — 타구음 피치 배율 */
+    const pmT = this._pm || 1;
+    if (pmT !== 1) { f0 = f0 * pmT; if (f1) f1 = f1 * pmT; }
     gain = Math.max(0.0002, (gain || 0.1) * 1.35);   // v1.28.33 — 배음·타구 톤 +2.6dB
     const o = c.createOscillator();
     o.type = type || 'sine';
@@ -124,8 +133,24 @@ export class Sfx {
   }
 
   /* 타구음 — evo(라켓 진화 0~3)가 오르면 단계별 배음·잔향이 얹힙니다 */
+  /* v1.28.78 — @zun_it_ 타구음 높낮이 랜덤: 매 타구음마다 0.93~1.07배(직전과 같은 값은 회피) */
+  _nextHitPitch(kind) {
+    let pf;
+    for (let i = 0; i < 4; i++) {
+      pf = 0.93 + Math.random() * 0.14;
+      if (Math.abs(pf - (this._lastPitch || 0)) > 0.006) break;
+    }
+    this._lastHitKind = kind; this._lastPitch = pf;
+    this.lastHitPitch = +pf.toFixed(4);
+    this.hitPitchLog.push({ kind, pitch: +pf.toFixed(4), same: this._prevHitKind === kind });
+    if (this.hitPitchLog.length > 60) this.hitPitchLog.shift();
+    this._prevHitKind = kind;
+    return pf;
+  }
+
   hit(kind, power, evo) {
     if (!this.ctx || this.muted) return;
+    this._pm = this._nextHitPitch(kind);
     const t = this.t + 0.001;
     const p = Math.max(0.25, Math.min(1.4, power || 1));
     const ev = Math.max(0, Math.min(3, evo | 0));
@@ -207,6 +232,7 @@ export class Sfx {
     } else {
       this.noise(0.04, 'bandpass', 1800, 1.2, 0.6 * p, t, 900);
     }
+    this._pm = 1;
   }
 
   whiff() {
@@ -441,6 +467,34 @@ export class Sfx {
     const k = Math.max(0, Math.min(6, i || 0));
     this.tone('sine', 640 + k * 90, 960 + k * 120, 0.085, 0.26, t, 0.003);
     this.noise(0.028, 'highpass', 4200, 0.8, 0.07, t);
+  }
+  /* v1.28.78 — 4단계 사운드 싱크: 동전이 골드 칸으로 빨려 들어갈 때 짤랑임(금속 배음 3줄) */
+  chestCoin() {
+    if (!this.ctx || this.muted) return;
+    this.stat.chest = (this.stat.chest || 0) + 1;
+    const t = this.t + 0.001;
+    for (let i = 0; i < 4; i++) {
+      const f = 1320 + i * 190;
+      this.tone('triangle', f, f * 0.94, 0.16, 0.14, t + i * 0.055, 0.003);
+      this.tone('sine', f * 2.02, f * 1.9, 0.1, 0.07, t + i * 0.055, 0.002);
+    }
+    this.noise(0.09, 'highpass', 5200, 0.8, 0.08, t);
+  }
+  /* v1.28.78 — 4단계 사운드 싱크: 전설/히든 팡파르(히든은 프리즘 상승 피니시 추가) */
+  chestFanfare(prism) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chest = (this.stat.chest || 0) + 1;
+    const t = this.t + 0.001;
+    const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
+    notes.forEach((f, i) => {
+      this.tone('triangle', f, f, 0.26, 0.22, t + i * 0.07, 0.004);
+      this.tone('sine', f * 2, f * 2, 0.18, 0.08, t + i * 0.07 + 0.01, 0.003);
+    });
+    if (prism) {
+      this.tone('sine', 2637, 3520, 0.55, 0.16, t + 0.52, 0.012);
+      this.noise(0.5, 'highpass', 6000, 0.7, 0.08, t + 0.05);
+    }
+    this.tone('sine', 196, 98, 0.5, 0.28, t, 0.006);
   }
 
   /* ---------------- v1.28 액티브 스킬 효과음 ----------------

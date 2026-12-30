@@ -202,6 +202,29 @@ export class Effects {
     scene.add(this.burst);
     this.binfo = null;
 
+    /* ---------- v1.28.78 — 히트 플래시(@zun_it_): 스매시·강타 임팩트 순간 0.08초 셔틀/라켓 백색 번쩍 ---------- */
+    this.hfMat = new THREE.SpriteMaterial({
+      map: radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0.88)'),
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    });
+    this.hitFlash = new THREE.Sprite(this.hfMat);
+    this.hitFlash.visible = false;
+    scene.add(this.hitFlash);
+    this.hfinfo = null;
+    this.hitFlashCount = 0;
+    this.lastHitFlash = null;
+
+    /* ---------- v1.28.78 — 상대 강타 예고 링(텔레그래프): AI 스매시 직전 짧은 광채 링 ---------- */
+    this.tgMat = new THREE.MeshBasicMaterial({
+      color: 0xffd233, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.tgRing = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.37, 48), this.tgMat);
+    this.tgRing.visible = false;
+    scene.add(this.tgRing);
+    this.tginfo = null;
+    this.telegraphCount = 0;
+    this.lastTelegraph = null;
+
     /* ---------- 파티클 ---------- */
     const geo = new THREE.BufferGeometry();
     this.pPos = new Float32Array(PARTICLE_N * 3);
@@ -649,6 +672,35 @@ export class Effects {
     }
   }
 
+  /** v1.28.78 — 히트 플래시: 스매시·강타 순간 셔틀/라켓 자리에 0.08초 백색 번쩍(가벼운 additive 스프라이트 1장) */
+  hitFlashAt(pos, power, dur) {
+    const d = Math.max(0.04, dur || 0.08);
+    const p = Math.max(0.3, Math.min(1.4, power == null ? 0.8 : power));
+    this.hitFlash.visible = true;
+    this.hitFlash.position.set(pos.x, pos.y, pos.z);
+    const s0 = 0.30 + 0.26 * p;
+    this.hitFlash.scale.setScalar(s0);
+    this.hfMat.opacity = 1;
+    this.hfinfo = { t: 0, dur: d, s0, s1: s0 * 1.85 };
+    this.hitFlashCount += 1;
+    this.lastHitFlash = { dur: d, power: +p.toFixed(2), count: this.hitFlashCount, at: +this.t.toFixed(3) };
+    return this.lastHitFlash;
+  }
+
+  /** v1.28.78 — 상대 강타 예고 링: AI 스매시 직전 짧은 광채가 링으로 부풀며 은은하게 깜빡임 */
+  telegraph(pos, color, dur) {
+    const d = Math.max(0.08, dur || 0.16);
+    this.tgRing.visible = true;
+    this.tgRing.position.set(pos.x, pos.y, pos.z);
+    if (color) this.tgMat.color.set(color);
+    this.tgRing.scale.setScalar(0.55);
+    this.tgMat.opacity = 0.85;
+    this.tginfo = { t: 0, dur: d, s0: 0.55, s1: 1.9 };
+    this.telegraphCount += 1;
+    this.lastTelegraph = { dur: d, count: this.telegraphCount, at: +this.t.toFixed(3) };
+    return this.lastTelegraph;
+  }
+
   /** 라켓 오라 발광 — 진화 단계가 오르면 타점 주변에 잔불이 남습니다 */
   aura(pos, color, power) {
     if (!this.parts) return;
@@ -671,6 +723,8 @@ export class Effects {
     this.sparkMesh.count = 0; this.sparkMesh.visible = false;
     this.ground.visible = false; this.flash.visible = false; this.points.visible = false;
     this.burst.visible = false; this.binfo = null;
+    this.hitFlash.visible = false; this.hfinfo = null;
+    this.tgRing.visible = false; this.tginfo = null;
     this.shards.forEach((s) => { s.on = false; s.life = 0; });
     this.shardMesh.count = 0; this.shardMesh.visible = false;
     this.bolts.forEach((b) => { b.on = false; b.life = 0; });
@@ -741,6 +795,25 @@ export class Effects {
       this.flashMat.opacity *= Math.pow(0.0001, dt);
       this.flash.scale.multiplyScalar(1 + dt * 3.4);
       if (this.flashMat.opacity < 0.02) this.flash.visible = false;
+    }
+    /* v1.28.78 — 상대 강타 예고 링(텔레그래프) */
+    if (this.tgRing.visible && this.tginfo) {
+      const k = Math.min(1, this.tginfo.t / this.tginfo.dur);
+      this.tginfo.t += dt;
+      const s = this.tginfo.s0 + (this.tginfo.s1 - this.tginfo.s0) * (1 - Math.pow(1 - k, 2));
+      this.tgRing.scale.setScalar(s);
+      this.tgRing.quaternion.copy(this.camera.quaternion);
+      this.tgMat.opacity = Math.max(0, 0.85 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.35));
+      if (k >= 1) { this.tgRing.visible = false; this.tginfo = null; }
+    }
+    /* v1.28.78 — 히트 플래시(0.08초 백색 번쩍) */
+    if (this.hitFlash.visible && this.hfinfo) {
+      const k = Math.min(1, this.hfinfo.t / this.hfinfo.dur);
+      this.hfinfo.t += dt;
+      const s = this.hfinfo.s0 + (this.hfinfo.s1 - this.hfinfo.s0) * (1 - Math.pow(1 - k, 2));
+      this.hitFlash.scale.setScalar(s);
+      this.hfMat.opacity = Math.max(0, 1 - k);
+      if (k >= 1) { this.hitFlash.visible = false; this.hfinfo = null; }
     }
     if (this.burst.visible && this.binfo) {
       const k = Math.min(1, this.binfo.t / this.binfo.dur);
