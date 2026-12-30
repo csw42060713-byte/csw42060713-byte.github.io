@@ -172,7 +172,7 @@ export class VrmAvatar {
     opts = opts || {};
     this.def = def;
     this.opts = opts;
-    /* v1.28.82 — 얼굴·눈 텍스처 비등방성 필터 상한(호출한 쪽이 renderer 최대값을 넘김, 최대 8) */
+    /* v1.28.83 — 얼굴·눈 텍스처 비등방성 필터 상한(호출한 쪽이 renderer 최대값을 넘김, 최대 8) */
     this.maxAniso = Math.max(1, Math.min(8, opts.maxAniso || 8));
     this.model = gltf.scene;
     this.parser = gltf.parser;
@@ -284,7 +284,7 @@ export class VrmAvatar {
             m.color.set(FACE_SKIN_TINT);          // setHex 는 숫자만 받음 — 문자열은 set() (sRGB→linear 변환)
             this.mats.faceSkin += 1;
           } else if (/Eye/i.test(nm)) {
-            /* v1.28.82 — 눈동자·하이라이트·흰자는 원화 색을 그대로(어둡게 하지 않음) → 눈이 또렷·선명 */
+            /* v1.28.83 — 눈동자·하이라이트·흰자는 원화 색을 그대로(어둡게 하지 않음) → 눈이 또렷·선명 */
           } else {
             m.color.multiplyScalar(0.92);
           }
@@ -296,7 +296,7 @@ export class VrmAvatar {
           m.needsUpdate = true;
         }
       }
-      /* v1.28.82 — 얼굴·눈 텍스처 선명도: sRGB 색공간 + 비등방성 필터(최대 8x) + 트라이리니어 밉맵 */
+      /* v1.28.83 — 얼굴·눈 텍스처 선명도: sRGB 색공간 + 비등방성 필터(최대 8x) + 트라이리니어 밉맵 */
       const mmArr = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
       for (let mi = 0; mi < mmArr.length; mi++) {
         const mm = mmArr[mi];
@@ -344,7 +344,7 @@ export class VrmAvatar {
     this.wq = this.nodes.map(() => new THREE.Quaternion());
     this.aq = blankAq();
 
-    /* v1.28.82 — 라켓 그립 파지(grip curl): 오른손 손가락 본(Index·Middle·Ring·Little·Thumb 1·2·3)을
+    /* v1.28.83 — 라켓 그립 파지(grip curl): 오른손 손가락 본(Index·Middle·Ring·Little·Thumb 1·2·3)을
      *  손바닥 안쪽으로 말아 쥐어 라켓 손잡이를 "손에 꽉 쥔" 모습으로 만듭니다.
      *  (실기기 제보: "캐릭이 라캣을 제대로 안잡고 있고" — 손가락이 펴진 채 라켓이 손에 얹혀만 있었습니다)
      *  · 손바닥 굽힘 방향 N = normalize(cross(손끝 방향 F, 손허리 선 K)) — VRoid T-포즈(손바닥 아래) 기준
@@ -396,7 +396,7 @@ export class VrmAvatar {
     } catch (e) { /* 손가락 파지 계산 실패는 아바타 동작을 막지 않음 */ }
 
 
-    /* v1.28.82 — 그립 해부학: 손가락을 말아 쥔 자세에서 네 손가락(집게·중지·약지·새끼) 둘째 관절의 중심 =
+    /* v1.28.83 — 그립 해부학: 손가락을 말아 쥔 자세에서 네 손가락(집게·중지·약지·새끼) 둘째 관절의 중심 =
      *  라켓 손잡이가 지나야 할 자리. 손허리 선(집게→새끼) = 손잡이 축.
      *  라켓을 이 점·축에 맞춰 배치해 "손에 꽉 쥔" 모습으로 만듭니다(실기기 제보: 라켓을 제대로 안 잡고 있음). */
     this.gripAnat = null;
@@ -477,12 +477,12 @@ export class VrmAvatar {
     this.racketDetached = false;
     this.attached = false;
     this.ready = true;
-    /* v1.28.82 — 로드 완료 후 투명→표시 페이드인(실기기 제보: 라이벌이 도형에서 VRM 으로 툭 바뀌던 깜빡임) */
+    /* v1.28.83 — 로드 완료 후 투명→표시 페이드인(실기기 제보: 라이벌이 도형에서 VRM 으로 툭 바뀌던 깜빡임) */
     this._fade = null;
     this._fadeMats = null;
   }
 
-  /* v1.28.82 — 부착 직후 0→1 투명도 페이드인(짧게 0.20~0.22초) */
+  /* v1.28.83 — 부착 직후 0→1 투명도 페이드인(짧게 0.20~0.22초) */
   startFade(dur) {
     if (!this._fadeMats) {
       const seen = new Set();
@@ -519,7 +519,7 @@ export class VrmAvatar {
     let p, q;
     const ga = this.gripAnat;
     if (ga) {
-      /* v1.28.82 — 손 해부 기준 배치: 말아 쥔 네 둘째 관절의 중심(그립 중심)에 손잡이 지점(로컬 (0, t0·L, 0))을 맞추고
+      /* v1.28.83 — 손 해부 기준 배치: 말아 쥔 네 둘째 관절의 중심(그립 중심)에 손잡이 지점(로컬 (0, t0·L, 0))을 맞추고
        *  손잡이 축을 손허리 선(집게→새끼)에 정렬. 기존 GRIP_TILT 자세(Q_a)에서 최소 회전(짧은 호)으로 축만 맞춰
        *  라켓 면 방향은 그대로 유지합니다. (VRM 모델은 미터 단위 그대로라 스케일 보정 없음) */
       const Q_a = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.15, 0, 0.10));
@@ -587,7 +587,7 @@ export class VrmAvatar {
     dt = dt || 0.016;
     const h = this.holder;
 
-    /* v1.28.82 — 페이드인 진행(0→1). 끝나면 원래 불투명·transparent·depthWrite 복원 */
+    /* v1.28.83 — 페이드인 진행(0→1). 끝나면 원래 불투명·transparent·depthWrite 복원 */
     if (this._fade) {
       const f = this._fade; f.t += dt;
       const k = Math.max(0, Math.min(1, f.t / f.dur));
@@ -662,7 +662,7 @@ export class VrmAvatar {
       if (ath._wtLoad) shLoad = Math.max(shLoad, ath._wtLoad);
       if (ath._wtPush) shPush = Math.max(shPush, ath._wtPush);
     }
-    /* v1.28.82 — 샷별 몸통 차별화(스매시 크런치·클리어 아치·드롭 감속·헤어핀 크라우치)를 VRM 상체에도 반영 */
+    /* v1.28.83 — 샷별 몸통 차별화(스매시 크런치·클리어 아치·드롭 감속·헤어핀 크라우치)를 VRM 상체에도 반영 */
     const sv = ath._swVar;
     if (sv) { shLoad = Math.max(shLoad, sv.load * 1.05); shPush = Math.max(shPush, sv.push * 1.0 + sv.follow * 0.22); }
 
@@ -711,7 +711,7 @@ export class VrmAvatar {
         o.quaternion.copy(pw).invert().multiply(w);
       } else {
         const cq = this.curlMap && this.curlMap.get(o);
-        if (cq) o.quaternion.copy(cq);          /* v1.28.82 — 손가락 그립 말아 쥐기 */
+        if (cq) o.quaternion.copy(cq);          /* v1.28.83 — 손가락 그립 말아 쥐기 */
         this.wq[i].multiplyQuaternions(pw, o.quaternion);
       }
     }
@@ -720,7 +720,7 @@ export class VrmAvatar {
     if (this.racket) {
       const ag = ath.racketGroup;
       const detached = !!(ag && ag.parent !== ath.racketPivot);
-      this.racket.visible = !detached && !ath.racketHidden;   /* v1.28.82 — 하린 손하트 순간 라켓 숨김 */
+      this.racket.visible = !detached && !ath.racketHidden;   /* v1.28.83 — 하린 손하트 순간 라켓 숨김 */
       this.racketDetached = detached;
     }
 

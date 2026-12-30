@@ -5860,7 +5860,7 @@ body, button, input, select, textarea { word-break: keep-all; overflow-wrap: bre
   box-shadow: 0 3px 0 rgba(4, 16, 26, 0.75);
 }
 #shop .preset-btn canvas { border-radius: 8px; background: #030812; }
-/* v1.28.82 — 프리셋 카드 3D WebP 썸네일(가방 bs-thumb 과 같은 256×308 · 투명 배경 · 실제 racket3d.js 렌더) */
+/* v1.28.83 — 프리셋 카드 3D WebP 썸네일(가방 bs-thumb 과 같은 256×308 · 투명 배경 · 실제 racket3d.js 렌더) */
 #shop .preset-btn .preset-thumb {
   display: block; width: 100%; height: 94px; object-fit: contain; flex: 0 0 auto;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
@@ -8343,7 +8343,7 @@ button, input, select, textarea { font-synthesis: none; }
 .emote-bubble .eb-emo { color: #ffe27a; }
 
 /* ============================================================
- * v1.28.82 — 로비 상단 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 모달 · 프리셋 3D 썸네일
+ * v1.28.83 — 로비 상단 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 모달 · 프리셋 3D 썸네일
  * ============================================================ */
 /* 1) 슬림 1줄 트로피 바 — 메달 · 🏆 N · 게이지 · 보기 › · +10G 칩 (중복 줄 D조 100 / COURT SMASH BADMINTON 제거) */
 #menu .lobby-head.v81-slim { display: flex; flex-direction: row; align-items: center; justify-content: center; width: 100%; margin-top: 2px; padding: 0; }
@@ -8426,10 +8426,10 @@ button, input, select, textarea { font-synthesis: none; }
 #nickmodal .nick-btns .primary-btn { background: linear-gradient(180deg, #9eebff, #2cb7e2); color: #091a22; border: 2px solid #117b9b; box-shadow: 0 3px 0 #0b6687; font-weight: 900; min-height: 46px; }
 
 /* ============================================================
- * v1.28.82 — 인게임 VS 점수판 2줄 레이아웃 (닉네임 잘림 해결)
+ * v1.28.83 — 인게임 VS 점수판 2줄 레이아웃 (닉네임 잘림 해결)
  *   ① 1줄: 닉네임 최대 10자 온전히 (JS fitVsNick 자동 맞춤) · 서브 점은 아바타 모서리 배지
  *   ② 2줄: 🏆 N 트로피 알약 + 슬림 체력 바
- *   기존(≤v1.28.82): 트로피·이름·서브점이 한 줄에 몰려 390px 에서 "승우짱" → "승." 으로 잘림
+ *   기존(≤v1.28.83): 트로피·이름·서브점이 한 줄에 몰려 390px 에서 "승우짱" → "승." 으로 잘림
  * ============================================================ */
 #hud .scoreboard.vs-hud {
   width: calc(100% - 8px);

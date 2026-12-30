@@ -2,26 +2,26 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.28.82';
-import { COURT } from './config.js?v=1.28.82';
+import { mergeSubtree } from './merge.js?v=1.28.83';
+import { COURT } from './config.js?v=1.28.83';
 
 const TAU = Math.PI * 2;
 
 /* ============================================================
- * v1.28.82 — 실사급 생성 텍스처(512×512 WebP) — 기본 실내 체육관 코트 바닥 전용
+ * v1.28.83 — 실사급 생성 텍스처(512×512 WebP) — 기본 실내 체육관 코트 바닥 전용
  *   · assets/textures/gym-wood.webp : 체육관 원목 마루(플랭크 · 512² · ~37KB)
  *   · assets/textures/bwf-mat.webp  : 녹색 PVC 경기 매트(512² · ~54KB)
  *   · 부팅을 막지 않는 비동기 로드 — 도착 전/실패 시 기존 절차형 캔버스 유지.
  *   · 다른 코트 스킨 4종(해변·네온·선셋·블로솜)은 각자 빌더의 텍스처 그대로(영향 0).
  * ============================================================ */
 export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 10×12 · 매트(7.3×14.7m) 2×4 — 정사각 타일 비율 유지
-/* v1.28.82 — 실내 체육관 조명(강한 헴·키라이트)에서도 실사 텍스처의 결이 살아 보이게 하는 재질 색조
+/* v1.28.83 — 실내 체육관 조명(강한 헴·키라이트)에서도 실사 텍스처의 결이 살아 보이게 하는 재질 색조
  *  (시료 원색 × 색조 → 밝은 체육관 조명에서도 과포화·과노출 없이 원목 마루·녹색 PVC 매트로 읽힘) */
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x1a6a4f, local: 0x1a6a4f };
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.28.82',
-  mat: './assets/textures/bwf-mat.webp?v=1.28.82',
+  wood: './assets/textures/gym-wood.webp?v=1.28.83',
+  mat: './assets/textures/bwf-mat.webp?v=1.28.83',
 };
 
 /* ============================================================
@@ -39,14 +39,21 @@ export function paintDeferredAtMost(budgetMs) {
   const t0 = performance.now();
   let painted = 0;
   let labels = [];
+  try { (window.__SR_DEFER_LOG = window.__SR_DEFER_LOG || []).push(['chunk@', Math.round(t0)]); } catch (e) { /* 무시 */ }
   while (DEFERRED_TEX.length) {
     if (painted > 0 && performance.now() - t0 >= budgetMs) break;
     const job = DEFERRED_TEX.shift();
+    const tj = performance.now();
     const g = job.tex.image.getContext('2d');
     job.draw(g, job.w, job.h);
     job.tex.needsUpdate = true;
     painted += 1;
     labels.push(job.label);
+    /* v1.28.83 — 계측: 지연 텍스처 페인트 한 건이 오래 걸리면 부팅 중 메인 스레드가 멈춥니다(라벨·시간 기록) */
+    try {
+      const rec = window.__SR_DEFER_LOG = window.__SR_DEFER_LOG || [];
+      rec.push([job.label, job.w + 'x' + job.h, Math.round(performance.now() - tj)]);
+    } catch (e) { /* 무시 */ }
   }
   return { painted, remaining: DEFERRED_TEX.length, labels, ms: +(performance.now() - t0).toFixed(1) };
 }
@@ -450,7 +457,9 @@ function paintStadiumBackdrop(g, w, h) {
     const yTop = yBase + nRows * rowH;
     for (let r = nRows - 1; r >= 0; r--) {
       g.save();
-      g.filter = 'blur(1.25px)';      /* v1.28.80 — 관중에 미세 블러: 거리감·보케 (텍스처 생성 시 1회) */
+      /* v1.28.83 — 부팅 멈춤 수정: g.filter='blur(1.25px)' 를 줄마다 걸면 2048×512 캔버스 한 장에
+       *  소프트웨어 래스터에서 19초가 걸렸습니다(실기기·원격 브라우저 "게임이 안 들어가져"의 원인).
+       *  필터 대신 아래 색·명암을 차분하게 둬 거리감만 유지합니다(그리기 자체는 수십 ms). */
       const yb = yBase + r * rowH;
       const yt = yb + rowH;
       const tg = g.createLinearGradient(0, Y(yt), 0, Y(yb));
@@ -905,7 +914,7 @@ export function buildGym(scene, renderer) {
   mat.receiveShadow = true;
   group.add(mat);
 
-  /* ============ v1.28.82 — 실사급 생성 텍스처(원목 마루 · 녹색 PVC 매트) 비동기 로드 ============
+  /* ============ v1.28.83 — 실사급 생성 텍스처(원목 마루 · 녹색 PVC 매트) 비동기 로드 ============
    *  · floor(34×40m): gym-wood.webp 를 SR_REPEAT.wood 로 타일 → floorMat.map 교체(재질색=흰색).
    *  · mat(7.3×14.7m): bwf-mat.webp 를 SR_REPEAT.mat 로 512×1024 캔버스에 타일한 뒤 기존의
    *    중앙 조명 하이라이트·가장자리 그늘·매트 이음매·COURT SMASH 엠블럼을 그대로 얹어 matTexPhoto 로 만듭니다.
@@ -2472,12 +2481,12 @@ export function buildGym(scene, renderer) {
   function setStage(id) {
     const th = STAGE_THEME[id] || STAGE_THEME.school;
     stageId = STAGE_THEME[id] ? id : 'school';
-    /* v1.28.82 — 실사 매트(녹색 PVC)는 녹색 무대(school/local)에서만 · 다른 무대는 절차형 캔버스 + 무대 색조 */
+    /* v1.28.83 — 실사 매트(녹색 PVC)는 녹색 무대(school/local)에서만 · 다른 무대는 절차형 캔버스 + 무대 색조 */
     const srGreen = !!matTexPhoto && (stageId === 'school' || stageId === 'local');
     if (srGreen) {
       if (matMat.map !== matTexPhoto) { matMat.map = matTexPhoto; matMat.needsUpdate = true; }
       matMat.color.setHex(stageId === 'local' ? SR_MAT_TINT.local : SR_MAT_TINT.school);
-      matMat.envMapIntensity = 0.5;      // v1.28.82 — 실사 매트: 낮은 각도(로비)에서 하늘 반사로 씻기지 않게
+      matMat.envMapIntensity = 0.5;      // v1.28.83 — 실사 매트: 낮은 각도(로비)에서 하늘 반사로 씻기지 않게
     } else {
       if (matMat.map !== matTexBase) { matMat.map = matTexBase; matMat.needsUpdate = true; }
       matMat.color.setHex(th.mat);
@@ -2521,7 +2530,7 @@ export function buildGym(scene, renderer) {
     if (blossomSkin && blossomSkin.group.visible && blossomSkin.petals) blossomSkin.petals.update(dt);
     /* v1.28.76 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
     if (group.visible) {
-      /* v1.28.82 — 실사 매트(photo)일 때는 sheen 을 조금 낮춰(0.34→0.24) PVC 결이 광택에 씻기지 않게 */
+      /* v1.28.83 — 실사 매트(photo)일 때는 sheen 을 조금 낮춰(0.34→0.24) PVC 결이 광택에 씻기지 않게 */
       const _shBase = (matTexPhoto && matMat.map === matTexPhoto) ? 0.24 : 0.34;
       matSheen.material.opacity = _shBase + 0.05 * Math.sin(crowdT * 0.7);
       floorSheen.material.opacity = 0.16 + 0.03 * Math.sin(crowdT * 0.55 + 1.3);
@@ -2760,8 +2769,8 @@ export function buildGym(scene, renderer) {
       blossom: blossomSkin && blossomSkin.net && blossomSkin.net.waver ? blossomSkin.net.waver.state() : null,
       skin: skinId,
     }),
-    /* v1.28.82 — 실사급 코트 텍스처 상태(검증용): 원목 마루 · 녹색 PVC 매트 · 타일 반복 · 적용 여부 */
-    /* v1.28.82 — 검증용: 바닥 sheen(애디티브) 잠시 켜기/끄기 */
+    /* v1.28.83 — 실사급 코트 텍스처 상태(검증용): 원목 마루 · 녹색 PVC 매트 · 타일 반복 · 적용 여부 */
+    /* v1.28.83 — 검증용: 바닥 sheen(애디티브) 잠시 켜기/끄기 */
     srSheen: (on) => { matSheen.visible = !!on; floorSheen.visible = !!on; return { mat: matSheen.visible, floor: floorSheen.visible }; },
     srMatColor: (hex) => { if (hex != null) { matMat.color.setHex(hex); } return '#' + matMat.color.getHexString(); },
     srFloorColor: (hex) => { if (hex != null) { floorMat.color.setHex(hex); } return '#' + floorMat.color.getHexString(); },

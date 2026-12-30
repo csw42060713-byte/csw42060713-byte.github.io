@@ -70,7 +70,7 @@ export class NetRoom {
     this.cb = opts.on || {};
     this.status = 'idle';
     this.peer = null;              // { id, nick, racket, ready, host }
-    this.peers = [];               // v1.28.82 — 같은 채널의 모든 참가자(닉네임 중복 실시간 확인용)
+    this.peers = [];               // v1.28.83 — 같은 채널의 모든 참가자(닉네임 중복 실시간 확인용)
     this._peerMap = Object.create(null);
     this._peersSig = '';
     this.peerCount = 0;
@@ -270,7 +270,7 @@ export class NetRoom {
     this._emitPeers();
   }
 
-  /* v1.28.82 — 참가자 목록 변경 시 on.peers(list) 알림 (닉네임 중복 확인용) */
+  /* v1.28.83 — 참가자 목록 변경 시 on.peers(list) 알림 (닉네임 중복 확인용) */
   _emitPeers() {
     const map = this._peerMap || {};
     const list = Object.keys(map).map((k) => map[k]);
@@ -341,7 +341,7 @@ export class NetRoom {
   announce(nick, racket, extra) {
     this._me = { nick: nick || '', racket: racket || null };
     this.send('hello', Object.assign({ nick: this._me.nick, racket: this._me.racket, host: this.host ? 1 : 0 }, extra || {}));
-    /* v1.28.82 — 닉네임을 바꿔 알릴 때 프레즌스 메타도 즉시 갱신(상대의 실시간 닉 중복 대조가 옛 닉을 보지 않게) */
+    /* v1.28.83 — 닉네임을 바꿔 알릴 때 프레즌스 메타도 즉시 갱신(상대의 실시간 닉 중복 대조가 옛 닉을 보지 않게) */
     if (this._joined) this._trackPresence(true);
   }
 

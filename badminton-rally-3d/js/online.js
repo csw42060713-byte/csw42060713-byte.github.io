@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.82';
-import { drawRacket } from './card.js?v=1.28.82';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.83';
+import { drawRacket } from './card.js?v=1.28.83';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -98,7 +98,7 @@ export class OnlineNet {
     this._bound = true;
     const B = this.el;
     if (B.nick) {
-      /* v1.28.82 — 1:1 로비 닉네임도 프로필 모달과 같은 검증(예약어·이력·금칙어·공백/대소문자 정규화) */
+      /* v1.28.83 — 1:1 로비 닉네임도 프로필 모달과 같은 검증(예약어·이력·금칙어·공백/대소문자 정규화) */
       B.nick.addEventListener('input', () => {
         const n = str(B.nick.value.replace(/[^\w가-힣ㄱ-ㅎㅏ-ㅣ\-_. ]/g, ''), 10);
         if (B.nick.value !== n) B.nick.value = n;
@@ -176,7 +176,7 @@ export class OnlineNet {
     if (Q.ai) Q.ai.addEventListener('click', () => { this.game.sfx(); this.queueToAI('manual'); });
     if (Q.cancel) Q.cancel.addEventListener('click', () => { this.game.sfx(); this.cancelQueue(); });
   }
-  /* ---------------- v1.28.82 — 닉네임 중복 방지 보조 ---------------- */
+  /* ---------------- v1.28.83 — 닉네임 중복 방지 보조 ---------------- */
   _normNick(v) {
     const t = String(v == null ? '' : v);
     let n = t;
@@ -197,7 +197,7 @@ export class OnlineNet {
   startQueue() {
     if (this.state === 'playing' || this.state === 'countdown') return false;
     if (this._offlineGuard()) return false;
-    /* v1.28.82 — 대기열 시작 전에도 닉네임 검증(예약어·이력·금칙어)을 통과해야 합니다 */
+    /* v1.28.83 — 대기열 시작 전에도 닉네임 검증(예약어·이력·금칙어)을 통과해야 합니다 */
     if (!this._ensureNick()) return false;
     this._closeRoom(true);
     if (this.el.lobby) this.el.lobby.classList.add('hidden');
@@ -224,7 +224,7 @@ export class OnlineNet {
           ? '닉네임 중복을 확인하는 중… '
           : '') + (q.rangeIdx === 0 ? '±150 트로피 상대를 찾는 중…' : (q.rangeIdx === 1 ? '범위를 넓혀 ±300 상대를 찾는 중…' : '마지막 ±500 범위로 넓혀 찾는 중…')));
   }
-  /* v1.28.82 — 대기열 채널 참가자 목록에서 같은 닉네임(대소문자·공백 무시)을 찾으면 매칭을 막습니다 */
+  /* v1.28.83 — 대기열 채널 참가자 목록에서 같은 닉네임(대소문자·공백 무시)을 찾으면 매칭을 막습니다 */
   _queuePeers(list) {
     const q = this.queue; if (!q) return;
     const mine = this._normNick(this._myNick());
@@ -280,7 +280,7 @@ export class OnlineNet {
     const q = this.queue; if (!q) return;
     if (p && p.nick) this._lastNick = str(p.nick, 10);
     if (p && p.nick) this._rememberPeerNick(p.nick);
-    /* v1.28.82 — 같은 닉네임 참가자와는 매칭하지 않습니다(둘 다 대기열에 남아 다른 상대를 찾게 됩니다) */
+    /* v1.28.83 — 같은 닉네임 참가자와는 매칭하지 않습니다(둘 다 대기열에 남아 다른 상대를 찾게 됩니다) */
     if (p && this._sameNick(p.nick, this._myNick())) {
       const nk = str(p.nick, 10);
       if (q.dup !== nk) { q.dup = nk; this._paintQueue(); }
@@ -415,7 +415,7 @@ export class OnlineNet {
   _normCode() { return normalizeCode(this.el.code ? this.el.code.value : ''); }
 
   /* 닉네임이 비어 있으면 '선수NN' 으로 자동 생성 (입력은 언제든 바꿀 수 있음)
-   *  v1.28.82 — 시작 전에 로비 입력값을 한 번 더 검증(예약어·이력·금칙어)하고 통과한 값만 저장 */
+   *  v1.28.83 — 시작 전에 로비 입력값을 한 번 더 검증(예약어·이력·금칙어)하고 통과한 값만 저장 */
   _ensureNick() {
     const B = this.el;
     let n = (B && B.nick ? String(B.nick.value || '') : '').trim();
@@ -562,7 +562,7 @@ export class OnlineNet {
     this._checkRoomDup();
   }
 
-  /* ---------------- v1.28.82 — 대기실 실시간 닉네임 중복 확인 ---------------- */
+  /* ---------------- v1.28.83 — 대기실 실시간 닉네임 중복 확인 ---------------- */
   _onRoomPeers(list) {
     this._roomPeers = list || [];
     (this._roomPeers || []).forEach((p) => { if (p && p.nick) this._rememberPeerNick(str(p.nick, 10)); });
@@ -934,7 +934,7 @@ export class OnlineNet {
       case 'start': {
         this.mode = 11;   // v1.28.33 — 11점 단 1세트 고정
         if (this.isHost()) break;
-        if (this._sameNick(this.peer && this.peer.nick, this._myNick())) break;   // v1.28.82 — 같은 닉이면 시작하지 않음
+        if (this._sameNick(this.peer && this.peer.nick, this._myNick())) break;   // v1.28.83 — 같은 닉이면 시작하지 않음
         const round = num(data.round, 0, 0, 1e9);
         // 옛 판의 start(늦게 도착)는 무시합니다
         if (round && this._round && round < this._round) break;
