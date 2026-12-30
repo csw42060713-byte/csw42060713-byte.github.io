@@ -8502,19 +8502,20 @@ button, input, select, textarea { font-synthesis: none; }
 }
 
 /* ============================================================
- * v1.28.85 — 가방 상단 히어로 3D 라켓 쇼케이스 (BM.racket3d 라이브 프리뷰) · 로비 정면/표정 보조
+ * v1.28.86 — 가방 상단 히어로 3D 라켓 쇼케이스 (BM.racket3d 라이브 프리뷰) · 로비 정면/표정 보조
  * ============================================================ */
 .bag-3d {
   position: relative; width: 100%; height: 250px;
   height: clamp(200px, 30svh, 262px);
   margin: 4px 0 8px; border-radius: 18px; overflow: hidden;
-  background: radial-gradient(120% 95% at 50% 0%, #1d64b4 0%, #0e3275 44%, #06142f 100%);
-  box-shadow: inset 0 0 0 1.5px rgba(120, 222, 255, 0.45), 0 8px 22px rgba(0, 8, 28, 0.55), 0 0 22px rgba(64, 190, 255, 0.22);
+  /* v1.28.86 — 어두운 네이비 → 밝고 화사한 스카이/사파이어 블루 그라데이션(가방 3D 라켓 히어로) */
+  background: radial-gradient(125% 100% at 50% 0%, #d3f2ff 0%, #86d4ff 20%, #42a2f2 54%, #1f72da 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(214, 244, 255, 0.75), 0 8px 22px rgba(8, 40, 96, 0.35), 0 0 22px rgba(110, 210, 255, 0.42);
   touch-action: none;
 }
 .bag-3d::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: radial-gradient(58% 52% at 50% 54%, rgba(96, 228, 255, 0.30) 0%, rgba(96, 228, 255, 0.06) 46%, rgba(96, 228, 255, 0) 72%);
+  background: radial-gradient(58% 52% at 50% 54%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.10) 46%, rgba(255, 255, 255, 0) 72%);
 }
 .bag-3d .rk3d__cv {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -8556,3 +8557,138 @@ button, input, select, textarea { font-synthesis: none; }
 @media (max-height: 640px) {
   .bag-3d { height: 200px; }
 }
+
+/* ============================================================
+ * v1.28.86 — 🛒 상점 (하단 독 맨 왼쪽) · 상위 3등급 상자 열쇠 즉시 열기 · 오늘의 상점 6칸 · 탭 배지
+ * ============================================================ */
+#menu .m-dock .m-tab.dock-shop { position: relative; }
+#menu .m-dock .dock-badge {
+  position: absolute; top: 1px; right: calc(50% - 24px); min-width: 16px; height: 16px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: linear-gradient(180deg, #ff6a5a, #e02f22); color: #fff;
+  font-size: 9.5px; font-weight: 900; line-height: 1; letter-spacing: 0;
+  box-shadow: 0 0 0 1.5px rgba(8, 20, 36, 0.9), 0 2px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+#menu .m-dock .dock-badge.hidden { display: none; }
+/* 상점 시트 섹션 (기본 = 라이트 / #keychest 안은 다크 오버라이드) */
+.kc-sec { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(23, 44, 56, 0.12); }
+.kc-sec-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin-bottom: 7px; text-align: left; }
+.kc-sec-head b { font-size: 11.5px; font-weight: 900; color: #14212a; letter-spacing: -0.01em; word-break: keep-all; }
+.kc-sec-head small { font-size: 8.5px; font-weight: 700; color: #5d7482; text-align: left; word-break: keep-all; }
+#keychest .kc-sec { border-top-color: rgba(255, 255, 255, 0.14); }
+#keychest .kc-sec-head b { color: #f4f9ff; }
+#keychest .kc-sec-head small { color: #b9d0e4; }
+/* ① 상위 3등급 상자 3열 카드 */
+.kc-shop-chests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kcc-shop {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 10px 4px 7px; border-radius: 15px; cursor: pointer; text-align: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cc, #b78bff) 22%, rgba(255,255,255,0.06)) 0%, rgba(255,255,255,0.04) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--cc, #b78bff) 70%, #ffffff);
+  box-shadow: 0 3px 0 rgba(3, 12, 28, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform .08s cubic-bezier(.2, 1.6, .4, 1);
+}
+.kcc-shop:active { transform: translateY(2px) scale(.97); }
+.kcc-shop.poor { filter: saturate(.72) brightness(.9); }
+.kcs-grade {
+  position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+  font-style: normal; font-size: 8px; font-weight: 900; letter-spacing: 0.02em; white-space: nowrap;
+  padding: 2px 7px; border-radius: 999px; color: #08141c; background: var(--cc, #b78bff);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.kcs-art { width: 52px; height: 46px; display: flex; align-items: center; justify-content: center; }
+.kcs-art img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
+.kcs-name { max-width: 100%; font-size: 10.5px; font-weight: 900; color: #f4f9ff; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcs-meta { font-size: 8px; font-weight: 800; color: #bfd3e6; white-space: nowrap; }
+.kcs-buy {
+  max-width: 100%; margin-top: 3px; padding: 4px 8px; border-radius: 999px; font-size: 9px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(180deg, #ffe58f, #f0b83c); color: #3a2400; box-shadow: 0 2px 0 #a8761a;
+}
+.kcs-buy.ok { background: linear-gradient(180deg, #92e8ff, #2cb7e2); color: #05232e; box-shadow: 0 2px 0 #0f7090; }
+.kcs-buy.poor { background: #33475c; color: #e2edf7; box-shadow: none; }
+.kcs-have { font-size: 7.5px; font-weight: 800; color: #9fb8cd; white-space: nowrap; }
+/* ② 오늘의 상점 6칸 (3열 × 2행) */
+.kc-daily-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kcd-cell {
+  appearance: none; font-family: inherit; cursor: pointer; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 92px;
+  padding: 8px 4px 6px; border-radius: 14px; color: #eaf4ff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform .08s cubic-bezier(.2, 1.6, .4, 1);
+}
+.kcd-cell:active { transform: translateY(2px) scale(.97); }
+.kcd-cell.skin { border-color: color-mix(in srgb, var(--gc, #9aa6b0) 70%, #ffffff); background: linear-gradient(180deg, color-mix(in srgb, var(--sc, #9aa6b0) 30%, rgba(255,255,255,0.06)) 0%, rgba(255,255,255,0.04) 100%); }
+.kcd-cell.poor { filter: saturate(.65) brightness(.88); }
+.kcd-cell.owned { opacity: .62; filter: saturate(.5); }
+.kcd-ico { font-size: 20px; line-height: 1.15; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.kcd-grade { font-style: normal; font-size: 7.5px; font-weight: 900; letter-spacing: 0.02em; color: #ffe27a; text-transform: none; white-space: nowrap; }
+.kcd-cell.skin .kcd-grade { color: var(--gc, #ffe27a); }
+.kcd-name { font-size: 9.5px; font-weight: 900; color: #f4f9ff; letter-spacing: -0.02em; line-height: 1.25; word-break: keep-all; }
+.kcd-price { margin-top: 2px; padding: 3px 7px; border-radius: 999px; font-size: 8.5px; font-weight: 900; white-space: nowrap; background: rgba(4, 14, 28, 0.55); color: #9aeaff; border: 1px solid rgba(120, 210, 255, 0.35); }
+.kcd-cell.poor .kcd-price { color: #c9d6e2; border-color: rgba(255,255,255,0.18); }
+.kcd-cell.owned .kcd-price { color: #bfd3e6; border-color: rgba(255,255,255,0.18); }
+@media (max-width: 360px) {
+  .kcc-shop { padding: 10px 3px 6px; }
+  .kcs-grade { font-size: 7.5px; padding: 2px 5px; }
+  .kcs-art { width: 42px; height: 38px; }
+  .kcs-name { font-size: 9px; }
+  .kcs-meta { font-size: 7.5px; }
+  .kcs-buy { font-size: 8px; padding: 3px 5px; }
+  .kcs-have { font-size: 7px; }
+  .kcd-name { font-size: 8.8px; }
+  .kcd-cell { min-height: 86px; }
+}
+
+/* v1.28.86 — 🛒 상점 상위 3등급 상자 등급별 글로우(에픽 보라 · 전설 골드 · 히든 프리즘 시안) + 자정 갱신 카운트다운 */
+.kcd-cd {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;
+  padding: 2px 8px; border-radius: 999px; font-size: 8.5px; font-weight: 900; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; color: #062033;
+  background: linear-gradient(90deg, #9be8ff, #6fd4ff 50%, #b6f2ff);
+  box-shadow: 0 2px 0 rgba(4, 40, 70, 0.55), 0 0 10px rgba(110, 220, 255, 0.45);
+  white-space: nowrap;
+}
+.kcc-shop.gr-epic { --glow: rgba(170, 120, 255, 0.75); --g1: #c9aeff; --g2: #7a3fe8; }
+.kcc-shop.gr-legend { --glow: rgba(255, 208, 80, 0.78); --g1: #ffe9a3; --g2: #e0a01a; }
+.kcc-shop.gr-hidden { --glow: rgba(92, 232, 255, 0.80); --g1: #b8f6ff; --g2: #37b6f0; }
+.kcc-shop.gr-epic, .kcc-shop.gr-legend, .kcc-shop.gr-hidden {
+  border-color: var(--g1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--g2) 70%, transparent), 0 0 14px var(--glow), 0 3px 0 rgba(3, 12, 28, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  animation: kcsGlow 2.6s ease-in-out infinite;
+}
+.kcc-shop.gr-epic .kcs-grade { background: linear-gradient(180deg, var(--g1), var(--g2)); color: #190a33; }
+.kcc-shop.gr-legend .kcs-grade { background: linear-gradient(180deg, var(--g1), var(--g2)); color: #3a2400; }
+.kcc-shop.gr-hidden .kcs-grade { background: linear-gradient(90deg, #ff8ae6 0%, #9fe8ff 34%, #b6ffcf 66%, #b8f6ff 100%); color: #05202e; box-shadow: 0 0 10px rgba(120, 240, 255, 0.85), 0 2px 5px rgba(0, 0, 0, 0.4); }
+.kcc-shop.gr-epic::after, .kcc-shop.gr-legend::after, .kcc-shop.gr-hidden::after {
+  content: ''; position: absolute; inset: -1.5px; border-radius: 16px; pointer-events: none;
+  background: radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--g1) 34%, transparent) 0%, transparent 70%);
+}
+@keyframes kcsGlow {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--g2) 70%, transparent), 0 0 10px var(--glow), 0 3px 0 rgba(3, 12, 28, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+  50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--g2) 70%, transparent), 0 0 20px var(--glow), 0 3px 0 rgba(3, 12, 28, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kcc-shop.gr-epic, .kcc-shop.gr-legend, .kcc-shop.gr-hidden { animation: none; }
+}
+
+/* v1.28.86 — 상점 새 요소 글자색: 전역 `:is(#keychest .kc-card) :is(span, em)`(#b9d0e4) 규칙보다 우선하도록 #keychest 명시 */
+#keychest .kcd-cd { color: #062033; }
+#keychest .kcc-shop .kcs-grade { color: #08141c; }
+#keychest .kcc-shop.gr-epic .kcs-grade { color: #190a33; }
+#keychest .kcc-shop.gr-legend .kcs-grade { color: #3a2400; }
+#keychest .kcc-shop.gr-hidden .kcs-grade { color: #05202e; }
+#keychest .kcc-shop .kcs-buy { color: #3a2400; }
+#keychest .kcc-shop .kcs-buy.ok { color: #05232e; }
+#keychest .kcc-shop .kcs-buy.poor { color: #e2edf7; }
+#keychest .kcc-shop .kcs-name { color: #f4f9ff; }
+#keychest .kcc-shop .kcs-meta { color: #cfe0ef; }
+#keychest .kcc-shop .kcs-have { color: #a9c2d8; }
+#keychest .kcd-cell .kcd-name { color: #f4f9ff; }
+#keychest .kcd-cell .kcd-grade { color: #ffe27a; }
+#keychest .kcd-cell.skin .kcd-grade { color: var(--gc, #ffe27a); }
+#keychest .kcd-cell .kcd-price { color: #9aeaff; }
+#keychest .kcd-cell.poor .kcd-price, #keychest .kcd-cell.owned .kcd-price { color: #d3e0ec; }
+#keychest .kc-card .kcd-cd { color: #062033; }

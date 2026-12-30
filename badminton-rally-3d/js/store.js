@@ -14,7 +14,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.85';
+} from './config.js?v=1.28.86';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -1263,6 +1263,100 @@ export function openChestDirect(type, opt) {
   r.index = -1; r.instant = false; r.cost = 0; r.keyUsed = 0; r.keyCost = 0; r.direct = true;
   persist();
   return r;
+}
+
+/* ============================================================
+ * v1.28.86 — 🛒 상점 (하단 독 맨 왼쪽)
+ *   ① 상위 3등급 상자(4등급 마스터 · 5등급 선수 · 6등급 레전드) 열쇠 즉시 구매·개봉
+ *      가격은 사용자 확정 10 / 25 / 40 🔑 — 기존 드롭 상자 타이머·확률표(keyCost·unlockSec)는 그대로!
+ *      ※ 🔑 열쇠는 골드(🪙)로 절대 살 수 없습니다(골드→열쇠 판매 금지).
+ *   ② 오늘의 상점 6칸 — KST 자정(00:00) 기준 날짜 시드로 매일 새 6개(골드 구매 전용)
+ *      구성: 일반 등급 스킨 2종(1,200G) + 해금된 스킬의 스킬 조각 팩 4종(2장 260G · 4장 440G)
+ *      ※ [광고 보고 새로고침] 버튼은 1차 심사 통과 후 AdMob 연동 때 활성화(v1.28.86 미노출).
+ * ============================================================ */
+export const SHOP_CHEST_IDS = ['master', 'pro', 'legend'];
+export const SHOP_CHEST_KEYS = { master: 10, pro: 25, legend: 40 };
+export function shopChestKeyCost(id) { return SHOP_CHEST_KEYS[id] || 0; }
+
+/** 상점 상위 3등급 상자 — 🔑 열쇠로 즉시 구매·개봉 (열쇠 차감 → 보상 추첨·지급 → persist) */
+export function shopOpenChest(type, opt) {
+  const def = CHEST_TYPES[type];
+  const cost = SHOP_CHEST_KEYS[type];
+  if (!def || !cost) return { ok: false, reason: 'type' };
+  const have = keysCount();
+  if (have < cost) return { ok: false, reason: 'key', need: cost, have, type };
+  save.keys = Math.max(0, have - cost);
+  const r = _rollChestReward(type, Object.assign({ rng: Math.random }, opt || {}));
+  if (!r.ok) { persist(); return r; }
+  r.index = -1; r.instant = true; r.cost = 0; r.keyUsed = cost; r.keyCost = cost; r.shop = true;
+  persist();
+  return r;
+}
+
+function _shopHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+function _shopRng(seed) { let st = (seed >>> 0) || 1; return () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; }; }
+export const DAILY_SHOP_SKIN_PRICE = 1200;
+export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 260 }, { n: 4, price: 440 }];
+
+/** 오늘(KST)의 상점 6칸 — 날짜 문자열 시드로 결정적이라 같은 날에는 항상 같은 6개, 자정에 갱신 */
+export function dailyShopOffers(ms) {
+  const date = kstDateStr(ms);
+  const rnd = _shopRng(_shopHash('court-smash-daily-shop:' + date));
+  const pick = (arr, n) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a.slice(0, n);
+  };
+  const skinPool = RACKET_SKINS.filter((sk) => sk.rarity === 'n').map((sk) => sk.id);
+  const plv = (save.profile && save.profile.level) || 1;
+  const lvMap = (save.skills && save.skills.lv) || {};
+  let skPool = SKILLS.filter((sk) => plv >= sk.unlockLevel || (lvMap[sk.id] | 0) >= 1).map((sk) => sk.id);
+  if (!skPool.length) skPool = [SKILLS[0].id];
+  const skinOrder = pick(skinPool, skinPool.length);
+  const skins = skinOrder.slice(0, Math.min(2, skinOrder.length));
+  const skillIds = pick(skPool, Math.min(2, skPool.length));
+  const offers = [];
+  skins.forEach((id) => offers.push({ kind: 'skin', skinId: id, price: DAILY_SHOP_SKIN_PRICE }));
+  skillIds.forEach((id) => DAILY_SHOP_SHARD_PACKS.forEach((pk) => offers.push({ kind: 'shards', skillId: id, n: pk.n, price: pk.price })));
+  /* 해금 스킬이 1개뿐인 초반에도 항상 6칸이 차도록 남는 칸은 일반 스킨으로 채움 */
+  let extra = skins.length;
+  while (offers.length < 6 && extra < skinOrder.length) offers.push({ kind: 'skin', skinId: skinOrder[extra++], price: DAILY_SHOP_SKIN_PRICE });
+  /* 6칸 순서도 날짜 시드로 섞어 매일 다르게 */
+  for (let i = offers.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = offers[i]; offers[i] = offers[j]; offers[j] = t; }
+  return { date, offers };
+}
+
+/** 오늘의 상점 k번째 칸 구매 — 골드(🪙) 전용. 🔑 열쇠는 판매하지 않습니다. */
+export function buyDailyOffer(index, ms) {
+  const day = dailyShopOffers(ms);
+  const o = day.offers[index | 0];
+  if (!o) return { ok: false, reason: 'index' };
+  const coins = save.coins || 0;
+  if (o.kind === 'skin') {
+    if (skinOwned(o.skinId)) return { ok: false, reason: 'owned', skinId: o.skinId };
+    if (coins < o.price) return { ok: false, reason: 'coin', price: o.price, coins };
+    save.coins = coins - o.price;
+    grantSkin(o.skinId);
+    persist();
+    const sk = skinById(o.skinId) || {};
+    return { ok: true, kind: 'skin', skinId: o.skinId, name: sk.name || o.skinId, emoji: sk.emoji || '🏸', price: o.price, coins: save.coins, date: day.date };
+  }
+  if (o.kind === 'shards') {
+    if (coins < o.price) return { ok: false, reason: 'coin', price: o.price, coins };
+    save.coins = coins - o.price;
+    const sk = SKILLS.find((x) => x.id === o.skillId) || { name: o.skillId, icon: '🧩' };
+    addShards(o.skillId, o.n);
+    persist();
+    return { ok: true, kind: 'shards', skillId: o.skillId, n: o.n, name: sk.name, icon: sk.icon || '🧩', price: o.price, coins: save.coins, date: day.date };
+  }
+  return { ok: false, reason: 'kind' };
+}
+
+/** 🛒 상점 탭 알림 배지 — 지금 열 수 있는 상자 개수(해금 완료 + 열쇠로 바로 열 수 있는 상자) */
+export function shopBadgeCount(now) {
+  try {
+    return chestSlots(now).filter((sl) => !sl.empty && (sl.state === 'ready' || sl.keyOk)).length;
+  } catch (e) { return 0; }
 }
 
 /* ---------------- 라켓 스킨 등급 보너스 ---------------- */

@@ -14,11 +14,11 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.85';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.85';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.86';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.86';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.28.85';
-import './racket3d.js?v=1.28.85';
+import './racketshim.js?v=1.28.86';
+import './racket3d.js?v=1.28.86';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
@@ -121,7 +121,7 @@ export class RacketViewer {
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
   }
 
-  /* v1.28.85 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
+  /* v1.28.86 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
    *  · 가방이 닫히거나 다시 그려질 때 closeInline() 으로 dispose(WebGL 컨텍스트 해제) → 인게임/다른 화면 렉 0.
    *  · 엔진 자체 포인터 drag 로 360° 회전 + 톡 치면 스매시. [🔍 크게] 는 openWith() 전체화면 팝업. */
   openInline(host, info) {
@@ -139,7 +139,9 @@ export class RacketViewer {
     if (effId === 'none' && theme && THEME_FX[theme]) effId = THEME_FX[theme].fx;
     const lookCfg = Object.assign({}, cfg, { effect: effId });
     let api = null;
-    try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }); } catch (e) { api = null; }
+    /* v1.28.86 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
+     *  .bag-3d 의 밝은 스카이/사파이어 그라데이션 위에 라켓이 뜨게 합니다(원본 racket3d.js 무수정 · 공개 옵션). */
+    try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }, { transparent: true }); } catch (e) { api = null; }
     if (!api) return null;
     try { if (api.setFit) api.setFit(1, 0); } catch (e) { /* 무시 */ }
     try {

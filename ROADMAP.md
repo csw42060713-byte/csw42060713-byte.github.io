@@ -326,3 +326,12 @@
 - `js/main.js`: `MENU_FACE_YAW=π` · 로비 카메라 스웨이 제거 · 헤드룸 142px · 말풍선 정수리 위·하트/말풍선 게임시간 동기 · 로비 DPR 2.5(하한 1.75) · 로비 림 라이트(강도 토글).
 - `js/viewer.js`·`js/ui.js`·`css/style.css`: 가방 상단 히어로 3D 라켓 프리뷰(BM.racket3d 재사용 · 390 253px/320 200px · 터치 360° · 🔍 크게 → 전체화면 뷰어 · 닫으면 dispose).
 - 검증: cute PASS · siwoo 3/3 · bag 6/6 · Actions 52744630869 success · APK versionCode 8(193,383B · v2+v3 · Drive 1Zq86wfjuvNGiwsrH8UBcdMIqYoX5wna).
+
+## v1.28.86 — ☀️ 전체 화사한 밝기 업 · 🙆‍♀️ 하린 와이드 오버헤드 하트 · 🛒 상점(상위 3등급 상자 10/25/40 · 오늘의 상점 6칸 · 자정 카운트다운) (2026-12-30)
+- **요청**: `"하트가 이상한데?"` · `"근데 좀 어둡고"`→`"그냥 전체적인 느낌은 좀 밝게"`→`"다른 게임들 참고해봐"` · `"열쇠 상자는 아래에 있을필요가없고"`→(정정) `"로비 4칸 상자 행은 그대로"` + 독 `🛒 상점 → 🎒 가방 → 🏸 시합 → 🎯 훈련장 → ⚔️ 1:1` · `"상점에 6개 뜨게하고 초기화 하려면 광고"`(광고 버튼은 심사 후) · `"상자 등급 위에서 3개 열쇠로 살수있게"`→`"10. 25. 40어때?"` · `"상점 다른 게임들 보고 느낌있게"`(등급 글로우·자정 카운트다운).
+- **밝기**: `main.js` exposure 1.20→1.28·배경/안개 밝게·로비 정면 필 라이트 / `court.js` 헴 1.58·키 2.55~2.80·램프 104~134·벽·좌석·관중석 캔버스(`paintStadiumBackdrop` 사파이어 톤)·채광창·천장·`lineMat.emissiveIntensity` 0.18·실사 매트 틴트 −10% → 로비 휘도 ×1.32·인게임 ×1.55·얼굴 ×1.35(클립 0%)·라인 대비 최소 3.33:1·셔틀 대비 ×1.31. 가방 3D 히어로는 CSS 스카이/사파이어 + `racket3d.create(..., {transparent:true})`(원본 3파일 무수정).
+- **하트**: `athlete.js` wink_heart 어깨 x −1.038·z ∓2.332·y ±0.814·팔꿈치 −1.375 + 손가락 open → 팔꿈치 ±0.205/0.223m·손끝 정수리 +0.041m·간격 0.127m(해부학적 최대 폭 ≈±0.22m).
+- **🛒 상점**: `index.html` 독 재배치·`#chest-tab` 상점 승격·`#shop-badge` / `store.js` `SHOP_CHEST_IDS·SHOP_CHEST_KEYS{master:10,pro:25,legend:40}·shopOpenChest·dailyShopOffers(날짜 시드 6칸)·buyDailyOffer·shopBadgeCount` / `ui.js` 상점 시트 재구성(상위 3등급 글로우 카드·오늘의 상점 6칸·갱신 HH:MM:SS 카운트다운·내 상자 4칸 유지)·`AD_PLAN.md` 1-B. `main.js __SR.shop` 검증 훅.
+- **검증** `verify-v12886.py` **19/19 PASS**(390/320 · 콘솔 오류 0) · Actions/라이브 `VERSION='1.28.86'` · APK `court-smash-v1.28.86.apk`(versionCode 9).
+- **캡처**: `downloads/v12886-brightness-compare.png` · `v12886-harin-heart-wide.png` · `v12886-bag-3d-hero-bright.png` · `v12886-ingame-bright-390.png` · `v12886-shop-390.png` · `v12886-shop-320.png` · `v12886-lobby-dock-390.png`.
+- **남음**: 실기기 A25 밝기·상점 체감 미검증 · `[광고 보고 새로고침]` 버튼은 1차 심사 후 AdMob 연동 때 활성화 · 스킨 파츠 1개씩 드롭은 v1.28.87 예정.

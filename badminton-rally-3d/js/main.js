@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.85';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.86';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -16,7 +16,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
-} from './config.js?v=1.28.85';
+} from './config.js?v=1.28.86';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -27,32 +27,33 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-} from './store.js?v=1.28.85';
+  dailyShopOffers, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.86 — 🛒 상점 검증용 */
+} from './store.js?v=1.28.86';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.85';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.85';
-import { mergeStaticScene } from './merge.js?v=1.28.85';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.85';
-import { Athlete } from './athlete.js?v=1.28.85';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.85';
-import { ShuttleView } from './shuttle.js?v=1.28.85';
-import { RestView } from './restview.js?v=1.28.85';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.85';
-import { Input } from './input.js?v=1.28.85';
-import { SwipeTrail } from './swipetrail.js?v=1.28.85';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.85';
-import { sfx } from './audio.js?v=1.28.85';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.85';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.85';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.85';
-import { OnlineNet } from './online.js?v=1.28.85';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.85';
-import { RacketViewer } from './viewer.js?v=1.28.85';
+} from './progress.js?v=1.28.86';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.86';
+import { mergeStaticScene } from './merge.js?v=1.28.86';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.86';
+import { Athlete } from './athlete.js?v=1.28.86';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.86';
+import { ShuttleView } from './shuttle.js?v=1.28.86';
+import { RestView } from './restview.js?v=1.28.86';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.86';
+import { Input } from './input.js?v=1.28.86';
+import { SwipeTrail } from './swipetrail.js?v=1.28.86';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.86';
+import { sfx } from './audio.js?v=1.28.86';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.86';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.86';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.86';
+import { OnlineNet } from './online.js?v=1.28.86';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.86';
+import { RacketViewer } from './viewer.js?v=1.28.86';
 
-const APP_VER = '1.28.85';
+const APP_VER = '1.28.86';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -87,7 +88,7 @@ if (!TESTMODE) { try { renderer.debug.checkShaderErrors = false; } catch (e) { /
 /* v1.28.76 — Galaxy A25 초반 렉 완화: 모바일 픽셀비 상한 2.0 → 1.75 (저코어 4코어 이하 기기는 1.5 유지)
  *  v1.26.1 — 모바일 3x/4x 화면 필레이트 폭증 방지 · v1.28.36 — 상한 2.0 · v1.28.76 — 상한 1.75 */
 const DPR_MOBILE_CAP = 1.75;
-/* v1.28.85 — 로비(비-인게임) 한정 상한 2.5: A25 네이티브 해상도급으로 눈썹·머리카락 선이 선명하게(인게임 랠리는 1.75 유지·무렉) */
+/* v1.28.86 — 로비(비-인게임) 한정 상한 2.5: A25 네이티브 해상도급으로 눈썹·머리카락 선이 선명하게(인게임 랠리는 1.75 유지·무렉) */
 const DPR_LOBBY_CAP = 2.5;
 let DPR_LOBBY_ON = false;
 const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1, DPR_LOBBY_ON ? DPR_LOBBY_CAP : DPR_MOBILE_CAP));
@@ -96,24 +97,25 @@ renderer.shadowMap.enabled = !PERF;
 /* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.20;   // v1.28.36 — 플라스틱 느낌 완화: 밝은 체육관 톤(+0.04)과 함께 하이라이트 여유
+renderer.toneMappingExposure = 1.28;   // v1.28.86 — 전체 화사한 밝기 업: 1.20→1.28(+7%) · 흰 라인 대비 ≥3.0:1 유지
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdcecf5);
-/* v1.28.85 — 로비 한정 얇은 림 라이트(머리카락·어깨 뒤 은은한 시안/화이트 테두리) — 드로우콜 0.
+scene.background = new THREE.Color(0xe6f3fb);
+/* v1.28.86 — 로비 한정 얇은 림 라이트(머리카락·어깨 뒤 은은한 시안/화이트 테두리) — 드로우콜 0.
  *  ※ light 개수(visible)를 토글하면 셰이더 재컴파일이 일어나므로 항상 visible 로 두고 강도(intensity)만 바꿉니다. */
-const lobbyRimL = new THREE.DirectionalLight(0xcfeaff, 0);
-lobbyRimL.position.set(-2.4, 2.7, 2.2);
-const lobbyRimR = new THREE.DirectionalLight(0xfff1d8, 0);
-lobbyRimR.position.set(2.4, 2.2, 2.4);
+/* v1.28.86 — 로비 화사함: 카메라 쪽(로비 선수 정면 = world -Z)에서 얼굴·후드를 밝히는 소프트 필(L) + 오른쪽 뒤 림(R) */
+const lobbyRimL = new THREE.DirectionalLight(0xfff6e6, 0);
+lobbyRimL.position.set(-2.2, 2.5, -4.6);
+const lobbyRimR = new THREE.DirectionalLight(0xcfeaff, 0);
+lobbyRimR.position.set(2.6, 2.4, 1.8);
 scene.add(lobbyRimL); scene.add(lobbyRimR);
 let _lobbyRimOn = false;
 function setLobbyRim(on) {
   on = !!on;
   if (on === _lobbyRimOn) return;
   _lobbyRimOn = on;
-  lobbyRimL.intensity = on ? 1.05 : 0; lobbyRimR.intensity = on ? 0.75 : 0;
+  lobbyRimL.intensity = on ? 0.95 : 0; lobbyRimR.intensity = on ? 0.80 : 0;
 }
 function setLobbyDpr(on) {
   on = !!on;
@@ -125,7 +127,7 @@ function setLobbyDpr(on) {
   renderer.setPixelRatio(v); G.dpr = v;
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
-scene.fog = new THREE.FogExp2(0xdcecf5, 0.0042);
+scene.fog = new THREE.FogExp2(0xe4f1fa, 0.0034);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 90);
 scene.add(camera);
 
@@ -776,7 +778,7 @@ function loadAndAttachVrm(id, opt) {
       if (window.__SR_PERF && !window.__SR_PERF.vrmReadyAt) window.__SR_PERF.vrmReadyAt = Math.round(performance.now());
       /* v1.28.83 — VRM 머티리얼 셰이더도 비동기 컴파일(렌더 보류 → 완료 후 표시).
        *  예전에는 renderer.compile(scene, camera) 를 동기 호출해 이 순간 메인 스레드가 ~18초 멈췄습니다.
-       *  v1.28.85 — 컴파일·첫 VRM 프레임을 스플래시 웜업 'vrm-frame' 태스크가 마무리합니다
+       *  v1.28.86 — 컴파일·첫 VRM 프레임을 스플래시 웜업 'vrm-frame' 태스크가 마무리합니다
        *  (gym 프라임 1프레임 + VRM 프레임 1프레임으로 나눠 한 프레임이 너무 길어지지 않게). */
       if (!TESTMODE) {
         if (av.holder) av.holder.visible = false;
@@ -787,7 +789,7 @@ function loadAndAttachVrm(id, opt) {
           _bootVrmCompiled = true;
           if (window.__SR_PERF && !window.__SR_PERF.vrmVisibleAt) window.__SR_PERF.vrmVisibleAt = Math.round(performance.now());
           if (opt.boot && !window.__SR_WARM_DONE) {
-            /* v1.28.85 — 부팅 중이면 표시는 스플래시 웰업 'vrm-frame' 태스크가 담당(holder.visible=true 후 VRM 프레임을 그림).
+            /* v1.28.86 — 부팅 중이면 표시는 스플래시 웰업 'vrm-frame' 태스크가 담당(holder.visible=true 후 VRM 프레임을 그림).
              *  여기서 바로 보이게 두면 gym 프라임 프레임에 VRM 이 섞여 한 프레임이 길어집니다. */
           } else if (av.holder) {
             av.holder.visible = true;
@@ -4705,7 +4707,7 @@ function adaptQuality(raw) {
   if (qCount < 30) return;
   qCount = 0;
   const base = dprCap();
-  /* v1.28.85 — 로비에서는 하한 1.75 유지: A25 에서 2.5→점진 하향은 하되 1.75 밑으로는 내리지 않아 선명함 유지 */
+  /* v1.28.86 — 로비에서는 하한 1.75 유지: A25 에서 2.5→점진 하향은 하되 1.75 밑으로는 내리지 않아 선명함 유지 */
   const floor = DPR_LOBBY_ON ? Math.min(base, 1.75) : DPR_MIN;
   if (frameMs > 21.5) {
     qSlow++; qFast = 0;
@@ -4845,7 +4847,7 @@ document.addEventListener('visibilitychange', () => {
  *  (v1.27~49 은 선수를 (-1.5,0,-6)에 세우려 했지만 바로 뒤 updatePlayerBody 가 P(0,-2.6)으로
  *   덮어써, 실제 화면은 9m 밖 작은 뒷모습 + 320 에서는 하단 패널에 얼굴만 겨우 보였습니다.)
  * ============================================================ */
-const MENU_FACE_YAW = Math.PI;   /* v1.28.85 — 로비 기본 자세: 카메라 정면 0°(양 어깨·양 눈 좌우 대칭) */
+const MENU_FACE_YAW = Math.PI;   /* v1.28.86 — 로비 기본 자세: 카메라 정면 0°(양 어깨·양 눈 좌우 대칭) */
 const MENU_SPANS = [
   /* part: 화면 아래 끝에 두는 신체 부위 / cy: 카메라 높이(m) / minPx: 이 배율(px per m) 이상이면 채택 */
   { id: 'full',  part: 'foot',  cy: 1.02, minPx: 115 },   // 머리~신발 전신
@@ -4928,7 +4930,7 @@ function solveMenuFrame(band, A, px, pz) {
     return { d, cy, ly };
   };
   const bandH = Math.max(60, band.bottom - band.top);
-  /* v1.28.85 — 머리 위 여유(헤드룸): 정수리 위 오버헤드 하트·말풍선이 상단 HUD에 가리지 않고 얼굴이 화면 중앙~상단에 시원하게 보이도록 */
+  /* v1.28.86 — 머리 위 여유(헤드룸): 정수리 위 오버헤드 하트·말풍선이 상단 HUD에 가리지 않고 얼굴이 화면 중앙~상단에 시원하게 보이도록 */
   const headroom = Math.round(Math.min(142, Math.max(76, bandH * 0.26)));
   const topLim = band.top + headroom;
   let pick = MENU_SPANS[MENU_SPANS.length - 1];
@@ -4970,7 +4972,7 @@ function lobbyHeadScreen() {
   } catch (e) { return { x: (window.innerWidth || 390) / 2, y: 250 }; }
 }
 function spawnLobbyHearts(x, y) {
-  /* v1.28.85 — 하린 핑크 하트 💕 팝업: 벽시계 대신 '게임 시간(G.lobbyT)'으로 진행해 느린 기기·캡처에서도
+  /* v1.28.86 — 하린 핑크 하트 💕 팝업: 벽시계 대신 '게임 시간(G.lobbyT)'으로 진행해 느린 기기·캡처에서도
    *  반응(포즈)과 같은 리듬으로 보입니다. 정수리 양옆·위(0.34m 위 앵커 hs.y 기준)에서 피어올라 머리 주변에 머묾 */
   const box = document.getElementById('lobby-hearts');
   if (!box) return 0;
@@ -5015,7 +5017,7 @@ function updateLobbyHearts() {
   if (!alive && t > 1.5) { try { box.innerHTML = ''; } catch (e) { /* 무시 */ } box._items = null; }
 }
 function lobbyBubbleTopY() {
-  /* v1.28.85 — 말풍선을 정수리 위로: 실제 정수리 픽셀 y 기준 + 오버헤드 하트 손끝 위로 올려 얼굴·손을 가리지 않음 */
+  /* v1.28.86 — 말풍선을 정수리 위로: 실제 정수리 픽셀 y 기준 + 오버헤드 하트 손끝 위로 올려 얼굴·손을 가리지 않음 */
   let yTop = null;
   try {
     const v = new THREE.Vector3();
@@ -5045,7 +5047,7 @@ function lobbyTap(id) {
   if (!id) G.lobbyTapSeq = seq + 1;
   const hs = lobbyHeadScreen();
   G.lobbyTap = { at: performance.now(), id: def.id, name: def.name, icon: def.icon, line: def.line, hearts: !!def.hearts, female, n: (G.lobbyTapSeq || 1) };
-  /* v1.28.85 — 말풍선도 포즈 지속 시간(def.dur)에 맞춰 함께 유지 */
+  /* v1.28.86 — 말풍선도 포즈 지속 시간(def.dur)에 맞춰 함께 유지 */
   G.lobbyTapUntil = G.lobbyTap.at + Math.round(def.dur * 1000) + 100;
   const bub = document.getElementById('lobby-bubble');
   if (bub) {
@@ -5062,7 +5064,7 @@ function lobbyTap(id) {
 function updateLobbyBubble() {
   const bub = document.getElementById('lobby-bubble');
   updateLobbyHearts();
-  /* v1.28.85 — 말풍선 표시 시간을 벽시계 대신 게임 시간 반응(lobbyA)에 동기 → 느린 기기에서도 포즈와 함께 유지 */
+  /* v1.28.86 — 말풍선 표시 시간을 벽시계 대신 게임 시간 반응(lobbyA)에 동기 → 느린 기기에서도 포즈와 함께 유지 */
   const bodyAct = !!(playerBody && playerBody.lobbyA);
   const until = G.lobbyTapUntil || 0;
   const now = performance.now();
@@ -5128,7 +5130,7 @@ function updateMenuCam(dt) {
     camera.lookAt(mc[3], mc[4], mc[5]);
   } else {
     fr = menuFrame(px, pz);
-    /* v1.28.85 — 로비 정면 0° 고정: 카메라를 주인공 바로 앞(px)에 두어 양 어깨·양 눈이 좌우 대칭으로 보이게(좌우 흔들림 제거) */
+    /* v1.28.86 — 로비 정면 0° 고정: 카메라를 주인공 바로 앞(px)에 두어 양 어깨·양 눈이 좌우 대칭으로 보이게(좌우 흔들림 제거) */
     const lift = Math.sin(t * 0.33 + 0.7) * 0.028;
     camera.position.set(px, fr.cy + lift, pz - fr.d);
     camera.lookAt(px, fr.ly, pz);
@@ -7348,7 +7350,7 @@ window.__SR_BOOT_DEFER_RENDER = true;
 
 goMenu();
 
-/* v1.28.85 — 첫 로딩 단축: 부팅 시점에 SW 가 페이지를 제어하고 있었는지 기록(첫 방문이면 false).
+/* v1.28.86 — 첫 로딩 단축: 부팅 시점에 SW 가 페이지를 제어하고 있었는지 기록(첫 방문이면 false).
  *  로비가 열리면 SW 에 알려 '필수 외 자산 백그라운드 캐시'를 시작하게 합니다. */
 window.__SR_SW_AT_BOOT = !!(typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller);
 
@@ -7358,7 +7360,7 @@ window.__SR_SW_AT_BOOT = !!(typeof navigator !== 'undefined' && navigator.servic
 if (isVrmAvatar(avatarId()) && !vrmCtl) playerBody.body.visible = false;
 setTimeout(() => {
   if (isVrmAvatar(avatarId()) && !vrmCtl && vrmStatus !== 'loading') {
-    /* v1.28.85 — boot:true: 부팅 중 VRM 부착은 스플래시 웜업 'compile' 태스크가 VRM 포함해 한 번에 컴파일·프라임 */
+    /* v1.28.86 — boot:true: 부팅 중 VRM 부착은 스플래시 웜업 'compile' 태스크가 VRM 포함해 한 번에 컴파일·프라임 */
     loadAndAttachVrm(avatarId(), { toast: false, boot: true }).then(() => {
       try { if (ui.menuTab === 'bag') ui.renderBag(); } catch (e) { /* 무시 */ }
     }).catch(() => {}).then(() => _bootVrmSettled());
@@ -7420,7 +7422,7 @@ function compileSceneAsync(timeoutMs) {
 }
 let _warmCompile = null;
 const _warmT0 = performance.now();
-/* v1.28.85 — 첫 로딩 단축: 스플래시 웜업은 '로비에 지금 보이는 것'만 먼저 끝냅니다.
+/* v1.28.86 — 첫 로딩 단축: 스플래시 웜업은 '로비에 지금 보이는 것'만 먼저 끝냅니다.
  *   ① env(환경맵)  ② 대형 지연 텍스처(16ms 청크)  ③ VRM 부착 대기(최대 6.5초)  ④ 로비 컴파일 + 프라임 1프레임
  *  비선택 코트(해변·네온·선셋·블로섬) 생성·재컴파일·라이벌 VRM 은 _postLobbyWarm() 이 로비가 열린 뒤 유휴 시간에 합니다.
  *  (VRM 이 아직 안 붙었으면 기다렸다가 붙은 뒤 한 번에 컴파일 → VRM 셰이더·텍스처 이중 컴파일 제거 · 구형 도형은 계속 숨김) */
@@ -7431,7 +7433,7 @@ const _warmTasks = [
       _warmPerf.deferredLeft = r.remaining;
       return r.remaining > 0;   // 남으면 다음 프레임에 계속
     } },
-  /* v1.28.85 — 짧게(최대 1.5초) VRM 부착을 기다린 뒤 gym 프라임: VRM 파싱이 무거운 프라임 뒤에 갈히지 않게 */
+  /* v1.28.86 — 짧게(최대 1.5초) VRM 부착을 기다린 뒤 gym 프라임: VRM 파싱이 무거운 프라임 뒤에 갈히지 않게 */
   { name: 'vrm-boot', run: () => {
       if (!isVrmAvatar(avatarId()) || _bootVrmDone) return false;
       return (performance.now() - _warmT0 < 1500);
@@ -7457,7 +7459,7 @@ const _warmTasks = [
       _warmPerf.vrmInPrime = !!(vrmCtl && vrmCtl.holder && vrmCtl.holder.visible);
       _warmMark('compilePrime', t);
     } },
-  /* v1.28.85 — VRM 부착·비동기 컴파일이 끝나면 스플래시를 닫기 전에 VRM 포함 로비 프레임을 한 장 더 그립니다.
+  /* v1.28.86 — VRM 부착·비동기 컴파일이 끝나면 스플래시를 닫기 전에 VRM 포함 로비 프레임을 한 장 더 그립니다.
    *  (gym 프라임 + VRM 프레임을 나눠서 한 프레임이 수초로 길어지지 않게 — 소프트웨어 GL 장시간 롱태스크 방지)
    *  VRM 이 6.5초 안에 안 오면 그리지 않고 넘겨 타임아웃 폴백·안전망(_finishWarm)에 맡깁니다. */
   { name: 'vrm-frame', run: () => {
@@ -7489,7 +7491,7 @@ function _bootVrmSettled() {
   const ws = _bootVrmWaiters.splice(0);
   ws.forEach((fn) => { try { fn(); } catch (e) { /* 무시 */ } });
 }
-/* v1.28.85 — 로비가 '실제로 열린' 직후(스플래시 페이드아웃 완료) 1회 실행.
+/* v1.28.86 — 로비가 '실제로 열린' 직후(스플래시 페이드아웃 완료) 1회 실행.
  *   · rAF 루프 시작: 예전에는 스플래시 ready 와 동시에 시작해서 페이드아웃 0.5초 동안
  *     무거운 첫 로비 프레임들이 스플래시 닫힘을 프레임 단위로 밀어냈습니다(느린 기기·소프트웨어 GL).
  *   · SW 에 로비 열림을 알림 → 필수 셸 외 자산(썸네일 34·상자 6·다른 VRM·기타 이미지)을 유휴에 백그라운드 캐시
@@ -7546,7 +7548,7 @@ function _finishWarm() {
   _warmPerf.warmTotal = _warmPerf.warmDoneAt - _warmPerf.bootAt;
   const _go = () => {
     /* TESTMODE(헤드리스 검증)에서는 고정 스텝(S.step·ff)만 쓰도록 rAF 루프를 시작하지 않습니다.
-     * v1.28.85 — 프로덕션은 스플래시가 페이드아웃되어 hidden 이 된 순간(__SR_ON_SPLASH_HIDDEN) rAF 루프와 후속 워밍을 시작합니다.
+     * v1.28.86 — 프로덕션은 스플래시가 페이드아웃되어 hidden 이 된 순간(__SR_ON_SPLASH_HIDDEN) rAF 루프와 후속 워밍을 시작합니다.
      * (hidden 콜백이 오지 않는 ?splashhold=1 등에서는 900ms 뒤 한 번만 시작) */
     if (window.__SPLASH && window.__SPLASH.ready) {
       window.__SPLASH.ready();
@@ -7638,6 +7640,13 @@ window.__SR = {
   rivalVrm: () => rivalVrmCtl,
   camObj: () => camera,
   G_: () => G,
+  /* v1.28.86 — 🛒 상점 검증용: 오늘의 상점 6칸 계산 · 상자 즉시 열기 가격 · 배지 개수 */
+  shop: {
+    offers: (ms) => dailyShopOffers(ms),
+    price: (id) => SHOP_CHEST_KEYS[id] || 0,
+    badge: () => shopBadgeCount(),
+    uid: () => ui,
+  },
   /* v1.28.76 — 가방 캐릭터(시우·하린 2톱): 전환 · 저장값 · 지연 로딩 VRM 상태(검증용) */
   setAvatar: (id, opt) => applyAvatarPersist(id, opt),
   avatar: () => avatarId(),
