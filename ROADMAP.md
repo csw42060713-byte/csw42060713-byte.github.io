@@ -319,3 +319,10 @@
 - **APK**: `court-smash-v1.28.84.apk` — com.courtsmash.game · **versionCode 7** · 193,383B · v2+v3 Verified · SHA-256 `6d73bc9c…49c2` · Drive ID `1JGALTx_RO7iIq3McX01tiD_IUi7SWy0K`(공유 미호출).
 - **캡처**: `downloads/v12884-live-lobby-390.png` · `v12884-live-harin-reactions.png` · `v12884-live-siwoo-reactions.png` · `v12884-live-swings.png` · `v12884-lobby-idle.png` · `v12884-harin-heart-reactions.png` · `v12884-siwoo-reactions.png` · `v12884-grip-closeup.png` · 문서 `badminton-rally-3d/QA_V12884.md`
 - **미검증**: 실기기 A25 체감 부팅(추정 ~2.5–3.5s) · `verify-v12883 --part b` 온라인 랠리 · 하네스 4fps 로 월드 지속시간은 게임시간으로 환산.
+
+## v1.28.85 — 💕 하린 머리 위 큰 하트 🙆‍♀️ · 정면 0° · 밝은 눈 웃는 얼굴 · 손가락 포즈 · 가방 히어로 3D · 로비 DPR 2.5 (2026-12-30)
+- `js/athlete.js`: 하린 `두근두근!` 오버헤드 하트(양 어깨 sx −1.50·sy ±1.10·z ∓1.60·팔꿈치 −1.50 → 양손 정수리 위 중앙에서 만남) · 로비 기본 자세 정면(head 0·torsoZ 0·기울임 3°).
+- `js/vrm-avatar.js`: L/R 손가락 30본 포즈 6종(grip/fist/soft/relaxed/open/peace) · 표정 `Fcl_ALL_Fun` 기본 + `Fcl_ALL_Joy` 0.03~0.10 · blink 0.085s·4.5~7.7s.
+- `js/main.js`: `MENU_FACE_YAW=π` · 로비 카메라 스웨이 제거 · 헤드룸 142px · 말풍선 정수리 위·하트/말풍선 게임시간 동기 · 로비 DPR 2.5(하한 1.75) · 로비 림 라이트(강도 토글).
+- `js/viewer.js`·`js/ui.js`·`css/style.css`: 가방 상단 히어로 3D 라켓 프리뷰(BM.racket3d 재사용 · 390 253px/320 200px · 터치 360° · 🔍 크게 → 전체화면 뷰어 · 닫으면 dispose).
+- 검증: cute PASS · siwoo 3/3 · bag 6/6 · Actions 52744630869 success · APK versionCode 8(193,383B · v2+v3 · Drive 1Zq86wfjuvNGiwsrH8UBcdMIqYoX5wna).

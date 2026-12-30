@@ -201,14 +201,14 @@ with sync_playwright() as p:
     # ---------- 가방 히어로 3D ----------
     pg.evaluate("() => window.__SR.ui.showPane('bag')")
     pg.wait_for_timeout(1400)
-    bag = pg.evaluate("() => ({ inline: window.__SR.viewer.inlineState(), box: (() => { const e = document.getElementById('bag-3d'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; })(), big: !!document.querySelector('.bag-3d-big') })")
+    bag = pg.evaluate("() => ({ inline: window.__SR.ui.viewer.inlineState(), box: (() => { const e = document.getElementById('bag-3d'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; })(), big: !!document.querySelector('.bag-3d-big') })")
     cap(pg, os.path.join(OUT, 'v12885-bag-3d-hero-390.png'))
     check('B1 가방 상단 히어로 3D 프리뷰 — active %s · 스킨 %s · 박스 %s · 캔버스 %s · calls %s · [🔍 크게] %s' % (
         bag['inline'].get('active'), bag['inline'].get('skinId'), bag.get('box'), bag['inline'].get('canvas'), bag['inline'].get('calls'), bag.get('big')),
         bag['inline'].get('active') is True and bag.get('box') and 190 <= bag['box']['h'] <= 275 and bag.get('big') and (bag['inline'].get('calls') or 0) > 0, bag)
     pg.evaluate("() => window.__SR.ui.showPane('play')")
     pg.wait_for_timeout(300)
-    after = pg.evaluate("() => window.__SR.viewer.inlineState()")
+    after = pg.evaluate("() => window.__SR.ui.viewer.inlineState()")
     check('B2 가방 닫으면 3D 프리뷰 정지(dispose) — active %s' % after.get('active'), after.get('active') is False, after)
     pg.wait_for_timeout(200)
     cap(pg, os.path.join(SCR, 'after_bag.png'))
@@ -225,7 +225,7 @@ with sync_playwright() as p:
     pg2.wait_for_timeout(2500)
     st2 = pg2.evaluate("() => ({ av: window.__SR.avatar(), bag: (() => { window.__SR.ui.showPane('bag'); return true; })() })")
     pg2.wait_for_timeout(1200)
-    bag2 = pg2.evaluate("() => ({ inline: window.__SR.viewer.inlineState(), box: (() => { const e = document.getElementById('bag-3d'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() })")
+    bag2 = pg2.evaluate("() => ({ inline: window.__SR.ui.viewer.inlineState(), box: (() => { const e = document.getElementById('bag-3d'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() })")
     cap(pg2, os.path.join(SCR, 'bag_320.png'))
     check('R1 390/320 콘솔 오류 0 — 390 %d · 320 %d · 320 가방 박스 %s · inline %s' % (len(ERG(errs)), len(ERG(errs2)), bag2.get('box'), bag2.get('inline', {}).get('active')),
           len(ERG(errs)) == 0 and len(ERG(errs2)) == 0 and bag2.get('box') and 150 <= bag2['box']['h'] <= 230, {'e390': ERG(errs)[:3], 'e320': ERG(errs2)[:3]})
