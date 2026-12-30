@@ -327,6 +327,19 @@
 - `js/viewer.js`·`js/ui.js`·`css/style.css`: 가방 상단 히어로 3D 라켓 프리뷰(BM.racket3d 재사용 · 390 253px/320 200px · 터치 360° · 🔍 크게 → 전체화면 뷰어 · 닫으면 dispose).
 - 검증: cute PASS · siwoo 3/3 · bag 6/6 · Actions 52744630869 success · APK versionCode 8(193,383B · v2+v3 · Drive 1Zq86wfjuvNGiwsrH8UBcdMIqYoX5wna).
 
+## v1.28.87 — 🎨 비비드 2D 로비 키아트 · 🎁 혜택 통합 · 가방/결과/인게임 풀 리디자인 · 🧩 124피스 · 상자 손맛 · 🎓 첫 90초 온보딩 · ⚡ 3~5초 매칭 큐 (2026-12-31)
+- **요청**: 코트 스매시 v1.28.87 풀 리디자인 7대 항목 — 2D 로비 키아트(생성 이미지 `lobby-keyart-duo-v12887-vivid.png`) + 참조 시안 95% 통일 · 🎁 혜택 통합 · 가방/결과/인게임 리디자인 · 상자 손맛 · 124피스(31종×4파츠) · 첫 90초 온보딩 · 3~5초 매칭 큐 · 검증/배포/APK.
+- **로비**: `index.html` `#lobby-keyart`(assets/lobby-keyart-duo.webp 130,656B) · `#benefit-btn`/`#benefit` 모달(출석+전술 미션 탭·배지) · `save.settings.lobbyMode` 기본 `'2d'`(3D 갱신/렌더 생략 — `G.lobbyRendersPaused`) · 설정 `화면 표시 · 고급`(접힘 `<details id="setup-adv">`)에서 `3D 캐릭터` 토글(기존 3D 로비+톡! 복원, 2D 복귀 시 잔상 제거) · 2D 키아트에는 하트/말풍선 없음.
+- **가방**: 활성 탭별 3D 히어로 1개 — `라켓`=3D 라켓(등급 배지·🔍 크게·360° 힌트) / **`코트·의상`=내 3D VRM 캐릭터**(`viewer.openCharInline` 미니 렌더러 · 드래그 360° · 탭/톡! 반응: 하린 두근두근! 💕 핑크 하트 6 · 시우 파이팅! · 하린/시우 교체) · 탭 이탈 시 완전 해제 · 스카이 탭 · 시안 글로우 카드(4파츠 칩·N/4·4/4 풀세트 배지·파츠 상세 1탭 장착).
+- **124피스**: `config.js` `SKIN_PART_ORDER['frame','string','grip','body']`·`skinPieceId`·`ALL_PIECES`(124) / `store.js` `save.skins.pieces·equippedParts` · 상자 드롭=파츠 1개(중복 제외) · 통세트→4/4 자동 마이그레이션 · `equipSkinPiece`·`grantSkinPiece` · 오늘의 상점 스킨 칸=일반 파츠 1개 300G.
+- **상자 손맛**: 카운트다운 배지 3→2→1→완료 · 마지막 탭 0.15s 히트스톱(`hitstopMs 150`) → `sfx.chestImpact` + 진동 · 등급 승급 탭 반전(결과 등급까지 한 단계씩, 마지막 탭 `gradefinal` 확정).
+- **결과/인게임**: 황금 트로피 `#res-cup`·리본·보상 타일·`_buildResultTip` 분석 팁 / 시안 테두리 VS 점수판·황금 VS·글로우 조이스틱·둥근 POINT/실점 팝.
+- **온보딩**: 신규 세이브 첫 실행 자동(기존 유저·`?test=1`·`?onboard=0` 우회) · 튜토리얼 완료 보상 🎁 일반 상자 +1·🔑 +1·150G(`TUTORIAL_REWARD.chest`) · `"기다리면 무료로 열리고, 열쇠를 쓰면 바로 열려요!"` + 열쇠 즉시 개봉(`guaranteePiece`) → 가방 1탭 장착(`onPieceEquipped`) → 완료.
+- **매칭 큐**: `#matchmake` 3~5s 레이더(스윕·단계·취소) + `_mmWarm`(상대 VRM kick·`compileAsync` 셰이더·`ensureEnv`/`warmSkins`) → `startMatch`.
+- **검증** `verify-v12887.py` **36/36 PASS**(390/320 · 콘솔 오류 0 · 원본 3파일 diff 0) · 커밋 `d9bba5f` · Actions **52864867886 success** · 라이브 `VERSION='1.28.87'`(app.min.js 1,201,436B sha256 `c2fb305c…70e5` 로컬 dist 동일 · 두 URL 라이브 부팅 PASS) · APK `court-smash-v1.28.87.apk` — versionCode **10** · 189,088B · v2+v3 Verified · SHA-256 `ea1ef7af…03c` · Drive `1dpXyaU4IkX5AoJ4TjOSjI2lDSOED7tm9`(공유 미호출).
+- **캡처**: `downloads/v12887-lobby-390.png` · `v12887-benefit-390.png` · `v12887-bag-390.png` · `v12887-bag-char3d-390.png` · `v12887-result-390.png` · `v12887-ingame-390.png` · `v12887-chest-countdown-390.png` · `v12887-match-queue-390.png` · `v12887-bag-320.png`.
+- **남음**: 실기기 A25 체감(2D 로비 절전·가방 3D 캐릭터 회전·매칭 큐 후 첫 서브 60fps) 미검증 · 가방 캐릭터 VRM 로드 동안 0.5~2s 빈 히어로(폴백 있음) · 매칭 큐 '실유저 탐색'은 단계 표시(실제 매칭은 기존 AI 라이벌) · 1:1 온라인 실서버 핑 범위 밖.
+
 ## v1.28.86 — ☀️ 전체 화사한 밝기 업 · 🙆‍♀️ 하린 와이드 오버헤드 하트 · 🛒 상점(상위 3등급 상자 10/25/40 · 오늘의 상점 6칸 · 자정 카운트다운) (2026-12-30)
 - **요청**: `"하트가 이상한데?"` · `"근데 좀 어둡고"`→`"그냥 전체적인 느낌은 좀 밝게"`→`"다른 게임들 참고해봐"` · `"열쇠 상자는 아래에 있을필요가없고"`→(정정) `"로비 4칸 상자 행은 그대로"` + 독 `🛒 상점 → 🎒 가방 → 🏸 시합 → 🎯 훈련장 → ⚔️ 1:1` · `"상점에 6개 뜨게하고 초기화 하려면 광고"`(광고 버튼은 심사 후) · `"상자 등급 위에서 3개 열쇠로 살수있게"`→`"10. 25. 40어때?"` · `"상점 다른 게임들 보고 느낌있게"`(등급 글로우·자정 카운트다운).
 - **밝기**: `main.js` exposure 1.20→1.28·배경/안개 밝게·로비 정면 필 라이트 / `court.js` 헴 1.58·키 2.55~2.80·램프 104~134·벽·좌석·관중석 캔버스(`paintStadiumBackdrop` 사파이어 톤)·채광창·천장·`lineMat.emissiveIntensity` 0.18·실사 매트 틴트 −10% → 로비 휘도 ×1.32·인게임 ×1.55·얼굴 ×1.35(클립 0%)·라인 대비 최소 3.33:1·셔틀 대비 ×1.31. 가방 3D 히어로는 CSS 스카이/사파이어 + `racket3d.create(..., {transparent:true})`(원본 3파일 무수정).
