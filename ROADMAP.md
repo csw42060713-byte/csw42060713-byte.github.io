@@ -276,3 +276,15 @@
 - **검증·동기화·배포**: `test/verify-v12880.py` 로컬 **42/42**(`downloads/verify-v12880.json`) · **라이브 26/26 PASS**(`downloads/verify-v12880-live.json`) · dist 스모크 **10/10** · `/court-smash/` 동기화(app.min.js 1,131,431B · style.min.css 421,709B · `sync_12880.py`→`build.py` VER 1.28.80 · standalone sw 썸네일 31종) · 원본 엔진 3파일 md5 동일 · 커밋 `0f6c13b` → main 푸시 · GitHub Actions **52684289697 success**.
 - **캡처**: `downloads/v12880-bag-3dthumbs-390.png` · `v12880-lobby-pose-compare.png` · `v12880-harin-tap-390.png` · `v12880-water-taunt-390.png` · `v12880-serve-box-390.png` · `v12880-racketlab-clean-390.png` · 문서 `badminton-rally-3d/QA_V12880.md`.
 - **미검증**: 실기기 A25 60fps 실프레임·물병/하트 손맛·VRM 로딩 체감(헤드리스만) · 헤드리스 단색 이모지 폴백(실기기 컬러 이모지 별도 확인) · 세트 코트 체인지 후 서브 위치(기존 로직 유지).
+
+## v1.28.81 — 실사 코트 텍스처 · 로비 대청소(슬림 1줄 트로피 바) · 내 닉네임 변경 · 프리셋 3D 썸네일 · 플레이 심사 전수 점검 + APK(versionCode 4) (2026-12-30)
+- **요청(브리프)**: 실사급 생성 텍스처(원목 마루 + 녹색 PVC 매트, 512² WebP · A25 무렉) · 로비 상단 `D조 100 | COURT SMASH BADMINTON` 중복 줄 제거 + 슬림 1줄 트로피 바 · 내 닉네임 변경 모달 · 라켓 랩 프리셋 3D WebP 통일 · 내일(12/31) 플레이 심사 대비 전수 점검 + `court-smash-v1.28.81.apk`(versionCode 4).
+- **① 실사 텍스처**(`test/gen-textures-v12881.py` → `assets/textures/gym-wood.webp` 512² 37,440B · `bwf-mat.webp` 512² 55,180B · 이음새 경계 ≤8 · `SR_REPEAT {wood:[10,12], mat:[2,4]}`): 마루 `floorMat.map` + `SR_FLOOR_TINT 0xa27a4e` · 매트는 2×4 타일 + 하이라이트·이음매·`COURT SMASH` 엠블렘을 얹은 `matTexPhoto`(녹색 무대 school/local 만 · `0x1a6a4f` · env 0.5 · sheen 0.24) · national/arena/champ 기존 절차형+색조 보존 · 스킨 4종 보존 · **라인 대비 4.45:1 / 3.64:1** · 채도 0.38 · 로비 128콜/인게임 267~319.
+- **② 로비 대청소**: `#tier-chip`·`.v78-logo`·`#tp-next`·`.tro-footline` 제거 → 슬림 1줄(`v81-slim`/`v81-tro`: 메달·🏆·게이지·보기›·보상 칩) — 390 머리 **38px** · 320 **34px** · 중심 편차 0 · 겹침/잘림 0 · 넘침 0 · `playTrophyGain` 가드 수정.
+- **③ 닉네임 모달**(`#nickmodal` · `validateNick` · `saveNickModal`/`resetNick` · `onNickChange`): 최대 10자 · 공백만/기호만/특수문자 3개+/금칙어 거절 · 저장 즉시 로비·VS 점수판 "나"·`#oc-nick`+`room.announce` · localStorage 영속(재부팅 유지) · 기본값 시우/하린 유지 · privacy 문구 갱신.
+- **④ 프리셋 3D 썸네일**(`test/gen-preset-thumbs-v12881.py` → `presetBasic/presetNeon/presetChampion.webp` 256×308): preset 탭 canvas 제거 → `img.preset-thumb` 3/3 로드 · 라켓 썸네일 34종.
+- **⑤ 심사 점검**: 상표·실존 선수명·BWF 대문자 0(141파일 · 과거 QA/RESEARCH 12개·주석 정리) · privacy 링크 200·문구 · **`assets/vrm/VRM_LICENSE_NOTES.md`**(harin=VRoid 샘플 onlyAuthor·personalNonProfit·modification prohibited 기록, 배포 전 확인 필요) · 390/320 전 화면 스윕 콘솔 0·오버플로 0.
+- **검증·배포**: `verify-v12881.py` 로컬 **36/36** · 라이브 **24/24** · dist 스모크 **8/8** · `/court-smash/` 동기화(app.min.js 1,139,650B · style.min.css 427,790B) · 커밋 `a9fbbff` · Actions **52690483946 success**.
+- **APK**: `court-smash-v1.28.81.apk` — com.courtsmash.game · versionCode **4** · 193,383B · v2+v3 Verified · SHA-256 `b6752e8c…4bd44` · Drive ID `1EgFKRIBzuB2J-iW0-TD7oB34sxqjRWjx`(공유 미호출).
+- **캡처**: `downloads/v12881-court-tex-compare.png` · `v12881-lobby-clean-390.png` · `v12881-lobby-clean-320.png` · `v12881-nick-modal-390.png` · `v12881-racketlab-thumbs-390.png` · `v12881-ingame-tex-390.png` · 문서 `badminton-rally-3d/QA_V12881.md`.
+- **미검증**: 실기기 A25 체감 · 매트 타일 최고 배율 반복 · 실제 2기기 Supabase 1:1 · VRM 라이선스 메타 정리(미완) · APK 실기기 설치.
