@@ -1008,7 +1008,7 @@ export const RACKET_SKINS = [
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
 /* ============================================================
- * v1.28.89 — 스킨 124피스(31종 × 4파츠) 개별 드롭 체계
+ * v1.28.90 — 스킨 124피스(31종 × 4파츠) 개별 드롭 체계
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
@@ -1196,8 +1196,12 @@ function lerpDiff(a, b, k) {
   return out;
 }
 /* 트로피에 따른 자동 AI 난이도 — D조 rookie → C조 mid → B~A조 mid~pro → 자강 pro → 선수 elite 곡선 */
+/* v1.28.90 — 매 프레임 activeDiff()→autoDiff() 가 lerpDiff 객체·pts 배열을 새로 만들던 것(GC) 캐시로 제거 */
+const _autoDiffCache = new Map();
 export function autoDiff(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
+  const cached = _autoDiffCache.get(t);
+  if (cached) return cached;
   const pts = [
     [0, DIFF.rookie],
     [300, DIFF.mid],
@@ -1216,7 +1220,10 @@ export function autoDiff(trophy) {
   }
   const key = t < 300 ? 'rookie' : (t < 700 ? 'mid' : (t < 1800 ? 'pro' : 'elite'));
   const arena = ARENAS[arenaIndex(t)];
-  return Object.assign({}, d, { key, auto: true, name: arena.name + ' AI', short: DIFF[key].short, tag: arena.name + ' 매치' });
+  const out = Object.assign({}, d, { key, auto: true, name: arena.name + ' AI', short: DIFF[key].short, tag: arena.name + ' 매치' });
+  if (_autoDiffCache.size > 64) _autoDiffCache.clear();
+  _autoDiffCache.set(t, out);
+  return out;
 }
 /* 다음 조 승급 커트라인 (최상위 조면 null) */
 export function leagueCap(unlockedLeague) {
@@ -1436,7 +1443,7 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · expect: 이번 스와이프로 나와야 하는 실제 구질 키(SHOT)
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
-export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.89 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
+export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.90 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
 /* v1.28.66 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
  *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.66)
@@ -1444,41 +1451,24 @@ export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.2
 export const TUTORIAL_SHUTTLE_SLOW = 0.65;
 export const TUTORIAL_READY_SEC = 1.0;
 export const TUTORIAL_STEPS = [
+  /* v1.28.90 — 초간단 4단계(20~25초): 이동 → 서브 → 리시브 → 스매시.
+   *  · 실패·시간 초과로 막히지 않습니다(2회 빗나감·timeLimit 경과 → 부드럽게 다음 단계)
+   *  · 1줄 말풍선 안내 + 👆 손가락 가이드(조이스틱/스와이프) + 빛나는 목표 원 */
   { id: 'move', no: 1, title: '이동', kicker: '조이스틱',
-    guide: { dir: 'move', power: 'soft' }, arrowLabel: '조이스틱을 밀어 착지 링으로!',
-    hint: '왼쪽 조이스틱을 밀어 초록빛 착지 링 안으로 들어가요',
-    px: 0, pz: -2.6, incoming: { kind: 'clear', angle: 46, tx: 1.5, tz: -3.7 }, ringR: 0.72 },
-  { id: 'serve', no: 2, title: '서브', kicker: '위로 스와이프',
-    guide: { dir: 'up', power: 'soft' }, arrowLabel: '아래에서 위로 스와이프',
-    hint: '공을 든 상태에서 위로 스와이프하면 서브가 들어가요', expect: ['serveLong'] },
-  { id: 'clear', no: 3, title: '클리어', kicker: '후위 · 빠르고 길게 ↑',
-    guide: { dir: 'up', power: 'strong' }, arrowLabel: '빠르고 길게 위로 ↑',
-    hint: '후위 높은 공 — 위로 길고 빠르게 그으면 클리어!',
-    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 40, tx: 0, tz: -5.6 }, expect: ['clear'] },
-  { id: 'drop', no: 4, title: '드롭', kicker: '후위 · 살살 ↑',
-    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 천천히 ↑',
-    hint: '후위 높은 공 — 살살 그으면 네트 앞에 톡 떨어지는 드롭!',
-    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 42, tx: 0, tz: -5.6 }, expect: ['drop'] },
-  { id: 'hairpin', no: 5, title: '헤어핀', kicker: '전위 · 살살 ↑',
-    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 위로 ↑',
-    hint: '네트 앞 낮은 공 — 살살 떠받치듯 그으면 헤어핀!',
-    px: 0, pz: -1.05, incoming: { kind: 'net', angle: 14, tx: 0, tz: -1.15 }, expect: ['hairpin'] },
-  { id: 'drive', no: 6, title: '드라이브', kicker: '중위 · 빠르게 ↔',
-    guide: { dir: 'right', power: 'strong' }, arrowLabel: '빠르게 옆으로 ↔',
-    hint: '가운데로 낮게 오는 공 — 옆으로 빠르게 그으면 드라이브!',
-    px: 0, pz: -3.9, incoming: { kind: 'drive', angle: 4, tx: 0, tz: -3.9 }, expect: ['drive'] },
-  { id: 'push', no: 7, title: '푸시', kicker: '전위 · 아래로 ↓',
-    guide: { dir: 'down', power: 'soft' }, arrowLabel: '아래로 툭 ↓',
-    hint: '네트 앞 공 — 위에서 아래로 내리밀면 푸시!',
-    px: 0, pz: -1.05, incoming: { kind: 'drive', angle: 2, tx: 0, tz: -1.35 }, expect: ['push'] },
-  { id: 'smash', no: 8, title: '스매시', kicker: '후위 · 강하게 ↓',
-    guide: { dir: 'down', power: 'strong' }, arrowLabel: '강하게 아래로 ↓',
-    hint: '후위로 높이 뜬 공 — 뒷발에 체중을 싣고 강하게 내려치면 스매시!',
-    px: 0, pz: -5.55, incoming: { kind: 'clear', angle: 38, tx: 0, tz: -5.6 }, expect: ['smash'] },
-  { id: 'cut', no: 9, title: '수비 커트', kicker: '상대 스매시 · 살살',
-    guide: { dir: 'up', power: 'soft' }, arrowLabel: '살살 받아치기 ↑',
-    hint: '상대 스매시 — 힘 빼고 살살 그으면 네트 앞에 떨어지는 수비 커트!',
-    px: 0, pz: -3.9, incoming: { kind: 'smash', angle: -16, tx: 0, tz: -3.9, shotType: 'smash' }, expect: ['cut'] },
+    guide: { dir: 'move', power: 'soft' }, arrowLabel: '빛나는 원으로 이동!',
+    hint: '왼쪽 조이스틱을 밀어 빛나는 원으로!',
+    px: 0, pz: -2.6, incoming: { kind: 'clear', angle: 50, tx: 1.35, tz: -3.5 }, ringR: 0.80, timeLimit: 6, movePass: 1.25 },
+  { id: 'serve', no: 2, title: '서브', kicker: '↑ 위로 툭!',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '↑ 위로 툭!',
+    hint: '위로 툭! 한 번 그으면 서브 성공', expect: ['serveLong'], timeLimit: 9 },
+  { id: 'receive', no: 3, title: '리시브', kicker: '천천히 · 아무 방향!',
+    guide: { dir: 'up', power: 'soft' }, arrowLabel: '느린 공을 1번 넘기면 끝!',
+    hint: '느린 공 — 아무 방향으로 1번만 넘기면 돼요!', anyHit: true, slow: 0.42,
+    px: 0, pz: -3.4, incoming: { kind: 'clear', angle: 54, tx: 0, tz: -3.4 }, timeLimit: 10 },
+  { id: 'smash', no: 4, title: '스매시', kicker: '↓ 아래로 쫙!',
+    guide: { dir: 'down', power: 'strong' }, arrowLabel: '↓ 아래로 쫙!',
+    hint: '높이 뜬 찬스 공 — 아래로 쫙!', expect: ['smash'], slow: 0.5,
+    px: 0, pz: -2.7, incoming: { kind: 'clear', angle: 55, tx: 0, tz: -3.0 }, timeLimit: 10 },
 ];
 
 /* v1.28.62 — 관리자 모드 인증: 평문 코드를 JS 에 두지 않고 SHA-256 해시만 비교합니다.

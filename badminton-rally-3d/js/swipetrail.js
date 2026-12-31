@@ -16,11 +16,12 @@
  *  v1.28.66 — 시작화면 톤 통일: 딥 에메랄드 코트 위에서 읽히는 라임·골드·민트 포인트로 정리
  *  (스매시 = 골드, 클리어 = 라임, 드라이브 = 딥 민트, 드롭 = 크림-골드, 푸시 = 소프트 라임) */
 const FAMILY_RGB = {
-  smash: { core: [255, 228, 130], glow: [255, 176, 40] },
-  clear: { core: [214, 255, 120], glow: [150, 235, 40] },
-  drive: { core: [150, 245, 214], glow: [46, 190, 160] },
-  drop: { core: [255, 246, 210], glow: [255, 210, 110] },
-  push: { core: [200, 255, 210], glow: [96, 220, 140] },
+  /* v1.28.90 — 구질별 포인트 컬러(한눈에 구분): 스매시=레드/골드 · 드롭/헤어핀=민트/시안 · 클리어/언더=스카이 블루 · 드라이브=퍼플 */
+  smash: { core: [255, 222, 120], glow: [255, 86, 68] },
+  clear: { core: [150, 220, 255], glow: [64, 150, 255] },
+  drive: { core: [216, 190, 255], glow: [158, 104, 255] },
+  drop: { core: [170, 255, 238], glow: [40, 216, 200] },
+  push: { core: [190, 255, 220], glow: [72, 214, 150] },
 };
 const DEFAULT_FAMILY = 'clear';
 
@@ -109,6 +110,7 @@ export class SwipeTrail {
     this.hitState.at = performance.now();
     if (family && FAMILY_RGB[family]) this.hitState.family = this.family = family;
     if (this.textEl) this.textEl.textContent = label;
+    this._bwKey = null;
     this._paintBadge();
     this._kick();
   }
@@ -320,26 +322,34 @@ export class SwipeTrail {
     if (this.badgeEl && this.badgeEl.classList.contains('on')) this._place();
   }
 
-  /** 배지 DOM — 끝점 반대(지나온) 쪽에 작게 붙여 화면을 가리지 않습니다 */
+  /** 배지 DOM — 끝점 반대(지나온) 쪽에 붙여 화면을 가리지 않습니다.
+   *  v1.28.90 — 배지 크기는 글자가 바뀔 때만 한 번 측정(매 이동마다 offsetWidth 강제 레이아웃 제거 · 변경 없으면 쓰지 않음) */
   _place() {
     const el = this.badgeEl;
     const st = this.hitState;
     if (!el || !st) return;
-    const bx = st.x - Math.cos(st.angle) * 36;
-    const by = st.y - Math.sin(st.angle) * 36;
+    const bx = st.x - Math.cos(st.angle) * 46;
+    const by = st.y - Math.sin(st.angle) * 46;
     /* 선 위에 겹치지 않게 진행 방향의 수직으로 살짝 비켜 배치 */
     const pa = st.angle + Math.PI / 2;
     const side = bx > this.w / 2 ? -1 : 1;
-    const ox = bx + Math.cos(pa) * 17 * side;
-    const oy = by + Math.sin(pa) * 17 * side;
-    el.style.visibility = 'hidden';
-    const w = el.offsetWidth || 90;
-    const h = el.offsetHeight || 24;
+    const ox = bx + Math.cos(pa) * 26 * side;
+    const oy = by + Math.sin(pa) * 26 * side;
+    if (this._bwKey !== st.label || !this._bw) {
+      el.style.visibility = 'hidden';
+      this._bw = el.offsetWidth || 90;
+      this._bh = el.offsetHeight || 30;
+      this._bwKey = st.label;
+      el.style.visibility = '';
+    }
+    const w = this._bw, h = this._bh;
     const cx = Math.max(10 + w / 2, Math.min(this.w - 10 - w / 2, ox));
-    const cy = Math.max(10 + h / 2, Math.min(this.h - 10 - h / 2, oy));
-    el.style.left = cx.toFixed(1) + 'px';
-    el.style.top = cy.toFixed(1) + 'px';
-    el.style.visibility = '';
+    /* 상단 여백(네트 위쪽)을 넘지 않게 — 상단 HUD(점수판) 아래에서 시야를 가리지 않습니다 */
+    const topBand = Math.max(10 + h / 2, Math.round(this.h * 0.20));
+    const cy = Math.max(topBand, Math.min(this.h - 10 - h / 2, oy));
+    const lx = cx.toFixed(1) + 'px', ly = cy.toFixed(1) + 'px';
+    if (this._bx !== lx) { this._bx = lx; el.style.left = lx; }
+    if (this._by !== ly) { this._by = ly; el.style.top = ly; }
   }
 
   _paintBadge() {
@@ -349,8 +359,9 @@ export class SwipeTrail {
     const fam = FAMILY_RGB[st.family] || FAMILY_RGB[DEFAULT_FAMILY];
     el.style.setProperty('--swb', rgba(fam.core, 0.85));
     el.style.setProperty('--swb-soft', rgba(fam.glow, 0.35));
-    if (this.textEl) this.textEl.textContent = st.label;
-    el.classList.remove('out');
+    if (this.textEl && this.textEl.textContent !== st.label) { this.textEl.textContent = st.label; this._bwKey = null; }
+    el.classList.remove('out', 'on');
+    void el.offsetWidth;   /* 팝 인 애니메이션 재시작(타격 순간 1회) */
     el.classList.add('on');
     this._place();
 

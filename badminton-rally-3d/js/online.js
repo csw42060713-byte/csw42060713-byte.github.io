@@ -6,16 +6,19 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.89';
-import { drawRacket } from './card.js?v=1.28.89';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.90';
+import { drawRacket } from './card.js?v=1.28.90';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
 const num = (v, def, min, max) => (typeof v === 'number' && isFinite(v) ? clampNum(v, min, max) : def);
 const str = (v, n) => String(v == null ? '' : v).slice(0, n || 12);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* v1.28.90 — 1:1 캐릭터 ID 정규화: 구형('m'/'f')·빈 값 → siwoo/harin 자동 마이그레이션 */
+const normAvatar = (v) => { const s = String(v == null ? '' : v).toLowerCase(); if (s === 'harin' || s === 'f') return 'harin'; if (s === 'siwoo' || s === 'm') return 'siwoo'; return ''; };
 
-const POS_HZ = 30;             // 위치 브로드캐스트 30Hz (33ms) — 보간과 함께 60fps 곡선을 만듭니다
+const POS_HZ = 18;             // v1.28.90 — 위치 브로드캐스트 30→18Hz (55ms) · 보간(lerp)과 함께 60fps 곡선 · 1:1 대역폭/렉 절제
+const PEER_BUF_MS = 100;       // v1.28.90 — 보간 기본 지연(18Hz 간격 55ms + 지터 여유)
 const PEER_TIMEOUT = 6500;     // 이 시간 동안 상대 신호가 없으면 끊김 안내
 const GONE_GRACE = 3200;       // 상대 presence 이탈 → 재접속 기다리는 시간(ms)
 const COUNT_STEP = 0.85;       // 카운트다운 한 칸(초)
@@ -48,6 +51,7 @@ export class OnlineNet {
     this._invite = null;      // { code, nick, racket } — 초대 링크로 들어온 정보
     this._bound = false;
     this.queue = null;         // v1.28.69 — 20초 트로피 매칭 큐 상태
+    this.peerAvatar = '';      // v1.28.90 — 상대 선택 캐릭터 ID('siwoo'|'harin') — hello/start/state 로 주고받음
     this._dom();
     this._bind();
     this._bindQueue();
@@ -733,9 +737,19 @@ export class OnlineNet {
     }
   }
 
+  /* v1.28.90 — 내/상대 캐릭터 ID */
+  _myAvatar() { const a = normAvatar(this.game && this.game.avatarId ? this.game.avatarId() : ''); return a || 'siwoo'; }
+  _defaultPeerAvatar() { return this._myAvatar() === 'siwoo' ? 'harin' : 'siwoo'; }
+  _notePeerAvatar(v) {
+    const a = normAvatar(v);
+    if (!a) return;
+    const changed = a !== this.peerAvatar;
+    this.peerAvatar = a;
+    if (changed && this.game && this.game.setPeerAvatar) { try { this.game.setPeerAvatar(a); } catch (e) { /* 무시 */ } }
+  }
   _hello() {
     this._helloAt = Date.now();
-    if (this.room) this.room.send('hello', { nick: this.game.nick(), racket: this.game.racketCfg(), host: this.isHost() ? 1 : 0 });
+    if (this.room) this.room.send('hello', { nick: this.game.nick(), racket: this.game.racketCfg(), host: this.isHost() ? 1 : 0, av: this._myAvatar() });
   }
 
   _toggleReady() {
@@ -745,7 +759,7 @@ export class OnlineNet {
       return;
     }
     this.ready.me = !this.ready.me;
-    if (this.room) this.room.send('ready', { r: this.ready.me ? 1 : 0, nick: this.game.nick() });
+    if (this.room) this.room.send('ready', { r: this.ready.me ? 1 : 0, nick: this.game.nick(), av: this._myAvatar() });
     this._updateReadyUI();
     if (this.isHost()) this._maybeStart();
   }
@@ -786,7 +800,7 @@ export class OnlineNet {
     let n = 0;
     const fire = () => {
       if (!this.room || this._peerStarted) return;
-      this.room.send('start', { mode: 11, firstServer: 1, nick: this.game.nick(), round: this._round });
+      this.room.send('start', { mode: 11, firstServer: 1, nick: this.game.nick(), round: this._round, av: this._myAvatar() });
       n += 1;
       if (n >= 4) clearInterval(this._startRetry);
     };
@@ -839,6 +853,8 @@ export class OnlineNet {
     if (this.state === 'countdown' || this.state === 'playing') return;
     this.state = 'countdown';
     clearTimeout(this._connectWatch);
+    /* v1.28.90 — 1:1 진입 전 상대 VRM·코트 셰이더 사전 웜업(카운트다운 2.5초 동안 로드) */
+    try { if (this.game.onlinePrewarm) this.game.onlinePrewarm(this.peerAvatar || this._defaultPeerAvatar()); } catch (e) { /* 무시 */ }
     const B = this.el;
     if (B.roomScreen) B.roomScreen.classList.add('hidden');
     this._countStep = 3;
@@ -887,8 +903,9 @@ export class OnlineNet {
       role: this.role,
       mode: 11,
       firstServer: (this.isHost() ? hostServes : !hostServes) ? 'me' : 'ai',
-      peer: { nick: this.peerNick(), racket: this.peerRacket() },
+      peer: { nick: this.peerNick(), racket: this.peerRacket(), avatar: this.peerAvatar || this._defaultPeerAvatar() },
     });
+    try { if (this.game.setPeerAvatar) this.game.setPeerAvatar(this.peerAvatar || this._defaultPeerAvatar()); } catch (e) { /* 무시 */ }
     if (this.game.hudOnline) this.game.hudOnline(true);
   }
 
@@ -900,8 +917,9 @@ export class OnlineNet {
       case 'hello': {
         this.peer = {
           id: data.id, nick: str(data.nick, 10), racket: data.racket || null, host: !!data.host,
-          ready: this.ready.peer || false,
+          ready: this.ready.peer || false, avatar: normAvatar(data.av) || this.peerAvatar || '',
         };
+        this._notePeerAvatar(data.av);
         this._peerBack();
         if (this.state === 'waiting') {
           this._paintPeer(); this._roomMeta();
@@ -926,6 +944,7 @@ export class OnlineNet {
       }
       case 'ready': {
         this.ready.peer = !!data.r;
+        if (data.av) this._notePeerAvatar(data.av);
         if (data.nick) this.peer = Object.assign({}, this.peer || {}, { id: data.id, nick: str(data.nick, 10) });
         if (this.state === 'waiting') { this._paintPeer(); this._roomMeta(); }
         if (this.isHost()) this._maybeStart();
@@ -934,6 +953,7 @@ export class OnlineNet {
       case 'start': {
         this.mode = 11;   // v1.28.33 — 11점 단 1세트 고정
         if (this.isHost()) break;
+        this._notePeerAvatar(data.av);
         if (this._sameNick(this.peer && this.peer.nick, this._myNick())) break;   // v1.28.83 — 같은 닉이면 시작하지 않음
         const round = num(data.round, 0, 0, 1e9);
         // 옛 판의 start(늦게 도착)는 무시합니다
@@ -1048,6 +1068,7 @@ export class OnlineNet {
       }
       case 'state': {
         if (this.isHost()) return;
+        if (data.av) this._notePeerAvatar(data.av);
         this.game.applyPeerState && this.game.applyPeerState(data);
         break;
       }

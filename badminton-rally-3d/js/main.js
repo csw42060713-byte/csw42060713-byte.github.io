@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.89';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.90';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -16,9 +16,9 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   TUTORIAL_STEPS, TUTORIAL_REWARD, TUTORIAL_SHUTTLE_SLOW, TUTORIAL_READY_SEC, ADMIN_AUTH,
   SKIN_EVOLUTION_LINES, SKIN_GRADE_VISUAL, skinEvoOf, skinVisualRank, skinPassive, skinStatBonus, skinPassiveText, skinStatText,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_MILESTONES, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
-  /* v1.28.89 — 124피스 파츠 */
+  /* v1.28.90 — 124피스 파츠 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
-} from './config.js?v=1.28.89';
+} from './config.js?v=1.28.90';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -29,35 +29,35 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-  dailyShopOffers, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.89 — 🛒 상점 검증용 */
-  /* v1.28.89 — 상자 지급(안전) · 파츠 보유/장착 */
+  dailyShopOffers, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.90 — 🛒 상점 검증용 */
+  /* v1.28.90 — 상자 지급(안전) · 파츠 보유/장착 */
   grantChestSafe, ownedPieces, ownedPieceCount, pieceOwned, skinPartCount, equippedPieceOf, isPieceEquipped, equipSkinPiece, grantSkinPiece,
-} from './store.js?v=1.28.89';
+} from './store.js?v=1.28.90';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.89';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.89';
-import { mergeStaticScene } from './merge.js?v=1.28.89';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.89';
-import { Athlete } from './athlete.js?v=1.28.89';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.89';
-import { ShuttleView } from './shuttle.js?v=1.28.89';
-import { RestView } from './restview.js?v=1.28.89';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.89';
-import { Input } from './input.js?v=1.28.89';
-import { SwipeTrail } from './swipetrail.js?v=1.28.89';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.89';
-import { sfx } from './audio.js?v=1.28.89';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.89';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.89';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.89';
-import { OnlineNet } from './online.js?v=1.28.89';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.89';
-import { RacketViewer } from './viewer.js?v=1.28.89';
+} from './progress.js?v=1.28.90';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.90';
+import { mergeStaticScene } from './merge.js?v=1.28.90';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.90';
+import { Athlete } from './athlete.js?v=1.28.90';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.90';
+import { ShuttleView } from './shuttle.js?v=1.28.90';
+import { RestView } from './restview.js?v=1.28.90';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.90';
+import { Input } from './input.js?v=1.28.90';
+import { SwipeTrail } from './swipetrail.js?v=1.28.90';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.90';
+import { sfx } from './audio.js?v=1.28.90';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.90';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.90';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.90';
+import { OnlineNet } from './online.js?v=1.28.90';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.90';
+import { RacketViewer } from './viewer.js?v=1.28.90';
 
-const APP_VER = '1.28.89';
+const APP_VER = '1.28.90';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -89,26 +89,30 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PERF, powerPrefer
 /* v1.28.83 — 부팅 멈춤 수정: 프로덕션(TESTMODE 아님)에서는 three 의 셰이더 에러 검사(gl.getShaderInfoLog/getProgramInfoLog 동기 호출)를 끕니다.
  *  소프트웨어 GL(SwiftShader)·저가 GPU 드라이버에서 이 호출이 셰이더 컴파일 완료까지 메인 스레드를 수십 초 블로킹했습니다(원격 브라우저 3초 무응답의 원인). */
 if (!TESTMODE) { try { renderer.debug.checkShaderErrors = false; } catch (e) { /* 무시 */ } }
-/* v1.28.76 — Galaxy A25 초반 렉 완화: 모바일 픽셀비 상한 2.0 → 1.75 (저코어 4코어 이하 기기는 1.5 유지)
- *  v1.26.1 — 모바일 3x/4x 화면 필레이트 폭증 방지 · v1.28.36 — 상한 2.0 · v1.28.76 — 상한 1.75 */
-const DPR_MOBILE_CAP = 1.75;
-/* v1.28.89 — 로비(비-인게임) 한정 상한 2.5: A25 네이티브 해상도급으로 눈썹·머리카락 선이 선명하게(인게임 랠리는 1.75 유지·무렉) */
+/* v1.28.90 — 3D 화질: 인게임 기본 픽셀비 상한 1.75(보통·안전) · 설정 '그래픽 화질'에서 보통 1.75 / 선명 2.0(고화질) / 최고 2.25
+ *  · ★ Galaxy A25 WebGL 컨텍스트 크래시(흰 화면) 대응: 기본 1.75 로 GPU 메모리 여유를 남기고 고화질은 사용자가 선택
+ *  · 하드웨어 DPR 이 상한보다 낮으면 기기 DPR 그대로(Math.min) — 과확대 없음
+ *  · 로비(3D 모드)·가방 히어로는 기존 고화질 상한 2.5 유지
+ *  v1.28.76 — Galaxy A25 초반 렉 완화: 모바일 픽셀비 상한 2.0 → 1.75 · v1.28.90 — 기본 2.0 복귀 + 그래픽 옵션 */
+const GFX_DPR = { normal: 1.75, sharp: 2.0, max: 2.25 };
+const gfxQualityKey = () => ((save && save.settings && GFX_DPR[save.settings.gfxQuality]) ? save.settings.gfxQuality : 'normal');
+const gfxDprCap = () => GFX_DPR[gfxQualityKey()];
 const DPR_LOBBY_CAP = 2.5;
 let DPR_LOBBY_ON = false;
-const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1, DPR_LOBBY_ON ? DPR_LOBBY_CAP : DPR_MOBILE_CAP));
-renderer.setPixelRatio(dprCap());   // v1.28.76 — 셰이더 컴파일·첫 프레임 전에 모바일 상한 1.75 적용
+const dprCap = () => (PERF ? 1 : Math.min(window.devicePixelRatio || 1, DPR_LOBBY_ON ? DPR_LOBBY_CAP : gfxDprCap()));
+renderer.setPixelRatio(dprCap());   // v1.28.90 — 셰이더 컴파일·첫 프레임 전에 선택한 화질 상한(기본 2.0) 적용
 renderer.shadowMap.enabled = !PERF;
 /* v1.26.1 — PCFSoft → PCF: 모바일에서 그림자 필터 비용을 절반 이하로 */
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.28;   // v1.28.89 — 전체 화사한 밝기 업: 1.20→1.28(+7%) · 흰 라인 대비 ≥3.0:1 유지
+renderer.toneMappingExposure = 1.28;   // v1.28.90 — 전체 화사한 밝기 업: 1.20→1.28(+7%) · 흰 라인 대비 ≥3.0:1 유지
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe6f3fb);
-/* v1.28.89 — 로비 한정 얇은 림 라이트(머리카락·어깨 뒤 은은한 시안/화이트 테두리) — 드로우콜 0.
+/* v1.28.90 — 로비 한정 얇은 림 라이트(머리카락·어깨 뒤 은은한 시안/화이트 테두리) — 드로우콜 0.
  *  ※ light 개수(visible)를 토글하면 셰이더 재컴파일이 일어나므로 항상 visible 로 두고 강도(intensity)만 바꿉니다. */
-/* v1.28.89 — 로비 화사함: 카메라 쪽(로비 선수 정면 = world -Z)에서 얼굴·후드를 밝히는 소프트 필(L) + 오른쪽 뒤 림(R) */
+/* v1.28.90 — 로비 화사함: 카메라 쪽(로비 선수 정면 = world -Z)에서 얼굴·후드를 밝히는 소프트 필(L) + 오른쪽 뒤 림(R) */
 const lobbyRimL = new THREE.DirectionalLight(0xfff6e6, 0);
 lobbyRimL.position.set(-2.2, 2.5, -4.6);
 const lobbyRimR = new THREE.DirectionalLight(0xcfeaff, 0);
@@ -128,6 +132,7 @@ function setLobbyDpr(on) {
   if (TESTMODE || PERF) return;
   const v = dprCap();
   DPR_BASE = v; dprNow = v;
+  if (typeof resetAdaptive === 'function') resetAdaptive();
   renderer.setPixelRatio(v); G.dpr = v;
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
@@ -136,6 +141,84 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 scene.add(camera);
 
 const gym = buildGym(scene, renderer);
+/* v1.28.90 — 투명 · 양면(DoubleSide) 머티리얼 단일패스 고정(forceSinglePass=true).
+ *  three.js 는 transparent+DoubleSide 머티리얼을 매 프레임 Back/Front 2패스로 나눠 그리며
+ *  renderObject 안에서 material.needsUpdate=true 를 두 번 켭니다 → 다음 드로우콜마다
+ *  getParameters(수백 필드 객체) + getProgramCacheKey(배열.join) 를 새로 할당 = 모바일 GC 스파이크의 주범.
+ *  단일패스(DoubleSide 한 번)는 같은 프래그먼트를 한 드로우콜로 그려 화면은 사실상 동일하고
+ *  프레임당 할당과 드로우콜이 모두 줄어듭니다. */
+/* ============================================================
+ * v1.28.90 — 🚨 WebGL 컨텍스트 크래시(흰 화면 + 😵) 안전망
+ *   · Galaxy A25: 가방 3D 히어로/뷰어 등 보조 렌더러가 남아 컨텍스트가 쌓이면 메인 컨텍스트가 죽습니다.
+ *   · ① 보조 렌더러는 닫을 때 forceContextLoss() 로 즉시 반납(viewer.releaseAll) · 시합 진입 전 무조건 정리
+ *   · ② 메인 캔버스 webglcontextlost → preventDefault + 안내 배너("그래픽을 다시 불러오는 중이에요…" / [다시 시작])
+ *   · ③ webglcontextrestored → 머티리얼·텍스처 needsUpdate 재바인딩 후 자동 복귀
+ * ============================================================ */
+let _glLostCount = 0, _glLostAt = 0, _glRestoredAt = 0;
+function _refreshAfterContextRestore(root) {
+  try {
+    root.traverse((o) => {
+      const m = o.material;
+      if (m) {
+        const ms = Array.isArray(m) ? m : [m];
+        for (let i = 0; i < ms.length; i++) {
+          const mm = ms[i];
+          if (!mm) continue;
+          if (mm.needsUpdate !== undefined) mm.needsUpdate = true;
+          for (const k in mm) { const t = mm[k]; if (t && t.isTexture && t.needsUpdate !== undefined) t.needsUpdate = true; }
+        }
+      }
+      if (o.isSkinnedMesh && o.skeleton && o.skeleton.boneTexture) o.skeleton.boneTexture.needsUpdate = true;
+      if (o.isInstancedMesh && o.instanceMatrix) o.instanceMatrix.needsUpdate = true;
+    });
+  } catch (e) { /* 무시 */ }
+}
+function _onGlLost(e) {
+  try { if (e && e.preventDefault) e.preventDefault(); } catch (e2) { /* 무시 */ }
+  _glLostCount += 1; _glLostAt = performance.now();
+  G.glLost = true;
+  try { ui.showGlLost(true); } catch (err) { /* 무시 */ }
+  try { console.warn('[gl] context lost — 자동 복구 대기', _glLostCount); } catch (err) { /* 무시 */ }
+}
+function _onGlRestored() {
+  _glRestoredAt = performance.now();
+  G.glLost = false;
+  try { _refreshAfterContextRestore(scene); } catch (err) { /* 무시 */ }
+  try { renderer.shadowMap.needsUpdate = true; renderer.setPixelRatio(dprNow); } catch (err) { /* 무시 */ }
+  try { ui.showGlLost(false); } catch (err) { /* 무시 */ }
+  try { toast('그래픽을 다시 불러왔어요'); } catch (err) { /* 무시 */ }
+}
+try {
+  canvas.addEventListener('webglcontextlost', _onGlLost, false);
+  canvas.addEventListener('webglcontextrestored', _onGlRestored, false);
+} catch (e) { /* 무시 */ }
+function glState() {
+  let ctxLost = false;
+  try { const gl = renderer.getContext && renderer.getContext(); ctxLost = !!(gl && gl.isContextLost && gl.isContextLost()); } catch (e) { /* 무시 */ }
+  return { glLost: !!G.glLost, ctxLost, lostCount: _glLostCount, lostAt: Math.round(_glLostAt), restoredAt: Math.round(_glRestoredAt), ui: (function () { try { return ui.glLostState(); } catch (e) { return null; } })(), activeHelper: (function () { try { return viewer ? { open: !!viewer.open, inline: !!(viewer.inline), charInline: !!(viewer.charInline) } : null; } catch (e) { return null; } })() };
+}
+
+const _spStats = { forced: 0, passes: 0 };
+function sweepForceSinglePass(root) {
+  let forced = 0;
+  const walk = (o) => {
+    const m = o.material;
+    if (m) {
+      const ms = Array.isArray(m) ? m : [m];
+      for (let i = 0; i < ms.length; i++) {
+        const mm = ms[i];
+        if (mm && mm.transparent === true && mm.side === THREE.DoubleSide && mm.forceSinglePass !== true) {
+          mm.forceSinglePass = true; forced++;
+        }
+      }
+    }
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) walk(ch[i]);
+  };
+  if (root) walk(root);
+  _spStats.forced += forced; _spStats.passes += 1;
+  return forced;
+}
 /* v1.28.2 — 정적 배경(관중석·벽·구조물)을 머티리얼별로 병합해 드로우콜을 줄입니다(모바일 CPU 절감). */
 const _mergeOff = /[?&]nomerge=1/.test(location.search);
 const _mergedCount = _mergeOff ? 0 : mergeStaticScene(gym.root);
@@ -361,11 +444,14 @@ const ui = new UI({
   diffInfo: () => activeDiff(),
   leaguePromoReady: () => promoReady(),
   startLeaguePromo: () => startLeaguePromo(),
-  /* v1.28.89 — ⚡ 3~5초 매칭 큐 · 로비 화면 모드 · 첫 90초 온보딩 */
+  /* v1.28.90 — ⚡ 3~5초 매칭 큐 · 로비 화면 모드 · 첫 90초 온보딩 */
   queueQuickMatch: (o) => queueQuickMatch(o),
   onLobbyModeChange: (m) => onLobbyModeChange(m),
   onboardCta: () => onboardCta(),
   onboardSkip: () => onboardSkip(),
+  onboardBagTap: () => onboardBagTap(),
+  onboardBagCardTap: (skinId) => onboardBagCardTap(skinId),
+  onGfxQualityChange: (key) => applyGfxQuality(key),
   onPieceEquipped: (pid, r) => onPieceEquipped(pid, r),
   onChestRewardClosed: () => onboardAfterChest(),
   startChallenge: (i) => startChallenge(i),
@@ -507,6 +593,9 @@ const online = new OnlineNet({
   applyPeerState: (p) => applyPeerState(p),
   peerLeftMatch: () => onPeerLeftMatch(),
   peerBack: () => onPeerBack(),
+  avatarId: () => avatarId(),
+  setPeerAvatar: (av) => setPeerAvatar(av),
+  onlinePrewarm: (av) => onlinePrewarm(av),
   peerLand: (info) => {
     if (!G.online || G.online.role !== 'host') return;
     G.online.peerLand = { x: info.x, z: info.z, net: !!info.net, at: Date.now() };
@@ -656,6 +745,7 @@ function applyCourtSkin(id) {
   const want = courtOwned(id) ? id : 'gym';
   const next = gym && gym.setSkin ? gym.setSkin(want) : 'gym';
   save.settings.court = next;
+  if (typeof sweepForceSinglePass === 'function' && scene) sweepForceSinglePass(scene);
   if (shuttleView && shuttleView.setShadeBoost) {
     shuttleView.setShadeBoost(gym && gym.shadeBoost ? gym.shadeBoost() : 1);
   }
@@ -782,6 +872,7 @@ function loadAndAttachVrm(id, opt) {
       }
       av.attach(playerBody);
       vrmCtl = av;
+      try { sweepForceSinglePass(scene); } catch (e) { /* 무시 */ }
       playerBody.onAfterUpdate = (ath, dt) => { if (vrmCtl === av) av.sync(ath, dt); };
       vrmStatus = 'ready';
       _mfr.age = 99;                  // v1.28.76 — VRM 부착 직후 로비 프레이밍 재계산
@@ -789,7 +880,7 @@ function loadAndAttachVrm(id, opt) {
       if (window.__SR_PERF && !window.__SR_PERF.vrmReadyAt) window.__SR_PERF.vrmReadyAt = Math.round(performance.now());
       /* v1.28.83 — VRM 머티리얼 셰이더도 비동기 컴파일(렌더 보류 → 완료 후 표시).
        *  예전에는 renderer.compile(scene, camera) 를 동기 호출해 이 순간 메인 스레드가 ~18초 멈췄습니다.
-       *  v1.28.89 — 컴파일·첫 VRM 프레임을 스플래시 웜업 'vrm-frame' 태스크가 마무리합니다
+       *  v1.28.90 — 컴파일·첫 VRM 프레임을 스플래시 웜업 'vrm-frame' 태스크가 마무리합니다
        *  (gym 프라임 1프레임 + VRM 프레임 1프레임으로 나눠 한 프레임이 너무 길어지지 않게). */
       if (!TESTMODE) {
         if (av.holder) av.holder.visible = false;
@@ -800,7 +891,7 @@ function loadAndAttachVrm(id, opt) {
           _bootVrmCompiled = true;
           if (window.__SR_PERF && !window.__SR_PERF.vrmVisibleAt) window.__SR_PERF.vrmVisibleAt = Math.round(performance.now());
           if (opt.boot && !window.__SR_WARM_DONE) {
-            /* v1.28.89 — 부팅 중이면 표시는 스플래시 웰업 'vrm-frame' 태스크가 담당(holder.visible=true 후 VRM 프레임을 그림).
+            /* v1.28.90 — 부팅 중이면 표시는 스플래시 웰업 'vrm-frame' 태스크가 담당(holder.visible=true 후 VRM 프레임을 그림).
              *  여기서 바로 보이게 두면 gym 프라임 프레임에 VRM 이 섞여 한 프레임이 길어집니다. */
           } else if (av.holder) {
             av.holder.visible = true;
@@ -847,11 +938,52 @@ function detachRivalVrm() {
   rivalVrmStatus = 'idle';
   rivalVrmError = '';
 }
-function syncRivalVrm() {
-  const want = (!G.training && !isOnline() && !G.tutorial) ? rivalAvatarIdFor(avatarId()) : null;
+/* v1.28.90 — 1:1 온라인 상대 캐릭터 ID 정규화(siwoo/harin · 구형 m/f 자동 이전) */
+function normalizePeerAvatar(v) {
+  const s = String(v == null ? '' : v).toLowerCase();
+  if (s === 'harin' || s === 'f') return 'harin';
+  if (s === 'siwoo' || s === 'm') return 'siwoo';
+  return '';
+}
+function onlinePeerAvatar() {
+  const p = G.online && G.online.peerAvatar;
+  if (p === 'siwoo' || p === 'harin') return p;
+  return avatarId() === 'siwoo' ? 'harin' : 'siwoo';
+}
+/* v1.28.90 — 1:1 진입 시 내 캐릭터: 빈 값/구형('m'/'f') → siwoo/harin 자동 마이그레이션 + VRM 로드 보장 */
+function ensureMyAvatarVrm() {
+  const raw = save.avatar;
+  const want = (raw === 'harin' || raw === 'f' || ((raw == null || raw === '') && save.playerGender === 'female')) ? 'harin' : 'siwoo';
+  if (save.avatar !== want) { save.avatar = want; save.playerGender = want === 'harin' ? 'female' : 'male'; persist(); }
+  const ok = !!(vrmCtl && vrmCtl.attached && vrmStatus === 'ready' && vrmCtl.def && vrmCtl.def.id === want);
+  if (!ok) {
+    playerBody.body.visible = false;      // VRM 준비 중 구형 도형 노출 방지
+    if (!(vrmStatus === 'loading' && vrmLoadId === want)) { try { loadAndAttachVrm(want, { toast: false }); } catch (e) { /* 무시 */ } }
+  }
+  return want;
+}
+/* v1.28.90 — 1:1 진입 전(카운트다운) 상대 VRM·셰이더 사전 웜업 */
+function onlinePrewarm(peerAv) {
+  const me = ensureMyAvatarVrm();
+  const pv = normalizePeerAvatar(peerAv) || rivalAvatarIdFor(me) || 'harin';
+  try { syncRivalVrm(pv); } catch (e) { /* 무시 */ }
+  try { sweepForceSinglePass(scene); } catch (e) { /* 무시 */ }
+  return { me, peer: pv };
+}
+/* v1.28.90 — 온라인 hello/start/state 로 받은 상대 캐릭터 ID 반영 → 상대 VRM 부착 */
+function setPeerAvatar(av) {
+  const a = normalizePeerAvatar(av);
+  if (!a) return false;
+  if (G.online) G.online.peerAvatar = a;
+  try { syncRivalVrm(a); } catch (e) { /* 무시 */ }
+  return true;
+}
+function syncRivalVrm(forceAvatar) {
+  const forced = normalizePeerAvatar(forceAvatar);
+  const want = (!G.training && !G.tutorial) ? (forced || (isOnline() ? onlinePeerAvatar() : rivalAvatarIdFor(avatarId()))) : null;
   if (!want) { if (rivalVrmCtl || rivalVrmStatus === 'loading') detachRivalVrm(); return; }
   if (rivalVrmCtl && rivalVrmId === want) {
-    if (!rivalVrmCtl.attached) rivalVrmCtl.attach(opponent.athlete);
+    if (!rivalVrmCtl.attached) { rivalVrmCtl.attach(opponent.athlete); try { sweepForceSinglePass(scene); } catch (e) { /* 무시 */ } }
     opponent.athlete.body.visible = false;
     rivalVrmStatus = 'ready'; rivalVrmError = '';
     return;
@@ -875,6 +1007,7 @@ function loadRivalVrm(id) {
       if (seq !== rivalVrmSeq) { try { av.detach(null); } catch (e) { /* 무시 */ } return id; }
       av.attach(opponent.athlete);
       rivalVrmCtl = av;
+      try { sweepForceSinglePass(scene); } catch (e) { /* 무시 */ }
       opponent.athlete.onAfterUpdate = (ath, dt) => { if (rivalVrmCtl === av) av.sync(ath, dt); };
       rivalVrmStatus = 'ready';
       try { av.sync(opponent.athlete, 0.016); } catch (e) { /* 첫 동기화 실패는 다음 프레임에 복구 */ }
@@ -1909,7 +2042,9 @@ const shotLabel = (t) => (SHOT[t] ? SHOT[t].label : t);
 /* v1.28.66 — 셔틀 시간 배율: 온라인 1 · 싱글은 난이도 tempo × (튜토리얼이면 TUTORIAL_SHUTTLE_SLOW 0.65) */
 function shuttleRate() {
   if (isOnline()) return 1;
-  return (activeDiff().tempo || 1) * (G.tutorial ? TUTORIAL_SHUTTLE_SLOW : 1);
+  /* v1.28.90 — 초간단 튜토리얼: 단계별 배율(st.slow — 리시브 0.42 · 스매시 0.5) 로 더 느리고 높게 */
+  const tutSlow = G.tutorial ? (G.tutorial.slow != null ? G.tutorial.slow : TUTORIAL_SHUTTLE_SLOW) : 1;
+  return (activeDiff().tempo || 1) * tutSlow;
 }
 function predictAt(dtSec) {
   const s = Object.assign({}, G.sh);
@@ -2633,7 +2768,7 @@ function resolvePlayerHit(now) {
     G.combo = 0; G.comboBuff = 0;
     ui.callout('LATE', 'late small', 520);
   }
-  ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''));
+  ui.hitTag(shotLabel(type) + (type !== pend.type ? ' · ' + shotLabel(pend.type) + ' 자세' : ''), (SHOT[type] && SHOT[type].family) || (SHOT[pend.type] && SHOT[pend.type].family) || 'clear', type);
   if (type === 'cut') ui.callout('커트!', 'good small', 640);   // v1.28.36 — 수비 커트 콜아웃
   /* v1.28.52 — 주스감: 스매시·킬 임팩트에 짧은 히트스톱(kill/jumpCut 38ms · 그 외 스매시 28ms) + 미세 카메라 킥 */
   if ((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') && q !== 'late' && !G.training && !isOnline()) {
@@ -3105,9 +3240,10 @@ function abandonRound() {
   shuttleView.hide();
 }
 
-/* 상대 위치 스냅샷 받기 — 바로 그리지 않고 [보간 버퍼]에 쌓습니다 (v1.24) */
-const PEER_BUF = 0.075;        // 보간 기본 지연(초)
-const PEER_BUF_MAX = 0.20;
+/* 상대 위치 스냅샷 받기 — 바로 그리지 않고 [보간 버퍼]에 쌓습니다 (v1.24)
+ *  v1.28.90 — 송신 18Hz(55ms 간격)에 맞춰 보간 기본 지연 0.10초로 */
+const PEER_BUF = 0.10;         // 보간 기본 지연(초)
+const PEER_BUF_MAX = 0.24;
 
 function peerNowMs() {
   return Date.now() + ((G.online && G.online.clockOff) || 0);
@@ -3144,32 +3280,49 @@ function applyPeerPos(s) {
 }
 
 /* 버퍼에서 '지금 보여 줄' 상대 자세를 꺼냅니다 — 패킷 사이를 선형 보간,
- *  마지막 패킷 뒤로는 140ms까지만 짧게 예측합니다. */
+ *  마지막 패킷 뒤로는 60ms까지만 짧게 예측합니다.
+ *  v1.28.90 — 매 프레임 새 객체/스프레드 할당 제거(모듈 스크래치 재사용 · GC 스파이크 0) */
+const _smpOut = { first: false, fresh: false, pred: false, x: 0, z: 0, yaw: 0, mv: 0, st: 0.14, jp: 0, hold: false, df: 0, sdf: 0, sdfd: 0, sl: 0, sll: 0, vx: 0, vz: 0 };
 function samplePeer(now) {
   const o = G.online;
   const buf = o && o.snaps;
   if (!buf || !buf.length) return null;
-  if (buf.length === 1) return Object.assign({ first: true }, buf[0]);
+  const out = _smpOut;
+  out.first = false; out.fresh = false; out.pred = false; out.vx = 0; out.vz = 0;
+  if (buf.length === 1) {
+    const a = buf[0];
+    out.x = a.x; out.z = a.z; out.yaw = a.yaw || 0; out.mv = a.mv || 0; out.st = a.st == null ? 0.14 : a.st; out.jp = a.jp || 0;
+    out.hold = !!a.hold; out.df = a.df || 0; out.sdf = a.sdf || 0; out.sdfd = a.sdfd || 0; out.sl = a.sl || 0; out.sll = a.sll || 0;
+    out.first = true;
+    return out;
+  }
   /* v1.24 — 보간 축은 '도착 시각(r)'을 씁니다. 두 브라우저의 시계 차이(clock offset)에
    *  기대면 오프셋이 조금만 틀어져도 항상 마지막 패킷보다 미래를 예측하게 되어
    *  패킷마다 50~70cm씩 튀는 계단이 생깁니다. 도착 시각 기준이면 그런 문제가 없습니다. */
   const delay = o.interpDelay || PEER_BUF;
   const rt = now - delay * 1000;
-  let a = buf[0], b = buf[1];
-  if (rt <= a.r) return Object.assign({ fresh: true }, a);
+  const first = buf[0];
+  if (rt <= first.r) {
+    out.x = first.x; out.z = first.z; out.yaw = first.yaw || 0; out.mv = first.mv || 0; out.st = first.st == null ? 0.14 : first.st; out.jp = first.jp || 0;
+    out.hold = !!first.hold; out.df = first.df || 0; out.sdf = first.sdf || 0; out.sdfd = first.sdfd || 0; out.sl = first.sl || 0; out.sll = first.sll || 0;
+    out.fresh = true;
+    return out;
+  }
   const last = buf[buf.length - 1];
   if (rt >= last.r) {
     /* 마지막 패킷보다 더 과거를 그려야 할 때(패킷이 늦거나 끊김) — 마지막 두 패킷의
-     *  속도로 최대 120ms만 짧게 예측합니다. */
+     *  속도로 최대 60ms만 짧게 예측합니다. */
     const p = buf[buf.length - 2];
     const span = Math.max(1, last.r - p.r) / 1000;
     const dt2 = Math.min(0.06, (rt - last.r) / 1000);
-    return Object.assign({}, last, {
-      x: last.x + ((last.x - p.x) / span) * dt2,
-      z: last.z + ((last.z - p.z) / span) * dt2,
-      pred: true,
-    });
+    out.x = last.x + ((last.x - p.x) / span) * dt2;
+    out.z = last.z + ((last.z - p.z) / span) * dt2;
+    out.yaw = last.yaw || 0; out.mv = last.mv || 0; out.st = last.st == null ? 0.14 : last.st; out.jp = last.jp || 0;
+    out.hold = !!last.hold; out.df = last.df || 0; out.sdf = last.sdf || 0; out.sdfd = last.sdfd || 0; out.sl = last.sl || 0; out.sll = last.sll || 0;
+    out.pred = true;
+    return out;
   }
+  let a = first, b = buf[1];
   for (let i = buf.length - 1; i > 0; i--) {
     if (buf[i - 1].r <= rt) { a = buf[i - 1]; b = buf[i]; break; }
   }
@@ -3178,17 +3331,20 @@ function samplePeer(now) {
   let dy = (b.yaw || 0) - (a.yaw || 0);
   while (dy > Math.PI) dy -= Math.PI * 2;
   while (dy < -Math.PI) dy += Math.PI * 2;
-  const lerp = (p, q) => p + (q - p) * u;
-  return {
-    x: lerp(a.x, b.x), z: lerp(a.z, b.z),
-    yaw: (a.yaw || 0) + dy * u,
-    mv: lerp(a.mv || 0, b.mv || 0), st: lerp(a.st || 0.14, b.st || 0.14), jp: lerp(a.jp || 0, b.jp || 0),
-    df: lerp(a.df || 0, b.df || 0), sdf: lerp(a.sdf || 0, b.sdf || 0),
-    sdfd: u < 0.5 ? a.sdfd : b.sdfd, sl: u < 0.5 ? a.sl : b.sl, sll: u < 0.5 ? a.sll : b.sll,
-    hold: u < 0.5 ? a.hold : b.hold,
-    /* 애니메이션용 속도(m/s) — 패킷 사이 실제 이동량 */
-    vx: (b.x - a.x) / (span / 1000), vz: (b.z - a.z) / (span / 1000),
-  };
+  out.x = a.x + (b.x - a.x) * u; out.z = a.z + (b.z - a.z) * u;
+  out.yaw = (a.yaw || 0) + dy * u;
+  out.mv = (a.mv || 0) + ((b.mv || 0) - (a.mv || 0)) * u;
+  out.st = (a.st == null ? 0.14 : a.st) + ((b.st == null ? 0.14 : b.st) - (a.st == null ? 0.14 : a.st)) * u;
+  out.jp = (a.jp || 0) + ((b.jp || 0) - (a.jp || 0)) * u;
+  out.df = (a.df || 0) + ((b.df || 0) - (a.df || 0)) * u;
+  out.sdf = (a.sdf || 0) + ((b.sdf || 0) - (a.sdf || 0)) * u;
+  out.sdfd = u < 0.5 ? a.sdfd : b.sdfd;
+  out.sl = u < 0.5 ? a.sl : b.sl;
+  out.sll = u < 0.5 ? a.sll : b.sll;
+  out.hold = u < 0.5 ? a.hold : b.hold;
+  /* 애니메이션용 속도(m/s) — 패킷 사이 실제 이동량 */
+  out.vx = (b.x - a.x) / (span / 1000); out.vz = (b.z - a.z) / (span / 1000);
+  return out;
 }
 
 /* 내 위치를 보낼 모양으로 */
@@ -3214,18 +3370,20 @@ function onlineSnap() {
   return o;
 }
 
-/* 상대 아바타 — 보간된 스냅샷 곡선을 따라갑니다 */
+/* 상대 아바타 — 보간된 스냅샷 곡선을 따라갑니다 (v1.28.90 — 재사용 버퍼로 매 프레임 객체 할당 0) */
+const _peerApply = { x: 0, z: 0, yaw: 0, mv: 0, st: 0.14, jp: 0, hold: false, df: 0, sdf: 0, sdfd: 0, sl: 0, sll: 0, ivx: 0, ivz: 0, fresh: false, first: false };
 function updateRemoteOpponent(dt) {
   const smp = samplePeer(Date.now());
-  opponent.applyRemote(dt, smp ? {
-    x: -smp.x, z: -smp.z, yaw: Math.PI + (smp.yaw || 0),
-    mv: smp.mv, st: smp.st, jp: smp.jp, hold: !!smp.hold,
-    /* v1.20 — 자세 상태(수비·사이드·슬라이딩)도 함께 따라갑니다 */
-    df: smp.df, sdf: smp.sdf, sdfd: smp.sdfd, sl: smp.sl, sll: smp.sll,
-    /* 보간 구간의 실제 속도 — 발 디딤 애니메이션이 끊기지 않게 */
-    ivx: -(smp.vx || 0), ivz: -(smp.vz || 0),
-    fresh: !!smp.fresh, first: !!smp.first,
-  } : null, G.phase);
+  if (!smp) { opponent.applyRemote(dt, null, G.phase); return; }
+  const a = _peerApply;
+  a.x = -smp.x; a.z = -smp.z; a.yaw = Math.PI + (smp.yaw || 0);
+  a.mv = smp.mv; a.st = smp.st; a.jp = smp.jp; a.hold = !!smp.hold;
+  /* v1.20 — 자세 상태(수비·사이드·슬라이딩)도 함께 따라갑니다 */
+  a.df = smp.df; a.sdf = smp.sdf; a.sdfd = smp.sdfd; a.sl = smp.sl; a.sll = smp.sll;
+  /* 보간 구간의 실제 속도 — 발 디딤 애니메이션이 끊기지 않게 */
+  a.ivx = -(smp.vx || 0); a.ivz = -(smp.vz || 0);
+  a.fresh = !!smp.fresh; a.first = !!smp.first;
+  opponent.applyRemote(dt, a, G.phase);
 }
 
 function applyPeerSwing(kind) {
@@ -3475,6 +3633,7 @@ function applyPeerPoint(p, silent) {
 /* 재접속 등으로 전체 상태를 다시 받을 때 */
 function applyPeerState(p) {
   if (!isOnline() || G.online.role !== 'guest' || !G.match || !p) return;
+  if (p.av) setPeerAvatar(p.av);   /* v1.28.90 — state 에 실린 상대 캐릭터 ID 로 상대 VRM 보장 */
   applyPeerPoint(p, true);
 }
 
@@ -3488,6 +3647,7 @@ function sendFullState(why) {
     win: m.winner ? toHost(m.winner) : '',
     hist: m.setHistory.map((x) => [x.me, x.ai]),
     why: String(why || '').slice(0, 10),
+    av: avatarId(),
   });
 }
 
@@ -4074,6 +4234,10 @@ function setDots() {
 function startMatch(rival, onlineCfg, training) {
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
+  /* v1.28.90 — 🚨 시합 진입 전 보조 WebGL 렌더러(가방 히어로 · 3D 보기 팝업 · 캐릭터 히어로) 무조건 강제 해제
+   *  → Galaxy A25 에서 WebGL 컨텍스트가 쌓여 메인 캔버스가 죽는(흰 화면 + 😵) 사고 원천 차단 */
+  try { if (viewer && viewer.releaseAll) viewer.releaseAll(); } catch (e) { /* 무시 */ }
+  try { if (vrmCtl && vrmCtl.holder && !vrmCtl.attached) vrmCtl.dispose(); } catch (e) { /* 무시 */ }
   /* v1.28.62 — 일반 시합/훈련을 시작하면 진행 중이던 튜토리얼 가이드는 정리됩니다 */
   if (G.tutorial && G.tutorial !== training) { G.tutorial = null; ui.showTutorialGuide(false); }
   /* v1.28.52 — 지난 경기의 트로피 상승 연출 예약은 새 시합을 시작하면 폐기 */
@@ -4098,6 +4262,7 @@ function startMatch(rival, onlineCfg, training) {
     role: onlineCfg.role === 'guest' ? 'guest' : 'host',
     peerNick: (onlineCfg.peer && onlineCfg.peer.nick) || '상대',
     peerRacket: cleanRacket(onlineCfg.peer && onlineCfg.peer.racket),
+    peerAvatar: normalizePeerAvatar(onlineCfg.peer && onlineCfg.peer.avatar) || (avatarId() === 'siwoo' ? 'harin' : 'siwoo'),
     snap: null,
     snaps: [],
     clockOff: 0,
@@ -4146,7 +4311,9 @@ function startMatch(rival, onlineCfg, training) {
     opponent.athlete.setGender(femAI ? 'female' : 'male');
     G.aiGender = femAI ? 'female' : 'male';
   }
-  /* v1.28.76 — 내가 시우/하린 VRM 이면 AI 상대도 반대 모델 라이벌 VRM(크림슨 틴트)으로 지연 로딩 */
+  /* v1.28.76 — 내가 시우/하린 VRM 이면 AI 상대도 반대 모델 라이벌 VRM(크림슨 틴트)으로 지연 로딩
+   *  v1.28.90 — 1:1 온라인: 내 캐릭터(빈 값/구형 → siwoo·harin) + 상대가 보낸 캐릭터 ID 로 상대 VRM 부착 */
+  if (onlineCfg) ensureMyAvatarVrm();
   syncRivalVrm();
   opponent.reset();
   if (onlineCfg) {
@@ -4226,6 +4393,7 @@ function startMatch(rival, onlineCfg, training) {
   G.view = save.settings.view3p ? '3p' : '1p';
   resize();
   applyView();
+  sweepForceSinglePass(scene);
   beginServe();
   if (rival) {
     const rtag = rival.leaguePromo ? ('🔥 승급 도전전 · ' + rival.name) : (rival.challenge ? ('🏆 도전 · ' + rival.name) : ('도장깨기 · ' + rival.name));
@@ -4571,7 +4739,7 @@ function quitToMenu() {
 }
 
 /* ============================================================
- * v1.28.89 — 로비 화면 모드(2d 키아트 / 3d 캐릭터) · ⚡ 3~5초 매칭 큐 · 🎓 첫 90초 온보딩
+ * v1.28.90 — 로비 화면 모드(2d 키아트 / 3d 캐릭터) · ⚡ 3~5초 매칭 큐 · 🎓 첫 90초 온보딩
  * ============================================================ */
 function lobbyMode() { return (save.settings && save.settings.lobbyMode === '3d') ? '3d' : '2d'; }
 function isLobby2D() { return G.phase === 'menu' && lobbyMode() === '2d'; }
@@ -4582,7 +4750,7 @@ function onLobbyModeChange(mode) {
     _mfr.age = 99;
     try { updateMenuCam(0); if (!viewer.open) renderer.render(scene, camera); } catch (e) { /* 무시 */ }
   } else {
-    /* v1.28.89 — 2D 키아트로 돌아가면 3D 로비 톡! 반응·말풍선 잔상 제거(2D 로비는 깔끔 유지) */
+    /* v1.28.90 — 2D 키아트로 돌아가면 3D 로비 톡! 반응·말풍선 잔상 제거(2D 로비는 깔끔 유지) */
     try {
       if (playerBody) playerBody.lobbyA = null;
       const b = document.getElementById('lobby-bubble'); if (b) { b.classList.remove('show'); b.style.opacity = '0'; }
@@ -4674,7 +4842,7 @@ function _maybeOnboard(force) {
   save.flags = save.flags || {};
   save.flags.onboardStarted = true;
   persist();
-  ui.showOnboard({ stepLabel: '1 / 3', title: '첫 90초 — 환영합니다!', desc: '튜토리얼 → 상자 개봉 → 파츠 장착, 90초면 끝!', cta: '튜토리얼 시작 ▶', tut: true });
+  ui.showOnboard({ stepLabel: '1 / 5', title: '첫 90초 — 환영합니다!', desc: '4단계 초간단 튜토리얼 → 상자 개봉 → 가방에서 파츠 장착, 60초면 끝!', cta: '튜토리얼 시작 ▶', tut: true, finger: '#ob-cta' });
   G.onboardStep = 'intro';
   return true;
 }
@@ -4688,7 +4856,12 @@ function onboardCta() {
   }
   if (onboard.step === 'chest') { onboardOpenChest(); return true; }
   if (onboard.step === 'equip') { openOnboardBag(); return true; }
-  if (onboard.step === 'done') { finishOnboard(); return true; }
+  if (onboard.step === 'done') {
+    /* v1.28.90 — "장착 완료! 이제 실전 시합하러 가 볼까요? 🎉" [시합 시작!] → 온보딩 완료 + 바로 AI 시합 */
+    finishOnboard(true);
+    try { ui.showPane('play'); startMatch(null); } catch (e) { /* 무시 */ }
+    return true;
+  }
   return false;
 }
 function _onboardChestSlot() {
@@ -4712,11 +4885,46 @@ function onboardAfterTutorial() {
   try {
     document.querySelectorAll('#chest-row .chest-slot').forEach((b) => b.classList.toggle('ob-target', Number(b.dataset.slot) === slot));
   } catch (e) { /* 무시 */ }
-  ui.showOnboard({ stepLabel: '2 / 3', title: '🔑 상자를 열쇠로 바로 열어 봐요!',
-    desc: '"기다리면 무료로 열리고, 열쇠를 쓰면 바로 열려요!" — 일반 상자는 🔑 ' + need + '개 · 보유 🔑 ' + keysCount(),
-    cta: '🔑 열쇠로 바로 열기', tut: true });
+  ui.showOnboard({ stepLabel: '2 / 5', title: '상자를 받았어요! 🔑 열쇠로 바로 열어 볼까요?',
+    desc: '기다리면 무료로 열리고, 열쇠를 쓰면 바로 열려요! (일반 상자 🔑 ' + need + '개 · 보유 🔑 ' + keysCount() + ')',
+    cta: '🔑 열쇠로 바로 열기', tut: true, finger: '#ob-cta' });
   return true;
 }
+/* v1.28.90 — 온보딩 보상 파츠 100% 보장(save.onboard.giftPieceId) · 3단계 가방 1탭 장착 막힘 근본 수정 */
+function _onboardPickFreshPiece() {
+  const own = ownedPieces();
+  let pick = '';
+  for (let i = 0; i < ALL_PIECES.length; i++) { const p = ALL_PIECES[i]; if (p.rarity === 'n' && own.indexOf(p.id) < 0) { pick = p.id; break; } }
+  if (!pick) for (let i = 0; i < ALL_PIECES.length; i++) { const p = ALL_PIECES[i]; if (own.indexOf(p.id) < 0) { pick = p.id; break; } }
+  return pick;
+}
+function _saveOnboardGift(pid) {
+  const pi = pid ? pieceById(pid) : null;
+  save.onboard = Object.assign({ giftPieceId: '', giftSkinId: '', at: 0 }, save.onboard || {}, { giftPieceId: pid || '', giftSkinId: pi ? pi.skinId : '', at: Date.now() });
+  persist();
+  return pid || '';
+}
+function _ensureOnboardGiftPiece(preferId) {
+  /* giftPieceId 가 저장·보유되어 있으면 그대로, 없으면 자동 지급(폴백) — 영구 막힘(soft-lock) 방지 */
+  const cand = [preferId, onboard && onboard.pieceId, save.onboard && save.onboard.giftPieceId];
+  for (let i = 0; i < cand.length; i++) {
+    const id = cand[i];
+    if (id && pieceById(id) && pieceOwned(id)) {
+      if (!(save.onboard && save.onboard.giftPieceId === id)) _saveOnboardGift(id);
+      if (onboard) onboard.pieceId = id;
+      return id;
+    }
+  }
+  let pick = _onboardPickFreshPiece();
+  if (pick) { try { grantSkinPiece(pick); } catch (e) { /* 무시 */ } }
+  if (!pick || !pieceOwned(pick)) {
+    const own = ownedPieces();
+    pick = own.length ? own[own.length - 1] : '';
+  }
+  if (pick) { _saveOnboardGift(pick); if (onboard) onboard.pieceId = pick; }
+  return pick || '';
+}
+
 function onboardOpenChest() {
   if (!onboard) return { ok: false, reason: 'none' };
   const slot = onboard.chestSlot >= 0 ? onboard.chestSlot : _onboardChestSlot();
@@ -4725,10 +4933,22 @@ function onboardOpenChest() {
   const r = openChestSlot(slot, { instant: true, guaranteePiece: true });
   if (!r.ok) {
     if (r.reason === 'key') { toast('🔑 열쇠가 부족해요 — 보유 🔑 ' + keysCount()); }
+    /* 안전망: 상자를 열 수 없어도(열쇠 부족 등) 온보딩이 막히지 않게 파츠 1개를 확정 지급하고 가방 장착 단계로 */
+    const fb = _ensureOnboardGiftPiece(null);
+    if (fb) { onboard.step = 'equip'; G.onboardStep = 'equip'; ui.hideOnboard(); openOnboardBag(); }
+    else finishOnboard(false);
     return r;
   }
-  if (r.skin && r.skin.pieceId) { onboard.pieceId = r.skin.pieceId; }
-  else if (r.piece) { onboard.pieceId = r.piece.id; }
+  /* v1.28.90 — 일반 상자에서 신규 파츠 1개 100% 확정 지급: r.skin.pieceId → save.onboard.giftPieceId 저장 */
+  let pid = '';
+  if (r.skin && r.skin.pieceId) pid = r.skin.pieceId;
+  else if (r.piece && r.piece.id) pid = r.piece.id;
+  if (!pid || !pieceById(pid) || !pieceOwned(pid)) {
+    let fresh = _onboardPickFreshPiece();
+    if (fresh) { try { grantSkinPiece(fresh); } catch (e) { /* 무시 */ } pid = fresh; }
+  }
+  pid = _ensureOnboardGiftPiece(pid);
+  onboard.pieceId = pid;
   onboard.step = 'opening'; G.onboardStep = 'opening';
   ui.hideOnboard();
   ui.showChestReward(r);
@@ -4739,38 +4959,79 @@ function onboardOpenChest() {
 function onboardAfterChest() {
   if (!onboard || onboard.step !== 'opening') return false;
   onboard.step = 'equip'; G.onboardStep = 'equip';
-  const pi = onboard.pieceId ? pieceById(onboard.pieceId) : null;
-  ui.showOnboard({ stepLabel: '3 / 3', title: '🎒 가방에서 1탭 장착!',
-    desc: (pi ? pi.name : '스킨 파츠') + ' 를 방금 받았어요 — 가방을 열어 1탭으로 장착해 봐요.',
-    cta: '🎒 가방 열기', tut: true });
+  const gid = _ensureOnboardGiftPiece(onboard.pieceId || null);
+  onboard.pieceId = gid;
+  const pi = gid ? pieceById(gid) : null;
+  if (!pi) { finishOnboard(false); return false; }   /* 안전망 — 파츠가 없으면 막지 않고 완료 */
+  /* v1.28.90 — 3단계: "새 파츠 획득! 🎒 가방으로 가서 끼워 봐요!" → 👆 하단 가방 버튼 */
+  ui.showOnboard({ stepLabel: '3 / 5', title: '새 파츠 획득! 🎒 가방으로 가서 끼워 봐요!',
+    desc: (pi.name) + ' 를 방금 받았어요 — 아래 🎒 가방을 눌러요!',
+    cta: '🎒 가방 열기', tut: true, top: true, finger: '#bag-tab', fingerGap: 14 });
   return true;
 }
 function openOnboardBag() {
   if (!onboard) return false;
-  onboard.step = 'equip-bag'; G.onboardStep = 'equip-bag';
-  const pi = onboard.pieceId ? pieceById(onboard.pieceId) : null;
+  const gid = _ensureOnboardGiftPiece(onboard.pieceId || null);
+  onboard.pieceId = gid;
+  const pi = gid ? pieceById(gid) : null;
+  if (!pi) { finishOnboard(false); return true; }   /* 안전망: 파츠 자체가 없으면 막지 않고 완료 */
+  onboard.step = 'bag'; G.onboardStep = 'bag';
   ui.showPane('bag');
-  ui.bagMainTab = 'racket'; ui.bagTab = 'owned';
-  ui.bagSelSkin = pi ? pi.skinId : '';
+  ui.bagMainTab = 'racket'; ui.bagTab = 'owned'; ui.bagFilter = 'all';
+  ui.bagSelSkin = '';                         /* v1.28.90 — 카드 먼저 👆 → 탭하면 파츠 상세(5단계) */
+  ui.bagGiftPiece = gid;                      /* 받은 파츠의 라켓 카드를 맨 위로 + 시안 글로우 강조 */
   ui.renderBag({ resetScroll: true });
-  ui.showOnboard({ stepLabel: '3 / 3', title: '👆 [장착] 버튼 1탭!', desc: (pi ? pi.name : '파츠') + ' 옆의 [장착] 버튼을 누르면 끝!', cta: '', noCta: true, tut: true, top: true });
-  setTimeout(() => { try { const d = document.getElementById('bag-skin-detail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } }, 80);
+  ui.showOnboard({ stepLabel: '4 / 5', title: '방금 얻은 파츠가 있는 라켓을 눌러 보세요!',
+    desc: '👆 빛나는 ' + (pi.skinName || '라켓') + ' 카드를 누르면 장착 버튼이 나타나요.',
+    cta: '', noCta: true, tut: true, top: true, finger: '.bag-skin.ob-gift', fingerGap: 10 });
+  setTimeout(() => { try { const c = document.querySelector('.bag-skin.ob-gift'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } }, 80);
   return true;
 }
+/* v1.28.90 — 4단계: 받은 파츠 라켓 카드를 누르면 → 5단계 "이 파츠를 눌러서 장착해 보세요!" 👆 장착 버튼 */
+function onboardBagCardTap(skinId) {
+  if (!onboard) return false;
+  const gid = onboard.pieceId || (save.onboard && save.onboard.giftPieceId) || '';
+  const pi = gid ? pieceById(gid) : null;
+  if (!pi) return false;
+  if (onboard.step === 'bag' && skinId === pi.skinId) {
+    onboard.step = 'equip-bag'; G.onboardStep = 'equip-bag';
+    ui.showOnboard({ stepLabel: '5 / 5', title: '이 파츠를 눌러서 장착해 보세요!',
+      desc: '👆 [장착] 1탭 — 위 3D 라켓이 바로 바뀌어요!', cta: '', noCta: true, tut: true, top: true,
+      finger: '.bag-piece-row.ob-gift-row [data-piece-eq]', fingerGap: 10 });
+    setTimeout(() => { try { const d = document.getElementById('bag-skin-detail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } }, 80);
+    return true;
+  }
+  return false;
+}
 function onPieceEquipped(pieceId, r) {
-  if (onboard && (onboard.step === 'equip-bag' || onboard.step === 'equip')) {
-    return finishOnboard(true);
+  if (onboard && (onboard.step === 'equip-bag' || onboard.step === 'bag' || onboard.step === 'equip')) {
+    /* v1.28.90 — 장착 완료! 가방 화면(3D 라켓이 바뀐 그대로)에서 축하 + [시합 시작!] */
+    onboard.step = 'done'; G.onboardStep = 'done';
+    ui.showOnboard({ stepLabel: '완료 🎉', title: '장착 완료! 이제 실전 시합하러 가 볼까요? 🎉',
+      desc: '꿀팁: 15연승 달성할 때마다 🔑 열쇠 +1!', cta: '시합 시작!', tut: true, finger: '#ob-cta', fingerGap: 12 });
+    return { step: 'done' };
   }
   return null;
+}
+/* v1.28.90 — 온보딩 3단계에서 가방 탭을 직접 눌러도 막히지 않게: 보유 중 탭 + 받은 파츠 라켓 카드 강조로 바로 연결 */
+function onboardBagTap() {
+  if (!onboard) return false;
+  if (onboard.step === 'equip') return !!openOnboardBag();
+  if (onboard.step === 'bag' || onboard.step === 'equip-bag') return true;   /* 이미 가방 안 — 그대로 */
+  return false;
 }
 function finishOnboard(byEquip) {
   if (!onboard) return null;
   const dur = Math.round(performance.now() - onboard.startedAt);
-  save.flags = save.flags || {}; save.flags.onboardDone = true; persist();
+  save.flags = save.flags || {}; save.flags.onboardDone = true;
+  try { ui.bagGiftPiece = ''; } catch (e) { /* 무시 */ }
+  if (save.onboard) { save.onboard.giftPieceId = ''; save.onboard.giftSkinId = ''; save.onboard.at = 0; }
+  persist();
   const info = { done: true, byEquip: !!byEquip, dur, totalSec: +(dur / 1000).toFixed(1), chestSlot: onboard.chestSlot, pieceId: onboard.pieceId };
   G.onboardInfo = info; G.onboardStep = 'done';
   onboard = null;
   ui.hideOnboard();
+  if (ui.menuTab === 'bag') { try { ui.bagSelSkin = ''; ui.renderBag(); } catch (e) { /* 무시 */ } }
   ui.showPane('play');
   toast('🎉 첫 90초 온보딩 완료! 이제 시합을 시작해 보세요!');
   try { sfx.combo(4); } catch (e) { /* 무시 */ }
@@ -4782,7 +5043,9 @@ function onboardSkip() {
   if (step === 'tutorial' || step === 'intro') { try { finishTutorial('skip'); } catch (e) { /* 무시 */ } }
   const info = { done: false, skipped: true, step, dur: Math.round(performance.now() - onboard.startedAt) };
   onboard = null; G.onboardStep = 'skipped'; G.onboardInfo = info;
+  try { ui.bagGiftPiece = ''; } catch (e) { /* 무시 */ }
   ui.hideOnboard();
+  try { if (ui.menuTab === 'bag') { ui.bagSelSkin = ''; ui.renderBag(); } } catch (e) { /* 무시 */ }
   save.flags = save.flags || {}; save.flags.onboardDone = true; persist();
   if (G.phase !== 'menu') { try { goMenu(); } catch (e) { /* 무시 */ } }
   try { ui.showPane('play'); ui.refreshMenu(); } catch (e) { /* 무시 */ }
@@ -4918,49 +5181,94 @@ let acc = 0;
 let dtSmooth = 1 / 60;
 let frameMs = 16.7;
 let qCount = 0, qSlow = 0, qFast = 0, shadowOff = false;
-/* v1.27.1 — 코어 수가 적은 기기는 기본 픽셀비를 한 단계 낮춰 시작합니다.
- *  v1.28.76 — dprCap() 은 상단(렌더러 생성 직전)에서 한 번만 정의: 모바일 상한 1.75 · 저코어 1.5 */
-const DPR_MIN = 1.1;
+/* v1.28.90 — 자동 적응형 해상도 보호(Adaptive DPR)
+ *  · 최근 프레임 평균이 45fps 미만으로 1.2초 이상 지속 → DPR 한 단계 하향 (2.0→1.75→1.5 · 최저 1.5)
+ *  · 55fps 이상이 4초 이상 유지 → 설정한 목표 DPR 로 0.25씩 부드럽게 복구
+ *  · 버퍼 재생성(setPixelRatio→setSize)은 140ms 디바운스 — 잦은 버퍼 재생성 금지
+ *  · 그래도 최저 DPR 에서 느리면 그림자 맵을 잠시 끕니다(복구 시 다시 켜짐) */
+const ADAPT = { lowMs: 1200, highMs: 4000, lowFps: 45, highFps: 55, step: 0.25, floor: 1.5, debounceMs: 140 };
+let adMs = 16.7, adLow = 0, adHigh = 0, adTimer = 0, adEnabled = true, adChanges = 0, adLastDir = '';
 let DPR_BASE = dprCap();
 let dprNow = DPR_BASE;
 G.dpr = dprNow;
+G.dprTarget = DPR_BASE;
 
-/* v1.27.1 — 적응형 품질 3단계: ① 픽셀비 0.25씩 하향(1.25까지) → ② 그림자 끄기 →
- *  ③ (그래도 느리면) 그림자 해상도·범위를 낮추는 단계로 대체.
- *  v1.28.36 — 최저 하한을 0.85 → 1.1 로 올려 경기 중 화질이 뭉개지지 않게 합니다.
- *  프레임이 다시 여유로우면 역순으로 조금씩 올립니다. */
-function adaptQuality(raw) {
-  if (TESTMODE || PERF) return;
-  const ms = Math.min(0.12, Math.max(0.001, raw)) * 1000;
-  frameMs += (ms - frameMs) * 0.06;
-  qCount++;
-  if (qCount < 30) return;
-  qCount = 0;
-  const base = dprCap();
-  /* v1.28.89 — 로비에서는 하한 1.75 유지: A25 에서 2.5→점진 하향은 하되 1.75 밑으로는 내리지 않아 선명함 유지 */
-  const floor = DPR_LOBBY_ON ? Math.min(base, 1.75) : DPR_MIN;
-  if (frameMs > 21.5) {
-    qSlow++; qFast = 0;
-    if (qSlow < 2) return;
-    qSlow = 0;
+function resetAdaptive() { adMs = 16.7; adLow = 0; adHigh = 0; G.dprTarget = DPR_BASE; }
+function _adFloor() { return Math.min(DPR_BASE, DPR_LOBBY_ON ? 1.75 : ADAPT.floor); }
+function _adApplyNow() {
+  if (adTimer) { clearTimeout(adTimer); adTimer = 0; }
+  if (Math.abs(renderer.getPixelRatio() - dprNow) > 1e-4) renderer.setPixelRatio(dprNow);
+  G.dpr = dprNow; G.dprTarget = DPR_BASE;
+}
+function _adSchedule() {
+  if (adTimer) clearTimeout(adTimer);
+  adTimer = setTimeout(() => { adTimer = 0; _adApplyNow(); }, ADAPT.debounceMs);
+}
+function adaptiveFeed(rawSec) {
+  if (!adEnabled) return;
+  const ms = Math.min(400, Math.max(2, rawSec * 1000));
+  adMs += (ms - adMs) * 0.12;
+  const fps = 1000 / adMs;
+  const floor = _adFloor();
+  if (fps < ADAPT.lowFps) { adLow += ms; adHigh = 0; }
+  else if (fps >= ADAPT.highFps) { adHigh += ms; adLow = 0; }
+  else { adLow = 0; adHigh = 0; }
+  if (adLow >= ADAPT.lowMs) {
+    adLow = 0;
     if (dprNow > floor + 0.001) {
-      dprNow = Math.max(floor, dprNow - 0.25);
-      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
+      dprNow = Math.max(floor, +(dprNow - ADAPT.step).toFixed(3));
+      adChanges++; adLastDir = 'down'; _adSchedule();
     } else if (!shadowOff && renderer.shadowMap.enabled) {
       shadowOff = true; renderer.shadowMap.enabled = false; G.shadowOff = true;
     }
-    /* v1.28.36 — 1.1 아래로는 내리지 않습니다(화질 급락 방지). 더 느리면 그림자만 끈 상태로 유지 */
-  } else if (frameMs < 14.2) {
-    qFast++; qSlow = 0;
-    if (qFast < 4) return;
-    qFast = 0;
-    if (dprNow < base) {
-      dprNow = Math.min(base, dprNow + 0.25);
-      renderer.setPixelRatio(dprNow); G.dpr = dprNow;
+  } else if (adHigh >= ADAPT.highMs) {
+    adHigh = 0;
+    if (dprNow < DPR_BASE - 0.001) {
+      dprNow = Math.min(DPR_BASE, +(dprNow + ADAPT.step).toFixed(3));
+      adChanges++; adLastDir = 'up'; _adSchedule();
     } else if (shadowOff) {
       shadowOff = false; renderer.shadowMap.enabled = true; G.shadowOff = false;
     }
-  } else { qSlow = 0; qFast = 0; }
+  }
+}
+function adaptQuality(raw) {
+  if (TESTMODE || PERF) return;
+  const ms = Math.min(0.4, Math.max(0.001, raw)) * 1000;
+  frameMs += (ms - frameMs) * 0.06;
+  adaptiveFeed(raw);
+}
+function adaptiveState() {
+  return { enabled: adEnabled, dpr: +dprNow.toFixed(3), applied: +renderer.getPixelRatio().toFixed(3), target: +DPR_BASE.toFixed(3),
+    gfx: gfxQualityKey(), cap: gfxDprCap(), deviceDpr: +(window.devicePixelRatio || 1).toFixed(2),
+    emaMs: +adMs.toFixed(2), fps: +(1000 / adMs).toFixed(1), lowMs: Math.round(adLow), highMs: Math.round(adHigh),
+    changes: adChanges, lastDir: adLastDir, floor: +_adFloor().toFixed(2), shadowOff: !!shadowOff, pending: !!adTimer };
+}
+function adaptiveSim(fps, sec, apply) {
+  /* 검증용 시뮬레이션: 실제 적응 로직에 합성 프레임(fps·sec)을 주입합니다. apply===false 면 버퍼 재할당 없이 값만 갱신 */
+  adEnabled = true;
+  const n = Math.max(1, Math.round(sec * fps));
+  for (let i = 0; i < n; i++) adaptiveFeed(1 / fps);
+  if (apply === false) { if (adTimer) { clearTimeout(adTimer); adTimer = 0; } G.dprTarget = DPR_BASE; }
+  else _adApplyNow();
+  return adaptiveState();
+}
+/* v1.28.90 — 그래픽 화질 설정 적용(보통 1.75 / 선명 2.0 / 최고 2.25) */
+function gfxState() {
+  return { quality: gfxQualityKey(), cap: gfxDprCap(), options: Object.assign({}, GFX_DPR), deviceDpr: +(window.devicePixelRatio || 1).toFixed(2),
+    dpr: +renderer.getPixelRatio().toFixed(3), buffer: [canvas.width, canvas.height], css: [canvas.clientWidth, canvas.clientHeight], adaptive: adaptiveState() };
+}
+function applyGfxQuality(key) {
+  const k = GFX_DPR[key] ? key : 'normal';
+  save.settings.gfxQuality = k;
+  persist();
+  DPR_BASE = dprCap();
+  dprNow = DPR_BASE;
+  if (shadowOff) { shadowOff = false; if (!PERF) { renderer.shadowMap.enabled = true; G.shadowOff = false; } }
+  resetAdaptive();
+  if (adTimer) { clearTimeout(adTimer); adTimer = 0; }
+  renderer.setPixelRatio(dprNow);
+  G.dpr = dprNow; G.dprTarget = DPR_BASE;
+  return gfxState();
 }
 
 function stepGame(rawDt) {
@@ -4971,7 +5279,7 @@ function stepGame(rawDt) {
   G.hitstop = 0;
   G.timeScale = 1;
   G.menuT += rawDt;
-  if (ui._mm && ui._mm.active) ui.updateMatchQueue();   /* v1.28.89 — 매칭 큐 레이더 진행 */
+  if (ui._mm && ui._mm.active) ui.updateMatchQueue();   /* v1.28.90 — 매칭 큐 레이더 진행 */
   /* v1.28.52 — 주스감: 스매시·킬 임팩트 직후 짧은 히트스톱(25~40ms). 게임 시간만 잠깐 멈춥니다. */
   if (G.hitstopT > 0) {
     G.hitstopT = Math.max(0, G.hitstopT - rawDt);
@@ -4987,7 +5295,7 @@ function stepGame(rawDt) {
     G.lobbyFrames = (G.lobbyFrames || 0) + 1;
     if (!document.hidden && !viewer.open) {
       if (isLobby2D()) {
-        /* v1.28.89 — 2D 키아트 로비: 3D 선수·카메라 갱신과 렌더를 쉬어 A25 발열·렉을 줄입니다 */
+        /* v1.28.90 — 2D 키아트 로비: 3D 선수·카메라 갱신과 렌더를 쉬어 A25 발열·렉을 줄입니다 */
         G.lobbyT = (G.lobbyT || 0) + rawDt;
         G.lobbyPaused = false;
       } else {
@@ -5063,7 +5371,7 @@ function frame() {
     /* v1.28.80 — 로비 30fps 강제 캡 해제 → 인게임과 같은 60fps (사용자: "가운데 캐릭이 툭툭 끊겨")
      *  · 예전: performance.now() 경과 >= 33ms 일 때만 renderer.render → 로비 캐릭터가 30fps 로 툭툭 끊김
      *  · 탭 숨김(frame 첫 줄 document.hidden early-return)·3D 뷰어 열림(viewer.open) 시 일시정지는 그대로 유지
-     *  v1.28.89 — 2D 키아트 로비(기본)에서는 3D 렌더를 생략 → 배터리·렉 절약(설정에서 3D 캐릭터 로비 선택 가능) */
+     *  v1.28.90 — 2D 키아트 로비(기본)에서는 3D 렌더를 생략 → 배터리·렉 절약(설정에서 3D 캐릭터 로비 선택 가능) */
     if (G.phase === 'menu' && isLobby2D()) {
       G.lobbyRendersPaused = (G.lobbyRendersPaused || 0) + 1;
     } else {
@@ -5089,7 +5397,7 @@ document.addEventListener('visibilitychange', () => {
  *  (v1.27~49 은 선수를 (-1.5,0,-6)에 세우려 했지만 바로 뒤 updatePlayerBody 가 P(0,-2.6)으로
  *   덮어써, 실제 화면은 9m 밖 작은 뒷모습 + 320 에서는 하단 패널에 얼굴만 겨우 보였습니다.)
  * ============================================================ */
-const MENU_FACE_YAW = Math.PI;   /* v1.28.89 — 로비 기본 자세: 카메라 정면 0°(양 어깨·양 눈 좌우 대칭) */
+const MENU_FACE_YAW = Math.PI;   /* v1.28.90 — 로비 기본 자세: 카메라 정면 0°(양 어깨·양 눈 좌우 대칭) */
 const MENU_SPANS = [
   /* part: 화면 아래 끝에 두는 신체 부위 / cy: 카메라 높이(m) / minPx: 이 배율(px per m) 이상이면 채택 */
   { id: 'full',  part: 'foot',  cy: 1.02, minPx: 115 },   // 머리~신발 전신
@@ -5172,7 +5480,7 @@ function solveMenuFrame(band, A, px, pz) {
     return { d, cy, ly };
   };
   const bandH = Math.max(60, band.bottom - band.top);
-  /* v1.28.89 — 머리 위 여유(헤드룸): 정수리 위 오버헤드 하트·말풍선이 상단 HUD에 가리지 않고 얼굴이 화면 중앙~상단에 시원하게 보이도록 */
+  /* v1.28.90 — 머리 위 여유(헤드룸): 정수리 위 오버헤드 하트·말풍선이 상단 HUD에 가리지 않고 얼굴이 화면 중앙~상단에 시원하게 보이도록 */
   const headroom = Math.round(Math.min(142, Math.max(76, bandH * 0.26)));
   const topLim = band.top + headroom;
   let pick = MENU_SPANS[MENU_SPANS.length - 1];
@@ -5214,7 +5522,7 @@ function lobbyHeadScreen() {
   } catch (e) { return { x: (window.innerWidth || 390) / 2, y: 250 }; }
 }
 function spawnLobbyHearts(x, y) {
-  /* v1.28.89 — 하린 핑크 하트 💕 팝업: 벽시계 대신 '게임 시간(G.lobbyT)'으로 진행해 느린 기기·캡처에서도
+  /* v1.28.90 — 하린 핑크 하트 💕 팝업: 벽시계 대신 '게임 시간(G.lobbyT)'으로 진행해 느린 기기·캡처에서도
    *  반응(포즈)과 같은 리듬으로 보입니다. 정수리 양옆·위(0.34m 위 앵커 hs.y 기준)에서 피어올라 머리 주변에 머묾 */
   const box = document.getElementById('lobby-hearts');
   if (!box) return 0;
@@ -5259,7 +5567,7 @@ function updateLobbyHearts() {
   if (!alive && t > 1.5) { try { box.innerHTML = ''; } catch (e) { /* 무시 */ } box._items = null; }
 }
 function lobbyBubbleTopY() {
-  /* v1.28.89 — 말풍선을 정수리 위로: 실제 정수리 픽셀 y 기준 + 오버헤드 하트 손끝 위로 올려 얼굴·손을 가리지 않음 */
+  /* v1.28.90 — 말풍선을 정수리 위로: 실제 정수리 픽셀 y 기준 + 오버헤드 하트 손끝 위로 올려 얼굴·손을 가리지 않음 */
   let yTop = null;
   try {
     const v = new THREE.Vector3();
@@ -5279,7 +5587,7 @@ function lobbyBubbleTopY() {
 }
 function lobbyTap(id) {
   if (G.phase !== 'menu' || !playerBody) return { ok: false, reason: 'phase' };
-  if (isLobby2D()) return { ok: false, reason: 'lobby2d' };   /* v1.28.89 — 2D 키아트 로비에서는 3D 톡! 반응은 가방 3D 캐릭터 히어로/시합 세리머니에서 */
+  if (isLobby2D()) return { ok: false, reason: 'lobby2d' };   /* v1.28.90 — 2D 키아트 로비에서는 3D 톡! 반응은 가방 3D 캐릭터 히어로/시합 세리머니에서 */
   const female = playerBody._isFemale === true;
   const list = lobbyTapList(female);
   const seq = G.lobbyTapSeq || 0;
@@ -5290,7 +5598,7 @@ function lobbyTap(id) {
   if (!id) G.lobbyTapSeq = seq + 1;
   const hs = lobbyHeadScreen();
   G.lobbyTap = { at: performance.now(), id: def.id, name: def.name, icon: def.icon, line: def.line, hearts: !!def.hearts, female, n: (G.lobbyTapSeq || 1) };
-  /* v1.28.89 — 말풍선도 포즈 지속 시간(def.dur)에 맞춰 함께 유지 */
+  /* v1.28.90 — 말풍선도 포즈 지속 시간(def.dur)에 맞춰 함께 유지 */
   G.lobbyTapUntil = G.lobbyTap.at + Math.round(def.dur * 1000) + 100;
   const bub = document.getElementById('lobby-bubble');
   if (bub) {
@@ -5307,7 +5615,7 @@ function lobbyTap(id) {
 function updateLobbyBubble() {
   const bub = document.getElementById('lobby-bubble');
   updateLobbyHearts();
-  /* v1.28.89 — 말풍선 표시 시간을 벽시계 대신 게임 시간 반응(lobbyA)에 동기 → 느린 기기에서도 포즈와 함께 유지 */
+  /* v1.28.90 — 말풍선 표시 시간을 벽시계 대신 게임 시간 반응(lobbyA)에 동기 → 느린 기기에서도 포즈와 함께 유지 */
   const bodyAct = !!(playerBody && playerBody.lobbyA);
   const until = G.lobbyTapUntil || 0;
   const now = performance.now();
@@ -5373,7 +5681,7 @@ function updateMenuCam(dt) {
     camera.lookAt(mc[3], mc[4], mc[5]);
   } else {
     fr = menuFrame(px, pz);
-    /* v1.28.89 — 로비 정면 0° 고정: 카메라를 주인공 바로 앞(px)에 두어 양 어깨·양 눈이 좌우 대칭으로 보이게(좌우 흔들림 제거) */
+    /* v1.28.90 — 로비 정면 0° 고정: 카메라를 주인공 바로 앞(px)에 두어 양 어깨·양 눈이 좌우 대칭으로 보이게(좌우 흔들림 제거) */
     const lift = Math.sin(t * 0.33 + 0.7) * 0.028;
     camera.position.set(px, fr.cy + lift, pz - fr.d);
     camera.lookAt(px, fr.ly, pz);
@@ -6990,7 +7298,11 @@ function tutorialEnterStep(idx) {
   t.step = idx;
   t.busy = false;
   t.lastResult = null;
+  t.stepMiss = 0; t.stepT0 = G.now; t.stepAttempts = 0; t.launchesPending = 0;
   const st = steps[idx];
+  /* v1.28.90 — 단계별 셔틀 배율(리시브 0.42 · 스매시 0.5 · 나머지 0.65) */
+  t.slow = st.slow != null ? st.slow : TUTORIAL_SHUTTLE_SLOW;
+  t.stepStartX = 0; t.stepStartZ = 0;
   G.incoming = null; G.netFault = false;
   P.pending = null; P.swingCool = 0; P.lunge = 0; P.lungeHold = 0; P.air = false; P.jy = 0; P.jvy = 0;
   P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.stepKind = 'idle'; P.footPhase = 1; P.recoverT = 0;
@@ -7010,10 +7322,11 @@ function tutorialEnterStep(idx) {
     P.x = st.px != null ? st.px : 0;
     P.z = st.pz != null ? st.pz : -2.6;
     P.vx = 0; P.vz = 0;
+    t.stepStartX = P.x; t.stepStartZ = P.z;
     playerBody.root.position.set(P.x, 0, P.z);
     if (playerBody.resetForServe) playerBody.resetForServe(false);
     ui.showServe(false);
-    /* v1.28.66 — "너무빨라": 이동(0)을 뺀 피딩 단계는 발사 전 준비 여유(1.0초) + 시각 신호 뒤 0.65× 공이 날아옵니다 */
+    /* v1.28.66 — 발사 전 준비 여유(1.0초) + 시각 신호 뒤 느린 공이 날아옵니다 */
     scheduleTutorialBall(t, st);
   }
   tutorialRefreshUi();
@@ -7078,7 +7391,7 @@ function launchTutorialBall(st) {
   G.rallyShots = 0;
   G.rally = 0;
   G.netFault = false;
-  /* v1.28.66 — 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
+  /* 준비 여유(1.0s) 동안 자동 복귀 스텝으로 선수가 밀리지 않게, 발사 직전에 단계 지정 위치로 고정 */
   P.x = st.px != null ? st.px : 0;
   P.z = st.pz != null ? st.pz : -2.6;
   P.vx = 0; P.vz = 0; P.smx = 0; P.smz = 0; P.stepT = 0; P.stepHold = 0; P.recoverT = 0; P.pending = null; P.swingCool = 0;
@@ -7087,7 +7400,7 @@ function launchTutorialBall(st) {
   G.lastShotType = inc.shotType || (inc.kind === 'net' ? 'drop' : (inc.kind === 'drive' ? 'drive' : (inc.kind === 'smash' ? 'smash' : 'clear')));
   G.lastShotKind = st.title;
   t.launches = (t.launches || 0) + 1;
-  /* v1.28.66 — 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
+  /* 검증용: 이 공의 정상 속도 비행 시간(best.t)과 실제 발사 시각(G.now) */
   t.flightExpect = +best.t.toFixed(3); t.flightStart = G.now;
   G.guide.x = best.landX; G.guide.z = best.landZ; G.guide.t = best.t; G.guide.in = true; G.guide.on = true;
   G.guideLive = 0;
@@ -7125,15 +7438,32 @@ function retryTutorialStep() {
 
 function tutorialPraise(text, bad) { ui.tutorialPraise(text, !!bad); }
 
+/* v1.28.90 — 막힘 방지: 2회 빗나감·시간 초과·일정 거리 이동 시에도 부드럽게 '좋아요! 다음으로!' 진행 */
+function tutorialPass(text, delay) {
+  const t = G.tutorial;
+  if (!t || t.done || t.busy) return false;
+  const idx = t.step, tok = t.token;
+  t.busy = true;
+  t.cleared = Math.max(t.cleared || 0, idx + 1);
+  t.lastResult = { step: (TUTORIAL_STEPS[idx] || {}).id, type: 'pass', ok: true, gentle: true };
+  tutorialPraise(text || '좋아요! 다음으로!', false);
+  ui.callout(text || '좋아요! 다음으로!', 'good small', 760);
+  sfx.combo(2);
+  after(delay == null ? 0.75 : delay, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+  return true;
+}
+
 function tutorialHit() {
   const t = G.tutorial;
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
-  if (!st || !st.expect) return;
+  if (!st) return;
+  if (!st.expect && !st.anyHit) return;
   const type = G.lastShotType || '';
   const okTypes = st.expect || [];
-  const ok = okTypes.indexOf(type) >= 0;
-  t.attempts = (t.attempts || 0) + 1;
+  /* v1.28.90 — 리시브(anyHit): 방향 상관없이 1회 넘기면 성공 */
+  const ok = st.anyHit ? true : okTypes.indexOf(type) >= 0;
+  t.attempts = (t.attempts || 0) + 1; t.stepAttempts = (t.stepAttempts || 0) + 1;
   t.lastResult = { step: st.id, type, ok };
   t.busy = true;
   const tok = t.token;
@@ -7141,21 +7471,29 @@ function tutorialHit() {
   if (ok) {
     t.success = (t.success || 0) + 1;
     t.cleared = Math.max(t.cleared || 0, idx + 1);
-    const label = (SHOT[type] && SHOT[type].label) || st.title;
-    const praise = ['나이스!', '딱이야!', '좋아요!', '완벽해!', '감 잡았네요!'][idx % 5];
-    tutorialPraise(praise + ' ' + label, false);
-    ui.callout(label + ' 성공!', 'perfect', 720);
-    sfx.combo(3);
-    after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+    const label = st.anyHit ? (SHOT[type] && SHOT[type].label) || st.title : ((SHOT[type] && SHOT[type].label) || st.title);
+    const praise = st.anyHit ? ['나이스!', '좋아요!', '딱이야!'][idx % 3] : ['나이스!', '딱이야!', '좋아요!', '완벽해!'][idx % 4];
+    tutorialPraise(st.id === 'smash' ? '쾅! 스매시 성공!' : (praise + ' ' + label), false);
+    ui.callout(st.id === 'smash' ? '스매시 성공!' : (label + ' 성공!'), 'perfect', 760);
+    sfx.combo(st.id === 'smash' ? 4 : 3);
+    after(st.id === 'smash' ? 1.0 : 0.8, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   } else {
-    /* v1.28.66 — "그어지는대로 하는데 잘안되는거 같아": 원인별 한 줄 힌트를 즉시 (세게/살살/방향) */
+    t.stepMiss = (t.stepMiss || 0) + 1;
     const hint = tutorialFailHint(st, type, G.lastSwing || {});
     t.lastHint = hint;
     t.lastResult = { step: st.id, type, ok, hint };
+    if (t.stepMiss >= 2) {
+      /* 2회 빗나감 → 더 조이지 않고 부드럽게 다음 단계로 */
+      t.busy = false;
+      tutorialPass('좋아요! 다음으로!', 0.7);
+      return;
+    }
     tutorialPraise(hint, true);
     ui.callout(hint, 'late small', 900);
     sfx.lose();
-    after(1.15, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
+    /* 한 번 더 천천히 — 다음 공은 조금 더 느리게(막힘 방지) */
+    t.slow = Math.max(0.32, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.82);
+    after(1.05, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
   }
 }
 
@@ -7174,10 +7512,10 @@ function tutorialFailHint(st, got, gs) {
     if (dir === 'flat') return '살살 위로 올려 보세요!';
     return '살살 올려 보세요!';
   }
-  if (expect === 'smash') return dir === 'down' ? '조금만 더 세게! 아래로 강하게 내려쳐요!' : '아래로 강하게 내려쳐요!';
+  if (expect === 'smash') return dir === 'down' ? '조금만 더 세게! 아래로 강하게 내려쳐요!' : '↓ 아래로 쫙! 내려쳐요!';
   if (expect === 'drive') return dir === 'flat' ? '조금만 더 세게 옆으로!' : '옆으로 빠르게 그어요!';
   if (expect === 'push') return '위에서 아래로 내려밀어요!';
-  return '다시 한 번 — ' + (st.title || '');
+  return '한 번 더! ' + (st.title || '');
 }
 
 function tutorialServe(type) {
@@ -7185,7 +7523,7 @@ function tutorialServe(type) {
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
   if (!st || st.id !== 'serve') return;
-  t.attempts = (t.attempts || 0) + 1;
+  t.attempts = (t.attempts || 0) + 1; t.stepAttempts = (t.stepAttempts || 0) + 1;
   const ok = type === 'long';
   t.lastResult = { step: 'serve', type: type === 'short' ? 'serveShort' : 'serveLong', ok };
   t.busy = true;
@@ -7194,13 +7532,15 @@ function tutorialServe(type) {
   if (ok) {
     t.success = (t.success || 0) + 1;
     t.cleared = Math.max(t.cleared || 0, idx + 1);
-    tutorialPraise('서브 성공!', false);
-    ui.callout('서브 성공!', 'perfect', 720);
-    sfx.combo(2);
-    after(0.9, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+    tutorialPraise('나이스! 서브 성공!', false);
+    ui.callout('서브 성공!', 'perfect', 760);
+    sfx.combo(3);
+    after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   } else {
-    tutorialPraise('위로 스와이프! 다시', true);
-    ui.callout('위로 스와이프해 서브', 'late small', 800);
+    t.stepMiss = (t.stepMiss || 0) + 1;
+    if (t.stepMiss >= 2) { t.busy = false; tutorialPass('좋아요! 다음으로!', 0.7); return; }
+    tutorialPraise('↑ 위로 길게 그어요!', true);
+    ui.callout('↑ 위로 툭! 다시', 'late small', 850);
     after(1.0, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
   }
 }
@@ -7221,13 +7561,19 @@ function tutorialBallEnd(who, reason) {
     after(0.6, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done && !t.busy) { retryTutorialStep(); } });
     return;
   }
-  /* 미스 — 같은 단계 공을 다시 띄웁니다 */
-  t.busy = true;
+  /* 미스 — 1회는 더 느린 공으로 다시, 2회째는 막지 않고 부드럽게 다음 단계로 */
+  t.stepMiss = (t.stepMiss || 0) + 1;
   t.misses = (t.misses || 0) + 1;
-  tutorialPraise('놓쳤어요 · 같은 공 다시!', true);
-  ui.callout('MISS · 다시', 'bad small', 800);
-  sfx.lose();
-  after(1.0, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
+  if (t.stepMiss >= 2) {
+    t.busy = true;
+    tutorialPass('좋아요! 다음으로!', 0.7);
+    return;
+  }
+  t.busy = true;
+  t.slow = Math.max(0.32, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.82);
+  tutorialPraise('괜찮아요 · 더 느린 공!', true);
+  ui.callout('괜찮아요 · 한 번 더!', 'good small', 760);
+  after(0.95, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
 }
 
 function tutorialUpdate(dt) {
@@ -7240,20 +7586,28 @@ function tutorialUpdate(dt) {
     if (G.now >= t.readyAt) { t.pendingLaunch = false; launchTutorialBall(st); }
     return;
   }
-  if (st.id !== 'move') return;
-  if (!G.guide.on) return;
-  const d = Math.hypot(P.x - G.guide.x, P.z - G.guide.z);
-  if (d <= (st.ringR || 0.62)) {
-    t.busy = true;
-    t.success = (t.success || 0) + 1;
-    t.cleared = Math.max(t.cleared || 0, 1);
-    t.lastResult = { step: 'move', type: 'move', ok: true };
-    tutorialPraise('좋아요! 링 안에 들어왔어요', false);
-    ui.callout('이동 성공!', 'perfect', 720);
-    sfx.combo(2);
-    const tok = t.token;
-    const idx = t.step;
-    after(0.8, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+  if (st.id === 'move') {
+    /* v1.28.90 — 빛나는 원(착지 링) 안에 들어오면 즉시 완료 · 일정 거리 이동해도 완료 · 6초 지나면 부드럽게 다음 */
+    const reached = G.guide.on && Math.hypot(P.x - G.guide.x, P.z - G.guide.z) <= (st.ringR || 0.80);
+    const moved = Math.hypot(P.x - (t.stepStartX || 0), P.z - (t.stepStartZ || 0));
+    if (reached || moved >= (st.movePass || 1.25)) {
+      t.busy = true;
+      t.success = (t.success || 0) + 1;
+      t.cleared = Math.max(t.cleared || 0, t.step + 1);
+      t.lastResult = { step: 'move', type: 'move', ok: true };
+      tutorialPraise(reached ? '좋아요! 빛나는 원에 도착!' : '좋아요! 잘 움직였어요!', false);
+      ui.callout('이동 성공!', 'perfect', 720);
+      sfx.combo(2);
+      const tok = t.token;
+      const idx = t.step;
+      after(0.75, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+      return;
+    }
+  }
+  /* v1.28.90 — 시간이 지나도 막히지 않게: 단계별 제한 시간 경과 → '좋아요! 다음으로!' */
+  const lim = st.timeLimit || 9;
+  if (t.stepT0 != null && G.now - t.stepT0 >= lim) {
+    tutorialPass('좋아요! 다음으로!', 0.6);
   }
 }
 
@@ -7269,6 +7623,7 @@ function startTutorial(from) {
     token: (G.tutorialToken || 0) + 1, busy: false, done: false,
     t0: performance.now ? performance.now() : Date.now(), from: from || 'menu', lastResult: null,
     pendingLaunch: false, readyAt: 0, lastHint: null, launchesPending: 0, slow: TUTORIAL_SHUTTLE_SLOW, readySec: TUTORIAL_READY_SEC,
+    stepMiss: 0, stepT0: 0, stepAttempts: 0, stepStartX: 0, stepStartZ: 0,
   };
   G.lastSwing = null;
   G.tutorialToken = t.token;
@@ -7301,7 +7656,7 @@ function finishTutorial(reason) {
       save.flags.tutorialDone = true;
       addCoins(TUTORIAL_REWARD.coins);
       addKeys(TUTORIAL_REWARD.keys);
-      /* v1.28.89 — 첫 튜토리얼 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (온보딩: 열쇠로 바로 열기 체험) */
+      /* v1.28.90 — 첫 튜토리얼 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (온보딩: 열쇠로 바로 열기 체험) */
       let chestGrant = null;
       try { chestGrant = grantChestSafe('wood'); } catch (e) { chestGrant = null; }
       persist();
@@ -7596,7 +7951,7 @@ window.__SR_BOOT_DEFER_RENDER = true;
 
 goMenu();
 
-/* v1.28.89 — 첫 로딩 단축: 부팅 시점에 SW 가 페이지를 제어하고 있었는지 기록(첫 방문이면 false).
+/* v1.28.90 — 첫 로딩 단축: 부팅 시점에 SW 가 페이지를 제어하고 있었는지 기록(첫 방문이면 false).
  *  로비가 열리면 SW 에 알려 '필수 외 자산 백그라운드 캐시'를 시작하게 합니다. */
 window.__SR_SW_AT_BOOT = !!(typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller);
 
@@ -7606,7 +7961,7 @@ window.__SR_SW_AT_BOOT = !!(typeof navigator !== 'undefined' && navigator.servic
 if (isVrmAvatar(avatarId()) && !vrmCtl) playerBody.body.visible = false;
 setTimeout(() => {
   if (isVrmAvatar(avatarId()) && !vrmCtl && vrmStatus !== 'loading') {
-    /* v1.28.89 — boot:true: 부팅 중 VRM 부착은 스플래시 웜업 'compile' 태스크가 VRM 포함해 한 번에 컴파일·프라임 */
+    /* v1.28.90 — boot:true: 부팅 중 VRM 부착은 스플래시 웜업 'compile' 태스크가 VRM 포함해 한 번에 컴파일·프라임 */
     loadAndAttachVrm(avatarId(), { toast: false, boot: true }).then(() => {
       try { if (ui.menuTab === 'bag') ui.renderBag(); } catch (e) { /* 무시 */ }
     }).catch(() => {}).then(() => _bootVrmSettled());
@@ -7638,6 +7993,7 @@ window.__SR_WARM_DONE = false;
 function _startRafLoop() {
   if (_rafLoopStarted) return;
   _rafLoopStarted = true;
+  sweepForceSinglePass(scene);
   const raf = () => { requestAnimationFrame(raf); frame(); };
   requestAnimationFrame(raf);
 }
@@ -7668,7 +8024,7 @@ function compileSceneAsync(timeoutMs) {
 }
 let _warmCompile = null;
 const _warmT0 = performance.now();
-/* v1.28.89 — 첫 로딩 단축: 스플래시 웜업은 '로비에 지금 보이는 것'만 먼저 끝냅니다.
+/* v1.28.90 — 첫 로딩 단축: 스플래시 웜업은 '로비에 지금 보이는 것'만 먼저 끝냅니다.
  *   ① env(환경맵)  ② 대형 지연 텍스처(16ms 청크)  ③ VRM 부착 대기(최대 6.5초)  ④ 로비 컴파일 + 프라임 1프레임
  *  비선택 코트(해변·네온·선셋·블로섬) 생성·재컴파일·라이벌 VRM 은 _postLobbyWarm() 이 로비가 열린 뒤 유휴 시간에 합니다.
  *  (VRM 이 아직 안 붙었으면 기다렸다가 붙은 뒤 한 번에 컴파일 → VRM 셰이더·텍스처 이중 컴파일 제거 · 구형 도형은 계속 숨김) */
@@ -7679,7 +8035,7 @@ const _warmTasks = [
       _warmPerf.deferredLeft = r.remaining;
       return r.remaining > 0;   // 남으면 다음 프레임에 계속
     } },
-  /* v1.28.89 — 짧게(최대 1.5초) VRM 부착을 기다린 뒤 gym 프라임: VRM 파싱이 무거운 프라임 뒤에 갈히지 않게 */
+  /* v1.28.90 — 짧게(최대 1.5초) VRM 부착을 기다린 뒤 gym 프라임: VRM 파싱이 무거운 프라임 뒤에 갈히지 않게 */
   { name: 'vrm-boot', run: () => {
       if (!isVrmAvatar(avatarId()) || _bootVrmDone) return false;
       return (performance.now() - _warmT0 < 1500);
@@ -7705,7 +8061,7 @@ const _warmTasks = [
       _warmPerf.vrmInPrime = !!(vrmCtl && vrmCtl.holder && vrmCtl.holder.visible);
       _warmMark('compilePrime', t);
     } },
-  /* v1.28.89 — VRM 부착·비동기 컴파일이 끝나면 스플래시를 닫기 전에 VRM 포함 로비 프레임을 한 장 더 그립니다.
+  /* v1.28.90 — VRM 부착·비동기 컴파일이 끝나면 스플래시를 닫기 전에 VRM 포함 로비 프레임을 한 장 더 그립니다.
    *  (gym 프라임 + VRM 프레임을 나눠서 한 프레임이 수초로 길어지지 않게 — 소프트웨어 GL 장시간 롱태스크 방지)
    *  VRM 이 6.5초 안에 안 오면 그리지 않고 넘겨 타임아웃 폴백·안전망(_finishWarm)에 맡깁니다. */
   { name: 'vrm-frame', run: () => {
@@ -7737,7 +8093,7 @@ function _bootVrmSettled() {
   const ws = _bootVrmWaiters.splice(0);
   ws.forEach((fn) => { try { fn(); } catch (e) { /* 무시 */ } });
 }
-/* v1.28.89 — 로비가 '실제로 열린' 직후(스플래시 페이드아웃 완료) 1회 실행.
+/* v1.28.90 — 로비가 '실제로 열린' 직후(스플래시 페이드아웃 완료) 1회 실행.
  *   · rAF 루프 시작: 예전에는 스플래시 ready 와 동시에 시작해서 페이드아웃 0.5초 동안
  *     무거운 첫 로비 프레임들이 스플래시 닫힘을 프레임 단위로 밀어냈습니다(느린 기기·소프트웨어 GL).
  *   · SW 에 로비 열림을 알림 → 필수 셸 외 자산(썸네일 34·상자 6·다른 VRM·기타 이미지)을 유휴에 백그라운드 캐시
@@ -7746,6 +8102,7 @@ let _lobbyOpenHooked = false;
 let _postWarmDone = false;
 function _afterLobbyOpen() {
   if (!TESTMODE) _startRafLoop();
+  try { initBackNav(); } catch (e) { /* 무시 */ }
   _warmPerf.lobbyOpenAt = Math.round(performance.now());
   try {
     const msg = { type: 'cs-lobby-ready', skipVrm: (isVrmAvatar(avatarId()) && !window.__SR_SW_AT_BOOT) ? avatarId() : null };
@@ -7762,7 +8119,7 @@ function _afterLobbyOpen() {
     }
   } catch (e) { /* 무시 */ }
   _postLobbyWarm();
-  /* v1.28.89 — 신규 세이브 첫 실행: 첫 90초 온보딩(튜토리얼 → 상자 개봉 → 파츠 장착) 자동 시작 */
+  /* v1.28.90 — 신규 세이브 첫 실행: 첫 90초 온보딩(튜토리얼 → 상자 개봉 → 파츠 장착) 자동 시작 */
   try { setTimeout(() => { try { _maybeOnboard(); } catch (e) { /* 무시 */ } }, 650); } catch (e) { /* 무시 */ }
 }
 function _postLobbyWarm() {
@@ -7796,7 +8153,7 @@ function _finishWarm() {
   _warmPerf.warmTotal = _warmPerf.warmDoneAt - _warmPerf.bootAt;
   const _go = () => {
     /* TESTMODE(헤드리스 검증)에서는 고정 스텝(S.step·ff)만 쓰도록 rAF 루프를 시작하지 않습니다.
-     * v1.28.89 — 프로덕션은 스플래시가 페이드아웃되어 hidden 이 된 순간(__SR_ON_SPLASH_HIDDEN) rAF 루프와 후속 워밍을 시작합니다.
+     * v1.28.90 — 프로덕션은 스플래시가 페이드아웃되어 hidden 이 된 순간(__SR_ON_SPLASH_HIDDEN) rAF 루프와 후속 워밍을 시작합니다.
      * (hidden 콜백이 오지 않는 ?splashhold=1 등에서는 900ms 뒤 한 번만 시작) */
     if (window.__SPLASH && window.__SPLASH.ready) {
       window.__SPLASH.ready();
@@ -7878,6 +8235,112 @@ function resetGameData() {
   return { coins: save.coins, keys: save.keys, trophy: save.trophy, skins: ownedSkins().length };
 }
 
+/* ============================================================
+ * v1.28.90 — 뒤로 가기(삼성 하단 < · Android 하드웨어 백 · 브라우저 back) 통합 처리
+ *  · 열린 모달(가방/상점/혜택/설정/도전/확률표/획득 방법/닉네임/3D 뷰어 …) → 최상위 한 단계만 닫기(전 화면으로)
+ *  · 인게임 시합 중 → 일시정지 모달(일시정지 중 또 누르면 계속하기)
+ *  · 로비(최상단) → '정말 종료할까요?' 확인 모달 [취소] 유지 / [확인] 앱 종료
+ *  · history.pushState 센티널 + popstate 로 브라우저/웹뷰 back 가로채기 · APK 는 window.__csHandleBack() 호출
+ * ============================================================ */
+let _backInited = false, _backExiting = false, _backLast = '', _backCount = 0;
+function _isOverlayOpen(el) { return !!(el && el.classList && el.classList.contains('overlay') && el.id && !el.classList.contains('hidden')); }
+function _topModalId() {
+  /* DOM 순서상 마지막에 보이는 overlay = 가장 위에 쌓인 모달(동적 모달은 body 끝에 append) */
+  const all = document.querySelectorAll('.overlay');
+  for (let i = all.length - 1; i >= 0; i--) { if (_isOverlayOpen(all[i])) return all[i].id; }
+  return '';
+}
+function _clickId(id) { const b = document.getElementById(id); if (b) { try { b.click(); return true; } catch (e) { /* 무시 */ } } return false; }
+function _closeTopModal(id) {
+  switch (id) {
+    case 'exit-confirm': hideExitConfirm(); return 'exit-confirm-cancel';
+    case 'reset-confirm': { const o = document.getElementById('reset-confirm'); if (o) o.classList.add('hidden'); return 'reset-confirm'; }
+    case 'pause': setPause(false); return 'pause-resume';
+    case 'result': if (!_clickId('to-menu-btn')) goMenu(); return 'result-menu';
+    case 'tutend': _clickId('tutend-ok'); return 'tutend-ok';
+    case 'trainend': if (!_clickId('trainend-ok')) { const o = document.getElementById('trainend'); if (o) o.classList.add('hidden'); } return 'trainend-ok';
+    case 'levelup': if (!_clickId('lu-ok')) ui.hideLevelUp(); return 'levelup';
+    case 'chestopen': ui.closeChestReward(true); return 'chestopen';
+    case 'sharecard': ui.closeShareCard(); return 'sharecard';
+    case 'setup': ui.closeSetup(); return 'setup';
+    case 'skills': ui.closeSkills(); return 'skills';
+    case 'train': ui.closeTrain(); return 'train';
+    case 'benefit': ui.closeBenefit(); return 'benefit';
+    case 'nickmodal': ui.closeNickModal(); return 'nickmodal';
+    case 'shop': ui.closeShop(); return 'shop';
+    case 'keychest': ui.closeKeyChest(); return 'keychest';
+    case 'shop-guide': ui.closeShopGuide(); return 'shop-guide';
+    case 'odds-modal': ui.closeOddsSheet(); return 'odds-modal';
+    case 'key-info': ui.closeKeyInfo(); return 'key-info';
+    case 'challenge': ui.closeChallengeSheet(); return 'challenge';
+    case 'tactic-sheet': ui.closeTacticSheet(); return 'tactic-sheet';
+    case 'room': if (online && online.leave) online.leave('방을 나갔습니다'); return 'room-leave';
+    case 'online': if (online && online.closeLobby) online.closeLobby(); return 'online-close';
+    case 'matchq': _clickId('mq-cancel'); return 'matchq-cancel';
+    case 'matchmake': if (!_clickId('mm-cancel')) { try { cancelMatchQueue(); } catch (e) { /* 무시 */ } } return 'matchmake-cancel';
+    case 'netbanner': _clickId('netbanner-btn'); return 'netbanner';
+    case 'setbreak': { const o = document.getElementById('setbreak'); if (o) o.classList.add('hidden'); return 'setbreak'; }
+    default: { const o = document.getElementById(id); if (o) o.classList.add('hidden'); return 'generic:' + id; }
+  }
+}
+function showExitConfirm() {
+  const ov = document.getElementById('exit-confirm');
+  if (!ov) return false;
+  ov.classList.remove('hidden');
+  return true;
+}
+function hideExitConfirm() { const ov = document.getElementById('exit-confirm'); if (ov) ov.classList.add('hidden'); return true; }
+function performExitApp() {
+  /* [확인] — APK 래퍼(Android.exitApp / __csExitApp)가 있으면 그쪽으로, 웹은 window.close() → history.back() */
+  _backExiting = true;
+  hideExitConfirm();
+  try { if (window.Android && typeof window.Android.exitApp === 'function') { window.Android.exitApp(); return true; } } catch (e) { /* 무시 */ }
+  try { if (typeof window.__csExitApp === 'function' && window.__csExitApp !== performExitApp) { window.__csExitApp(); } } catch (e) { /* 무시 */ }
+  try { window.close(); } catch (e) { /* 무시 */ }
+  setTimeout(() => { try { history.back(); } catch (e) { /* 무시 */ } }, 80);
+  return true;
+}
+/* 모달 1단계 → 뷰어 → 가방/강화 화면 → 인게임 일시정지 → 로비 종료 확인 */
+function handleBackStep() {
+  _backCount += 1;
+  const ov = _topModalId();
+  if (ov) { const act = _closeTopModal(ov); _backLast = act; G.backLast = act; return { handled: true, action: act, exited: false }; }
+  if (viewer && viewer.open) { try { viewer.close(); } catch (e) { /* 무시 */ } _backLast = 'viewer'; G.backLast = 'viewer'; return { handled: true, action: 'viewer', exited: false }; }
+  if (ui.menuTab === 'bag' || ui.menuTab === 'grow') { ui.showPane('play'); _backLast = 'pane-play'; G.backLast = 'pane-play'; return { handled: true, action: 'pane-play', exited: false }; }
+  if (G.phase !== 'menu' && G.phase !== 'over' && (G.match || G.tutorial || G.feeder)) {
+    setPause(true); _backLast = 'pause-open'; G.backLast = 'pause-open';
+    return { handled: true, action: 'pause-open', exited: false };
+  }
+  showExitConfirm();
+  _backLast = 'exit-confirm'; G.backLast = 'exit-confirm';
+  return { handled: true, action: 'exit-confirm', exited: false };
+}
+function _backSentinel() { try { history.pushState({ cs: 'back' }, ''); } catch (e) { /* 무시 */ } }
+function initBackNav() {
+  if (_backInited) return;
+  _backInited = true;
+  window.addEventListener('popstate', () => {
+    if (_backExiting) return;
+    try { handleBackStep(); } catch (e) { /* 무시 */ }
+    if (!_backExiting) _backSentinel();
+  });
+  const cv = document.getElementById('exit-cancel'); if (cv) cv.addEventListener('click', () => { try { sfx.ui(); } catch (e) { /* 무시 */ } hideExitConfirm(); });
+  const ok = document.getElementById('exit-ok'); if (ok) ok.addEventListener('click', () => { try { sfx.ui(); } catch (e) { /* 무시 */ } performExitApp(); });
+  const ex = document.getElementById('exit-confirm'); if (ex) ex.addEventListener('click', (e) => { if (e.target === ex) hideExitConfirm(); });
+  _backSentinel();
+}
+/* APK WebView onBackPressed → 이 함수가 true 를 반환하면 웹앱이 처리한 것(모달 닫기·일시정지·종료 확인) */
+window.__csHandleBack = () => {
+  try {
+    if (_backExiting) return true;
+    const r = handleBackStep();
+    _backSentinel();
+    return !!(r && r.handled);
+  } catch (e) { return false; }
+};
+window.__csExitApp = () => performExitApp();
+window.__csBackState = () => ({ inited: _backInited, last: _backLast, count: _backCount, exiting: _backExiting, topModal: _topModalId(), exitOpen: !!((document.getElementById('exit-confirm') || {}).classList && !document.getElementById('exit-confirm').classList.contains('hidden')), phase: G.phase, pause: !!G.pause, tab: ui.menuTab || 'play', viewer: !!(viewer && viewer.open), hist: history.length });
+
 /* 디버그·검증용 */
 window.__ONLINE = online;
 try {
@@ -7892,14 +8355,14 @@ window.__SR = {
   rivalVrm: () => rivalVrmCtl,
   camObj: () => camera,
   G_: () => G,
-  /* v1.28.89 — 🛒 상점 검증용: 오늘의 상점 6칸 계산 · 상자 즉시 열기 가격 · 배지 개수 */
+  /* v1.28.90 — 🛒 상점 검증용: 오늘의 상점 6칸 계산 · 상자 즉시 열기 가격 · 배지 개수 */
   shop: {
     offers: (ms) => dailyShopOffers(ms),
     price: (id) => SHOP_CHEST_KEYS[id] || 0,
     badge: () => shopBadgeCount(),
     uid: () => ui,
   },
-  /* v1.28.89 — 124피스 · 온보딩 · 매칭 큐 · 로비 모드 · 가방 캐릭터 히어로 검증용 */
+  /* v1.28.90 — 124피스 · 온보딩 · 매칭 큐 · 로비 모드 · 가방 캐릭터 히어로 검증용 */
   pieces: {
     total: () => PIECE_TOTAL,
     all: () => ALL_PIECES.map((p) => ({ id: p.id, skinId: p.skinId, part: p.part, name: p.name, rarity: p.rarity, grade: p.grade })),
@@ -7916,6 +8379,8 @@ window.__SR = {
   },
   onboarding: {
     state: () => ({ active: !!onboard, step: onboard ? onboard.step : null, stepNow: G.onboardStep || null, info: G.onboardInfo || null, newbie: onboardIsNewbie(), ui: ui.onboardState(),
+      giftPieceId: (save.onboard && save.onboard.giftPieceId) || '', giftSkinId: (save.onboard && save.onboard.giftSkinId) || '', stepPieceId: onboard ? onboard.pieceId : null,
+      bagGiftPiece: ui.bagGiftPiece || '',
       flags: { done: !!(save.flags && save.flags.onboardDone), tutorialDone: !!(save.flags && save.flags.tutorialDone) } }),
     start: () => _maybeOnboard(false),
     cta: () => onboardCta(),
@@ -8175,6 +8640,8 @@ window.__SR = {
   train: (key) => startTraining(key || 'rookie'),
   /* v1.28.62 — 실전 튜토리얼 · 관리자 모드 · 오버헤드 준비 자세 검증용 */
   tutorialStart: (from) => startTutorial(from || 'test'),
+  tutorialDef: () => TUTORIAL_STEPS.map((s) => ({ id: s.id, title: s.title, kicker: s.kicker, guide: s.guide, anyHit: !!s.anyHit, timeLimit: s.timeLimit || 9, slow: s.slow != null ? s.slow : TUTORIAL_SHUTTLE_SLOW })),
+  nineStreakInfo: () => ({ every: STREAK_KEY_EVERY || 15, remain: streakKeyRemain(Math.max(0, (save.profile && save.profile.streak) | 0)) }),
   tutorialSkip: () => finishTutorial('skip'),
   tutorialState: () => {
     const t = G.tutorial;
@@ -8301,6 +8768,14 @@ window.__SR = {
   }),
   mute: (m) => { sfx.setMuted(!!m); return sfx.muted; },
   perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
+  /* v1.28.90 — 3D 화질 · 적응형 DPR · 단일패스 최적화 검증용 */
+  gfx: { state: () => gfxState(), set: (key) => applyGfxQuality(key) },
+  adaptive: { state: () => adaptiveState(), simulate: (fps, sec, apply) => adaptiveSim(fps, sec, apply), pause: () => { adEnabled = false; return true; }, resume: () => { resetAdaptive(); adEnabled = true; return true; } },
+  singlePass: { state: () => ({ forced: _spStats.forced, passes: _spStats.passes }), sweep: () => sweepForceSinglePass(scene) },
+  /* v1.28.90 — WebGL 컨텍스트 크래시 안전망 검증용 */
+  gl: { state: () => glState(), lostHandlers: () => ({ canvasLost: typeof _onGlLost === 'function', canvasRestored: typeof _onGlRestored === 'function' }), releaseHelpers: () => { try { return viewer && viewer.releaseAll ? viewer.releaseAll() : 0; } catch (e) { return 0; } } },
+  /* v1.28.90 — 뒤로 가기 처리 검증용 */
+  back: { step: () => handleBackStep(), state: () => window.__csBackState(), handle: () => window.__csHandleBack(), exitOk: () => performExitApp(), exitCancel: () => hideExitConfirm() },
   jumpSmash: () => (G.matchStats && G.matchStats.jumpSmash) || 0,
   fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count,
     /* v1.20 검증용 — 셔틀콕 비행 잔상 */
@@ -8347,6 +8822,7 @@ window.__SR = {
     sheen: () => (gym && gym.sheenState ? gym.sheenState() : null),
     /* v1.28.83 — 실사급 코트 텍스처(원목 마루 · 녹색 PVC 매트) 상태 */
     srTex: () => (gym && gym.srTexState ? gym.srTexState() : null),
+    aniso: () => (gym && gym.aniso ? gym.aniso() : null),   /* v1.28.90 — 코트 텍스처 비등방성 필터 실측 */
     srSheen: (on) => (gym && gym.srSheen ? gym.srSheen(on) : null),
     srMatColor: (hex) => (gym && gym.srMatColor ? gym.srMatColor(hex) : null),
     srFloorColor: (hex) => (gym && gym.srFloorColor ? gym.srFloorColor(hex) : null),
@@ -8705,6 +9181,8 @@ window.__SR = {
   setStreak: (n) => { save.profile.streak = Math.max(0, Math.round(n || 0)); save.profile.bestStreak = Math.max(save.profile.bestStreak || 0, save.profile.streak); persist(); try { ui.refreshMenu(); } catch (e) {} return save.profile.streak; },
   viewerObj: viewer,
   viewerState: () => viewer.state(),
+  viewerInline: () => { try { return viewer.inlineState ? viewer.inlineState() : null; } catch (e) { return null; } },
+  viewerClose: () => { try { return viewer.open ? viewer.close() : false; } catch (e) { return false; } },
   openViewer: (o) => {
     if (typeof o === 'string') {
       const sk = skinById(o);
