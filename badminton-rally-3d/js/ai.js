@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.94';
-import { COURT, DIFF } from './config.js?v=1.28.94';
+import { Athlete } from './athlete.js?v=1.28.95';
+import { COURT, DIFF } from './config.js?v=1.28.95';
 
 export const AI_STYLES = {
   defender: {
@@ -56,6 +56,12 @@ export class Opponent {
     this.vx = 0; this.vz = 0;
     this.stamina = 100;
     this.maxStamina = 100;
+    /* v1.28.95 — AI 체력 현실화: 예전에는 maxStamina 100 고정 · 회복 5.0/s(내 선수보다 2.2~5.2배 빨리 차서
+     *  긴 랠리에서도 거의 지치지 않음). 이제 난이도별 프로필(staminaMax · staminaRegen · staminaDrain)을
+     *  setStaminaProfile(diff) 로 받아 쓰고, 회복은 가만히 서 있을 때만 · 스윙/점프/런지/질주는 체력을 확실히 뺏습니다. */
+    this.staminaRegen = 1.2;
+    this.staminaDrainK = 1;
+    this.cutCd = 0;
     this.phase = 'idle';
     this.reactionT = 0;
     this.predicted = null;
@@ -90,11 +96,27 @@ export class Opponent {
 
   setRacket(cfg) { this.athlete.setRacket(cfg); }
 
+  /** v1.28.95 — 난이도별 체력 프로필 적용(매치 시작 때 main.js 가 activeDiff() 로 호출) */
+  setStaminaProfile(diff) {
+    const d = diff || {};
+    this.maxStamina = d.staminaMax != null ? +d.staminaMax : 100;
+    this.staminaRegen = d.staminaRegen != null ? +d.staminaRegen : 1.2;
+    this.staminaDrainK = d.staminaDrain != null ? +d.staminaDrain : 1;
+    this.stamina = this.maxStamina;
+    return this;
+  }
+
+  /** v1.28.95 — AI 스윙·점프·런지·급방향 전환 체력 소모(내 선수와 같은 상수 × 난이도 drain 배율) */
+  spendStamina(base) {
+    this.stamina = Math.max(0, this.stamina - base * (this.staminaDrainK || 1));
+    return this.stamina;
+  }
+
   reset() {
     this.x = 0; this.z = BASE_Z; this.vx = 0; this.vz = 0;
     this.phase = 'idle'; this.predicted = null; this.swinging = false;
     this.stamina = this.maxStamina;
-    this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0;
+    this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0; this.cutCd = 0;
     this.habitZ = 0; this.lastAntic = 0;      // v1.28.43 — 새 경기마다 구종 습관 보정 초기화
     this.clearStreak = 0; this.attackRisk = 0;  // v1.28.46 — 새 경기마다 연속 클리어 카운터·공격 실패 위험 초기화
     this.willMiss = false; this.skipBall = false;
@@ -213,7 +235,9 @@ export class Opponent {
     const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina)) * slowMul;
     const shuttle = ctx.shuttle;
 
-    this.stamina = Math.min(this.maxStamina, this.stamina + dt * 5.0);
+    /* v1.28.95 — 회복은 아래 이동 직후에 '거의 서 있을 때'만(내 선수와 같은 규칙: 랠리 55% · 서브 대기 100%).
+     *  예전의 전 프레임 dt*5.0 회복은 삭제. */
+    this.cutCd = Math.max(0, (this.cutCd || 0) - dt);
     this.offBalance = Math.max(0, this.offBalance - dt);
     this.advanceT = Math.max(0, (this.advanceT || 0) - dt);
 
@@ -262,6 +286,7 @@ export class Opponent {
     const wantX = dist > 0.04 ? (dx / dist) * maxSpeed : 0;
     const wantZ = dist > 0.04 ? (dz / dist) * maxSpeed : 0;
     const accel = diff.aiAccel * (this.offBalance > 0 ? 0.55 : 1) * slowMul;
+    const pvx = this.vx, pvz = this.vz;
     this.vx += THREE.MathUtils.clamp(wantX - this.vx, -accel * dt, accel * dt);
     this.vz += THREE.MathUtils.clamp(wantZ - this.vz, -accel * dt, accel * dt);
     if (dist < 0.06) { this.vx *= 0.7; this.vz *= 0.7; }
@@ -272,9 +297,23 @@ export class Opponent {
     //  (소품은 사이드라인 밖, 이 구간은 아웃 판정 지역이라 수비에 지장이 없습니다)
     if (this.z > 1.55 && this.z < 5.6) this.x = THREE.MathUtils.clamp(this.x, -3.18, 3.18);
 
-    // 체력 소모 (이동량)
+    // 체력 소모 (이동량) · v1.28.95 — 내 선수와 같은 이동 소모식(정규화 속도 × 2.3 + 0.08) × 난이도 drain
     const speedNow = Math.hypot(this.vx, this.vz);
-    this.stamina = Math.max(0, this.stamina - (speedNow * speedNow * 0.22 + 0.6) * diff.staminaDrain * dt);
+    if (ctx.phase === 'rally' || ctx.phase === 'serve') {
+      const topSpd = Math.max(1.5, diff.aiSpeed * st.speed);
+      const mv = Math.min(1.1, speedNow / topSpd);
+      this.stamina = Math.max(0, this.stamina - (mv * 2.3 + 0.08) * this.staminaDrainK * dt);
+      /* 급방향 전환(반대쪽으로 꺾는 순간) 추가 소모 — 0.4초 쿨다운으로 프레임 중복 방지 */
+      const pPrev = Math.hypot(pvx, pvz);
+      if (this.cutCd <= 0 && pPrev > 2.4 && speedNow > 1.2 && (this.vx * pvx + this.vz * pvz) < -0.3 * pPrev * speedNow) {
+        this.spendStamina(1.4);
+        this.cutCd = 0.4;
+      }
+      /* 회복 — 가만히 있을 때만(내 선수와 동일: 랠리 중 55% · 서브 대기 100%) */
+      if (speedNow < 0.6) {
+        this.stamina = Math.min(this.maxStamina, this.stamina + this.staminaRegen * (ctx.phase === 'rally' ? 0.55 : 1.0) * dt);
+      }
+    }
 
     // ---- 셔틀과의 거리로 스윙 판단 ----
     if (this.phase === 'chase' && shuttle && !shuttle.landed && !shuttle.caught && !this.swinging) {
@@ -301,9 +340,12 @@ export class Opponent {
         this.hitAt = spd > 24 ? 0.06 : (spd > 16 ? 0.1 : 0.17);
         this.dbg.swung++; this.dbg.lastSpd = +spd.toFixed(1); this.dbg.lastGap = Math.hypot(shuttle.x - this.x, shuttle.z - this.z).toFixed(2);
         this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
-        if (this.swingKind === 'smash' && shuttle.y > 2.1) this.jump = 0.42;
+        /* v1.28.95 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
+        this.spendStamina(kind === 'smash' ? 5.0 : 3.0);
+        if (this.swingKind === 'smash' && shuttle.y > 2.1) { this.jump = 0.42; this.spendStamina(5.6); }
       } else if (hd < reach && shuttle.y < 1.0 && shuttle.z > 0 && shuttle.vy < 0) {
-        // 급하게 뛰어들어 언더로 걷어올리는 자세
+        // 급하게 뛰어들어 언더로 걷어올리는 자세 — 런지 4.2 소모(런지 시작 때 한 번)
+        if (this.lunge < 0.25) this.spendStamina(4.2);
         this.lunge = 1;
       }
     }

@@ -16,7 +16,7 @@ import {
   VICTORY_CELEBS, celebById,
   ATTENDANCE_DAYS, ATTENDANCE_SPECIAL_DAYS, attendanceRewardOf, ATTENDANCE_REWARDS, attendanceRewardFullText,
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, trophyRewardParts, trophyRewardFullText, trophyRewardShortText,
-} from './config.js?v=1.28.94';
+} from './config.js?v=1.28.95';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -86,9 +86,9 @@ function defaultSave() {
     trophyRoad: { claimed: [] },
     /* v1.28.91 — 🔥 조 승급 보스전: cleared{'0'..'4'} 격파 기록 · retry(패배 직후 즉시 재도전 슬롯) · titles(보유 칭호·배지) */
     boss: { cleared: {}, retry: null, titles: [] },
-    /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1) · v1.28.94 — 30일 캘린더(claimed: 받은 날 번호 1~30 · claimDate: 마지막 수령 KST 날짜로 하루 1회 제한) */
+    /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1) · v1.28.95 — 30일 캘린더(claimed: 받은 날 번호 1~30 · claimDate: 마지막 수령 KST 날짜로 하루 1회 제한) */
     attendance: { last: '', days: 0, claimed: [], claimDate: '' },
-    /* v1.28.94 — 📅 오늘의 상점 6칸 당일 고정 저장(무언가 사도 그날 구성이 바뀌지 않음 · 자정에 새 날짜로 교체) */
+    /* v1.28.95 — 📅 오늘의 상점 6칸 당일 고정 저장(무언가 사도 그날 구성이 바뀌지 않음 · 자정에 새 날짜로 교체) */
     dailyShop: { date: '', topGrade: '', offers: [] },
     emotes: { owned: ['fist'], equipped: 'fist' },
     celebs: { owned: [], equipped: '' },
@@ -377,7 +377,7 @@ export const save = (() => {
   s.challenge.meta.cleanBest = Math.max(s.challenge.meta.cleanStreak, Math.round(num(s.challenge.meta.cleanBest, 0)));
   s.challenge.keyClaimed = !!s.challenge.keyClaimed;
   /* v1.28.70 — 출석 · 감정표현 · 승리 세리머니 마이그레이션/보정
-   *  v1.28.94 — 30일 출석 캘린더: claimed 는 '받은 날 번호(1~30)' 배열. 구 마일스톤 id(att5/att10/att30)는 해당 일자로 이전 */
+   *  v1.28.95 — 30일 출석 캘린더: claimed 는 '받은 날 번호(1~30)' 배열. 구 마일스톤 id(att5/att10/att30)는 해당 일자로 이전 */
   if (!obj(s.attendance)) s.attendance = clone(base0.attendance);
   if (typeof s.attendance.last !== 'string') s.attendance.last = '';
   s.attendance.days = Math.max(0, Math.round(num(s.attendance.days, 0)));
@@ -491,7 +491,7 @@ export function addKeys(n) {
 }
 
 /* ---------------- v1.28.70 — 📅 출석 (하루 1회 접속 +1 · KST YYYY-MM-DD 중복 방지) ----------------
- * v1.28.94 — 30일 출석 캘린더: 1~30일 격자 · 하루 1회(KST) 수령 · 30일 완주 = 마스터 상자 */
+ * v1.28.95 — 30일 출석 캘린더: 1~30일 격자 · 하루 1회(KST) 수령 · 30일 완주 = 마스터 상자 */
 /** KST(UTC+9) 기준 오늘 날짜 YYYY-MM-DD — 기기 시간대와 무관하게 한국 날짜로 셉니다 */
 export function kstDateStr(ms) {
   const d = new Date((typeof ms === 'number' ? ms : Date.now()) + 9 * 3600 * 1000);
@@ -1058,7 +1058,7 @@ export function trophyRoadClaimed() {
 export function rewardText(m) {
   return trophyRewardFullText(m);
 }
-/** 현재 트로피 기준 각 마일스톤 상태: claimed | claimable | locked (v1.28.94 — 100~5,000 · 상자/열쇠/골드/칭호 복합 보상) */
+/** 현재 트로피 기준 각 마일스톤 상태: claimed | claimable | locked (v1.28.95 — 100~5,000 · 상자/열쇠/골드/칭호 복합 보상) */
 export function trophyRoadRows() {
   const t = save.trophy || 0;
   const claimed = trophyRoadClaimed();
@@ -1426,7 +1426,7 @@ export function equipSkin(id) {
 }
 
 /* ============================================================
- * v1.28.94 — 비매품 프리미엄 등급 박스 3종 (사용자 원본 아트 · 4파츠 풀세트 100% 확정)
+ * v1.28.95 — 비매품 프리미엄 등급 박스 3종 (사용자 원본 아트 · 4파츠 풀세트 100% 확정)
  *   · 박스 grades 확률(합계 100%)로 등급을 뽑고, 그 등급의 '미보유 풀세트' 하나를 4파츠 통째로 지급
  *   · 뽑은 등급에 미보유가 없으면 박스에 포함된 다른 등급의 미보유 풀세트를 지급(재정규화)
  *   · 박스에 포함된 등급 풀세트를 모두 보유(소진)하면 대량 스킬 조각 + 골드로 자동 전환
@@ -1541,7 +1541,7 @@ export function awardPremiumChest(type, opt) {
  *  이미 비워진 슬롯은 { ok:false, reason:'empty' } → 연타·재개봉 중복 지급 차단. */
 /* v1.28.80 — 상자 보상 추첨·지급 코어(슬롯/열쇠 처리 없음)
  *  · openChestSlot(슬롯 상자)과 openChestDirect(트로피 로드 보상 즉시 개봉)가 함께 씁니다.
- *  v1.28.94 — premium 박스(챌린저/프로/그랜드 마스터)는 전용 _rollPremiumReward 로 분기 */
+ *  v1.28.95 — premium 박스(챌린저/프로/그랜드 마스터)는 전용 _rollPremiumReward 로 분기 */
 function _rollChestReward(type, opt) {
   opt = opt || {};
   const rnd = typeof opt.rng === 'function' ? opt.rng : Math.random;
@@ -1680,7 +1680,7 @@ export function shopOpenChest(type, opt) {
 function _shopHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 function _shopRng(seed) { let st = (seed >>> 0) || 1; return () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; }; }
 export const DAILY_SHOP_SKIN_PRICE = 1200;
-/* v1.28.94 — 오늘의 상점 새 가격표 (사용자 확정: "그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게" · "확정 구매는 랜덤 상자보다 비싸게")
+/* v1.28.95 — 오늘의 상점 새 가격표 (사용자 확정: "그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게" · "확정 구매는 랜덤 상자보다 비싸게")
  *   · 일반(n) 파츠 1개 = 500 G (골드 전용)
  *   · 스킬 조각 ×2 = 350 G · ×4 = 600 G (골드 전용)
  *   · 상위 파츠 1칸(매일 날짜 시드로 에픽 또는 전설 1칸) = 🔑 열쇠 전용(골드 구매 불가)
@@ -1693,7 +1693,7 @@ export const DAILY_SHOP_KEY_PRICE = { e: 15, l: 35 };
 export const DAILY_SHOP_KEY_GRADES = ['e', 'l'];
 
 /** 오늘(KST)의 상점 6칸 — 날짜 문자열 시드로 결정적이라 같은 날에는 항상 같은 6개, 자정에 갱신
- *  v1.28.94 구성: [상위 파츠 1칸(에픽 🔑15 또는 전설 🔑35)] + [일반 파츠 1칸(500G)] + [스킬 조각 4칸(2종 × ×2 350G · ×4 600G)]
+ *  v1.28.95 구성: [상위 파츠 1칸(에픽 🔑15 또는 전설 🔑35)] + [일반 파츠 1칸(500G)] + [스킬 조각 4칸(2종 × ×2 350G · ×4 600G)]
  *  → 해금 스킬이 1종뿐인 초반에는 모자란 칸을 일반 파츠(500G)로 채워 항상 6칸 유지 */
 export function dailyShopOffers(ms) {
   const date = kstDateStr(ms);
@@ -1717,7 +1717,7 @@ export function dailyShopOffers(ms) {
     for (let i = 0; i < partOrder.length; i++) { const id = partOrder[i]; if (!usedP[id]) { usedP[id] = 1; return id; } }
     return nPieces[0];
   };
-  /* v1.28.94 — 상위 파츠 1칸: 날짜 시드로 에픽(e) 또는 전설(l) 1종(히든 h 는 제외) · 미보유 파츠 우선 */
+  /* v1.28.95 — 상위 파츠 1칸: 날짜 시드로 에픽(e) 또는 전설(l) 1종(히든 h 는 제외) · 미보유 파츠 우선 */
   const topGrade = DAILY_SHOP_KEY_GRADES[Math.floor(rnd() * DAILY_SHOP_KEY_GRADES.length) % DAILY_SHOP_KEY_GRADES.length];
   const topAll = piecesOfGrade(topGrade).map((p) => p.id);
   const topFresh = topAll.filter((id) => ownP.indexOf(id) < 0);
@@ -1734,7 +1734,7 @@ export function dailyShopOffers(ms) {
   offers.length = 6;
   /* 6칸 순서도 날짜 시드로 섞어 매일 다르게 */
   for (let i = offers.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = offers[i]; offers[i] = offers[j]; offers[j] = t; }
-  /* v1.28.94 — 오늘(ms 없음)의 상점은 저장본에 고정: 오늘의 상점에서 뭐 하나 사도 소유 목록이 바뀌며 6칸 구성이 바뀌지 않게 */
+  /* v1.28.95 — 오늘(ms 없음)의 상점은 저장본에 고정: 오늘의 상점에서 뭐 하나 사도 소유 목록이 바뀌며 6칸 구성이 바뀌지 않게 */
   if (ms == null) {
     try {
       const st = save.dailyShop;
@@ -1758,7 +1758,7 @@ export function buyDailyOffer(index, ms) {
     const pi = pieceById(o.pieceId);
     if (!pi) return { ok: false, reason: 'piece' };
     if (pieceOwned(o.pieceId)) return { ok: false, reason: 'owned', pieceId: o.pieceId, name: pi.name };
-    /* v1.28.94 — 에픽/전설 파츠 = 🔑 열쇠 전용(골드로 못 삼) */
+    /* v1.28.95 — 에픽/전설 파츠 = 🔑 열쇠 전용(골드로 못 삼) */
     if (o.currency === 'key') {
       const have = keysCount();
       if (have < o.price) return { ok: false, reason: 'key', price: o.price, keys: have, pieceId: o.pieceId, name: pi.name };
