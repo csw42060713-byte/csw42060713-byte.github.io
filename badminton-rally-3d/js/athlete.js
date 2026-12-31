@@ -9,8 +9,8 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.95';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.28.95';
+import { buildRacketModel } from './racket.js?v=1.28.96';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.28.96';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
