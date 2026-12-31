@@ -1004,6 +1004,58 @@ export const RACKET_SKINS = [
     desc: '해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨',
     evo: { line: 'light', stage: 2 },
     cfg: { body: 'power77', frame: 'copper', string: 'gold', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
+  /* ---------- v1.28.93 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
+  /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 */
+  { id: 'navyMat', name: '네이비 매트', emoji: '🌑', hidden: false, rarity: 'n', color: '#22409f', color2: '#dbe7ff',
+    tag: '짙은 네이비 매트', hint: '로열 네이비 프레임 · 화이트 거트 · 블랙 그립 — 장식 없는 매트 단색',
+    desc: '짙은 네이비 프레임에 화이트 거트 한 줄 — 가장 차분한 일반 등급 매트 스킨',
+    cfg: { body: 'control', frame: 'navy', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'ivoryPearl', name: '아이보리 펄', emoji: '🤍', hidden: false, rarity: 'n', color: '#efe8d6', color2: '#ffffff',
+    tag: '부드러운 아이보리', hint: '아크 화이트 프레임 · 클라우드 화이트 거트 · 화이트 그립 — 매트 단색',
+    desc: '아이보리처럼 부드러운 흰 프레임과 클라우드 거트가 담백하게 어울리는 일반 등급 스킨',
+    cfg: { body: 'aero', frame: 'white', string: 'cloud', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'sageMint', name: '세이지 민트', emoji: '🌿', hidden: false, rarity: 'n', color: '#7fbfa0', color2: '#e6fff2',
+    tag: '은은한 민트', hint: '스텔스 카본 프레임 · 에메랄드 거트 · 파스텔 민트 그립 — 매트 단색',
+    desc: '검은 카본 위에 세이지빛 에메랄드 거트와 민트 그립이 은은하게 얹힌 스킨',
+    cfg: { body: 'aero', frame: 'carbon', string: 'emerald', grip: 'mint', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'cobaltSteel', name: '코발트 스틸', emoji: '🔷', hidden: false, rarity: 'n', color: '#2f4f8f', color2: '#c9d6e8',
+    tag: '차가운 강철빛', hint: '코발트 카본 프레임 · 티타늄 그레이 거트 · 블랙 그립 — 매트 단색',
+    desc: '짙은 코발트 카본에 티타늄 그레이 거트를 맞춘 강철 같은 일반 등급 스킨',
+    cfg: { body: 'power77', frame: 'cobalt_carbon', string: 'titanium', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'forestPine', name: '포레스트 파인', emoji: '🌲', hidden: false, rarity: 'n', color: '#1e4d3b', color2: '#c6f0dc',
+    tag: '깊은 숲빛', hint: '포레스트 카본 프레임 · 에메랄드 나노 거트 · 블랙 그립 — 매트 단색',
+    desc: '깊은 숲빛 포레스트 카본과 에메랄드 나노 거트가 차분하게 이어지는 스킨',
+    cfg: { body: 'control', frame: 'forest', string: 'emerald_nano', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  /* [고급 a] 투톤 + 얇은 라인 스텐실 — 오라 이펙트 없이 색 대비와 라인으로 */
+  { id: 'warmSand', name: '웜 샌드', emoji: '🏖', hidden: false, rarity: 'a', color: '#d9b98a', color2: '#fff4dc',
+    tag: '따뜻한 모래빛', hint: '매트 실버 프레임 · 코퍼 거트 · 타월 베이지 그립 · 깃털 아크 라인',
+    desc: '모래빛 실버 프레임과 코퍼 거트, 타월 그립이 따뜻하게 맞물리는 고급 스킨',
+    cfg: { body: 'control', frame: 'silver', string: 'copper', grip: 'towel', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'slateStorm', name: '슬레이트 스톰', emoji: '🌩', hidden: false, rarity: 'a', color: '#5c6b7a', color2: '#d7e1ea',
+    tag: '먹구름 두 색', hint: '스텔스 카본 프레임 · 티타늄 그레이 거트 · 블랙 그립 · 번개 라인',
+    desc: '짙은 슬레이트 카본과 티타늄 거트의 대비, 번개 라인이 번개의 인상을 더하는 고급 스킨',
+    cfg: { body: 'smash', frame: 'carbon', string: 'titanium', grip: 'black', stencil: 'bolt', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'sunsetPeach', name: '선셋 피치', emoji: '🌅', hidden: false, rarity: 'a', color: '#ff9a76', color2: '#ffe2cc',
+    tag: '노을빛 두 색', hint: '로즈 쿼츠 프레임 · 네온 오렌지 거트 · 선셋 오렌지 그립 · 스피드 윙 라인',
+    desc: '노을진 하늘처럼 로즈·오렌지가 겹치고 윙 라인이 부드럽게 흐르는 고급 스킨',
+    cfg: { body: 'aero', frame: 'rose', string: 'orange', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'silverFrost', name: '실버 프로스트', emoji: '❄', hidden: false, rarity: 'a', color: '#c9d6e2', color2: '#ffffff',
+    tag: '서리 낀 실버', hint: '매트 실버 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크 라인',
+    desc: '실버 프레임 위에 아이스 거트와 깃털 아크가 서리처럼 내려앉은 고급 스킨',
+    cfg: { body: 'control', frame: 'silver', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'cherryBlossom', name: '체리 블라썸', emoji: '🌸', hidden: false, rarity: 'a', color: '#ff9ec4', color2: '#ffe6ef',
+    tag: '벚꽃 두 색', hint: '로즈 쿼츠 프레임 · 핑크 거트 · 로즈 핑크 그립 · 셔틀콕 라인',
+    desc: '봄 벚꽃처럼 분홍빛이 겹겹이 번지고 셔틀콕 라인이 얹힌 고급 스킨',
+    cfg: { body: 'control', frame: 'rose', string: 'pink', grip: 'rose', stencil: 'shuttle', charm: 'none', effect: 'none', initial: '' } },
+  /* [레어 r] 메탈릭 프레임 + 깔끔한 포인트 글린트 */
+  { id: 'cobaltGlint', name: '코발트 글린트', emoji: '💠', hidden: false, rarity: 'r', color: '#2f6fd0', color2: '#cfe3ff',
+    tag: '코발트 한 줄기', hint: '코발트 카본 프레임 · 코발트 블루 거트 · 코발트 타월 그립 · 깃털 아크 · 스피드 링',
+    desc: '짙은 코발트 카본에 아이스 실버 깃털 라인과 스피드 링이 깔끔하게 도는 레어 스킨',
+    cfg: { body: 'aero', frame: 'cobalt_carbon', string: 'cobalt', grip: 'cobalt_towel', stencil: 'feather', charm: 'none', effect: 'speed', initial: '' } },
+  { id: 'roseGlint', name: '로즈 글린트', emoji: '🌷', hidden: false, rarity: 'r', color: '#e58aa3', color2: '#ffe1ea',
+    tag: '로즈 한 줄기', hint: '로즈 쿼츠 프레임 · 핑크 거트 · 로즈 핑크 그립 · 스피드 윙 라인 · 꽃잎 오라',
+    desc: '로즈 쿼츠 프레임에 핑크 거트, 꽃잎 오라가 잔잔하게 번지는 레어 스킨',
+    cfg: { body: 'control', frame: 'rose', string: 'pink', grip: 'rose', stencil: 'wing', charm: 'none', effect: 'blossom', initial: '' } },
 ];
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
@@ -1012,7 +1064,7 @@ export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
- *   · 파츠 id = `${skinId}:${part}` — 총 31 × 4 = 124피스
+ *   · 파츠 id = `${skinId}:${part}` — v1.28.93 신규 12종(+48피스) → 총 43종 × 4 = 172피스
  * ============================================================ */
 export const SKIN_PART_ORDER = ['frame', 'string', 'grip', 'body'];
 export const SKIN_PART_LABEL = { frame: '프레임', string: '거트', grip: '그립', body: '샤프트' };
@@ -1039,7 +1091,7 @@ export const ALL_PIECES = (() => {
   });
   return out;
 })();
-export const PIECE_TOTAL = ALL_PIECES.length;   // 124
+export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.93 — 43종 × 4파츠)
 export function pieceById(id) {
   if (!id) return null;
   const s = String(id);
@@ -1113,39 +1165,52 @@ export function skinParts(skin) {
  *  unlockText: 상자 화면에 보여 줄 해금 안내 */
 export const ARENAS = [
   { id: 'd', name: 'D조', sub: '브론즈', icon: '🥉', min: 0, max: 299, color: '#c07a3e',
-    chests: { wood: 70, rare: 30 }, partMax: 'r', unlockText: '일반 · 레어 상자' },
+    chests: { wood: 70, rare: 30 }, partMax: 'r', unlockText: '일반 · 레어 상자',
+    unlockChips: { boxes: '일반 · 레어 상자', skins: '일반 · 고급 · 레어 스킨', premium: '프리미엄 박스 🔒 0%' } },
   { id: 'c', name: 'C조', sub: '실버', icon: '🥈', min: 300, max: 699, color: '#8fa7bb',
-    chests: { wood: 55, rare: 33, epic: 12 }, partMax: 'e', unlockText: '에픽 상자 · 스킨 해금' },
+    chests: { wood: 55, rare: 33, epic: 12 }, partMax: 'e', unlockText: '에픽 상자 · 스킨 해금',
+    unlockChips: { boxes: '에픽 상자 해금', skins: '레어 · 에픽 스킨 해금', premium: '챌린저 박스 0.6%' } },
   { id: 'b', name: 'B~A조', sub: '골드', icon: '🥇', min: 700, max: 1199, color: '#d9a21c',
-    chests: { wood: 42, rare: 34, epic: 20, master: 4 }, partMax: 'l', unlockText: '전설 스킨 해금 · 마스터 상자 소량' },
+    chests: { wood: 42, rare: 34, epic: 20, master: 4 }, partMax: 'l', unlockText: '전설 스킨 해금 · 마스터 상자 소량',
+    unlockChips: { boxes: '마스터 상자 해금', skins: '전설 스킨 해금', premium: '프로 박스 0.3%' } },
   { id: 'm', name: '자강조', sub: '마스터', icon: '🏆', min: 1200, max: 1799, color: '#d17fa4',
-    chests: { wood: 22, rare: 32, epic: 28, master: 14, pro: 3, legend: 1 }, partMax: 'l', unlockText: '마스터·선수 상자 · 레전드 상자 등장' },
+    chests: { wood: 22, rare: 32, epic: 28, master: 14, pro: 3, legend: 1 }, partMax: 'l', unlockText: '마스터·선수 상자 · 레전드 상자 등장',
+    unlockChips: { boxes: '선수 · 레전드 상자 해금', skins: '히든 스킨 해금', premium: '그랜드 마스터 박스 0.1%' } },
   { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
-    chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장' },
+    chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장',
+    unlockChips: { boxes: '선수 · 레전드 상자', skins: '히든 스킨', premium: '그랜드 마스터 박스 0.1%' } },
 ];
+/* v1.28.93 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시) */
+export const GRANDMASTER_LEAGUE = {
+  id: 'gm', name: '그랜드 마스터', sub: '3,000~5,000', icon: '👑', min: 3000, max: 5000, color: '#ffd24a',
+  unlockChips: { boxes: '마스터 · 선수 · 레전드 상자', skins: '최종 황금 칭호', premium: '잭팟 합계 1.0%' },
+};
 /* v1.28.52 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
  *  탭해서 받습니다. 절제된 보상 — 초반 10~20G · 중반 25~40G · 승급 구간은 상자(핵심 스킨은 상자 드롭 전용).
  *  중복 수령은 save.trophyRoad.claimed 로 영구 차단합니다. */
 export const TROPHY_ROAD = [
-  { id: 'tr100',  trophy: 100,  gold: 10 },
-  { id: 'tr200',  trophy: 200,  gold: 15 },
-  { id: 'tr300',  trophy: 300,  chest: 'wood' },     // C조 승급
-  { id: 'tr400',  trophy: 400,  gold: 15 },
-  { id: 'tr500',  trophy: 500,  gold: 20 },
-  { id: 'tr600',  trophy: 600,  gold: 20 },
-  { id: 'tr700',  trophy: 700,  chest: 'rare' },     // B~A조 승급
-  { id: 'tr800',  trophy: 800,  gold: 20 },
-  { id: 'tr1000', trophy: 1000, gold: 25 },
-  { id: 'tr1200', trophy: 1200, chest: 'rare' },     // 자강조 승급
-  { id: 'tr1400', trophy: 1400, gold: 25 },
-  { id: 'tr1600', trophy: 1600, gold: 25 },
-  { id: 'tr1800', trophy: 1800, chest: 'epic' },     // 선수 승급
-  { id: 'tr2000', trophy: 2000, gold: 30 },
-  { id: 'tr2400', trophy: 2400, gold: 30 },
-  { id: 'tr3000', trophy: 3000, gold: 40 },
-  { id: 'tr4000', trophy: 4000, gold: 40 },
-  { id: 'tr5000', trophy: 5000, chest: 'master' },
+  { id: 'tr100',  trophy: 100,  gold: 100 },
+  { id: 'tr200',  trophy: 200,  gold: 150 },
+  { id: 'tr300',  trophy: 300,  chest: 'rare' },              // C조 해금 — 에픽 상자 · 레어/에픽 스킨 · 챌린저 0.6%
+  { id: 'tr400',  trophy: 400,  gold: 150 },
+  { id: 'tr500',  trophy: 500,  gold: 200 },
+  { id: 'tr600',  trophy: 600,  chest: 'challenger' },          // 🥉 챌린저 박스
+  { id: 'tr700',  trophy: 700,  chest: 'epic', keys: 1 },       // B~A조 해금 — 마스터 상자 · 전설 스킨 · 프로 0.3%
+  { id: 'tr800',  trophy: 800,  gold: 250 },
+  { id: 'tr1000', trophy: 1000, gold: 300 },
+  { id: 'tr1200', trophy: 1200, chest: 'probox', keys: 1 },     // 자강조 해금 — 선수/레전드 상자 · 히든 스킨 · 그랜드마스터 0.1%
+  { id: 'tr1400', trophy: 1400, gold: 400 },
+  { id: 'tr1600', trophy: 1600, gold: 500 },
+  { id: 'tr1800', trophy: 1800, chest: 'pro', keys: 2 },        // 선수 승급
+  { id: 'tr2000', trophy: 2000, chest: 'legend', keys: 2 },
+  { id: 'tr2500', trophy: 2500, gold: 600, chest: 'pro' },
+  { id: 'tr3000', trophy: 3000, chest: 'grandmaster', keys: 3, title: { id: 'title_grandmaster', name: '그랜드 마스터', icon: '👑', gold: false, kind: 'title' } },
+  { id: 'tr3500', trophy: 3500, gold: 800, chest: 'epic' },
+  { id: 'tr4000', trophy: 4000, chest: 'probox', keys: 3 },
+  { id: 'tr4500', trophy: 4500, gold: 1000, chest: 'legend' },
+  { id: 'tr5000', trophy: 5000, chest: 'grandmaster', keys: 5, gold: 2000, title: { id: 'title_final_gold', name: '최종 황금 칭호', icon: '🏆', gold: true, kind: 'title' } },
 ];
+export const TROPHY_ROAD_MAX = 5000;
 export const TROPHY_MAX = 99999;
 export function arenaIndex(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
@@ -1211,7 +1276,7 @@ const BOSS_BASE = {
     }),
     kit: { shirt: 0x147a5a, shorts: 0x0c1a14, accent: 0x9dff5e, shoe: 0xf4f8ff, hair: 0x1d241c },
     aura: 0x4dffb0,
-    reward: { keys: 1, chest: null, title: { id: 'badge_promo', name: '승급 배지', icon: '🎖', gold: false, kind: 'badge' } },
+    reward: { keys: 1, chest: null, premium: 'challenger', title: { id: 'badge_promo', name: '승급 배지', icon: '🎖', gold: false, kind: 'badge' } },
   },
   wall: {
     key: 'boss_wall', name: '철벽 리시버', tag: '지치지 않는 수비수', icon: '🧱', style: 'defender', slot: 1, promo: true,
@@ -1241,7 +1306,7 @@ const BOSS_BASE = {
     }),
     kit: { shirt: 0xd92d3a, shorts: 0x15161a, accent: 0xff8a2f, shoe: 0xf4f4f2, hair: 0x2b2018 },
     aura: 0xff7a3c,
-    reward: { keys: 2, chest: 'epic', title: null },
+    reward: { keys: 2, chest: 'epic', premium: 'probox', title: null },
   },
   ruler: {
     key: 'boss_ruler', name: '코트 지배자', tag: '전후위 지배자', icon: '👑', style: 'allround', slot: 3, promo: true,
@@ -1271,7 +1336,7 @@ const BOSS_BASE = {
     }),
     kit: { shirt: 0x1a1a24, shorts: 0x0c0c12, accent: 0xffd24a, shoe: 0xffe9a8, hair: 0x1c1610 },
     aura: 0xffd24a,
-    reward: { keys: 3, chest: 'legend', title: { id: 'title_legend_gold', name: '전설 챔피언', icon: '🏆', gold: true, kind: 'title' } },
+    reward: { keys: 3, chest: 'legend', premium: 'grandmaster', title: { id: 'title_legend_gold', name: '전설 챔피언', icon: '🏆', gold: true, kind: 'title' } },
   },
 };
 /* 슬롯(0 D→C · 1 C→B · 2 B~A · 3 자강→선수 · 4 S조 최종) → 보스 정의 */
@@ -1282,6 +1347,7 @@ export function bossRewardText(b) {
   const bits = [];
   if (r.keys) bits.push('🔑 +' + r.keys);
   if (r.chest && CHEST_TYPES[r.chest]) bits.push(CHEST_TYPES[r.chest].name + ' +1');
+  if (r.premium && CHEST_TYPES[r.premium]) bits.push((CHEST_TYPES[r.premium].boxIcon || '🎁') + ' ' + CHEST_TYPES[r.premium].name + ' +1');
   if (r.title) bits.push((r.title.gold ? '황금 칭호 ' : '칭호 ') + r.title.name);
   return bits.join(' · ');
 }
@@ -1350,7 +1416,7 @@ export const KEY = {
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
  *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
- *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.92 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
+ *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.93 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
  *     (부족한 확률만큼은 골드+스킬 조각 · 등급별 비율표 CHEST_GRADE_SKIN_PCT 는 그대로 유지)
  *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
@@ -1360,8 +1426,31 @@ export const CHEST_TYPES = {
   master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
   pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
+  /* v1.28.93 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
+   *   · premium:true — 열면 '미보유 4파츠 풀세트 1벌'이 100% 확정 지급(grades 확률로 등급 선택, 미보유 우선)
+   *   · 해당 등급 풀세트를 다 보유하면 exhausted 대량 스킬 조각 + 골드로 자동 전환
+   *   · CHEST_ORDER(상자 6종 확률표·상점 3상자)에는 넣지 않습니다 — 상점 비매품!
+   *   · img = 사용자 원본 크롭 아트(assets/chests/box-*.webp) 그대로
+   *   · grades = 박스 등급 확률(%), 합계 정확히 100 */
+  challenger:  { id: 'challenger',  name: '챌린저 박스',      short: '챌린저',  premium: true, boxIcon: '🥉', grade: 3, color: '#3f9bff', edge: '#124a94', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-challenger.webp',  dupShards: [0, 0], grades: { n: 60, a: 30, r: 10 }, exhausted: { shard: 20, gold: 800 } },
+  probox:      { id: 'probox',      name: '프로 박스',        short: '프로', premium: true, boxIcon: '🥈', grade: 4, color: '#ffb347', edge: '#a85e0a', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-pro.webp',       dupShards: [0, 0], grades: { a: 20, r: 50, e: 25, l: 5 }, exhausted: { shard: 40, gold: 2000 } },
+  grandmaster: { id: 'grandmaster', name: '그랜드 마스터 박스', short: '그랜드', premium: true, boxIcon: '👑', grade: 6, color: '#b06bff', edge: '#5a1fa8', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-grandmaster.webp', dupShards: [0, 0], grades: { e: 50, l: 30, h: 20 }, exhausted: { shard: 80, gold: 5000 } },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
+export const PREMIUM_BOX_ORDER = ['challenger', 'probox', 'grandmaster'];
+/* v1.28.93 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
+export const PREMIUM_DROP_BY_ARENA = [
+  { arena: 'd', label: 'D조',      totalPct: 0,   rows: [] },
+  { arena: 'c', label: 'C조',      totalPct: 0.6, rows: [{ id: 'challenger', pct: 0.6 }] },
+  { arena: 'b', label: 'B~A조',    totalPct: 0.9, rows: [{ id: 'challenger', pct: 0.6 }, { id: 'probox', pct: 0.3 }] },
+  { arena: 'm', label: '자강조',   totalPct: 1.0, rows: [{ id: 'challenger', pct: 0.6 }, { id: 'probox', pct: 0.3 }, { id: 'grandmaster', pct: 0.1 }] },
+  { arena: 'p', label: '선수',     totalPct: 1.0, rows: [{ id: 'challenger', pct: 0.6 }, { id: 'probox', pct: 0.3 }, { id: 'grandmaster', pct: 0.1 }] },
+];
+export function premiumDropTable(arenaIdx) {
+  const i = Math.max(0, Math.min(PREMIUM_DROP_BY_ARENA.length - 1, arenaIdx == null ? 0 : arenaIdx | 0));
+  const t = PREMIUM_DROP_BY_ARENA[i];
+  return { arena: t.arena, label: t.label, totalPct: t.totalPct, rows: t.rows.map((r) => Object.assign({}, r, { name: CHEST_TYPES[r.id].name, img: CHEST_TYPES[r.id].img })) };
+}
 /* v1.28.66 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
 export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 1 };
 /* v1.28.66 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
@@ -1613,11 +1702,16 @@ export const SKIN_THEME_BY_ID = {
   /* v1.28.66 신규 10종 */
   emberSpark: 'fire', dewDrop: 'water', iceShard: 'ice', leafWind: 'wind', moonSilver: 'light',
   flameStripe: 'fire', waveLine: 'water', frostBloom: 'ice', galeLine: 'wind', dawnLine: 'light',
+  /* v1.28.93 신규 12종 */
+  navyMat: 'water', ivoryPearl: 'light', sageMint: 'wind', cobaltSteel: 'thunder', forestPine: 'wind',
+  warmSand: 'light', slateStorm: 'thunder', sunsetPeach: 'fire', silverFrost: 'ice', cherryBlossom: 'light',
+  cobaltGlint: 'thunder', roseGlint: 'light',
 };
 /* 빛/구름 계열 EXP +5~10% · 히든 골드 +20% · EXP +10% */
 export const SKIN_EXP_BY_ID = {
   moonSilver: 0.05, dawnLine: 0.08, violetCrest: 0.08, aurora: 0.10, skyCloud: 0.06,
   champion: 0.10, celestialCrown: 0.10,
+  ivoryPearl: 0.05, warmSand: 0.06, cherryBlossom: 0.06, roseGlint: 0.08,
 };
 export const SKIN_GOLD_BY_ID = { champion: 0.20, celestialCrown: 0.20 };
 export const SKIN_AURA_NAME = {
@@ -1716,19 +1810,75 @@ export function skinBonusLines(id) {
 }
 
 /* ============================================================
+ * v1.28.93 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
+ * ============================================================ */
+/* 트로피 로드 보상 분해 — UI 카드·토스트·검증 공용 [{ icon, text }] */
+export function trophyRewardParts(m) {
+  if (!m) return [];
+  const out = [];
+  if (m.chest && CHEST_TYPES[m.chest]) {
+    const c = CHEST_TYPES[m.chest];
+    out.push({ icon: c.boxIcon || '🎁', text: c.name, chest: m.chest, premium: !!c.premium });
+  }
+  if (m.keys) out.push({ icon: '🔑', text: '+' + m.keys });
+  if (m.gold) out.push({ icon: '🪙', text: '+' + Number(m.gold).toLocaleString('en-US') + 'G' });
+  if (m.title) out.push({ icon: m.title.icon || '🏅', text: m.title.name });
+  return out;
+}
+/* 트로피 로드 한 줄 요약 텍스트 */
+export function trophyRewardFullText(m) {
+  return trophyRewardParts(m).map((p) => (p.icon === '🪙' ? p.text : (p.text.charAt(0) === '+' ? (p.icon + p.text) : p.text))).join(' + ');
+}
+/* 로비 상단 보상 타일용 짧은 텍스트 */
+export function trophyRewardShortText(m) {
+  if (!m) return '';
+  if (m.chest && CHEST_TYPES[m.chest]) {
+    const c = CHEST_TYPES[m.chest];
+    return c.short || c.name;
+  }
+  if (m.gold) return '+' + Number(m.gold).toLocaleString('en-US') + 'G';
+  if (m.keys) return '🔑+' + m.keys;
+  if (m.title) return m.title.name;
+  return '';
+}
+/* ============================================================
  * v1.28.70 — 🔑 열쇠 희소성 경제 · 📅 출석 마일스톤 · 🔥 15연승 열쇠
  *   · 골드(🪙) = 스탯·스킬·라켓 강화 전용. 열쇠는 골드로 구매하는 길을 완전히 닫고
- *     플레이 성과(전술 도전 3/3 · 출석 5/10/30일 · 15연승 · 5레벨마다 · 트로피 로드 · 튜토리얼)로만 얻습니다.
+ *     플레이 성과(전술 도전 3/3 · 출석 5/15/25·30일 · 15연승 · 5레벨마다 · 트로피 로드 · 튜토리얼)로만 얻습니다.
  *   · 매일 무료 출석 열쇠는 없습니다(하루 1개는 오직 오늘의 전술 도전 3/3 올클리어).
  * ============================================================ */
-export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5/10/30일 (🔑+2/+3/+5) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
+export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5·15·25일 (🔑+1) · 출석 30일 (🔑+2) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
 export const KEY_FUTURE_NOTE = '+ 출시 후 광고/인앱결제 예정 — 열쇠를 더 얻을 수 있는 방법을 준비 중이에요 · 열쇠는 골드(🪙)로 살 수 없어요';
-export const ATTENDANCE_MILESTONES = [
-  { id: 'att5',  days: 5,  keys: 2, label: '5일 출석',  icon: '📅' },
-  { id: 'att10', days: 10, keys: 3, label: '10일 출석', icon: '🗓' },
-  { id: 'att30', days: 30, keys: 5, label: '30일 출석', icon: '🏅' },
-];
-export function attendanceMilestone(id) { return ATTENDANCE_MILESTONES.find((m) => m.id === id) || null; }
+/* ============================================================
+ * v1.28.93 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
+ *   · 평소 하루: 💰 150 G · 일반 상자 · 레어 상자 번갈아 지급
+ *   · 5·15·25일: 에픽 상자 + 🔑 +1  ·  10·20일: 에픽 상자 + 💰 300 G
+ *   · 30일 완주: 마스터 상자 + 🔑 +2 + 💰 500 G
+ *   · ⛔ 선수(pro) · 레전드(legend) · 프리미엄 박스는 출석 보상으로 절대 지급하지 않습니다!
+ * ============================================================ */
+export const ATTENDANCE_DAYS = 30;
+export const ATTENDANCE_SPECIAL_DAYS = [5, 10, 15, 20, 25, 30];
+const ATTENDANCE_PATTERN = [{ gold: 150 }, { chest: 'wood' }, { chest: 'rare' }];
+export function attendanceRewardOf(day) {
+  const d = Math.max(1, Math.min(ATTENDANCE_DAYS, Math.round(Number(day) || 1)));
+  if (d === 30) return { day: 30, chest: 'master', keys: 2, gold: 500, special: 'final', label: '마스터 상자 + 🔑2 + 500 G', short: '마스터', icon: '👑' };
+  if (d === 10 || d === 20) return { day: d, chest: 'epic', keys: 0, gold: 300, special: 'gold', label: '에픽 상자 + 300 G', short: '에픽', icon: '🎁' };
+  if (d === 5 || d === 15 || d === 25) return { day: d, chest: 'epic', keys: 1, gold: 0, special: 'key', label: '에픽 상자 + 🔑1', short: '에픽', icon: '🎁' };
+  let idx = 0;
+  for (let i = 1; i < d; i++) if (ATTENDANCE_SPECIAL_DAYS.indexOf(i) < 0) idx += 1;
+  const base = ATTENDANCE_PATTERN[idx % ATTENDANCE_PATTERN.length];
+  if (base.gold) return { day: d, chest: null, keys: 0, gold: base.gold, special: '', label: '150 G', short: '150G', icon: '🪙' };
+  return { day: d, chest: base.chest, keys: 0, gold: 0, special: '', label: (base.chest === 'wood' ? '일반 상자' : '레어 상자'), short: (base.chest === 'wood' ? '일반' : '레어'), icon: '🎁' };
+}
+export const ATTENDANCE_REWARDS = Array.from({ length: ATTENDANCE_DAYS }, (_, i) => attendanceRewardOf(i + 1));
+export function attendanceRewardFullText(r) {
+  if (!r) return '';
+  const bits = [];
+  if (r.chest && CHEST_TYPES[r.chest]) bits.push(CHEST_TYPES[r.chest].name);
+  if (r.keys) bits.push('🔑 +' + r.keys);
+  if (r.gold) bits.push('💰 ' + r.gold + ' G');
+  return bits.join(' + ');
+}
 /* 🔥 15연승마다 🔑 +1 — 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만 인정(하위 조 친선·도장깨기·훈련 제외) */
 export const STREAK_KEY_EVERY = 15;
 export const STREAK_KEY_REWARD = 1;
