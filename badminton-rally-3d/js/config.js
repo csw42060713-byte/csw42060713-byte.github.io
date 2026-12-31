@@ -29,7 +29,7 @@ export const PHYS = {
 /* 난이도 — AI 이동/판단/샷 성향
  * perfectR/goodR: 내 스윙 판정 반경(m) — 라켓 리치(REACH) 안에서만 의미가 있고, 초보일수록 넓게 잡습니다
  * shuttle: AI 타구 속도 배율
- * v1.28.97 — AI 체력 현실화: staminaMax(65~130 계단식 · 내 선수 67~112와 같은 스케일 · 상위 난이도/보스는 115~130)
+ * v1.28.98 — AI 체력 현실화: staminaMax(65~130 계단식 · 내 선수 67~112와 같은 스케일 · 상위 난이도/보스는 115~130)
  *  · staminaRegen(0.9~1.9/s — 예전 5.0/s 고정에서 대폭 하향 · 가만히 있을 때만 회복) */
 export const DIFF = {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(사용자 확정: "1.0으로 통일해도"): tempo 0.82 → 1.0.
@@ -41,7 +41,7 @@ export const DIFF = {
    *  dropChance 0.42 → 0.36(85%) · reaction 0.45 → 0.56 · aiSpeed 3.85 → 3.45 · tempo 1.0 유지. */
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    /* v1.28.97 — D조 미세 조정(초보 봇 승률 85~95% 목표): aiSpeed 3.45→3.50 · reaction 0.56→0.53 · aimErr 0.88→0.84 · aiErrMul 1.0→0.96 · missBase 0.085→0.082 · read 0.12→0.16 */
+    /* v1.28.98 — D조 미세 조정(초보 봇 승률 85~95% 목표): aiSpeed 3.45→3.50 · reaction 0.56→0.53 · aimErr 0.88→0.84 · aiErrMul 1.0→0.96 · missBase 0.085→0.082 · read 0.12→0.16 */
     aiSpeed: 3.50, aiAccel: 10.0, reaction: 0.53, reach: 1.66,
     aimErr: 0.84, smashChance: 0.03, dropChance: 0.36, netAttack: 0.0,
     stamina: 0.85, staminaDrain: 1.25, staminaMax: 70, staminaRegen: 0.9, guide: 0.95, assist: 0.45,
@@ -157,8 +157,9 @@ export const REACH = {
  *  10레벨 마일스톤 상자: Lv.10 에픽 · Lv.20~30 마스터 · Lv.40~60 선수 · Lv.70~100 레전드 */
 export const LEVEL = {
   MAX: 100,
-  /* v1.28.97 — 무과금 2년 커브: 계수 18→58 (Lv1→100 누적 438,951→1,394,591 EXP · 하루 10판 ≈ 706일) */
-  expFor(level) { return Math.round(90 + 58 * Math.pow(Math.max(1, level), 1.38)); },
+  /* v1.28.98 — 무과금 2년 커브: 계수 18→58 (Lv1→100 누적 438,951→1,394,591 EXP · 하루 10판 ≈ 706일)
+   *  v1.28.98 — 2년 실측 보정: 계수 58→64 (Lv1→100 누적 1,537,270 EXP · 하루 10판·승률 50% ≈ 724일) */
+  expFor(level) { return Math.round(90 + 64 * Math.pow(Math.max(1, level), 1.38)); },
   coinsFor(level) { return 150 + (level | 0) * 40; },
   keyMilestoneEvery: 5,    // 5레벨마다 🔑 열쇠 마일스톤
   keysFor(level) {
@@ -492,8 +493,9 @@ export const STAT_INFO = {
  *  초반엔 250골드(두 판)라 손맛이 있고, 뒤로 갈수록 한 칸의 무게가 커집니다. */
 export function statCost(level) {
   const n = Math.max(0, level - STAT.MIN);
-  /* v1.28.97 — 무과금 2년 커브: 250+100n² → 250+120n²(1+0.4n) (한 스탯 105,250→654,750 · 3스탯 315,750→1,964,250G) */
-  return Math.round(250 + 120 * n * n * (1 + 0.4 * n));
+  /* v1.28.98 — 무과금 2년 커브: 250+100n² → 250+120n²(1+0.4n) (한 스탯 105,250→654,750 · 3스탯 315,750→1,964,250G)
+   *  v1.28.98 — 2년 실측 보정: 250+160n²(1+0.47n) (한 스탯 995,230 · 3스탯 2,985,690G · 하루 10판·승률 50% ≈ 739일) */
+  return Math.round(250 + 160 * n * n * (1 + 0.47 * n));
 }
 
 export function fx(s) {
@@ -786,7 +788,7 @@ export const CHEST_GRADE_SKIN_PCT = {
   5: { 4: 75, 5: 20, 6: 5 },
   6: { 5: 40, 6: 60 },
 };
-/* v1.28.97 — 중복 파츠 자동 전환 보너스: ✨ 스킨 파편 + 소량 골드 (일반 n +1 · 고급 a +2 · 레어 r +4 · 에픽 e +10 · 전설 l +25 · 히든 h +50) */
+/* v1.28.98 — 중복 파츠 자동 전환 보너스: ✨ 스킨 파편 + 소량 골드 (일반 n +1 · 고급 a +2 · 레어 r +4 · 에픽 e +10 · 전설 l +25 · 히든 h +50) */
 export const CHEST_GRADE_BONUS = {
   1: { shard: 1,  gold: 6 },
   2: { shard: 2,  gold: 12 },
@@ -795,15 +797,16 @@ export const CHEST_GRADE_BONUS = {
   5: { shard: 25, gold: 60 },
   6: { shard: 50, gold: 120 },
 };
-/* v1.28.97 — 등급 키별 중복 전환 파편·골드 (rollChestSkin·검증 공용) */
+/* v1.28.98 — 등급 키별 중복 전환 파편·골드 (rollChestSkin·검증 공용) */
 export const DUP_SHARDS = { n: 1, a: 2, r: 4, e: 10, l: 25, h: 50 };
 export const DUP_GOLD = { n: 6, a: 12, r: 20, e: 35, l: 60, h: 120 };
-/* v1.28.97 — ✨ 스킨 파편 확률 진화 5단계:
+/* v1.28.98 — ✨ 스킨 파편 확률 진화 5단계:
  *   일반→고급 12파편 50% (+15%/실패) · 고급→레어 20 40% (+12%) · 레어→에픽 35 30% (+10%)
  *   · 에픽→전설 60 20% (+8%) · 전설→히든 100 10% (+5% · 18연속 실패 시 100% 천장 보장!)
  *   보유 중인 파츠는 절대 사라지지 않고 ✨ 스킨 파편만 소모합니다. */
 export const SHARD_EVOLVE = [
-  { key: 'n2a', from: 'n', to: 'a', cost: 12, base: 50, step: 15 },
+  /* v1.28.98 — 첫 진화를 1주차에 경쾌하게: 일반→고급 12→8 파편 (튜토리얼 완료 보너스 ✨8 과 함께 첫날부터 가능) */
+  { key: 'n2a', from: 'n', to: 'a', cost: 8, base: 50, step: 15 },
   { key: 'a2r', from: 'a', to: 'r', cost: 20, base: 40, step: 12 },
   { key: 'r2e', from: 'r', to: 'e', cost: 35, base: 30, step: 10 },
   { key: 'e2l', from: 'e', to: 'l', cost: 60, base: 20, step: 8 },
@@ -1030,7 +1033,7 @@ export const RACKET_SKINS = [
     desc: '해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨',
     evo: { line: 'light', stage: 2 },
     cfg: { body: 'power77', frame: 'copper', string: 'gold', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
-  /* ---------- v1.28.97 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
+  /* ---------- v1.28.98 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
   /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 */
   { id: 'navyMat', name: '네이비 매트', emoji: '🌑', hidden: false, rarity: 'n', color: '#22409f', color2: '#dbe7ff',
     tag: '짙은 네이비 매트', hint: '로열 네이비 프레임 · 화이트 거트 · 퍼플 그립 — 장식 없는 매트 단색',
@@ -1090,7 +1093,7 @@ export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
- *   · 파츠 id = `${skinId}:${part}` — v1.28.97 신규 12종(+48피스) → 총 43종 × 4 = 172피스
+ *   · 파츠 id = `${skinId}:${part}` — v1.28.98 신규 12종(+48피스) → 총 43종 × 4 = 172피스
  * ============================================================ */
 export const SKIN_PART_ORDER = ['frame', 'string', 'grip', 'body'];
 export const SKIN_PART_LABEL = { frame: '프레임', string: '거트', grip: '그립', body: '샤프트' };
@@ -1117,7 +1120,7 @@ export const ALL_PIECES = (() => {
   });
   return out;
 })();
-export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.97 — 43종 × 4파츠)
+export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.98 — 43종 × 4파츠)
 export function pieceById(id) {
   if (!id) return null;
   const s = String(id);
@@ -1190,24 +1193,26 @@ export function skinParts(skin) {
  *  partMax: 이 구간 상자에서 나올 수 있는 최고 파츠 등급 (c < r < e < l)
  *  unlockText: 상자 화면에 보여 줄 해금 안내 */
 export const ARENAS = [
+  /* v1.28.98 — 리그별 승리 상자 가중치 밸런스: 고아레나일수록 일반·레어 상자 비중을 줄이고
+   *  상위 상자(에픽·마스터·선수·전설)로 옮겨 스킨 172피스 2년 커브에 맞춥니다 (합계 100 · D조는 유지) */
   { id: 'd', name: 'D조', sub: '브론즈', icon: '🥉', min: 0, max: 299, color: '#c07a3e',
     chests: { wood: 70, rare: 30 }, partMax: 'r', unlockText: '일반 · 레어 상자',
     unlockChips: { boxes: '일반 · 레어 상자', skins: '일반 · 고급 · 레어 스킨', premium: '프리미엄 박스 🔒 0%' } },
   { id: 'c', name: 'C조', sub: '실버', icon: '🥈', min: 300, max: 699, color: '#8fa7bb',
-    chests: { wood: 55, rare: 33, epic: 12 }, partMax: 'e', unlockText: '에픽 상자 · 스킨 해금',
+    chests: { wood: 45, rare: 30, epic: 20, master: 5 }, partMax: 'e', unlockText: '에픽 · 마스터 상자 · 스킨 해금',
     unlockChips: { boxes: '에픽 상자 해금', skins: '레어 · 에픽 스킨 해금', premium: '챌린저 박스 0.6%' } },
   { id: 'b', name: 'B~A조', sub: '골드', icon: '🥇', min: 700, max: 1199, color: '#d9a21c',
-    chests: { wood: 42, rare: 34, epic: 20, master: 4 }, partMax: 'l', unlockText: '전설 스킨 해금 · 마스터 상자 소량',
+    chests: { wood: 24, rare: 24, epic: 28, master: 18, pro: 5, legend: 1 }, partMax: 'l', unlockText: '전설 스킨 해금 · 선수·레전드 상자 소량',
     unlockChips: { boxes: '마스터 상자 해금', skins: '전설 스킨 해금', premium: '프로 박스 0.3%' } },
   { id: 'm', name: '자강조', sub: '마스터', icon: '🏆', min: 1200, max: 1799, color: '#d17fa4',
-    chests: { wood: 22, rare: 32, epic: 28, master: 14, pro: 3, legend: 1 }, partMax: 'l', unlockText: '마스터·선수 상자 · 레전드 상자 등장',
+    chests: { wood: 8, rare: 14, epic: 30, master: 26, pro: 15, legend: 7 }, partMax: 'l', unlockText: '마스터·선수 상자 · 레전드 상자 등장',
     unlockChips: { boxes: '선수 · 레전드 상자 해금', skins: '히든 스킨 해금', premium: '그랜드 마스터 박스 0.1%' } },
   { id: 'p', name: '선수', sub: '최상위', icon: '👑', min: 1800, max: 999999, color: '#2f9c3a',
-    chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장',
+    chests: { wood: 4, rare: 10, epic: 28, master: 27, pro: 19, legend: 12 }, partMax: 'l', unlockText: '선수·레전드 상자 중심',
     unlockChips: { boxes: '선수 · 레전드 상자', skins: '히든 스킨', premium: '그랜드 마스터 박스 0.1%' } },
 ];
-/* v1.28.97 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시)
- * v1.28.97 — 칩 태그 '라켓'이 아니라 칭호 배지(👑)로 — "👑 최종 황금 칭호" */
+/* v1.28.98 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시)
+ * v1.28.98 — 칩 태그 '라켓'이 아니라 칭호 배지(👑)로 — "👑 최종 황금 칭호" */
 export const GRANDMASTER_LEAGUE = {
   id: 'gm', name: '그랜드 마스터', sub: '3,000~5,000', icon: '👑', min: 3000, max: 5000, color: '#ffd24a',
   unlockChips: { boxes: '마스터 · 선수 · 레전드 상자', skinsTag: '👑', skins: '최종 황금 칭호', premium: '잭팟 합계 1.0%' },
@@ -1238,7 +1243,7 @@ export const TROPHY_ROAD = [
   { id: 'tr5000', trophy: 5000, chest: 'grandmaster', keys: 5, gold: 2000, title: { id: 'title_final_gold', name: '최종 황금 칭호', icon: '🏆', gold: true, kind: 'title' } },
 ];
 export const TROPHY_ROAD_MAX = 5000;
-export const TROPHY_MAX = 5000;   // v1.28.97 — 트로피 상한 5,000 (트로피 로드 MAX와 동일)
+export const TROPHY_MAX = 5000;   // v1.28.98 — 트로피 상한 5,000 (트로피 로드 MAX와 동일)
 export function arenaIndex(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
   let idx = 0;
@@ -1296,7 +1301,7 @@ const BOSS_BASE = {
     line: '네트 앞을 지배한다… 짧은 공을 조심해!',
     diff: Object.assign({}, DIFF.rookie, {
       key: 'boss0', name: '네트 마스터', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.97 — 초보 밸런스: aiSpeed 3.75→3.62 · reaction 0.44→0.46 · reach 1.70→1.68 · aimErr 0.80→0.88 · read 0.20→0.16 · shuttle 1.0→0.95(느린 공) · aiErrMul 1.0→1.03 · missBase 0.085→0.090 · 나머지 체력/보조 유지 */
+      /* v1.28.98 — 초보 밸런스: aiSpeed 3.75→3.62 · reaction 0.44→0.46 · reach 1.70→1.68 · aimErr 0.80→0.88 · read 0.20→0.16 · shuttle 1.0→0.95(느린 공) · aiErrMul 1.0→1.03 · missBase 0.085→0.090 · 나머지 체력/보조 유지 */
       aiSpeed: 3.62, aiAccel: 11.0, reaction: 0.46, reach: 1.68,
       aimErr: 0.88, smashChance: 0.03, dropChance: 0.46, netAttack: 0.62,
       stamina: 0.92, staminaDrain: 1.20, staminaMax: 75, staminaRegen: 0.9, guide: 0.85, assist: 0.30, aggr: 0.38, lineMargin: 1.10, read: 0.16,
@@ -1312,7 +1317,7 @@ const BOSS_BASE = {
     line: '내 코트에 빈 곳은 없다… 계속 받아내 드리겠다!',
     diff: Object.assign({}, DIFF.mid, {
       key: 'boss1', name: '철벽 리시버', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.97 — 초보/중수 밸런스: aiSpeed 4.35→4.43 · reaction 0.28→0.285 · reach 1.75→1.83 · aimErr 0.60→0.70 · read 0.42→0.34 · shuttle 0.97→0.908 · aiErrMul 0.95→1.01 · missBase 0.052→0.066 · 플레이어 보조(perfectR 0.58·goodR 1.07·guide 0.80·assist 0.28·netRescue 0.95) */
+      /* v1.28.98 — 초보/중수 밸런스: aiSpeed 4.35→4.43 · reaction 0.28→0.285 · reach 1.75→1.83 · aimErr 0.60→0.70 · read 0.42→0.34 · shuttle 0.97→0.908 · aiErrMul 0.95→1.01 · missBase 0.052→0.066 · 플레이어 보조(perfectR 0.58·goodR 1.07·guide 0.80·assist 0.28·netRescue 0.95) */
       aiSpeed: 4.43, aiAccel: 13.5, reaction: 0.285, reach: 1.83,
       aimErr: 0.70, smashChance: 0.07, dropChance: 0.28, netAttack: 0.12,
       stamina: 1.15, staminaDrain: 0.90, staminaMax: 90, staminaRegen: 1.2, guide: 0.80, assist: 0.28, aggr: 0.34, lineMargin: 0.90, read: 0.34,
@@ -1328,7 +1333,7 @@ const BOSS_BASE = {
     line: '높게 뜨는 순간이 너의 마지막이야!',
     diff: Object.assign({}, DIFF.pro, {
       key: 'boss2', name: '스매시 헌터', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.97 — 중수/고수 밸런스: aiSpeed 4.80→4.90 · aiAccel 14.6→14.4 · reaction 0.22→0.225 · reach 1.80→1.82 · aimErr 0.50→0.52 · read 0.60→0.56 · shuttle 1.02→1.00 · aiErrMul 0.90→0.92 · missBase 0.034→0.035 · stamina 110/1.5/0.95→109/1.48/0.96 · 보조(perfectR 0.49·goodR 0.95·guide 0.60·assist 0.12·netRescue 0.91) */
+      /* v1.28.98 — 중수/고수 밸런스: aiSpeed 4.80→4.90 · aiAccel 14.6→14.4 · reaction 0.22→0.225 · reach 1.80→1.82 · aimErr 0.50→0.52 · read 0.60→0.56 · shuttle 1.02→1.00 · aiErrMul 0.90→0.92 · missBase 0.034→0.035 · stamina 110/1.5/0.95→109/1.48/0.96 · 보조(perfectR 0.49·goodR 0.95·guide 0.60·assist 0.12·netRescue 0.91) */
       aiSpeed: 4.90, aiAccel: 14.4, reaction: 0.225, reach: 1.82,
       aimErr: 0.52, smashChance: 0.50, dropChance: 0.16, netAttack: 0.30,
       stamina: 1.15, staminaDrain: 0.96, staminaMax: 109, staminaRegen: 1.48, guide: 0.60, assist: 0.12, aggr: 0.90, lineMargin: 0.60, read: 0.56,
@@ -1344,7 +1349,7 @@ const BOSS_BASE = {
     line: '이 코트의 주인은 나다… 어디로 보낼지 보여 보아라!',
     diff: Object.assign({}, DIFF.pro, {
       key: 'boss3', name: '코트 지배자', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.97 — 고수 봇 40~55% 밸런스: aiSpeed 5.15→4.85 · aiAccel 16.5→14.2 · reaction 0.16→0.225 · reach 1.84→1.81 · aimErr 0.42→0.56 · read 0.78→0.56 · shuttle 1.05→0.995 · aiErrMul 0.85→0.97 · missBase 0.024→0.039 · stamina 115/1.6/0.82→108/1.48/0.94 · 보조(perfectR 0.49·goodR 0.95·guide 0.54·assist 0.07·netRescue 0.91) */
+      /* v1.28.98 — 고수 봇 40~55% 밸런스: aiSpeed 5.15→4.85 · aiAccel 16.5→14.2 · reaction 0.16→0.225 · reach 1.84→1.81 · aimErr 0.42→0.56 · read 0.78→0.56 · shuttle 1.05→0.995 · aiErrMul 0.85→0.97 · missBase 0.024→0.039 · stamina 115/1.6/0.82→108/1.48/0.94 · 보조(perfectR 0.49·goodR 0.95·guide 0.54·assist 0.07·netRescue 0.91) */
       aiSpeed: 4.85, aiAccel: 14.2, reaction: 0.225, reach: 1.81,
       aimErr: 0.56, smashChance: 0.34, dropChance: 0.30, netAttack: 0.50,
       stamina: 1.20, staminaDrain: 0.94, staminaMax: 108, staminaRegen: 1.48, guide: 0.54, assist: 0.07, aggr: 0.85, lineMargin: 0.50, read: 0.56,
@@ -1360,7 +1365,7 @@ const BOSS_BASE = {
     line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
     diff: Object.assign({}, DIFF.elite, {
       key: 'boss4', name: '전설 챔피언', tag: '🔥 최종 BOSS', short: 'BOSS',
-      /* v1.28.97 — 최종 보스 고수 봇 20~35% 밸런스(체력 130 유지): aiSpeed 5.35→4.85 · aiAccel 18.6→14.4 · reaction 0.11→0.22 · reach 1.88→1.82 · aimErr 0.32→0.55 · read 0.90→0.58 · shuttle 1.08→1.00 · aiErrMul 0.78→0.96 · missBase 0.024→0.037 · 보조(perfectR 0.49·goodR 0.95·guide 0.56·assist 0.10·netRescue 0.90) */
+      /* v1.28.98 — 최종 보스 고수 봇 20~35% 밸런스(체력 130 유지): aiSpeed 5.35→4.85 · aiAccel 18.6→14.4 · reaction 0.11→0.22 · reach 1.88→1.82 · aimErr 0.32→0.55 · read 0.90→0.58 · shuttle 1.08→1.00 · aiErrMul 0.78→0.96 · missBase 0.024→0.037 · 보조(perfectR 0.49·goodR 0.95·guide 0.56·assist 0.10·netRescue 0.90) */
       aiSpeed: 4.85, aiAccel: 14.4, reaction: 0.22, reach: 1.82,
       aimErr: 0.55, smashChance: 0.38, dropChance: 0.28, netAttack: 0.58,
       stamina: 1.30, staminaDrain: 0.72, staminaMax: 130, staminaRegen: 1.9, guide: 0.56, assist: 0.10, aggr: 0.95, lineMargin: 0.35, read: 0.58,
@@ -1448,7 +1453,7 @@ export const KEY = {
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
  *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
- *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.97 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
+ *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.98 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
  *     (부족한 확률만큼은 골드+스킬 조각 · 등급별 비율표 CHEST_GRADE_SKIN_PCT 는 그대로 유지)
  *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
@@ -1458,19 +1463,19 @@ export const CHEST_TYPES = {
   master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
   pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
-  /* v1.28.97 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
+  /* v1.28.98 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
    *   · premium:true — 열면 '미보유 4파츠 풀세트 1벌'이 100% 확정 지급(grades 확률로 등급 선택, 미보유 우선)
    *   · 해당 등급 풀세트를 다 보유하면 exhausted 대량 스킬 조각 + 골드로 자동 전환
    *   · CHEST_ORDER(상자 6종 확률표·상점 3상자)에는 넣지 않습니다 — 상점 비매품!
    *   · img = 사용자 원본 크롭 아트(assets/chests/box-*.webp) 그대로
    *   · grades = 박스 등급 확률(%), 합계 정확히 100 */
-  challenger:  { id: 'challenger',  name: '챌린저 박스',      short: '챌린저',  premium: true, boxIcon: '🥉', grade: 3, color: '#3f9bff', edge: '#124a94', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-challenger.webp',  dupShards: [0, 0], grades: { n: 60, a: 30, r: 10 }, exhausted: { shard: 20, gold: 800 } },
-  probox:      { id: 'probox',      name: '프로 박스',        short: '프로', premium: true, boxIcon: '🥈', grade: 4, color: '#ffb347', edge: '#a85e0a', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-pro.webp',       dupShards: [0, 0], grades: { a: 20, r: 50, e: 25, l: 5 }, exhausted: { shard: 40, gold: 2000 } },
-  grandmaster: { id: 'grandmaster', name: '그랜드 마스터 박스', short: '그랜드', premium: true, boxIcon: '👑', grade: 6, color: '#b06bff', edge: '#5a1fa8', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-grandmaster.webp', dupShards: [0, 0], grades: { e: 50, l: 30, h: 20 }, exhausted: { shard: 80, gold: 5000 } },
+  challenger:  { id: 'challenger',  name: '챌린저 박스',      short: '챌린저',  premium: true, boxIcon: '🥉', grade: 3, color: '#3f9bff', edge: '#124a94', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-challenger.webp',  dupShards: [0, 0], grades: { a: 50, r: 40, e: 10 }, exhausted: { shard: 0, gold: 800 } },
+  probox:      { id: 'probox',      name: '프로 박스',        short: '프로', premium: true, boxIcon: '🥈', grade: 4, color: '#ffb347', edge: '#a85e0a', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-pro.webp',       dupShards: [0, 0], grades: { a: 20, r: 50, e: 25, l: 5 }, exhausted: { shard: 0, gold: 2000 } },
+  grandmaster: { id: 'grandmaster', name: '그랜드 마스터 박스', short: '그랜드', premium: true, boxIcon: '👑', grade: 6, color: '#b06bff', edge: '#5a1fa8', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-grandmaster.webp', dupShards: [0, 0], grades: { e: 50, l: 30, h: 20 }, exhausted: { shard: 0, gold: 5000 } },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
 export const PREMIUM_BOX_ORDER = ['challenger', 'probox', 'grandmaster'];
-/* v1.28.97 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
+/* v1.28.98 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
 export const PREMIUM_DROP_BY_ARENA = [
   { arena: 'd', label: 'D조',      totalPct: 0,   rows: [] },
   { arena: 'c', label: 'C조',      totalPct: 0.6, rows: [{ id: 'challenger', pct: 0.6 }] },
@@ -1484,7 +1489,7 @@ export function premiumDropTable(arenaIdx) {
   return { arena: t.arena, label: t.label, totalPct: t.totalPct, rows: t.rows.map((r) => Object.assign({}, r, { name: CHEST_TYPES[r.id].name, img: CHEST_TYPES[r.id].img })) };
 }
 /* v1.28.66 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
-/* v1.28.97 — 스킨 미등장 시 골드 +50%만 (스킬 조각 +1 제거 — 조각은 레벨업에서만) */
+/* v1.28.98 — 스킨 미등장 시 골드 +50%만 (스킬 조각 +1 제거 — 조각은 레벨업에서만) */
 export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 0 };
 /* v1.28.66 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
 export function chestTypeOdds() {
@@ -1520,8 +1525,11 @@ export function rarityAllowed(rarity, arenaIdx) {
 
 /* ---------------- 스킬 조각 (카드) 레벨업 비용 ----------------
  *  lv 0→1: 조각 1 + 코인 120 …  lv 4→5: 조각 14 + 코인 1600 */
-/* v1.28.97 — 스킬 조각 과잉 제거: 116→400장(스킬당 100장 · Lv44 131장 → 400장은 Lv.99) · 코인 비용 ×5 (13,360→66,800G) */
-export const SKILL_SHARD_NEED = [2, 5, 12, 26, 55];
+/* v1.28.98 — 스킬 조각 과잉 제거: 116→400장(스킬당 100장 · Lv44 131장 → 400장은 Lv.99) · 코인 비용 ×5 (13,360→66,800G)
+ *  v1.28.98 — 2년 실측 보정: [2,5,12,26,55](스킬당 100장·총 400장) → [2,4,10,18,36](스킬당 70장·총 280장)
+ *   · 실제 레벨업 조각은 해금 순서때문에 Lv100 까지 gale 138 · flame 113 · iron 89 · time_freeze 71 장 배분
+ *   · → 후반 해금 스킬(time_freeze)도 레벨업만으로 만렙 가능(70장 = Lv≈99) · 완료 시점 ≈ 715~724일 */
+export const SKILL_SHARD_NEED = [2, 4, 10, 18, 36];
 export const SKILL_COIN_COST = [600, 1200, 2400, 4500, 8000];
 export function skillShardNeed(lv) { return SKILL_SHARD_NEED[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
 export function skillCoinCost(lv) { return SKILL_COIN_COST[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
@@ -1571,10 +1579,10 @@ export const FEEDER = {
   lives: 3,
   hitGold: 1,          // v1.28.36 — 정상 타구 1회 기본 1골드
   comboGoldStep: 1,    // 콤보가 쌓일 때마다 +1골드 (1콤보 1G · 2콤보 2G …)
-  hitGoldCap: 2,       // v1.28.97 — 1타 최대 4→2골드 (콤보 상한 축소 · 파밍 차단)
-  hitExp: 1,           // v1.28.97 — 타당 EXP 2→1
-  dailyGoldCap: 500,   // v1.28.97 — 일일 보상 상한(하루 최대 500G)
-  dailyExpCap: 200,    // v1.28.97 — 일일 보상 상한(하루 최대 200EXP) · 상한 후에도 연습은 무료 계속
+  hitGoldCap: 2,       // v1.28.98 — 1타 최대 4→2골드 (콤보 상한 축소 · 파밍 차단)
+  hitExp: 1,           // v1.28.98 — 타당 EXP 2→1
+  dailyGoldCap: 500,   // v1.28.98 — 일일 보상 상한(하루 최대 500G)
+  dailyExpCap: 200,    // v1.28.98 — 일일 보상 상한(하루 최대 200EXP) · 상한 후에도 연습은 무료 계속
   baseDelay: 1.35, minDelay: 0.62,   // 발사 간격(초)
   speedStep: 0.035,                  // 콤보 1당 구속 +3.5%
   maxSpeedMult: 1.5,                 // 최대 x1.5
@@ -1668,7 +1676,7 @@ export const SHARE_CARD = { w: 1080, h: 1920 };
  *   · expect: 이번 스와이프로 나와야 하는 실제 구질 키(SHOT)
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
-export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.91 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
+export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood', skinShards: 8 };   /* v1.28.91 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) · v1.28.98 — ✨ 스킨 파편 +8 (첫 진화 체험) */
 /* v1.28.66 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
  *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.66)
@@ -1739,7 +1747,7 @@ export const SKIN_THEME_BY_ID = {
   /* v1.28.66 신규 10종 */
   emberSpark: 'fire', dewDrop: 'water', iceShard: 'ice', leafWind: 'wind', moonSilver: 'light',
   flameStripe: 'fire', waveLine: 'water', frostBloom: 'ice', galeLine: 'wind', dawnLine: 'light',
-  /* v1.28.97 신규 12종 */
+  /* v1.28.98 신규 12종 */
   navyMat: 'water', ivoryPearl: 'light', sageMint: 'wind', cobaltSteel: 'thunder', forestPine: 'wind',
   warmSand: 'light', slateStorm: 'thunder', sunsetPeach: 'fire', silverFrost: 'ice', cherryBlossom: 'light',
   cobaltGlint: 'thunder', roseGlint: 'light',
@@ -1847,7 +1855,7 @@ export function skinBonusLines(id) {
 }
 
 /* ============================================================
- * v1.28.97 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
+ * v1.28.98 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
  * ============================================================ */
 /* 트로피 로드 보상 분해 — UI 카드·토스트·검증 공용 [{ icon, text }] */
 export function trophyRewardParts(m) {
@@ -1887,7 +1895,7 @@ export function trophyRewardShortText(m) {
 export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5·15·25일 (🔑+1) · 출석 30일 (🔑+2) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
 export const KEY_FUTURE_NOTE = '+ 출시 후 광고/인앱결제 예정 — 열쇠를 더 얻을 수 있는 방법을 준비 중이에요 · 열쇠는 골드(🪙)로 살 수 없어요';
 /* ============================================================
- * v1.28.97 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
+ * v1.28.98 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
  *   · 평소 하루: 💰 150 G · 일반 상자 · 레어 상자 번갈아 지급
  *   · 5·15·25일: 에픽 상자 + 🔑 +1  ·  10·20일: 에픽 상자 + 💰 300 G
  *   · 30일 완주: 마스터 상자 + 🔑 +2 + 💰 500 G

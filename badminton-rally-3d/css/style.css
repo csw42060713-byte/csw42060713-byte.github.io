@@ -10728,7 +10728,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.28.97 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
+ * v1.28.98 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
  * ============================================================ */
 #menu .bag-piece-row .bpr-ico { background: rgba(8, 24, 64, 0.72); padding: 0; overflow: hidden; }
 #menu .bag-piece-row .bpr-ico svg.psi { width: 24px; height: 24px; display: block; }
@@ -10797,3 +10797,56 @@ body.onb-tut #onboard { display: none !important; }
   #evolve-modal .ev-grades { width: 46px; }
 }
 #trophyroad .tr-now-txt .tr-cap { font-size: 11px; font-weight: 800; color: #cfe2f2; margin-left: 2px; }
+
+/* ============================================================
+ * v1.28.98 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
+ * ============================================================ */
+#evolve-modal .ev-grades i.ev-arrow {
+  font-style: normal; font-size: 13px; font-weight: 900; line-height: 1.05; color: #ffe27a;
+  text-shadow: 0 0 6px rgba(255, 226, 122, 0.85); margin: -1px 0; display: block;
+}
+#setup-tut-guide { margin-top: 8px; }
+.tut-guide-btn .tgl-ico { filter: drop-shadow(0 0 6px rgba(126, 203, 30, 0.55)); }
+
+#tut-guide-modal { z-index: 64; }
+#tut-guide-modal > .tg-card {
+  width: min(392px, 100%); max-height: calc(100% - 22px); display: flex; flex-direction: column; overflow: hidden;
+  padding: 12px 12px 10px; border-radius: 20px; text-align: left;
+  background-color: #0c1c2e; background-image: linear-gradient(180deg, #12304a 0%, #0c2036 46%, #070f1c 100%);
+  border: 2px solid #5ed8ff; box-shadow: 0 7px 0 #05060f, inset 0 1px 0 rgba(255, 255, 255, 0.14); color: #eaf4ff;
+}
+#tut-guide-modal .tg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+#tut-guide-modal .tg-kicker { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #8fe36a; }
+#tut-guide-modal #tg-title { margin: 2px 0 0; font-size: 19px; font-weight: 900; color: #f4f9ff; letter-spacing: -.02em; }
+#tut-guide-modal .tg-close { appearance: none; border: 1.5px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08); border-radius: 11px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; color: #eaf4ff; font-family: inherit; }
+#tut-guide-modal .tg-body { margin-top: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; scrollbar-width: thin; }
+#tut-guide-modal .tg-sec { background: rgba(255,255,255,.05); border: 1.5px solid rgba(120, 200, 255, 0.22); border-radius: 14px; padding: 8px 9px 9px; }
+#tut-guide-modal .tg-sec h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 900; color: #f4f9ff; letter-spacing: -.01em; }
+#tut-guide-modal .tg-no { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: linear-gradient(180deg, #8fe36a, #4a9a1f); color: #0b1a0a; font-size: 10px; font-weight: 900; flex: 0 0 auto; }
+#tut-guide-modal .tg-steps { display: flex; flex-direction: column; gap: 4px; }
+#tut-guide-modal .tg-step { display: flex; align-items: baseline; gap: 6px; font-size: 10.5px; line-height: 1.4; }
+#tut-guide-modal .tg-step .tg-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--sc, #5ed8ff); box-shadow: 0 0 6px var(--sc, #5ed8ff); transform: translateY(-1px); }
+#tut-guide-modal .tg-step b { flex: 0 0 auto; font-size: 10.5px; font-weight: 900; color: var(--sc, #8fe36a); white-space: nowrap; }
+#tut-guide-modal .tg-step small { font-size: 9.8px; font-weight: 700; color: #c6d9ea; word-break: keep-all; }
+#tut-guide-modal .tg-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#tut-guide-modal .tg-shot { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 10px; background: rgba(6, 18, 34, 0.6); border: 1px solid color-mix(in srgb, var(--sc, #5ed8ff) 55%, #0a1622); }
+#tut-guide-modal .tg-shot:last-child { grid-column: 1 / -1; }
+#tut-guide-modal .tg-badge { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; padding: 2px 6px; border-radius: 8px; background: color-mix(in srgb, var(--sc, #5ed8ff) 22%, #08182a); border: 1.5px solid var(--sc, #5ed8ff); white-space: nowrap; }
+#tut-guide-modal .tg-badge i { font-style: normal; font-size: 11px; font-weight: 900; color: var(--sc, #5ed8ff); line-height: 1; }
+#tut-guide-modal .tg-badge b { font-size: 10.5px; font-weight: 900; color: #f4f9ff; }
+#tut-guide-modal .tg-shot small { font-size: 9.2px; line-height: 1.32; font-weight: 700; color: #c6d9ea; word-break: keep-all; }
+#tut-guide-modal .tg-note { margin: 5px 1px 0; font-size: 9px; font-weight: 800; color: #8fb8d4; word-break: keep-all; }
+#tut-guide-modal .tg-flow, #tut-guide-modal .tg-league { display: flex; flex-direction: column; gap: 4px; }
+#tut-guide-modal .tg-flow-row, #tut-guide-modal .tg-league-row { padding: 4px 7px; border-radius: 9px; background: rgba(6, 18, 34, 0.55); border-left: 3px solid #8fe36a; }
+#tut-guide-modal .tg-league-row { border-left-color: #ffd24a; }
+#tut-guide-modal .tg-flow-row b, #tut-guide-modal .tg-league-row b { display: block; font-size: 10.5px; font-weight: 900; color: #f4f9ff; }
+#tut-guide-modal .tg-flow-row small, #tut-guide-modal .tg-league-row small { display: block; font-size: 9.3px; line-height: 1.35; font-weight: 700; color: #c6d9ea; word-break: keep-all; }
+#tut-guide-modal .tg-flow-row small b { display: inline; color: #ffe27a; font-size: 9.3px; }
+#tut-guide-modal .tg-foot { flex: 0 0 auto; margin-top: 8px; display: flex; justify-content: flex-end; }
+#tut-guide-modal .tg-ok { min-width: 96px; height: 38px; }
+@media (max-width: 360px) {
+  #tut-guide-modal > .tg-card { padding: 10px 9px 8px; }
+  #tut-guide-modal .tg-shots { grid-template-columns: 1fr; }
+  #tut-guide-modal .tg-shot:last-child { grid-column: auto; }
+  #tut-guide-modal .tg-step b { font-size: 10px; }
+}

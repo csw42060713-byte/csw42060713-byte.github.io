@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.97';
-import { drawRacket } from './card.js?v=1.28.97';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.28.98';
+import { drawRacket } from './card.js?v=1.28.98';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -153,7 +153,7 @@ export class OnlineNet {
     });
     if (B.bannerBtn) B.bannerBtn.addEventListener('click', () => { this.game.sfx(); this.game.toMenu(); });
     const open = $('#online-duel-btn');
-    if (open) open.addEventListener('click', () => { this.game.sfx(); if (this._offlineGuard()) return; this.open(); });    /* v1.28.43 — 오프라인(PWA)에서 1:1 탭 표시: '실시간' ↔ '오프라인' */
+    if (open) open.addEventListener('click', () => { this.game.sfx(); if (this.game.onboardBlocked && this.game.onboardBlocked()) return; if (this._offlineGuard()) return; this.open(); });    /* v1.28.43 — 오프라인(PWA)에서 1:1 탭 표시: '실시간' ↔ '오프라인' */
     this._paintNetTab();
     window.addEventListener('offline', () => this._paintNetTab());
     /* v1.24 — 폰에서 앱을 내렸다 올리거나 전파가 끊겼다 돌아올 때 스스로 다시 붙습니다 */
