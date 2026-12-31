@@ -4,6 +4,9 @@
  *  v1.28.33 — 음량 상향: 마스터 0.85 → 1.4, -16dB/3.5:1 컴프레서가 피크를 0.25 까지
  *  깎아 소리가 작았던 문제를 -3dB 리미터(피크만 막는 컴프레서)로 교체.
  *  잡음(buffer) 필터 대역폭을 보상해 gain 값이 실제 크기에 가깝게 들리도록 정규화.
+ *  v1.28.94 — 소프트클리퍼(2x 오버샘플) 뒤에 출력 상한 게인(0.85 · ceiling)을 추가.
+ *  겹침 최악 조합에서 오버샘플 링잉으로 0.98까지 솟던 피크를 1.0 아래(≈0.84)로 단단히 잡습니다.
+ *  (DynamicsCompressor 리미터를 먼저 실측했지만 짧은 타구음 피크를 0.90→0.32로 깎는 v1.28.33 재발이라 폐기)
  * ============================================================ */
 const MASTER_GAIN = 1.4;
 const NOISE_MAKEUP = 1.55;   // 필터 대역 보상 후 잡음·타구음 전체 +3.8dB
@@ -51,9 +54,16 @@ export class Sfx {
     }
     shaper.curve = curve;
     shaper.oversample = '2x';
+    /* v1.28.94 — 출력 상한 게인(ceiling 0.85): 소프트클리퍼(곡선 상한 0.88)의 2x 오버샘플 링잉이
+     *  겹침 최악 조합에서 0.98까지 솟던 것을 1.0 아래로 단단히 묶습니다(실측 최악 0.983 → ≈0.84).
+     *  짧은 음의 어택을 깎는 DynamicsCompressor 리미터는 실측 후 폐기(0.90→0.32로 눌림). */
+    const ceiling = c.createGain();
+    ceiling.gain.value = 0.85;
     this.master.connect(pre);
     pre.connect(shaper);
-    shaper.connect(c.destination);
+    shaper.connect(ceiling);
+    ceiling.connect(c.destination);
+    this.ceiling = ceiling;
     // white noise buffer
     const len = Math.floor(c.sampleRate * 1.2);
     const buf = c.createBuffer(1, len, c.sampleRate);
@@ -203,8 +213,9 @@ export class Sfx {
       this.tone('sine', 800, 560, 0.045, 0.28 * p, t, 0.003);
       this.noise(0.03, 'highpass', 4200, 0.8, 0.18 * p, t + 0.006);
     } else if (kind === 'clear') {
-      this.tone('triangle', 360, 170, 0.13, 0.8 * p, t, 0.004);
-      this.noise(0.05, 'bandpass', 1500, 1.1, 0.65 * p, t, 700);
+      /* v1.28.94 — 클리어: 낮고 둥근 중저역 '톡' — 스매시(1000Hz)·드라이브(1450Hz)와 음역을 뚜렷이 가랐습니다 */
+      this.tone('triangle', 300, 150, 0.13, 0.8 * p, t, 0.004);
+      this.noise(0.05, 'bandpass', 1200, 1.1, 0.65 * p, t, 560);
       if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.08 + ev * 0.025, t + 0.008, 0.004);
     } else if (kind === 'cut') {
       /* v1.28.37 — 수비 커트: 표면을 '스윽' 깎는 슥-하는 바람 소리(고역대 → 중역대 하강) + 가벼운 톡 */
@@ -213,21 +224,25 @@ export class Sfx {
       this.tone('sine', 520, 300, 0.055, 0.30 * p, t + 0.004, 0.004);
       if (ev >= 2) this.tone('sine', 1180, 820, 0.08, 0.06, t + 0.012, 0.006);
     } else if (kind === 'hairpin') {
-      /* v1.28.37 — 헤어핀: 네트 앞에서 떠받치는 얕고 섬세한 '톡' (드롭보다 높고 짧다) */
-      this.noise(0.03, 'bandpass', 3050, 2.0, 0.46 * p, t, 1900);
-      this.tone('sine', 890, 640, 0.042, 0.30 * p, t, 0.002);
-      this.tone('triangle', 1620, 1320, 0.03, 0.10 * p, t + 0.003, 0.002);
-      if (ev >= 2) this.tone('sine', 1480, 1120, 0.07, 0.055, t + 0.01, 0.004);
+      /* v1.28.37 — 헤어핀: 네트 앞에서 떠받치는 얕고 섬세한 '톡' (드롭보다 높고 짧다)
+       * v1.28.94 — 모바일 체감 음량 상향 + 음역 상향(잡음 3600→4200Hz · 톤 1080→1350Hz)으로 드롭·서브와 음역 분리 */
+      this.noise(0.03, 'bandpass', 4600, 2.4, 0.56 * p, t, 2800);
+      this.tone('sine', 1700, 1250, 0.042, 0.42 * p, t, 0.002);
+      this.tone('triangle', 3200, 2600, 0.03, 0.12 * p, t + 0.003, 0.002);
+      if (ev >= 2) this.tone('sine', 2600, 1900, 0.07, 0.055, t + 0.01, 0.004);
     } else if (kind === 'drop' || kind === 'net') {
-      this.noise(0.035, 'bandpass', 2400, 1.6, 0.5 * p, t, 1400);
-      this.tone('sine', 720, 480, 0.05, 0.33 * p, t, 0.003);
+      /* v1.28.94 — 드롭: 고역 '톡' — 음역을 살짝 올리고 모바일 체감 음량 상향(0.50→0.62 · 0.33→0.40) */
+      this.noise(0.035, 'bandpass', 3000, 1.6, 0.78 * p, t, 1700);
+      this.tone('sine', 800, 560, 0.05, 0.48 * p, t, 0.003);
       if (ev >= 2) this.tone('sine', 1320, 980, 0.09, 0.09, t + 0.006, 0.003);
     } else if (kind === 'drive') {
-      this.noise(0.04, 'bandpass', 2000, 1.2, 0.78 * p, t, 1100);
-      this.tone('triangle', 520, 300, 0.06, 0.5 * p, t, 0.003);
+      /* v1.28.94 — 드라이브: 낮고 단단한 중역 '팟' — 드롭(2450Hz)·서브(1730Hz)와 음역을 뚜렷이 가랐습니다 */
+      this.noise(0.04, 'bandpass', 1200, 1.3, 0.72 * p, t, 640);
+      this.tone('triangle', 340, 200, 0.07, 0.52 * p, t, 0.003);
       if (ev >= 1) this.tone('sine', 1040 + ev * 100, 700, 0.1, 0.07 + ev * 0.02, t + 0.006, 0.003);
     } else if (kind === 'serve') {
-      this.noise(0.03, 'bandpass', 2100, 1.4, 1.0 * p, t, 1300);
+      /* v1.28.94 — 서브: 밝고 또렷한 '퐉' (드라이브보다 높은 음역 · 짧은 여운) */
+      this.noise(0.03, 'bandpass', 2350, 1.4, 1.0 * p, t, 1400);
       this.tone('sine', 640, 420, 0.05, 0.65 * p, t, 0.003);
     } else {
       this.noise(0.04, 'bandpass', 1800, 1.2, 0.6 * p, t, 900);
@@ -264,7 +279,9 @@ export class Sfx {
   footstep(v) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    this.noise(0.055, 'lowpass', 520, 1.1, 0.11 * (v || 1), t, 220);
+    /* v1.28.94 — 풋워크: 폰 스피커에서도 들리게 로우패스 컷오프를 520→780Hz 로 올리고 게인 상향(0.11→0.24) */
+    this.noise(0.055, 'lowpass', 780, 1.0, 0.24 * (v || 1), t, 320);
+    this.tone('sine', 180, 110, 0.05, 0.05 * (v || 1), t, 0.004);
   }
 
   /* 점프 — 발이 코트를 떠는 낮은 쿵 + 살짝 스치는 바람 */
@@ -508,6 +525,79 @@ export class Sfx {
     this.tone('sine', 196, 98, 0.5, 0.28, t, 0.006);
   }
 
+  /* ---------------- v1.28.94 보스 등장 스팅어 ----------------
+   * 승급 보스 인트로 배너(1.85초)에 맞춘 웅장한 금관 코드 팡파르 — 팀파니 쿵 + 상승 3음 픽업 +
+   * 단호한 단조 코드(Dm: D-A-D-F-A, 최종 보스는 한 옥타브 더 두껍게) + 심벌 스웰. */
+  bossIntro(final) {
+    if (!this.ctx || this.muted) return;
+    this.stat.boss = (this.stat.boss || 0) + 1;
+    const t = this.t + 0.001;
+    const fin = !!final;
+    const g = fin ? 1 : 0.86;
+    // 팀파니 쿵 + 저역 포효
+    this.tone('sine', 96, 40, 0.5, 0.68 * g, t, 0.004);
+    this.noise(0.24, 'lowpass', 340, 0.8, 0.42 * g, t, 130);
+    // 상승 3음 픽업 (D3 → A3 → D4)
+    this.tone('sawtooth', 146.83, 146.83, 0.16, 0.12 * g, t + 0.02, 0.012);
+    this.tone('triangle', 146.83, 146.83, 0.16, 0.2 * g, t + 0.02, 0.012);
+    this.tone('sawtooth', 220.0, 220.0, 0.16, 0.12 * g, t + 0.14, 0.012);
+    this.tone('triangle', 220.0, 220.0, 0.16, 0.2 * g, t + 0.14, 0.012);
+    this.tone('sawtooth', 293.66, 293.66, 0.18, 0.13 * g, t + 0.26, 0.012);
+    this.tone('triangle', 293.66, 293.66, 0.18, 0.22 * g, t + 0.26, 0.012);
+    // 메인 코드 (Dm): D3 A3 D4 F4 A4 — 금관(sawtooth) + 몸통(triangle)
+    const chord = fin ? [146.83, 220.0, 293.66, 349.23, 440.0, 587.33] : [146.83, 220.0, 293.66, 349.23, 440.0];
+    const t0 = t + 0.42;
+    chord.forEach((f, i) => {
+      const gg = (i < 2 ? 0.15 : 0.125) * g * (fin ? 1.08 : 1);
+      this.tone('sawtooth', f, f, fin ? 1.15 : 0.95, gg, t0 + i * 0.008, 0.03);
+      this.tone('triangle', f * 0.5, f * 0.5, fin ? 1.15 : 0.95, gg * 1.25, t0 + i * 0.008, 0.03);
+    });
+    // 코드와 함께 터지는 팀파니 + 심벌 스웰
+    this.tone('sine', 84, 38, 0.55, 0.72 * g, t0, 0.004);
+    this.noise(0.12, 'lowpass', 300, 0.8, 0.36 * g, t0, 120);
+    this.noise(fin ? 0.9 : 0.65, 'highpass', 4800, 0.7, (fin ? 0.2 : 0.15) * g, t0 + 0.02, 6200);
+    if (fin) {
+      // 최종 보스: 한 옥타브 위 하이라이트 + 긴 꼬리
+      this.tone('triangle', 880, 880, 0.5, 0.1, t0 + 0.5, 0.02);
+      this.tone('sine', 1174.66, 1174.66, 0.55, 0.08, t0 + 0.54, 0.02);
+      this.tone('sine', 73.42, 36.71, 0.8, 0.5, t0 + 0.75, 0.01);
+    }
+  }
+
+  /* ---------------- v1.28.94 프리미엄 박스 개봉 팡파르 ----------------
+   * tier 1 챌린저 · 2 프로 · 3 그랜드 마스터 — 등급이 오를수록 음이 늘고 화음이 두꺼워집니다(장조 팡파르). */
+  premiumFanfare(tier) {
+    if (!this.ctx || this.muted) return;
+    this.stat.premiumFanfare = (this.stat.premiumFanfare || 0) + 1;
+    const t = this.t + 0.001;
+    const k = Math.max(1, Math.min(3, tier | 0));
+    const g = k === 3 ? 1 : (k === 2 ? 0.9 : 0.8);
+    const seq = k === 3 ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
+      : (k === 2 ? [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51] : [523.25, 659.25, 783.99, 1046.5]);
+    const step = k === 3 ? 0.068 : (k === 2 ? 0.075 : 0.082);
+    seq.forEach((f, i) => {
+      this.tone('triangle', f, f, 0.26, 0.24 * g, t + i * step, 0.004);
+      this.tone('sine', f * 2, f * 2, 0.18, 0.085 * g, t + i * step + 0.01, 0.003);
+      this.tone('sawtooth', f * 0.5, f * 0.5, 0.2, 0.05 * g, t + i * step, 0.006);
+    });
+    // 저음 베이스 + 심벌 스웰 + (2·3등급) 코드 패드
+    this.tone('sine', k === 3 ? 130.81 : 110.0, k === 3 ? 65.41 : 55.0, 0.7, 0.42 * g, t, 0.006);
+    this.noise(k === 3 ? 0.7 : 0.5, 'highpass', 5200, 0.7, 0.13 * g, t + 0.03, 6500);
+    if (k >= 2) {
+      const pad = k === 3 ? [261.63, 329.63, 392.0, 523.25] : [220.0, 277.18, 329.63, 440.0];
+      const tp = t + seq.length * step + 0.02;
+      pad.forEach((f) => {
+        this.tone('triangle', f, f, 0.55, 0.11 * g, tp, 0.02);
+        this.tone('sawtooth', f, f, 0.55, 0.045 * g, tp, 0.02);
+      });
+      this.tone('sine', 96, 44, 0.5, 0.5 * g, tp, 0.004);
+    }
+    if (k === 3) {
+      this.tone('sine', 2637, 3520, 0.55, 0.14, t + seq.length * step + 0.12, 0.012);
+      this.tone('triangle', 1567.98, 2093.0, 0.5, 0.12, t + seq.length * step + 0.2, 0.02);
+    }
+  }
+
   /* ---------------- v1.28 액티브 스킬 효과음 ----------------
    * kind: cast(시전 차지) · castRemote(상대 시전) · active(발동) · activeRemote ·
    *       burst(불꽃 폭발) · block(철벽수비 자동 수비) */
@@ -566,19 +656,19 @@ export const sfx = new Sfx();
 
 /* v1.28.69 — 샷별 타구음 설계표(검증용) — 주파수/노이즈/배음이 구질마다 다릅니다 */
 export const SHOT_SOUND_SPEC = {
-  clear:      { noise: 1500, tone: 360, dur: 0.13, evoHz: 920 },
+  clear:      { noise: 1200, tone: 300, dur: 0.13, evoHz: 920 },
   lift:       { noise: 1200, tone: 300, dur: 0.14, evoHz: 820 },
   under:      { noise: 1200, tone: 300, dur: 0.14, evoHz: 820 },
-  drop:       { noise: 2400, tone: 720, dur: 0.05, evoHz: 1320 },
+  drop:       { noise: 3000, tone: 800, dur: 0.05, evoHz: 1320 },
   crossDrop:  { noise: 2200, tone: 620, dur: 0.06, evoHz: 0 },
   jumpDrop:   { noise: 2700, tone: 800, dur: 0.045, evoHz: 0 },
-  hairpin:    { noise: 3050, tone: 890, dur: 0.042, evoHz: 1480 },
-  drive:      { noise: 2000, tone: 520, dur: 0.06, evoHz: 1040 },
+  hairpin:    { noise: 4600, tone: 1700, dur: 0.042, evoHz: 2600 },
+  drive:      { noise: 1200, tone: 340, dur: 0.07, evoHz: 1040 },
   push:       { noise: 1350, tone: 330, dur: 0.06, evoHz: 990 },
   smash:      { noise: 2600, tone: 150, dur: 0.17, evoHz: 1480 },
   jumpSmash:  { noise: 2900, tone: 172, dur: 0.19, evoHz: 1620 },
   kill:       { noise: 2300, tone: 128, dur: 0.20, evoHz: 1320 },
   cut:        { noise: 3400, tone: 520, dur: 0.055, evoHz: 1180 },
-  serve:      { noise: 2100, tone: 640, dur: 0.05, evoHz: 0 },
+  serve:      { noise: 2350, tone: 640, dur: 0.05, evoHz: 0 },
 };
 sfx.spec = SHOT_SOUND_SPEC;

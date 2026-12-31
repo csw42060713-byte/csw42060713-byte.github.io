@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.93';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.94';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -18,10 +18,10 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_DAYS, attendanceRewardOf, attendanceRewardFullText, ATTENDANCE_REWARDS, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
   /* v1.28.91 — 124피스 파츠 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
-  /* v1.28.93 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
+  /* v1.28.94 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
   BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN,
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, GRANDMASTER_LEAGUE, TROPHY_ROAD, TROPHY_ROAD_MAX,
-} from './config.js?v=1.28.93';
+} from './config.js?v=1.28.94';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -32,40 +32,40 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance, attendanceNextDay,
-  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.28.93 buyDailyOffer 추가) */
-  /* v1.28.93 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
+  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.28.94 buyDailyOffer 추가) */
+  /* v1.28.94 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
   rollPremiumDrop, awardPremiumChest, premiumBoxOdds,
   /* v1.28.91 — 상자 지급(안전) · 파츠 보유/장착 */
   grantChestSafe, ownedPieces, ownedPieceCount, pieceOwned, skinPartCount, equippedPieceOf, isPieceEquipped, equipSkinPiece, grantSkinPiece,
   /* v1.28.91 — 🔥 보스전 상태 */
   bossCleared, bossRetry, markBossCleared, setBossRetry, bossTitles, addBossTitle,
-} from './store.js?v=1.28.93';
+} from './store.js?v=1.28.94';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.93';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.93';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.93';
-import { mergeStaticScene } from './merge.js?v=1.28.93';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.93';
-import { Athlete } from './athlete.js?v=1.28.93';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.93';
-import { ShuttleView } from './shuttle.js?v=1.28.93';
-import { RestView } from './restview.js?v=1.28.93';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.93';
-import { Input } from './input.js?v=1.28.93';
-import { SwipeTrail } from './swipetrail.js?v=1.28.93';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.93';
-import { sfx } from './audio.js?v=1.28.93';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.93';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.93';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.93';
-import { OnlineNet } from './online.js?v=1.28.93';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.93';
-import { RacketViewer } from './viewer.js?v=1.28.93';
+} from './progress.js?v=1.28.94';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.94';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.94';
+import { mergeStaticScene } from './merge.js?v=1.28.94';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.94';
+import { Athlete } from './athlete.js?v=1.28.94';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.94';
+import { ShuttleView } from './shuttle.js?v=1.28.94';
+import { RestView } from './restview.js?v=1.28.94';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.94';
+import { Input } from './input.js?v=1.28.94';
+import { SwipeTrail } from './swipetrail.js?v=1.28.94';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.94';
+import { sfx } from './audio.js?v=1.28.94';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.94';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.94';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.94';
+import { OnlineNet } from './online.js?v=1.28.94';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.94';
+import { RacketViewer } from './viewer.js?v=1.28.94';
 
-const APP_VER = '1.28.93';
+const APP_VER = '1.28.94';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -4570,7 +4570,7 @@ function endMatch() {
   } else if (win && onl) {
     chestDrop = { ok: false, reason: 'online' };
   }
-  /* v1.28.93 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
+  /* v1.28.94 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
    *  · 빈 상자 칸이 있으면 박스 저장 · 4칸 꽉 찼으면 날아가지 않게 즉시 개봉 */
   const premiumDrop = (win && !friendly && !G.training && !G.feeder) ? premiumWinDrop() : null;
   save.record.matches += 1;
@@ -7978,7 +7978,7 @@ function bossRivalOf(slot) {
 }
 /** 상위 조 승급 BOSS 상대 구성 */
 function leaguePromoRival() { return bossRivalOf(currentBossSlot()); }
-/** v1.28.93 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
+/** v1.28.94 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
 function premiumWinDrop(rng) {
   const pdr = rollPremiumDrop(arenaIndex(save.trophy || 0), rng);
   if (!pdr || !pdr.hit) return null;
@@ -8000,7 +8000,7 @@ function grantBossReward(boss, slot) {
         : { ok: false, reason: (g && g.reason) || 'full', type: rw.chest, def: CHEST_TYPES[rw.chest] };
     }
   } catch (e) { /* 무시 */ }
-  /* v1.28.93 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
+  /* v1.28.94 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
   try {
     if (rw.premium && CHEST_TYPES[rw.premium] && CHEST_TYPES[rw.premium].premium) {
       const g = awardPremiumChest(rw.premium);
@@ -8527,7 +8527,7 @@ window.__SR = {
     badge: () => shopBadgeCount(),
     uid: () => ui,
   },
-  /* v1.28.93 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
+  /* v1.28.94 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
   premium: {
     types: () => PREMIUM_BOX_ORDER.map((id) => {
       const d = CHEST_TYPES[id];
@@ -9339,7 +9339,7 @@ window.__SR = {
     skipIntro: () => { if (G.bossIntro) { G.bossIntro.t0 = -1e9; return true; } return false; },
     start: () => startLeaguePromo(),
     rewardText: (b) => bossRewardText(b),
-    /* v1.28.93 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
+    /* v1.28.94 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
     grantReward: (slot) => { const b = bossOfSlot(slot == null ? currentBossSlot() : slot); const r = grantBossReward(b, slot == null ? currentBossSlot() : slot | 0); try { ui.renderChests(); ui._updateTopBar(); } catch (e) {} return { keys: r.keys, chest: r.chest, premium: r.premium, title: r.title }; },
   },
   startChallenge: (i) => startChallenge(i),

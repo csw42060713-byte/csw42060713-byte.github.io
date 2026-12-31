@@ -1004,7 +1004,7 @@ export const RACKET_SKINS = [
     desc: '해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨',
     evo: { line: 'light', stage: 2 },
     cfg: { body: 'power77', frame: 'copper', string: 'gold', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
-  /* ---------- v1.28.93 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
+  /* ---------- v1.28.94 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
   /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 */
   { id: 'navyMat', name: '네이비 매트', emoji: '🌑', hidden: false, rarity: 'n', color: '#22409f', color2: '#dbe7ff',
     tag: '짙은 네이비 매트', hint: '로열 네이비 프레임 · 화이트 거트 · 블랙 그립 — 장식 없는 매트 단색',
@@ -1064,7 +1064,7 @@ export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
- *   · 파츠 id = `${skinId}:${part}` — v1.28.93 신규 12종(+48피스) → 총 43종 × 4 = 172피스
+ *   · 파츠 id = `${skinId}:${part}` — v1.28.94 신규 12종(+48피스) → 총 43종 × 4 = 172피스
  * ============================================================ */
 export const SKIN_PART_ORDER = ['frame', 'string', 'grip', 'body'];
 export const SKIN_PART_LABEL = { frame: '프레임', string: '거트', grip: '그립', body: '샤프트' };
@@ -1091,7 +1091,7 @@ export const ALL_PIECES = (() => {
   });
   return out;
 })();
-export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.93 — 43종 × 4파츠)
+export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.94 — 43종 × 4파츠)
 export function pieceById(id) {
   if (!id) return null;
   const s = String(id);
@@ -1180,10 +1180,11 @@ export const ARENAS = [
     chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장',
     unlockChips: { boxes: '선수 · 레전드 상자', skins: '히든 스킨', premium: '그랜드 마스터 박스 0.1%' } },
 ];
-/* v1.28.93 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시) */
+/* v1.28.94 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시)
+ * v1.28.94 — 칩 태그 '라켓'이 아니라 칭호 배지(👑)로 — "👑 최종 황금 칭호" */
 export const GRANDMASTER_LEAGUE = {
   id: 'gm', name: '그랜드 마스터', sub: '3,000~5,000', icon: '👑', min: 3000, max: 5000, color: '#ffd24a',
-  unlockChips: { boxes: '마스터 · 선수 · 레전드 상자', skins: '최종 황금 칭호', premium: '잭팟 합계 1.0%' },
+  unlockChips: { boxes: '마스터 · 선수 · 레전드 상자', skinsTag: '👑', skins: '최종 황금 칭호', premium: '잭팟 합계 1.0%' },
 };
 /* v1.28.52 — 트로피 로드(구간 마일스톤 보상): 시작 화면 트로피 진행 바에서 달성한 구간을
  *  탭해서 받습니다. 절제된 보상 — 초반 10~20G · 중반 25~40G · 승급 구간은 상자(핵심 스킨은 상자 드롭 전용).
@@ -1416,7 +1417,7 @@ export const KEY = {
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
  *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
- *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.93 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
+ *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.94 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
  *     (부족한 확률만큼은 골드+스킬 조각 · 등급별 비율표 CHEST_GRADE_SKIN_PCT 는 그대로 유지)
  *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
@@ -1426,7 +1427,7 @@ export const CHEST_TYPES = {
   master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
   pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
-  /* v1.28.93 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
+  /* v1.28.94 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
    *   · premium:true — 열면 '미보유 4파츠 풀세트 1벌'이 100% 확정 지급(grades 확률로 등급 선택, 미보유 우선)
    *   · 해당 등급 풀세트를 다 보유하면 exhausted 대량 스킬 조각 + 골드로 자동 전환
    *   · CHEST_ORDER(상자 6종 확률표·상점 3상자)에는 넣지 않습니다 — 상점 비매품!
@@ -1438,7 +1439,7 @@ export const CHEST_TYPES = {
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
 export const PREMIUM_BOX_ORDER = ['challenger', 'probox', 'grandmaster'];
-/* v1.28.93 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
+/* v1.28.94 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
 export const PREMIUM_DROP_BY_ARENA = [
   { arena: 'd', label: 'D조',      totalPct: 0,   rows: [] },
   { arena: 'c', label: 'C조',      totalPct: 0.6, rows: [{ id: 'challenger', pct: 0.6 }] },
@@ -1702,7 +1703,7 @@ export const SKIN_THEME_BY_ID = {
   /* v1.28.66 신규 10종 */
   emberSpark: 'fire', dewDrop: 'water', iceShard: 'ice', leafWind: 'wind', moonSilver: 'light',
   flameStripe: 'fire', waveLine: 'water', frostBloom: 'ice', galeLine: 'wind', dawnLine: 'light',
-  /* v1.28.93 신규 12종 */
+  /* v1.28.94 신규 12종 */
   navyMat: 'water', ivoryPearl: 'light', sageMint: 'wind', cobaltSteel: 'thunder', forestPine: 'wind',
   warmSand: 'light', slateStorm: 'thunder', sunsetPeach: 'fire', silverFrost: 'ice', cherryBlossom: 'light',
   cobaltGlint: 'thunder', roseGlint: 'light',
@@ -1810,7 +1811,7 @@ export function skinBonusLines(id) {
 }
 
 /* ============================================================
- * v1.28.93 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
+ * v1.28.94 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
  * ============================================================ */
 /* 트로피 로드 보상 분해 — UI 카드·토스트·검증 공용 [{ icon, text }] */
 export function trophyRewardParts(m) {
@@ -1850,7 +1851,7 @@ export function trophyRewardShortText(m) {
 export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5·15·25일 (🔑+1) · 출석 30일 (🔑+2) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
 export const KEY_FUTURE_NOTE = '+ 출시 후 광고/인앱결제 예정 — 열쇠를 더 얻을 수 있는 방법을 준비 중이에요 · 열쇠는 골드(🪙)로 살 수 없어요';
 /* ============================================================
- * v1.28.93 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
+ * v1.28.94 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
  *   · 평소 하루: 💰 150 G · 일반 상자 · 레어 상자 번갈아 지급
  *   · 5·15·25일: 에픽 상자 + 🔑 +1  ·  10·20일: 에픽 상자 + 💰 300 G
  *   · 30일 완주: 마스터 상자 + 🔑 +2 + 💰 500 G
