@@ -327,6 +327,19 @@
 - `js/viewer.js`·`js/ui.js`·`css/style.css`: 가방 상단 히어로 3D 라켓 프리뷰(BM.racket3d 재사용 · 390 253px/320 200px · 터치 360° · 🔍 크게 → 전체화면 뷰어 · 닫으면 dispose).
 - 검증: cute PASS · siwoo 3/3 · bag 6/6 · Actions 52744630869 success · APK versionCode 8(193,383B · v2+v3 · Drive 1Zq86wfjuvNGiwsrH8UBcdMIqYoX5wna).
 
+## v1.28.88 — 🎯 로비 사진대로 버튼·로고 복구(전술·출석·연승 칩 · COURT SMASH 로고 · 골드 CTA 셔틀콕 · 독 · 상자 열쇠 알약 · 버전 바 대비) · 가방 '도감 전체' 1줄 정렬 (2026-12-31)
+- **요청**: 사용자가 참조 로비 사진(`attachments/2026-12-31/1000017140-…jpg`)과 `v12887-lobby-390.png`를 비교해 빠진 로비 버튼·로고·버전 표기를 사진 그대로 복구 + `"시작버튼 디자인 하단 버튼 디자인 연승판 디자인등등"` `"저렇게"` — 버튼 입체감·디자인까지 참조 사진대로. 가방 `도감 전체 (31종 · 124피스)` 2줄 꺾임 수정.
+- **로비 칩**: `index.html` `#lobby-chips`(좌 `#lc-tactic`·`#lc-attend` / 우 `#lc-streak`) · `ui.js` `renderTacticStrip`/`renderAttendanceStrip`/`renderStreakBadge`가 혜택 모달 칩과 함께 로비 상시 칩 갱신 · `🎯 전술 n/3`(진행 바·빨간 점/`!` 배지 → `openBenefit('tactic')`) · `📅 출석 d일`(→ `openBenefit('attend')`) · `🔥 연승 {save.profile.streak}` / `🏆 {save.record.wins}승`(→ `openChallengeSheet()`).
+- **로고**: `#lobby-logo` 인라인 SVG(250×88 · COURT/SMASH 기울인 화이트·시안 글자 + 스우시 아크 2 + 셔틀콕 + 반짝임) · 390 212×75(y106..181 · 머리 top 230 위 49px) · 320 146×51(y100..151 ≤ 155) — 얼굴 가림 0.
+- **골드 CTA**: 공용 `#cs-shuttle` SVG 심볼(로고·CTA·독 시합 공용) · 기울어진 입체 셔틀콕 60px(`rotate(30deg)`) · 굵은 `>` 쉐브론 SVG · 밝은 상단 하이라이트+진한 황금/오렌지 하단+골드 보더·글로우 · 기존 원형 🏸/› 제거.
+- **하단 독**: 유리 캡슐+상단 시안 네온 글로우 · 큰 컬러 아이콘 21px · 가운데 `시합`=밝은 시안 입체 그라데이션+화이트 셔틀콕 SVG+독 위로 솟음(-7px)+발광 · 순서 `상점·가방·시합·훈련장·1:1` 유지.
+- **상자 4칸**: `🔑 N개` 알약 배지(시안 그라데이션·카드 상단 중앙) · 카드 시안 테두리/글로우.
+- **버전 바**: `.m-foot` 화이트 9px 900 + 글로우 · `m-body` padding-bottom 11px · 실측 대비 11.2:1.
+- **가방**: `도감 전체 (31종)` 라벨 + `.bg-tab` nowrap·42px 고정 → 두 탭 한 줄·동일 높이(390 155px / 320 120px).
+- **검증** `verify-v12888.py` **23/23 PASS**(390/320 · 콘솔 오류 0 · 콘솔 0 · 원본 3파일 diff 0) · 커밋 `c33cff0` · Actions **52879039215 success** · 라이브 `VERSION='1.28.88'`(app.min.js 1,203,362B sha256 `23775a67…0fcb` 로컬 dist 동일 · 두 URL 라이브 부팅 PASS) · APK `court-smash-v1.28.88.apk` — versionCode **11** · 193,383B · v2+v3 Verified · SHA-256 `fff3f8e8…abc6` · Drive `1aUMtwLKkijamdKdiAAeMuOkyrHu-AQpq`(공유 미호출).
+- **캡처**: `downloads/v12888-lobby-390.png` · `v12888-lobby-320.png` · `v12888-bag-390.png` · `v12888-compare-ref.png`(참조 사진 나란히 비교).
+- **남음**: 실기기 A25 체감 미검증 · 헤드리스에 한글 굵은 폰트가 없어 캡처 한글 라벨이 가늘게 보임(CSS 900 유지) · 320은 기존 규칙대로 버전 바 숨김.
+
 ## v1.28.87 — 🎨 비비드 2D 로비 키아트 · 🎁 혜택 통합 · 가방/결과/인게임 풀 리디자인 · 🧩 124피스 · 상자 손맛 · 🎓 첫 90초 온보딩 · ⚡ 3~5초 매칭 큐 (2026-12-31)
 - **요청**: 코트 스매시 v1.28.87 풀 리디자인 7대 항목 — 2D 로비 키아트(생성 이미지 `lobby-keyart-duo-v12887-vivid.png`) + 참조 시안 95% 통일 · 🎁 혜택 통합 · 가방/결과/인게임 리디자인 · 상자 손맛 · 124피스(31종×4파츠) · 첫 90초 온보딩 · 3~5초 매칭 큐 · 검증/배포/APK.
 - **로비**: `index.html` `#lobby-keyart`(assets/lobby-keyart-duo.webp 130,656B) · `#benefit-btn`/`#benefit` 모달(출석+전술 미션 탭·배지) · `save.settings.lobbyMode` 기본 `'2d'`(3D 갱신/렌더 생략 — `G.lobbyRendersPaused`) · 설정 `화면 표시 · 고급`(접힘 `<details id="setup-adv">`)에서 `3D 캐릭터` 토글(기존 3D 로비+톡! 복원, 2D 복귀 시 잔상 제거) · 2D 키아트에는 하트/말풍선 없음.
