@@ -14,18 +14,18 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.87';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.88';
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.87';
-import { buildRacketModel } from './racket.js?v=1.28.87';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.87';
+import { Athlete } from './athlete.js?v=1.28.88';
+import { buildRacketModel } from './racket.js?v=1.28.88';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.88';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.28.87';
-import './racket3d.js?v=1.28.87';
+import './racketshim.js?v=1.28.88';
+import './racket3d.js?v=1.28.88';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
-/* v1.28.87 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
-const CHAR_VRM_VER = '1.28.87';
+/* v1.28.88 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
+const CHAR_VRM_VER = '1.28.88';
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire' },
@@ -126,7 +126,7 @@ export class RacketViewer {
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
   }
 
-  /* v1.28.87 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
+  /* v1.28.88 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
    *  · 가방이 닫히거나 다시 그려질 때 closeInline() 으로 dispose(WebGL 컨텍스트 해제) → 인게임/다른 화면 렉 0.
    *  · 엔진 자체 포인터 drag 로 360° 회전 + 톡 치면 스매시. [🔍 크게] 는 openWith() 전체화면 팝업. */
   openInline(host, info) {
@@ -144,7 +144,7 @@ export class RacketViewer {
     if (effId === 'none' && theme && THEME_FX[theme]) effId = THEME_FX[theme].fx;
     const lookCfg = Object.assign({}, cfg, { effect: effId });
     let api = null;
-    /* v1.28.87 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
+    /* v1.28.88 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
      *  .bag-3d 의 밝은 스카이/사파이어 그라데이션 위에 라켓이 뜨게 합니다(원본 racket3d.js 무수정 · 공개 옵션). */
     try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }, { transparent: true }); } catch (e) { api = null; }
     if (!api) return null;
@@ -172,7 +172,7 @@ export class RacketViewer {
   }
 
   /* ============================================================
-   * v1.28.87 — 가방 '코트·의상' 탭 히어로: 내 3D VRM 캐릭터(시우/하린) 라이브 프리뷰
+   * v1.28.88 — 가방 '코트·의상' 탭 히어로: 내 3D VRM 캐릭터(시우/하린) 라이브 프리뷰
    *   · 활성 탭이 '코트·의상'일 때만 1개 렌더(라켓 히어로와 동시 렌더 0 → A25 렉 0)
    *   · 드래그 = 360° 회전 · 탭 = 기존 톡! 반응(하린 wink_heart 두근두근! 💕 / 시우 fist_bump)
    *   · 탭을 떠나거나 closeCharInline() 호출 시 rAF·렌더러·VRM 완전 해제

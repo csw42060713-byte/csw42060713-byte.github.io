@@ -8694,7 +8694,7 @@ button, input, select, textarea { font-synthesis: none; }
 #keychest .kc-card .kcd-cd { color: #062033; }
 
 /* ============================================================
- * v1.28.87 — 풀 리디자인
+ * v1.28.88 — 풀 리디자인
  *   ① 비비드 2D 로비 키아트 + 참조 UI 95% 통일 · 🎁 혜택 통합 탭
  *   ② 가방(3D 히어로 = 라켓/캐릭터 전환 · 124피스 파츠) · 결과 리본/팁 · 인게임 VS/조이스틱/득점 팝
  *   ③ 상자 손맛: 남은 보상 카운트다운(3→2→1) · 0.15s 히트스톱 · 등급 승급 탭 반전
@@ -9303,12 +9303,12 @@ body.onb-tut #onboard { display: none !important; }
   #menu .bag-main-tabs .bmt b { font-size: 10.5px; }
 }
 
-/* v1.28.87 보정 — 혜택 모달 안 중복 칩 숨김(본문 블록으로 통합) · 온보딩 상단 배치 */
+/* v1.28.88 보정 — 혜택 모달 안 중복 칩 숨김(본문 블록으로 통합) · 온보딩 상단 배치 */
 #benefit #attend-strip, #benefit #streak-badge, #benefit #tactic-strip, #benefit #tutorial-banner, #benefit .bn-row { display: none !important; }
 #onboard.ob-top { top: calc(56px + var(--sat)); bottom: auto; align-items: flex-start; z-index: 45; }
 #menu .bag-3d.char-mode .bag-3d-hint { font-size: 9.5px; padding: 0 7px; }
 
-/* v1.28.87 — 상자 마지막 탭: 등급 확정 플래시(회전 없음) + 실제 등급 테두리 색 고정 */
+/* v1.28.88 — 상자 마지막 탭: 등급 확정 플래시(회전 없음) + 실제 등급 테두리 색 고정 */
 #chestopen .co-card.gradefinal { animation: gradeFinal .24s ease-out; }
 @keyframes gradeFinal { 0% { filter: brightness(2.6) saturate(1.3); transform: scale(1.05); } 100% { filter: brightness(1); transform: none; } }
 #chestopen .co-card.gradefinal[data-g="n"] { border-color: #c7d3dd; box-shadow: 0 7px 0 #2a3a4a, 0 0 22px rgba(199, 211, 221, 0.55), inset 0 1px 0 rgba(255,255,255,.25); }
@@ -9318,8 +9318,228 @@ body.onb-tut #onboard { display: none !important; }
 #chestopen .co-card.gradefinal[data-g="l"] { border-color: #ffd76a; box-shadow: 0 7px 0 #5a3a00, 0 0 38px rgba(255, 208, 74, 0.9), inset 0 1px 0 rgba(255,255,255,.3); }
 #chestopen .co-card.gradefinal[data-g="h"] { border-color: #ff9be8; box-shadow: 0 7px 0 #5a0a4a, 0 0 42px rgba(255, 107, 214, 0.95), inset 0 1px 0 rgba(255,255,255,.3); }
 
-/* v1.28.87 — 320 좁은 화면: 스킨 카드 1열(이름 잘림 0) */
+/* v1.28.88 — 320 좁은 화면: 스킨 카드 1열(이름 잘림 0) */
 @media (max-width: 340px) {
   #bag-body .bag-skins { grid-template-columns: 1fr; }
   #bag-body .bag-skin .bs-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ============================================================
+ * v1.28.88 — 참조 로비 사진 그대로 복구 (버튼·로고·칩 디자인/입체감 포함)
+ *   ① 좌: 🎯 전술 n/m · 📅 출석 d일 / 우: 🔥 연승 n · 🏆 w승  유리 시안 글로우 칩
+ *   ② 중앙: COURT SMASH 셔틀콕 로고 (시우·하린 머리 위 여백 · 얼굴 가림 0)
+ *   ③ 골드 CTA: 기울어진 입체 셔틀콕 SVG + 굵은 `>` 쉐브론 + 골드 글로우
+ *   ④ 하단 독: 유리 캡슐 + 시안 네온 글로우 + 큰 컬러 아이콘 · 시합 = 밝은 시안 + 화이트 셔틀콕
+ *   ⑤ 상자 4칸: 상단 시안-골드 🔑 N개 알약 배지 + 입체 상자
+ *   ⑥ 맨 아래 버전 바 선명한 대비
+ * ============================================================ */
+#menu .cs-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* ① 좌/우 유리 시안 글로우 칩 ------------------------------------------------ */
+#menu #lobby-chips.lobby-chips {
+  position: absolute; left: 0; right: 0; top: 4px; bottom: auto; height: auto;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none; z-index: 5;
+}
+#menu #lobby-chips .lc-col { display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#menu #lobby-chips .lc-col.lc-l { align-items: flex-start; }
+#menu #lobby-chips .lc-col.lc-r { align-items: flex-end; }
+#menu #lobby-chips .lc-chip {
+  position: relative; pointer-events: auto; cursor: pointer; appearance: none; font-family: inherit; outline: none;
+  width: 56px; min-height: 50px; padding: 4px 2px 5px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background-color: rgba(9, 30, 78, 0.74);
+  background-image: linear-gradient(180deg, rgba(84, 148, 240, 0.62) 0%, rgba(20, 54, 138, 0.74) 46%, rgba(6, 22, 70, 0.88) 100%);
+  border: 2px solid #7fe6ff;
+  box-shadow: 0 4px 0 rgba(3, 12, 40, 0.82), 0 8px 16px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 10px rgba(110, 220, 255, 0.34), 0 0 14px rgba(80, 210, 255, 0.6);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  color: #ffffff; text-align: center; -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform .08s;
+}
+#menu #lobby-chips .lc-chip:active { transform: translateY(2px) scale(.97); }
+#menu #lobby-chips .lc-chip:focus-visible { box-shadow: 0 0 0 2px #ffffff, 0 4px 0 rgba(3, 12, 40, 0.82), 0 0 16px rgba(80, 210, 255, 0.8); }
+#menu #lobby-chips .lc-chip .lc-ico { width: 22px; height: 22px; color: #ffffff; filter: drop-shadow(0 0 6px rgba(140, 230, 255, 0.95)); }
+#menu #lobby-chips .lc-chip .lc-ico svg { display: block; width: 21px; height: 21px; }
+#menu #lobby-chips .lc-chip .lc-lbl { font-size: 10.5px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; color: #ffffff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 12, 44, 0.85); }
+#menu #lobby-chips .lc-chip .lc-lbl em { font-style: normal; color: #7fe6ff; font-size: 11px; font-variant-numeric: tabular-nums; }
+#menu #lobby-chips .lc-chip .lc-sub { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1.1; color: #eaf6ff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 12, 44, 0.85); }
+#menu #lobby-chips .lc-chip .lc-sub em { font-style: normal; color: #ffd84a; font-size: 9.5px; font-variant-numeric: tabular-nums; }
+#menu #lobby-chips .lc-chip .lc-sub .lc-tro { font-size: 10px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)); }
+#menu #lobby-chips .lc-chip .lc-bar { display: block; width: 34px; height: 4px; margin-top: 2px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+#menu #lobby-chips .lc-chip .lc-bar i { display: block; height: 100%; border-radius: 999px; min-width: 2px; background: linear-gradient(90deg, #2f9bff, #8ff0ff); transition: width .25s ease; }
+#menu #lobby-chips .lc-chip.lc-streak .lc-ico { filter: drop-shadow(0 0 6px rgba(140, 230, 255, 0.95)); }
+#menu #lobby-chips .lc-chip.lc-streak .lc-ico svg { width: 23px; height: 23px; }
+#menu #lobby-chips .lc-chip.lc-streak .lc-lbl em { color: #ffd84a; font-size: 12px; }
+#menu #lobby-chips .lc-chip.lc-streak.hot { box-shadow: 0 4px 0 rgba(3, 12, 40, 0.82), 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 10px rgba(110, 220, 255, 0.4), 0 0 16px rgba(255, 170, 70, 0.65); }
+#menu #lobby-chips .lc-chip.lc-streak.zero .lc-ico { opacity: .85; }
+#menu #lobby-chips .lc-chip .lc-dot {
+  position: absolute; top: -5px; right: -5px; width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a7a, #e0201c 70%); border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 8px rgba(255, 70, 60, 0.85);
+}
+#menu #lobby-chips .lc-chip .lc-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background-color: #e0201c; background-image: linear-gradient(180deg, #ff7a6a, #d81f1f);
+  border: 1.5px solid #ffffff; color: #ffffff; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(255, 70, 60, 0.75);
+}
+#menu #lobby-chips .lc-chip.key-ready,
+#menu #lobby-chips .lc-chip.lc-attend.claim-ready {
+  border-color: #ffd45e;
+  background-color: rgba(74, 48, 6, 0.84);
+  background-image: linear-gradient(180deg, rgba(130, 92, 18, 0.94) 0%, rgba(56, 34, 4, 0.96) 100%);
+  box-shadow: 0 4px 0 rgba(3, 12, 40, 0.82), 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 14px rgba(255, 208, 90, 0.6);
+}
+#menu #lobby-chips .lc-chip.key-ready .lc-lbl em,
+#menu #lobby-chips .lc-chip.lc-attend.claim-ready .lc-lbl em { color: #ffe58f; }
+#menu #lobby-chips .lc-chip.key-ready .lc-bar i,
+#menu #lobby-chips .lc-chip.all-done .lc-bar i { background: linear-gradient(90deg, #ffc93f, #fff0a8); }
+
+/* ② COURT SMASH 로고 (위쪽 여백 전용 · 시우/하린 얼굴 가리지 않음) ---------------- */
+#menu .lobby-logo {
+  position: absolute; left: 50%; top: 2px; width: 212px; transform: translateX(-50%);
+  pointer-events: none; z-index: 4;
+}
+#menu .lobby-logo .ll-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 3px 6px rgba(0, 16, 60, 0.6)); }
+#menu .lobby-logo .ll-t1 { font-family: "Arial Black", "Pretendard", "Noto Sans KR", "Liberation Sans", sans-serif; font-weight: 900; font-style: italic; font-size: 33px; fill: url(#llFill); paint-order: stroke fill; stroke: #1a6fd6; stroke-width: 3.2px; stroke-linejoin: round; }
+#menu .lobby-logo .ll-t2 { font-family: "Arial Black", "Pretendard", "Noto Sans KR", "Liberation Sans", sans-serif; font-weight: 900; font-style: italic; font-size: 47px; fill: url(#llFill); paint-order: stroke fill; stroke: #1a6fd6; stroke-width: 3.6px; stroke-linejoin: round; }
+#menu.lobby3d .lobby-logo { display: none; }
+
+/* ③ 골드 CTA — 기울어진 입체 셔틀콕 + 굵은 `>` 쉐브론 ------------------------------ */
+#menu .cta {
+  overflow: visible !important;
+  padding-left: 66px !important; padding-right: 34px !important;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffe571 18%, #ffd43c 40%, #ffb324 68%, #ff9514 92%, #e87a00 100%) !important;
+  border: 2.5px solid #fff9d6 !important; border-radius: 24px !important;
+  box-shadow: 0 6px 0 #b95e08, 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 1.5px rgba(255, 190, 40, 0.55), inset 0 3px 0 rgba(255, 255, 255, 0.9), inset 0 -4px 0 rgba(190, 100, 0, 0.35), 0 0 30px rgba(255, 200, 60, 0.6) !important;
+  animation: none !important;
+}
+#menu .cta::before { content: none !important; display: none !important; }
+#menu .cta::after { content: none !important; display: none !important; }
+#menu .cta .cta-shuttle {
+  position: absolute; left: 6px; top: 50%; width: 60px; height: 60px; margin-top: -36px;
+  transform: rotate(30deg); pointer-events: none; z-index: 2;
+  filter: drop-shadow(0 3px 3px rgba(110, 50, 0, 0.4)) drop-shadow(0 0 8px rgba(255, 255, 255, 0.55));
+}
+#menu .cta .cta-shuttle svg { display: block; width: 100%; height: 100%; }
+#menu .cta .cta-chev {
+  position: absolute; right: 12px; top: 50%; width: 22px; height: 22px; margin-top: -11px;
+  color: #6b3200; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55));
+}
+#menu .cta .cta-chev svg { display: block; width: 100%; height: 100%; }
+#menu .cta .pb-main { font-size: 22px; font-weight: 900; letter-spacing: -.03em; color: #3a1c00 !important; text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.75) !important; }
+#menu .cta .pb-sub { font-size: 11px; font-weight: 900; letter-spacing: -.01em; color: #6b3a00 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); }
+#menu .cta:active { transform: translateY(4px) scale(.985); box-shadow: 0 2px 0 #b95e08, 0 0 22px rgba(255, 200, 60, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.7) !important; }
+
+/* ④ 하단 독 — 유리 캡슐 + 시안 네온 글로우 + 큰 컬러 아이콘 -------------------------- */
+#menu .m-tabs.m-dock {
+  grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 2px 4px 2px; border-radius: 20px;
+  background: linear-gradient(180deg, rgba(40, 102, 208, 0.84) 0%, rgba(14, 44, 118, 0.94) 46%, rgba(5, 18, 62, 0.98) 100%) !important;
+  border: 1.6px solid rgba(126, 228, 255, 0.8) !important;
+  box-shadow: 0 5px 0 rgba(2, 10, 36, 0.86), 0 10px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(70, 190, 255, 0.22), 0 -2px 14px rgba(70, 210, 255, 0.42), 0 0 18px rgba(56, 214, 255, 0.3) !important;
+  overflow: visible !important;
+}
+#menu .m-dock .m-tab {
+  min-height: 46px; padding: 2px 1px 1px; border: 0; border-radius: 14px; gap: 0;
+  background: transparent; box-shadow: none; color: #dff2ff;
+}
+#menu .m-dock .m-tab i { font-size: 19px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 10, 40, 0.7)) drop-shadow(0 0 6px rgba(90, 200, 255, 0.22)); }
+#menu .m-dock .m-tab b { font-size: 11px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; color: #ffffff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 10, 40, 0.85); }
+#menu .m-dock .m-tab small { font-size: 8px; line-height: 1.1; font-weight: 800; color: #a9d6ff; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 10, 40, 0.7); }
+#menu .m-dock .m-tab.dock-home {
+  margin-top: -7px; padding: 5px 1px 1px;
+  background: linear-gradient(180deg, #b6f6ff 0%, #5fdcff 30%, #22a8f8 64%, #0d6ee2 100%) !important;
+  border: 1.6px solid #e3fcff !important;
+  box-shadow: 0 4px 0 #08408c, 0 0 18px rgba(90, 220, 255, 0.9), 0 0 30px rgba(60, 190, 255, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 -3px 0 rgba(10, 70, 160, 0.45) !important;
+  color: #ffffff !important;
+}
+#menu .m-dock .m-tab.dock-home i { font-size: 0; filter: drop-shadow(0 1px 2px rgba(0, 50, 120, 0.5)); }
+#menu .m-dock .m-tab.dock-home i.dock-shuttle svg { display: block; width: 24px; height: 24px; margin: 0 auto; filter: drop-shadow(0 1px 2px rgba(0, 60, 130, 0.45)); }
+#menu .m-dock .m-tab.dock-home b { color: #ffffff !important; font-size: 12px; text-shadow: 0 1px 2px rgba(4, 40, 110, 0.85); }
+#menu .m-dock .m-tab.dock-home small { color: #eafbff !important; font-weight: 800; }
+#menu .m-dock .m-tab:not(.dock-home):active { background: rgba(79, 217, 255, 0.2); }
+#menu .m-dock .m-tab.dock-shop .dock-badge { top: 0; right: 2px; }
+
+/* 퀵 버튼(강화 · 라켓 랩 · 도전) — 밝은 블루 유리 알약 */
+#menu .m-quick .m-tab {
+  min-height: 34px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(66, 140, 250, 0.72) 0%, rgba(24, 70, 190, 0.82) 55%, rgba(14, 44, 140, 0.9) 100%) !important;
+  border: 1.4px solid rgba(150, 228, 255, 0.7) !important;
+  box-shadow: 0 3px 0 rgba(4, 16, 58, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+#menu .m-quick .m-tab b { color: #ffffff !important; text-shadow: 0 1px 1px rgba(0, 10, 40, 0.7); }
+#menu .m-quick .m-tab small { color: #ffec8a !important; font-weight: 800 !important; }
+
+/* ⑤ 상자 4칸 — 유리 카드 상단 시안-골드 🔑 N개 알약 배지 --------------------------------- */
+#menu .chest-slot.filled {
+  border-color: rgba(126, 230, 255, 0.92) !important;
+  background: linear-gradient(180deg, rgba(74, 146, 236, 0.74) 0%, rgba(22, 60, 140, 0.9) 52%, rgba(9, 28, 86, 0.96) 100%) !important;
+  box-shadow: 0 4px 0 rgba(3, 12, 40, 0.82), 0 0 0 1px rgba(10, 40, 110, 0.7), 0 8px 16px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 14px rgba(90, 200, 255, 0.3), 0 0 14px rgba(70, 200, 255, 0.45) !important;
+}
+#menu .chest-slot .cs-key {
+  position: absolute; left: 50%; right: auto; top: -12px; transform: translateX(-50%); z-index: 3;
+  min-height: 22px !important; height: 22px; padding: 0 8px 0 5px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 10px; font-weight: 900; line-height: 1; white-space: nowrap;
+  background: linear-gradient(180deg, #c9f7ff 0%, #6fe0ff 48%, #27aaf2 100%);
+  color: #05294a; border: 1.5px solid #f0fdff;
+  box-shadow: 0 2px 0 #0c6aa8, 0 0 10px rgba(90, 210, 255, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+#menu .chest-slot .cs-key.poor { background: linear-gradient(180deg, #5b6f88, #3a4a60); color: #e3eefb; border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 2px 0 #1c283a; text-shadow: none; }
+#menu .chest-slot .cs-name { font-size: 10.5px; }
+#menu .chest-slot.filled .cs-state { color: #d6efff; }
+
+/* ⑥ 맨 아래 버전 바 — 선명한 화이트/시안 대비 ----------------------------------------- */
+#menu .m-body { padding-bottom: 11px; }
+#menu .m-foot { color: #f2fbff !important; font-size: 9px; font-weight: 900; letter-spacing: .08em; bottom: calc(2px + var(--sab));
+  text-shadow: 0 1px 2px rgba(0, 10, 40, 0.95), 0 0 8px rgba(90, 200, 255, 0.55); }
+#menu .m-foot .dot { opacity: .9; color: #7fe6ff; }
+
+/* 320×568 · 낮은 화면 — 칩·로고 축소(얼굴 위 여백 유지) */
+@media (max-width: 360px), (max-height: 640px) {
+  #menu .m-body { padding-bottom: 0; }
+  #menu #lobby-chips.lobby-chips { top: 1px; }
+  #menu #lobby-chips .lc-col { gap: 4px; }
+  #menu #lobby-chips .lc-chip { width: 46px; min-height: 40px; padding: 3px 1px 3px; border-radius: 13px; border-width: 1.6px; }
+  #menu #lobby-chips .lc-chip .lc-ico { width: 17px; height: 17px; }
+  #menu #lobby-chips .lc-chip .lc-ico svg { width: 16px; height: 16px; }
+  #menu #lobby-chips .lc-chip.lc-streak .lc-ico svg { width: 17px; height: 17px; }
+  #menu #lobby-chips .lc-chip .lc-lbl { font-size: 9px; }
+  #menu #lobby-chips .lc-chip .lc-lbl em { font-size: 9.5px; }
+  #menu #lobby-chips .lc-chip .lc-sub { font-size: 8px; }
+  #menu #lobby-chips .lc-chip .lc-sub em { font-size: 8.5px; }
+  #menu #lobby-chips .lc-chip .lc-sub .lc-tro { font-size: 8.5px; }
+  #menu #lobby-chips .lc-chip .lc-bar { width: 27px; height: 3px; margin-top: 1px; }
+  #menu #lobby-chips .lc-chip .lc-dot { width: 11px; height: 11px; top: -4px; right: -4px; }
+  #menu #lobby-chips .lc-chip .lc-badge { min-width: 15px; height: 15px; font-size: 9px; top: -5px; right: -5px; }
+  #menu .lobby-logo { top: 0; width: 146px; }
+  #menu .cta { padding-left: 50px !important; padding-right: 24px !important; border-radius: 20px !important; }
+  #menu .cta .cta-shuttle { left: 1px; width: 48px; height: 48px; margin-top: -29px; }
+  #menu .cta .cta-chev { right: 8px; width: 17px; height: 17px; margin-top: -8.5px; }
+  #menu .cta .pb-main { font-size: 18px; }
+  #menu .cta .pb-sub { font-size: 8.6px; letter-spacing: -.03em; }
+  #menu .m-dock .m-tab { min-height: 40px; padding: 2px 0 1px; }
+  #menu .m-dock .m-tab i { font-size: 18px; }
+  #menu .m-dock .m-tab b { font-size: 10px; }
+  #menu .m-dock .m-tab small { font-size: 7.5px; }
+  #menu .m-dock .m-tab.dock-home { margin-top: -6px; padding: 5px 0 2px; }
+  #menu .m-dock .m-tab.dock-home i.dock-shuttle svg { width: 21px; height: 21px; }
+  #menu .m-dock .m-tab.dock-home b { font-size: 10.5px; }
+  #menu .m-quick .m-tab { min-height: 30px; }
+  #menu .chest-slot .cs-key { top: -10px; min-height: 19px !important; height: 19px; font-size: 9px; padding: 0 6px 0 4px; }
+  #menu .chest-slot .cs-name { font-size: 9.5px; }
+  #menu .chest-slot .cs-state { font-size: 7px; letter-spacing: -.03em; }
+}
+
+/* 가방 '보유 중 / 도감 전체' 탭 — 두 버튼 모두 한 줄 · 같은 높이 */
+#menu .bag-tabs .bg-tab { white-space: nowrap; min-height: 42px; height: 42px; padding: 0 6px; }
+#menu .bag-tabs .bg-tab b { font-size: 13.5px; }
+#menu .bag-tabs .bg-tab i { font-size: 10.5px; }
+@media (max-width: 360px) {
+  #menu .bag-tabs .bg-tab { padding: 0 4px; gap: 3px; }
+  #menu .bag-tabs .bg-tab b { font-size: 12px; }
+  #menu .bag-tabs .bg-tab i { font-size: 9.5px; }
 }
