@@ -27,6 +27,7 @@
 10. **테스트와 최적화** (QA & 최적화) — 버그/밸런스/모바일 깨짐/GC/60fps
 
 - **v1.28.91(12-31)**: 🚨 검은 코트·하늘·하린 의상 근본 수정(`js/canvasreg.js` 캔버스 텍스처 재페인트 레지스트리 · contextrestored 시 162장 재드로우 + 하린 재채색 캔버스) · 🔥 **조 승급 보스전 5종**(네트 마스터·철벽 리시버·스매시 헌터·코트 지배자·전설 챔피언 — 치트 0 · 인트로 배너 1.85s · 아우라 · 🔑/상자/칭호 · 패배 -8 재도전) · 🪙 골드 비행/카운트업 `fxCoinFly`(출석·전술·시합 승리·보스·훈련 콤보) · 🏸 스윙-타격 동기화(impactAt→hitP) · 🛒 상점 가독성(2열×3줄·글씨 14px) · verify 33/33 PASS
+- **v1.28.92(12-31)**: 🛒 상점 `#keychest` 100vw×100dvh 완전 풀스크린(sticky 헤더·safe-area·상위 3상자 86px/15px) · 📅 오늘의 상점 3열×2줄(12.5px/800~900) · 💰 새 가격표(일반 500G · 조각 ×2 350G/×4 600G · 에픽 🔑15 / 전설 🔑35 확정 구매 · 히든 제외 · 당일 구성 고정) · 🔑 열쇠 구매 스파클 `fxKeySpark` · 🎁 상자 스킨 확률 40/60/80/100/100/100% · 🔤 보스 "BOSS 등장!" 고딕 폰트(CSBossGothic) · verify 33/33 PASS
 
 ## 7대 분야별 핵심 체크 항목
 - **1. 게임 기획**: 규칙(11점 단 1세트)·밸런스(코인 수급 축소, 훈련장 1G+콤보+속도 상승, 골드=상자·업그레이드만, 스킨=상자에서만 획득, 기술↑→조준 정확도↑)·전술 도전 3개·초보~고수 격차 — **v1.28.50(12-28): 전면 감사 + 메뉴 로비 정면 히어로 자동 프레이밍 · 11점제 듀스/게임 포인트 HUD · 스매시 미션 점프 스매시 집계**
@@ -389,3 +390,15 @@
 - **검증** `verify-v12890.py` **55/55 PASS** · 커밋 `cb9d7e0` · Actions **52892007602 success** · 라이브 양쪽 `VERSION='1.28.90'` PASS · APK versionCode **13**(193,383B·v2+v3·SHA `f824dc3c…e522`·Drive `1FdLbPsYgczX0JEq-Hudu2BEqfn3f0gs0`).
 - **캡처**: `downloads/v12890-ingame-hd-390.png` · `v12890-shop-goldchest-390.png` · `v12890-settings-gfx-390.png` · `v12890-tutorial-3step-390.png` · `v12890-result-fixed-390.png`.
 - **남음**: 실기기 A25 체감(기본 1.75·선명 2.0·WebGL 크래시 재발 여부·실제 1:1 상대와 VRM/렉).
+
+
+## v1.28.92 — 🛒 상점 완전 풀스크린 · 📅 오늘의 상점 3열×2줄 · 💰 새 가격표(500G / 🔑15·35) · 🎁 상자 스킨 확률 40/60/80·100% 확정 · 🔤 보스 "BOSS 등장!" 고딕 폰트 (2026-12-31)
+- **요청**: `"그리고 3개씩 2칸하자"` · `"그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게"` + 스티어링 `"대신 사고싶은거 사는거니까 좀더 비싸게 랜덤으로 얻는 상자보다"`(에픽 🔑15 · 전설 🔑35) · 카드 선택 `"일반·레어·에픽 40/60/80% · 상점 3상자 100% 확정"` · `v12891-boss-intro-390.png` 의 "등장" 픽셀 폰트 교정.
+- **풀스크린**: `#keychest` padding 0·카드 100vw×100dvh·radius/border/shadow 0·safe-area bottom · `.kc-head` sticky(top 0 · 61px) · 상위 3상자 그림 86×76/이름 15px/확률 11.5px/버튼 13px.
+- **3열×2줄**: `repeat(3, minmax(0,1fr))` 칸 111px(390)/93px(320) · 이름 12.5px/800 · 가격 12.5px/900 · 대비 195/149 · 넘침 0.
+- **가격표**: `DAILY_SHOP_PART_PRICE 500` · `DAILY_SHOP_SHARD_PACKS 350/600` · `DAILY_SHOP_KEY_PRICE {e:15,l:35}` · 상위 파츠 1칸(날짜 시드 에픽/전설 · 미보유 우선) + 일반 1칸 + 조각 4칸(+초반 부족분 일반 파츠) · `save.dailyShop` 당일 고정 · `buyDailyOffer` key/coin 분기 · `fxKeySpark` 스파클 14개 · `.cur-key` 시안→보라 알약.
+- **상자 확률**: `CHEST_TYPES.skinChance` 0.40/0.60/0.80/1.00/1.00/1.00 (비율표 유지) — 실측 4000회 미등장 59.3/38.2/19.6/0/0/0% · 상점 카드·확률 모달·설정 확률표 자동 반영(`40~100%`).
+- **보스 폰트**: `assets/fonts/boss-gothic.woff2`(Noto Sans CJK KR 서브셋 252자 36KB) + `@font-face CSBossGothic` → `.bi-title/.bi-kicker/.bi-name/.bi-tag` 900 · CDP 커스텀 폰트 glyph 8 · 대비 141.
+- **검증** `verify-v12892.py` **33/33 PASS** · 커밋 `634829a` · Actions **52926396502 success** · 라이브 양쪽 `1.28.92` · APK `court-smash-v1.28.92.apk` versionCode **15**(189,088B·v2+v3·SHA `ca4ae96b…bc132f`·Drive `1hhswXnRfm8hXiSurkILOZL-19QOk-iNC`).
+- **캡처**: `downloads/v12892-shop-fullscreen-390.png` · `v12892-shop-fullscreen-320.png` · `v12892-boss-intro-font-390.png`.
+- **남음**: 실기기 A25 체감 미검증 · 보스 문구 변경 시 폰트 서브셋 재생성 필요.
