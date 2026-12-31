@@ -1,13 +1,13 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.88)
- *   · v1.28.88 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.89)
+ *   · v1.28.89 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
  *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
  *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
  *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.88';
+const VERSION = '1.28.89';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
@@ -52,7 +52,7 @@ const SHELL = [
   './assets/keyart-splash.jpg',
 ];
 
-/* v1.28.88 — 뒤로 미룬 자산: 로비가 열린 뒤 유휴 시간에 백그라운드 캐시(첫 방문 대역폭 경합 제거) */
+/* v1.28.89 — 뒤로 미룬 자산: 로비가 열린 뒤 유휴 시간에 백그라운드 캐시(첫 방문 대역폭 경합 제거) */
 const DEFERRED = [
   './privacy.html',
   './icons/icon-192.png',
@@ -60,6 +60,7 @@ const DEFERRED = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './assets/lobby-bg.jpg',
+  './assets/shop-banner-ref.webp',
   './assets/vrm/siwoo-thumb.jpg',
   './assets/vrm/harin-thumb.jpg',
   /* VRM 2종 — 선택 캐릭터는 페이지가 부팅 때 직접 받아 런타임 캐시되므로 여기서는 이미 있는 것은 건너뜁니다 */
@@ -121,7 +122,7 @@ function passthrough(url) {
   return false;
 }
 
-/* v1.28.88 — 비필수 자산 백그라운드 캐시(한 번만): 이미 캐시에 있으면 건너뛰고, 40ms 씩 쉬어갑니다 */
+/* v1.28.89 — 비필수 자산 백그라운드 캐시(한 번만): 이미 캐시에 있으면 건너뛰고, 40ms 씩 쉬어갑니다 */
 let _deferredStarted = false;
 async function warmDeferred(skipList) {
   if (_deferredStarted) return;

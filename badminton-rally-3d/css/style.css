@@ -9543,3 +9543,389 @@ body.onb-tut #onboard { display: none !important; }
   #menu .bag-tabs .bg-tab b { font-size: 12px; }
   #menu .bag-tabs .bg-tab i { font-size: 9.5px; }
 }
+
+/* ============================================================
+ * v1.28.89 — 🛒 상점 풀 리디자인 (사용자 참조 사진 · 환하고 쨍한 로열 블루/스카이 시안)
+ *   ⓪ 상점 모달 전체 밝기 업: 로열 블루 → 스카이 시안 그라데이션 + 밝은 시안 테두리 (글씨 대비 ≥ 4.5:1)
+ *   ① 배너(assets/shop-banner-ref.webp — 참조 사진 원본) + 보유 열쇠·골드·획득 방법 ›
+ *   ② 상위 3등급 상자: 에픽 보라 · 전설 골드(+왕관) · 히든 시안-화이트 — 방사형 발광 후광 + 떠오르는 별가루
+ *      (transform / opacity 키프레임만 사용 → A25 렌더 부담 0)
+ *   ③ 오늘의 상점 6칸: 시안 보더 유리 카드 · HOT 빨간 배지 · 골드 가격 알약 · ⏱ 갱신까지 HH:MM:SS
+ *   ④ 내 상자 4칸: 밝은 블루 유리 카드 + `열쇠 N개로 열기 🔑` 하늘색 버튼
+ * ============================================================ */
+
+/* ---------- ⓪ 상점 모달 — 환한 로열 블루 / 스카이 시안 ---------- */
+#keychest { background: rgba(4, 16, 48, 0.78); -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15); }
+#keychest > .kc-card {
+  position: relative; width: min(380px, 100%); border-radius: 24px; padding: 14px 13px 14px;
+  background-color: #1243a8;
+  background-image:
+    radial-gradient(90% 34% at 50% 106%, rgba(110, 220, 255, 0.28) 0%, rgba(40, 130, 255, 0) 70%),
+    linear-gradient(180deg, #1d68e0 0%, #1756c8 30%, #1243a8 62%, #0d2f80 100%);
+  border: 2px solid #8fe6ff;
+  box-shadow: 0 9px 0 #071c50, 0 0 34px rgba(70, 190, 255, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.32);
+  color: #f4fbff;
+}
+#keychest .kc-head { align-items: center; }
+#keychest .kc-kicker { color: #bfefff; font-size: 10px; letter-spacing: .06em; text-shadow: 0 1px 2px rgba(4, 20, 66, 0.7); }
+#keychest .kc-head h2 { color: #ffffff; font-size: 21px; font-weight: 900; text-shadow: 0 2px 0 rgba(6, 30, 90, 0.65); }
+#keychest .kc-close {
+  width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(190, 240, 255, 0.85);
+  background: linear-gradient(180deg, rgba(46, 118, 236, 0.85), rgba(10, 36, 102, 0.9)); color: #ffffff; font-size: 14px; font-weight: 900;
+  box-shadow: 0 2px 0 rgba(4, 20, 66, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- ① 배너 + 지갑/획득 방법 바 ---------- */
+#keychest .kc-banner {
+  position: relative; margin-top: 7px; border-radius: 16px; overflow: hidden; background: #0e3a92;
+  border: 2px solid #d4f8ff;
+  box-shadow: 0 0 0 1.5px rgba(20, 84, 200, 0.9), 0 0 18px rgba(110, 226, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+#keychest .kc-banner::after {
+  content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28), inset 0 12px 18px rgba(255, 255, 255, 0.14);
+}
+#keychest .kc-banner img { display: block; width: 100%; height: auto; aspect-ratio: 885 / 193; object-fit: cover; }
+#keychest .kc-wallet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 5px; margin-top: 6px; align-items: stretch; }
+#keychest .kc-w {
+  display: flex; flex-direction: column; justify-content: center; gap: 0; min-width: 0; padding: 4px 9px 5px;
+  border-radius: 13px; background: linear-gradient(180deg, rgba(18, 62, 158, 0.9) 0%, rgba(8, 32, 94, 0.92) 100%);
+  border: 1.5px solid rgba(140, 228, 255, 0.62); box-shadow: 0 2px 0 rgba(4, 18, 60, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+#keychest .kc-w span { font-size: 8.5px; font-weight: 800; color: #c9e8ff; }
+#keychest .kc-w b { font-size: 14px; font-weight: 900; color: #ffe680; text-shadow: 0 1px 0 rgba(60, 30, 0, 0.55); }
+#keychest .kc-guide-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 11px; border-radius: 13px;
+  font-size: 11px; font-weight: 900; letter-spacing: -.02em; color: #04203a; white-space: nowrap; cursor: pointer;
+  background: linear-gradient(180deg, #c4f6ff 0%, #6fdcff 45%, #22a8f8 100%);
+  border: 1.5px solid #ecfdff;
+  box-shadow: 0 3px 0 #0b5cb0, 0 0 14px rgba(90, 210, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+#keychest .kc-guide-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b5cb0; }
+
+/* 섹션 패널 — 밝은 블루 유리 */
+#keychest .kc-sec {
+  margin-top: 8px; padding: 8px 8px 9px; border-radius: 18px; border-top: 0;
+  background: linear-gradient(180deg, rgba(12, 48, 132, 0.5) 0%, rgba(8, 32, 98, 0.44) 100%);
+  border: 1.5px solid rgba(140, 226, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 rgba(4, 18, 60, 0.45);
+}
+#keychest .kc-sec-head { gap: 1px; margin-bottom: 7px; }
+#keychest .kc-sec-head-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+#keychest .kc-sec-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; text-align: left; }
+#keychest .kc-sec-head b { font-size: 11.5px; font-weight: 900; color: #ffffff; text-shadow: 0 1px 2px rgba(4, 20, 66, 0.7); letter-spacing: -.01em; word-break: keep-all; }
+#keychest .kc-sec-head small { font-size: 8.5px; font-weight: 700; color: #d0ecff; text-align: left; word-break: keep-all; }
+#keychest .kc-odds-btn {
+  flex: none; appearance: none; font-family: inherit; cursor: pointer; height: 26px; padding: 0 9px; border-radius: 999px;
+  border: 1.5px solid rgba(170, 238, 255, 0.92); color: #eafbff; font-size: 10px; font-weight: 900; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(40, 112, 232, 0.95) 0%, rgba(12, 54, 152, 0.95) 100%);
+  box-shadow: 0 2px 0 rgba(4, 20, 70, 0.7), 0 0 10px rgba(90, 210, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+#keychest .kc-odds-btn:active { transform: translateY(1px); box-shadow: 0 0 0 rgba(4, 20, 70, 0.7); }
+
+/* ---------- ② 상위 3등급 상자 3카드 — 발광 후광 + 별가루 ---------- */
+#keychest .kc-shop-chests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding-top: 5px; }
+#keychest .kcc-shop {
+  position: relative; z-index: 1; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 14px 3px 8px; border-radius: 16px; cursor: pointer; text-align: center; filter: none;
+  border: 1.5px solid var(--g1, #d9c4ff);
+  box-shadow: 0 3px 0 rgba(8, 6, 40, 0.6), 0 0 12px var(--gfx, rgba(170, 120, 255, 0.65)), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  animation: none;
+  transition: transform .08s cubic-bezier(.2, 1.6, .4, 1);
+}
+#keychest .kcc-shop::after { display: none; }
+#keychest .kcc-shop:active { transform: translateY(2px) scale(.97); }
+#keychest .kcc-shop.gr-epic {
+  --g1: #e2ccff; --g2: #7a3fe8; --gfx: rgba(176, 128, 255, 0.78);
+  background-image: linear-gradient(180deg, #7a45d8 0%, #5127a8 46%, #2c1470 100%);
+}
+#keychest .kcc-shop.gr-legend {
+  --g1: #ffe9a3; --g2: #e0a01a; --gfx: rgba(255, 210, 90, 0.82);
+  background-image: linear-gradient(180deg, #9a5a0a 0%, #6f3f06 46%, #3f2203 100%);
+}
+#keychest .kcc-shop.gr-hidden {
+  --g1: #d4fbff; --g2: #2ea6e8; --gfx: rgba(116, 238, 255, 0.85);
+  background-image: linear-gradient(180deg, #1472be 0%, #0e5596 46%, #082f5c 100%);
+}
+#keychest .kcc-shop.poor { filter: none; opacity: .96; }
+/* 방사형 발광 후광 — 숨 쉬듯 커졌다 작아짐 (opacity + transform 만) */
+#keychest .kcs-halo {
+  position: absolute; inset: -12px; border-radius: 26px; z-index: -1; pointer-events: none;
+  background: radial-gradient(58% 52% at 50% 42%, var(--gfx, rgba(170, 120, 255, 0.7)) 0%, color-mix(in srgb, var(--gfx, rgba(170, 120, 255, 0.7)) 45%, transparent) 42%, transparent 74%);
+  opacity: .65; transform: scale(.96);
+  animation: kcsBreath 2.8s ease-in-out infinite; animation-delay: var(--haloD, 0s);
+  will-change: transform, opacity;
+}
+#keychest .kcc-shop.gr-legend .kcs-halo { animation-delay: .35s; }
+#keychest .kcc-shop.gr-hidden .kcs-halo { animation-delay: .7s; }
+@keyframes kcsBreath {
+  0%, 100% { opacity: .5; transform: scale(.95); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+/* 떠오르는 반짝이 별가루 — 별 모양 clip-path · opacity + transform + rotate */
+#keychest .kcs-stars { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#keychest .kcs-stars i {
+  position: absolute; left: var(--sx, 50%); top: var(--sy, 30%); width: var(--ss, 4px); height: var(--ss, 4px);
+  background: #ffffff; opacity: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: kcsStar 2.4s ease-in-out infinite; animation-delay: var(--sd, 0s);
+  will-change: transform, opacity;
+}
+@keyframes kcsStar {
+  0% { opacity: 0; transform: translateY(5px) scale(.3) rotate(0deg); }
+  30% { opacity: 1; transform: translateY(0) scale(1) rotate(20deg); }
+  65% { opacity: .85; }
+  100% { opacity: 0; transform: translateY(-15px) scale(.45) rotate(55deg); }
+}
+#keychest .kcc-shop .kcs-grade {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 3;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  padding: 2px 8px; border-radius: 999px; font-style: normal; font-size: 8px; font-weight: 900; line-height: 1.3; letter-spacing: .01em; white-space: nowrap;
+  color: #190a33; background: linear-gradient(180deg, var(--g1, #e2ccff), var(--g2, #7a3fe8));
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 10px var(--gfx, rgba(170, 120, 255, 0.7));
+}
+#keychest .kcc-shop .kcs-crown { font-style: normal; font-size: 9px; line-height: 1; margin-top: -2px; }
+#keychest .kcc-shop.gr-epic .kcs-grade { color: #190a33; }
+#keychest .kcc-shop.gr-legend .kcs-grade { color: #3a2400; }
+#keychest .kcc-shop.gr-hidden .kcs-grade {
+  color: #04202e; background: linear-gradient(90deg, #ff9be8 0%, #a8f0ff 34%, #c4ffd8 66%, #eafcff 100%);
+  box-shadow: 0 0 12px rgba(120, 240, 255, 0.85), 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+#keychest .kcc-shop .kcs-art { width: 54px; height: 48px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+#keychest .kcc-shop .kcs-art img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
+#keychest .kcc-shop .kcs-name { position: relative; z-index: 1; max-width: 100%; font-size: 10.5px; font-weight: 900; color: #ffffff; text-shadow: 0 1px 2px rgba(4, 14, 50, 0.8); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#keychest .kcc-shop .kcs-meta { position: relative; z-index: 1; font-size: 8px; font-weight: 800; color: #e6f4ff; white-space: nowrap; }
+#keychest .kcc-shop .kcs-buy {
+  position: relative; z-index: 1; max-width: 100%; margin-top: 3px; padding: 3px 7px; border-radius: 999px; border: 1px solid rgba(255, 224, 120, 0.55);
+  font-size: 8.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(4, 16, 48, 0.72); color: #ffe27a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+#keychest .kcc-shop .kcs-buy.ok {
+  background: linear-gradient(180deg, #b8f4ff 0%, #5ad4ff 50%, #22a2f0 100%); color: #04202e; border-color: #eafcff;
+  box-shadow: 0 2px 0 #0b5c9c, 0 0 10px rgba(90, 210, 255, 0.6);
+}
+#keychest .kcc-shop .kcs-buy.poor { background: rgba(6, 16, 42, 0.75); color: #f4d68a; border-color: rgba(255, 224, 120, 0.35); }
+#keychest .kcc-shop .kcs-have { position: relative; z-index: 1; font-size: 7.5px; font-weight: 800; color: #d4e8fa; white-space: nowrap; }
+
+/* ---------- ③ 오늘의 상점 6칸 ---------- */
+#keychest .kc-daily-sub { display: block; }
+#keychest .kc-daily-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#keychest .kcd-cell, #keychest .kcd-cell.skin {
+  position: relative; overflow: visible; appearance: none; font-family: inherit; cursor: pointer; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 90px; padding: 8px 4px 6px; border-radius: 14px; color: #ffffff;
+  background: linear-gradient(180deg, rgba(46, 120, 230, 0.55) 0%, rgba(20, 66, 160, 0.72) 55%, rgba(10, 36, 100, 0.86) 100%);
+  border: 1.5px solid rgba(150, 232, 255, 0.85);
+  box-shadow: 0 3px 0 rgba(5, 20, 64, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(70, 190, 255, 0.28);
+  filter: none; transition: transform .08s cubic-bezier(.2, 1.6, .4, 1);
+}
+#keychest .kcd-cell:active { transform: translateY(2px) scale(.97); }
+#keychest .kcd-cell.poor { filter: none; opacity: .94; }
+#keychest .kcd-cell.owned { opacity: .85; filter: none; }
+#keychest .kcd-cell .kcd-ico { font-size: 22px; line-height: 1.12; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+#keychest .kcd-cell .kcd-grade, #keychest .kcd-cell.skin .kcd-grade { color: #bfeeff; font-style: normal; font-size: 8px; font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+#keychest .kcd-cell .kcd-name { color: #ffffff; font-size: 9.5px; font-weight: 900; letter-spacing: -.02em; line-height: 1.25; word-break: keep-all; text-shadow: 0 1px 2px rgba(4, 18, 60, 0.7); }
+#keychest .kcd-cell .kcd-price, #keychest .kcd-cell.poor .kcd-price {
+  margin-top: 2px; padding: 2px 8px; border-radius: 999px; font-size: 8.8px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff0a0 0%, #ffd24a 52%, #f2a61a 100%); color: #3a2400; border: 1px solid #fff6cc;
+  box-shadow: 0 2px 0 #a8761a, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+#keychest .kcd-cell.owned .kcd-price { background: linear-gradient(180deg, #dfe9f2, #a8bccd); color: #22384a; box-shadow: 0 2px 0 #63798c; border-color: #eef5fb; }
+#keychest .kcd-cell .kcd-hot {
+  position: absolute; top: -8px; right: 5px; z-index: 2; font-style: normal; font-size: 8px; font-weight: 900; letter-spacing: .04em;
+  padding: 2px 6px; border-radius: 999px; color: #ffffff; background: linear-gradient(180deg, #ff6a58, #e01f14);
+  box-shadow: 0 0 0 1.5px rgba(8, 22, 60, 0.75), 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 10px rgba(255, 90, 70, 0.6);
+}
+
+/* ---------- ④ 내 상자 4칸 ---------- */
+#keychest .kc-chests { gap: 7px; }
+#keychest .kc-chest {
+  position: relative; padding: 10px 7px 9px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(58, 140, 255, 0.55) 0%, rgba(18, 60, 152, 0.82) 55%, rgba(10, 34, 96, 0.94) 100%);
+  border: 1.5px solid rgba(150, 232, 255, 0.8);
+  box-shadow: 0 4px 0 rgba(5, 18, 58, 0.65), 0 0 14px rgba(70, 190, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+#keychest .kc-chest.ready { border-color: #aef4ff; box-shadow: 0 4px 0 rgba(5, 18, 58, 0.65), 0 0 18px rgba(110, 230, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+#keychest .kc-chest.unlocking { border-color: var(--cc, #c98a4b); }
+#keychest .kc-chest.empty { opacity: .88; background: rgba(10, 38, 100, 0.45); border: 1.5px dashed rgba(150, 225, 255, 0.55); box-shadow: none; }
+#keychest .kc-chest .kcc-name { color: #ffffff; font-size: 11.5px; text-shadow: 0 1px 2px rgba(4, 14, 50, 0.8); }
+#keychest .kc-chest .kcc-state { color: #d0ecff; font-size: 9px; }
+#keychest .kc-chest.empty .kcc-state { color: #b8daf5; }
+#keychest .kc-chest .kcc-bar { background: rgba(255, 255, 255, 0.2); }
+#keychest .kc-chest .kcc-key {
+  appearance: none; font-family: inherit; cursor: pointer; width: 100%; padding: 6px 6px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#keychest .kc-chest .kcc-key.ok {
+  background: linear-gradient(180deg, #b8f4ff 0%, #5ad4ff 50%, #22a2f0 100%); color: #04202e; border: 1.5px solid #eafcff;
+  box-shadow: 0 3px 0 #0b5c9c, 0 0 12px rgba(90, 210, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+#keychest .kc-chest .kcc-key.ok:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b5c9c; }
+#keychest .kc-chest .kcc-key.poor { background: rgba(8, 24, 60, 0.78); color: #e2eefb; border: 1.5px solid rgba(160, 210, 240, 0.42); box-shadow: none; }
+#keychest .kc-chest .kcc-free { color: #9ef0ff; font-weight: 900; }
+#keychest .kc-chest.empty .kcc-box { border: 1.5px dashed rgba(170, 230, 255, 0.5); color: #cfeaff; }
+
+/* 출석 · 안내문 — 밝은 블루 톤 */
+#keychest .kc-attend { margin-top: 8px; border-radius: 16px; background: linear-gradient(180deg, rgba(12, 48, 132, 0.55) 0%, rgba(8, 32, 98, 0.5) 100%); border: 1.5px solid rgba(140, 226, 255, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+#keychest .kc-note { color: #d6ecff; }
+
+/* ---------- 획득 방법 › 안내 모달 (#shop-guide) ---------- */
+#shop-guide { background: rgba(4, 16, 48, 0.86); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); z-index: 80; }
+#shop-guide:not(.hidden) > .sg-card { animation: csPopSolid .22s cubic-bezier(.2, 1.4, .35, 1); }
+#shop-guide > .sg-card {
+  width: min(360px, 100%); max-height: calc(100% - 24px); overflow-y: auto; border-radius: 22px; padding: 14px 14px 14px; text-align: left; color: #f4fbff;
+  background-color: #1650be;
+  background-image:
+    radial-gradient(90% 34% at 50% 106%, rgba(110, 220, 255, 0.26) 0%, rgba(40, 130, 255, 0) 70%),
+    linear-gradient(180deg, #1f6ae0 0%, #1750be 40%, #0e2f82 100%);
+  border: 2px solid #92e8ff;
+  box-shadow: 0 9px 0 #071c50, 0 0 30px rgba(70, 190, 255, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+#shop-guide .sg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#shop-guide .sg-kicker { font-size: 10px; font-weight: 900; color: #bfeeff; letter-spacing: .05em; }
+#shop-guide h2 { margin: 2px 0 0; font-size: 17px; font-weight: 900; color: #ffffff; letter-spacing: -.02em; text-shadow: 0 2px 0 rgba(6, 30, 90, 0.6); }
+#shop-guide .sg-close {
+  width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(190, 240, 255, 0.85); background: rgba(8, 30, 86, 0.7);
+  color: #ffffff; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit;
+}
+#shop-guide .sg-wallet { display: flex; gap: 6px; margin-top: 8px; }
+#shop-guide .sg-wallet span {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 5px 9px; border-radius: 11px;
+  font-size: 10px; font-weight: 800; color: #cfeaff; background: rgba(6, 26, 76, 0.62); border: 1px solid rgba(140, 228, 255, 0.42);
+}
+#shop-guide .sg-wallet b { font-size: 12.5px; font-weight: 900; color: #ffe680; }
+#shop-guide .sg-wallet i { font-style: normal; font-variant-numeric: tabular-nums; }
+#shop-guide .sg-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+#shop-guide .sg-list li { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 13px; background: rgba(8, 34, 98, 0.62); border: 1.5px solid rgba(140, 228, 255, 0.42); }
+#shop-guide .sg-ico {
+  flex: none; width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-style: normal;
+  background: linear-gradient(180deg, rgba(140, 225, 255, 0.38), rgba(40, 120, 230, 0.35)); border: 1px solid rgba(170, 236, 255, 0.55);
+}
+#shop-guide .sg-list li > div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#shop-guide .sg-list b { font-size: 12px; font-weight: 900; color: #ffffff; }
+#shop-guide .sg-list small { font-size: 9.5px; font-weight: 700; color: #d4ebff; line-height: 1.35; word-break: keep-all; }
+#shop-guide .sg-list em {
+  flex: none; font-style: normal; font-size: 8.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+  color: #04202e; background: linear-gradient(180deg, #b8f4ff, #38c0f0); border: 1px solid #eafcff;
+}
+#shop-guide .sg-note { margin: 8px 0 0; font-size: 9.5px; line-height: 1.45; font-weight: 700; color: #e6f6ff; word-break: keep-all; text-align: center; }
+#shop-guide .ov-btns { margin-top: 10px; display: flex; justify-content: center; }
+#shop-guide .ghost-btn {
+  min-width: 120px; height: 36px; border-radius: 13px; font-family: inherit; font-size: 12.5px; font-weight: 900; color: #ffffff; cursor: pointer;
+  background: linear-gradient(180deg, #4ea3ff 0%, #1d5ed8 100%); border: 1.5px solid rgba(190, 240, 255, 0.7);
+  box-shadow: 0 3px 0 #0a3c9c, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+#shop-guide .ghost-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a3c9c; }
+
+/* ---------- ⑤ #chestopen 등급별 발광 후광 + 별가루 (일반 브론즈·고급 그린·레어 블루·에픽 보라·전설 골드·히든 시안-무지개) ---------- */
+#chestopen .co-aura {
+  position: absolute; left: 50%; top: 47%; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%;
+  pointer-events: none; z-index: 0; opacity: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fx1, #ffd9a8) 62%, transparent) 0%, color-mix(in srgb, var(--fx2, #b5752f) 34%, transparent) 34%, transparent 68%);
+}
+#chestopen .co-aura.show { opacity: .6; animation: coAuraBreath 2.6s ease-in-out infinite; will-change: transform, opacity; }
+#chestopen .co-aura.show.rainbow {
+  background: conic-gradient(from 0deg, #ff8ae6, #9fe8ff, #b6ffcf, #ffe27a, #ff8ae6);
+  filter: blur(16px); opacity: .38; animation: coAuraBreathRb 2.8s ease-in-out infinite, coAuraSpin 8s linear infinite;
+}
+@keyframes coAuraBreath { 0%, 100% { opacity: .42; transform: scale(.92); } 50% { opacity: .72; transform: scale(1.07); } }
+@keyframes coAuraBreathRb { 0%, 100% { opacity: .26; transform: scale(.92); } 50% { opacity: .46; transform: scale(1.07); } }
+@keyframes coAuraSpin { from { rotate: 0deg; } to { rotate: 360deg; } }
+#chestopen .co-dust { position: absolute; inset: 0; pointer-events: none; z-index: 6; opacity: 0; }
+#chestopen .co-dust.show { opacity: 1; }
+#chestopen .co-star {
+  position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: var(--s, 8px); height: var(--s, 8px);
+  background: var(--c, #ffffff); opacity: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: coDust var(--t, 2.2s) ease-in-out infinite; animation-delay: var(--d, 0s);
+  will-change: transform, opacity;
+}
+@keyframes coDust {
+  0% { opacity: 0; transform: translateY(8px) scale(.3) rotate(0deg); }
+  22% { opacity: 1; transform: translateY(0) scale(1) rotate(25deg); }
+  70% { opacity: .85; }
+  100% { opacity: 0; transform: translateY(-26px) scale(.55) rotate(60deg); }
+}
+#chestopen .co-card.grade-n,
+#chestopen .co-card.grade-a,
+#chestopen .co-card.grade-r,
+#chestopen .co-card.grade-e,
+#chestopen .co-card.grade-l,
+#chestopen .co-card.grade-h {
+  box-shadow: 0 7px 0 rgba(4, 14, 40, 0.85), 0 0 26px color-mix(in srgb, var(--fx1, #ffd9a8) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  #keychest .kcs-halo, #keychest .kcs-stars i, #chestopen .co-aura, #chestopen .co-star,
+  #result .res-chest.got .rc-glow, #result .res-chest.got .rc-stars i { animation: none; }
+}
+
+/* ---------- ⑥ 결과 화면 상자 획득 카드 — 등급별 발광 후광 + 별가루 ---------- */
+#result .res-chest.got { position: relative; overflow: hidden; }
+#result .res-chest.got[data-grade="n"] { --fx1: #ffd9a8; --fx2: #b5752f; }
+#result .res-chest.got[data-grade="a"] { --fx1: #9df5c4; --fx2: #2fa565; }
+#result .res-chest.got[data-grade="r"] { --fx1: #a8d8ff; --fx2: #2f7fe8; }
+#result .res-chest.got[data-grade="e"] { --fx1: #d4bcff; --fx2: #7a45e8; }
+#result .res-chest.got[data-grade="l"] { --fx1: #ffe9a0; --fx2: #e0a01a; }
+#result .res-chest.got[data-grade="h"] { --fx1: #b8f6ff; --fx2: #ff6bd6; }
+#result .res-chest.got .rc-glow {
+  position: absolute; inset: -18px -10px; pointer-events: none; z-index: 0; opacity: .75;
+  background: radial-gradient(58% 130% at 32% 50%, color-mix(in srgb, var(--fx1, #ffd9a8) 48%, transparent) 0%, color-mix(in srgb, var(--fx2, #b5752f) 28%, transparent) 45%, transparent 78%);
+  animation: rcBreath 2.8s ease-in-out infinite; will-change: transform, opacity;
+}
+@keyframes rcBreath { 0%, 100% { opacity: .5; transform: scale(.97); } 50% { opacity: .95; transform: scale(1.04); } }
+#result .res-chest.got .rc-box, #result .res-chest.got .rc-txt { position: relative; z-index: 1; }
+#result .res-chest.got .rc-stars { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#result .res-chest.got .rc-stars i {
+  position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 7px; height: 7px; background: #ffffff; opacity: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: rcStar 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); will-change: transform, opacity;
+}
+@keyframes rcStar {
+  0% { opacity: 0; transform: translateY(4px) scale(.3); }
+  30% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(-10px) scale(.45); }
+}
+#result .res-chest.got[data-grade="l"], #result .res-chest.got[data-grade="h"] {
+  border-color: var(--fx1, #ffe9a0);
+  box-shadow: 0 3px 0 rgba(4, 16, 28, 0.75), 0 0 18px color-mix(in srgb, var(--fx2, #e0a01a) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- 320 좁은 화면 ---------- */
+@media (max-width: 360px) {
+  #keychest > .kc-card { padding: 12px 10px 12px; border-radius: 22px; }
+  #keychest .kc-head h2 { font-size: 18px; }
+  #keychest .kc-wallet { gap: 4px; }
+  #keychest .kc-w { padding: 3px 6px 4px; }
+  #keychest .kc-w span { font-size: 7.8px; }
+  #keychest .kc-w b { font-size: 12px; }
+  #keychest .kc-guide-btn { padding: 0 7px; font-size: 9.8px; min-height: 36px; border-radius: 11px; }
+  #keychest .kc-sec { padding: 7px 6px 8px; border-radius: 16px; }
+  #keychest .kc-sec-head b { font-size: 10.5px; }
+  #keychest .kc-sec-head small { font-size: 7.8px; }
+  #keychest .kc-odds-btn { font-size: 9px; padding: 0 7px; height: 24px; }
+  #keychest .kcd-cd { font-size: 8.2px; padding: 3px 6px; }
+  #keychest .kc-shop-chests { gap: 5px; }
+  #keychest .kcc-shop { padding: 13px 2px 7px; }
+  #keychest .kcc-shop .kcs-grade { font-size: 7.3px; padding: 2px 5px; }
+  #keychest .kcc-shop .kcs-art { width: 44px; height: 40px; }
+  #keychest .kcc-shop .kcs-name { font-size: 9.2px; }
+  #keychest .kcc-shop .kcs-meta { font-size: 7.3px; }
+  #keychest .kcc-shop .kcs-buy { font-size: 7.6px; padding: 2px 5px; }
+  #keychest .kcc-shop .kcs-have { font-size: 6.8px; }
+  #keychest .kc-daily-grid { gap: 5px; }
+  #keychest .kcd-cell, #keychest .kcd-cell.skin { min-height: 86px; padding: 7px 3px 5px; }
+  #keychest .kcd-cell .kcd-ico { font-size: 19px; }
+  #keychest .kcd-cell .kcd-name { font-size: 8.6px; }
+  #keychest .kcd-cell .kcd-price { font-size: 8px; padding: 2px 6px; }
+  #keychest .kcd-cell .kcd-hot { font-size: 7px; padding: 1px 5px; top: -7px; right: 3px; }
+  #keychest .kc-chests { gap: 5px; }
+  #keychest .kc-chest { padding: 8px 5px 8px; }
+  #keychest .kc-chest.filled .kcc-box { width: 62px; height: 52px; }
+  #keychest .kc-chest .kcc-name { font-size: 10px; }
+  #keychest .kc-chest .kcc-key { font-size: 8.4px; padding: 5px 3px; }
+  #shop-guide > .sg-card { padding: 12px 10px; }
+  #shop-guide h2 { font-size: 15px; }
+  #shop-guide .sg-list small { font-size: 9px; }
+}
