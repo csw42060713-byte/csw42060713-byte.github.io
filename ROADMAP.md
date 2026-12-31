@@ -438,3 +438,13 @@
 - **APK**: `/workspace/downloads/court-smash-v1.28.95.apk` — `com.courtsmash.game` · **versionCode 17** · versionName 1.28.95 · 193,383B · v2+v3 Verified · SHA-256 `416790f3450853d90407fb5debfa85637787e6a44c3800f08566b2ca59a7eb4f` · Drive `1GR76JV8FLTIl3qN2huDXPFzAnzhPGLzK`(공유 호출 안 함 · v1.28.94 사운드/UI 포함).
 - **캡처**: `downloads/v12895-ai-stamina-390.png` · `v12895-ai-stamina-320.png`.
 - **남음**: 실기기(A25) 체감 밸런스 미검증 · 보스 5종 중 최종 보스만 매치 시뮬레이션 실측 · 보스 이동 파라미터가 DIFF.mid 로 폴백되는 구 동작은 범위 밖 유지.
+
+## v1.28.96 — 🔥 DIFF.bossN 폴백 버그 수정 + 초보·보스 5종 전수 11점 단판 밸런스 (2026-12-31)
+- **요청**: 사용자 "보스들이랑 경기 해보고 밸런스 맞는지" · "난 초보들이 조금 어려운거 같아서" · "초보때는 원래 다이겨야 하잖아" — 초보/D조 승률 상향 + 보스 5종 전수 실전 점검. APK 재빌드 생략.
+- **숨은 버그 수정**: `main.js` 가 `opponent.update` 에 `diff: G.rival.diff`(문자열 'boss0'~'boss4')를 넘기고 `ai.js update()` 가 `DIFF[ctx.diff] || DIFF.mid` 로 조회 → **보스 5종 전부 중수 이동(aiSpeed 4.55·aiAccel 12.4·reach 1.70)으로 폴백** + `onIncoming` 실수율 표에 보스 key 없어 `|| 0.05` 폴백. → `diff: activeDiff()` 객체 전달 + ai.js 문자열/객체 모두 허용 · `DIFF`·보스 diff 에 **`missBase` 필드 신설**(`DIFF_NUM_KEYS` 보간 포함) · onIncoming 은 `diff.missBase` 직접 사용.
+- **실측(verify B2)**: 보스 추격 최고속도 3.83/4.51/4.90/5.09/5.09 = 자기 aiSpeed×style.speed(±2%) · onIncoming 실수율 12.1/8.0/4.2/4.1/3.9% = 자기 missBase 기대비 0.91~0.97 (중수 폴백 0.05 기대면 비율 0.64~1.75로 흩어짐) → 폴백 0.
+- **수치(config.js)**: D조 aiSpeed 3.50·reaction 0.53·aimErr 0.84·aiErrMul 0.96·missBase 0.082·read 0.16 · 보스0 3.62/0.46/1.68·aimErr .88·shuttle .95·aiErrMul 1.03·missBase .090 · 보스1 4.43/13.5/.285/1.83·aimErr .70·read .34·shuttle .908·aiErrMul 1.01·missBase .066·보조 .58/1.07/.80/.28/.95 · 보스2 4.90/14.4/.225/1.82·aimErr .52·read .56·shuttle 1.0·aiErrMul .92·missBase .035·체력 109/1.48/.96·보조 .49/.95/.60/.12/.91 · 보스3 4.85/14.2/.225/1.81·aimErr .56·read .56·shuttle .995·aiErrMul .97·missBase .039·체력 108/1.48/.94·보조 .49/.95/.54/.07/.91 · 보스4 4.85/14.4/.22/1.82·aimErr .55·read .58·shuttle 1.0·aiErrMul .96·missBase .037·체력 130/1.9/.72 유지·보조 .49/.95/.56/.10/.90.
+- **전수 봇 실전(11점 단판 · `test/bench12896.py` · 초보/중수/고수 봇)**: 전→후 승률 — 일반 D조(초보) 100→91.7%(11.0:3.8→10.8:4.2) · 보스0(초보) 16.7→75.0% · 보스1(초보) 25.0→37.5% · 보스1(중수) 33.3→91.7% · 보스2(중수) 50.0→54.2% · 보스2(고수) 75.0→87.5% · 보스3(고수) 25.0→50.0% · 보스4(고수) 0.0→33.3%. 목표 밴드 5/8 안 + 3쌍 ±7.5%p 근사(측정 SE 10~14%p).
+- **검증** `verify-v12896.py` **13/13 PASS**(390/320 · 콘솔 오류 0 · 원본 3파일 diff 0 · 넘침 0) · 커밋 `e963a75` · Actions **52973571777** success · 라이브 양쪽 `1.28.96` 확인.
+- **캡처**: `downloads/v12896-boss0-390.png` · `v12896-boss1-320.png` · 측정 `downloads/v12896-before.json` · `v12896-after.json` · `v12896-before-after.json`.
+- **남음**: 실기기(A25) 사람 손맛·체감 밸런스 미검증 · 보스1(초보/중수)·보스2(고수) 3쌍은 목표 밴드 경계 밖(±7.5%p, 봇 승률 랜덤성) · 봇 티어는 이번에 정의한 휴리스틱 · APK 미재빌드.
