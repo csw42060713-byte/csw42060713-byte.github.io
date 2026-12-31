@@ -327,6 +327,17 @@
 - `js/viewer.js`·`js/ui.js`·`css/style.css`: 가방 상단 히어로 3D 라켓 프리뷰(BM.racket3d 재사용 · 390 253px/320 200px · 터치 360° · 🔍 크게 → 전체화면 뷰어 · 닫으면 dispose).
 - 검증: cute PASS · siwoo 3/3 · bag 6/6 · Actions 52744630869 success · APK versionCode 8(193,383B · v2+v3 · Drive 1Zq86wfjuvNGiwsrH8UBcdMIqYoX5wna).
 
+## v1.28.89 — 🛒 상점 풀 리디자인(참조 사진 그대로 · 환한 로열 블루/스카이 시안) + ✨ 상자 받을 때/열릴 때 등급별 발광 후광·별가루 (2026-12-31)
+- **요청**: 사용자가 보낸 상점 참조 사진(`attachments/2026-12-31/1000017153-…jpg`) 그대로 상점 풀 리디자인 + 상자 `"받을때도 저런느낌나게"` (등급별 발광 후광·별가루) + 스티어링 `"밝기도 전체적으로"`.
+- **배너·지갑**: `downloads/shop-banner-ref-v12889.png`(885×193 참조 사진 잘라 둔 원본 → 새 AI 이미지 0) → `assets/shop-banner-ref.webp`(42,442B) · 둥근 시안 글로우 테두리 카드에 꽉 채움 · 아래 한 줄 `보유 열쇠 {n}` · `골드 {g}` · 하늘색 글로우 `획득 방법 ›` → `#shop-guide` 모달(시합 승리·연승 보너스·출석 보상·전술 미션·훈련장·상자 개봉 6경로 + 열쇠 골드 구매 불가 안내).
+- **상위 3등급 상자**: 헤더+`확률 보기 ›`(기존 `#odds-modal`) · 4등급 에픽 보라 / 5등급 전설 골드+👑왕관 / 6등급 히든 시안-화이트(무지개 배지) · `.kcs-halo` 방사형 발광 후광 `kcsBreath` + `.kcs-stars` 별가루 5개 `kcsStar`(transform/opacity만 · 카드 애니 없음) · `🔑 10·25·40 필요` + `보유 🔑 {n}`.
+- **오늘의 상점**: `⏱ 갱신까지 HH:MM:SS` 실시간 · 6칸 시안 보더 유리 카드 + 대표 스킬 조각 칸 `HOT` 빨간 배지 + 골드 가격 알약(기존 124피스·스킬 조각 구매 로직 유지) · `🎁 내 상자 4칸` 하늘색 `열쇠 {n}개로 열기 🔑` 버튼(로비 4칸과 동일 상태).
+- **밝기 업**: 상점 모달 배경 `#1d68e0→#1756c8→#1243a8→#0d2f80` 로열 블루/스카이 시안 + `#8fe6ff` 밝은 시안 테두리 · 섹션/카드/칸 모두 환하게 · 실측 카드 평균 RGB (56,94,154)·밝기 101.4 · 대비 h2 5.3:1·섹션 8.8:1·상자 이름 8.3:1.
+- **#chestopen 발광**: 등급 6종(일반 브론즈·고급 그린·레어 블루·에픽 보라·전설 골드·히든 시안-무지개) `#co-aura` 후광 `coAuraBreath`(히든 conic 무지개+`coAuraSpin`) + `.co-star` 별가루 16개 `coDust` · 결과 화면 `#res-chest.got` `.rc-glow`+`.rc-stars` 6개 · 기존 3→2→1·0.15s 히트스톱·진동·등급 승급 반전 유지 · 원본 3파일 diff 0 · 다이아/열쇠 골드 구매/가짜 광고 0.
+- **검증** `verify-v12889.py` **25/25 PASS**(390/320 · 콘솔 오류 0 · 원본 3파일 diff 0) · 커밋 `34c8335` → Actions **52881970501 success** · `4b7b612`(독립 sw.js 배너 캐시) → Actions **52882463157 success** · 라이브 `VERSION='1.28.89'`(app.min.js 1,209,227B sha256 `19e54db5…0e79` 로컬 dist 동일 · 배너 webp sha256 `617965a3…0f5d` 일치 · 두 URL 라이브 부팅 PASS) · APK `court-smash-v1.28.89.apk` — versionCode **12** · 193,383B · v2+v3 Verified · SHA-256 `127fcad2…46e3` · Drive `1qd_JVzHPzyCkg4PDdd78tmz7wW2d4lSz`(공유 미호출).
+- **캡처**: `downloads/v12889-shop-390.png` · `v12889-shop-320.png` · `v12889-chestopen-glow-390.png` (+ `work/scratch89/` 안내·확률표·결과 카드 모달 보조 캡처).
+- **남음**: 실기기 A25 체감(후광/별가루 애니·상점 스크롤) 미검증 · 헤드리스 한글 굵은 폰트 부재로 캡처 라벨이 가늘게 보임(CSS 900 유지).
+
 ## v1.28.88 — 🎯 로비 사진대로 버튼·로고 복구(전술·출석·연승 칩 · COURT SMASH 로고 · 골드 CTA 셔틀콕 · 독 · 상자 열쇠 알약 · 버전 바 대비) · 가방 '도감 전체' 1줄 정렬 (2026-12-31)
 - **요청**: 사용자가 참조 로비 사진(`attachments/2026-12-31/1000017140-…jpg`)과 `v12887-lobby-390.png`를 비교해 빠진 로비 버튼·로고·버전 표기를 사진 그대로 복구 + `"시작버튼 디자인 하단 버튼 디자인 연승판 디자인등등"` `"저렇게"` — 버튼 입체감·디자인까지 참조 사진대로. 가방 `도감 전체 (31종 · 124피스)` 2줄 꺾임 수정.
 - **로비 칩**: `index.html` `#lobby-chips`(좌 `#lc-tactic`·`#lc-attend` / 우 `#lc-streak`) · `ui.js` `renderTacticStrip`/`renderAttendanceStrip`/`renderStreakBadge`가 혜택 모달 칩과 함께 로비 상시 칩 갱신 · `🎯 전술 n/3`(진행 바·빨간 점/`!` 배지 → `openBenefit('tactic')`) · `📅 출석 d일`(→ `openBenefit('attend')`) · `🔥 연승 {save.profile.streak}` / `🏆 {save.record.wins}승`(→ `openChallengeSheet()`).
