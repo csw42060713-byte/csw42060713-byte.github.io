@@ -34,6 +34,7 @@ const DEFERRED = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './assets/lobby-bg.jpg',
+  './assets/shop-banner-ref.webp',
   './assets/vrm/siwoo-thumb.jpg',
   './assets/vrm/harin-thumb.jpg',
   /* VRM 2종 — 선택 캐릭터는 페이지가 부팅 때 직접 받아 런타임 캐시되므로 여기서는 이미 있는 것은 건너뜁니다 */
