@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.96';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.97';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -18,10 +18,12 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_DAYS, attendanceRewardOf, attendanceRewardFullText, ATTENDANCE_REWARDS, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
   /* v1.28.91 — 124피스 파츠 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
-  /* v1.28.96 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
+  /* v1.28.97 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
   BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN,
-  PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, GRANDMASTER_LEAGUE, TROPHY_ROAD, TROPHY_ROAD_MAX,
-} from './config.js?v=1.28.96';
+  PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, GRANDMASTER_LEAGUE, TROPHY_ROAD, TROPHY_ROAD_MAX, TROPHY_MAX,
+  /* v1.28.97 — 2년 밸런스 수치(검증 훅) */
+  LEVEL, SKILL_SHARD_NEED, SKILL_COIN_COST, SHARD_EVOLVE, DUP_SHARDS, DUP_GOLD, shardEvolveChance,
+} from './config.js?v=1.28.97';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -32,40 +34,42 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance, attendanceNextDay,
-  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.28.96 buyDailyOffer 추가) */
-  /* v1.28.96 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
+  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.28.97 buyDailyOffer 추가) */
+  /* v1.28.97 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
   rollPremiumDrop, awardPremiumChest, premiumBoxOdds,
   /* v1.28.91 — 상자 지급(안전) · 파츠 보유/장착 */
   grantChestSafe, ownedPieces, ownedPieceCount, pieceOwned, skinPartCount, equippedPieceOf, isPieceEquipped, equipSkinPiece, grantSkinPiece,
   /* v1.28.91 — 🔥 보스전 상태 */
   bossCleared, bossRetry, markBossCleared, setBossRetry, bossTitles, addBossTitle,
-} from './store.js?v=1.28.96';
+  /* v1.28.97 — ✨ 스킨 파편·확률 진화 · 발사기 일일 보상 상한 */
+  skinShardsCount, addSkinShards, evolveInfo, evolveByShards, feederDailyState, feederDailyGrant,
+} from './store.js?v=1.28.97';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.96';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.96';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.96';
-import { mergeStaticScene } from './merge.js?v=1.28.96';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.96';
-import { Athlete } from './athlete.js?v=1.28.96';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.96';
-import { ShuttleView } from './shuttle.js?v=1.28.96';
-import { RestView } from './restview.js?v=1.28.96';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.96';
-import { Input } from './input.js?v=1.28.96';
-import { SwipeTrail } from './swipetrail.js?v=1.28.96';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.96';
-import { sfx } from './audio.js?v=1.28.96';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.96';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.96';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.96';
-import { OnlineNet } from './online.js?v=1.28.96';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.96';
-import { RacketViewer } from './viewer.js?v=1.28.96';
+} from './progress.js?v=1.28.97';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.97';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.97';
+import { mergeStaticScene } from './merge.js?v=1.28.97';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.97';
+import { Athlete } from './athlete.js?v=1.28.97';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.97';
+import { ShuttleView } from './shuttle.js?v=1.28.97';
+import { RestView } from './restview.js?v=1.28.97';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.97';
+import { Input } from './input.js?v=1.28.97';
+import { SwipeTrail } from './swipetrail.js?v=1.28.97';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.97';
+import { sfx } from './audio.js?v=1.28.97';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.97';
+import { UI, gradeOf, recommendDiff, toast, partIconSvg } from './ui.js?v=1.28.97';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.97';
+import { OnlineNet } from './online.js?v=1.28.97';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.97';
+import { RacketViewer } from './viewer.js?v=1.28.97';
 
-const APP_VER = '1.28.96';
+const APP_VER = '1.28.97';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -1378,6 +1382,14 @@ function addCoinsLater(n) {
   G.coinsEarned = (G.coinsEarned || 0) + n;
   if (G.matchStats) G.matchStats.coins = (G.matchStats.coins || 0) + n;
 }
+/* v1.28.97 — 골드 폭주 차단: 랠리 5/10/15타 보너스·피버 보너스는 DIFF_REWARD 배율 밖 '후가산'
+ *  (종료 정산 때 배율을 곱하지 않고 그대로 더합니다) — 108~707G → ~69~243G */
+function addPostCoins(n) {
+  n = Math.round(n || 0);
+  if (!n) return;
+  G.coinsPost = (G.coinsPost || 0) + n;
+  if (G.matchStats) G.matchStats.coins = (G.matchStats.coins || 0) + n;
+}
 
 /* v1.28.19 — 콤보 3·5·10 도달: 바닥 링·스파크 버스트 + 화면 번쩍임 + 타격음 상승 + 코인 보너스
  *  콤보 유지 중에는 이동·스매시 리듬 버프(2/4/7%)가 붙고, 이펙트 색은 장착 스킨 최고 등급을 따릅니다. */
@@ -2596,7 +2608,7 @@ function resolvePlayerHit(now) {
     vel.vx *= 1.32; vel.vy *= 1.32; vel.vz *= 1.32;
     startBodyHop(0.32);
     playerBody.lungeTo(0.5);
-    addCoinsLater(14);
+    addPostCoins(4);   /* v1.28.97 — 피버 보너스 14→4 · 배율 밖 후가산 */
   }
 
   // ---- 코트를 벗어나지 않는 선에서 구속을 끌어올리는 공통 처리 ----
@@ -2750,7 +2762,7 @@ function resolvePlayerHit(now) {
   if (tier > (G.comboTier || 0)) {
     G.comboTier = tier;
     ui.setCombo(tier);
-    addCoinsLater(tier === 5 ? 6 : (tier === 10 ? 14 : 24));
+    addPostCoins(tier === 5 ? 2 : (tier === 10 ? 4 : 8));   /* v1.28.97 — 랠리 5/10/15타 6/14/24→2/4/8 · 배율 밖 후가산 */
     /* v1.28.43 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
     if (tier >= 10) {
       sfx.cheer(tier >= 15 ? 0.62 : 0.42);
@@ -3155,12 +3167,12 @@ function aiReturn(hit) {
   }
   if (type === 'smash') {
     const sp = Math.hypot(vel.vx, vel.vy, vel.vz) || 1;
-    /* v1.28.96 — 지친 AI는 스매시도 조금 힘이 빠집니다(체력 0% 에서 −16%) */
+    /* v1.28.97 — 지친 AI는 스매시도 조금 힘이 빠집니다(체력 0% 에서 −16%) */
     const fatK = Math.max(0, Math.min(1, 1 - opponent.stamina / Math.max(1, opponent.maxStamina)));
     const boost = (0.72 + diff.aiSpeed * 0.06) * qp * (diff.shuttle || 1) * (1 - fatK * 0.16);
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
-  /* v1.28.96 — 지친 AI의 짧은 공: 체력이 절반 아래로 떨어지면 클리어·리프트·드라이브의 수평 속도가 줄어
+  /* v1.28.97 — 지친 AI의 짧은 공: 체력이 절반 아래로 떨어지면 클리어·리프트·드라이브의 수평 속도가 줄어
    *  상대(나)에게 공격 찬스가 열립니다(신선 0% · 최대 −26%). */
   {
     const fatK = Math.max(0, Math.min(1, 1 - opponent.stamina / Math.max(1, opponent.maxStamina)));
@@ -3958,7 +3970,7 @@ function awardPoint(who, reason, opt) {
   //  굳는 것을 막고, 긴 랠리를 뛰는 대가(체력 관리)는 그대로 남깁니다.
   /* v1.28.67 — 득점 직후 회복(체력 스탯 비례 6.5→14) · 서브 대기 회복은 위 자연 회복이 담당 */
   P.stamina = Math.min(P.maxStamina, P.stamina + (G.stats.staminaRecover != null ? G.stats.staminaRecover : 5));
-  /* v1.28.96 — AI도 득점 사이 짧게 숨 고르기(최대 체력의 11% — 내 선수 회복량과 같은 비율 · 방전된 채 굳지 않게) */
+  /* v1.28.97 — AI도 득점 사이 짧게 숨 고르기(최대 체력의 11% — 내 선수 회복량과 같은 비율 · 방전된 채 굳지 않게) */
   if (opponent && opponent.maxStamina) opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.11);
 
   // 서브 처리
@@ -4011,7 +4023,7 @@ function showSetBreak(res, next) {
 function showInterval(next) {
   G.phase = 'setbreak';
   P.stamina = Math.min(P.maxStamina, P.stamina + P.maxStamina * 0.2);
-  opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.2);   /* v1.28.96 — 22 고정 → 최대 체력의 20% */
+  opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.2);   /* v1.28.97 — 22 고정 → 최대 체력의 20% */
   // v1.14 — 실제 경기처럼 1단계 물 마시기 → 2단계 수건으로 땀 닦기 순서로
   //  두 동작이 화면에 또렷하게 차례대로 나온 뒤 다음 랠리를 시작합니다.
   const score = G.match.points.me + ' : ' + G.match.points.ai;
@@ -4348,7 +4360,7 @@ function startMatch(rival, onlineCfg, training) {
   skid.clear();
   if (restView.active) restView.hide();
   opponent.setStyle(training ? 'defender' : (rival ? rival.style : (save.settings.style || 'attacker')));
-  /* v1.28.96 — AI 체력 현실화: 난이도·보스별 체력 프로필(maxStamina 65~130 · regen 0.9~1.9/s)을 매치 시작 때 적용 */
+  /* v1.28.97 — AI 체력 현실화: 난이도·보스별 체력 프로필(maxStamina 65~130 · regen 0.9~1.9/s)을 매치 시작 때 적용 */
   opponent.setStaminaProfile(activeDiff());
   /* v1.28.91 — 🔥 보스 전용 유니폼 포인트 컬러 & 아우라 */
   G.bossAura = (rival && rival.boss) ? { color: rival.boss.aura || 0xffd24a, slot: rival.bossSlot | 0 } : null;
@@ -4391,6 +4403,7 @@ function startMatch(rival, onlineCfg, training) {
     bestSmashKmh: 0, bestSmash: null, tacticCoins: 0, tacticCleared: [],
   };
   G.coinsEarned = 0;
+  G.coinsPost = 0;
   G.log = [];
   G.phase = 'serve';
   G.serveTaken = false;
@@ -4586,7 +4599,7 @@ function endMatch() {
   } else if (win && onl) {
     chestDrop = { ok: false, reason: 'online' };
   }
-  /* v1.28.96 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
+  /* v1.28.97 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
    *  · 빈 상자 칸이 있으면 박스 저장 · 4칸 꽉 찼으면 날아가지 않게 즉시 개봉 */
   const premiumDrop = (win && !friendly && !G.training && !G.feeder) ? premiumWinDrop() : null;
   save.record.matches += 1;
@@ -4601,12 +4614,15 @@ function endMatch() {
   /* v1.26 — AI 난이도별 차등 보상: 트로피 조가 높을수록 경기 골드·EXP가 커집니다
    *  (자동 매칭 diff.key 기준 rookie ×1.0 · mid ×1.4 · pro ×1.85 · elite ×2.35). 온라인·도전은 배율 없음. */
   const recMul = friendly ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
-  const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul);
+  /* v1.28.97 — 랠리·피버 보너스(G.coinsPost)는 배율 밖 후가산 */
+  const postCoins = Math.round(G.coinsPost || 0);
+  const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul) + postCoins;
   addCoins(coins);
   /* v1.28.57 — 승급 도전전 보너스 골드 · 하위 조 도전 승리 소량 골드 */
   const leagueBonusGold = (promoLeagueRes && promoLeagueRes.ok) ? (promoLeagueRes.gold || 0) : 0;
   if (leagueBonusGold) addCoins(leagueBonusGold);
   G.coinsEarned = 0;
+  G.coinsPost = 0;
 
   // 성장 정산 — EXP·연승·미션·업적 (+ v1.28.69 스킨 성장형 EXP/골드 보너스)
   /* v1.28.70 — 🔥 연승 인정 범위: 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만.
@@ -4815,8 +4831,9 @@ function quitToMenu() {
   if (G.feeder && !G.feeder.done) { finishFeeder('quit'); ui.showPause(false); return; }
   if (G.phase === 'over' || G.phase === 'menu') { ui.showPause(false); goMenu(); return; }
   // 진행 중 포기 — 지금까지 번 코인 + 포기 위로금은 항상 준다
-  addCoins((G.coinsEarned || 0) + REWARD.quit);
+  addCoins((G.coinsEarned || 0) + (G.coinsPost || 0) + REWARD.quit);
   G.coinsEarned = 0;
+  G.coinsPost = 0;
   save.record.matches += 1;
   save.record.losses += 1;
   persist();
@@ -6353,7 +6370,7 @@ function updateGame(dt) {
     }
   } else {
     if (!G.feeder) opponent.update(dt, {
-      diff: activeDiff(),   /* v1.28.96 — 보스 diffObj 포함 실제 난이도 객체(문자열 키 'bossN' → DIFF.mid 폴백 버그 수정) */
+      diff: activeDiff(),   /* v1.28.97 — 보스 diffObj 포함 실제 난이도 객체(문자열 키 'bossN' → DIFF.mid 폴백 버그 수정) */
       shuttle: G.sh,
       playerX: P.x,
       phase: G.phase,
@@ -7310,13 +7327,18 @@ function feederHit() {
   t.speedLv = Math.min(FEEDER.maxSpeedLv, Math.max(0, t.combo - 1));
   t.speedMult = feederSpeedMult(t.combo);
   const q = (G.sh && G.sh.hitQuality) || 'good';
-  /* v1.28.36 — 타격 골드: 기본 1G + 콤보당 +1G (1콤보 1G · 2콤보 2G · 3콤보 3G … 최대 5G).
+  /* v1.28.36 — 타격 골드: 기본 1G + 콤보당 +1G … (v1.28.97 — 콤보 상한 2G · EXP 1 · 일일 상한 500G/200EXP)
    *  세션 동안 t.coin 에만 누적하고, 종료(finishFeeder) 때 1회만 플레이어 골드에 반영합니다. */
-  const gain = feederHitGold(t.combo);
+  const wantGain = feederHitGold(t.combo);
+  const grant = feederDailyGrant(wantGain, FEEDER.hitExp || 1);
+  const gain = grant.gold;
   t.coin += gain;
   t.lastGain = gain;
-  t.exp += 2;
-  addExp(2);
+  if (grant.exp > 0) { t.exp += grant.exp; addExp(grant.exp); }
+  if (grant.gold === 0 && grant.exp === 0 && !t.capNoted) {
+    t.capNoted = true;
+    ui.hint('오늘 발사기 보상 상한 도달 (' + grant.goldCap + 'G · ' + grant.expCap + ' EXP) — 보상 없이 연습은 무료로 계속!', 3200);
+  }
   const tierHit = (t.combo === 3 || t.combo === 5 || t.combo === 10 || (t.combo > 10 && t.combo % 5 === 0));
   if (tierHit) {
     const color = COMBO_COLORS[racketGrade()] || '#c6f24e';
@@ -7844,7 +7866,7 @@ function adminGrant(kind) {
     RACKET_SKINS.forEach((sk) => { if (grantSkin(sk.id)) n += 1; });
     res = { ok: true, unlocked: n, total: ownedSkins().length };
   } else if (kind === 'trophy') {
-    save.trophy = Math.max(0, Math.min(99999, Math.round((save.trophy || 0) + gr.trophy)));
+    save.trophy = Math.max(0, Math.min(TROPHY_MAX, Math.round((save.trophy || 0) + gr.trophy)));
     persist();
     res = { ok: true, trophy: gr.trophy, total: save.trophy };
   } else {
@@ -7994,7 +8016,7 @@ function bossRivalOf(slot) {
 }
 /** 상위 조 승급 BOSS 상대 구성 */
 function leaguePromoRival() { return bossRivalOf(currentBossSlot()); }
-/** v1.28.96 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
+/** v1.28.97 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
 function premiumWinDrop(rng) {
   const pdr = rollPremiumDrop(arenaIndex(save.trophy || 0), rng);
   if (!pdr || !pdr.hit) return null;
@@ -8016,7 +8038,7 @@ function grantBossReward(boss, slot) {
         : { ok: false, reason: (g && g.reason) || 'full', type: rw.chest, def: CHEST_TYPES[rw.chest] };
     }
   } catch (e) { /* 무시 */ }
-  /* v1.28.96 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
+  /* v1.28.97 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
   try {
     if (rw.premium && CHEST_TYPES[rw.premium] && CHEST_TYPES[rw.premium].premium) {
       const g = awardPremiumChest(rw.premium);
@@ -8403,7 +8425,7 @@ function resetGameData() {
   resetAll();
   G.trophyAnim = null;
   G.rival = null; G.online = null; G.match = null; G.matchStats = null;
-  G.coinsEarned = 0; G.hitstopT = 0;
+  G.coinsEarned = 0; G.coinsPost = 0; G.hitstopT = 0;
   applyRankVisuals();
   applyRacket();
   syncStats();
@@ -8543,7 +8565,7 @@ window.__SR = {
     badge: () => shopBadgeCount(),
     uid: () => ui,
   },
-  /* v1.28.96 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
+  /* v1.28.97 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
   premium: {
     types: () => PREMIUM_BOX_ORDER.map((id) => {
       const d = CHEST_TYPES[id];
@@ -8826,7 +8848,7 @@ window.__SR = {
     slideT: +(P.slideT || 0).toFixed(2), camCrouch: +(P.camCrouch || 0).toFixed(2),
     aiPos: { x: opponent.x, z: opponent.z },
     hits: G.matchStats && G.matchStats.hits, perfect: G.matchStats && G.matchStats.perfect, maxHitHd: G.maxHitHd || 0,
-    coins: G.coinsEarned, pause: G.pause, frames: G.frames, delay: G.serveDelay, ts: G.timeScale,
+    coins: G.coinsEarned, coinsPost: G.coinsPost || 0, pause: G.pause, frames: G.frames, delay: G.serveDelay, ts: G.timeScale,
     fever: G.fever, feverArmed: G.feverArmed, techArmed: G.techArmed, techCd: G.techCd,
     rival: G.rival && G.rival.id, level: save.profile.level, exp: save.profile.exp,
   }),
@@ -9328,7 +9350,7 @@ window.__SR = {
     autoDiff: autoDiff(save.trophy || 0),
     list: ARENAS.map((a) => ({ id: a.id, name: a.name, sub: a.sub, min: a.min, max: a.max, chests: a.chests, partMax: a.partMax })),
   }),
-  setTrophy: (n) => { save.trophy = Math.max(0, Math.min(99999, Math.round(n || 0))); syncUnlockedToTrophy(save.trophy); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
+  setTrophy: (n) => { save.trophy = Math.max(0, Math.min(TROPHY_MAX, Math.round(n || 0))); syncUnlockedToTrophy(save.trophy); persist(); applyRankVisuals(); ui.refreshMenu(); return save.trophy; },
   /* v1.28.57 — 조(리그) 자동 매칭 · 승급 도전 · 하위 조 도전 검증용 */
   league: () => ({ unlockedLeague: unlockedLeague(), promoReady: promoReady(), cap: leagueCap(unlockedLeague()), trophy: save.trophy || 0, arena: arenaInfo(save.trophy || 0), autoDiff: autoDiff(save.trophy || 0) }),
   setUnlockedLeague: (i) => { const r = setUnlockedLeague(i); applyRankVisuals(); ui.refreshMenu(); return r; },
@@ -9355,7 +9377,7 @@ window.__SR = {
     skipIntro: () => { if (G.bossIntro) { G.bossIntro.t0 = -1e9; return true; } return false; },
     start: () => startLeaguePromo(),
     rewardText: (b) => bossRewardText(b),
-    /* v1.28.96 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
+    /* v1.28.97 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
     grantReward: (slot) => { const b = bossOfSlot(slot == null ? currentBossSlot() : slot); const r = grantBossReward(b, slot == null ? currentBossSlot() : slot | 0); try { ui.renderChests(); ui._updateTopBar(); } catch (e) {} return { keys: r.keys, chest: r.chest, premium: r.premium, title: r.title }; },
   },
   startChallenge: (i) => startChallenge(i),
@@ -9460,7 +9482,7 @@ window.__SR = {
     rewards: () => ATTENDANCE_REWARDS.map((r) => Object.assign({}, r, { text: attendanceRewardFullText(r) })),
     rewardOf: (d) => { const r = attendanceRewardOf(d); return Object.assign({}, r, { text: attendanceRewardFullText(r) }); },
     setDays: (n) => { save.attendance.days = Math.max(0, Math.round(n || 0)); persist(); try { ui.refreshMenu(); if (ui._bnOpen) ui.renderBenefit(); } catch (e) {} return attendanceState(); },
-    reset: () => { save.attendance = { last: '', days: 0, claimed: [], claimDate: '' }; persist(); try { ui.refreshMenu(); if (ui._bnOpen) ui.renderBenefit(); } catch (e) {} return attendanceState(); },
+    reset: () => { save.attendance = { last: '', days: 0, claimed: [], claimDate: '', month: '' }; persist(); try { ui.refreshMenu(); if (ui._bnOpen) ui.renderBenefit(); } catch (e) {} return attendanceState(); },
   },
   streakInfo: () => ({ streak: save.profile.streak || 0, best: save.profile.bestStreak || 0, remain: streakKeyRemain(save.profile.streak || 0), every: STREAK_KEY_EVERY, reward: STREAK_KEY_REWARD, trophyBonus: streakTrophyBonus(save.profile.streak || 0) }),
   streakTrophy: (n) => streakTrophyBonus(n),
@@ -9499,7 +9521,7 @@ window.__SR = {
     missions: MISSIONS.map((m) => ({ id: m.id, coin: m.coin })), tactics: TACTIC_CHALLENGES.map((c) => ({ id: c.id, coin: c.coin })),
     chests: Object.keys(CHEST_TYPES).map((k) => ({ id: k, coin: CHEST_TYPES[k].coin.slice(), unlockSec: CHEST_TYPES[k].unlockSec, skinChance: CHEST_TYPES[k].skinChance, dupShards: CHEST_TYPES[k].dupShards.slice(), skinRarity: Object.assign({}, CHEST_TYPES[k].skinRarity) })),
     training: TRAINING.map((t) => ({ key: t.key, fee: t.fee, coin: t.coin, clearCoin: t.clearCoin, net: t.target * t.coin - t.fee + t.clearCoin })),
-    feeder: { hitGold: FEEDER.hitGold, step: FEEDER.comboGoldStep, cap: FEEDER.hitGoldCap },
+    feeder: { hitGold: FEEDER.hitGold, step: FEEDER.comboGoldStep, cap: FEEDER.hitGoldCap, hitExp: FEEDER.hitExp, dailyGoldCap: FEEDER.dailyGoldCap, dailyExpCap: FEEDER.dailyExpCap },
     normal: Object.assign({}, NORMAL_PER_HIT),
   }),
   /* v1.28.36 — 전술 도전 3개 시트 검증용 */
@@ -9528,6 +9550,29 @@ window.__SR = {
     if (id && n != null) { save.skills.shards[id] = Math.max(0, (save.skills.shards[id] || 0) + (n | 0)); persist(); }
     return Object.assign({}, save.skills.shards);
   },
+  /* v1.28.97 — 파츠 SVG 아이콘 검증용 */
+  partIcon: (part, skinId) => { const sk = skinById(skinId); return sk ? partIconSvg(part, sk) : ''; },
+  /* v1.28.97 — ✨ 스킨 파편 · 확률 진화 검증용 (기존 evolve: 라켓 진화와 이름 충돌 피해 evolveShard) */
+  evolveShard: {
+    info: () => evolveInfo(),
+    try: (key, rng) => { const r = evolveByShards(key, rng); try { ui.renderBag(); if (ui._evolveOpen) ui.renderEvolveSheet(); } catch (e) { /* 무시 */ } return r; },
+    open: () => ui.openEvolveSheet(),
+    close: () => ui.closeEvolveSheet(),
+    shards: () => skinShardsCount(),
+    addShards: (n) => { const r = addSkinShards(n); try { ui.renderBag(); } catch (e) { /* 무시 */ } return r; },
+    setPity: (key, n) => { save.evolvePity = save.evolvePity || {}; save.evolvePity[key] = Math.max(0, n | 0); persist(); try { if (ui._evolveOpen) ui.renderEvolveSheet(); } catch (e) { /* 무시 */ } return evolveInfo(); },
+  },
+  /* v1.28.97 — 2년 밸런스 수치(정적 검증 보조) */
+  balance: () => {
+    let expTotal = 0; for (let lv = 1; lv < LEVEL.MAX; lv += 1) expTotal += LEVEL.expFor(lv);
+    let statOne = 0; for (let lv = STAT.MIN; lv < STAT.MAX; lv += 1) statOne += statCost(lv);
+    let tacticTotal = 0; ['jumpSmash', 'slideReach', 'crossHairpin'].forEach((id) => { for (let lv = 0; lv < TACTIC_MAX; lv += 1) tacticTotal += (Math.round((TACTICS.find((t) => t.id === id).base + TACTICS.find((t) => t.id === id).step * lv) / 10) * 10); });
+    let evoTotal = 0; for (let lv = 1; lv < EVOLVE.length; lv += 1) evoTotal += EVOLVE[lv].cost;
+    return { expTotal, statOne, statAll: statOne * 3, tacticTotal, evoTotal, skillShardNeed: SKILL_SHARD_NEED.slice(), skillCoinCost: SKILL_COIN_COST.slice(),
+      shardEvolve: SHARD_EVOLVE.map((t) => Object.assign({}, t)), dupShards: Object.assign({}, DUP_SHARDS), dupGold: Object.assign({}, DUP_GOLD),
+      trophyMax: TROPHY_MAX, feeder: { hitGold: FEEDER.hitGold, cap: FEEDER.hitGoldCap, hitExp: FEEDER.hitExp, dailyGoldCap: FEEDER.dailyGoldCap, dailyExpCap: FEEDER.dailyExpCap },
+      testChance: SHARD_EVOLVE.map((t) => [shardEvolveChance(t, 0), shardEvolveChance(t, 1), shardEvolveChance(t, 99)]) };
+  },
   comboInfo: () => ({ combo: G.combo, buff: G.comboBuff, tier: G.comboTier, best: G.comboBest, pct: comboBuffPct() }),
   feeder: {
     start: (type) => startFeeder(type),
@@ -9535,6 +9580,8 @@ window.__SR = {
     hit: (q) => { if (G.sh) G.sh.hitQuality = q || 'good'; feederHit(); return true; },
     end: (why) => { finishFeeder(why || 'quit'); return true; },
     shots: () => TRAINING_SHOTS.map((s) => ({ key: s.key, name: s.name, icon: s.icon })),
+    daily: () => Object.assign({}, feederDailyState()),
+    grant: (g, e) => feederDailyGrant(g, e),
     machine: () => ({ visible: machine.group.visible, pos: machine.group.position.toArray().map((v) => +v.toFixed(2)), lamp: +machine.ring.material.emissiveIntensity.toFixed(2) }),
     state: () => (G.feeder ? {
       key: G.feeder.key, shot: G.feeder.shot.key, name: G.feeder.shot.name, lives: G.feeder.lives, success: G.feeder.success,

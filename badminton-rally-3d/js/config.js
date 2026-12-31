@@ -29,7 +29,7 @@ export const PHYS = {
 /* 난이도 — AI 이동/판단/샷 성향
  * perfectR/goodR: 내 스윙 판정 반경(m) — 라켓 리치(REACH) 안에서만 의미가 있고, 초보일수록 넓게 잡습니다
  * shuttle: AI 타구 속도 배율
- * v1.28.96 — AI 체력 현실화: staminaMax(65~130 계단식 · 내 선수 67~112와 같은 스케일 · 상위 난이도/보스는 115~130)
+ * v1.28.97 — AI 체력 현실화: staminaMax(65~130 계단식 · 내 선수 67~112와 같은 스케일 · 상위 난이도/보스는 115~130)
  *  · staminaRegen(0.9~1.9/s — 예전 5.0/s 고정에서 대폭 하향 · 가만히 있을 때만 회복) */
 export const DIFF = {
   /* v1.28.61 — 초보(D조) 템포 정속 통일(사용자 확정: "1.0으로 통일해도"): tempo 0.82 → 1.0.
@@ -41,7 +41,7 @@ export const DIFF = {
    *  dropChance 0.42 → 0.36(85%) · reaction 0.45 → 0.56 · aiSpeed 3.85 → 3.45 · tempo 1.0 유지. */
   rookie: {
     key: 'rookie', name: '초보', tag: '동호인 D', short: '초보',
-    /* v1.28.96 — D조 미세 조정(초보 봇 승률 85~95% 목표): aiSpeed 3.45→3.50 · reaction 0.56→0.53 · aimErr 0.88→0.84 · aiErrMul 1.0→0.96 · missBase 0.085→0.082 · read 0.12→0.16 */
+    /* v1.28.97 — D조 미세 조정(초보 봇 승률 85~95% 목표): aiSpeed 3.45→3.50 · reaction 0.56→0.53 · aimErr 0.88→0.84 · aiErrMul 1.0→0.96 · missBase 0.085→0.082 · read 0.12→0.16 */
     aiSpeed: 3.50, aiAccel: 10.0, reaction: 0.53, reach: 1.66,
     aimErr: 0.84, smashChance: 0.03, dropChance: 0.36, netAttack: 0.0,
     stamina: 0.85, staminaDrain: 1.25, staminaMax: 70, staminaRegen: 0.9, guide: 0.95, assist: 0.45,
@@ -157,7 +157,8 @@ export const REACH = {
  *  10레벨 마일스톤 상자: Lv.10 에픽 · Lv.20~30 마스터 · Lv.40~60 선수 · Lv.70~100 레전드 */
 export const LEVEL = {
   MAX: 100,
-  expFor(level) { return Math.round(90 + 18 * Math.pow(Math.max(1, level), 1.38)); },
+  /* v1.28.97 — 무과금 2년 커브: 계수 18→58 (Lv1→100 누적 438,951→1,394,591 EXP · 하루 10판 ≈ 706일) */
+  expFor(level) { return Math.round(90 + 58 * Math.pow(Math.max(1, level), 1.38)); },
   coinsFor(level) { return 150 + (level | 0) * 40; },
   keyMilestoneEvery: 5,    // 5레벨마다 🔑 열쇠 마일스톤
   keysFor(level) {
@@ -322,9 +323,9 @@ export const DNA_TITLES = [
  */
 export const EVOLVE = [
   { id: 'normal', name: '일반', color: '#9aa6b0', cost: 0, aura: 1.0, rings: 1, sound: 0, angle: 0, speed: 1.0, glow: 0.16, note: '기본 라켓 · 오라 없음' },
-  { id: 'rare', name: '레어', color: '#4aa3ff', cost: 900, aura: 1.22, rings: 2, sound: 1, angle: 1.4, speed: 1.03, glow: 0.26, note: '파란 오라 · 맑은 타구음 · 스매시 각 +1.4°' },
-  { id: 'epic', name: '에픽', color: '#a678ff', cost: 2600, aura: 1.42, rings: 3, sound: 2, angle: 2.8, speed: 1.06, glow: 0.34, note: '보랏빛 이중 오라·결정 · 묵직한 타구음 · 각 +2.8°' },
-  { id: 'master', name: '마스터', color: '#f2c14e', cost: 6500, aura: 1.62, rings: 4, sound: 3, angle: 4.2, speed: 1.09, glow: 0.44, note: '금빛 결정 오라 · 날카로운 타구음 · 각 +4.2° · 구속 +9%' },
+  { id: 'rare', name: '레어', color: '#4aa3ff', cost: 3600, aura: 1.22, rings: 2, sound: 1, angle: 1.4, speed: 1.03, glow: 0.26, note: '파란 오라 · 맑은 타구음 · 스매시 각 +1.4°' },
+  { id: 'epic', name: '에픽', color: '#a678ff', cost: 10400, aura: 1.42, rings: 3, sound: 2, angle: 2.8, speed: 1.06, glow: 0.34, note: '보랏빛 이중 오라·결정 · 묵직한 타구음 · 각 +2.8°' },
+  { id: 'master', name: '마스터', color: '#f2c14e', cost: 26000, aura: 1.62, rings: 4, sound: 3, angle: 4.2, speed: 1.09, glow: 0.44, note: '금빛 결정 오라 · 날카로운 타구음 · 각 +4.2° · 구속 +9%' },
 ];
 export function evoStage(n) {
   return EVOLVE[Math.max(0, Math.min(EVOLVE.length - 1, n | 0))];
@@ -340,17 +341,17 @@ export function evoStage(n) {
 export const TACTICS = [
   {
     id: 'jumpSmash', name: '점프 스매시 강화', short: '점프 스매시', icon: '⚡', color: '#ff8a2f',
-    base: 380, step: 260,
+    base: 1520, step: 1040,
     desc: (lv) => '각 +' + (lv * 0.9).toFixed(1) + '° · 구속 +' + (lv * 1.2).toFixed(1) + '%',
   },
   {
     id: 'slideReach', name: '슬라이딩 수비 리치', short: '슬라이딩 리치', icon: '🧤', color: '#4aa3ff',
-    base: 340, step: 240,
+    base: 1360, step: 960,
     desc: (lv) => '슬라이딩 거리 +' + (lv * 7) + '% · 유지 +' + (lv * 6) + '%',
   },
   {
     id: 'crossHairpin', name: '크로스 헤어핀 각도', short: '크로스 헤어핀', icon: '✂️', color: '#a678ff',
-    base: 360, step: 250,
+    base: 1440, step: 1000,
     desc: (lv) => '대각 벌림 +' + (lv * 0.1).toFixed(1) + 'm · 실수 -' + (lv * 8) + '%',
   },
 ];
@@ -491,7 +492,8 @@ export const STAT_INFO = {
  *  초반엔 250골드(두 판)라 손맛이 있고, 뒤로 갈수록 한 칸의 무게가 커집니다. */
 export function statCost(level) {
   const n = Math.max(0, level - STAT.MIN);
-  return 250 + 100 * n * n;
+  /* v1.28.97 — 무과금 2년 커브: 250+100n² → 250+120n²(1+0.4n) (한 스탯 105,250→654,750 · 3스탯 315,750→1,964,250G) */
+  return Math.round(250 + 120 * n * n * (1 + 0.4 * n));
 }
 
 export function fx(s) {
@@ -784,15 +786,36 @@ export const CHEST_GRADE_SKIN_PCT = {
   5: { 4: 75, 5: 20, 6: 5 },
   6: { 5: 40, 6: 60 },
 };
-/* 등급 소진(해당 등급 스킨 전부 보유) 시 자동 전환 보너스 */
+/* v1.28.97 — 중복 파츠 자동 전환 보너스: ✨ 스킨 파편 + 소량 골드 (일반 n +1 · 고급 a +2 · 레어 r +4 · 에픽 e +10 · 전설 l +25 · 히든 h +50) */
 export const CHEST_GRADE_BONUS = {
-  1: { shard: 2,  gold: 12 },
-  2: { shard: 3,  gold: 24 },
-  3: { shard: 4,  gold: 40 },
-  4: { shard: 6,  gold: 70 },
-  5: { shard: 8,  gold: 110 },
-  6: { shard: 12, gold: 180 },
+  1: { shard: 1,  gold: 6 },
+  2: { shard: 2,  gold: 12 },
+  3: { shard: 4,  gold: 20 },
+  4: { shard: 10, gold: 35 },
+  5: { shard: 25, gold: 60 },
+  6: { shard: 50, gold: 120 },
 };
+/* v1.28.97 — 등급 키별 중복 전환 파편·골드 (rollChestSkin·검증 공용) */
+export const DUP_SHARDS = { n: 1, a: 2, r: 4, e: 10, l: 25, h: 50 };
+export const DUP_GOLD = { n: 6, a: 12, r: 20, e: 35, l: 60, h: 120 };
+/* v1.28.97 — ✨ 스킨 파편 확률 진화 5단계:
+ *   일반→고급 12파편 50% (+15%/실패) · 고급→레어 20 40% (+12%) · 레어→에픽 35 30% (+10%)
+ *   · 에픽→전설 60 20% (+8%) · 전설→히든 100 10% (+5% · 18연속 실패 시 100% 천장 보장!)
+ *   보유 중인 파츠는 절대 사라지지 않고 ✨ 스킨 파편만 소모합니다. */
+export const SHARD_EVOLVE = [
+  { key: 'n2a', from: 'n', to: 'a', cost: 12, base: 50, step: 15 },
+  { key: 'a2r', from: 'a', to: 'r', cost: 20, base: 40, step: 12 },
+  { key: 'r2e', from: 'r', to: 'e', cost: 35, base: 30, step: 10 },
+  { key: 'e2l', from: 'e', to: 'l', cost: 60, base: 20, step: 8 },
+  { key: 'l2h', from: 'l', to: 'h', cost: 100, base: 10, step: 5 },
+];
+export function shardEvolveTier(key) { return SHARD_EVOLVE.find((t) => t.key === key || t.from === key) || null; }
+export function shardEvolveChance(tier, pity) {
+  if (!tier) return 0;
+  return Math.min(100, tier.base + tier.step * Math.max(0, Math.round(pity || 0)));
+}
+/* 전부 보유(그 상위 등급 파츠 소진) 성공 시 환급: 소모 파편의 절반 + 대량 골드 */
+export const SHARD_EVOLVE_FULL = { n2a: { gold: 300 }, a2r: { gold: 600 }, r2e: { gold: 1200 }, e2l: { gold: 2000 }, l2h: { gold: 3500 } };
 /* 판당 전설/히든 스킨 기대 확률(%) — 확률표·검증 공용 */
 export function chestLegendOddsPct() {
   const h = (g) => (CHEST_GRADE_SKIN_PCT[g][5] || 0) + (CHEST_GRADE_SKIN_PCT[g][6] || 0);
@@ -875,10 +898,10 @@ export const RACKET_SKINS = [
     desc: '붉은 프레임과 크림슨 거트, 코랄 그립에 스피드 윙 라인을 얹은 고급 투톤 스킨',
     /* v1.28.66 — 고급(a)은 투톤 + 얇은 라인 스텐실까지(전용 오라 이펙트는 에픽 이상으로 절제) */
     cfg: { body: 'smash', frame: 'red', string: 'crimson', grip: 'coral', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'frostIce', name: '프로스트 아이스', emoji: '❄', hidden: false, rarity: 'r', color: '#a9e8ff', color2: '#ffffff',
-    tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크',
+  { id: 'frostIce', name: '프로스트 아이스', emoji: '❄', hidden: false, rarity: 'r', color: '#a9e8ff', color2: '#e6f6ff',
+    tag: '서리 오라', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 스카이 블루 그립 · 깃털 아크',
     desc: '아크 화이트 프레임에 아이스 블루 거트와 깃털 아크가 서리처럼 내려앉은 스킨',
-    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'sky', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
   { id: 'darkOnyx', name: '다크 오닉스', emoji: '🌑', hidden: false, rarity: 'r', color: '#8a6cff', color2: '#d9ccff',
     tag: '어둠 스파크', hint: '오닉스 티타늄 프레임 · 미드나잇 블랙 거트·그립 · 보이드 스파크',
     desc: '검은 티타늄 프레임과 미드나잇 블랙 거트, 보랏빛 보이드 스파크가 감도는 스킨',
@@ -918,17 +941,17 @@ export const RACKET_SKINS = [
     desc: '스텔스 카본 프레임에 라임 거트와 민트 그립, 스피드 링이 도는 히든 스킨',
     cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'mint', stencil: 'bolt', charm: 'none', effect: 'speed', initial: '' } },
   { id: 'aurora', name: '프리즘 오로라', emoji: '🌌', hidden: true, rarity: 'e', color: '#9be7ff', color2: '#b48cff',
-    tag: '오로라 커튼', hint: '미드나잇 바이올렛 프레임·거트·그립 · 오로라',
+    tag: '오로라 커튼', hint: '미드나잇 바이올렛 프레임·거트 · 로열 오로라 그립 · 오로라',
     desc: '라켓 뒤로 초록·보라 오로라 커튼이 흐르는 히든 스킨',
-    cfg: { body: 'control', frame: 'violet', string: 'violet', grip: 'violet', stencil: 'none', charm: 'comet', effect: 'aurora', initial: '' } },
-  { id: 'abyss', name: '심연의 왕관', emoji: '🌊', hidden: true, rarity: 'l', color: '#4ad9e6', color2: '#cdfbff',
-    tag: '심해의 물결', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 파스텔 민트 그립 · 심해 진주 · 아쿠아 리플',
+    cfg: { body: 'control', frame: 'violet', string: 'violet', grip: 'royalaurora', stencil: 'none', charm: 'comet', effect: 'aurora', initial: '' } },
+  { id: 'abyss', name: '심연의 왕관', emoji: '🌊', hidden: true, rarity: 'l', color: '#1f9fc4', color2: '#a9f0ff',
+    tag: '심해의 물결', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 코발트 타월 그립 · 심해 진주 · 아쿠아 리플',
     desc: '라켓 아래로 물결이 번지고 진주빛 물방울이 떠오르는 히든 스킨',
-    cfg: { body: 'power77', frame: 'teal', string: 'aqua', grip: 'mint', stencil: 'shuttle', charm: 'pearl', effect: 'riptide', initial: '' } },
+    cfg: { body: 'power77', frame: 'teal', string: 'aqua', grip: 'cobalt_towel', stencil: 'shuttle', charm: 'pearl', effect: 'riptide', initial: '' } },
   { id: 'magmaCore', name: '마그마 코어', emoji: '🌋', hidden: true, rarity: 'r', color: '#ff7a2f', color2: '#ffcf8a',
-    tag: '갈라진 용암', hint: '코퍼 브론즈 프레임·거트 · 크림슨 그립 · 용암 균열',
+    tag: '갈라진 용암', hint: '코퍼 브론즈 프레임·거트 · 크림슨 타월 그립 · 용암 균열',
     desc: '바닥이 갈라지고 용암 불티가 라켓을 감싸는 히든 스킨',
-    cfg: { body: 'smash', frame: 'copper', string: 'copper', grip: 'crimson', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
+    cfg: { body: 'smash', frame: 'copper', string: 'copper', grip: 'crimson_towel', stencil: 'bolt', charm: 'none', effect: 'ember', initial: '' } },
   { id: 'celestialCrown', name: '셀레스티얼 크라운', emoji: '👑', hidden: true, rarity: 'h', color: '#a9c9ff', color2: '#e8eeff',
     tag: '별빛 왕관', hint: '셀레스티얼 오팔 프레임 · 스타라이트 거트 · 로열 오로라 그립 · 스타 크라운 · 셀레스티얼 프리즘',
     desc: '라켓을 감싸 올라가는 별빛 리본이 왕관처럼 빛나는 최상위 히든 스킨',
@@ -956,48 +979,48 @@ export const RACKET_SKINS = [
     cfg: { body: 'aero', frame: 'sky', string: 'cloud', grip: 'sky', stencil: 'cloud', charm: 'cloud_puff', effect: 'cloud', initial: '' } },
   /* ---------- v1.28.66 — 신규 10종(일반 +5 · 고급 +5 · 총 31종) — 6등급 비주얼 계단 · 속성 진화 라인 1·2단계 ---------- */
   /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 (속성 진화 1단계) */
-  { id: 'emberSpark', name: '불씨', emoji: '🔥', hidden: false, rarity: 'n', color: '#c96a3a', color2: '#ffd9a0',
+  { id: 'emberSpark', name: '불씨', emoji: '🔥', hidden: false, rarity: 'n', color: '#c96a3a', color2: '#ffc27a',
     tag: '은은한 불씨', hint: '코퍼 프레임 · 코퍼 거트 · 블랙 그립 — 장식 없는 매트 단색',
     desc: '이제 막 피어나는 불씨처럼 구리빛 한 줄기만 남긴 일반 등급 매트 스킨',
     evo: { line: 'fire', stage: 1 },
     cfg: { body: 'power77', frame: 'copper', string: 'copper', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { id: 'dewDrop', name: '이슬방울', emoji: '💧', hidden: false, rarity: 'n', color: '#3f9fd0', color2: '#d7f5ff',
-    tag: '맑은 이슬', hint: '로열 네이비 프레임 · 아쿠아 거트 · 블랙 그립 — 매트 단색',
+    tag: '맑은 이슬', hint: '로열 네이비 프레임 · 아쿠아 거트 · 아이스 블루 그립 — 매트 단색',
     desc: '이슬 맺힌 아침처럼 짙은 네이비 위에 아쿠아 거트 한 줌 — 물 속성 진화의 시작',
     evo: { line: 'water', stage: 1 },
-    cfg: { body: 'control', frame: 'navy', string: 'aqua', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'iceShard', name: '성에', emoji: '❄', hidden: false, rarity: 'n', color: '#bfe7f7', color2: '#ffffff',
-    tag: '창가의 성에', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 화이트 그립 — 매트 단색',
+    cfg: { body: 'control', frame: 'navy', string: 'aqua', grip: 'ice', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'iceShard', name: '성에', emoji: '❄', hidden: false, rarity: 'n', color: '#bfe7f7', color2: '#f2fbff',
+    tag: '창가의 성에', hint: '아크 화이트 프레임 · 아이스 블루 거트 · 민트 쿠션 그립 — 매트 단색',
     desc: '추운 아침 창가에 낀 성에처럼 흰 프레임과 아이스 거트만으로 맑게 번지는 스킨',
     evo: { line: 'ice', stage: 1 },
-    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'aero', frame: 'white', string: 'ice', grip: 'mintcushion', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { id: 'leafWind', name: '산들바람', emoji: '🌿', hidden: false, rarity: 'n', color: '#5fae72', color2: '#d9ffd0',
-    tag: '솔솔 산들바람', hint: '스텔스 카본 프레임 · 형광 라임 거트 · 블랙 그립 — 매트 단색',
+    tag: '솔솔 산들바람', hint: '스텔스 카본 프레임 · 형광 라임 거트 · 에메랄드 그립 — 매트 단색',
     desc: '코트 위로 스치는 산들바람처럼 검은 카본에 라임 거트 하나만 얹은 스킨',
     evo: { line: 'wind', stage: 1 },
-    cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'moonSilver', name: '달빛', emoji: '🌙', hidden: false, rarity: 'n', color: '#c7d3e6', color2: '#ffffff',
+    cfg: { body: 'aero', frame: 'carbon', string: 'lime', grip: 'emerald', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'moonSilver', name: '달빛', emoji: '🌙', hidden: false, rarity: 'n', color: '#c7d3e6', color2: '#eef3ff',
     tag: '고요한 달빛', hint: '스텔스 카본 프레임 · 화이트 거트 · 화이트 그립 — 매트 단색',
     desc: '밤하늘 달빛처럼 검은 프레임에 화이트 거트·그립을 담백하게 올린 스킨',
     evo: { line: 'light', stage: 1 },
     cfg: { body: 'control', frame: 'carbon', string: 'white', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   /* [고급 a] 투톤 + 얇은 라인 스텐실 — 오라 이펙트 없이 색 대비와 라인으로 (속성 진화 2단계) */
-  { id: 'flameStripe', name: '화염 라인', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff6a3a', color2: '#ffd166',
-    tag: '타오르는 두 색', hint: '파이어 레드 프레임 · 네온 오렌지 거트 · 크림슨 그립 · 스피드 윙 라인',
+  { id: 'flameStripe', name: '화염 라인', emoji: '🔥', hidden: false, rarity: 'a', color: '#ff6a3a', color2: '#ffb347',
+    tag: '타오르는 두 색', hint: '크림슨 카본 프레임 · 네온 오렌지 거트 · 크림슨 그립 · 스피드 윙 라인',
     desc: '붉은 프레임과 주황 거트의 투톤 대비, 헤드의 윙 라인이 불꽃처럼 번지는 고급 스킨',
     evo: { line: 'fire', stage: 2 },
-    cfg: { body: 'smash', frame: 'red', string: 'orange', grip: 'crimson', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'smash', frame: 'crimson_carbon', string: 'orange', grip: 'crimson', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
   { id: 'waveLine', name: '파도 라인', emoji: '🌊', hidden: false, rarity: 'a', color: '#3fc7d6', color2: '#d9fbff',
-    tag: '밀려오는 두 색', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 스카이 그립 · 깃털 아크 라인',
+    tag: '밀려오는 두 색', hint: '딥 틸 티탄 프레임 · 아쿠아 거트 · 아이스 블루 그립 · 깃털 아크 라인',
     desc: '깊은 틸 프레임과 아쿠아 거트가 파도처럼 겹치고 깃털 아크가 물결을 그리는 고급 스킨',
     evo: { line: 'water', stage: 2 },
-    cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'sky', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'frostBloom', name: '서리꽃', emoji: '❄', hidden: false, rarity: 'a', color: '#9bd8f0', color2: '#ffffff',
-    tag: '피어나는 서리', hint: '글레이셔 블루 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크 라인',
+    cfg: { body: 'aero', frame: 'teal', string: 'aqua', grip: 'ice', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'frostBloom', name: '서리꽃', emoji: '❄', hidden: false, rarity: 'a', color: '#9bd8f0', color2: '#d9f3ff',
+    tag: '피어나는 서리', hint: '글레이셔 블루 프레임 · 아이스 블루 거트 · 민트 쿠션 그립 · 깃털 아크 라인',
     desc: '얼음빛 프레임 위에 서리 결정 같은 깃털 아크 라인이 핀 고급 스킨',
     evo: { line: 'ice', stage: 2 },
-    cfg: { body: 'control', frame: 'ice', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'galeLine', name: '돌풍 라인', emoji: '🌪', hidden: false, rarity: 'a', color: '#2fbf92', color2: '#c6f24e',
+    cfg: { body: 'control', frame: 'ice', string: 'ice', grip: 'mintcushion', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'galeLine', name: '돌풍 라인', emoji: '🌪', hidden: false, rarity: 'a', color: '#2fbf92', color2: '#a8ff8a',
     tag: '몰아치는 두 색', hint: '에메랄드 티탄 프레임 · 에메랄드 거트 · 네온 투톤 그립 · 스피드 윙 라인',
     desc: '에메랄드 프레임과 네온 투톤 그립이 돌풍처럼 맞물리는 고급 스킨',
     evo: { line: 'wind', stage: 2 },
@@ -1007,58 +1030,58 @@ export const RACKET_SKINS = [
     desc: '해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨',
     evo: { line: 'light', stage: 2 },
     cfg: { body: 'power77', frame: 'copper', string: 'gold', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
-  /* ---------- v1.28.96 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
+  /* ---------- v1.28.97 — 신규 12종(일반 +5 · 고급 +5 · 레어 +2 · 총 43종) — 배드민턴 실전 배색 · 과한 네온·오라 절제 ---------- */
   /* [일반 n] 매트 단색 — 이펙트·참·스텐실 없이 색과 촉감만 */
   { id: 'navyMat', name: '네이비 매트', emoji: '🌑', hidden: false, rarity: 'n', color: '#22409f', color2: '#dbe7ff',
-    tag: '짙은 네이비 매트', hint: '로열 네이비 프레임 · 화이트 거트 · 블랙 그립 — 장식 없는 매트 단색',
+    tag: '짙은 네이비 매트', hint: '로열 네이비 프레임 · 화이트 거트 · 퍼플 그립 — 장식 없는 매트 단색',
     desc: '짙은 네이비 프레임에 화이트 거트 한 줄 — 가장 차분한 일반 등급 매트 스킨',
-    cfg: { body: 'control', frame: 'navy', string: 'white', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'ivoryPearl', name: '아이보리 펄', emoji: '🤍', hidden: false, rarity: 'n', color: '#efe8d6', color2: '#ffffff',
-    tag: '부드러운 아이보리', hint: '아크 화이트 프레임 · 클라우드 화이트 거트 · 화이트 그립 — 매트 단색',
+    cfg: { body: 'control', frame: 'navy', string: 'white', grip: 'purple', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+  { id: 'ivoryPearl', name: '아이보리 펄', emoji: '🤍', hidden: false, rarity: 'n', color: '#efe8d6', color2: '#fffaee',
+    tag: '부드러운 아이보리', hint: '아크 화이트 프레임 · 클라우드 화이트 거트 · 타월 베이지 그립 — 매트 단색',
     desc: '아이보리처럼 부드러운 흰 프레임과 클라우드 거트가 담백하게 어울리는 일반 등급 스킨',
-    cfg: { body: 'aero', frame: 'white', string: 'cloud', grip: 'white', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'aero', frame: 'white', string: 'cloud', grip: 'towel', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { id: 'sageMint', name: '세이지 민트', emoji: '🌿', hidden: false, rarity: 'n', color: '#7fbfa0', color2: '#e6fff2',
-    tag: '은은한 민트', hint: '스텔스 카본 프레임 · 에메랄드 거트 · 파스텔 민트 그립 — 매트 단색',
-    desc: '검은 카본 위에 세이지빛 에메랄드 거트와 민트 그립이 은은하게 얹힌 스킨',
-    cfg: { body: 'aero', frame: 'carbon', string: 'emerald', grip: 'mint', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+    tag: '은은한 민트', hint: '포레스트 카본 프레임 · 에메랄드 거트 · 파스텔 민트 그립 — 매트 단색',
+    desc: '깊은 숲빛 카본 위에 세이지빛 에메랄드 거트와 민트 그립이 은은하게 얹힌 스킨',
+    cfg: { body: 'aero', frame: 'forest', string: 'emerald', grip: 'mint', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { id: 'cobaltSteel', name: '코발트 스틸', emoji: '🔷', hidden: false, rarity: 'n', color: '#2f4f8f', color2: '#c9d6e8',
-    tag: '차가운 강철빛', hint: '코발트 카본 프레임 · 티타늄 그레이 거트 · 블랙 그립 — 매트 단색',
+    tag: '차가운 강철빛', hint: '코발트 카본 프레임 · 티타늄 그레이 거트 · 투톤 네온 그립 — 매트 단색',
     desc: '짙은 코발트 카본에 티타늄 그레이 거트를 맞춘 강철 같은 일반 등급 스킨',
-    cfg: { body: 'power77', frame: 'cobalt_carbon', string: 'titanium', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'power77', frame: 'cobalt_carbon', string: 'titanium', grip: 'twotone', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   { id: 'forestPine', name: '포레스트 파인', emoji: '🌲', hidden: false, rarity: 'n', color: '#1e4d3b', color2: '#c6f0dc',
-    tag: '깊은 숲빛', hint: '포레스트 카본 프레임 · 에메랄드 나노 거트 · 블랙 그립 — 매트 단색',
+    tag: '깊은 숲빛', hint: '포레스트 카본 프레임 · 에메랄드 나노 거트 · 에메랄드 타월 그립 — 매트 단색',
     desc: '깊은 숲빛 포레스트 카본과 에메랄드 나노 거트가 차분하게 이어지는 스킨',
-    cfg: { body: 'control', frame: 'forest', string: 'emerald_nano', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'control', frame: 'forest', string: 'emerald_nano', grip: 'emerald_towel', stencil: 'none', charm: 'none', effect: 'none', initial: '' } },
   /* [고급 a] 투톤 + 얇은 라인 스텐실 — 오라 이펙트 없이 색 대비와 라인으로 */
   { id: 'warmSand', name: '웜 샌드', emoji: '🏖', hidden: false, rarity: 'a', color: '#d9b98a', color2: '#fff4dc',
     tag: '따뜻한 모래빛', hint: '매트 실버 프레임 · 코퍼 거트 · 타월 베이지 그립 · 깃털 아크 라인',
     desc: '모래빛 실버 프레임과 코퍼 거트, 타월 그립이 따뜻하게 맞물리는 고급 스킨',
     cfg: { body: 'control', frame: 'silver', string: 'copper', grip: 'towel', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
   { id: 'slateStorm', name: '슬레이트 스톰', emoji: '🌩', hidden: false, rarity: 'a', color: '#5c6b7a', color2: '#d7e1ea',
-    tag: '먹구름 두 색', hint: '스텔스 카본 프레임 · 티타늄 그레이 거트 · 블랙 그립 · 번개 라인',
+    tag: '먹구름 두 색', hint: '스텔스 카본 프레임 · 티타늄 그레이 거트 · 투톤 네온 그립 · 번개 라인',
     desc: '짙은 슬레이트 카본과 티타늄 거트의 대비, 번개 라인이 번개의 인상을 더하는 고급 스킨',
-    cfg: { body: 'smash', frame: 'carbon', string: 'titanium', grip: 'black', stencil: 'bolt', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'smash', frame: 'carbon', string: 'titanium', grip: 'twotone', stencil: 'bolt', charm: 'none', effect: 'none', initial: '' } },
   { id: 'sunsetPeach', name: '선셋 피치', emoji: '🌅', hidden: false, rarity: 'a', color: '#ff9a76', color2: '#ffe2cc',
     tag: '노을빛 두 색', hint: '로즈 쿼츠 프레임 · 네온 오렌지 거트 · 선셋 오렌지 그립 · 스피드 윙 라인',
     desc: '노을진 하늘처럼 로즈·오렌지가 겹치고 윙 라인이 부드럽게 흐르는 고급 스킨',
     cfg: { body: 'aero', frame: 'rose', string: 'orange', grip: 'sunset', stencil: 'wing', charm: 'none', effect: 'none', initial: '' } },
-  { id: 'silverFrost', name: '실버 프로스트', emoji: '❄', hidden: false, rarity: 'a', color: '#c9d6e2', color2: '#ffffff',
-    tag: '서리 낀 실버', hint: '매트 실버 프레임 · 아이스 블루 거트 · 화이트 그립 · 깃털 아크 라인',
+  { id: 'silverFrost', name: '실버 프로스트', emoji: '❄', hidden: false, rarity: 'a', color: '#c9d6e2', color2: '#f4f8fc',
+    tag: '서리 낀 실버', hint: '매트 실버 프레임 · 아이스 블루 거트 · 아쿠아 그립 · 깃털 아크 라인',
     desc: '실버 프레임 위에 아이스 거트와 깃털 아크가 서리처럼 내려앉은 고급 스킨',
-    cfg: { body: 'control', frame: 'silver', string: 'ice', grip: 'white', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
+    cfg: { body: 'control', frame: 'silver', string: 'ice', grip: 'aqua', stencil: 'feather', charm: 'none', effect: 'none', initial: '' } },
   { id: 'cherryBlossom', name: '체리 블라썸', emoji: '🌸', hidden: false, rarity: 'a', color: '#ff9ec4', color2: '#ffe6ef',
     tag: '벚꽃 두 색', hint: '로즈 쿼츠 프레임 · 핑크 거트 · 로즈 핑크 그립 · 셔틀콕 라인',
     desc: '봄 벚꽃처럼 분홍빛이 겹겹이 번지고 셔틀콕 라인이 얹힌 고급 스킨',
     cfg: { body: 'control', frame: 'rose', string: 'pink', grip: 'rose', stencil: 'shuttle', charm: 'none', effect: 'none', initial: '' } },
   /* [레어 r] 메탈릭 프레임 + 깔끔한 포인트 글린트 */
   { id: 'cobaltGlint', name: '코발트 글린트', emoji: '💠', hidden: false, rarity: 'r', color: '#2f6fd0', color2: '#cfe3ff',
-    tag: '코발트 한 줄기', hint: '코발트 카본 프레임 · 코발트 블루 거트 · 코발트 타월 그립 · 깃털 아크 · 스피드 링',
+    tag: '코발트 한 줄기', hint: '코발트 카본 프레임 · 코발트 블루 거트 · 네온 라임 그립 · 깃털 아크 · 스피드 링',
     desc: '짙은 코발트 카본에 아이스 실버 깃털 라인과 스피드 링이 깔끔하게 도는 레어 스킨',
-    cfg: { body: 'aero', frame: 'cobalt_carbon', string: 'cobalt', grip: 'cobalt_towel', stencil: 'feather', charm: 'none', effect: 'speed', initial: '' } },
+    cfg: { body: 'aero', frame: 'cobalt_carbon', string: 'cobalt', grip: 'neon', stencil: 'feather', charm: 'none', effect: 'speed', initial: '' } },
   { id: 'roseGlint', name: '로즈 글린트', emoji: '🌷', hidden: false, rarity: 'r', color: '#e58aa3', color2: '#ffe1ea',
-    tag: '로즈 한 줄기', hint: '로즈 쿼츠 프레임 · 핑크 거트 · 로즈 핑크 그립 · 스피드 윙 라인 · 꽃잎 오라',
+    tag: '로즈 한 줄기', hint: '로즈 쿼츠 프레임 · 핑크 거트 · 퍼플 그립 · 스피드 윙 라인 · 꽃잎 오라',
     desc: '로즈 쿼츠 프레임에 핑크 거트, 꽃잎 오라가 잔잔하게 번지는 레어 스킨',
-    cfg: { body: 'control', frame: 'rose', string: 'pink', grip: 'rose', stencil: 'wing', charm: 'none', effect: 'blossom', initial: '' } },
+    cfg: { body: 'control', frame: 'rose', string: 'pink', grip: 'purple', stencil: 'wing', charm: 'none', effect: 'blossom', initial: '' } },
 ];
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
@@ -1067,7 +1090,7 @@ export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
- *   · 파츠 id = `${skinId}:${part}` — v1.28.96 신규 12종(+48피스) → 총 43종 × 4 = 172피스
+ *   · 파츠 id = `${skinId}:${part}` — v1.28.97 신규 12종(+48피스) → 총 43종 × 4 = 172피스
  * ============================================================ */
 export const SKIN_PART_ORDER = ['frame', 'string', 'grip', 'body'];
 export const SKIN_PART_LABEL = { frame: '프레임', string: '거트', grip: '그립', body: '샤프트' };
@@ -1094,7 +1117,7 @@ export const ALL_PIECES = (() => {
   });
   return out;
 })();
-export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.96 — 43종 × 4파츠)
+export const PIECE_TOTAL = ALL_PIECES.length;   // 172 (v1.28.97 — 43종 × 4파츠)
 export function pieceById(id) {
   if (!id) return null;
   const s = String(id);
@@ -1183,8 +1206,8 @@ export const ARENAS = [
     chests: { wood: 12, rare: 26, epic: 30, master: 20, pro: 9, legend: 3 }, partMax: 'l', unlockText: '선수·레전드 상자 등장',
     unlockChips: { boxes: '선수 · 레전드 상자', skins: '히든 스킨', premium: '그랜드 마스터 박스 0.1%' } },
 ];
-/* v1.28.96 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시)
- * v1.28.96 — 칩 태그 '라켓'이 아니라 칭호 배지(👑)로 — "👑 최종 황금 칭호" */
+/* v1.28.97 — 트로피 로드 최상단 '그랜드 마스터 3,000~5,000' 전용 구간 헤더(리그 해금 표에 함께 표시)
+ * v1.28.97 — 칩 태그 '라켓'이 아니라 칭호 배지(👑)로 — "👑 최종 황금 칭호" */
 export const GRANDMASTER_LEAGUE = {
   id: 'gm', name: '그랜드 마스터', sub: '3,000~5,000', icon: '👑', min: 3000, max: 5000, color: '#ffd24a',
   unlockChips: { boxes: '마스터 · 선수 · 레전드 상자', skinsTag: '👑', skins: '최종 황금 칭호', premium: '잭팟 합계 1.0%' },
@@ -1215,7 +1238,7 @@ export const TROPHY_ROAD = [
   { id: 'tr5000', trophy: 5000, chest: 'grandmaster', keys: 5, gold: 2000, title: { id: 'title_final_gold', name: '최종 황금 칭호', icon: '🏆', gold: true, kind: 'title' } },
 ];
 export const TROPHY_ROAD_MAX = 5000;
-export const TROPHY_MAX = 99999;
+export const TROPHY_MAX = 5000;   // v1.28.97 — 트로피 상한 5,000 (트로피 로드 MAX와 동일)
 export function arenaIndex(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
   let idx = 0;
@@ -1273,7 +1296,7 @@ const BOSS_BASE = {
     line: '네트 앞을 지배한다… 짧은 공을 조심해!',
     diff: Object.assign({}, DIFF.rookie, {
       key: 'boss0', name: '네트 마스터', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.96 — 초보 밸런스: aiSpeed 3.75→3.62 · reaction 0.44→0.46 · reach 1.70→1.68 · aimErr 0.80→0.88 · read 0.20→0.16 · shuttle 1.0→0.95(느린 공) · aiErrMul 1.0→1.03 · missBase 0.085→0.090 · 나머지 체력/보조 유지 */
+      /* v1.28.97 — 초보 밸런스: aiSpeed 3.75→3.62 · reaction 0.44→0.46 · reach 1.70→1.68 · aimErr 0.80→0.88 · read 0.20→0.16 · shuttle 1.0→0.95(느린 공) · aiErrMul 1.0→1.03 · missBase 0.085→0.090 · 나머지 체력/보조 유지 */
       aiSpeed: 3.62, aiAccel: 11.0, reaction: 0.46, reach: 1.68,
       aimErr: 0.88, smashChance: 0.03, dropChance: 0.46, netAttack: 0.62,
       stamina: 0.92, staminaDrain: 1.20, staminaMax: 75, staminaRegen: 0.9, guide: 0.85, assist: 0.30, aggr: 0.38, lineMargin: 1.10, read: 0.16,
@@ -1289,7 +1312,7 @@ const BOSS_BASE = {
     line: '내 코트에 빈 곳은 없다… 계속 받아내 드리겠다!',
     diff: Object.assign({}, DIFF.mid, {
       key: 'boss1', name: '철벽 리시버', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.96 — 초보/중수 밸런스: aiSpeed 4.35→4.43 · reaction 0.28→0.285 · reach 1.75→1.83 · aimErr 0.60→0.70 · read 0.42→0.34 · shuttle 0.97→0.908 · aiErrMul 0.95→1.01 · missBase 0.052→0.066 · 플레이어 보조(perfectR 0.58·goodR 1.07·guide 0.80·assist 0.28·netRescue 0.95) */
+      /* v1.28.97 — 초보/중수 밸런스: aiSpeed 4.35→4.43 · reaction 0.28→0.285 · reach 1.75→1.83 · aimErr 0.60→0.70 · read 0.42→0.34 · shuttle 0.97→0.908 · aiErrMul 0.95→1.01 · missBase 0.052→0.066 · 플레이어 보조(perfectR 0.58·goodR 1.07·guide 0.80·assist 0.28·netRescue 0.95) */
       aiSpeed: 4.43, aiAccel: 13.5, reaction: 0.285, reach: 1.83,
       aimErr: 0.70, smashChance: 0.07, dropChance: 0.28, netAttack: 0.12,
       stamina: 1.15, staminaDrain: 0.90, staminaMax: 90, staminaRegen: 1.2, guide: 0.80, assist: 0.28, aggr: 0.34, lineMargin: 0.90, read: 0.34,
@@ -1305,7 +1328,7 @@ const BOSS_BASE = {
     line: '높게 뜨는 순간이 너의 마지막이야!',
     diff: Object.assign({}, DIFF.pro, {
       key: 'boss2', name: '스매시 헌터', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.96 — 중수/고수 밸런스: aiSpeed 4.80→4.90 · aiAccel 14.6→14.4 · reaction 0.22→0.225 · reach 1.80→1.82 · aimErr 0.50→0.52 · read 0.60→0.56 · shuttle 1.02→1.00 · aiErrMul 0.90→0.92 · missBase 0.034→0.035 · stamina 110/1.5/0.95→109/1.48/0.96 · 보조(perfectR 0.49·goodR 0.95·guide 0.60·assist 0.12·netRescue 0.91) */
+      /* v1.28.97 — 중수/고수 밸런스: aiSpeed 4.80→4.90 · aiAccel 14.6→14.4 · reaction 0.22→0.225 · reach 1.80→1.82 · aimErr 0.50→0.52 · read 0.60→0.56 · shuttle 1.02→1.00 · aiErrMul 0.90→0.92 · missBase 0.034→0.035 · stamina 110/1.5/0.95→109/1.48/0.96 · 보조(perfectR 0.49·goodR 0.95·guide 0.60·assist 0.12·netRescue 0.91) */
       aiSpeed: 4.90, aiAccel: 14.4, reaction: 0.225, reach: 1.82,
       aimErr: 0.52, smashChance: 0.50, dropChance: 0.16, netAttack: 0.30,
       stamina: 1.15, staminaDrain: 0.96, staminaMax: 109, staminaRegen: 1.48, guide: 0.60, assist: 0.12, aggr: 0.90, lineMargin: 0.60, read: 0.56,
@@ -1321,7 +1344,7 @@ const BOSS_BASE = {
     line: '이 코트의 주인은 나다… 어디로 보낼지 보여 보아라!',
     diff: Object.assign({}, DIFF.pro, {
       key: 'boss3', name: '코트 지배자', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.28.96 — 고수 봇 40~55% 밸런스: aiSpeed 5.15→4.85 · aiAccel 16.5→14.2 · reaction 0.16→0.225 · reach 1.84→1.81 · aimErr 0.42→0.56 · read 0.78→0.56 · shuttle 1.05→0.995 · aiErrMul 0.85→0.97 · missBase 0.024→0.039 · stamina 115/1.6/0.82→108/1.48/0.94 · 보조(perfectR 0.49·goodR 0.95·guide 0.54·assist 0.07·netRescue 0.91) */
+      /* v1.28.97 — 고수 봇 40~55% 밸런스: aiSpeed 5.15→4.85 · aiAccel 16.5→14.2 · reaction 0.16→0.225 · reach 1.84→1.81 · aimErr 0.42→0.56 · read 0.78→0.56 · shuttle 1.05→0.995 · aiErrMul 0.85→0.97 · missBase 0.024→0.039 · stamina 115/1.6/0.82→108/1.48/0.94 · 보조(perfectR 0.49·goodR 0.95·guide 0.54·assist 0.07·netRescue 0.91) */
       aiSpeed: 4.85, aiAccel: 14.2, reaction: 0.225, reach: 1.81,
       aimErr: 0.56, smashChance: 0.34, dropChance: 0.30, netAttack: 0.50,
       stamina: 1.20, staminaDrain: 0.94, staminaMax: 108, staminaRegen: 1.48, guide: 0.54, assist: 0.07, aggr: 0.85, lineMargin: 0.50, read: 0.56,
@@ -1337,7 +1360,7 @@ const BOSS_BASE = {
     line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
     diff: Object.assign({}, DIFF.elite, {
       key: 'boss4', name: '전설 챔피언', tag: '🔥 최종 BOSS', short: 'BOSS',
-      /* v1.28.96 — 최종 보스 고수 봇 20~35% 밸런스(체력 130 유지): aiSpeed 5.35→4.85 · aiAccel 18.6→14.4 · reaction 0.11→0.22 · reach 1.88→1.82 · aimErr 0.32→0.55 · read 0.90→0.58 · shuttle 1.08→1.00 · aiErrMul 0.78→0.96 · missBase 0.024→0.037 · 보조(perfectR 0.49·goodR 0.95·guide 0.56·assist 0.10·netRescue 0.90) */
+      /* v1.28.97 — 최종 보스 고수 봇 20~35% 밸런스(체력 130 유지): aiSpeed 5.35→4.85 · aiAccel 18.6→14.4 · reaction 0.11→0.22 · reach 1.88→1.82 · aimErr 0.32→0.55 · read 0.90→0.58 · shuttle 1.08→1.00 · aiErrMul 0.78→0.96 · missBase 0.024→0.037 · 보조(perfectR 0.49·goodR 0.95·guide 0.56·assist 0.10·netRescue 0.90) */
       aiSpeed: 4.85, aiAccel: 14.4, reaction: 0.22, reach: 1.82,
       aimErr: 0.55, smashChance: 0.38, dropChance: 0.28, netAttack: 0.58,
       stamina: 1.30, staminaDrain: 0.72, staminaMax: 130, staminaRegen: 1.9, guide: 0.56, assist: 0.10, aggr: 0.95, lineMargin: 0.35, read: 0.58,
@@ -1425,17 +1448,17 @@ export const KEY = {
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
  *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
- *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.96 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
+ *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.97 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
  *     (부족한 확률만큼은 골드+스킬 조각 · 등급별 비율표 CHEST_GRADE_SKIN_PCT 는 그대로 유지)
  *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
-  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', grade: 1, color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 60,    keyCost: 1, coin: [6, 10],    shard: [1, 2],  skinChance: 0.40, img: 'assets/chests/chest-wood.png',   dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', grade: 2, color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 600,   keyCost: 1, coin: [13, 23],   shard: [2, 3],  skinChance: 0.60, img: 'assets/chests/chest-rare.png',   dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', grade: 3, color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 1800,  keyCost: 2, coin: [27, 47],   shard: [3, 5],  skinChance: 0.80, img: 'assets/chests/chest-epic.png',   dupShards: [3, 5] },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
-  legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
-  /* v1.28.96 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
+  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', grade: 1, color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 60,    keyCost: 1, coin: [6, 10],    shard: [0, 0],  skinChance: 0.40, img: 'assets/chests/chest-wood.png',   dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', grade: 2, color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 600,   keyCost: 1, coin: [13, 23],   shard: [0, 0],  skinChance: 0.60, img: 'assets/chests/chest-rare.png',   dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', grade: 3, color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 1800,  keyCost: 2, coin: [27, 47],   shard: [0, 0],  skinChance: 0.80, img: 'assets/chests/chest-epic.png',   dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
+  legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [0, 0],  skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
+  /* v1.28.97 — 비매품 프리미엄 등급 박스 3종 (상점 판매 절대 X · 사다 못 하고 드롭/보스/트로피 보상 전용)
    *   · premium:true — 열면 '미보유 4파츠 풀세트 1벌'이 100% 확정 지급(grades 확률로 등급 선택, 미보유 우선)
    *   · 해당 등급 풀세트를 다 보유하면 exhausted 대량 스킬 조각 + 골드로 자동 전환
    *   · CHEST_ORDER(상자 6종 확률표·상점 3상자)에는 넣지 않습니다 — 상점 비매품!
@@ -1447,7 +1470,7 @@ export const CHEST_TYPES = {
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
 export const PREMIUM_BOX_ORDER = ['challenger', 'probox', 'grandmaster'];
-/* v1.28.96 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
+/* v1.28.97 — 리그별 프리미엄 박스 잭팟 드롭(시합 승리 시) — D조 0%(잠김) · C조 0.6% · B~A조 0.9% · 자강조~선수 1.0% */
 export const PREMIUM_DROP_BY_ARENA = [
   { arena: 'd', label: 'D조',      totalPct: 0,   rows: [] },
   { arena: 'c', label: 'C조',      totalPct: 0.6, rows: [{ id: 'challenger', pct: 0.6 }] },
@@ -1461,7 +1484,8 @@ export function premiumDropTable(arenaIdx) {
   return { arena: t.arena, label: t.label, totalPct: t.totalPct, rows: t.rows.map((r) => Object.assign({}, r, { name: CHEST_TYPES[r.id].name, img: CHEST_TYPES[r.id].img })) };
 }
 /* v1.28.66 — 스킨 미등장(운 없음) 시 알짜 보상: 골드 +50% · 스킬 조각 +1장 */
-export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 1 };
+/* v1.28.97 — 스킨 미등장 시 골드 +50%만 (스킬 조각 +1 제거 — 조각은 레벨업에서만) */
+export const CHEST_NOSKIN_BONUS = { coinMul: 1.5, shardAdd: 0 };
 /* v1.28.66 — 설정 '📊 상자 확률표' · 검증 공용: CHEST_TYPES + CHEST_GRADE_SKIN_PCT 로 동적 생성 */
 export function chestTypeOdds() {
   return CHEST_ORDER.map((id) => {
@@ -1496,8 +1520,9 @@ export function rarityAllowed(rarity, arenaIdx) {
 
 /* ---------------- 스킬 조각 (카드) 레벨업 비용 ----------------
  *  lv 0→1: 조각 1 + 코인 120 …  lv 4→5: 조각 14 + 코인 1600 */
-export const SKILL_SHARD_NEED = [1, 2, 4, 8, 14];
-export const SKILL_COIN_COST = [120, 240, 480, 900, 1600];
+/* v1.28.97 — 스킬 조각 과잉 제거: 116→400장(스킬당 100장 · Lv44 131장 → 400장은 Lv.99) · 코인 비용 ×5 (13,360→66,800G) */
+export const SKILL_SHARD_NEED = [2, 5, 12, 26, 55];
+export const SKILL_COIN_COST = [600, 1200, 2400, 4500, 8000];
 export function skillShardNeed(lv) { return SKILL_SHARD_NEED[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
 export function skillCoinCost(lv) { return SKILL_COIN_COST[Math.max(0, Math.min(SKILL_MAX - 1, lv | 0))]; }
 
@@ -1545,8 +1570,11 @@ export function feederShot(key) { return TRAINING_SHOTS.find((s) => s.key === ke
 export const FEEDER = {
   lives: 3,
   hitGold: 1,          // v1.28.36 — 정상 타구 1회 기본 1골드
-  comboGoldStep: 1,    // 콤보가 쌓일 때마다 +1골드 (1콤보 1G · 2콤보 2G · 3콤보 3G …)
-  hitGoldCap: 4,       // v1.28.52 — 1타 최대 5→4골드(훈련장 골드 약 28% 하향 · 4콤보 이상 4G 유지)
+  comboGoldStep: 1,    // 콤보가 쌓일 때마다 +1골드 (1콤보 1G · 2콤보 2G …)
+  hitGoldCap: 2,       // v1.28.97 — 1타 최대 4→2골드 (콤보 상한 축소 · 파밍 차단)
+  hitExp: 1,           // v1.28.97 — 타당 EXP 2→1
+  dailyGoldCap: 500,   // v1.28.97 — 일일 보상 상한(하루 최대 500G)
+  dailyExpCap: 200,    // v1.28.97 — 일일 보상 상한(하루 최대 200EXP) · 상한 후에도 연습은 무료 계속
   baseDelay: 1.35, minDelay: 0.62,   // 발사 간격(초)
   speedStep: 0.035,                  // 콤보 1당 구속 +3.5%
   maxSpeedMult: 1.5,                 // 최대 x1.5
@@ -1711,7 +1739,7 @@ export const SKIN_THEME_BY_ID = {
   /* v1.28.66 신규 10종 */
   emberSpark: 'fire', dewDrop: 'water', iceShard: 'ice', leafWind: 'wind', moonSilver: 'light',
   flameStripe: 'fire', waveLine: 'water', frostBloom: 'ice', galeLine: 'wind', dawnLine: 'light',
-  /* v1.28.96 신규 12종 */
+  /* v1.28.97 신규 12종 */
   navyMat: 'water', ivoryPearl: 'light', sageMint: 'wind', cobaltSteel: 'thunder', forestPine: 'wind',
   warmSand: 'light', slateStorm: 'thunder', sunsetPeach: 'fire', silverFrost: 'ice', cherryBlossom: 'light',
   cobaltGlint: 'thunder', roseGlint: 'light',
@@ -1819,7 +1847,7 @@ export function skinBonusLines(id) {
 }
 
 /* ============================================================
- * v1.28.96 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
+ * v1.28.97 — 🔓 리그별 해금 표(트로피 로드 헤더 배지) + 프리미엄 박스 보스 보상 연계
  * ============================================================ */
 /* 트로피 로드 보상 분해 — UI 카드·토스트·검증 공용 [{ icon, text }] */
 export function trophyRewardParts(m) {
@@ -1859,7 +1887,7 @@ export function trophyRewardShortText(m) {
 export const KEY_SOURCES_TEXT = '매일 전술 도전 3/3 (🔑+1) · 출석 5·15·25일 (🔑+1) · 출석 30일 (🔑+2) · 15연승 (🔑+1) · 레벨업 (5레벨마다 🔑+2) · 트로피 로드 · 튜토리얼';
 export const KEY_FUTURE_NOTE = '+ 출시 후 광고/인앱결제 예정 — 열쇠를 더 얻을 수 있는 방법을 준비 중이에요 · 열쇠는 골드(🪙)로 살 수 없어요';
 /* ============================================================
- * v1.28.96 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
+ * v1.28.97 — 📅 30일 출석 캘린더 (1~30일 격자 · 하루 1회 KST 수령 · 사용자 확정 보상)
  *   · 평소 하루: 💰 150 G · 일반 상자 · 레어 상자 번갈아 지급
  *   · 5·15·25일: 에픽 상자 + 🔑 +1  ·  10·20일: 에픽 상자 + 💰 300 G
  *   · 30일 완주: 마스터 상자 + 🔑 +2 + 💰 500 G
