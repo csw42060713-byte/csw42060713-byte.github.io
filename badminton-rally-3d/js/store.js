@@ -15,7 +15,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.90';
+} from './config.js?v=1.28.91';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -37,7 +37,7 @@ function defaultSave() {
     earned: 0,
     /* v1.28.52 — 🔑 열쇠 (골드로 구매 · 상자 즉시 열기) · 보유 라켓 스킨 */
     keys: KEY.start,
-    /* v1.28.90 — skins.pieces: 개별 보유 파츠 id(`${skinId}:${part}`) · equippedParts: 파츠별 장착 id · owned: 4/4 풀세트 스킨 */
+    /* v1.28.91 — skins.pieces: 개별 보유 파츠 id(`${skinId}:${part}`) · equippedParts: 파츠별 장착 id · owned: 4/4 풀세트 스킨 */
     skins: { owned: [], pieces: [], equippedParts: {} },
     /* v1.28.66 — 영구 해금한 코트 스킨(실내 체육관은 기본 보유, 해변·나이트 네온은 🔑 10개로 해금) */
     courtsOwned: ['gym'],
@@ -83,11 +83,13 @@ function defaultSave() {
     chests: { slots: [{ type: 'wood', state: 'locked', endsAt: 0 }, null, null, null], unlocking: -1, opened: 0, inbox: [] },
     // ---- v1.28.52 트로피 로드(구간 마일스톤 보상 수령 기록 — 중복 지급 차단) ----
     trophyRoad: { claimed: [] },
+    /* v1.28.91 — 🔥 조 승급 보스전: cleared{'0'..'4'} 격파 기록 · retry(패배 직후 즉시 재도전 슬롯) · titles(보유 칭호·배지) */
+    boss: { cleared: {}, retry: null, titles: [] },
     /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1 · 5/10/30일 1회 수령) · 🎭 감정표현 · 🏆 승리 세리머니 */
     attendance: { last: '', days: 0, claimed: [] },
     emotes: { owned: ['fist'], equipped: 'fist' },
     celebs: { owned: [], equipped: '' },
-    /* v1.28.90 — 첫 90초 온보딩: 상자에서 100% 확정 지급한 파츠(save.onboard.giftPieceId) — 3단계 가방 1탭 장착 안내용 */
+    /* v1.28.91 — 첫 90초 온보딩: 상자에서 100% 확정 지급한 파츠(save.onboard.giftPieceId) — 3단계 가방 1탭 장착 안내용 */
     onboard: { giftPieceId: '', giftSkinId: '', at: 0 },
     // ---- v1.28.19 실전 전술 챌린지 (일일 3개) ----
     challenge: {
@@ -171,8 +173,8 @@ export const save = (() => {
   s.profile.nick = s.profile.nick.replace(/[^\w가-힣ㄱ-ㅎㅏ-ㅣ\-_. ]/g, '').slice(0, 10);
   if (!obj(s.record)) s.record = clone(base0.record);
   if (!obj(s.settings)) s.settings = clone(base0.settings);
-  if (s.settings.lobbyMode !== '3d') s.settings.lobbyMode = '2d';   /* v1.28.90 — 로비 화면: 기본 2D 키아트 · 설정에서 3D 전환 */
-  if (['normal', 'sharp', 'max'].indexOf(s.settings.gfxQuality) < 0) s.settings.gfxQuality = 'normal';   /* v1.28.90 — 그래픽 화질: 보통 1.75(기본·안전) / 선명 2.0 / 최고 2.25 — A25 WebGL OOM 방지 위해 기본 1.75 */
+  if (s.settings.lobbyMode !== '3d') s.settings.lobbyMode = '2d';   /* v1.28.91 — 로비 화면: 기본 2D 키아트 · 설정에서 3D 전환 */
+  if (['normal', 'sharp', 'max'].indexOf(s.settings.gfxQuality) < 0) s.settings.gfxQuality = 'normal';   /* v1.28.91 — 그래픽 화질: 보통 1.75(기본·안전) / 선명 2.0 / 최고 2.25 — A25 WebGL OOM 방지 위해 기본 1.75 */
   if (s.playerGender !== 'female' && s.playerGender !== 'male') s.playerGender = 'male';   // v1.28.57 — 손상/구 저장본 보정
   /* v1.28.76 — 시우·하린 2톱 기본 승격 마이그레이션(멱등):
    *  · 신규 유저(localStorage 비어 있음) → defaultSave().avatar = 'siwoo'
@@ -306,7 +308,7 @@ export const save = (() => {
   if (!obj(s.skins)) s.skins = { owned: [], pieces: [], equippedParts: {} };
   if (!Array.isArray(s.skins.owned)) s.skins.owned = [];
   s.skins.owned = s.skins.owned.filter((id, i, arr) => !!skinById(id) && arr.indexOf(id) === i);
-  /* v1.28.90 — 124피스 하위 호환 마이그레이션(멱등):
+  /* v1.28.91 — 124피스 하위 호환 마이그레이션(멱등):
    *  · 이미 통세트(owned)로 갖던 스킨은 4/4 파츠 전부 보유로 자동 이전
    *  · pieces 배열이 없던 기존 세이브도 위 규칙으로 채워집니다 */
   if (!Array.isArray(s.skins.pieces)) s.skins.pieces = [];
@@ -328,7 +330,7 @@ export const save = (() => {
   if (s.equippedSkin && !Object.keys(s.skins.equippedParts).length) {
     SKIN_PART_ORDER.forEach((pt) => { s.skins.equippedParts[pt] = skinPieceId(s.equippedSkin, pt); });
   }
-  /* v1.28.90 — equippedParts 가 save.racket 과 어긋난 저장본 동기화(파츠가 진실) */
+  /* v1.28.91 — equippedParts 가 save.racket 과 어긋난 저장본 동기화(파츠가 진실) */
   if (Object.keys(s.skins.equippedParts).length) {
     s.racket = s.racket || {};
     SKIN_PART_ORDER.forEach((pt) => {
@@ -402,6 +404,11 @@ export const save = (() => {
   if (!hadUnlockedLeague && s.trophy >= 300) s.unlockedLeague = Math.max(s.unlockedLeague, arenaIndex(s.trophy));
   /* 승급 대기(cap)로 충당한 트로피가 커트라인을 넘겨 저장된 경우를 대비한 보정:
    *  unlockedLeague 보다 apex 조가 높으면? (구 버전 저장본 호환을 위해 여기서는 그대로 둡니다) */
+  /* v1.28.91 — 🔥 보스전 저장 형태 보장(구 저장본 호환) */
+  if (!s.boss || typeof s.boss !== 'object') s.boss = { cleared: {}, retry: null, titles: [] };
+  if (!s.boss.cleared || typeof s.boss.cleared !== 'object') s.boss.cleared = {};
+  if (s.boss.retry !== null && typeof s.boss.retry !== 'number') s.boss.retry = null;
+  if (!Array.isArray(s.boss.titles)) s.boss.titles = [];
   s.settings.mode = 11;   // v1.28.33 — 11점 단 1세트 고정 (예전 21점 저장본도 11로 정리)
   if (!STYLE_KEYS.includes(s.settings.style)) s.settings.style = 'attacker';
   s.settings.muted = !!s.settings.muted;
@@ -726,7 +733,7 @@ export function setInitial(txt) {
   persist();
 }
 
-/* v1.28.90 — 개별 파츠(equippedParts) 합성: 프레임/거트/그립/샤프트 각각의 스킨 색·소재·효과를 하나의 라켓 cfg 로 합칩니다.
+/* v1.28.91 — 개별 파츠(equippedParts) 합성: 프레임/거트/그립/샤프트 각각의 스킨 색·소재·효과를 하나의 라켓 cfg 로 합칩니다.
  *   · frame  → 프레임 색·소재
  *   · string → 거트 색 + 스텐실(무늬)
  *   · grip   → 그립 색 + 참(장식)
@@ -749,7 +756,7 @@ export function equippedPartsCfg(baseCfg) {
 }
 export function racket() {
   const r = clone(save.racket);
-  /* v1.28.90 — 장착 파츠 조합을 항상 반영(구형 save.racket 이 파츠와 어긋나 있어도 파츠가 이김) */
+  /* v1.28.91 — 장착 파츠 조합을 항상 반영(구형 save.racket 이 파츠와 어긋나 있어도 파츠가 이김) */
   const ep = (save.skins && save.skins.equippedParts) || {};
   if (Object.keys(ep).length) Object.assign(r, equippedPartsCfg(r));
   if (!BODIES[r.body]) r.body = 'power77';
@@ -926,6 +933,38 @@ export function syncUnlockedToTrophy(n) {
   persist();
   return save.unlockedLeague;
 }
+/* ---------------- v1.28.91 — 🔥 조 승급 보스전 상태 ---------------- */
+export function bossCleared(slot) { return !!(save.boss && save.boss.cleared && save.boss.cleared[String(slot | 0)]); }
+export function bossRetry(slot) { return !!(save.boss && save.boss.retry === (slot | 0)); }
+export function markBossCleared(slot) {
+  if (!save.boss) save.boss = { cleared: {}, retry: null, titles: [] };
+  save.boss.cleared[String(slot | 0)] = true;
+  if (save.boss.retry === (slot | 0)) save.boss.retry = null;
+  persist();
+  return true;
+}
+export function setBossRetry(slot) {
+  if (!save.boss) save.boss = { cleared: {}, retry: null, titles: [] };
+  save.boss.retry = slot | 0;
+  persist();
+  return save.boss.retry;
+}
+export function clearBossRetry() { if (save.boss) { save.boss.retry = null; persist(); } return true; }
+export function bossTitles() { return (save.boss && Array.isArray(save.boss.titles)) ? save.boss.titles : []; }
+export function addBossTitle(t) {
+  if (!t || !t.id) return null;
+  if (!save.boss) save.boss = { cleared: {}, retry: null, titles: [] };
+  if (!Array.isArray(save.boss.titles)) save.boss.titles = [];
+  if (!save.boss.titles.some((x) => x && x.id === t.id)) save.boss.titles.push({ id: t.id, name: t.name, icon: t.icon || '🏅', gold: !!t.gold, kind: t.kind || 'title' });
+  persist();
+  return t;
+}
+export function setBossState(b) {
+  save.boss = Object.assign({ cleared: {}, retry: null, titles: [] }, b || {});
+  persist();
+  return save.boss;
+}
+
 export function setUnlockedLeague(i) {
   save.unlockedLeague = Math.max(0, Math.min(ARENAS.length - 1, i | 0));
   persist();
@@ -1130,7 +1169,7 @@ export function rollChestSkin(def, arenaIdx, rng, opt) {
   const d = def || CHEST_TYPES.wood;
   const chestGrade = Math.max(1, Math.min(6, d.grade || 1));
   const chance = d.skinChance == null ? 1 : d.skinChance;
-  /* v1.28.90 — opt.guaranteePiece(온보딩 첫 상자): 스킨 등장 추첨을 통과시켜 파츠 1개를 확정 지급 */
+  /* v1.28.91 — opt.guaranteePiece(온보딩 첫 상자): 스킨 등장 추첨을 통과시켜 파츠 1개를 확정 지급 */
   const skinRoll = (opt && opt.guaranteePiece) ? 0 : rnd();
   if (skinRoll >= chance) {
     return { kind: 'none', skin: null, dropGrade: chestGrade, dropName: d.short || d.name || '', roll: skinRoll, chance };
@@ -1138,12 +1177,12 @@ export function rollChestSkin(def, arenaIdx, rng, opt) {
   const skinGrade = rollSkinGradeForChest(chestGrade, rnd);
   const gDef = SKIN_GRADE_BY_NUM[skinGrade] || SKIN_GRADE_BY_NUM[1];
   const bonus = CHEST_GRADE_BONUS[skinGrade] || CHEST_GRADE_BONUS[1];
-  /* v1.28.90 — 124피스 개별 드롭: 해당 등급 스킨들의 4파츠(프레임·거트·그립·샤프트) 중
+  /* v1.28.91 — 124피스 개별 드롭: 해당 등급 스킨들의 4파츠(프레임·거트·그립·샤프트) 중
    *  아직 보유하지 않은 파츠 하나만 추첨합니다(중복 없음). 그 등급 파츠를 전부 모으면 소진 보너스로 전환. */
   const pool = piecesOfGrade(gDef.key);
   const ownedPiecesNow = (save.skins && Array.isArray(save.skins.pieces)) ? save.skins.pieces : [];
   let fresh = pool.filter((pc) => ownedPiecesNow.indexOf(pc.id) < 0);
-  /* v1.28.90 — guaranteePiece(온보딩 첫 상자): 그 등급 파츠가 모두 소진이면 다른 등급의 미보유 파츠라도 100% 1개 지급 */
+  /* v1.28.91 — guaranteePiece(온보딩 첫 상자): 그 등급 파츠가 모두 소진이면 다른 등급의 미보유 파츠라도 100% 1개 지급 */
   if (!fresh.length && opt && opt.guaranteePiece) fresh = ALL_PIECES.filter((pc) => ownedPiecesNow.indexOf(pc.id) < 0);
   if (!fresh.length) {
     return { kind: 'exhausted', exhausted: true, dropGrade: chestGrade, dropName: d.short || d.name || '', grade: skinGrade, gradeKey: gDef.key, gradeName: gDef.name,
@@ -1196,7 +1235,7 @@ export function rollCelebDrop(def, rng) {
 export function skinOwned(id) { return !!(save.skins && Array.isArray(save.skins.owned) && save.skins.owned.indexOf(id) >= 0); }
 export function ownedSkins() { return (save.skins && save.skins.owned ? save.skins.owned.slice() : []); }
 
-/* ---------------- v1.28.90 — 124피스 개별 파츠 보유 · 장착 ---------------- */
+/* ---------------- v1.28.91 — 124피스 개별 파츠 보유 · 장착 ---------------- */
 export function ownedPieces() { return (save.skins && Array.isArray(save.skins.pieces)) ? save.skins.pieces.slice() : []; }
 export function pieceOwned(pieceId) { return ownedPieces().indexOf(pieceId) >= 0; }
 export function ownedPieceCount() { return ownedPieces().length; }
@@ -1240,7 +1279,7 @@ export function equipSkinPiece(pieceId) {
   if (!pi || !pieceOwned(pieceId)) return { ok: false, reason: 'not-owned' };
   save.racket = save.racket || {};
   save.racket[pi.part] = pi.value;
-  /* v1.28.90 — 파츠별 효과 필드도 함께 합성: 거트=스텐실 · 그립=참 · 샤프트=오라 이펙트 */
+  /* v1.28.91 — 파츠별 효과 필드도 함께 합성: 거트=스텐실 · 그립=참 · 샤프트=오라 이펙트 */
   const c = (pi.skin && pi.skin.cfg) || {};
   if (pi.part === 'string' && c.stencil != null) save.racket.stencil = c.stencil;
   if (pi.part === 'grip' && c.charm != null) save.racket.charm = c.charm;
@@ -1340,7 +1379,7 @@ function _rollChestReward(type, opt) {
     nSh += bonusShards;
     skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
   } else {
-    /* v1.28.90 — 파츠 1개 개별 지급(4/4 가 되면 풀세트 완성 → skin.fullSet = true) */
+    /* v1.28.91 — 파츠 1개 개별 지급(4/4 가 되면 풀세트 완성 → skin.fullSet = true) */
     const gr = _grantPieceRaw(rolled.pieceId);
     skin = Object.assign({}, rolled, { dup: false, dupShards: 0, fullSet: !!(gr && gr.fullSet) });
   }
@@ -1406,13 +1445,13 @@ export function openChestDirect(type, opt) {
 }
 
 /* ============================================================
- * v1.28.90 — 🛒 상점 (하단 독 맨 왼쪽)
+ * v1.28.91 — 🛒 상점 (하단 독 맨 왼쪽)
  *   ① 상위 3등급 상자(4등급 마스터 · 5등급 선수 · 6등급 레전드) 열쇠 즉시 구매·개봉
  *      가격은 사용자 확정 10 / 25 / 40 🔑 — 기존 드롭 상자 타이머·확률표(keyCost·unlockSec)는 그대로!
  *      ※ 🔑 열쇠는 골드(🪙)로 절대 살 수 없습니다(골드→열쇠 판매 금지).
  *   ② 오늘의 상점 6칸 — KST 자정(00:00) 기준 날짜 시드로 매일 새 6개(골드 구매 전용)
  *      구성: 일반 등급 스킨 2종(1,200G) + 해금된 스킬의 스킬 조각 팩 4종(2장 260G · 4장 440G)
- *      ※ [광고 보고 새로고침] 버튼은 1차 심사 통과 후 AdMob 연동 때 활성화(v1.28.90 미노출).
+ *      ※ [광고 보고 새로고침] 버튼은 1차 심사 통과 후 AdMob 연동 때 활성화(v1.28.91 미노출).
  * ============================================================ */
 export const SHOP_CHEST_IDS = ['master', 'pro', 'legend'];
 export const SHOP_CHEST_KEYS = { master: 10, pro: 25, legend: 40 };
@@ -1436,7 +1475,7 @@ export function shopOpenChest(type, opt) {
 function _shopHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 function _shopRng(seed) { let st = (seed >>> 0) || 1; return () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; }; }
 export const DAILY_SHOP_SKIN_PRICE = 1200;
-/* v1.28.90 — 오늘의 상점 스킨 칸 → 파츠 1개 단가 판매(일반 등급 파츠 · 300G) */
+/* v1.28.91 — 오늘의 상점 스킨 칸 → 파츠 1개 단가 판매(일반 등급 파츠 · 300G) */
 export const DAILY_SHOP_PART_PRICE = 300;
 export const DAILY_SHOP_PART_COUNT = 2;
 export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 260 }, { n: 4, price: 440 }];
@@ -1455,7 +1494,7 @@ export function dailyShopOffers(ms) {
   const lvMap = (save.skills && save.skills.lv) || {};
   let skPool = SKILLS.filter((sk) => plv >= sk.unlockLevel || (lvMap[sk.id] | 0) >= 1).map((sk) => sk.id);
   if (!skPool.length) skPool = [SKILLS[0].id];
-  /* v1.28.90 — 오늘의 상점 스킨 칸 = 일반 등급 파츠 1개(300G) · 미보유 파츠 우선(결정적 날짜 시드) */
+  /* v1.28.91 — 오늘의 상점 스킨 칸 = 일반 등급 파츠 1개(300G) · 미보유 파츠 우선(결정적 날짜 시드) */
   const ownP = ownedPieces();
   const nPieces = piecesOfGrade('n').map((p) => p.id);
   const freshP = nPieces.filter((id) => ownP.indexOf(id) < 0);

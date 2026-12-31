@@ -14,18 +14,18 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.90';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.28.91';
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.90';
-import { buildRacketModel } from './racket.js?v=1.28.90';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.90';
+import { Athlete } from './athlete.js?v=1.28.91';
+import { buildRacketModel } from './racket.js?v=1.28.91';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.28.91';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.28.90';
-import './racket3d.js?v=1.28.90';
+import './racketshim.js?v=1.28.91';
+import './racket3d.js?v=1.28.91';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
-/* v1.28.90 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
-const CHAR_VRM_VER = '1.28.90';
+/* v1.28.91 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
+const CHAR_VRM_VER = '1.28.91';
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire' },
@@ -64,7 +64,7 @@ function hookSoundCounter() {
 
 function R3() { return (window.BM && window.BM.racket3d) || null; }
 
-/* v1.28.90 — 🚨 보조 WebGL 렌더러 강제 반납(컨텍스트 크래시 방지)
+/* v1.28.91 — 🚨 보조 WebGL 렌더러 강제 반납(컨텍스트 크래시 방지)
  *   dispose() → forceContextLoss() → 캔버스 0×0 → 씬 geometry/material dispose → 캔버스 DOM 제거 */
 function hardReleaseGl(renderer, canvas, scene) {
   try { if (renderer && renderer.dispose) renderer.dispose(); } catch (e) { /* 무시 */ }
@@ -134,7 +134,7 @@ export class RacketViewer {
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
   }
 
-  /* v1.28.90 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
+  /* v1.28.91 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
    *  · 가방이 닫히거나 다시 그려질 때 closeInline() 으로 dispose(WebGL 컨텍스트 해제) → 인게임/다른 화면 렉 0.
    *  · 엔진 자체 포인터 drag 로 360° 회전 + 톡 치면 스매시. [🔍 크게] 는 openWith() 전체화면 팝업. */
   openInline(host, info) {
@@ -152,7 +152,7 @@ export class RacketViewer {
     if (effId === 'none' && theme && THEME_FX[theme]) effId = THEME_FX[theme].fx;
     const lookCfg = Object.assign({}, cfg, { effect: effId });
     let api = null;
-    /* v1.28.90 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
+    /* v1.28.91 — 가방 히어로는 투명 모드(transparent): 엔진 기본 어두운 초록 스튜디오 배경판(#101b17)을 숨기고
      *  .bag-3d 의 밝은 스카이/사파이어 그라데이션 위에 라켓이 뜨게 합니다(원본 racket3d.js 무수정 · 공개 옵션). */
     try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }, { transparent: true }); } catch (e) { api = null; }
     if (!api) return null;
@@ -170,12 +170,12 @@ export class RacketViewer {
     let dbg = null;
     try { dbg = it.api && it.api.dbg ? it.api.dbg() : null; } catch (e) { dbg = null; }
     try { it.api.dispose(); } catch (e) { /* 무시 */ }
-    /* v1.28.90 — 🚨 가방 3D 라켓 히어로: 컨텍스트까지 완전히 반납(캔버스 0×0 + DOM 제거) */
+    /* v1.28.91 — 🚨 가방 3D 라켓 히어로: 컨텍스트까지 완전히 반납(캔버스 0×0 + DOM 제거) */
     try { hardReleaseGl(dbg ? dbg.renderer : null, it.host ? it.host.querySelector('canvas') : null, dbg ? dbg.scene : null); } catch (e) { /* 무시 */ }
     this.inline = null;
     return true;
   }
-  /* v1.28.90 — 열려 있는 모든 보조 3D 뷰어(팝업·라켓 히어로·캐릭터 히어로) 강제 종료 · 시합 진입 전 호출 */
+  /* v1.28.91 — 열려 있는 모든 보조 3D 뷰어(팝업·라켓 히어로·캐릭터 히어로) 강제 종료 · 시합 진입 전 호출 */
   releaseAll() {
     let n = 0;
     try { if (this.open) { this.close(); n += 1; } } catch (e) { /* 무시 */ }
@@ -193,7 +193,7 @@ export class RacketViewer {
   }
 
   /* ============================================================
-   * v1.28.90 — 가방 '코트·의상' 탭 히어로: 내 3D VRM 캐릭터(시우/하린) 라이브 프리뷰
+   * v1.28.91 — 가방 '코트·의상' 탭 히어로: 내 3D VRM 캐릭터(시우/하린) 라이브 프리뷰
    *   · 활성 탭이 '코트·의상'일 때만 1개 렌더(라켓 히어로와 동시 렌더 0 → A25 렉 0)
    *   · 드래그 = 360° 회전 · 탭 = 기존 톡! 반응(하린 wink_heart 두근두근! 💕 / 시우 fist_bump)
    *   · 탭을 떠나거나 closeCharInline() 호출 시 rAF·렌더러·VRM 완전 해제
@@ -298,7 +298,7 @@ export class RacketViewer {
     try { cancelAnimationFrame(st.raf); } catch (e) { /* 무시 */ }
     try { window.removeEventListener('resize', st.onResize); } catch (e) { /* 무시 */ }
     try { if (st.av) { if (st.av.attached) st.av.detach(st.ath); else st.av.dispose(); } } catch (e) { /* 무시 */ }
-    /* v1.28.90 — 🚨 가방 3D 캐릭터 히어로: dispose → forceContextLoss → 캔버스 0×0 + DOM 제거 */
+    /* v1.28.91 — 🚨 가방 3D 캐릭터 히어로: dispose → forceContextLoss → 캔버스 0×0 + DOM 제거 */
     try { hardReleaseGl(st.renderer, st.cv, null); } catch (e) { /* 무시 */ }
     try { st.scene.traverse((o) => { if (o.geometry) { try { o.geometry.dispose(); } catch (e2) { /* 무시 */ } } if (o.material && o.material.dispose && !(o.isMesh && o.material.map && st.av && st.av.model && st.av.model.getObjectById(o.id))) { try { o.material.dispose(); } catch (e2) { /* 무시 */ } } }); } catch (e) { /* 무시 */ }
     this.charInline = null;
@@ -518,7 +518,7 @@ export class RacketViewer {
       let dbg = null;
       try { dbg = this.api.dbg ? this.api.dbg() : null; } catch (e) { dbg = null; }
       try { this.api.dispose(); } catch (e) { /* 무시 */ }
-      /* v1.28.90 — 🚨 3D 보기 팝업: 컨텍스트까지 완전 반납 */
+      /* v1.28.91 — 🚨 3D 보기 팝업: 컨텍스트까지 완전 반납 */
       try { hardReleaseGl(dbg ? dbg.renderer : null, dbg && dbg.renderer ? dbg.renderer.domElement : null, dbg ? dbg.scene : null); } catch (e) { /* 무시 */ }
       this.api = null;
     }

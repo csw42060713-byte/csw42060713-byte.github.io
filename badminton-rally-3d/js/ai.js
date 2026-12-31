@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.28.90';
-import { COURT, DIFF } from './config.js?v=1.28.90';
+import { Athlete } from './athlete.js?v=1.28.91';
+import { COURT, DIFF } from './config.js?v=1.28.91';
 
 export const AI_STYLES = {
   defender: {
@@ -199,7 +199,8 @@ export class Opponent {
     this.swingT = 0;
     this.hitDone = false;
     this.swingKind = kind || 'clear';
-    this.athlete.swing(this.swingKind);
+    /* v1.28.91 — [스윙 싱크] 셔틀을 실제로 때리는 시각(this.hitAt)에 라켓 임팩트 프레임이 오도록 */
+    this.athlete.swing(this.swingKind, { impactAt: this.hitAt || 0.17 });
     if (this.onSwingStart) this.onSwingStart(this.swingKind);
   }
 
@@ -390,7 +391,7 @@ export class Opponent {
     this.swingT = 0;
     this.hitDone = true;                              // onHit 은 부르지 않습니다
     this.swingKind = k;
-    this.athlete.swing(k);
+    this.athlete.swing(k, { impactAt: 0.14 });
     if (k === 'smash') this.jump = Math.max(this.jump, 0.4);
     this.lunge = Math.max(this.lunge, k === 'smash' ? 0.65 : 0.35);
   }

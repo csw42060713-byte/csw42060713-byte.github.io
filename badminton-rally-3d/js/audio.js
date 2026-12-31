@@ -468,7 +468,7 @@ export class Sfx {
     this.tone('sine', 640 + k * 90, 960 + k * 120, 0.085, 0.26, t, 0.003);
     this.noise(0.028, 'highpass', 4200, 0.8, 0.07, t);
   }
-  /* v1.28.90 — 묵직한 타격(0.15초 정적 히트스톱 직후): 서브 썸 + 저역 노이즈 + 금속 울림 */
+  /* v1.28.91 — 묵직한 타격(0.15초 정적 히트스톱 직후): 서브 썸 + 저역 노이즈 + 금속 울림 */
   chestImpact(tier) {
     if (!this.ctx || this.muted) return;
     this.stat.chest = (this.stat.chest || 0) + 1;

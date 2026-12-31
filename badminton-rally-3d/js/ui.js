@@ -17,9 +17,11 @@ import {
   skinBonusLines, skinStatText, skinPassiveText, skinPassive, skinStatBonus,
   EMOTES, VICTORY_CELEBS, emoteById, celebById, EMOTE_COST, ATTENDANCE_MILESTONES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, KEY_FUTURE_NOTE,
-  /* v1.28.90 — 124피스(31종 × 4파츠) 개별 드롭·장착 */
+  /* v1.28.91 — 124피스(31종 × 4파츠) 개별 드롭·장착 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, SKIN_PART_ICON, PIECE_TOTAL, ALL_PIECES, pieceById, piecesOfGrade, skinPiecesOf, skinPieceId,
-} from './config.js?v=1.28.90';
+  /* v1.28.91 — 🔥 조 승급 보스전 UI */
+  BOSSES, bossOfSlot, bossRewardText, BOSS_FINAL_MIN,
+} from './config.js?v=1.28.91';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -29,19 +31,21 @@ import {
   promoReady, unlockedLeague, chestOddsTable, chestLegendOdds,
   attendanceState, claimAttendance, emoteOwned, ownedEmotes, equippedEmote, unlockEmote, equipEmote,
   celebOwned, ownedCelebs, equippedCeleb, unlockCeleb, equipCeleb,
-  /* v1.28.90 — 🛒 상점(상위 3등급 상자 열쇠 즉시 구매·개봉 10/25/40 · 오늘의 상점 6칸 · 상점 배지) */
+  /* v1.28.91 — 🛒 상점(상위 3등급 상자 열쇠 즉시 구매·개봉 10/25/40 · 오늘의 상점 6칸 · 상점 배지) */
   SHOP_CHEST_IDS, SHOP_CHEST_KEYS, shopOpenChest, dailyShopOffers, buyDailyOffer, shopBadgeCount,
-  /* v1.28.90 — 파츠 보유·장착·현황 */
+  /* v1.28.91 — 파츠 보유·장착·현황 */
   ownedPieces, pieceOwned, ownedPieceCount, ownedPieceCountByGrade, skinPartCount, skinOwnedParts,
   equippedPieceOf, isPieceEquipped, grantSkinPiece, equipSkinPiece, equippedPartsCfg, DAILY_SHOP_PART_PRICE,
-} from './store.js?v=1.28.90';
+  /* v1.28.91 — 🔥 보스전 상태 */
+  bossCleared, bossRetry, bossTitles,
+} from './store.js?v=1.28.91';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.28.90';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.90';
-import { AI_STYLES } from './ai.js?v=1.28.90';
+} from './progress.js?v=1.28.91';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.28.91';
+import { AI_STYLES } from './ai.js?v=1.28.91';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -154,11 +158,11 @@ export class UI {
     this.bagAuxOpen = false;       /* v1.28.67 — 도감 '속성 진화 5선 · 등급 안내' 접힘/펼침(기본 접힘) */
     this._bagFocusSkins = false;   /* v1.28.67 — 도감 탭을 열면 스킨 그리드부터 보이도록 1회 스크롤 */
     this._co = null;               /* v1.28.66 — 상자 개봉 3단계 연출 상태 */
-    this._bnOpen = false;          /* v1.28.90 — 🎁 혜택 모달 열림 */
-    this._bnTab = 'attend';        /* v1.28.90 — 혜택 탭: attend(출석) | tactic(전술 미션) */
-    this._mm = null;               /* v1.28.90 — 3~5초 매칭 큐 상태 */
-    this._ob = null;               /* v1.28.90 — 첫 90초 온보딩 상태 */
-    this.bagSelSkin = '';          /* v1.28.90 — 가방에서 선택한 스킨(파츠 상세 열기) */
+    this._bnOpen = false;          /* v1.28.91 — 🎁 혜택 모달 열림 */
+    this._bnTab = 'attend';        /* v1.28.91 — 혜택 탭: attend(출석) | tactic(전술 미션) */
+    this._mm = null;               /* v1.28.91 — 3~5초 매칭 큐 상태 */
+    this._ob = null;               /* v1.28.91 — 첫 90초 온보딩 상태 */
+    this.bagSelSkin = '';          /* v1.28.91 — 가방에서 선택한 스킨(파츠 상세 열기) */
     this._bindStatic();
     this._buildShop();
     this.refreshMenu();
@@ -200,7 +204,7 @@ export class UI {
       if (bootGuard(ev)) return;
       g.sfx.unlock();
       /* v1.28.57 — 승급 도전 자격이 있으면 시작 버튼이 곧 '승급 도전전' */
-      /* v1.28.90 — '시합 시작' 탭 → ⚡ 3~5초 매칭 큐 레이더 + 3D 웜업 (실유저 탐색 → 라이벌 매칭) */
+      /* v1.28.91 — '시합 시작' 탭 → ⚡ 3~5초 매칭 큐 레이더 + 3D 웜업 (실유저 탐색 → 라이벌 매칭) */
       if (g.queueQuickMatch) { g.queueQuickMatch(g.leaguePromoReady && g.leaguePromoReady() ? { promo: true } : {}); return; }
       if (g.leaguePromoReady && g.leaguePromoReady() && g.startLeaguePromo) g.startLeaguePromo();
       else g.startMatch();
@@ -253,10 +257,10 @@ export class UI {
     // 경기 설정 시트
     const gear = $('#m-settings');
     if (gear) gear.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
-    /* ============ v1.28.90 — 🎁 혜택 모달(출석 + 전술 미션) · 로비 화면(2D/3D) 토글 ============ */
+    /* ============ v1.28.91 — 🎁 혜택 모달(출석 + 전술 미션) · 로비 화면(2D/3D) 토글 ============ */
     const bnBtn = $('#benefit-btn');
     if (bnBtn) bnBtn.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openBenefit(); });
-    /* v1.28.90 — 로비 좌우 상시 칩(🎯 전술 · 📅 출석 · 🔥 연승/🏆 승): 탭 → 혜택 모달 해당 탭 / 도전·전적 시트 */
+    /* v1.28.91 — 로비 좌우 상시 칩(🎯 전술 · 📅 출석 · 🔥 연승/🏆 승): 탭 → 혜택 모달 해당 탭 / 도전·전적 시트 */
     const lcTactic = $('#lc-tactic');
     if (lcTactic) lcTactic.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openBenefit('tactic'); });
     const lcAttend = $('#lc-attend');
@@ -270,7 +274,7 @@ export class UI {
         const tb = e.target.closest('[data-bntab]');
         if (tb) { g.sfx.ui(); this.setBenefitTab(tb.dataset.bntab); return; }
         const b = e.target.closest('[data-att-claim]');
-        if (b) { g.sfx.unlock(); this.claimAttendanceTap(b.dataset.attClaim); this.renderBenefit(); return; }
+        if (b) { g.sfx.unlock(); this.claimAttendanceTap(b.dataset.attClaim, b); this.renderBenefit(); return; }
       });
     }
     const bnClose = $('#benefit-close');
@@ -293,7 +297,7 @@ export class UI {
         if (g.onLobbyModeChange) g.onLobbyModeChange(mode);
       });
     }
-    /* v1.28.90 — 그래픽 화질 3단계: 보통(1.75) / 선명(2.0, 기본) / 최고(2.25) */
+    /* v1.28.91 — 그래픽 화질 3단계: 보통(1.75) / 선명(2.0, 기본) / 최고(2.25) */
     const gfxGroup = $('#gfx-quality-group');
     if (gfxGroup) {
       gfxGroup.addEventListener('click', (e) => {
@@ -484,7 +488,7 @@ export class UI {
     if (setupReset) setupReset.addEventListener('click', () => { g.sfx.ui(); this.askResetData(); });
     const bagBody = $('#bag-body');
     if (bagBody) bagBody.addEventListener('click', (e) => {
-      /* v1.28.90 — 3D 캐릭터 히어로 캔버스 탭 → 톡! 반응 (하린 하트 / 시우 반응) */
+      /* v1.28.91 — 3D 캐릭터 히어로 캔버스 탭 → 톡! 반응 (하린 하트 / 시우 반응) */
       if (e.target && e.target.id === 'bag-char-cv') { this.triggerBagCharTalk(); return; }
       /* v1.28.69 — 장비함 4탭 전환 (라켓 / 스킬 / 코트·의상 / 내 거트) */
       const mtBtn = e.target.closest('[data-bagmain]');
@@ -610,7 +614,7 @@ export class UI {
         this.renderBag();
         return;
       }
-      /* v1.28.90 — 124피스: 파츠 1개 장착 · 풀세트 장착 · 스킨 3D 보기 */
+      /* v1.28.91 — 124피스: 파츠 1개 장착 · 풀세트 장착 · 스킨 3D 보기 */
       const pcEq = e.target.closest('[data-piece-eq]');
       if (pcEq) {
         const pid = pcEq.dataset.pieceEq;
@@ -664,11 +668,11 @@ export class UI {
       if (skinEl) {
         const id = skinEl.dataset.skin;
         g.sfx.unlock(); g.sfx.ui();
-        /* v1.28.90 — 카드 탭 = 선택(파츠 상세 열기/접기) · 풀세트면 상세에서 바로 장착 */
+        /* v1.28.91 — 카드 탭 = 선택(파츠 상세 열기/접기) · 풀세트면 상세에서 바로 장착 */
         this.bagSelSkin = (this.bagSelSkin === id) ? '' : id;
         if (this.bagSelSkin) this.bagSelSkin = id;
         this.renderBag();
-        /* v1.28.90 — 온보딩 4단계: 방금 받은 파츠 라켓 카드를 누르면 5단계(장착 버튼 👆)로 */
+        /* v1.28.91 — 온보딩 4단계: 방금 받은 파츠 라켓 카드를 누르면 5단계(장착 버튼 👆)로 */
         if (this.bagSelSkin && g.onboardBagCardTap) { try { g.onboardBagCardTap(id); } catch (e) { /* 무시 */ } }
         return;
       }
@@ -1168,7 +1172,7 @@ export class UI {
   showPane(name) {
     /* v1.28.52 — play(시합) · grow(강화) · bag(🎒 가방) 3개 화면 */
     const tab = (name === 'grow' || name === 'bag') ? name : 'play';
-    /* v1.28.90 — 가방을 떠나면 히어로 3D 프리뷰 엔진 정지(WebGL 해제) */
+    /* v1.28.91 — 가방을 떠나면 히어로 3D 프리뷰 엔진 정지(WebGL 해제) */
     if (tab !== 'bag') { try { const v = this.viewer || (this.game && this.game.viewer); if (v && v.closeInline) v.closeInline(); if (v && v.closeCharInline) v.closeCharInline(); } catch (e) { /* 무시 */ } }
     this.menuTab = tab;
     $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
@@ -1314,6 +1318,48 @@ export class UI {
     return r || { ok: false, reason: 'key' };
   }
 
+  /* ============================================================
+   * v1.28.91 — 🔥 조 승급 보스전 UI
+   *   · showBossIntro(boss, slot): "🔥 승급전 BOSS 등장!" 인트로 배너(1.85초)
+   *   · _bossUi(): 현재 조·보스·격파/재도전/최종 관문 상태
+   * ============================================================ */
+  _bossUi() {
+    const unl = unlockedLeague();
+    const pr = promoReady();
+    if (unl >= ARENAS.length - 1) {
+      const def = bossOfSlot(4);
+      const cleared = bossCleared(4);
+      const ready = !cleared && (save.trophy || 0) >= BOSS_FINAL_MIN;
+      return { unl, slot: 4, def, cleared, ready, final: true, retry: bossRetry(4) && !cleared, promo: !!pr };
+    }
+    const def = bossOfSlot(unl);
+    const cleared = bossCleared(unl);
+    const retry = bossRetry(unl) && !cleared;
+    const ready = !cleared && (pr || retry);
+    return { unl, slot: unl, def, cleared, ready, final: false, retry, promo: !!pr };
+  }
+  showBossIntro(boss, slot) {
+    const ov = document.getElementById('boss-intro');
+    if (!ov) return null;
+    if (!boss) { ov.classList.add('hidden'); this._bossIntro = null; return null; }
+    const k = document.getElementById('bi-kicker'), n = document.getElementById('bi-name'), tg = document.getElementById('bi-tag'), ic = document.getElementById('bi-icon');
+    if (k) k.textContent = (boss.final || slot === 4) ? '🏆 S조 최종 보스' : '🔥 승급전';
+    if (ic) ic.textContent = boss.icon || '🔥';
+    if (n) n.textContent = boss.name || 'BOSS';
+    if (tg) tg.textContent = (boss.tag || '') + (boss.desc ? ' · ' + boss.desc : '');
+    ov.classList.remove('hidden');
+    /* 애니메이션 재시작 */
+    ov.classList.remove('play'); void ov.offsetWidth; ov.classList.add('play');
+    this._bossIntro = { name: boss.name, tag: boss.tag || '', icon: boss.icon || '🔥', kicker: (boss.final || slot === 4) ? '🏆 S조 최종 보스' : '🔥 승급전', final: !!(boss.final || slot === 4), slot: slot | 0 };
+    try { this.game.sfx.crowd(0.9); } catch (e) { /* 무시 */ }
+    return this._bossIntro;
+  }
+  bossIntroState() {
+    const ov = document.getElementById('boss-intro');
+    return { visible: !!(ov && !ov.classList.contains('hidden')), info: this._bossIntro || null,
+      text: ov ? ov.innerText.replace(/\s+/g, ' ').trim() : '' };
+  }
+
   /* ---------------- 시작 화면 (v1.28.19 — 한눈에 들어오는 단순화 · v1.28.57 트로피 로드 스트립) ---------------- */
   /* ---------------- v1.28.57 — 조 기반 자동 매칭 · 승급 도전 배너 · 도전 시트 ---------------- */
   _refreshLeagueUi() {
@@ -1322,21 +1368,29 @@ export class UI {
     const unl = unlockedLeague();
     const next = ARENAS[Math.min(ARENAS.length - 1, unl + 1)];
     const pr = promoReady();
+    const bs = this._bossUi();
+    const bReady = bs.ready;
     const mul = (DIFF_REWARD[autoDiff(save.trophy || 0).key] || { mul: 1 }).mul;
     const main = document.getElementById('start-main');
     const sub = document.getElementById('start-sub');
     const btn = document.getElementById('start-btn');
-    if (main) main.textContent = pr ? '🔥 승급 도전전!' : ('시합 시작 · ' + a.name + ' 매치');
-    if (sub) sub.textContent = pr
-      ? (next.name + ' 승급 매치 · 이기면 정식 승급 + 트로피 상한 해제')
+    /* v1.28.91 — 🔥 승급 보스전: 커트라인/재도전/최종 관문이면 시작 버튼이 BOSS 매치 */
+    if (main) main.textContent = bReady
+      ? (bs.final ? ('🏆 최종 BOSS · ' + (bs.def ? bs.def.name : '')) : ('🔥 승급 BOSS전! · ' + (bs.def ? bs.def.name : '')))
+      : ('시합 시작 · ' + a.name + ' 매치');
+    if (sub) sub.textContent = bReady
+      ? (bs.final ? 'S조 최종 보스 격파 관문 · 이기면 황금 칭호 + 보상' : (next.name + ' 승급 BOSS 매치 · 이기면 정식 승급 + 🔑·상자'))
       : (a.name + ' AI 자동 매칭 · 11점 · 단 1세트 · 보상 ×' + mul);
-    if (btn) btn.classList.toggle('promo', pr);
+    if (btn) btn.classList.toggle('promo', bReady);
     const pb = document.getElementById('promo-banner');
     if (pb) {
-      pb.classList.toggle('hidden', !pr);
+      pb.classList.toggle('hidden', !bReady);
       const t = document.getElementById('promo-banner-title'), sm = document.getElementById('promo-banner-sub');
-      if (t) t.textContent = next.name + ' 승급 도전!';
-      if (sm) sm.textContent = '이기면 정식 승급 · 트로피 상한 해제 (+🪙 ' + LEAGUE_PROMO.gold + ')';
+      if (t) t.textContent = bs.final ? ('🏆 최종 보스 ' + (bs.def ? bs.def.name : '') + '!') : ('🔥 승급 BOSS ' + (bs.def ? bs.def.name : '') + '!');
+      if (bs.def) {
+        if (sm) sm.textContent = (bs.final ? '최종 관문 · ' : '이기면 ' + next.name + ' 정식 승급 · ') + bossRewardText(bs.def) + ' + 🪙 ' + LEAGUE_PROMO.gold;
+        pb.dataset.boss = bs.def.key;
+      }
     }
     const cs = document.getElementById('challenge-sub');
     if (cs) cs.textContent = (unl + 1) + '/5 조 도전';
@@ -1352,6 +1406,7 @@ export class UI {
       '<div class="ch-head"><div><div class="ch-kicker">🏆 조 도전</div><h2>도전 · 도장깨기</h2></div><button id="ch-close" class="ch-close" type="button" aria-label="닫기">✕</button></div>' +
       '<p class="ch-desc">아래 조는 친선 도전(트로피 변동 0 · 승리 시 🪙 소량) · 지금 내 조는 랭크전 · 위 조는 승급 도전으로 열려요</p>' +
       '<div class="ch-streak-banner" id="ch-streak-banner" aria-live="polite"></div>' +
+      '<div class="ch-boss-box" id="ch-boss-box"></div>' +
       '<div class="ch-list" id="ch-list"></div>' +
       '<p class="ch-note" id="ch-note">트로피가 커트라인에 닿으면 🔥 승급 도전전이 열려요 · 승급하면 다음 조 커트라인까지 트로피를 더 올릴 수 있어요</p>' +
       '</div>';
@@ -1373,7 +1428,7 @@ export class UI {
   renderChallengeSheet() {
     const list = document.getElementById('ch-list');
     if (!list) return;
-    /* v1.28.90 — 상단 연승 열쇠 배너: "🔥 현재 N연승 · 15연승까지 M승 남음 → 🔑 열쇠 +1" + 게이지 */
+    /* v1.28.91 — 상단 연승 열쇠 배너: "🔥 현재 N연승 · 15연승까지 M승 남음 → 🔑 열쇠 +1" + 게이지 */
     try {
       const sbEl = document.getElementById('ch-streak-banner');
       if (sbEl) {
@@ -1390,36 +1445,76 @@ export class UI {
     const ti = arenaInfo(save.trophy || 0);
     const unl = unlockedLeague();
     const pr = promoReady();
+    const bsNow = this._bossUi();
     const nextA = ARENAS[Math.min(ARENAS.length - 1, unl + 1)];
+    /* v1.28.91 — 🔥 조 승급 보스전 현황(5종) + 보유 칭호 */
+    try {
+      const bb = document.getElementById('ch-boss-box');
+      if (bb) {
+        const titles = bossTitles();
+        let clearedN = 0;
+        for (const b of BOSSES) if (bossCleared(b.slot)) clearedN += 1;
+        const rows = BOSSES.map((b) => {
+          const done = bossCleared(b.slot);
+          let cls = 'ch-boss-row', stTxt = '🔒 잠김';
+          let sub = (b.final ? 'S조 최종 관문 · ' : (b.slot === 0 ? 'D→C 승급전 · ' : (b.slot === 1 ? 'C→B 승급전 · ' : (b.slot === 2 ? 'B→A 승급전 · ' : 'A→S 승급전 · ')))) + (b.tag || '');
+          if (done) { cls += ' done'; stTxt = '✓ 격파'; }
+          else if (b.final) {
+            if (unlockedLeague() >= ARENAS.length - 1) {
+              if (bsNow.ready) { cls += ' cur'; stTxt = '🔥 최종 도전!'; }
+              else { cls += ' locked'; stTxt = '🏆 ' + BOSS_FINAL_MIN + ' 도달'; }
+            }
+          } else if (b.slot < unlockedLeague()) { stTxt = '✓ 통과'; cls += ' done'; }
+          else if (b.slot === unlockedLeague()) {
+            if (bsNow.ready) { cls += ' cur'; stTxt = '🔥 도전!'; }
+            else { cls += ' cur'; stTxt = '🏆 트로피 ' + ARENAS[Math.min(ARENAS.length - 1, b.slot + 1)].min + ' 도달'; }
+          }
+          const rw = '보상 ' + bossRewardText(b);
+          return '<div class="' + cls + '" data-boss="' + b.key + '">' +
+            '<span class="cbr-ico">' + (b.icon || '🔥') + '</span>' +
+            '<div class="cbr-mid"><b>' + b.name + ' <em style="font-style:normal;color:#ffb37a;font-size:9.5px">' + sub + '</em></b>' +
+            '<small>' + (b.final ? '치트 없는 진짜 고인물 관문 · ' : '') + rw + '</small></div>' +
+            '<span class="cbr-st">' + stTxt + '</span></div>';
+        }).join('');
+        const tch = titles.length
+          ? '<div class="ch-boss-titles">' + titles.map((t) => '<span class="' + (t.gold ? 'gold' : '') + '">' + (t.icon || '🏅') + ' ' + t.name + '</span>').join('') + '</div>'
+          : '';
+        bb.innerHTML = '<div class="cbb-head"><b>🔥 조 승급 보스전</b><small>격파 ' + clearedN + '/5 · 칭호 ' + titles.length + '개</small></div>' +
+          '<div class="ch-boss-list">' + rows + '</div>' + tch;
+      }
+    } catch (e) { /* 무시 */ }
     list.innerHTML = ARENAS.map((a, i) => {
       let cls = 'ch-row', badge = '', sub = '', btn = '';
+      const pr2 = pr || (i === unl && bsNow.ready);
       if (i < unl) {
         cls += ' done'; badge = '✓ 통과';
         sub = '친선 도전 · 트로피 변동 0 · 승리 시 🪙 ' + LEAGUE_CHALLENGE_GOLD[i] + 'G';
         btn = '<button type="button" class="ch-btn go" data-act="go" data-ch="' + i + '">도전하기</button>';
       } else if (i === unl) {
-        if (pr) {
-          cls += ' cur ready'; badge = '🔥 승급 도전';
-          sub = '커트라인 도달! 승급 도전전에서 이기면 ' + nextA.name + ' 정식 승급 · 트로피 상한 해제 (+🪙 ' + LEAGUE_PROMO.gold + 'G)';
-          btn = '<button type="button" class="ch-btn promo" data-act="promo">승급 도전전</button>';
+        if (pr2) {
+          cls += ' cur ready'; badge = bsNow.final ? '🏆 최종 BOSS' : '🔥 승급 BOSS';
+          sub = bsNow.final
+            ? ('S조 최종 보스 ' + (bsNow.def ? bsNow.def.name : '') + ' 격파 관문 · 이기면 ' + (bsNow.def ? bossRewardText(bsNow.def) : '') + ' + 🪙 ' + LEAGUE_PROMO.gold + 'G')
+            : ('보스 ' + (bsNow.def ? bsNow.def.name : '') + ' 격파 → ' + nextA.name + ' 정식 승급 + ' + (bsNow.def ? bossRewardText(bsNow.def) : '') + ' + 🪙 ' + LEAGUE_PROMO.gold + 'G');
+          btn = '<button type="button" class="ch-btn promo" data-act="promo">' + (bsNow.final ? '최종 보스 도전' : '보스 도전') + '</button>';
         } else {
           cls += ' cur'; badge = '랭크전';
           sub = '지금 내 조 · 시합 시작에서 자동 매칭 (🏆 ' + Math.round(ti.trophy) + ')';
           btn = '<span class="ch-chip rank">랭크전</span>';
         }
       } else if (i === unl + 1) {
-        if (pr) {
-          cls += ' open'; badge = '🔥 승급 도전';
-          sub = '승급 도전전에서 이기면 정식 승급 + 🪙 ' + LEAGUE_PROMO.gold + 'G';
-          btn = '<button type="button" class="ch-btn promo" data-act="promo">승급 도전전</button>';
+        if (pr2) {
+          cls += ' open'; badge = '🔥 승급 BOSS';
+          sub = '보스 ' + (bsNow.def ? bsNow.def.name : '') + ' 격파 → 정식 승급 + 🪙 ' + LEAGUE_PROMO.gold + 'G';
+          btn = '<button type="button" class="ch-btn promo" data-act="promo">보스 도전</button>';
         } else {
           cls += ' locked'; badge = '🔒 잠김';
-          sub = '🔒 트로피 ' + a.min + ' 도달 + 승급 도전 필요';
+          sub = '🔒 트로피 ' + a.min + ' 도달 + 🔥 보스 격파 필요';
           btn = '<span class="ch-chip lock">🔒 트로피 ' + a.min + ' 도달</span>';
         }
       } else {
         cls += ' locked'; badge = '🔒 잠김';
-        sub = '🔒 트로피 ' + a.min + ' 도달 + 승급 도전 필요';
+        sub = '🔒 트로피 ' + a.min + ' 도달 + 🔥 보스 격파 필요';
         btn = '<span class="ch-chip lock">🔒 트로피 ' + a.min + '</span>';
       }
       return '<div class="' + cls + '" data-ch="' + i + '">' +
@@ -1447,10 +1542,10 @@ export class UI {
     setTxt('bag-keys', String(keysCount()));
     setTxt('key-sub', '열쇠 ' + keysCount());
     setTxt('bag-sub', '스킨 ' + ownedSkins().length);
-    this._updateShopBadge();   /* v1.28.90 — 🛒 상점 탭 알림 배지 */
-    this._updateBenefitBadge(); /* v1.28.90 — 🎁 혜택 통합 버튼 알림 배지 */
-    this.syncLobbyMode();       /* v1.28.90 — 로비 화면(2D 키아트/3D) 토글 동기화 */
-    this.syncGfxQuality();      /* v1.28.90 — 그래픽 화질(보통/선명/최고) 토글 동기화 */
+    this._updateShopBadge();   /* v1.28.91 — 🛒 상점 탭 알림 배지 */
+    this._updateBenefitBadge(); /* v1.28.91 — 🎁 혜택 통합 버튼 알림 배지 */
+    this.syncLobbyMode();       /* v1.28.91 — 로비 화면(2D 키아트/3D) 토글 동기화 */
+    this.syncGfxQuality();      /* v1.28.91 — 그래픽 화질(보통/선명/최고) 토글 동기화 */
     const fill = $('#tp-fill');
     if (fill) { fill.style.width = Math.round(ti.pct * 100) + '%'; fill.style.background = 'linear-gradient(90deg,#f0a93a,#ffd54d 55%,#c6f24e)'; }
     /* v1.28.57 — 좁은 폭(320)에서도 넘치지 않게 짧은 문구 */
@@ -1479,7 +1574,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.90';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.28.91';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -1818,6 +1913,125 @@ export class UI {
     return r;
   }
 
+  /* ============================================================
+   * v1.28.91 — 🪙 골드 획득 비행/카운트업 공용 헬퍼 fxCoinFly(fromEl, amount, opts)
+   *   · 반짝이는 금화들이 fromEl 에서 포물선을 그리며 상단 골드 알약/코인 타일로 날아가고,
+   *     도착하면 숫자가 드르르르 올라가며 짤랑(chestCoin) 소리가 납니다.
+   *   · 시합 승리 · 보스 클리어 · 출석 수령(kind:'key') · 전술 미션 수령(kind:'key') · 훈련장 콤보 골드
+   *   · CSS transform/opacity(Web Animations)만 사용 → A25 렉 0 · DOM 노드는 끝나면 제거
+   * ============================================================ */
+  _coinLayer() {
+    let l = document.getElementById('coin-fly');
+    if (!l) { l = el('div', 'coin-fly'); l.id = 'coin-fly'; l.setAttribute('aria-hidden', 'true'); document.body.appendChild(l); }
+    return l;
+  }
+  _coinTargetEl(kind) {
+    const vis = (e) => { if (!e) return false; try { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && e.offsetParent !== null; } catch (err) { return false; } };
+    if (kind === 'key') {
+      for (const id of ['top-keys', 'bag-keys']) {
+        const e = document.getElementById(id);
+        if (vis(e)) return { num: e, pill: e.closest('.top-keys, .gw-keys') || e, fmt: 'num' };
+      }
+      return null;
+    }
+    const th = document.getElementById('th-coin');
+    if (vis(th)) return { num: th, pill: th.closest('.th-pill') || th, fmt: 'plus' };
+    for (const id of ['top-coins', 'bag-coins', 'g-coins']) {
+      const e = document.getElementById(id);
+      if (vis(e)) return { num: e, pill: e.closest('.top-coins, .gw-coins, .g-coins') || e, fmt: 'num' };
+    }
+    return null;
+  }
+  fxCoinFly(fromEl, amount, opts) {
+    opts = opts || {};
+    amount = Math.round(Number(amount) || 0);
+    if (!(amount > 0)) return 0;
+    const layer = this._coinLayer();
+    if (!layer) return 0;
+    const kind = opts.kind === 'key' ? 'key' : 'coin';
+    const icon = kind === 'key' ? '🔑' : '🪙';
+    let tgt = opts.target || null;
+    if (tgt && tgt.nodeType === 1) {
+      /* 요소를 넘기면 숫자 요소(b/#res-xp/#th-coin 등)를 골라 textContent 로 덮어도 자식 구조가 안 깨지게 */
+      const numEl = (tgt.children && tgt.children.length && tgt.querySelector('b')) ? tgt.querySelector('b') : tgt;
+      tgt = { num: numEl, pill: tgt.closest('.res-tile, .th-pill, .top-coins, .top-keys') || tgt, fmt: opts.fmt || 'plus' };
+    }
+    if (!tgt) tgt = this._coinTargetEl(kind);
+    const from = (fromEl && fromEl.getBoundingClientRect) ? fromEl.getBoundingClientRect() : null;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 390;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 844;
+    const sx = from && from.width ? (from.left + from.width / 2) : vw / 2;
+    const sy = from && from.height ? (from.top + from.height / 2) : vh * 0.5;
+    const tr = (tgt && tgt.pill && tgt.pill.getBoundingClientRect) ? tgt.pill.getBoundingClientRect() : null;
+    const tx = tr && tr.width ? (tr.left + tr.width / 2) : vw / 2;
+    const ty = tr && tr.height ? (tr.top + tr.height / 2) : 26;
+    const n = Math.max(5, Math.min(10, opts.n || (Math.ceil(amount / 12) + 4)));
+    /* 호출별 타이머 배열 — 연달아 들어와도(콤보 등) 이전 비행/카운트업을 끊지 않습니다 */
+    const myT = [];
+    let made = 0;
+    for (let i = 0; i < n; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'cf-coin' + (kind === 'key' ? ' key' : '');
+      sp.textContent = icon;
+      const px = sx + (((i % 3) - 1) * 9) + (Math.random() * 6 - 3);
+      const py = sy + ((i % 2) ? 7 : -5);
+      const cx = (px + tx) / 2 + ((i % 2 ? 1 : -1) * (40 + (i % 4) * 16));
+      const cy = Math.min(py, ty) - (70 + (i % 3) * 22);
+      const dur = 520 + (i % 3) * 70, delay = 24 + i * 40;
+      const frames = [
+        { transform: 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-50%) scale(.35) rotate(-25deg)', opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.14 },
+        { transform: 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px) translate(-50%,-50%) scale(1.22) rotate(14deg)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) translate(-50%,-50%) scale(.4) rotate(40deg)', opacity: 0.92, offset: 1 },
+      ];
+      layer.appendChild(sp);
+      let an = null;
+      try { an = sp.animate ? sp.animate(frames, { duration: dur, delay: delay, easing: 'cubic-bezier(.3,.05,.5,1)', fill: 'both' }) : null; } catch (e) { an = null; }
+      const popAt = delay + dur;
+      const clean = () => {
+        if (sp.parentNode) sp.remove();
+        if (tgt && tgt.pill) { try { tgt.pill.classList.remove('cf-pop'); void tgt.pill.offsetWidth; tgt.pill.classList.add('cf-pop'); } catch (e) { /* 무시 */ } }
+      };
+      if (an) an.onfinish = clean; else myT.push(setTimeout(clean, popAt));
+      myT.push(setTimeout(clean, popAt + 260));   // 안전 정리(백그라운드 탭 onfinish 누락 대비)
+      made += 1;
+    }
+    const lastAt = 24 + (n - 1) * 40 + 520;
+    try { this.game.sfx.chestCoin(); } catch (e) { /* 무시 */ }
+    /* 도착 즈음 숫자 카운트업(드르르르) */
+    if (tgt && tgt.num) {
+      const numEl = tgt.num;
+      const fmt = tgt.fmt || opts.fmt || 'num';
+      const toV = (opts.to != null) ? Math.round(opts.to) : Math.round(save.coins || 0);
+      const fromV = (opts.from != null) ? Math.round(opts.from) : Math.max(0, toV - amount);
+      const show = (v) => { numEl.textContent = (fmt === 'plus' ? ('+' + v.toLocaleString()) : v.toLocaleString()); };
+      show(fromV);
+      this._coinCountShown = fromV;
+      myT.push(setTimeout(() => {
+        const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        const dur = 520;
+        const step = () => {
+          const k = Math.min(1, ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) / dur);
+          const v = Math.round(fromV + (toV - fromV) * (1 - Math.pow(1 - k, 2.2)));
+          show(v); this._coinCountShown = v;
+          if (k < 1) this._cfRafT = setTimeout(step, 26);
+          else { show(toV); this._coinCountShown = toV; this._coinFlyDone = (this._coinFlyDone || 0) + 1; }
+        };
+        step();
+      }, Math.max(0, lastAt - 300)));
+    }
+    this._coinFlyN = (this._coinFlyN || 0) + made;
+    this._coinFlyLastN = made;
+    this._coinFlyAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this._coinFlyKind = kind;
+    return made;
+  }
+  coinFlyState() {
+    const l = document.getElementById('coin-fly');
+    return { alive: l ? l.children.length : 0, lastN: this._coinFlyLastN || 0, made: this._coinFlyN || 0, kind: this._coinFlyKind || '',
+      at: Math.round(this._coinFlyAt || 0), countShown: this._coinCountShown != null ? this._coinCountShown : null, done: this._coinFlyDone || 0 };
+  }
+
   /* v1.28.57 — 트로피 상승 연출 중단(외부 갱신·새 연출 시작 시) */
   cancelTrophyGain() {
     if (this._tpRaf) { cancelAnimationFrame(this._tpRaf); this._tpRaf = 0; }
@@ -2040,7 +2254,7 @@ export class UI {
       }
       row.appendChild(b);
     });
-    this._updateShopBadge();   /* v1.28.90 — 상자 상태 변경 시 🛒 상점 배지 갱신 */
+    this._updateShopBadge();   /* v1.28.91 — 상자 상태 변경 시 🛒 상점 배지 갱신 */
   }
 
   onChestTap(i) {
@@ -2187,7 +2401,7 @@ export class UI {
     return r;
   }
 
-  /* 🛒 상점 시트 (v1.28.90 — 사용자 참조 사진 풀 리디자인)
+  /* 🛒 상점 시트 (v1.28.91 — 사용자 참조 사진 풀 리디자인)
    *   ⓪ 맨 위 배너(assets/shop-banner-ref.webp — 사용자가 보낸 참조 사진에서 잘라 둔 원본) + 보유 열쇠·골드·획득 방법 ›
    *   ① 상위 3등급 상자(4·5·6등급) 🔑 즉시 구매·개봉(10/25/40개) — 등급별 발광 후광·별가루 + 확률 보기 ›
    *   ② 오늘의 상점 6칸(골드 전용 · KST 자정 갱신 · HOT 배지 · ⏱ 갱신까지 HH:MM:SS)
@@ -2230,7 +2444,7 @@ export class UI {
       ov.querySelector('#kc-odds-btn').addEventListener('click', () => { this.game.sfx.ui(); this.openOddsSheet(); });
       ov.querySelector('#kc-attend').addEventListener('click', (e) => {
         const b = e.target.closest('[data-att-claim]');
-        if (b) { this.game.sfx.unlock(); this.claimAttendanceTap(b.dataset.attClaim); }
+        if (b) { this.game.sfx.unlock(); this.claimAttendanceTap(b.dataset.attClaim, b); }
       });
       ov.querySelector('#kc-chests').addEventListener('click', (e) => {
         const kb = e.target.closest('[data-kc-key]');
@@ -2238,12 +2452,12 @@ export class UI {
         const card = e.target.closest('[data-kc-slot]');
         if (card) { this.game.sfx.unlock(); this.onChestTap(Number(card.dataset.kcSlot)); this.renderKeyChest(); }
       });
-      /* v1.28.90 — ① 상위 3등급 상자 즉시 구매·개봉 */
+      /* v1.28.91 — ① 상위 3등급 상자 즉시 구매·개봉 */
       ov.querySelector('#kc-shop-chests').addEventListener('click', (e) => {
         const b = e.target.closest('[data-shop-chest]');
         if (b) this.shopChestTap(b.dataset.shopChest);
       });
-      /* v1.28.90 — ② 오늘의 상점 6칸 구매(골드 전용) */
+      /* v1.28.91 — ② 오늘의 상점 6칸 구매(골드 전용) */
       ov.querySelector('#kc-daily-grid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-daily-buy]');
         if (b) this.dailyShopBuy(Number(b.dataset.dailyBuy));
@@ -2252,12 +2466,12 @@ export class UI {
     this._kcOpen = true;
     ov.classList.remove('hidden');
     this.renderKeyChest();
-    /* v1.28.90 — 오늘의 상점 자정 갱신 카운트다운(1초마다) */
+    /* v1.28.91 — 오늘의 상점 자정 갱신 카운트다운(1초마다) */
     if (this._shopCdTimer) { clearInterval(this._shopCdTimer); this._shopCdTimer = null; }
     this._shopCdTimer = setInterval(() => { if (this._kcOpen) this._tickShopCountdown(); else { clearInterval(this._shopCdTimer); this._shopCdTimer = null; } }, 1000);
     this.game.sfx.ui();
   }
-  /* v1.28.90 — 오늘의 상점 갱신 카운트다운: 다음 KST 자정(00:00)까지 남은 시간 HH:MM:SS */
+  /* v1.28.91 — 오늘의 상점 갱신 카운트다운: 다음 KST 자정(00:00)까지 남은 시간 HH:MM:SS */
   _tickShopCountdown() {
     const e = document.getElementById('kc-daily-cd');
     if (!e) return null;
@@ -2272,15 +2486,15 @@ export class UI {
     e.textContent = txt;
     return txt;
   }
-  /* v1.28.90 — 🛒 상점 ① 상위 3등급 상자(4등급 에픽 10🔑 · 5등급 전설 25🔑 · 6등급 히든 40🔑) — 카드 안팎 발광 후광 + 떠오르는 별가루 */
+  /* v1.28.91 — 🛒 상점 ① 상위 3등급 상자(4등급 에픽 10🔑 · 5등급 전설 25🔑 · 6등급 히든 40🔑) — 카드 안팎 발광 후광 + 떠오르는 별가루 */
   renderShopChests() {
     const box = $('#kc-shop-chests');
     if (!box) return;
     const kc = keysCount();
-    /* v1.28.90 — 등급별 발광 테마: 4등급 에픽 보라 · 5등급 전설 골드(+왕관) · 6등급 히든 시안-화이트 */
+    /* v1.28.91 — 등급별 발광 테마: 4등급 에픽 보라 · 5등급 전설 골드(+왕관) · 6등급 히든 시안-화이트 */
     const GRADE_THEME = {
       master: { cls: 'gr-epic', label: '4등급 · 에픽', crown: false },
-      /* v1.28.90 — 5등급 전설 카드: 초록 선수 상자 그림 → 기존 chest-pro.png 를 황금빛으로 틴트한 chest-pro-gold.png 로 교체 */
+      /* v1.28.91 — 5등급 전설 카드: 초록 선수 상자 그림 → 기존 chest-pro.png 를 황금빛으로 틴트한 chest-pro-gold.png 로 교체 */
       pro: { cls: 'gr-legend', label: '5등급 · 전설', crown: true, art: 'assets/chests/chest-pro-gold.png' },
       legend: { cls: 'gr-hidden', label: '6등급 · 히든', crown: false },
     };
@@ -2309,7 +2523,7 @@ export class UI {
     });
     box.innerHTML = h;
   }
-  /* v1.28.90 — 🛒 상점 ① 상자 탭 → 🔑 열쇠 차감 → 기존 3단계 개봉 연출(showChestReward) */
+  /* v1.28.91 — 🛒 상점 ① 상자 탭 → 🔑 열쇠 차감 → 기존 3단계 개봉 연출(showChestReward) */
   shopChestTap(id) {
     const g = this.game;
     const cost = SHOP_CHEST_KEYS[id] || 0;
@@ -2334,7 +2548,7 @@ export class UI {
     this.renderDailyShop();
     return r;
   }
-  /* v1.28.90 — 🛒 상점 ② 오늘의 상점 6칸(골드 구매 전용 · KST 자정 갱신 · 🔑 열쇠 판매 없음) */
+  /* v1.28.91 — 🛒 상점 ② 오늘의 상점 6칸(골드 구매 전용 · KST 자정 갱신 · 🔑 열쇠 판매 없음) */
   renderDailyShop() {
     const grid = $('#kc-daily-grid');
     if (!grid) return;
@@ -2343,14 +2557,14 @@ export class UI {
     if (dlab) dlab.textContent = day.date + ' 기준 · 매일 자정 갱신 · 골드 전용';
     this._tickShopCountdown();
     const coins = save.coins || 0;
-    /* v1.28.90 — HOT 빨간 배지: 스킬 조각 대표 1칸(없으면 첫 칸) */
+    /* v1.28.91 — HOT 빨간 배지: 스킬 조각 대표 1칸(없으면 첫 칸) */
     let hotAt = day.offers.findIndex((o) => o.kind === 'shards');
     if (hotAt < 0) hotAt = 0;
     let h = '';
     day.offers.forEach((o, i) => {
       const hot = i === hotAt ? '<em class="kcd-hot">HOT</em>' : '';
       if (o.kind === 'part') {
-        /* v1.28.90 — 오늘의 상점 스킨 칸 = 일반 등급 파츠 1개(300G) */
+        /* v1.28.91 — 오늘의 상점 스킨 칸 = 일반 등급 파츠 1개(300G) */
         const pi = pieceById(o.pieceId) || {};
         const owned = pieceOwned(o.pieceId);
         const gd = SKIN_GRADE_BY_KEY[pi.rarity || 'n'] || SKIN_GRADE_BY_KEY.n;
@@ -2385,7 +2599,7 @@ export class UI {
     });
     grid.innerHTML = h;
   }
-  /* v1.28.90 — 🛒 상점 ② 칸 구매 — 골드만(🔑 열쇠 판매 없음) */
+  /* v1.28.91 — 🛒 상점 ② 칸 구매 — 골드만(🔑 열쇠 판매 없음) */
   dailyShopBuy(i) {
     const g = this.game;
     const r = buyDailyOffer(i);
@@ -2405,7 +2619,7 @@ export class UI {
     }
     return r;
   }
-  /* v1.28.90 — 🛒 상점 탭 알림 배지: 지금 열 수 있는 상자 개수(해금 완료 + 열쇠로 바로 열 수 있는 상자) */
+  /* v1.28.91 — 🛒 상점 탭 알림 배지: 지금 열 수 있는 상자 개수(해금 완료 + 열쇠로 바로 열 수 있는 상자) */
   _updateShopBadge() {
     const b = document.getElementById('shop-badge');
     if (!b) return 0;
@@ -2417,7 +2631,7 @@ export class UI {
   closeKeyChest() { const ov = $('#keychest'); if (ov) ov.classList.add('hidden'); this._kcOpen = false; if (this._shopCdTimer) { clearInterval(this._shopCdTimer); this._shopCdTimer = null; } }
 
   /* ============================================================
-   * v1.28.90 — 🛒 상점 '획득 방법 ›' 안내 모달 (열쇠·골드 실제 획득 경로 6가지)
+   * v1.28.91 — 🛒 상점 '획득 방법 ›' 안내 모달 (열쇠·골드 실제 획득 경로 6가지)
    *   시합 승리 · 연승 보너스 · 출석 보상 · 전술 미션 · 훈련장 · 상자 개봉
    *   ※ 「열쇠는 골드로 살 수 있다」는 길은 없음 — 안내만 하고 이동 버튼·가짜 광고 없음.
    * ============================================================ */
@@ -2552,7 +2766,7 @@ export class UI {
         c.style.setProperty('--cc', sl.def.color); c.style.setProperty('--ce', sl.def.edge);
         const stateTxt = sl.state === 'locked' ? '탭해서 잠금해제' : (sl.state === 'unlocking' ? fmtTime(sl.remain) + ' 남음' : '열 준비 완료!');
         const need = sl.keyCost || 1;
-        /* v1.28.90 — 참조 사진 그대로: 하늘색 버튼 `열쇠 N개로 열기 🔑` (부족하면 필요/보유 안내) */
+        /* v1.28.91 — 참조 사진 그대로: 하늘색 버튼 `열쇠 N개로 열기 🔑` (부족하면 필요/보유 안내) */
         const keyBtn = sl.canKey
           ? '<button class="kcc-key' + (sl.keyOk ? ' ok' : ' poor') + '" data-kc-key="' + sl.index + '">' +
             (sl.keyOk ? ('열쇠 ' + need + '개로 열기 🔑') : ('필요 🔑 ' + need + ' / 보유 ' + sl.keys + ' · 부족')) + '</button>'
@@ -2594,7 +2808,7 @@ export class UI {
       '<p class="att-note">매일 첫 접속에 1일 누적(한국 시간 기준) · 매일 무료 출석 열쇠는 없어요 — 하루 1개는 오직 오늘의 전술 도전 3/3!</p>';
   }
   /* v1.28.76 — 로비 좌측 컴팩트 칩(출석): n일째 · 진행 바 · 받을 보상 있으면 빨간 배지 '!' · 탭 → 열쇠·출석 시트 */
-  /* v1.28.90 — 참조 사진 복구: 혜택 모달 안(#attend-strip) + 로비 좌측 상시 칩(#lc-attend) 둘 다 갱신 */
+  /* v1.28.91 — 참조 사진 복구: 혜택 모달 안(#attend-strip) + 로비 좌측 상시 칩(#lc-attend) 둘 다 갱신 */
   renderAttendanceStrip() {
     const a = attendanceState();
     const next = a.next;
@@ -2620,7 +2834,7 @@ export class UI {
     }
   }
   /* v1.28.76 — 로비 우측 컴팩트 칩(연승): 🔥 n연승 · 15연승까지 남은 승 · 10연승 이상이면 빨간 점 */
-  /* v1.28.90 — 참조 사진 복구: 로비 우측 상시 칩(#lc-streak) = 🔥 연승 n / 🏆 w승 (실제 세이브 값) */
+  /* v1.28.91 — 참조 사진 복구: 로비 우측 상시 칩(#lc-streak) = 🔥 연승 n / 🏆 w승 (실제 세이브 값) */
   renderStreakBadge() {
     const st = Math.max(0, (save.profile && save.profile.streak) | 0);
     const wins = Math.max(0, (save.record && save.record.wins) | 0);
@@ -2646,10 +2860,12 @@ export class UI {
         (st >= 10 ? '<i class="lc-dot" aria-hidden="true"></i>' : '');
     }
   }
-  claimAttendanceTap(id) {
+  claimAttendanceTap(id, fromEl) {
     const r = claimAttendance(id);
     if (r.ok) {
       try { this.game.sfx.buy(); } catch (e) { /* 무시 */ }
+      /* v1.28.91 — 출석 수령: 획득 물품이 위쪽 알약까지 포물선으로 날아가며 카운트업 */
+      try { this.fxCoinFly(fromEl || null, r.keysAdded, { kind: 'key', from: r.keysBefore, to: r.keys }); } catch (e) { /* 무시 */ }
       toast('📅 ' + r.label + ' 보상! 🔑 열쇠 +' + r.keysAdded + '개 (보유 ' + r.keys + ')');
       this._updateTopBar();
       this.refreshMenu();
@@ -2679,7 +2895,7 @@ export class UI {
     ov.addEventListener('click', (e) => {
       if (e.target === ov) { this.closeKeyInfo(); return; }
       const b = e.target.closest('[data-att-claim]');
-      if (b) { try { this.game.sfx.unlock(); } catch (e2) { /* 무시 */ } this.claimAttendanceTap(b.dataset.attClaim); }
+      if (b) { try { this.game.sfx.unlock(); } catch (e2) { /* 무시 */ } this.claimAttendanceTap(b.dataset.attClaim, b); }
     });
     return ov;
   }
@@ -2694,7 +2910,7 @@ export class UI {
   closeKeyInfo() { const ov = $('#key-info'); if (ov) ov.classList.add('hidden'); this._kiOpen = false; }
 
   /* ============================================================
-   * v1.28.90 — 🎁 혜택 모달 (출석 + 오늘의 전술 미션을 한 모달/탭으로 · 알림 배지)
+   * v1.28.91 — 🎁 혜택 모달 (출석 + 오늘의 전술 미션을 한 모달/탭으로 · 알림 배지)
    * ============================================================ */
   _benefitCount() {
     let n = 0;
@@ -2759,7 +2975,7 @@ export class UI {
     this._updateBenefitBadge();
     return true;
   }
-  /* v1.28.90 — 그래픽 화질(보통 1.75 / 선명 2.0 기본 / 최고 2.25) 토글 동기화 */
+  /* v1.28.91 — 그래픽 화질(보통 1.75 / 선명 2.0 기본 / 최고 2.25) 토글 동기화 */
   syncGfxQuality() {
     const q = ['normal', 'sharp', 'max'].indexOf(save.settings && save.settings.gfxQuality) >= 0 ? save.settings.gfxQuality : 'normal';
     const g2 = $('#gfx-quality-group');
@@ -2778,7 +2994,7 @@ export class UI {
   }
 
   /* ============================================================
-   * v1.28.90 — ⚡ 3~5초 매칭 큐 레이더 (3D 웜업 진행 표시)
+   * v1.28.91 — ⚡ 3~5초 매칭 큐 레이더 (3D 웜업 진행 표시)
    * ============================================================ */
   showMatchQueue(opt) {
     opt = opt || {};
@@ -2837,7 +3053,7 @@ export class UI {
   }
 
   /* ============================================================
-   * v1.28.90 — 🎓 첫 90초 온보딩 가이드 바
+   * v1.28.91 — 🎓 첫 90초 온보딩 가이드 바
    * ============================================================ */
   showOnboard(opt) {
     opt = opt || {};
@@ -2852,7 +3068,7 @@ export class UI {
     el2.classList.toggle('tut-on', !!opt.tut);
     el2.classList.toggle('ob-top', !!opt.top);
     document.body.classList.toggle('onb-tut', !!opt.duringTutorial);
-    /* v1.28.90 — 👆 누를 버튼 위에 통통 뛰는 손가락 가이드 */
+    /* v1.28.91 — 👆 누를 버튼 위에 통통 뛰는 손가락 가이드 */
     if (opt.finger) { const self = this; setTimeout(() => { try { self.showObFinger(opt.finger, { gap: opt.fingerGap }); } catch (e) { /* 무시 */ } }, 30); }
     else this.hideObFinger();
     return true;
@@ -2863,7 +3079,7 @@ export class UI {
     this.hideObFinger();
     return true;
   }
-  /* v1.28.90 — 👆 온보딩 탭 가이드 손가락: 대상 버튼/카드 바로 위에서 통통 뛰며 가리킴(pointer-events:none · transform 애니메이션) */
+  /* v1.28.91 — 👆 온보딩 탭 가이드 손가락: 대상 버튼/카드 바로 위에서 통통 뛰며 가리킴(pointer-events:none · transform 애니메이션) */
   showObFinger(target, opt) {
     const f = $('#ob-finger');
     if (!f) return false;
@@ -2898,7 +3114,7 @@ export class UI {
     const tgt = this._ob && this._ob.finger ? document.querySelector(this._ob.finger) : null;
     return { show: f.classList.contains('show'), left: f.style.left, top: f.style.top, anim: cs.animationName, pe: cs.pointerEvents, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] };
   }
-  /* v1.28.90 — 🚨 WebGL 컨텍스트 크래시 배너: "그래픽을 다시 불러오는 중이에요…" + [다시 시작] */
+  /* v1.28.91 — 🚨 WebGL 컨텍스트 크래시 배너: "그래픽을 다시 불러오는 중이에요…" + [다시 시작] */
   showGlLost(on) {
     const el2 = $('#gl-lost');
     if (!el2) return false;
@@ -3065,7 +3281,7 @@ export class UI {
     const W = window.innerWidth || 390;
     const lx = Math.max(70, Math.min(W - 70, x));
     const ly = Math.max(78, y - 6);
-    /* v1.28.90 — 같은 위치면 다시 쓰지 않음(매 프레임 style 쓰기 → 강제 리플로우 방지) */
+    /* v1.28.91 — 같은 위치면 다시 쓰지 않음(매 프레임 style 쓰기 → 강제 리플로우 방지) */
     const sx = Math.round(lx), sy = Math.round(ly);
     if (this._ebPos && this._ebPos[who] === sx + ',' + sy) return;
     (this._ebPos || (this._ebPos = {}))[who] = sx + ',' + sy;
@@ -3100,7 +3316,7 @@ export class UI {
     const isCharHero = this.bagMainTab === 'court';
     const avName = AVATAR_NAME[avNow] || (avNow === 'harin' ? '하린' : '시우');
     let html = '<section class="bag-set" id="bag-set" style="--gc:' + curGd.color + '">';
-    /* v1.28.90 — 상단 히어로 프리뷰: 활성 탭에 따라 1개만 렌더(A25 렉 0)
+    /* v1.28.91 — 상단 히어로 프리뷰: 활성 탭에 따라 1개만 렌더(A25 렉 0)
      *   · 라켓 탭 = 실제 3D 라켓(360° 회전 · 🔍 크게) · 코트·의상 탭 = 내 3D VRM 캐릭터(탭 → 하린 하트/시우 톡!) */
     html += '<div class="bag-3d' + (isCharHero ? ' char-mode' : '') + '" id="bag-3d" data-hero="' + (isCharHero ? 'char' : 'racket') + '" role="img" aria-label="' + (isCharHero ? (avName + ' 3D 캐릭터 미리보기 — 드래그로 360도 회전 · 탭하면 톡! 반응') : '현재 장착한 라켓 3D 미리보기 — 드래그로 360도 회전') + '">' +
       '<canvas class="rk3d__cv" id="bag-3d-cv" aria-label="장착 중인 라켓 3D"></canvas>' +
@@ -3231,7 +3447,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.90" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.28.91" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -3284,7 +3500,7 @@ export class UI {
     else pass = '✨ EXP +' + Math.round((p.expPct || 0.05) * 100) + '%';
     return { stat, pass };
   }
-  /* v1.28.90 — 가방 3D 캐릭터 히어로 탭/버튼 → 하린 두근두근! 💕 하트 / 시우 톡! 반응 */
+  /* v1.28.91 — 가방 3D 캐릭터 히어로 탭/버튼 → 하린 두근두근! 💕 하트 / 시우 톡! 반응 */
   triggerBagCharTalk(kind) {
     const vw = this.viewer || (this.game && this.game.viewer);
     const av = curAvatarId();
@@ -3325,7 +3541,7 @@ export class UI {
       hearts: document.querySelectorAll('#bag-char-hearts .bch').length,
       char: vw && vw.charInlineState ? vw.charInlineState() : null };
   }
-  /* v1.28.90 — 124피스: 선택한 스킨의 4파츠 목록과 1탭 장착 버튼 */
+  /* v1.28.91 — 124피스: 선택한 스킨의 4파츠 목록과 1탭 장착 버튼 */
   _bagPieceDetailHtml(sk) {
     const gd = skinGradeOf(sk.rarity);
     const ownParts = skinOwnedParts(sk.id);
@@ -3363,7 +3579,7 @@ export class UI {
     const rk = racket();
     const curSkin = save.equippedSkin ? skinById(save.equippedSkin) : null;
     /* v1.28.70 — 상단 '내 장착 세트' 썬네일: 장착 스킨 cfg 로 라켓을 그립니다.
-     *  v1.28.90 — 가방 히어로 3D 라켓도 예외 없이 equippedParts(프레임/거트/그립/샤프트 각각) 합성 cfg 를 사용 →
+     *  v1.28.91 — 가방 히어로 3D 라켓도 예외 없이 equippedParts(프레임/거트/그립/샤프트 각각) 합성 cfg 를 사용 →
      *   파츠를 바꾸면 히어로가 즉시 그 조합으로 다시 그려집니다. */
     const rkBag = Object.assign({}, curSkin && curSkin.cfg ? equippedPartsCfg(curSkin.cfg) : rk, { evo: save.evo | 0 });
     const owned = ownedSkins();
@@ -3388,7 +3604,7 @@ export class UI {
         return { gd, total: list.length, own: list.filter((sk) => owned.indexOf(sk.id) >= 0).length, pieces: ps, ownP: ownedPieceCountByGrade(gd.key) };
       });
       const bf = (this.bagFilter === 'all' || SKIN_GRADE_BY_KEY[this.bagFilter]) ? this.bagFilter : 'all';
-      /* v1.28.90 — 124피스: '보유 중' = 파츠 1개 이상 모은 스킨 · '도감 전체 (31)' = 31종 전체 */
+      /* v1.28.91 — 124피스: '보유 중' = 파츠 1개 이상 모은 스킨 · '도감 전체 (31)' = 31종 전체 */
       const ownedAnyList = RACKET_SKINS.filter((sk) => skinPartCount(sk.id) > 0).sort((a, b) => skinPartCount(b.id) - skinPartCount(a.id));
       const shownSkins = tab === 'owned'
         ? ownedAnyList
@@ -3432,7 +3648,7 @@ export class UI {
           '</div></div>';
       }
       html += '<div class="bag-skins ' + (tab === 'owned' ? 'owned-only' : 'codex-all') + '" data-bagview="' + tab + '">';
-      /* v1.28.90 — 온보딩: 방금 받은 giftPieceId 의 라켓 카드를 목록 맨 위로 + 시안 글로우/화살표 강조 + 파츠 상세(1탭 장착) 인라인 */
+      /* v1.28.91 — 온보딩: 방금 받은 giftPieceId 의 라켓 카드를 목록 맨 위로 + 시안 글로우/화살표 강조 + 파츠 상세(1탭 장착) 인라인 */
       const giftPid = this.bagGiftPiece || '';
       const giftPi = giftPid ? pieceById(giftPid) : null;
       const giftSkinId = (giftPi && tab === 'owned') ? giftPi.skinId : '';
@@ -3447,7 +3663,7 @@ export class UI {
         const gd = skinGradeOf(sk.rarity);
         const sel = this.bagSelSkin === sk.id;
         const isGift = !!giftSkinId && sk.id === giftSkinId;
-        /* v1.28.90 — 124피스 카드: 4파츠 칩(보유/장착) + N/4 수집 현황 + 4/4 풀세트 배지 */
+        /* v1.28.91 — 124피스 카드: 4파츠 칩(보유/장착) + N/4 수집 현황 + 4/4 풀세트 배지 */
         const chips = SKIN_PART_ORDER.map((part) => {
           const pid = skinPieceId(sk.id, part);
           const on = ownParts.indexOf(part) >= 0;
@@ -3460,14 +3676,14 @@ export class UI {
         if (isGift) html += '<div class="ob-gift-tip" id="ob-gift-tip" aria-hidden="true"><i>👆</i><b>방금 받은 파츠!</b><span>이 라켓을 눌러 보세요</span></div>';
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (pc > 0 ? ' owned' : ' locked') + (eq ? ' equipped' : '') + (sel ? ' selected' : '') + (isGift ? ' ob-gift' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-parts="' + pc + '" data-fullset="' + (fullSet ? '1' : '0') + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.90" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.28.91" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><span class="bs-count' + (fullSet ? ' full' : '') + '">' + (fullSet ? '🏆 4/4 풀세트' : pc + '/4') + '</span></span></span>' +
           '</span>' +
           '<span class="bs-parts" aria-label="파츠 ' + pc + '/4">' + chips + '</span>' +
           '<span class="bs-foot">' + foot + '</span>' +
           '</button>';
-        /* v1.28.90 — 온보딩 3단계: 카드 탭 → 파츠 상세(4단계)로 이어지므로 자동 인라인 상세는 하지 않습니다 */
+        /* v1.28.91 — 온보딩 3단계: 카드 탭 → 파츠 상세(4단계)로 이어지므로 자동 인라인 상세는 하지 않습니다 */
       });
       if (!shownSkins.length) html += (tab === 'owned'
         ? '<p class="bag-empty" id="bag-empty-owned">아직 모은 파츠가 없어요 — 상자에서 파츠를 획득해 보세요! (' + pieceNow + ' / ' + PIECE_TOTAL + '피스)</p>'
@@ -3500,7 +3716,7 @@ export class UI {
         this._bagFilterCenter = false;
       }
     }
-    /* v1.28.90 — 가방 상단 히어로 3D 프리뷰: 활성 탭에 따라 1개만 렌더(라켓 탭 = 3D 라켓 / 코트·의상 탭 = 내 3D VRM 캐릭터) */
+    /* v1.28.91 — 가방 상단 히어로 3D 프리뷰: 활성 탭에 따라 1개만 렌더(라켓 탭 = 3D 라켓 / 코트·의상 탭 = 내 3D VRM 캐릭터) */
     const vw = this.viewer || (this.game && this.game.viewer);
     try { if (vw && vw.closeInline) vw.closeInline(); } catch (e) { /* 무시 */ }
     try { if (vw && vw.closeCharInline) vw.closeCharInline(); } catch (e) { /* 무시 */ }
@@ -3646,7 +3862,7 @@ export class UI {
       color: sk.color, color2: sk.color2, tag: sk.tag,
       evo: sk.evo || null, evoStage: sk.evoStage || 0, evoName: sk.evoName || null, evoLine: sk.evoLine || null,
       desc: own ? ((sk.evo ? '✦ 속성 진화 ' + sk.evoLine + ' · ' + sk.evoStage + '/3 ' + sk.evoName + ' — ' : '') + sk.desc) : ('🔒 ' + sk.hint + ' — 상자에서 획득하면 장착할 수 있어요'),
-      /* v1.28.90 — 3D 보기 팝업도 현재 장착 파츠 조합(equippedParts) 합성 cfg 로 즉시 반영 */
+      /* v1.28.91 — 3D 보기 팝업도 현재 장착 파츠 조합(equippedParts) 합성 cfg 로 즉시 반영 */
       cfg: equippedPartsCfg(sk.cfg), owned: own, equipped: save.equippedSkin === id,
     });
   }
@@ -3708,7 +3924,7 @@ export class UI {
    *  ③ 보상 카드 1장씩 톡! 오픈: 탭할 때마다 골드 → 스킬 조각 → (당첨 시) 라켓 스킨 → 소진 보너스 카드 순서로 튀어나옴
    *     마지막 카드 뒤 '확인' 버튼 (우측에 '남은 N장' 칩)
    * ============================================================ */
-  /* v1.28.90 — 상자 개봉 등급별 발광 테마: 일반 브론즈 · 고급 그린 · 레어 블루 · 에픽 보라 · 전설 골드 · 히든 시안-무지개 */
+  /* v1.28.91 — 상자 개봉 등급별 발광 테마: 일반 브론즈 · 고급 그린 · 레어 블루 · 에픽 보라 · 전설 골드 · 히든 시안-무지개 */
   chestGradeFx(grade) {
     const FX = {
       n: { a: '#ffd9a8', b: '#b5752f', glow: '#ffb86b' },
@@ -3740,7 +3956,7 @@ export class UI {
         items.push({ cls: 'part dup', icon: '🧩', main: r.skin.name + ' × 중복', sub: rn + ' → 스킬 조각 +' + r.skin.dupShards + ' 전환', kind: 'dup', rarity: gk });
       } else {
         /* v1.28.69 — 스킨 획득 카드에 능력치 보너스 · 속성 패시브 두 줄
-         * v1.28.90 — 124피스 개별 드롭: '스킨명 · 파츠명' 카드 + N/4 진행 + 4/4 풀세트 완성 표시 */
+         * v1.28.91 — 124피스 개별 드롭: '스킨명 · 파츠명' 카드 + N/4 진행 + 4/4 풀세트 완성 표시 */
         const bl = r.skinBonus || skinBonusLines(r.skin.id);
         const isPiece = !!r.skin.pieceId;
         const gotN = Math.min(SKIN_PART_ORDER.length, isPiece ? Math.min(SKIN_PART_ORDER.length, (r.skin.ownedParts || 0) + 1) : SKIN_PART_ORDER.length);
@@ -3799,7 +4015,7 @@ export class UI {
     const gc = (SKIN_GRADE_BY_KEY[skinGKey || (grade !== 'n' ? grade : 'n')] || {}).color || def.color;
     /* 등급 색 — 상자 기본색 / 스킨·감정표현·세리머니 등급 색 */
     const col = (skinGKey || grade !== 'n') ? gc : def.color;
-    /* v1.28.90 — 등급별 발광 후광·별가루 테마 (일반 브론즈 · 고급 그린 · 레어 블루 · 에픽 보라 · 전설 골드 · 히든 시안-무지개) */
+    /* v1.28.91 — 등급별 발광 후광·별가루 테마 (일반 브론즈 · 고급 그린 · 레어 블루 · 에픽 보라 · 전설 골드 · 히든 시안-무지개) */
     const fx = this.chestGradeFx(grade);
     const taps = hi ? 3 : 2;                         /* 2~3탭 뒤 마지막 탭에서 오픈 */
     this._chestSnd = { tap: 0, burst: 0, coin: 0, fanfare: 0 };   /* v1.28.78 — 상자마다 사운드 싱크 카운터 초기화 */
@@ -3842,7 +4058,7 @@ export class UI {
     if (rays) rays.className = 'co-rays';
     if (glow) glow.className = 'co-glow';
     if (parts) parts.innerHTML = '';
-    /* v1.28.90 — 등급별 별가루 레이어: 개봉 전/중/카드 공개 순간까지 떠오르며 반짝임 (transform/opacity 만 사용) */
+    /* v1.28.91 — 등급별 별가루 레이어: 개봉 전/중/카드 공개 순간까지 떠오르며 반짝임 (transform/opacity 만 사용) */
     const dustEl = $('#co-dust');
     if (dustEl) {
       let dh = '';
@@ -3871,7 +4087,7 @@ export class UI {
     if (okBtn) { okBtn.classList.add('hidden'); okBtn.disabled = true; }
     if (prompt) { prompt.textContent = '탭해서 상자를 까요! (남은 ' + taps + '번)'; prompt.classList.remove('hidden'); }
     if (left) left.textContent = '남은 ' + cards.length + '장';
-    /* v1.28.90 — 남은 보상 개수 카운트 배지(3 → 2 → 1 → 완료) 초기화 */
+    /* v1.28.91 — 남은 보상 개수 카운트 배지(3 → 2 → 1 → 완료) 초기화 */
     st.cdLeft = cards.length; st.flipLog = [];
     {
       const cdc = $('#co-countdown'); const cdn = $('#co-cd-num'); const cdtx = $('#co-cd-txt');
@@ -3906,7 +4122,7 @@ export class UI {
       /* v1.28.69 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
       st.card.style.setProperty('--crack', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('crack');
-      /* v1.28.90 — 등급 승급 탭 반전: 탭할 때마다 카드 빛·테두리 색이 실제 등급(결과)을 향해 한 단계씩 승급합니다 */
+      /* v1.28.91 — 등급 승급 탭 반전: 탭할 때마다 카드 빛·테두리 색이 실제 등급(결과)을 향해 한 단계씩 승급합니다 */
       {
         const LADDER = ['n', 'a', 'r', 'e', 'l', 'h'];
         const gIdx = Math.max(0, LADDER.indexOf(st.grade || 'n'));
@@ -3932,8 +4148,8 @@ export class UI {
       try { g.sfx.chestTap(st.tap); } catch (e) { /* 무시 */ }
       if (st.tap >= st.taps) {
         st.stage = 2;
-        st.hitstopMs = 150;              /* v1.28.90 — 터지기 직전 0.15초 정적(히트스톱): 숨 멈춤 → 묵직한 타격 + 진동 */
-        /* v1.28.90 — 마지막 탭은 실제 결과 등급 색으로 최종 고정(승급 반전 완료) — 회전 없이 색 플래시만 */
+        st.hitstopMs = 150;              /* v1.28.91 — 터지기 직전 0.15초 정적(히트스톱): 숨 멈춤 → 묵직한 타격 + 진동 */
+        /* v1.28.91 — 마지막 탭은 실제 결과 등급 색으로 최종 고정(승급 반전 완료) — 회전 없이 색 플래시만 */
         {
           const fcol = (SKIN_GRADE_BY_KEY[st.grade || 'n'] || {}).color || st.col || '#5ed9ff';
           st.card.dataset.g = st.grade || 'n';
@@ -4174,11 +4390,11 @@ export class UI {
     card.classList.remove('stage-1'); card.classList.add('stage-2');
     /* v1.28.69 — 파편 폭발 후 히트스톱(상자 카드 미세 정지) · v1.28.76 등급별 길이
      *  (히든 150ms · 레전드 120ms · 에픽 80ms · 일반 88ms) */
-    /* v1.28.90 — 2단계 히트스톱 0.09초(터진 직후 잔진동) · 0.15초 정적은 터지기 직전에 이미 완료 */
+    /* v1.28.91 — 2단계 히트스톱 0.09초(터진 직후 잔진동) · 0.15초 정적은 터지기 직전에 이미 완료 */
     st.hitstopMs = 90;
     card.classList.add('hitstop');
     st.timers.push(setTimeout(() => { if (this._co === st) card.classList.remove('hitstop'); }, st.hitstopMs));
-    /* v1.28.90 — 묵직한 타격 사운드(저음 썸 + 노이즈 임팩트) + 진동 */
+    /* v1.28.91 — 묵직한 타격 사운드(저음 썸 + 노이즈 임팩트) + 진동 */
     try { if (g.sfx && g.sfx.chestImpact) g.sfx.chestImpact(st.hi ? 2 : 1); } catch (e) { /* 무시 */ }
     /* v1.28.76 — 열린 상자 입구에서 실제 재화(동전·조각·카드)가 솟구쳐 나옴 + 등급별 진동 */
     st.lootInfo = this._chestLoot(st);
@@ -4361,7 +4577,7 @@ export class UI {
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
     /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
     const icoHtml = (c.kind === 'skin' && c.skinId)
-      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.90" alt="" width="256" height="308" draggable="false"></i>'
+      ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.28.91" alt="" width="256" height="308" draggable="false"></i>'
       : '<i class="cr-ico">' + c.icon + '</i>';
     elc.innerHTML = icoHtml + '<div class="cr-main"><b>' + c.main + '</b><span>' + c.sub + '</span>' +
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
@@ -4406,7 +4622,7 @@ export class UI {
       st.rew.querySelectorAll('.chest-view-btn').forEach((b) => { if (b !== vb) b.remove(); });
     }
     if (st.left) st.left.textContent = '남은 ' + Math.max(0, st.cards.length - st.cardIdx) + '장';
-    /* v1.28.90 — 남은 보상 개수 카운트 배지: 카드가 열릴 때마다 3 → 2 → 1 → 완료 */
+    /* v1.28.91 — 남은 보상 개수 카운트 배지: 카드가 열릴 때마다 3 → 2 → 1 → 완료 */
     {
       const leftN = Math.max(0, st.cards.length - st.cardIdx);
       st.cdLeft = leftN;
@@ -4441,7 +4657,7 @@ export class UI {
       squashN: st.squashN || 0, charge: st.charge == null ? 0 : st.charge,
       leak: card.style ? (card.style.getPropertyValue('--leak') || '') : '', crack: st.crackLevel || 0,
       hitstopMs: st.hitstopMs || 0, flashN: st.flashN || 0, flashShown: st.flashShown || 0,
-      /* v1.28.90 — 상자 손맛 검증용: 카운트다운 배지 · 등급 승급 탭 반전 기록 */
+      /* v1.28.91 — 상자 손맛 검증용: 카운트다운 배지 · 등급 승급 탭 반전 기록 */
       cdLeft: st.cdLeft == null ? null : st.cdLeft, cdText: (document.getElementById('co-cd-num') || {}).textContent || '', cdShown: !!(document.getElementById('co-countdown') && document.getElementById('co-countdown').classList.contains('show')),
       cdClass: (document.getElementById('co-countdown') || {}).className || '', cdTxt: (document.getElementById('co-cd-txt') || {}).textContent || '',
       flipLog: (st.flipLog || []).slice(), hitstopOn: !!(card.classList && card.classList.contains('hitstop')), gradeNow: card.dataset ? (card.dataset.g || '') : '',
@@ -4456,7 +4672,7 @@ export class UI {
       summaryText: st.summaryText || '',
       sound: Object.assign({ tap: 0, burst: 0, coin: 0, fanfare: 0 }, this._chestSnd || {}),
       vibN: st.vib || 0,
-      /* v1.28.90 — 등급별 발광 후광·별가루 상태(검증용) */
+      /* v1.28.91 — 등급별 발광 후광·별가루 상태(검증용) */
       gradeAttr: card.dataset ? (card.dataset.grade || '') : '',
       auraClass: (document.getElementById('co-aura') || {}).className || '',
       dustClass: (document.getElementById('co-dust') || {}).className || '',
@@ -4517,7 +4733,7 @@ export class UI {
       const v = this.viewer || (this.game && this.game.viewer);
       if (v) v.openWith({ skinId: sk.id, name: sk.name, rarity: sk.rarity, emoji: sk.emoji, color: sk.color, color2: sk.color2, desc: sk.desc, cfg: sk.cfg, owned: true, equipped: false });
     } else if (silent) this._pendingViewSkin = null;
-    /* v1.28.90 — 상자 보상 닫힘 → 첫 90초 온보딩 다음 단계(가방 1탭 장착) 연결 */
+    /* v1.28.91 — 상자 보상 닫힘 → 첫 90초 온보딩 다음 단계(가방 1탭 장착) 연결 */
     try { if (this.game && this.game.onChestRewardClosed) this.game.onChestRewardClosed(); } catch (e) { /* 무시 */ }
   }
 
@@ -4575,7 +4791,7 @@ export class UI {
     this.refreshAdminUi();
     /* v1.28.19 — 오늘의 실전 전술 도전 3개 스트립 */
     if (this.game.challengeState) this.renderTacticStrip(this.game.challengeState());
-    /* v1.28.90 — 🎁 혜택 배지 · 열려 있으면 혜택 모달 내용도 갱신 */
+    /* v1.28.91 — 🎁 혜택 배지 · 열려 있으면 혜택 모달 내용도 갱신 */
     this._updateBenefitBadge();
     if (this._bnOpen) this.renderBenefit();
 
@@ -5169,13 +5385,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.90';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.28.91';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.90';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.28.91';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -5193,9 +5409,14 @@ export class UI {
     }
     const dk = this.game.diffKey ? this.game.diffKey() : save.settings.diff;
     const onl = !!(this.game.isOnlineMatch && this.game.isOnlineMatch());
-    $('#diff-label').textContent = onl
-      ? '1:1 온라인'
-      : (DIFF[dk] || DIFF.mid).short + ' · ' + (AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'] || AI_STYLES.attacker).tag;
+    const btag = this.game.bossTag ? this.game.bossTag() : null;   /* v1.28.91 — 🔥 보스 매치 태그 */
+    const dlEl = $('#diff-label');
+    if (dlEl) {
+      dlEl.textContent = onl
+        ? '1:1 온라인'
+        : (btag ? btag : ((DIFF[dk] || DIFF.mid).short + ' · ' + (AI_STYLES[(this.game.styleKey && this.game.styleKey()) || save.settings.style || 'attacker'] || AI_STYLES.attacker).tag));
+      dlEl.classList.toggle('boss', !onl && !!btag);
+    }
     this.fitVsNick();
   }
 
@@ -5336,7 +5557,7 @@ export class UI {
     this._co = setTimeout(() => { c.classList.remove('show'); }, dur || 900);
   }
   hitTag(text, family) {
-    /* v1.28.90 — 구질 라벨: 구질 계열 색(스매시 레드/골드 · 드롭/헤어핀 민트/시안 · 클리어/언더 스카이 · 드라이브 퍼플) + 팝 인 */
+    /* v1.28.91 — 구질 라벨: 구질 계열 색(스매시 레드/골드 · 드롭/헤어핀 민트/시안 · 클리어/언더 스카이 · 드라이브 퍼플) + 팝 인 */
     const t = $('#hit-tag');
     if (!t) return;
     const fam = ['smash', 'clear', 'drop', 'drive', 'push'].indexOf(family) >= 0 ? family : '';
@@ -5429,7 +5650,7 @@ export class UI {
     if (c) c.classList.remove('show');
   }
   /* v1.28.76 — 로비 좌측 컴팩트 칩(전술 도전): 오늘 진행 n/3 · 3/3 완료(🔑 받기 가능)면 빨간 배지 '!' · 탭 → 전술 도전 시트 */
-  /* v1.28.90 — 참조 사진 복구: 혜택 모달 안(#tactic-strip) + 로비 좌측 상시 칩(#lc-tactic) 둘 다 갱신 */
+  /* v1.28.91 — 참조 사진 복구: 혜택 모달 안(#tactic-strip) + 로비 좌측 상시 칩(#lc-tactic) 둘 다 갱신 */
   renderTacticStrip(st) {
     if (!st) return;
     const pct = Math.round((st.doneCount / Math.max(1, st.total)) * 100);
@@ -5463,7 +5684,11 @@ export class UI {
   _claimTacticKey() {
     const r = this.game && this.game.claimTacticKey ? this.game.claimTacticKey() : null;
     if (!r) return null;
-    if (r.ok) { toast('🔑 열쇠 ' + r.keysAdded + '개 획득! (보유 ' + r.keys + ')'); this._updateTopBar(); this._updateBenefitBadge(); }
+    if (r.ok) {
+      /* v1.28.91 — 전술 미션 수령: 획득 열쇠가 위쪽 열쇠 알약까지 날아가며 카운트업 */
+      try { const btn = document.getElementById('bn-tactic-claim') || document.getElementById('ts-claim'); this.fxCoinFly(btn, (r.keysAdded || 0), { kind: 'key', from: (r.keys || 0) - (r.keysAdded || 0), to: r.keys }); } catch (e) { /* 무시 */ }
+      toast('🔑 열쇠 ' + r.keysAdded + '개 획득! (보유 ' + r.keys + ')'); this._updateTopBar(); this._updateBenefitBadge();
+    }
     else if (r.reason === 'claimed') toast('오늘의 열쇠 보상은 이미 받았어요');
     else toast('도전 ' + (r.done || 0) + '/' + (r.total || 3) + ' — 3개 모두 완료하면 열쇠를 받아요');
     this.refreshTacticSheet();
@@ -5647,7 +5872,7 @@ export class UI {
   }
 
   /* ---------------- 결과 (v1.28.19 — 승패·점수·트로피·보상만 크게, 상세는 접힘) ---------------- */
-  /* v1.28.90 — 결과 화면 한 줄 분석 팁 (실제 경기 스탯 기반) */
+  /* v1.28.91 — 결과 화면 한 줄 분석 팁 (실제 경기 스탯 기반) */
   _buildResultTip(data) {
     if (!data) return null;
     const dna = data.dna || {}; const r = dna.ratio || {};
@@ -5686,13 +5911,19 @@ export class UI {
       : (data.win ? '시합 승리' : '시합 패배');
     const title = $('#res-title');
     if (title) title.textContent = data.win ? '승리!' : '패배';
+    /* v1.28.91 — 🔥 보스전 결과: 문구 교체 */
+    if (data.boss) {
+      const bk = $('#res-kicker');
+      if (bk) bk.textContent = data.boss.final ? (data.win ? '🏆 S조 최종 보스 격파!' : '🏆 S조 최종 보스 · 패배') : (data.win ? '🔥 승급 BOSS 격파!' : '🔥 승급 BOSS · 패배');
+      if (title) title.textContent = data.win ? (data.boss.final ? '최종 보스 격파!' : 'BOSS 격파!') : '패배';
+    }
     const sets = data.sets || [];
     const last = sets[sets.length - 1] || { me: 0, ai: 0 };
     const scoreEl = $('#res-score');
     if (scoreEl) scoreEl.textContent = last.me + ' : ' + last.ai;
     const oppEl = $('#res-opp');
     if (oppEl) oppEl.textContent = 'vs ' + data.opponent;
-    /* v1.28.90 — 한 줄 분석 팁 (실제 경기 스탯 기반) */
+    /* v1.28.91 — 한 줄 분석 팁 (실제 경기 스탯 기반) */
     {
       const tip = this._buildResultTip(data);
       const tipBox = $('#res-tip');
@@ -5731,7 +5962,7 @@ export class UI {
         chestEl.className = 'res-chest res-tile t-chest got chest-' + data.chest.type;
         chestEl.style.setProperty('--cc', cd.color || '#c98a4b');
         chestEl.style.setProperty('--ce', cd.edge || '#8f5c2a');
-        /* v1.28.90 — 결과 화면 상자 획득 카드에도 등급별 발광 후광·반짝이 별가루 (1~6등급 → 일반·고급·레어·에픽·전설·히든) */
+        /* v1.28.91 — 결과 화면 상자 획득 카드에도 등급별 발광 후광·반짝이 별가루 (1~6등급 → 일반·고급·레어·에픽·전설·히든) */
         const rgKey = ['n', 'a', 'r', 'e', 'l', 'h'][Math.max(0, Math.min(5, ((cd.grade || 1) | 0) - 1))];
         chestEl.dataset.grade = rgKey;
         let rstars = '';
@@ -5754,6 +5985,18 @@ export class UI {
       }
     }
     $('#res-xp').textContent = '+' + (data.coins || 0);
+    /* v1.28.91 — 🪙 시합 승리·보스 클리어 골드 비행/카운트업(결과 타일로 날아가 +0 → +N) */
+    if ((data.coins || 0) > 0) {
+      const fEl = document.getElementById('res-cup') || document.getElementById('res-chest');
+      const tile = document.getElementById('res-xp');
+      const dRef = data;
+      setTimeout(() => {
+        if (this._lastResultData !== dRef) return;
+        const ov = document.getElementById('result');
+        if (!ov || ov.classList.contains('hidden')) return;
+        try { this.fxCoinFly(fEl, dRef.coins, { target: tile, fmt: 'plus', from: 0, to: dRef.coins }); } catch (e) { /* 무시 */ }
+      }, 320);
+    }
     const rexp = $('#res-exp'); if (rexp) rexp.textContent = '+' + (data.expGain || 0);
     const rkeys = $('#res-keys');
     if (rkeys) {
@@ -5778,6 +6021,35 @@ export class UI {
           ((data.streakTrophy || 0) > 0 ? '<em class="st-tr">🔥 ' + stN + '연승 보너스 🏆 +' + data.streakTrophy + '</em>' : '');
       } else rsEl.classList.add('hidden');
     }
+    /* v1.28.91 — 🔥 보스전 결과 배너(격파 보상 · 패배 시 바로 재도전 안내) */
+    const rbEl = $('#res-boss');
+    if (rbEl) {
+      const b = data.boss, pl = data.promoLeague;
+      if (b) {
+        rbEl.classList.remove('hidden');
+        if (data.win && pl && pl.ok) {
+          rbEl.classList.remove('fail');
+          const bits = [];
+          if (pl.final) bits.push('S조 최종 보스 격파 · 모든 관문 통과!');
+          else if (pl.promoted && pl.league) bits.push('🏅 ' + pl.league.name + ' 정식 승급!');
+          if (pl.gold) bits.push('🪙 +' + pl.gold);
+          if (pl.keys) bits.push('🔑 +' + pl.keys);
+          if (pl.chest && pl.chest.def) bits.push((pl.chest.def.name || '상자') + (pl.chest.ok ? (pl.chest.inbox ? ' +1 (보관함)' : ' +1') : ''));
+          rbEl.innerHTML = '<b class="rb-line">' + (b.icon || '🔥') + ' ' + b.name + ' 격파!</b>' +
+            '<small class="rb-sub">' + bits.join(' · ') + '</small>' +
+            (pl.title ? '<span class="rb-title' + (pl.title.gold ? ' gold' : '') + '">' + (pl.title.icon || '🏅') + ' ' + (pl.title.gold ? '황금 칭호 · ' : (pl.title.kind === 'badge' ? '' : '칭호 · ')) + pl.title.name + ' 획득!</span>' : '');
+        } else {
+          rbEl.classList.add('fail');
+          const dl = (pl && pl.lossDrop) ? pl.lossDrop : 0;
+          rbEl.innerHTML = '<b class="rb-line">' + (b.icon || '🔥') + ' ' + b.name + '에게 패배…</b>' +
+            '<small class="rb-sub">' + (dl ? ('트로피 -' + dl + ' · ') : '') + '바로 다시 도전할 수 있어요! [다시 하기]로 같은 보스와 재전</small>';
+        }
+      } else {
+        rbEl.classList.add('hidden');
+        rbEl.innerHTML = '';
+      }
+    }
+
     /* v1.28.69 — 결과 화면에 스킨 보너스 수치 별도 표기(히든 골드 +20% · EXP +10% / 빛 EXP +5~10%) */
     const sbEl = $('#res-skinbonus');
     if (sbEl) {
@@ -6073,7 +6345,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.28.90';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.28.91';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

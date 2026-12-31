@@ -1008,7 +1008,7 @@ export const RACKET_SKINS = [
 export const SKIN_ORDER = RACKET_SKINS.map((k) => k.id);
 
 /* ============================================================
- * v1.28.90 — 스킨 124피스(31종 × 4파츠) 개별 드롭 체계
+ * v1.28.91 — 스킨 124피스(31종 × 4파츠) 개별 드롭 체계
  *   기존 31종 스킨을 4개 파츠로 분리: 프레임 · 거트 · 그립 · 샤프트(라켓 바디 = cfg.body)
  *   · 파츠 하나하나가 상자에서 개별 드롭되며(중복 없음), 각 파츠를 따로 장착할 수 있습니다.
  *   · 4/4 를 모두 모으면 그 스킨 풀세트 완성(기존 '스킨 보유'와 동일 · 외형 전용 원칙 유지).
@@ -1188,6 +1188,104 @@ export const LEAGUE_CHALLENGE_STYLE = ['defender', 'netter', 'attacker', 'allrou
 /* 승급전 보상 골드·트로피 */
 export const LEAGUE_PROMO = { gold: 180, trophy: 12, lossDrop: 15 };
 
+/* ============================================================
+ * v1.28.91 — 🔥 조 승급 보스전 (D→C · C→B · B→A · A→S · S조 최종 고인물 보스)
+ *   · 각 조 승급 커트라인(또는 승급 패배 직후 재도전)에 닿으면 일반 AI 대신 'BOSS 매치'가 열립니다.
+ *   · 완전 오리지널 보스 5종(실존 선수 이름 금지) · 승리 시 정식 승급 + 보스 보상(🔑·상자·칭호).
+ *   · ⚠️ 치트 금지: 순간이동·무한 스태미나 없음 — AI 와 같은 이동·체력·판정 코드 위에서
+ *     난이도 파라미터(반응·이동·정확도)만 조정합니다. 지면 트로피 손실은 작고(BOSS_LOSS_DROP) 바로 재도전!
+ * ============================================================ */
+export const BOSS_LOSS_DROP = 8;                 // 보스전 패배 시 트로피 소폭 하락(15 → 8)
+export const BOSS_FINAL_MIN = 1800;              // S조(선수) 최종 보스 관문 트로피
+const BOSS_BASE = {
+  netmaster: {
+    key: 'boss_netmaster', name: '네트 마스터', tag: '전위의 마법사', icon: '🥅', style: 'netter', slot: 0, promo: true,
+    desc: '앞코트에서 헤어핀·푸시로 발을 묶는 네트플레이어 — 초보도 2~3판이면 넘을 수 있어요',
+    line: '네트 앞을 지배한다… 짧은 공을 조심해!',
+    diff: Object.assign({}, DIFF.rookie, {
+      key: 'boss0', name: '네트 마스터', tag: '🔥 승급 BOSS', short: 'BOSS',
+      aiSpeed: 3.75, aiAccel: 11.0, reaction: 0.44, reach: 1.70,
+      aimErr: 0.80, smashChance: 0.03, dropChance: 0.46, netAttack: 0.62,
+      stamina: 0.92, staminaDrain: 1.20, guide: 0.85, assist: 0.30, aggr: 0.38, lineMargin: 1.10, read: 0.20,
+      perfectR: 0.62, goodR: 1.12, shuttle: 1.0, tempo: 1.0, aiErrMul: 1.0, netRescue: 0.93,
+    }),
+    kit: { shirt: 0x147a5a, shorts: 0x0c1a14, accent: 0x9dff5e, shoe: 0xf4f8ff, hair: 0x1d241c },
+    aura: 0x4dffb0,
+    reward: { keys: 1, chest: null, title: { id: 'badge_promo', name: '승급 배지', icon: '🎖', gold: false, kind: 'badge' } },
+  },
+  wall: {
+    key: 'boss_wall', name: '철벽 리시버', tag: '지치지 않는 수비수', icon: '🧱', style: 'defender', slot: 1, promo: true,
+    desc: '긴 랠리 · 하이클리어 · 드롭으로 코트를 넓게 씁니다 — 빈 곳을 흔들어 체력을 빼세요',
+    line: '내 코트에 빈 곳은 없다… 계속 받아내 드리겠다!',
+    diff: Object.assign({}, DIFF.mid, {
+      key: 'boss1', name: '철벽 리시버', tag: '🔥 승급 BOSS', short: 'BOSS',
+      aiSpeed: 4.35, aiAccel: 13.2, reaction: 0.28, reach: 1.75,
+      aimErr: 0.60, smashChance: 0.07, dropChance: 0.28, netAttack: 0.12,
+      stamina: 1.15, staminaDrain: 0.90, guide: 0.60, assist: 0.08, aggr: 0.34, lineMargin: 0.90, read: 0.42,
+      perfectR: 0.50, goodR: 0.96, shuttle: 0.97, tempo: 1.0, aiErrMul: 0.95, netRescue: 0.90,
+    }),
+    kit: { shirt: 0x1c4f66, shorts: 0x10161c, accent: 0x7fe8ff, shoe: 0xf2f6f8, hair: 0x2a1e15 },
+    aura: 0x5fd8ff,
+    reward: { keys: 1, chest: 'rare', title: null },
+  },
+  smasher: {
+    key: 'boss_smasher', name: '스매시 헌터', tag: '강타 사냥꾼', icon: '💥', style: 'attacker', slot: 2, promo: true,
+    desc: '조금이라도 뜨면 점프 스매시를 연사합니다 — 낮게 깔고 수비로 받아넘기세요',
+    line: '높게 뜨는 순간이 너의 마지막이야!',
+    diff: Object.assign({}, DIFF.pro, {
+      key: 'boss2', name: '스매시 헌터', tag: '🔥 승급 BOSS', short: 'BOSS',
+      aiSpeed: 4.80, aiAccel: 14.6, reaction: 0.22, reach: 1.80,
+      aimErr: 0.50, smashChance: 0.50, dropChance: 0.16, netAttack: 0.30,
+      stamina: 1.15, staminaDrain: 0.95, guide: 0.40, assist: 0.0, aggr: 0.90, lineMargin: 0.60, read: 0.60,
+      perfectR: 0.44, goodR: 0.88, shuttle: 1.02, tempo: 1.0, aiErrMul: 0.90, netRescue: 0.87,
+    }),
+    kit: { shirt: 0xd92d3a, shorts: 0x15161a, accent: 0xff8a2f, shoe: 0xf4f4f2, hair: 0x2b2018 },
+    aura: 0xff7a3c,
+    reward: { keys: 2, chest: 'epic', title: null },
+  },
+  ruler: {
+    key: 'boss_ruler', name: '코트 지배자', tag: '전후위 지배자', icon: '👑', style: 'allround', slot: 3, promo: true,
+    desc: '전위·후위를 자유롭게 오가며 빈 곳을 찌릅니다 — 코너를 넓게 쓰고 리듬을 빼앗으세요',
+    line: '이 코트의 주인은 나다… 어디로 보낼지 보여 보아라!',
+    diff: Object.assign({}, DIFF.pro, {
+      key: 'boss3', name: '코트 지배자', tag: '🔥 승급 BOSS', short: 'BOSS',
+      aiSpeed: 5.15, aiAccel: 16.5, reaction: 0.16, reach: 1.84,
+      aimErr: 0.42, smashChance: 0.34, dropChance: 0.30, netAttack: 0.50,
+      stamina: 1.20, staminaDrain: 0.82, guide: 0.22, assist: 0.0, aggr: 0.85, lineMargin: 0.50, read: 0.78,
+      perfectR: 0.38, goodR: 0.80, shuttle: 1.05, tempo: 1.0, aiErrMul: 0.85, netRescue: 0.84,
+    }),
+    kit: { shirt: 0x3b3f8f, shorts: 0x0d1017, accent: 0xf2c14e, shoe: 0xf2f2ee, hair: 0x100d0b },
+    aura: 0xc9a2ff,
+    reward: { keys: 3, chest: 'legend', title: { id: 'title_court_ruler', name: '코트 지배자', icon: '👑', gold: false, kind: 'title' } },
+  },
+  legend: {
+    key: 'boss_legend', name: '전설 챔피언', tag: 'S조 최종 고인물', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
+    desc: '진짜 고인물만 깨는 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다',
+    line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
+    diff: Object.assign({}, DIFF.elite, {
+      key: 'boss4', name: '전설 챔피언', tag: '🔥 최종 BOSS', short: 'BOSS',
+      aiSpeed: 5.35, aiAccel: 18.6, reaction: 0.11, reach: 1.88,
+      aimErr: 0.32, smashChance: 0.38, dropChance: 0.28, netAttack: 0.58,
+      stamina: 1.30, staminaDrain: 0.72, guide: 0.10, assist: 0.0, aggr: 0.95, lineMargin: 0.35, read: 0.90,
+      perfectR: 0.32, goodR: 0.72, shuttle: 1.08, tempo: 1.0, aiErrMul: 0.78, netRescue: 0.80,
+    }),
+    kit: { shirt: 0x1a1a24, shorts: 0x0c0c12, accent: 0xffd24a, shoe: 0xffe9a8, hair: 0x1c1610 },
+    aura: 0xffd24a,
+    reward: { keys: 3, chest: 'legend', title: { id: 'title_legend_gold', name: '전설 챔피언', icon: '🏆', gold: true, kind: 'title' } },
+  },
+};
+/* 슬롯(0 D→C · 1 C→B · 2 B~A · 3 자강→선수 · 4 S조 최종) → 보스 정의 */
+export const BOSSES = [BOSS_BASE.netmaster, BOSS_BASE.wall, BOSS_BASE.smasher, BOSS_BASE.ruler, BOSS_BASE.legend];
+export function bossOfSlot(slot) { const i = slot | 0; return (i >= 0 && i < BOSSES.length) ? BOSSES[i] : null; }
+export function bossRewardText(b) {
+  const r = (b && b.reward) || {};
+  const bits = [];
+  if (r.keys) bits.push('🔑 +' + r.keys);
+  if (r.chest && CHEST_TYPES[r.chest]) bits.push(CHEST_TYPES[r.chest].name + ' +1');
+  if (r.title) bits.push((r.title.gold ? '황금 칭호 ' : '칭호 ') + r.title.name);
+  return bits.join(' · ');
+}
+
 const DIFF_NUM_KEYS = ['aiSpeed', 'aiAccel', 'reaction', 'reach', 'aimErr', 'smashChance', 'dropChance', 'netAttack',
   'stamina', 'staminaDrain', 'guide', 'assist', 'aggr', 'lineMargin', 'read', 'perfectR', 'goodR', 'shuttle', 'tempo', 'aiErrMul', 'netRescue'];
 function lerpDiff(a, b, k) {
@@ -1196,7 +1294,7 @@ function lerpDiff(a, b, k) {
   return out;
 }
 /* 트로피에 따른 자동 AI 난이도 — D조 rookie → C조 mid → B~A조 mid~pro → 자강 pro → 선수 elite 곡선 */
-/* v1.28.90 — 매 프레임 activeDiff()→autoDiff() 가 lerpDiff 객체·pts 배열을 새로 만들던 것(GC) 캐시로 제거 */
+/* v1.28.91 — 매 프레임 activeDiff()→autoDiff() 가 lerpDiff 객체·pts 배열을 새로 만들던 것(GC) 캐시로 제거 */
 const _autoDiffCache = new Map();
 export function autoDiff(trophy) {
   const t = Math.max(0, Math.min(TROPHY_MAX, Math.round(trophy || 0)));
@@ -1436,14 +1534,14 @@ export function dailyTacticIds(dateStr, arenaIdx) {
 export const SHARE_CARD = { w: 1080, h: 1920 };
 
 /* ============================================================
- * v1.28.62 — 피더 공 9단계 인터랙티브 실전 튜토리얼
+ * v1.28.62 — 피더 공 4단계 인터랙티브 실전 튜토리얼
  *   · 1 이동 → 2 서브 → 3 클리어 → 4 드롭 → 5 헤어핀 → 6 드라이브 → 7 푸시 → 8 스매시 → 9 수비 커트
  *   · 각 단계: 실제로 공을 한 번 쳐 보고(이동은 착지 링 진입) 성공하면 다음 단계로
  *   · guide.dir: 'up'|'down'|'flat'|'move', guide.power: 'strong'|'soft'
  *   · expect: 이번 스와이프로 나와야 하는 실제 구질 키(SHOT)
  *   · incoming: 피딩 머신이 띄울 공(종류 kind · 각도 angle · 착지 목표 tx/tz · 상대 타구 표기 shotType)
  * ============================================================ */
-export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.90 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
+export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.28.91 — 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (+150 G) */
 /* v1.28.66 — 튜토리얼 3대 교정 (사용자 실기기 피드백):
  *  · "너무빨라" → 피더 공 속도 0.65× (0.60~0.70 범위) · 발사 전 준비 여유 1.0초(0.8~1.2초) + 시각 신호
  *  · "가려서 안보이고" → 가이드는 오른쪽 빈 코트 여백 · 문구/라벨은 상단/하단 여백(style.css v1.28.66)
@@ -1451,7 +1549,7 @@ export const TUTORIAL_REWARD = { keys: 1, coins: 150, chest: 'wood' };   /* v1.2
 export const TUTORIAL_SHUTTLE_SLOW = 0.65;
 export const TUTORIAL_READY_SEC = 1.0;
 export const TUTORIAL_STEPS = [
-  /* v1.28.90 — 초간단 4단계(20~25초): 이동 → 서브 → 리시브 → 스매시.
+  /* v1.28.91 — 초간단 4단계(20~25초): 이동 → 서브 → 리시브 → 스매시.
    *  · 실패·시간 초과로 막히지 않습니다(2회 빗나감·timeLimit 경과 → 부드럽게 다음 단계)
    *  · 1줄 말풍선 안내 + 👆 손가락 가이드(조이스틱/스와이프) + 빛나는 목표 원 */
   { id: 'move', no: 1, title: '이동', kicker: '조이스틱',

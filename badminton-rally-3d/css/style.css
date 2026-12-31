@@ -9545,7 +9545,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.28.90 — 🛒 상점 풀 리디자인 (사용자 참조 사진 · 환하고 쨍한 로열 블루/스카이 시안)
+ * v1.28.91 — 🛒 상점 풀 리디자인 (사용자 참조 사진 · 환하고 쨍한 로열 블루/스카이 시안)
  *   ⓪ 상점 모달 전체 밝기 업: 로열 블루 → 스카이 시안 그라데이션 + 밝은 시안 테두리 (글씨 대비 ≥ 4.5:1)
  *   ① 배너(assets/shop-banner-ref.webp — 참조 사진 원본) + 보유 열쇠·골드·획득 방법 ›
  *   ② 상위 3등급 상자: 에픽 보라 · 전설 골드(+왕관) · 히든 시안-화이트 — 방사형 발광 후광 + 떠오르는 별가루
@@ -9931,7 +9931,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.28.90 — 🎨 그래픽 화질 · 구질 라벨/콜아웃 확대 · 👆 온보딩 손가락 가이드 · 결과 화면 하단 버튼 잘림 수정
+ * v1.28.91 — 🎨 그래픽 화질 · 구질 라벨/콜아웃 확대 · 👆 온보딩 손가락 가이드 · 결과 화면 하단 버튼 잘림 수정
  * ============================================================ */
 
 /* ---------- 1) 그래픽 화질 세그먼트 (설정 › 화면 표시 · 고급) ---------- */
@@ -10131,7 +10131,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 #hud .stick-knob { will-change: transform; }
 
-/* ---------- v1.28.90 — 뒤로 가기 종료 확인 모달 (블루/시안 글래스) ---------- */
+/* ---------- v1.28.91 — 뒤로 가기 종료 확인 모달 (블루/시안 글래스) ---------- */
 #exit-confirm {
   z-index: 95;
   background: radial-gradient(120% 90% at 50% 10%, rgba(20, 90, 140, 0.55), rgba(4, 14, 28, 0.82));
@@ -10166,7 +10166,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 #exit-confirm #exit-cancel:active, #exit-confirm #exit-ok:active { transform: translateY(3px); }
 
-/* ---------- v1.28.90 — 파츠 '장착 중' 시안/체크 배지 · 연승 15연승 열쇠 배너 ---------- */
+/* ---------- v1.28.91 — 파츠 '장착 중' 시안/체크 배지 · 연승 15연승 열쇠 배너 ---------- */
 .bag-skin .bsp.eq {
   background: linear-gradient(180deg, #b9f4ff, #4fd4ff 70%, #1fb2e2) !important;
   color: #03202b !important; border-color: #0d88b3 !important; font-weight: 900;
@@ -10203,7 +10203,7 @@ body.onb-tut #onboard { display: none !important; }
 .ch-streak-banner .csb-sub { font-size: 10px; font-weight: 800; color: #7a5a10; }
 .sg-hl { color: #8a5200; font-weight: 900; }
 
-/* ---------- v1.28.90 — 🚨 WebGL 컨텍스트 크래시 안내 배너 (자동 복구 대기 · 다시 시작) ---------- */
+/* ---------- v1.28.91 — 🚨 WebGL 컨텍스트 크래시 안내 배너 (자동 복구 대기 · 다시 시작) ---------- */
 .gl-lost {
   position: fixed; inset: 0; z-index: 99; display: flex; align-items: center; justify-content: center;
   padding: 20px; background: rgba(4, 12, 24, 0.72); backdrop-filter: blur(8px);
@@ -10222,4 +10222,212 @@ body.onb-tut #onboard { display: none !important; }
   width: 100%; min-height: 48px; border: 0; border-radius: 14px; font-size: 15px; font-weight: 900; font-family: inherit;
   color: #091a22; background: linear-gradient(180deg, #9eebff 0%, #3ccdf6 52%, #24b4e2 100%);
   box-shadow: 0 4px 0 #0b6687, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+
+/* ============================================================
+ * v1.28.91 — 🔥 조 승급 BOSS전 (인트로 배너 · 결과 배너 · 도전 시트 보스 현황)
+ * ============================================================ */
+.boss-intro {
+  position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1;
+}
+.boss-intro.hidden { display: none !important; }
+.boss-intro .bi-vignette {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 44%, rgba(60, 6, 10, 0.30) 0%, rgba(24, 2, 6, 0.82) 58%, rgba(6, 0, 2, 0.96) 100%),
+    linear-gradient(180deg, rgba(10, 0, 2, 0.72), rgba(30, 4, 8, 0.86) 52%, rgba(8, 0, 2, 0.95));
+  animation: biFadeIn .22s ease-out both;
+}
+.boss-intro .bi-beam {
+  position: absolute; top: -24%; width: 42vw; height: 150vh; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 214, 92, 0.62) 0%, rgba(255, 150, 40, 0.34) 42%, rgba(200, 40, 30, 0.0) 100%);
+  filter: blur(6px); mix-blend-mode: screen; transform-origin: 50% 0%;
+  animation: biBeam 1.9s ease-out both;
+}
+.boss-intro .bi-beam-l { left: 6vw; transform: rotate(-16deg); }
+.boss-intro .bi-beam-r { right: 6vw; transform: rotate(16deg); animation-delay: .07s; }
+@keyframes biBeam {
+  0% { opacity: 0; }
+  16% { opacity: .92; }
+  72% { opacity: .78; }
+  100% { opacity: 0; }
+}
+@keyframes biFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.boss-intro .bi-flash {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 55% 40% at 50% 46%, rgba(255, 236, 150, 0.9), rgba(255, 120, 40, 0) 70%);
+  animation: biFlash .8s ease-out both;
+}
+@keyframes biFlash { 0% { opacity: 0; } 14% { opacity: .95; } 100% { opacity: 0; } }
+.boss-intro .bi-core {
+  position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0 18px; text-align: center; transform: translateY(-6vh);
+  animation: biCoreIn .46s cubic-bezier(.16, 1.5, .35, 1) both;
+}
+@keyframes biCoreIn {
+  0% { opacity: 0; transform: translateY(-2vh) scale(.6); }
+  62% { opacity: 1; transform: translateY(-6vh) scale(1.08); }
+  100% { opacity: 1; transform: translateY(-6vh) scale(1); }
+}
+.boss-intro .bi-kicker {
+  font-size: 15px; font-weight: 900; letter-spacing: .06em; color: #ffe9a8;
+  padding: 4px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, #b0161f, #6b0a12);
+  border: 2px solid #ffd45e; box-shadow: 0 0 18px rgba(255, 90, 60, 0.55), inset 0 1px 0 rgba(255,255,255,.25);
+  text-shadow: 0 1px 0 #3a0508;
+}
+.boss-intro .bi-title {
+  font-size: clamp(40px, 12vw, 58px); font-weight: 900; letter-spacing: -.01em; line-height: 1.02;
+  color: #fff6cf;
+  text-shadow: 0 0 26px rgba(255, 190, 60, 0.9), 0 4px 0 #7a1b0c, 0 7px 16px rgba(0, 0, 0, 0.8);
+  animation: biTitlePulse .7s ease-in-out .22s both;
+}
+@keyframes biTitlePulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.boss-intro .bi-name {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: clamp(24px, 7.2vw, 34px); font-weight: 900; color: #ffffff; letter-spacing: -.01em;
+  padding: 6px 20px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 210, 74, 0.22), rgba(120, 20, 14, 0.55));
+  border: 2px solid rgba(255, 212, 94, 0.85);
+  box-shadow: 0 0 24px rgba(255, 170, 50, 0.45), inset 0 1px 0 rgba(255,255,255,.25);
+  text-shadow: 0 2px 0 rgba(60, 6, 6, 0.9);
+}
+.boss-intro .bi-name span { font-size: 1.05em; }
+.boss-intro .bi-tag { font-size: 13px; font-weight: 800; color: #ffd9a0; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+
+/* 결과 화면 — 보스 격파/패배 배너 */
+#result .res-boss {
+  margin: 8px 0 2px; padding: 8px 12px; border-radius: 14px; text-align: left;
+  background: linear-gradient(180deg, rgba(255, 210, 74, 0.16), rgba(120, 20, 14, 0.42));
+  border: 1.5px solid rgba(255, 212, 94, 0.8);
+  box-shadow: 0 0 16px rgba(255, 170, 50, 0.22);
+  display: flex; flex-direction: column; gap: 3px;
+}
+#result .res-boss.hidden { display: none !important; }
+#result .res-boss.fail { background: linear-gradient(180deg, rgba(120, 30, 40, 0.35), rgba(40, 10, 16, 0.55)); border-color: rgba(255, 120, 110, 0.6); box-shadow: none; }
+#result .res-boss b.rb-line { font-size: 13px; font-weight: 900; color: #ffe680; letter-spacing: -.01em; }
+#result .res-boss.fail b.rb-line { color: #ffb4a8; }
+#result .res-boss small.rb-sub { font-size: 10.5px; font-weight: 700; color: #ffe3bd; line-height: 1.35; word-break: keep-all; }
+#result .res-boss .rb-title {
+  display: inline-block; margin-top: 2px; padding: 2px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 900; color: #2b1800;
+  background: linear-gradient(180deg, #fff6c4, #ffc93f); border: 1px solid #fffbe6;
+}
+#result .res-boss .rb-title.gold { background: linear-gradient(180deg, #fffbe0, #ffcf3a 55%, #e8a514); box-shadow: 0 0 12px rgba(255, 206, 84, 0.85); }
+
+/* 도전 시트 — 보스 현황 */
+.ch-boss-box { margin: 2px 0 8px; padding: 8px 10px 6px; border-radius: 14px; background: rgba(40, 10, 16, 0.55); border: 1.5px solid rgba(255, 200, 90, 0.45); }
+.ch-boss-box .cbb-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.ch-boss-box .cbb-head b { font-size: 12px; font-weight: 900; color: #ffe680; }
+.ch-boss-box .cbb-head small { font-size: 9.5px; font-weight: 800; color: #ffd9a0; }
+.ch-boss-list { display: flex; flex-direction: column; gap: 4px; }
+.ch-boss-row { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 10px; background: rgba(10, 6, 10, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); }
+.ch-boss-row .cbr-ico { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; background: linear-gradient(180deg, #7a1420, #3c0810); border: 1px solid rgba(255, 212, 94, 0.55); }
+.ch-boss-row .cbr-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ch-boss-row .cbr-mid b { font-size: 11.5px; font-weight: 900; color: #fff2cf; line-height: 1.2; }
+.ch-boss-row .cbr-mid small { font-size: 9px; font-weight: 700; color: #d9c2a8; line-height: 1.25; word-break: keep-all; }
+.ch-boss-row .cbr-st { flex: 0 0 auto; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,.08); color: #cfd8e2; white-space: nowrap; }
+.ch-boss-row.done { border-color: rgba(255, 212, 94, 0.6); background: rgba(80, 40, 8, 0.4); }
+.ch-boss-row.done .cbr-st { background: linear-gradient(180deg, #fff6c4, #ffc93f); color: #2b1800; }
+.ch-boss-row.cur { border-color: #ff8a5c; box-shadow: 0 0 12px rgba(255, 120, 60, 0.35); }
+.ch-boss-row.cur .cbr-st { background: linear-gradient(180deg, #ff9a6b, #d22b1f); color: #fff; }
+.ch-boss-row.locked .cbr-st { opacity: .8; }
+.ch-boss-titles { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; }
+.ch-boss-titles span { font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: linear-gradient(180deg, #fff6c4, #ffc93f); color: #2b1800; border: 1px solid #fffbe6; }
+.ch-boss-titles span.gold { background: linear-gradient(180deg, #fffbe0, #ffcf3a 55%, #e8a514); box-shadow: 0 0 10px rgba(255, 206, 84, 0.8); }
+
+/* VS 점수판 — 보스 태그 */
+#hud .sb-diff.boss { color: #ffe680 !important; text-shadow: 0 0 10px rgba(255, 170, 50, 0.65); }
+
+
+/* v1.28.91 — 🪙 골드 획득 비행/카운트업 (fxCoinFly) */
+.coin-fly { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
+.coin-fly .cf-coin {
+  position: absolute; left: 0; top: 0; font-size: 22px; line-height: 1; will-change: transform, opacity;
+  filter: drop-shadow(0 0 6px rgba(255,214,90,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.5));
+}
+.coin-fly .cf-coin.key { font-size: 19px; filter: drop-shadow(0 0 6px rgba(120,220,255,.9)) drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.top-coins.cf-pop, .top-keys.cf-pop, .gw-coins.cf-pop, .gw-keys.cf-pop, .g-coins.cf-pop, .th-pill.cf-pop, .res-tile.cf-pop {
+  animation: cfPillPop .36s cubic-bezier(.2,1.8,.4,1);
+}
+@keyframes cfPillPop { 0% { transform: scale(1); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+
+/* ============================================================
+ * v1.28.91 — 🛒 상점 가독성 대폭 개선 (부모님 실사용 피드백: "상점 글씨들이 작고 상자 크기가 작데")
+ *  ① 오늘의 상점 6칸: 3열×2줄 → 2열×3줄(카드 폭 +55%) · 아이콘 크게 · 이름 13.5px · 종류 11px · 가격 13.5px
+ *  ② 상위 3등급 상자: 여백 축소 + 상자 이미지 ×1.37(54×48 → 74×66) · 이름 13.5px · 확률 11px · 🔑 배지 12.5px
+ *  ③ 지갑/헤더/내 상자 4칸/갱신까지/획득 방법·확률 보기 버튼 글씨 한 단계 확대
+ *  ④ 320px 좁은 화면은 별도 축소 규칙으로 넘침 0 유지
+ * ============================================================ */
+#keychest .kc-sec-head b { font-size: 13.5px; }
+#keychest .kc-sec-head small { font-size: 10.5px; font-weight: 800; }
+#keychest .kc-w span { font-size: 10.5px; font-weight: 800; }
+#keychest .kc-w b { font-size: 17px; font-weight: 900; }
+#keychest .kc-guide-btn { font-size: 12.5px; font-weight: 900; padding: 0 12px; min-height: 42px; }
+#keychest .kc-odds-btn { font-size: 12px; font-weight: 900; height: 30px; padding: 0 10px; }
+#keychest .kcd-cd { font-size: 11px; font-weight: 900; padding: 3px 9px; }
+#keychest .kc-note { font-size: 10.5px; line-height: 1.55; }
+
+/* ① 상위 3등급 상자 — 여백 축소 + 이미지 확대 + 글씨 확대 */
+#keychest .kc-shop-chests { gap: 6px; padding-top: 8px; }
+#keychest .kcc-shop { padding: 15px 2px 7px; gap: 2px; }
+#keychest .kcc-shop .kcs-grade { font-size: 9.5px; padding: 2px 7px; top: -10px; }
+#keychest .kcc-shop .kcs-crown { font-size: 10px; }
+#keychest .kcc-shop .kcs-art { width: 74px; height: 66px; margin: -2px 0 -1px; }
+#keychest .kcc-shop .kcs-name { font-size: 13.5px; font-weight: 900; line-height: 1.18; }
+#keychest .kcc-shop .kcs-meta { font-size: 11px; font-weight: 800; }
+#keychest .kcc-shop .kcs-buy { font-size: 12.5px; font-weight: 900; padding: 3px 8px; margin-top: 2px; }
+#keychest .kcc-shop .kcs-have { font-size: 11px; font-weight: 800; }
+
+/* ② 오늘의 상점 6칸 — 2열 × 3줄(카드 폭 +55%) */
+#keychest .kc-daily-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#keychest .kcd-cell, #keychest .kcd-cell.skin {
+  min-height: 104px; padding: 8px 8px 7px; gap: 2px; border-radius: 15px;
+}
+#keychest .kcd-cell .kcd-ico { font-size: 32px; line-height: 1.1; }
+#keychest .kcd-cell .kcd-grade, #keychest .kcd-cell.skin .kcd-grade { font-size: 11.5px; font-weight: 800; }
+#keychest .kcd-cell .kcd-name { font-size: 14px; font-weight: 800; line-height: 1.22; }
+#keychest .kcd-cell .kcd-price, #keychest .kcd-cell.poor .kcd-price { font-size: 14px; font-weight: 900; padding: 3px 10px; margin-top: 3px; }
+#keychest .kcd-cell .kcd-hot { font-size: 9.5px; padding: 2px 7px; top: -8px; right: 6px; }
+
+/* ③ 내 상자 4칸 */
+#keychest .kc-chest .kcc-name { font-size: 13.5px; font-weight: 900; }
+#keychest .kc-chest .kcc-state { font-size: 11px; font-weight: 800; }
+#keychest .kc-chest .kcc-key { font-size: 12px; font-weight: 900; min-height: 32px; padding: 6px 8px; }
+#keychest .kc-attend { padding: 9px 11px 10px; }
+#keychest .kc-attend .att-head b { font-size: 13px; }
+#keychest .kc-attend .att-ms b { font-size: 11px; }
+
+/* ④ 320px 좁은 화면 — 살짝만 줄여 넘침 0 (여전히 이전 버전보다 큼) */
+@media (max-width: 360px) {
+  #keychest .kc-sec-head b { font-size: 12px; }
+  #keychest .kc-sec-head small { font-size: 9.5px; }
+  #keychest .kc-guide-btn { font-size: 11.5px; padding: 0 9px; }
+  #keychest .kc-odds-btn { font-size: 10.5px; height: 26px; padding: 0 8px; }
+  #keychest .kcd-cd { font-size: 9.5px; padding: 2px 7px; }
+  #keychest .kc-w span { font-size: 9.5px; }
+  #keychest .kc-w b { font-size: 15px; }
+  #keychest .kcc-shop { padding: 14px 1px 6px; }
+  #keychest .kcc-shop .kcs-grade { font-size: 8.5px; padding: 2px 5px; }
+  #keychest .kcc-shop .kcs-art { width: 62px; height: 56px; }
+  #keychest .kcc-shop .kcs-name { font-size: 12px; }
+  #keychest .kcc-shop .kcs-meta { font-size: 9.5px; }
+  #keychest .kcc-shop .kcs-buy { font-size: 11px; padding: 2px 6px; }
+  #keychest .kcc-shop .kcs-have { font-size: 9.5px; }
+  #keychest .kc-daily-grid { gap: 6px; }
+  #keychest .kcd-cell, #keychest .kcd-cell.skin { min-height: 96px; padding: 7px 6px 6px; }
+  #keychest .kcd-cell .kcd-ico { font-size: 28px; }
+  #keychest .kcd-cell .kcd-grade, #keychest .kcd-cell.skin .kcd-grade { font-size: 10.5px; }
+  #keychest .kcd-cell .kcd-name { font-size: 12.5px; }
+  #keychest .kcd-cell .kcd-price, #keychest .kcd-cell.poor .kcd-price { font-size: 12.5px; padding: 3px 8px; }
+  #keychest .kc-chest .kcc-name { font-size: 12px; }
+  #keychest .kc-chest .kcc-state { font-size: 10px; }
+  #keychest .kc-chest .kcc-key { font-size: 11px; }
 }

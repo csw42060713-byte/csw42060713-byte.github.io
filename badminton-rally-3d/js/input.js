@@ -34,7 +34,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.28.90';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.28.91';
 
 /* 스와이프 시작 잡음(손가락이 닿을 때의 흔들림)으로 보지 않을 최소 이동량 */
 const NOISE_PX = 5;
@@ -407,7 +407,7 @@ export class Input {
   }
 
   _knob(dx, dy) {
-    /* v1.28.90 — pointermove 마다 style.transform 을 쓰지 않고 프레임당 1회 translate3d 로 GPU 합성
+    /* v1.28.91 — pointermove 마다 style.transform 을 쓰지 않고 프레임당 1회 translate3d 로 GPU 합성
      *  (입력 이벤트가 여러 번 와도 레이아웃 계산 0 · 마지막 값만 rAF 에서 반영 → 입력 지연·끊김 최소화) */
     this._knobPendX = dx; this._knobPendY = dy;
     if (!this.el.knob) return;

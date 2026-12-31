@@ -13,6 +13,7 @@
  *  · 라켓 진화 단계(evo)가 높을수록 파편·빛줄기 수와 크기가 커집니다.
  * ============================================================ */
 import * as THREE from 'three';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.28.91';
 
 const WHITE = '#ffffff';
 
@@ -59,50 +60,60 @@ export function fxSig(id) { return FX_SIG[id] || FX_PALETTE.none.ring; }
 function burstTex() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const cx = 64, cy = 64;
-  const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 64);
-  rg.addColorStop(0, 'rgba(255,255,255,1)');
-  rg.addColorStop(0.18, 'rgba(255,255,255,0.75)');
-  rg.addColorStop(0.45, 'rgba(255,255,255,0.18)');
-  rg.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, 128, 128);
-  // 방사형 빛살 8개
-  g.translate(cx, cy);
-  for (let i = 0; i < 8; i++) {
+  const paint = (g) => {
     g.save();
-    g.rotate((i / 8) * Math.PI * 2);
-    const lg = g.createLinearGradient(0, 0, 62, 0);
-    lg.addColorStop(0, 'rgba(255,255,255,0.95)');
-    lg.addColorStop(0.5, 'rgba(255,255,255,0.34)');
-    lg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = lg;
-    g.beginPath();
-    g.moveTo(0, -3.0);
-    g.lineTo(62, 0);
-    g.lineTo(0, 3.0);
-    g.closePath();
-    g.fill();
+    try { g.clearRect(0, 0, 128, 128); } catch (e) { /* 무시 */ }
+    const cx = 64, cy = 64;
+    const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 64);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.18, 'rgba(255,255,255,0.75)');
+    rg.addColorStop(0.45, 'rgba(255,255,255,0.18)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 128, 128);
+    // 방사형 빛살 8개
+    g.translate(cx, cy);
+    for (let i = 0; i < 8; i++) {
+      g.save();
+      g.rotate((i / 8) * Math.PI * 2);
+      const lg = g.createLinearGradient(0, 0, 62, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      lg.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+      lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(0, -3.0);
+      g.lineTo(62, 0);
+      g.lineTo(0, 3.0);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
     g.restore();
-  }
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 
 function radialTex(inner, outer) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, inner);
-  grd.addColorStop(0.35, outer);
-  grd.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 128, 128); } catch (e) { /* 무시 */ }
+    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, inner);
+    grd.addColorStop(0.35, outer);
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 
@@ -110,16 +121,20 @@ function radialTex(inner, outer) {
 function streakTex() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 16;
-  const g = c.getContext('2d');
-  const grd = g.createLinearGradient(0, 0, 128, 0);
-  grd.addColorStop(0, 'rgba(255,255,255,0)');
-  grd.addColorStop(0.42, 'rgba(255,255,255,0.95)');
-  grd.addColorStop(0.62, 'rgba(255,255,255,0.85)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 16);
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 128, 16); } catch (e) { /* 무시 */ }
+    const grd = g.createLinearGradient(0, 0, 128, 0);
+    grd.addColorStop(0, 'rgba(255,255,255,0)');
+    grd.addColorStop(0.42, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(0.62, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 16);
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 
@@ -1055,22 +1070,25 @@ export class SpeedTrail {
 function skidTex() {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 128;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, 64, 128);
-  // 가운데가 진하고 가장자리로 흐려지는 두 줄 스키드
-  [-13, 13].forEach((dx) => {
-    const grd = g.createLinearGradient(0, 0, 0, 128);
-    grd.addColorStop(0, 'rgba(255,255,255,0)');
-    grd.addColorStop(0.18, 'rgba(255,255,255,0.85)');
-    grd.addColorStop(0.82, 'rgba(255,255,255,0.55)');
-    grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grd;
-    g.beginPath();
-    g.ellipse(32 + dx, 64, 5.5, 58, 0, 0, Math.PI * 2);
-    g.fill();
-  });
+  const paint = (g) => {
+    g.clearRect(0, 0, 64, 128);
+    // 가운데가 진하고 가장자리로 흐려지는 두 줄 스키드
+    [-13, 13].forEach((dx) => {
+      const grd = g.createLinearGradient(0, 0, 0, 128);
+      grd.addColorStop(0, 'rgba(255,255,255,0)');
+      grd.addColorStop(0.18, 'rgba(255,255,255,0.85)');
+      grd.addColorStop(0.82, 'rgba(255,255,255,0.55)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd;
+      g.beginPath();
+      g.ellipse(32 + dx, 64, 5.5, 58, 0, 0, Math.PI * 2);
+      g.fill();
+    });
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 

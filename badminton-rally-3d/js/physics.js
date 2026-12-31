@@ -2,7 +2,7 @@
  * physics.js — 셔틀콕 비행(2차 항력) · 샷 궤적 솔버 · 네트/테이프
  *  · 일반 공의 둥근 포물선이 아니라, 초반 폭발적 감속 → 거의 수직 낙하.
  * ============================================================ */
-import { COURT, PHYS } from './config.js?v=1.28.90';
+import { COURT, PHYS } from './config.js?v=1.28.91';
 
 const G = PHYS.G;
 const K = PHYS.DRAG;
@@ -109,7 +109,7 @@ export function simulate(p, v, opt) {
   return { landX: x, landZ: z, t, net: netInfo, apex, hitNet: false, tape: tapeHit, timeout: true, ceiling: ceilingHit }; 
 }
 
-/* v1.28.90 — 라이브 스텝마다 new {} 이벤트 객체를 만들던 것(프레임당 2~4회 + 예측 루프 수십 회 → GC 부담)을
+/* v1.28.91 — 라이브 스텝마다 new {} 이벤트 객체를 만들던 것(프레임당 2~4회 + 예측 루프 수십 회 → GC 부담)을
  *  모듈 스크래치로 재사용합니다. 호출부는 반환값을 같은 프레임 안에서 즉시 읽기만 합니다. */
 const _advEv = { ceiling: false, netX: 0, hitNet: false, netY: 0, tape: false, tapeY: 0, cross: undefined, land: false };
 /** 라이브 스텝 (게임 루프에서 직접 사용) — 반환: 이벤트(재사용 스크래치) */

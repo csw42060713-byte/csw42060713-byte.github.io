@@ -2,7 +2,8 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.28.90';
+import { RacketTrail } from './racket.js?v=1.28.91';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.28.91';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -10,31 +11,39 @@ import { RacketTrail } from './racket.js?v=1.28.90';
 function rimSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 10, 32, 32, 31);
-  grd.addColorStop(0, 'rgba(20,40,55,0)');
-  grd.addColorStop(0.62, 'rgba(20,40,55,0)');
-  grd.addColorStop(0.82, 'rgba(16,34,48,0.85)');
-  grd.addColorStop(1, 'rgba(16,34,48,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 64, 64); } catch (e) { /* 무시 */ }
+    const grd = g.createRadialGradient(32, 32, 10, 32, 32, 31);
+    grd.addColorStop(0, 'rgba(20,40,55,0)');
+    grd.addColorStop(0.62, 'rgba(20,40,55,0)');
+    grd.addColorStop(0.82, 'rgba(16,34,48,0.85)');
+    grd.addColorStop(1, 'rgba(16,34,48,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 
 function glowSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-  grd.addColorStop(0.3, 'rgba(255,255,255,0.35)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 64, 64); } catch (e) { /* 무시 */ }
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grd.addColorStop(0.3, 'rgba(255,255,255,0.35)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 
@@ -42,16 +51,20 @@ function glowSprite() {
 function arcDotTex() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(16, 16, 1, 16, 16, 15);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.55, 'rgba(255,255,255,0.92)');
-  grd.addColorStop(0.82, 'rgba(255,255,255,0.35)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 32, 32);
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 32, 32); } catch (e) { /* 무시 */ }
+    const grd = g.createRadialGradient(16, 16, 1, 16, 16, 15);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.55, 'rgba(255,255,255,0.92)');
+    grd.addColorStop(0.82, 'rgba(255,255,255,0.35)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 32, 32);
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 const ARC_MAX = 64;
@@ -63,59 +76,67 @@ function featherTex() {
   const w = 512, h = 128, n = 16;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  /* 바탕: 깃털 안쪽 밝은 크림 → 끝부분 흰색 */
-  const bg = g.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#f6f2e4');
-  bg.addColorStop(0.55, '#ffffff');
-  bg.addColorStop(1, '#eef3f0');
-  g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  const cw = w / n;
-  for (let i = 0; i < n; i++) {
-    const x0 = i * cw;
-    /* 깃 사이 경계 홈(살짝 어두운 선) */
-    g.fillStyle = 'rgba(70,92,84,0.28)';
-    g.fillRect(x0, 0, 1.4, h);
-    g.fillStyle = 'rgba(70,92,84,0.10)';
-    g.fillRect(x0 + 1.4, 0, 3, h);
-    /* 깃축(줄기) — 깃 끝 쪽으로 가늘게 */
-    const cx = x0 + cw * 0.5;
-    const sg = g.createLinearGradient(0, 0, 0, h);
-    sg.addColorStop(0, 'rgba(186,176,148,0.95)');
-    sg.addColorStop(1, 'rgba(228,224,208,0.55)');
-    g.strokeStyle = sg; g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.stroke();
-    /* 깃가지 결 — 줄기에서 양쪽으로 비스듬히 뻗는 미세 선 */
-    g.lineWidth = 1;
-    g.strokeStyle = 'rgba(150,162,158,0.34)';
-    for (let y = 6; y < h; y += 7) {
-      const len = cw * 0.42;
-      g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + len, y + 5); g.stroke();
-      g.beginPath(); g.moveTo(cx, y); g.lineTo(cx - len, y + 5); g.stroke();
+  const paint = (g) => {
+    try { g.clearRect(0, 0, w, h); } catch (e) { /* 무시 */ }
+    /* 바탕: 깃털 안쪽 밝은 크림 → 끝부분 흰색 */
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#f6f2e4');
+    bg.addColorStop(0.55, '#ffffff');
+    bg.addColorStop(1, '#eef3f0');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const cw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = i * cw;
+      /* 깃 사이 경계 홈(살짝 어두운 선) */
+      g.fillStyle = 'rgba(70,92,84,0.28)';
+      g.fillRect(x0, 0, 1.4, h);
+      g.fillStyle = 'rgba(70,92,84,0.10)';
+      g.fillRect(x0 + 1.4, 0, 3, h);
+      /* 깃축(줄기) — 깃 끝 쪽으로 가늘게 */
+      const cx = x0 + cw * 0.5;
+      const sg = g.createLinearGradient(0, 0, 0, h);
+      sg.addColorStop(0, 'rgba(186,176,148,0.95)');
+      sg.addColorStop(1, 'rgba(228,224,208,0.55)');
+      g.strokeStyle = sg; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.stroke();
+      /* 깃가지 결 — 줄기에서 양쪽으로 비스듬히 뻗는 미세 선 */
+      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(150,162,158,0.34)';
+      for (let y = 6; y < h; y += 7) {
+        const len = cw * 0.42;
+        g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + len, y + 5); g.stroke();
+        g.beginPath(); g.moveTo(cx, y); g.lineTo(cx - len, y + 5); g.stroke();
+      }
+      /* 깃 끝의 옅은 회색 테두리(깃털 끝 질감) */
+      g.fillStyle = 'rgba(205,214,212,0.5)';
+      g.fillRect(x0 + 2, h - 4, cw - 4, 4);
     }
-    /* 깃 끝의 옅은 회색 테두리(깃털 끝 질감) */
-    g.fillStyle = 'rgba(205,214,212,0.5)';
-    g.fillRect(x0 + 2, h - 4, cw - 4, 4);
-  }
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 function corkTex() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#f4ecdb'; g.fillRect(0, 0, 64, 64);
-  for (let i = 0; i < 110; i++) {
-    g.fillStyle = 'rgba(196,176,142,' + (0.18 + Math.random() * 0.25) + ')';
-    g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 0.6 + Math.random() * 1.4, 0, Math.PI * 2); g.fill();
-  }
-  /* 가죽 랩 이음선 */
-  g.strokeStyle = 'rgba(160,140,110,0.45)'; g.lineWidth = 1.5;
-  g.beginPath(); g.moveTo(0, 32); g.lineTo(64, 32); g.stroke();
+  const paint = (g) => {
+    try { g.clearRect(0, 0, 64, 64); } catch (e) { /* 무시 */ }
+    g.fillStyle = '#f4ecdb'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 110; i++) {
+      g.fillStyle = 'rgba(196,176,142,' + (0.18 + Math.random() * 0.25) + ')';
+      g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 0.6 + Math.random() * 1.4, 0, Math.PI * 2); g.fill();
+    }
+    /* 가죽 랩 이음선 */
+    g.strokeStyle = 'rgba(160,140,110,0.45)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 32); g.lineTo(64, 32); g.stroke();
+  };
+  paint(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  registerCanvasRepaint(() => { paint(c.getContext('2d')); t.needsUpdate = true; });
   return t;
 }
 

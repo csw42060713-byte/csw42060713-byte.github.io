@@ -138,6 +138,67 @@ const RIVAL_TINT = { tops: '#d93b44', bottoms: '#1f2229', shoes: '#2b2f38' };
  *  눈·눈썹·입(Eye/Brow/Eyeline/Mouth) 원화 장식은 건드리지 않습니다. */
 const FACE_SKIN_TINT = '#e0b49a';
 const _recolorCache = new Map();
+/* v1.28.91 — GPU 컨텍스트 복구 후 2D 캔버스 내용 소실 대비: 재채색 캔버스 텍스처 재그리기 목록 */
+const _recolorReg = [];
+function _recolorPaint(c, img, hex) {
+  const w = img.width, h = img.height;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  const im = g.getImageData(0, 0, w, h); const d = im.data;
+  const tr = parseInt(hex.slice(1, 3), 16), tg = parseInt(hex.slice(3, 5), 16), tb = parseInt(hex.slice(5, 7), 16);
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const L = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;      // 원본 휘도 0..1
+    const k = 0.42 + Math.min(1, L * 1.30) * 0.38;                               // 어두운 주름은 남기고 밝은 면은 색이 살게(과노출 방지 — 최대 0.80)
+    d[i] = Math.min(255, Math.round(tr * k)); d[i + 1] = Math.min(255, Math.round(tg * k)); d[i + 2] = Math.min(255, Math.round(tb * k));
+  }
+  g.putImageData(im, 0, 0);
+}
+/** v1.28.91 — GPU 복구 시 재채색 캔버스 텍스처(하린 상의·하의·신발)를 다시 그립니다. */
+/** v1.28.91 — 검증용: 재채색 캔버스 텍스처(의상) 상태 — GPU 복구 후 빈 캔버스(blank)가 남지 않았는지 확인 */
+/** v1.28.91 — 검증용: 재채색 캔버스 텍스처(의상) 상태 — 전체 캔버스를 샘플링해 빈 캔버스(blank)가 남았는지 확인 */
+export function vrmRecolorStats() {
+  const out = { total: _recolorReg.length, blank: 0, list: [] };
+  for (let i = 0; i < _recolorReg.length; i++) {
+    const r = _recolorReg[i];
+    let st = null;
+    try {
+      const c = r.tex.image;
+      const g = c.getContext('2d');
+      const w = c.width, h = c.height;
+      const d = g.getImageData(0, 0, w, h).data;
+      const stride = Math.max(1, Math.floor(w * h / 4096));
+      let a = 0, n = 0, op = 0, rr = 0, gg = 0, bb = 0;
+      for (let idx = 0; idx < w * h; idx += stride) {
+        const k = idx * 4;
+        a += d[k + 3]; n++;
+        if (d[k + 3] > 16) { op++; rr += d[k]; gg += d[k + 1]; bb += d[k + 2]; }
+      }
+      const cov = op / Math.max(1, n);
+      st = { hex: r.hex, w: w, h: h, cov: +cov.toFixed(3), a: Math.round(a / Math.max(1, n)), mean: op ? Math.round((rr + gg + bb) / (3 * op)) : 0,
+        r: op ? Math.round(rr / op) : 0, g: op ? Math.round(gg / op) : 0, b: op ? Math.round(bb / op) : 0 };
+      if (st.cov < 0.02 || st.mean < 6) out.blank += 1;
+    } catch (e) { st = { err: String(e && e.message || e) }; }
+    out.list.push(st);
+  }
+  return out;
+}
+export function repaintVrmCanvasTextures() {
+  let n = 0;
+  for (let i = 0; i < _recolorReg.length; i++) {
+    const r = _recolorReg[i];
+    try {
+      const img = r.img;
+      if (!img || !img.width) continue;
+      _recolorPaint(r.tex.image, img, r.hex);
+      r.tex.needsUpdate = true;
+      n += 1;
+    } catch (e) { /* 무시 */ }
+  }
+  return n;
+}
 function recolorTex(map, hex, key) {
   if (!map || !map.image || !map.image.width) return null;
   const ck = (map.uuid || '') + '|' + key;
@@ -146,23 +207,14 @@ function recolorTex(map, hex, key) {
     const img = map.image;
     const w = img.width, h = img.height;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, w, h);
-    const im = g.getImageData(0, 0, w, h); const d = im.data;
-    const tr = parseInt(hex.slice(1, 3), 16), tg = parseInt(hex.slice(3, 5), 16), tb = parseInt(hex.slice(5, 7), 16);
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] === 0) continue;
-      const L = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;      // 원본 휘도 0..1
-      const k = 0.42 + Math.min(1, L * 1.30) * 0.38;                               // 어두운 주름은 남기고 밝은 면은 색이 살게(과노출 방지 — 최대 0.80)
-      d[i] = Math.min(255, Math.round(tr * k)); d[i + 1] = Math.min(255, Math.round(tg * k)); d[i + 2] = Math.min(255, Math.round(tb * k));
-    }
-    g.putImageData(im, 0, 0);
+    _recolorPaint(c, img, hex);
     const tex = new THREE.CanvasTexture(c);
     tex.flipY = map.flipY; tex.wrapS = map.wrapS; tex.wrapT = map.wrapT;
     tex.colorSpace = map.colorSpace; tex.anisotropy = map.anisotropy || 1;
     tex.minFilter = map.minFilter; tex.magFilter = map.magFilter;
     tex.needsUpdate = true;
     _recolorCache.set(ck, tex);
+    _recolorReg.push({ tex: tex, img: img, hex: hex });
     return tex;
   } catch (e) { return null; }
 }
@@ -350,7 +402,7 @@ export class VrmAvatar {
      *  · 손바닥 굽힘 방향 N = normalize(cross(손끝 방향 F, 손허리 선 K)) — VRoid T-포즈(손바닥 아래) 기준
      *  · 각 관절의 굽힘 축 = normalize(cross(그 관절의 손끝 방향, N)) 을 관절 로컬 축으로 바꿔 미리 곱해 둡니다 */
     this.curlMap = new Map();
-    /* v1.28.90 — 양손 손가락 포즈 맵(그립·주먹·브이·둥근손·편안·활짝). 오른손=라켓 그립, 왼손=빈손 귀여운 포즈 */
+    /* v1.28.91 — 양손 손가락 포즈 맵(그립·주먹·브이·둥근손·편안·활짝). 오른손=라켓 그립, 왼손=빈손 귀여운 포즈 */
     this.handCurl = { R: {}, L: {} };
     this.fingerSide = new Map();
     try {
@@ -491,11 +543,11 @@ export class VrmAvatar {
     this._eTmp = new THREE.Euler();
 
     /* ---- 표정 상태 ---- */
-    this.blinkNext = 3.2 + Math.random() * 3.0;   /* v1.28.90 — 깜빡임은 드물게(4.5~7.7초 간격) · 1회 0.085초 */
+    this.blinkNext = 3.2 + Math.random() * 3.0;   /* v1.28.91 — 깜빡임은 드물게(4.5~7.7초 간격) · 1회 0.085초 */
     this.blinkT = -1;
     this.happy = 0;
-    this.smile = 0;      /* v1.28.90 — 눈 뜬 미소(Fcl_ALL_Fun) */
-    this.joy = 0;        /* v1.28.90 — 입꼬리만 살짝(ALL_Joy 소량) */
+    this.smile = 0;      /* v1.28.91 — 눈 뜬 미소(Fcl_ALL_Fun) */
+    this.joy = 0;        /* v1.28.91 — 입꼬리만 살짝(ALL_Joy 소량) */
     this.surprised = 0;
     this.relaxed = 0;
 
@@ -714,7 +766,7 @@ export class VrmAvatar {
     const wz = this._roll * 0.14 + 0.085 * shLoad * shSide - 0.035 * shPush * shSide;
     this._qExtra.setFromEuler(this._eTmp.set(wx, 0, wz, 'XYZ'));
 
-    /* v1.28.90 — 양손 손가락 포즈 선택: 오른손=라켓 그립(기본) · 왼손=편안히 살짝 오므린 귀여운 손.
+    /* v1.28.91 — 양손 손가락 포즈 선택: 오른손=라켓 그립(기본) · 왼손=편안히 살짝 오므린 귀여운 손.
      *  톡! 반응에서는 브이(peace)·주먹(fist)·둥근손(soft)·활짝(open) — 오른손도 라켓을 숨긴 순간엔 둥근/활짝 손 */
     const laId = ath.lobbyA ? ath.lobbyA.id : '';
     let poseL = 'relaxed', poseR = 'grip';
@@ -755,7 +807,7 @@ export class VrmAvatar {
         if (fside) {
           const tgt = this.handCurl[fside] && this.handCurl[fside][this._fingerPose[fside]];
           const q = tgt && tgt.get(o);
-          if (q) o.quaternion.slerp(q, fk);     /* v1.28.90 — 손가락을 부드럽게 말아/펴기 */
+          if (q) o.quaternion.slerp(q, fk);     /* v1.28.91 — 손가락을 부드럽게 말아/펴기 */
         }
         this.wq[i].multiplyQuaternions(pw, o.quaternion);
       }
@@ -770,7 +822,7 @@ export class VrmAvatar {
     }
 
     /* ---- 표정: 깜빡임(0.085초·드물게) · 밝은 미소(눈 뜬 Fcl_ALL_Fun + 입꼬리만 살짝 ALL_Joy) ----
-     *  v1.28.90 — VRoid 'ALL_Joy' 는 눈을 감은 ^^ 웃음이라 로비 기본/톡!에서 눈이 반쯤 감긴 졸린 얼굴로 보였습니다.
+     *  v1.28.91 — VRoid 'ALL_Joy' 는 눈을 감은 ^^ 웃음이라 로비 기본/톡!에서 눈이 반쯤 감긴 졸린 얼굴로 보였습니다.
      *  이제 눈을 뜬 'ALL_Fun'(미소)이 기본이고, ALL_Joy 는 입꼬리를 살짝 올리는 소량(0.04~0.12)만 섞습니다. */
     const BLINK_DUR = 0.085;
     this.blinkNext -= dt;

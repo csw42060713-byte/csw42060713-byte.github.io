@@ -9,7 +9,8 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.28.90';
+import { buildRacketModel } from './racket.js?v=1.28.91';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.28.91';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -105,7 +106,7 @@ function _startStep(st, key, tx, tz, dur, hold, lift, ankY, ease) {
  *   · 하린 '깜찍 윙크'는 머리 위 핑크 하트 💕 팝업 + 두 손 하트 + 활짝 웃음(hearts: true).
  * ============================================================ */
 export const LOBBY_TAP_SIWOO = [
-  /* v1.28.90 — 실시간 rAF 톡! 지속 보강: 진입 0.14초 → 피크 유지 1.2초 이상 → 복귀 0.35초 */
+  /* v1.28.91 — 실시간 rAF 톡! 지속 보강: 진입 0.14초 → 피크 유지 1.2초 이상 → 복귀 0.35초 */
   { id: 'fist_bump', name: '주먹 불끈', icon: '✊', line: '한 판 가자!', dur: 1.80 },
   { id: 'cool_hi', name: '쿨한 손인사', icon: '😎', line: '어, 왔어?', dur: 1.80 },
   { id: 'racket_tap', name: '라켓 톡톡', icon: '🏸', line: '가볍게 톡!', dur: 1.90 },
@@ -453,7 +454,8 @@ function placeLock(group, material, az, y, fAz, fUp, hLen, hWid, hThk, embed) {
   return m;
 }
 
-/* v1.28.57 — 2D 캔버스 → CanvasTexture 도우미 */
+/* v1.28.57 — 2D 캔버스 → CanvasTexture 도우미
+ *  v1.28.91 — GPU 컨텍스트 복구 후 캔버스 내용 소실 대비: 마지막 그리기 함수를 기억해 재페인트 등록 */
 function makeCanvasTex(size, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
@@ -461,7 +463,9 @@ function makeCanvasTex(size, draw) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const o = { canvas, ctx, tex, redraw(fn) { ctx.clearRect(0, 0, size, size); fn(ctx, size); tex.needsUpdate = true; } };
+  let lastDraw = draw;
+  const o = { canvas, ctx, tex, redraw(fn) { lastDraw = fn; ctx.clearRect(0, 0, size, size); fn(ctx, size); tex.needsUpdate = true; } };
+  registerCanvasRepaint(() => { ctx.clearRect(0, 0, size, size); lastDraw(ctx, size); tex.needsUpdate = true; });
   draw(ctx, size);
   return o;
 }
@@ -1635,7 +1639,7 @@ export class Athlete {
   _lobbyPose(dt, female, t) {
     const br = Math.sin(t * 1.7);            // 부드러운 어깨 호흡(세로 바운스 없음)
     let o;
-    /* v1.28.90 — 로비 기본 자세: 몸통·머리 정면 0°(어깨·눈 좌우 대칭) · 턱 당김 0 · 고개는 3° 정도 귀엽게만 기울임 */
+    /* v1.28.91 — 로비 기본 자세: 몸통·머리 정면 0°(어깨·눈 좌우 대칭) · 턱 당김 0 · 고개는 3° 정도 귀엽게만 기울임 */
     if (!female) {
       /* 시우 — 오른팔을 몸 바깥으로 살짝 떼어 라켓을 오른쪽 옆구리~어깨 바깥에 세워 든다(관통 0·얼굴 가림 0) */
       o = { lx: 0.05 + 0.015 * br, sy: 0.0, lz: -0.32, le: -0.60 - 0.015 * br, lw: -1.40, ly: -0.30, lroll: -1.30,
@@ -1652,7 +1656,7 @@ export class Athlete {
       const e = this.lobbyA;
       e.t += dt;
       const k = Math.min(1, e.t / e.dur);
-      /* v1.28.90 — 실시간 rAF 재점검 반영(절대 시간 곡선): 빠른 진입 0.14초 → 피크 유지(dur−0.49초, 전 종목 ≥1.2초) → 부드러운 복귀 0.35초.
+      /* v1.28.91 — 실시간 rAF 재점검 반영(절대 시간 곡선): 빠른 진입 0.14초 → 피크 유지(dur−0.49초, 전 종목 ≥1.2초) → 부드러운 복귀 0.35초.
        *  비율 곡선(k/0.14·k>0.80)은 1.4초 반응에서 피크 유지가 0.7초뿐이라 다른 자세에 묻혀 실시간 톡!이 짧게 느껴졌습니다. */
       const inK = Math.min(1, e.t / 0.14);
       const holdEnd = Math.max(0.34, e.dur - 0.35);
@@ -1700,7 +1704,7 @@ export class Athlete {
           head: -0.07 - up * 0.03, headZ: 0.02, torso: -0.05, torsoZ: 0.0, body: 0.014 * up };
       }
       /* ---------------- 하린 4종 ---------------- */
-      case 'wink_heart': {       // v1.28.90 — 와이드 오버헤드 하트(사용자 "하트가 이상한데?" 교정): 어깨를 크게 올리고(어깨 x −1.04 · z ∓2.33 · y ±0.81) 팔꿈치를 좌우 바깥(≈±0.22m) 정면 앞·눈썹 높이로 벌린 뒤, 아래팔은 정수리 위 중앙으로 모아 펼친 두 손끝이 머리 위에서 콕 만남(라켓 숨김 · 핑크 하트 💕)
+      case 'wink_heart': {       // v1.28.91 — 와이드 오버헤드 하트(사용자 "하트가 이상한데?" 교정): 어깨를 크게 올리고(어깨 x −1.04 · z ∓2.33 · y ±0.81) 팔꿈치를 좌우 바깥(≈±0.22m) 정면 앞·눈썹 높이로 벌린 뒤, 아래팔은 정수리 위 중앙으로 모아 펼친 두 손끝이 머리 위에서 콕 만남(라켓 숨김 · 핑크 하트 💕)
         const sw = Math.sin(e.t * 6.2);
         const beat = Math.max(0, Math.sin(Math.min(1, k * 1.3) * Math.PI));
         return { lx: -1.038, sy: 0.814, lz: -2.332 + sw * 0.015, le: -1.375 - beat * 0.05, lw: 0.10, ly: 0.0, lroll: 0.0,
@@ -2084,8 +2088,16 @@ export class Athlete {
     /* v1.26.1 — 점프 스매시는 체공(약 0.9초)에 맞춰 스윙을 조금 길게 잡습니다.
      *  그래야 로딩(라켓 등 뒤) → 교차 → 임팩트가 공중에서 다 보입니다. */
     const dur = fake ? 0.54 : (type === 'jumpSmash' ? 0.56 : type === 'jumpCut' ? 0.52 : (type === 'smash' ? 0.5 : 0.46));
+    /* v1.28.91 — [스윙 싱크] 구질별 "라켓 헤드가 공을 통과하는 임팩트 프레임"의 정규화 포즈 값 hitP.
+     *  (아래 _swingPose 단계 상수와 일치: 오버헤드 0.60 · 드라이브 0.52 · 푸시 0.52 · 헤어핀 0.46 · 킬 0.48 · 언더/리프트 0.58 · 서브 0.62)
+     *  opt.impactAt(초)이 주어지면 "지금부터 impactAt 초 뒤 = 임팩트 프레임"이 되도록 시간을 구간별로 매핑합니다.
+     *  → 셔틀 발사·타구음·히트 플래시가 일어나는 바로 그 순간에 라켓 헤드가 공 위치에 닿습니다(뒤늦게 스윙하던 버그 수정). */
+    const hitP = (type === 'drive') ? 0.52 : (type === 'push') ? 0.52 : (type === 'hairpin' || type === 'net') ? 0.46
+      : (type === 'kill') ? 0.48 : (type === 'under' || type === 'lift') ? 0.58 : (type === 'serve' || type === 'serveLong') ? 0.62 : 0.60;
+    const ia = opt.impactAt;
+    const impactAt = (typeof ia === 'number' && isFinite(ia) && ia > 0) ? Math.max(0.035, Math.min(dur * 0.88, ia)) : 0;
     this.swingState = {
-      type, t: 0, dur,
+      type, t: 0, dur, hitP, impactAt,
       contact: type === 'smash' ? 0.19 : 0.2,
       hit: false, fake, backhand: !!opt.backhand,
       /* v1.28.2 — 크로스 샷(크로스 드롭·크로스 헤어핀)은 같은 구질이라도 몸을 더 비틀고
@@ -4751,7 +4763,18 @@ export class Athlete {
     if (this.swingState) {
       const st = this.swingState;
       st.t += dt;
-      const p = Math.min(1, st.t / st.dur);
+      /* v1.28.91 — [스윙 싱크] impactAt 이 주어졌으면 임팩트 프레임(포즈 = hitP)이 정확히 그 시각에 오도록
+       *  구간별 시간 매핑(백스윙 0→impactAt 이 hitP · 팔로우스루 impactAt→dur 이 hitP→1).
+       *  impactAt 이 없으면 기존처럼 선형( t / dur ). */
+      let p;
+      if (st.impactAt > 0 && st.impactAt < st.dur - 0.02) {
+        const hp = st.hitP || 0.6;
+        p = st.t <= st.impactAt ? hp * (st.t / st.impactAt) : hp + (1 - hp) * ((st.t - st.impactAt) / (st.dur - st.impactAt));
+      } else {
+        p = st.t / st.dur;
+      }
+      p = Math.max(0, Math.min(1, p));
+      st.p = p;   /* v1.28.91 — 검증용: 현재 스윙 포즈 파라미터(임팩트 프레임 = hitP) */
       /* v1.28.26 — 스윙 옵션 객체 매 프레임 할당 → 모듈 버퍼 재사용 */
       const po = _swPo; po.backhand = st.backhand; po.fake = st.fake; po.cross = !!st.cross;
       // 키네마틱 체인 — v1.27.1: 팔꿈치가 먼저 앞으로 나오고(elbow leads) 손목은 반 박자 늦게
