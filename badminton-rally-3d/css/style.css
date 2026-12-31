@@ -10431,3 +10431,146 @@ body.onb-tut #onboard { display: none !important; }
   #keychest .kc-chest .kcc-state { font-size: 10px; }
   #keychest .kc-chest .kcc-key { font-size: 11px; }
 }
+
+/* ============================================================
+ * v1.28.92 — 🛒 상점 완전 풀스크린 · 오늘의 상점 3열×2줄 · 새 가격표(500G / 🔑15·35) · 보스 등장 배너 고딕 폰트
+ *   ① #keychest = 100vw × 100dvh 엣지투엣지(카드 테두리·바깥 여백 0 · safe-area 적용 · 상단 헤더 sticky)
+ *   ② 오늘의 상점 6칸 = 3열 × 2줄 (이름 12.5px·가격 알약 12.5px 굵게 · 320px 넘침 0)
+ *   ③ 상위 파츠 = 🔑 시안/보라 알약 · 일반/조각 = 🪙 노란 알약
+ *   ④ 보스 인트로 "BOSS 등장!" — 임베드 고딕(CSBossGothic 서브셋)으로 픽셀 폰트 교정
+ * ============================================================ */
+
+/* ---------- ④ 보스 등장 배너 — 깔끔하고 굵은 고딕 ---------- */
+@font-face {
+  font-family: "CSBossGothic";
+  src: url("../assets/fonts/boss-gothic.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+.boss-intro .bi-title, .boss-intro .bi-kicker, .boss-intro .bi-name, .boss-intro .bi-name b, .boss-intro .bi-tag {
+  font-family: "CSBossGothic", "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-weight: 900;
+}
+.boss-intro .bi-title {
+  -webkit-text-stroke: 1.4px #fff6cf; paint-order: stroke fill;
+  letter-spacing: -.01em;
+  text-shadow: 0 0 26px rgba(255, 190, 60, 0.9), 0 4px 0 #7a1b0c, 0 7px 16px rgba(0, 0, 0, 0.8);
+}
+.boss-intro .bi-name b { font-weight: 900; }
+.boss-intro .bi-tag { font-weight: 800; }
+
+/* ---------- ① #keychest 완전 풀스크린 (100vw × 100dvh) ---------- */
+#keychest {
+  display: block; padding: 0; background: #0d2f80;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  overflow: hidden;
+}
+#keychest.hidden { display: none !important; }
+#keychest:not(.hidden) > .kc-card { animation: kcFullIn .18s ease-out both; }
+@keyframes kcFullIn { from { opacity: 0; } to { opacity: 1; } }
+#keychest > .kc-card {
+  position: relative; width: 100vw; max-width: 100vw; min-height: 100vh; min-height: 100dvh;
+  height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  padding: 0 12px calc(18px + env(safe-area-inset-bottom, 0px)) 12px;
+  overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  text-align: left; color: #f4fbff;
+  background-color: #1243a8;
+  background-image:
+    radial-gradient(90% 34% at 50% 106%, rgba(110, 220, 255, 0.28) 0%, rgba(40, 130, 255, 0) 70%),
+    linear-gradient(180deg, #1d68e0 0%, #1756c8 30%, #1243a8 62%, #0d2f80 100%);
+  background-attachment: local;
+}
+/* 상단 헤더 — 스크롤해도 화면 맨 위에 고정 */
+#keychest .kc-head {
+  position: sticky; top: 0; z-index: 30; align-items: center;
+  margin: 0 -12px 0; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 9px;
+  background: linear-gradient(180deg, #1d68e0 0%, #1c63da 76%, rgba(28, 99, 218, 0) 100%);
+}
+#keychest .kc-head-tx { min-width: 0; }
+#keychest .kc-kicker { font-size: 11px; }
+#keychest .kc-head h2 { font-size: 23px; }
+#keychest .kc-close { width: 38px; height: 38px; font-size: 16px; flex: none; }
+
+/* 상위 3등급 상자 — 넓어진 폭만큼 이미지·글씨 시원하게 */
+#keychest .kc-shop-chests { gap: 7px; padding-top: 9px; }
+#keychest .kcc-shop { padding: 17px 3px 9px; gap: 3px; border-radius: 17px; }
+#keychest .kcc-shop .kcs-grade { font-size: 10px; padding: 2px 8px; top: -11px; }
+#keychest .kcc-shop .kcs-crown { font-size: 11px; }
+#keychest .kcc-shop .kcs-art { width: 86px; height: 76px; margin: -1px 0 0; }
+#keychest .kcc-shop .kcs-name { font-size: 15px; font-weight: 900; line-height: 1.16; }
+#keychest .kcc-shop .kcs-meta { font-size: 11.5px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#keychest .kcc-shop .kcs-buy { font-size: 13px; font-weight: 900; padding: 4px 9px; margin-top: 2px; max-width: 100%; }
+#keychest .kcc-shop .kcs-have { font-size: 11px; font-weight: 800; }
+
+/* ---------- ② 오늘의 상점 6칸 — 3열 × 2줄 ---------- */
+#keychest .kc-daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#keychest .kcd-cell, #keychest .kcd-cell.skin {
+  min-height: 120px; padding: 8px 4px 7px; gap: 2px; border-radius: 14px; justify-content: flex-start;
+}
+#keychest .kcd-cell .kcd-ico { font-size: 28px; line-height: 1.05; }
+#keychest .kcd-cell .kcd-grade, #keychest .kcd-cell.skin .kcd-grade { font-size: 9.5px; font-weight: 800; letter-spacing: 0; }
+#keychest .kcd-cell .kcd-name { font-size: 12.5px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; max-width: 100%; overflow-wrap: anywhere; }
+#keychest .kcd-cell .kcd-price, #keychest .kcd-cell.poor .kcd-price {
+  margin-top: auto; padding: 3px 8px; font-size: 12.5px; font-weight: 900; letter-spacing: -.02em;
+  background: linear-gradient(180deg, #fff0a0 0%, #ffd24a 52%, #f2a61a 100%); color: #3a2400; border: 1px solid #fff6cc;
+  box-shadow: 0 2px 0 #a8761a, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+/* ③ 상위 파츠(에픽 🔑15 · 전설 🔑35) = 열쇠 전용 시안/보라 알약 */
+#keychest .kcd-cell.cur-key {
+  border-color: #cbb6ff;
+  box-shadow: 0 3px 0 rgba(24, 8, 70, 0.65), 0 0 14px rgba(160, 120, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, rgba(118, 78, 226, 0.62) 0%, rgba(66, 36, 156, 0.78) 55%, rgba(28, 14, 84, 0.9) 100%);
+}
+#keychest .kcd-cell .kcd-price.cur-key, #keychest .kcd-cell.poor .kcd-price.cur-key {
+  background: linear-gradient(180deg, #b8f4ff 0%, #6fd0ff 48%, #8b5cf6 100%); color: #10103a; border-color: #eafcff;
+  box-shadow: 0 2px 0 #34197a, 0 0 12px rgba(140, 190, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  text-shadow: none;
+}
+#keychest .kcd-cell.owned .kcd-price, #keychest .kcd-cell.owned .kcd-price.cur-key {
+  background: linear-gradient(180deg, #dfe9f2, #a8bccd); color: #22384a; box-shadow: 0 2px 0 #63798c; border-color: #eef5fb;
+}
+#keychest .kcd-cell .kcd-hot { font-size: 8.5px; padding: 1px 6px; top: -8px; right: 4px; }
+
+/* 🔑 열쇠 구매 스파클 (fxKeySpark) */
+.coin-fly .cf-spark {
+  position: absolute; pointer-events: none;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 5px rgba(160, 220, 255, 0.95));
+}
+
+/* ---------- 320px 좁은 화면 — 3열 유지 · 넘침 0 ---------- */
+@media (max-width: 360px) {
+  #keychest > .kc-card { padding: 0 9px calc(14px + env(safe-area-inset-bottom, 0px)) 9px; }
+  #keychest .kc-head { margin: 0 -9px 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 9px 7px; }
+  #keychest .kc-kicker { font-size: 10px; }
+  #keychest .kc-head h2 { font-size: 20px; }
+  #keychest .kc-close { width: 34px; height: 34px; font-size: 14px; }
+  #keychest .kc-wallet { gap: 4px; }
+  #keychest .kc-w { padding: 3px 6px 4px; }
+  #keychest .kc-w span { font-size: 9px; }
+  #keychest .kc-w b { font-size: 14px; }
+  #keychest .kc-guide-btn { padding: 0 7px; font-size: 10.5px; min-height: 38px; border-radius: 11px; }
+  #keychest .kc-sec { padding: 7px 5px 8px; border-radius: 15px; }
+  #keychest .kc-sec-head b { font-size: 11.5px; }
+  #keychest .kc-sec-head small { font-size: 9px; }
+  #keychest .kc-odds-btn { font-size: 10px; padding: 0 7px; height: 26px; }
+  #keychest .kcd-cd { font-size: 9px; padding: 2px 6px; }
+  #keychest .kc-shop-chests { gap: 5px; padding-top: 8px; }
+  #keychest .kcc-shop { padding: 14px 1px 6px; gap: 2px; border-radius: 15px; }
+  #keychest .kcc-shop .kcs-grade { font-size: 8.2px; padding: 2px 5px; top: -10px; }
+  #keychest .kcc-shop .kcs-crown { font-size: 9px; }
+  #keychest .kcc-shop .kcs-art { width: 66px; height: 58px; }
+  #keychest .kcc-shop .kcs-name { font-size: 12.5px; }
+  #keychest .kcc-shop .kcs-meta { font-size: 9px; }
+  #keychest .kcc-shop .kcs-buy { font-size: 10.5px; padding: 2px 5px; }
+  #keychest .kcc-shop .kcs-have { font-size: 9px; }
+  #keychest .kc-daily-grid { gap: 5px; }
+  #keychest .kcd-cell, #keychest .kcd-cell.skin { min-height: 112px; padding: 7px 3px 6px; border-radius: 12px; }
+  #keychest .kcd-cell .kcd-ico { font-size: 24px; }
+  #keychest .kcd-cell .kcd-grade, #keychest .kcd-cell.skin .kcd-grade { font-size: 8.4px; }
+  #keychest .kcd-cell .kcd-name { font-size: 12px; line-height: 1.18; }
+  #keychest .kcd-cell .kcd-price, #keychest .kcd-cell.poor .kcd-price { font-size: 12px; padding: 2px 6px; }
+  #keychest .kcd-cell .kcd-hot { font-size: 7.5px; padding: 1px 4px; top: -7px; right: 2px; }
+  #keychest .kc-chest .kcc-name { font-size: 12px; }
+  #keychest .kc-chest .kcc-state { font-size: 10px; }
+  #keychest .kc-chest .kcc-key { font-size: 10.5px; }
+}

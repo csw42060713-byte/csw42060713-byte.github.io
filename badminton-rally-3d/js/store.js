@@ -15,7 +15,7 @@ import {
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_MILESTONES, attendanceMilestone,
-} from './config.js?v=1.28.91';
+} from './config.js?v=1.28.92';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -87,6 +87,8 @@ function defaultSave() {
     boss: { cleared: {}, retry: null, titles: [] },
     /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1 · 5/10/30일 1회 수령) · 🎭 감정표현 · 🏆 승리 세리머니 */
     attendance: { last: '', days: 0, claimed: [] },
+    /* v1.28.92 — 📅 오늘의 상점 6칸 당일 고정 저장(무언가 사도 그날 구성이 바뀌지 않음 · 자정에 새 날짜로 교체) */
+    dailyShop: { date: '', topGrade: '', offers: [] },
     emotes: { owned: ['fist'], equipped: 'fist' },
     celebs: { owned: [], equipped: '' },
     /* v1.28.91 — 첫 90초 온보딩: 상자에서 100% 확정 지급한 파츠(save.onboard.giftPieceId) — 3단계 가방 1탭 장착 안내용 */
@@ -1475,12 +1477,21 @@ export function shopOpenChest(type, opt) {
 function _shopHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 function _shopRng(seed) { let st = (seed >>> 0) || 1; return () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; }; }
 export const DAILY_SHOP_SKIN_PRICE = 1200;
-/* v1.28.91 — 오늘의 상점 스킨 칸 → 파츠 1개 단가 판매(일반 등급 파츠 · 300G) */
-export const DAILY_SHOP_PART_PRICE = 300;
+/* v1.28.92 — 오늘의 상점 새 가격표 (사용자 확정: "그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게" · "확정 구매는 랜덤 상자보다 비싸게")
+ *   · 일반(n) 파츠 1개 = 500 G (골드 전용)
+ *   · 스킬 조각 ×2 = 350 G · ×4 = 600 G (골드 전용)
+ *   · 상위 파츠 1칸(매일 날짜 시드로 에픽 또는 전설 1칸) = 🔑 열쇠 전용(골드 구매 불가)
+ *       에픽(e) 🔑 15 (마스터 상자 🔑10 의 1.5배) · 전설(l) 🔑 35 (선수 상자 🔑25 의 1.4배) — 확정 구매는 랜덤 상자보다 비쌉니다
+ *   · 히든(h) 파츠는 레전드 상자(🔑 40) 전용 — 오늘의 상점에 나오지 않음(희소성 보호) */
+export const DAILY_SHOP_PART_PRICE = 500;
 export const DAILY_SHOP_PART_COUNT = 2;
-export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 260 }, { n: 4, price: 440 }];
+export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 350 }, { n: 4, price: 600 }];
+export const DAILY_SHOP_KEY_PRICE = { e: 15, l: 35 };
+export const DAILY_SHOP_KEY_GRADES = ['e', 'l'];
 
-/** 오늘(KST)의 상점 6칸 — 날짜 문자열 시드로 결정적이라 같은 날에는 항상 같은 6개, 자정에 갱신 */
+/** 오늘(KST)의 상점 6칸 — 날짜 문자열 시드로 결정적이라 같은 날에는 항상 같은 6개, 자정에 갱신
+ *  v1.28.92 구성: [상위 파츠 1칸(에픽 🔑15 또는 전설 🔑35)] + [일반 파츠 1칸(500G)] + [스킬 조각 4칸(2종 × ×2 350G · ×4 600G)]
+ *  → 해금 스킬이 1종뿐인 초반에는 모자란 칸을 일반 파츠(500G)로 채워 항상 6칸 유지 */
 export function dailyShopOffers(ms) {
   const date = kstDateStr(ms);
   const rnd = _shopRng(_shopHash('court-smash-daily-shop:' + date));
@@ -1489,13 +1500,12 @@ export function dailyShopOffers(ms) {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
     return a.slice(0, n);
   };
-  const skinPool = RACKET_SKINS.filter((sk) => sk.rarity === 'n').map((sk) => sk.id);
   const plv = (save.profile && save.profile.level) || 1;
   const lvMap = (save.skills && save.skills.lv) || {};
   let skPool = SKILLS.filter((sk) => plv >= sk.unlockLevel || (lvMap[sk.id] | 0) >= 1).map((sk) => sk.id);
   if (!skPool.length) skPool = [SKILLS[0].id];
-  /* v1.28.91 — 오늘의 상점 스킨 칸 = 일반 등급 파츠 1개(300G) · 미보유 파츠 우선(결정적 날짜 시드) */
   const ownP = ownedPieces();
+  /* 일반(n) 파츠 — 미보유 파츠 우선(결정적 날짜 시드) */
   const nPieces = piecesOfGrade('n').map((p) => p.id);
   const freshP = nPieces.filter((id) => ownP.indexOf(id) < 0);
   const partOrder = pick(freshP, freshP.length).concat(pick(nPieces, nPieces.length));
@@ -1504,18 +1514,38 @@ export function dailyShopOffers(ms) {
     for (let i = 0; i < partOrder.length; i++) { const id = partOrder[i]; if (!usedP[id]) { usedP[id] = 1; return id; } }
     return nPieces[0];
   };
-  const skillIds = pick(skPool, Math.min(2, skPool.length));
+  /* v1.28.92 — 상위 파츠 1칸: 날짜 시드로 에픽(e) 또는 전설(l) 1종(히든 h 는 제외) · 미보유 파츠 우선 */
+  const topGrade = DAILY_SHOP_KEY_GRADES[Math.floor(rnd() * DAILY_SHOP_KEY_GRADES.length) % DAILY_SHOP_KEY_GRADES.length];
+  const topAll = piecesOfGrade(topGrade).map((p) => p.id);
+  const topFresh = topAll.filter((id) => ownP.indexOf(id) < 0);
+  const topPool = topFresh.length ? topFresh : topAll;
+  const topPiece = topPool[Math.floor(rnd() * topPool.length) % topPool.length] || topAll[0];
   const offers = [];
-  for (let k = 0; k < DAILY_SHOP_PART_COUNT; k++) offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE });
-  skillIds.forEach((id) => DAILY_SHOP_SHARD_PACKS.forEach((pk) => offers.push({ kind: 'shards', skillId: id, n: pk.n, price: pk.price })));
-  /* 해금 스킬이 1개뿐인 초반에도 항상 6칸이 차도록 남는 칸은 일반 등급 파츠로 채움 */
-  while (offers.length < 6) offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE });
+  offers.push({ kind: 'part', pieceId: topPiece, price: DAILY_SHOP_KEY_PRICE[topGrade], currency: 'key', rarity: topGrade });
+  /* 일반 파츠 1칸 — 500G (골드 전용) */
+  offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE, currency: 'coin', rarity: 'n' });
+  const skillIds = pick(skPool, Math.min(2, skPool.length));
+  skillIds.forEach((id) => DAILY_SHOP_SHARD_PACKS.forEach((pk) => offers.push({ kind: 'shards', skillId: id, n: pk.n, price: pk.price, currency: 'coin' })));
+  /* 해금 스킬이 1개뿐인 초반에도 항상 6칸이 차도록 남는 칸은 일반 등급 파츠(500G)로 채움 */
+  while (offers.length < 6) offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE, currency: 'coin', rarity: 'n' });
+  offers.length = 6;
   /* 6칸 순서도 날짜 시드로 섞어 매일 다르게 */
   for (let i = offers.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = offers[i]; offers[i] = offers[j]; offers[j] = t; }
-  return { date, offers };
+  /* v1.28.92 — 오늘(ms 없음)의 상점은 저장본에 고정: 오늘의 상점에서 뭐 하나 사도 소유 목록이 바뀌며 6칸 구성이 바뀌지 않게 */
+  if (ms == null) {
+    try {
+      const st = save.dailyShop;
+      if (st && st.date === date && Array.isArray(st.offers) && st.offers.length === 6) {
+        return { date, topGrade: st.topGrade || topGrade, offers: st.offers.map((o) => Object.assign({}, o)), stored: true };
+      }
+      save.dailyShop = { date, topGrade, offers: offers.map((o) => Object.assign({}, o)) };
+      persist();
+    } catch (e) { /* 저장 실패해도 계산값은 그대로 사용 */ }
+  }
+  return { date, topGrade, offers };
 }
 
-/** 오늘의 상점 k번째 칸 구매 — 골드(🪙) 전용. 🔑 열쇠는 판매하지 않습니다. */
+/** 오늘의 상점 k번째 칸 구매 — 일반·조각은 골드(🪙) 전용, 에픽/전설 파츠는 🔑 열쇠 전용(골드 구매 불가). */
 export function buyDailyOffer(index, ms) {
   const day = dailyShopOffers(ms);
   const o = day.offers[index | 0];
@@ -1525,11 +1555,21 @@ export function buyDailyOffer(index, ms) {
     const pi = pieceById(o.pieceId);
     if (!pi) return { ok: false, reason: 'piece' };
     if (pieceOwned(o.pieceId)) return { ok: false, reason: 'owned', pieceId: o.pieceId, name: pi.name };
+    /* v1.28.92 — 에픽/전설 파츠 = 🔑 열쇠 전용(골드로 못 삼) */
+    if (o.currency === 'key') {
+      const have = keysCount();
+      if (have < o.price) return { ok: false, reason: 'key', price: o.price, keys: have, pieceId: o.pieceId, name: pi.name };
+      save.keys = Math.max(0, have - o.price);
+      const gr = _grantPieceRaw(o.pieceId);
+      persist();
+      return { ok: true, kind: 'part', currency: 'key', pieceId: o.pieceId, name: pi.name, label: pi.label, skinName: pi.skinName, rarity: pi.rarity,
+        fullSet: !!(gr && gr.fullSet), owned: gr && gr.owned, total: SKIN_PART_ORDER.length, price: o.price, keysBefore: have, keys: save.keys, date: day.date };
+    }
     if (coins < o.price) return { ok: false, reason: 'coin', price: o.price, coins };
     save.coins = coins - o.price;
     const gr = _grantPieceRaw(o.pieceId);
     persist();
-    return { ok: true, kind: 'part', pieceId: o.pieceId, name: pi.name, label: pi.label, skinName: pi.skinName, rarity: pi.rarity,
+    return { ok: true, kind: 'part', currency: 'coin', pieceId: o.pieceId, name: pi.name, label: pi.label, skinName: pi.skinName, rarity: pi.rarity,
       fullSet: !!(gr && gr.fullSet), owned: gr && gr.owned, total: SKIN_PART_ORDER.length, price: o.price, coins: save.coins, date: day.date };
   }
   if (o.kind === 'skin') {

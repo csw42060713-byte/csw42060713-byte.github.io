@@ -1350,14 +1350,15 @@ export const KEY = {
  *     (일반 상자 grade 1 → 일반 75% · 고급 25% 뿐이라 에픽/레전드/히든 = 0%)
  *   · keyCost = 즉시 열 때 필요한 🔑 열쇠 개수(1 · 1 · 2 · 3 · 5 · 8)
  *   · unlockSec = 잠금 해제 시간(60 · 600 · 1800 · 7200 · 21600 · 43200초 = 1분·10분·30분·2시간·6시간·12시간)
- *   · skinChance = 상자 1개를 열 때 스킨이 나올 확률(15 · 35 · 55 · 70 · 85 · 100%) — 나머지는 골드+스킬 조각만
+ *   · skinChance = 상자 1개를 열 때 스킨(파츠)이 나올 확률 — v1.28.92 사용자 확정: 일반 40 · 레어 60 · 에픽 80 · 마스터/선수/레전드 100% 확정!
+ *     (부족한 확률만큼은 골드+스킬 조각 · 등급별 비율표 CHEST_GRADE_SKIN_PCT 는 그대로 유지)
  *   · img = 상자 6종 디자인 #2 아트(assets/chests/chest-{id}.png · 투명 PNG 256×256) */
 export const CHEST_TYPES = {
-  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', grade: 1, color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 60,    keyCost: 1, coin: [6, 10],    shard: [1, 2],  skinChance: 0.15, img: 'assets/chests/chest-wood.png',   dupShards: [1, 2] },
-  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', grade: 2, color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 600,   keyCost: 1, coin: [13, 23],   shard: [2, 3],  skinChance: 0.35, img: 'assets/chests/chest-rare.png',   dupShards: [2, 3] },
-  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', grade: 3, color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 1800,  keyCost: 2, coin: [27, 47],   shard: [3, 5],  skinChance: 0.55, img: 'assets/chests/chest-epic.png',   dupShards: [3, 5] },
-  master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 0.70, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
-  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 0.85, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
+  wood:   { id: 'wood',   name: '일반 상자',   short: '일반', grade: 1, color: '#c98a4b', edge: '#8f5c2a', tier: 0, unlockSec: 60,    keyCost: 1, coin: [6, 10],    shard: [1, 2],  skinChance: 0.40, img: 'assets/chests/chest-wood.png',   dupShards: [1, 2] },
+  rare:   { id: 'rare',   name: '레어 상자',   short: '레어', grade: 2, color: '#7fb6e0', edge: '#4a7fa8', tier: 1, unlockSec: 600,   keyCost: 1, coin: [13, 23],   shard: [2, 3],  skinChance: 0.60, img: 'assets/chests/chest-rare.png',   dupShards: [2, 3] },
+  epic:   { id: 'epic',   name: '에픽 상자',   short: '에픽', grade: 3, color: '#ffc24b', edge: '#c28416', tier: 2, unlockSec: 1800,  keyCost: 2, coin: [27, 47],   shard: [3, 5],  skinChance: 0.80, img: 'assets/chests/chest-epic.png',   dupShards: [3, 5] },
+  master: { id: 'master', name: '마스터 상자', short: '마스터', grade: 4, color: '#b78bff', edge: '#6f4fc0', tier: 3, unlockSec: 7200,  keyCost: 3, coin: [50, 90],   shard: [5, 7],  skinChance: 1.00, img: 'assets/chests/chest-master.png', dupShards: [5, 7] },
+  pro:    { id: 'pro',    name: '선수 상자',   short: '선수', grade: 5, color: '#9be04a', edge: '#4c8a14', tier: 4, unlockSec: 21600, keyCost: 5, coin: [80, 150],  shard: [7, 10], skinChance: 1.00, img: 'assets/chests/chest-pro.png',    dupShards: [8, 12] },
   legend: { id: 'legend', name: '레전드 상자', short: '레전드', grade: 6, color: '#ffd24a', edge: '#a86a10', tier: 5, unlockSec: 43200, keyCost: 8, coin: [140, 240], shard: [10, 14], skinChance: 1.00, img: 'assets/chests/chest-legend.png', dupShards: [12, 16] },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];

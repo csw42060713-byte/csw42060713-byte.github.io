@@ -1,5 +1,5 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.91)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.28.92)
  *   · v1.28.91 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
  *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
  *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
@@ -7,7 +7,7 @@
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.28.91';
+const VERSION = '1.28.92';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
@@ -73,7 +73,8 @@ const DEFERRED = [
   './assets/chests/chest-epic.png',
   './assets/chests/chest-master.png',
   './assets/chests/chest-pro.png',
-  './assets/chests/chest-pro-gold.png',   /* v1.28.91 — 상점 5등급 전설 카드 황금빛 선수 상자 */
+  './assets/chests/chest-pro-gold.png',
+  './assets/fonts/boss-gothic.woff2',   /* v1.28.92 — 보스 등장 배너 고딕 서브셋 */   /* v1.28.91 — 상점 5등급 전설 카드 황금빛 선수 상자 */
   './assets/chests/chest-legend.png',
   /* v1.28.80 — 31종 라켓 3D 썸네일(빌드 시 실제 racket3d.js 로 렌더한 WebP) */
   './assets/rackets/abyss.webp',

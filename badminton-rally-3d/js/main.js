@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.28.91';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.28.92';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -20,7 +20,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
   /* v1.28.91 — 🔥 조 승급 보스전 */
   BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN,
-} from './config.js?v=1.28.91';
+} from './config.js?v=1.28.92';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -31,38 +31,38 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance,
-  dailyShopOffers, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 */
+  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.28.92 buyDailyOffer 추가) */
   /* v1.28.91 — 상자 지급(안전) · 파츠 보유/장착 */
   grantChestSafe, ownedPieces, ownedPieceCount, pieceOwned, skinPartCount, equippedPieceOf, isPieceEquipped, equipSkinPiece, grantSkinPiece,
   /* v1.28.91 — 🔥 보스전 상태 */
   bossCleared, bossRetry, markBossCleared, setBossRetry, bossTitles, addBossTitle,
-} from './store.js?v=1.28.91';
+} from './store.js?v=1.28.92';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.28.91';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.91';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.91';
-import { mergeStaticScene } from './merge.js?v=1.28.91';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.91';
-import { Athlete } from './athlete.js?v=1.28.91';
-import { Opponent, AI_STYLES } from './ai.js?v=1.28.91';
-import { ShuttleView } from './shuttle.js?v=1.28.91';
-import { RestView } from './restview.js?v=1.28.91';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.91';
-import { Input } from './input.js?v=1.28.91';
-import { SwipeTrail } from './swipetrail.js?v=1.28.91';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.91';
-import { sfx } from './audio.js?v=1.28.91';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.91';
-import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.91';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.91';
-import { OnlineNet } from './online.js?v=1.28.91';
-import { racketSpecText, renderShareCard } from './card.js?v=1.28.91';
-import { RacketViewer } from './viewer.js?v=1.28.91';
+} from './progress.js?v=1.28.92';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.28.92';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.28.92';
+import { mergeStaticScene } from './merge.js?v=1.28.92';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.28.92';
+import { Athlete } from './athlete.js?v=1.28.92';
+import { Opponent, AI_STYLES } from './ai.js?v=1.28.92';
+import { ShuttleView } from './shuttle.js?v=1.28.92';
+import { RestView } from './restview.js?v=1.28.92';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.28.92';
+import { Input } from './input.js?v=1.28.92';
+import { SwipeTrail } from './swipetrail.js?v=1.28.92';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.28.92';
+import { sfx } from './audio.js?v=1.28.92';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.28.92';
+import { UI, gradeOf, recommendDiff, toast } from './ui.js?v=1.28.92';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.28.92';
+import { OnlineNet } from './online.js?v=1.28.92';
+import { racketSpecText, renderShareCard } from './card.js?v=1.28.92';
+import { RacketViewer } from './viewer.js?v=1.28.92';
 
-const APP_VER = '1.28.91';
+const APP_VER = '1.28.92';
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
  *  절차형 Athlete 몸은 네트워크/오프라인/VRM 로드 실패 시의 숨김 폴백 전용(선택창 비노출).
  *  구 저장/외부 호출 호환: 'm' → 시우 · 'f' → 하린 */
@@ -8497,6 +8497,7 @@ window.__SR = {
   /* v1.28.91 — 🛒 상점 검증용: 오늘의 상점 6칸 계산 · 상자 즉시 열기 가격 · 배지 개수 */
   shop: {
     offers: (ms) => dailyShopOffers(ms),
+    buy: (i, ms) => buyDailyOffer(i, ms),
     price: (id) => SHOP_CHEST_KEYS[id] || 0,
     badge: () => shopBadgeCount(),
     uid: () => ui,
