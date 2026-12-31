@@ -240,11 +240,22 @@ with sync_playwright() as p:
           abs(seq[0] - 2.0) < 1e-6 and abs(seq[1] - 1.75) < 1e-6 and abs(seq[2] - 1.5) < 1e-6 and abs(seq[3] - 1.5) < 1e-6 and abs(seq[5] - 1.75) < 1e-6 and abs(seq[6] - 2.0) < 1e-6 and ad['applied'][0] == 1.5 and ad['applied'][1] == 2.0, ad)
 
     # ---------- 결과 화면 390×844 : 하단 버튼 노출 ----------
-    res390 = pg.evaluate("""() => { const S = window.__SR; S.adaptive.pause(); S.toMenu(); S.gfx.set('sharp'); S.adaptive.pause(); S.start({ view: '3p' }); for (let i = 0; i < 6; i++) S.tick(1 / 60); S.score(10, 5); S.award('me', 'IN'); for (let i = 0; i < 40; i++) S.tick(1 / 60); const ov = document.getElementById('result'); if (ov.classList.contains('hidden')) { S.score(10, 4); S.award('me', 'IN'); } const R = (id) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), vis: getComputedStyle(e).display !== 'none' }; }; const card = document.querySelector('#result .overlay-card'); const cs = card ? getComputedStyle(card) : null; return { hidden: ov.classList.contains('hidden'), vh: innerHeight, rematch: R('rematch-btn'), menu: R('to-menu-btn'), cardOv: cs ? cs.overflowY : '', cardMax: cs ? cs.maxHeight : '', cardRect: card ? { t: Math.round(card.getBoundingClientRect().top), b: Math.round(card.getBoundingClientRect().bottom) } : null }; }""")
+    # DPR 스트레스 테스트로 SwiftShader 컨텍스트가 흔들렸을 수 있어 깨끗한 컨텍스트로 새로 부팅
+    pg.evaluate("() => { try { window.__SR.toMenu(); } catch (e) {} }")
+    pg.reload(wait_until='commit')
+    pg.wait_for_function("() => !!(window.__SPLASH && window.__SPLASH.hidden)", timeout=90000)
+    pg.wait_for_timeout(1300)
+    pg.evaluate("""() => { const S = window.__SR; S.adaptive.pause(); S.gfx.set('sharp'); S.adaptive.pause(); S.setTrophy(120); S.start({ view: '3p' }); for (let i = 0; i < 6; i++) S.tick(1 / 60); S.score(10, 5); S.award('me', 'IN'); for (let i = 0; i < 100; i++) S.tick(1 / 60); if (document.getElementById('result').classList.contains('hidden')) { S.award('me', 'IN'); for (let i = 0; i < 100; i++) S.tick(1 / 60); } }""")
     pg.wait_for_timeout(700)
-    res390 = pg.evaluate("""() => { const R = (id) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; }; const ov = document.getElementById('result'); const card = ov.querySelector('.overlay-card'); const cs = getComputedStyle(card); return { hidden: ov.classList.contains('hidden'), vh: innerHeight, vw: innerWidth, rematch: R('rematch-btn'), menu: R('to-menu-btn'), cardOv: cs.overflowY, pad: cs.paddingBottom, cardRect: { t: Math.round(card.getBoundingClientRect().top), b: Math.round(card.getBoundingClientRect().bottom) }, scrollable: card.scrollHeight >= card.clientHeight - 2 }; }""")
+    # SwiftShader(헤드리스)에서 DPR 재할당이 잦으면 컨텍스트가 잠깐 끊겼다 자동 복구됨 → 캡처 전 복구 대기
+    for _ in range(24):
+        if not pg.evaluate("() => !!window.__SR.gl.state().glLost"):
+            break
+        pg.wait_for_timeout(250)
+    res390 = pg.evaluate("""() => { const R = (id) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; }; const ov = document.getElementById('result'); const card = ov.querySelector('.overlay-card'); const cs = getComputedStyle(card); return { hidden: ov.classList.contains('hidden'), vh: innerHeight, vw: innerWidth, rematch: R('rematch-btn'), menu: R('to-menu-btn'), cardOv: cs.overflowY, pad: cs.paddingBottom, cardRect: { t: Math.round(card.getBoundingClientRect().top), b: Math.round(card.getBoundingClientRect().bottom) }, scrollable: card.scrollHeight >= card.clientHeight - 2, glLost: !!window.__SR.gl.state().glLost, glCount: window.__SR.gl.state().lostCount }; }""")
+    pg.wait_for_timeout(200)
     cap(pg, os.path.join(OUT, 'v12890-result-fixed-390.png'))
-    ok390 = (not res390['hidden']) and res390['rematch']['bottom'] <= res390['vh'] - 10 and res390['menu']['bottom'] <= res390['vh'] - 10 and res390['rematch']['top'] >= 0 and res390['cardOv'] in ('auto', 'scroll')
+    ok390 = (not res390['hidden']) and res390['rematch']['bottom'] <= res390['vh'] - 10 and res390['menu']['bottom'] <= res390['vh'] - 10 and res390['rematch']['top'] >= 0 and res390['cardOv'] in ('auto', 'scroll') and (not res390['glLost'])
     check('R1 결과 화면 390×844 — 다시 하기 bottom %d · 로비로 bottom %d ≤ %d(뷰포트-10) · 카드 내부 스크롤 %s' % (res390['rematch']['bottom'], res390['menu']['bottom'], res390['vh'] - 10, res390['cardOv']),
           ok390, res390)
     pg.evaluate("() => { window.__SR.ui.hideResult(); window.__SR.toMenu(); }")
@@ -417,8 +428,15 @@ with sync_playwright() as p:
     ctxC.close()
 
     # ---------- 인게임 HD 캡처 (390, 선명 2.0) ----------
-    pg.evaluate("""() => { const S = window.__SR; S.ui.closeSetup(); S.toMenu(); S.adaptive.pause(); S.gfx.set('sharp'); S.adaptive.pause(); S.setTrophy(120); S.start({ view: '3p' }); for (let i = 0; i < 50; i++) S.tick(1 / 60); S.render(); }""")
-    pg.wait_for_timeout(500)
+    pg.evaluate("""() => { const S = window.__SR; try { S.back.exitCancel(); } catch (e) {} try { S.ui.closeSetup(); S.ui.closeKeyChest(); S.ui.closeShop(); S.ui.closeBenefit(); S.ui.closeChallengeSheet(); S.ui.closeOddsSheet(); S.ui.closeShopGuide(); S.ui.closeNickModal(); S.ui.closeSkills(); S.ui.closeTrain(); S.ui.hideLevelUp(); } catch (e) {} S.ui.hideResult(); S.toMenu(); S.ui.showPane('play'); S.adaptive.pause(); S.gfx.set('sharp'); S.adaptive.pause(); S.setTrophy(120); S.start({ view: '3p' }); for (let i = 0; i < 50; i++) S.tick(1 / 60); S.render(); }""")
+    pg.wait_for_timeout(400)
+    for _ in range(24):
+        if not pg.evaluate("() => !!window.__SR.gl.state().glLost"):
+            break
+        pg.wait_for_timeout(250)
+    pg.wait_for_timeout(200)
+    c2c = pg.evaluate("() => { document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden')); const S = window.__SR; S.G.pause = false; return { hidden: document.getElementById('exit-confirm').classList.contains('hidden'), phase: S.G.phase, gl: S.gl.state().glLost }; }")
+    pg.wait_for_timeout(120)
     cap(pg, os.path.join(OUT, 'v12890-ingame-hd-390.png'))
     check('C2 390×844 A 컨텍스트 콘솔 오류 0 (%d)' % len(ERG(errsA)), len(ERG(errsA)) == 0, ERG(errsA)[:4])
     ctxA.close()

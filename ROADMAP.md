@@ -372,3 +372,18 @@
 - **검증** `verify-v12886.py` **19/19 PASS**(390/320 · 콘솔 오류 0) · 커밋 `f354396` · Actions **52757209254 success** · 라이브 `VERSION='1.28.86'`(app.min.js 1,164,604B 동일) · APK `court-smash-v1.28.86.apk` — versionCode **9** · 189,088B · v2+v3 Verified · SHA-256 `f570ddc4…5039e` · Drive `19cIWBzdBmr40ZxyvXiul8ieEOUYux8fr`(공유 미호출).
 - **캡처**: `downloads/v12886-brightness-compare.png` · `v12886-harin-heart-wide.png` · `v12886-bag-3d-hero-bright.png` · `v12886-ingame-bright-390.png` · `v12886-shop-390.png` · `v12886-shop-320.png` · `v12886-lobby-dock-390.png`.
 - **남음**: 실기기 A25 밝기·상점 체감 미검증 · `[광고 보고 새로고침]` 버튼은 1차 심사 후 AdMob 연동 때 활성화 · 스킨 파츠 1개씩 드롭은 v1.28.87 예정.
+
+## v1.28.90 — 🎨 3D 화질(보통 1.75 기본·선명 2.0·최고 2.25) · ⚡ 잔렉 근본 제거(forceSinglePass·스크래치·DOM 가드·적응형 DPR) · 🚨 A25 WebGL 컨텍스트 크래시 안전망 · 🎁 전설 황금 상자 · 🎓 4단계 튜토리얼+5단계 👆 온보딩 · 결과 버튼 잘림 수정 · ← 뒤로 가기 · 1:1 온라인 VRM/렉 · 파츠 3D · 15연승 열쇠 안내 (2026-12-31)
+- **요청**: 3D 화질 업·잔렉 제거·전설 상자 황금빛(계획) + 스티어링 — 3단계→4단계 초간단 튜토리얼 · 온보딩 파츠 3D · 요청 탭 가이드 · 결과 화면 하단 버튼 잘림 · ← 뒤로 가기(모달→일시정지→종료 확인 [취소]/[확인]) · 1:1 온라인 옛날 도형·심한 렉 · 파츠 장착 3D 반영 · 온보딩 가방 장착 상세 5단계 · 15연승 🔑+1 안내 3곳 · **Galaxy A25 WebGL 컨텍스트 크래시(흰 화면 😵) 긴급**.
+- **화질**: 설정 › 화면 표시·고급 › 그래픽 화질 3버튼(보통 1.75·기본 / 선명 2.0·고화질 / 최고 2.25, A25 안전 위해 기본 1.75) · 실측 버퍼 682×1477·780×1688·877×1899 · 코트 anisotropy `Math.min(8, maxAnisotropy)`=8 일관 · 가방 히어로/3D 로비 상한 2.5 유지.
+- **잔렉**: `sweepForceSinglePass` 96개(transparent+DoubleSide 2패스→1패스, 매 프레임 getParameters 재할당 제거) · physics.advance 이벤트 스크래치 · autoDiff Map 캐시 · 벚꽃·온라인 보간 스크래치 · placeEmoteBubble 가드 · swipetrail 배지 크기 캐시 · 조이스틱 rAF 1회 `translate3d` · 적응형 DPR(45fps 1.2s↓ 0.25씩 1.5까지 · 55fps 4s↑ 복구 · 140ms 디바운스) · 실측 80프레임 평균 0.98ms·p95 1.20ms(구 1.67/3.0ms)·드로우콜 133(구 166)@DPR2.0 · DOM 변이 0.
+- **WebGL 안전망**: `viewer hardReleaseGl`(dispose→forceContextLoss→캔버스 0×0→scene 해제) · `releaseAll` 시합 진입 전 강제 · `#gl-lost` 배너("그래픽을 다시 불러오는 중이에요…"+[다시 시작]) · contextrestored 자동 재바인딩 복구 · 가방 5회 왕복 활성 컨텍스트 누적 0 · 시합 진입 후 1개.
+- **상점**: `assets/chests/chest-pro-gold.png`(chest-pro HSV 틴트 · 새 AI 이미지 0) → 5등급 전설 카드 적용(골드 83.7%·초록 0%).
+- **튜토리얼/온보딩**: 4단계(이동 👆 조이스틱·링 / 서브 ↑ / 리시브 느린 공 slow 0.42 아무 방향 1회 / 스매시 ↓ · 2회 미스·6~10초 경과 시 "좋아요! 다음으로!") → 5단계 온보딩(상자 상자→가방 버튼→받은 파츠 카드→장착 버튼→[시합 시작!]) · `#ob-finger` 통통 👆 · `save.onboard.giftPieceId` 확정 지급·폴백 · 완료 꿀팁 15연승 🔑+1.
+- **결과 화면**: `#result .res-card` 내부 overflow-y auto + 하단 버튼 sticky · 390 bottom 698/844 · 320 bottom 548/568.
+- **뒤로 가기**: pushState 센티널+popstate · `__csHandleBack` · APK `Android.exitApp()` + `addJavascriptInterface` · 종료 확인 모달 "정말 종료할까요?" [취소]/[확인].
+- **1:1 온라인**: hello/ready/start/state `av` · m/f→siwoo/harin · 온라인 상대 VRM 부착·프리웜업 · POS_HZ 18 · 보간 0.10s·스크래치 · 1:1 90프레임 평균 1.70ms·롱프레임 0.
+- **파츠 3D**: `equippedPartsCfg`(프레임/거트+스텐실/그립+참/샤프트+이펙트) → `racket()` 합성 · 가방 히어로·3D 보기·인게임 라켓 실시간 · 시안 `✓ 장착 중` 배지.
+- **검증** `verify-v12890.py` **55/55 PASS** · 커밋 `cb9d7e0` · Actions **52892007602 success** · 라이브 양쪽 `VERSION='1.28.90'` PASS · APK versionCode **13**(193,383B·v2+v3·SHA `f824dc3c…e522`·Drive `1FdLbPsYgczX0JEq-Hudu2BEqfn3f0gs0`).
+- **캡처**: `downloads/v12890-ingame-hd-390.png` · `v12890-shop-goldchest-390.png` · `v12890-settings-gfx-390.png` · `v12890-tutorial-3step-390.png` · `v12890-result-fixed-390.png`.
+- **남음**: 실기기 A25 체감(기본 1.75·선명 2.0·WebGL 크래시 재발 여부·실제 1:1 상대와 VRM/렉).
