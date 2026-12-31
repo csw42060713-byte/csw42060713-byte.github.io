@@ -1199,7 +1199,7 @@ export const BOSS_LOSS_DROP = 8;                 // 보스전 패배 시 트로�
 export const BOSS_FINAL_MIN = 1800;              // S조(선수) 최종 보스 관문 트로피
 const BOSS_BASE = {
   netmaster: {
-    key: 'boss_netmaster', name: '네트 마스터', tag: '전위의 마법사', icon: '🥅', style: 'netter', slot: 0, promo: true,
+    key: 'boss_netmaster', name: '네트 마스터', tag: '전위의 마법사', icon: '🎯', style: 'netter', slot: 0, promo: true,
     desc: '앞코트에서 헤어핀·푸시로 발을 묶는 네트플레이어 — 초보도 2~3판이면 넘을 수 있어요',
     line: '네트 앞을 지배한다… 짧은 공을 조심해!',
     diff: Object.assign({}, DIFF.rookie, {

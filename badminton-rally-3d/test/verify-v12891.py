@@ -516,8 +516,12 @@ with sync_playwright() as p:
         pg.evaluate("() => { window.__SR.boss.start(); }")
         pg.wait_for_timeout(380)
         g2b = pg.evaluate("""() => { const S = window.__SR; const b = S.boss.state(); const ui = S.ui.bossIntroState(); return { intro: b.intro, pause: b.pause, vis: ui.visible, text: ui.text, info: ui.info, rival: b.rival }; }""")
+        # SwiftShader 캡처 지연으로 1.85초 인트로가 끝나 버리지 않도록: 오버레이를 다시 띄우고 CSS 애니메이션을 430ms 시점에 고정해 캡처
+        pg.evaluate("""() => { const S = window.__SR; const st = S.boss.state(); if (st.def) S.ui.showBossIntro(st.def, st.slot | 0); S.G.pause = true; S.G.bossIntro = { boss: st.def, slot: st.slot | 0, final: !!st.final, t0: performance.now() + 60000 }; const ov = document.getElementById('boss-intro'); window.__biAnims = []; try { ov.getAnimations({ subtree: true }).forEach((a) => { try { a.currentTime = 430; a.pause(); window.__biAnims.push(a); } catch (e) {} }); } catch (e) {} }""")
+        pg.wait_for_timeout(60)
         cap(pg, os.path.join(OUT, 'v12891-boss-intro-390.png'))
-        pg.evaluate("() => { const S = window.__SR; S.boss.skipIntro(); S.tick(1 / 60); }")
+        print('BI-DIAG', json.dumps(pg.evaluate("""() => { const S = window.__SR; const ov = document.getElementById('boss-intro'); const core = ov.querySelector('.bi-core'); const nm = document.getElementById('bi-name'); const r = nm.getBoundingClientRect(); const cs = getComputedStyle(nm); return { cls: ov.className, vis: S.ui.bossIntroState().visible, text: S.ui.bossIntroState().text.slice(0, 30), name: nm.textContent, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], op: cs.opacity, col: cs.color, coreOp: getComputedStyle(core).opacity, anims: ov.getAnimations({ subtree: true }).map((a) => (a.animationName || '') + ':' + a.playState).join(',') }; }"""), ensure_ascii=False), flush=True)
+        pg.evaluate("() => { const S = window.__SR; try { (window.__biAnims || []).forEach((a) => { try { a.cancel(); } catch (e) {} }); } catch (e) {} S.ui.showBossIntro(null); S.G.bossIntro = null; S.G.pause = false; S.boss.skipIntro(); S.tick(1 / 60); }")
         pg.wait_for_timeout(250)
         g2c = pg.evaluate("""() => { const S = window.__SR; const b = S.boss.state(); return { pause: b.pause, rival: b.rival, aiName: document.getElementById('ai-name').textContent, diff: document.getElementById('diff-label').textContent, diffCls: document.getElementById('diff-label').className, hud: !document.getElementById('hud').classList.contains('hidden'), aura: b.aura, introVis: S.ui.bossIntroState().visible }; }""")
         g2 = kill_boss(True)
