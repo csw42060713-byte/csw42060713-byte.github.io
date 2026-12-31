@@ -422,6 +422,6 @@
 - **모바일 음량**: 드롭 피크 0.69→0.74/RMS −29.4 · 헤어핀 −31.2 · 발소리 lowpass 520→780Hz·게인 0.11→0.24 → 피크 0.13→0.50/RMS **−46.1→−39.4dB**.
 - **신규 사운드**: `sfx.bossIntro(final)`(팀파니+상승 3음+Dm 금관 코드, 일반 RMS −16.8/최종 −15.7dB, 0.75초) · `sfx.premiumFanfare(1|2|3)`(챌린저/프로/그랜드 마스터 장조 팡파르, 3등급 RMS −16.1dB·여운 964ms). `ui.showBossIntro()`·`ui._chestBurst()` 연결(프리미엄 박스는 등급 무관 팡파르).
 - **UI 마감**: `unlockHtml` 칩 태그 `skinsTag` 지원 → 그랜드 마스터 헤더 `👑 최종 황금 칭호`(구 `라켓 최종 황금 칭호` 0, 다른 리그 `라켓` 유지) · `#chestopen .co-card.premium` 아트 `border-radius 18px` + 등급색 `box-shadow` 링/글로우 + `mask-image` radial 비네트(`mask-size calc(100% + 44px)`) + `.co-artwrap drop-shadow`.
-- **검증** `verify-v12894.py` **18/18 PASS**(390/320 · 콘솔 오류 0 · 원본 3파일 diff 0 · 텍스트 넘침 0) · 회귀 `verify-v12893` 45/45 PASS.
+- **검증** `verify-v12894.py` **18/18 PASS**(390/320 · 콘솔 오류 0 · 원본 3파일 diff 0 · 텍스트 넘침 0) · 회귀 `verify-v12893` 45/45 PASS · 커밋 `6af173a` · Actions **52939778893 success** · 라이브 양쪽 `1.28.94`(app.min.js sha256 `535ed11b…c53ab` 동일 · style.min.css 동일 · 라이브 부팅·칩·ceiling 0.85 확인 PASS).
 - **캡처**: `downloads/v12894-trophy-chip-390.png` · `v12894-premium-box-blend-390.png` · `v12894-trophy-chip-320.png`.
 - **남음**: 실기기 폰 스피커 청감 미검증(오프라인 렌더 파형 실측까지) · APK 미재빌드.
