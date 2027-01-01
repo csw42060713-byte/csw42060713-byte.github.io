@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.01
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.02
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -25,7 +25,7 @@
 
   var LS_KEY = 'cs_lang';
   var DICT = {
-  "! 상자 4칸이 꽉 차 있으면 출석 상자는 바로 열려요": "! If all # chest slots are full, attendance chests open right away",
+  "! 출석 상자 보상은 대기 시간·열쇠 없이 수령 즉시 개봉돼요": "! Attendance chest rewards open the moment you claim them — no wait time or keys",
   "(15연승까지 15승 · 🔑+1)": "(# wins to a #-win streak · 🔑+#)",
   "(43종)": "(# types)",
   "(천장 100%)": "(#% ceiling)",
@@ -347,7 +347,7 @@
   "도감 · 도장깨기": "Codex · Rivals",
   "도감 전체": "Codex total",
   "도전": "Battle",
-  "도전 버튼": "Boss",   /* v1.29.01 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
+  "도전 버튼": "Boss",   /* v1.29.02 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
   "도전 · 도장깨기": "Challenges · Rivals",
   "도전 시작 · 싱글": "Start challenge · single",
   "돌풍": "Gust",
@@ -433,6 +433,7 @@
   "마스터 · 최고 단계": "Master · max tier",
   "마스터 단계": "Master tier",
   "마스터 상자": "Master Chest",
+  "마스터 상자 + 🔑 +2 + 💰 500 G": "Master Chest + 🔑 +# + 💰 # G",
   "마스터 상자 해금": "Master Chest unlocked",
   "마스터·선수 상자 · 레전드 상자 등장": "Master·Pro Chests · Legend Chests appear",
   "만 사용할 수 있어요.": " can be used in a match.",
@@ -746,6 +747,8 @@
   "에픽": "Epic",
   "에픽 · 마스터 상자 · 스킨 해금": "Epic · Master Chests · skins unlocked",
   "에픽 상자": "Epic Chest",
+  "에픽 상자 + 🔑 +1": "Epic Chest + 🔑 +#",
+  "에픽 상자 + 💰 300 G": "Epic Chest + 💰 # G",
   "에픽 상자 해금": "Epic Chest unlocked",
   "에픽 이상": "Epic or higher",
   "에픽 파츠 0 / 20 · 상자에서 획득": "Epic parts # / # · from chests",
@@ -1273,7 +1276,7 @@
 
 
 
-  /* >>> v1.29.01 DICT 추가 — BEGIN */
+  /* >>> v1.29.02 DICT 추가 — BEGIN */
   (function () {
     var ADD = {
       "A조": "League A",
@@ -1408,7 +1411,7 @@
       "B~A조 매치": "League B~A match",
       "자강조 매치": "Elite match",
       "선수 매치": "Pro match",
-      /* v1.29.01 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
+      /* v1.29.02 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
       "🏆 4/4 풀세트": "🏆 4/4 Full set",
       "🏆 4/4 풀세트 완성": "🏆 4/4 Full set complete",
       "✦ 풀세트 장착하기": "✦ Equip full set",
@@ -1418,7 +1421,7 @@
       "풀세트": "Full set",
       "완성": "Complete",
       "모으면": "collect all",
-      /* v1.29.01 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
+      /* v1.29.02 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
       "한 판 더?": "One more?",
       "여유롭지?": "Easy, right?",
       "분위기 좋은데?": "Nice vibe, huh?",
@@ -1439,7 +1442,7 @@
     };
     for (var k0 in ADD) { if (Object.prototype.hasOwnProperty.call(ADD, k0) && !Object.prototype.hasOwnProperty.call(DICT, k0)) DICT[k0] = ADD[k0]; }
   })();
-  /* <<< v1.29.01 DICT 추가 — END */
+  /* <<< v1.29.02 DICT 추가 — END */
 
   var HANGUL = /[\uac00-\ud7a3]/;
   var NUMRE = /\d[\d,\.]*/g;
@@ -1467,7 +1470,7 @@
     return tpl.replace(/#/g, function () { return i < nums.length ? nums[i++] : ''; });
   }
 
-  /* v1.29.01 — 사전 조회 + 숫자 자리표시('#') 채움.
+  /* v1.29.02 — 사전 조회 + 숫자 자리표시('#') 채움.
    *   data-i18n 으로 바로 꽂히는 문자열("단식 11점" → "Singles # pts")도 '#' 가 그대로 노출되지 않게
    *   lookup() 과 같은 규칙으로 숫자를 되돌립니다. (이전 버전 영문 로비의 'Singles # pts' · '# shot types' 버그) */
   function dictVal(key) {
@@ -1480,9 +1483,9 @@
 
 
 
-  /* >>> v1.29.01 RULES — BEGIN */
+  /* >>> v1.29.02 RULES — BEGIN */
   /* ============================================================
-   * v1.29.01 — 동적 합성 문장 규칙 번역 (토스트·안내)
+   * v1.29.02 — 동적 합성 문장 규칙 번역 (토스트·안내)
    *   이름·숫자가 끼워져 DICT 정확 일치로는 못 잡던 문장을 캡처 그룹별로
    *   재귀 조회해 번역합니다. (예: "🛒 썬더 골드 스킨 구매 완료! ..." )
    * ============================================================ */
@@ -1541,7 +1544,13 @@
     [/^🛒 (.+) 스킨 구매 완료! 🎒 가방에서 장착할 수 있어요$/, function (m) { return '🛒 ' + trName(m[1]) + ' skin purchased! 🎒 Wear it from the Bag'; }],
     [/^🛒 (.+) 조각 \+(\d+)장 구매 완료!$/, function (m) { return '🛒 ' + trName(m[1]) + ' shards +' + m[2] + ' purchased!'; }],
     [/^🪙 골드가 부족해요 · 필요 ([\d,]+) \/ 보유 ([\d,]+)$/, function (m) { return '🪙 Not enough gold · need ' + m[1] + ' / have ' + m[2]; }],
-    [/^📅 (\d+)일차 출석 보상! (.+?)( · 상자 칸에 넣었어요!)?( · 상자 칸 가득 → 즉시 개봉!)?$/, function (m) { return '📅 Day ' + m[1] + ' attendance reward! ' + trName(m[2]) + (m[3] ? ' · placed in a chest slot!' : '') + (m[4] ? ' · slots full → opened instantly!' : ''); }],
+    [/^📅 (\d+)일차 출석 보상! (.+?)( · 즉시 개봉!)?$/, function (m) { return '📅 Day ' + m[1] + ' attendance reward! ' + trName(m[2]) + (m[3] ? ' · opened instantly!' : ''); }],
+    /* v1.29.02 — 출석 캘린더 버튼·칸 aria — 일차별 보상 이름이 붙어 사전 정확 일치로 못 잡던 문형 */
+    [/^📅 오늘 (\d+)일차 출석 받기 · (.+)$/, function (m) { return '📅 Claim Day ' + m[1] + ' today · ' + trName(m[2]); }],
+    [/^(\d+)일차 · (.+?) · (받음|오늘 받기|잠김)$/, function (m) { return 'Day ' + m[1] + ' · ' + trName(m[2]) + ' · ' + (m[3] === '받음' ? 'Claimed' : (m[3] === '오늘 받기' ? 'Claim today' : 'Locked')); }],
+    [/^✓ (\d+)일차 수령 완료 — 내일 이어서!$/, function (m) { return '✓ Day ' + m[1] + ' claimed — continue tomorrow!'; }],
+    [/^🔒 출석 (\d+)일 더 받으면 (\d+)일차 보상$/, function (m) { return '🔒 ' + m[1] + ' more attendance days to unlock Day ' + m[2]; }],
+    [/^🎉 30일 완주 달성!$/, function () { return '🎉 30-day run complete!'; }],
     [/^📅 출석 (\d+)일 더 모으면 받을 수 있어요 \(현재 (\d+)일째\)$/, function (m) { return '📅 Come back in ' + m[1] + ' more days (currently day ' + m[2] + ')'; }],
     [/^출석은 (\d+)일차부터 차례대로 받을 수 있어요$/, function (m) { return 'Claim attendance in order starting from day ' + m[1]; }],
     [/^(🏆|🎭) (.+) 해금! 🔑 -(\d+)$/, function (m) { return m[1] + ' ' + trName(m[2]) + ' unlocked! 🔑 -' + m[3]; }],
@@ -1566,7 +1575,7 @@
     [/^승급전은 시합 포인트 (\d+)점에서 열려요 \((\d+)\/(\d+)\)$/, function (m) { return 'Promotion opens at ' + m[1] + ' match points (' + m[2] + '/' + m[3] + ')'; }],
     [/^(.+) 지급 완료!$/, function (m) { return trName(m[1]) + ' granted!'; }],
     [/^(.+) 장착!$/, function (m) { return trName(m[1]) + ' equipped!'; }],
-    /* v1.29.01 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
+    /* v1.29.02 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
     [/^✓ (.+) 장착 중$/, function (m) { return '✓ ' + trName(m[1]) + ' equipped'; }],
     [/^(\d+)\/(\d+) 파츠$/, function (m) { return m[1] + '/' + m[2] + ' parts'; }],
     [/^(.+) · (지금 장착 중|방금 받은 파츠 — 1탭 장착!|보유 중 — 1탭 장착|아직 미보유 · 상자\/상점에서 획득)$/, function (m) { return trName(m[1]) + ' · ' + trName(m[2]); }],
@@ -1582,7 +1591,7 @@
     }
     return null;
   }
-  /* <<< v1.29.01 RULES — END */
+  /* <<< v1.29.02 RULES — END */
 
   /* 한국어(공백 정리된) 한 문자열 → 영어. 모르면 null */
   function lookup(s, depth) {
@@ -1596,7 +1605,7 @@
       if (has(DIGIT, nk)) return fill(DIGIT[nk], s);
     }
     depth = depth || 0;
-    /* v1.29.01 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
+    /* v1.29.02 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
     if (depth < 2) {
       var rv = ruleLookup(s);
       if (rv != null) return rv;
