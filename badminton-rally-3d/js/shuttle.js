@@ -2,8 +2,8 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.29.12';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.12';
+import { RacketTrail } from './racket.js?v=1.29.13';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.13';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -151,7 +151,7 @@ export class ShuttleView {
     cork.scale.set(1, 1.06, 1);
     cork.castShadow = true;
     this.group.add(cork);
-    /* v1.29.12 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
+    /* v1.29.13 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
     const corkRim = new THREE.Mesh(cork.geometry, new THREE.MeshBasicMaterial({ color: 0x0c1014, side: THREE.BackSide, toneMapped: false }));
     corkRim.position.copy(cork.position);
     corkRim.scale.set(1.34, 1.42, 1.34);

@@ -1,5 +1,34 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.13 — 2027-01-01 (금요일 🛡️ ReferenceError 전수 스캔 · 🐛 goMenu clearTimers 복원 · 🦵 점프 스매시 가위차기 · 🧎 언더 깊은 크라우치 · 🎯 드라이브 임팩트 가슴 높이)
+
+### 🛡️ 전수 정적 스캔 — 주석에 흡수된 선언·문장 (`test/static_scan_12913.py`)
+- esprima 토크나이저로 **js/*.js 29개 · 주석 5,317개** 전수 검사: 주석 꼬리에 붙어 흡수된 `const/let/var/function/return` 류(**JUMP_G 사고 형태**) **0건** · 주석 꼬리에 붙은 함수호출·대입문 **1건 발견**(아래).
+- **🐛 `js/main.js` goMenu — `clearTimers();` 복원**: v1.28.87 리팩터에서 `bindLobbyTap();   // …클릭 바인딩(1회)  clearTimers();` 처럼 앞 줄 주석 꼬리에 흡수돼(v1.28.80~86 까지는 독립 문장) **경기 → 로비 전환 시 타이머 정리 호출이 사라져 있었습니다**. 독립 문장으로 복원 + `G.endScheduled = false;` 초기화.
+  - v1.29.12 실측: 경기 종료 0.9초 전에 `toMenu()` 하면 `G.timers` 에 예약 6건이 그대로 남음(메뉴에서는 `updateGame` 을 건너뛰어 발동은 안 되고 다음 `startMatch` 가 비움 → **유저가 보는 증상은 확인되지 않음**, 의도된 정리 동작 복원).
+  - v1.29.13 실측: `toMenu()` 직후 `G.timers` **0** · 1.5초 틱 후에도 phase menu · 결과 숨김 · 코인/전적 변동 0 · 대조군(정상 종료 → 결과·보상·전적 +1) PASS.
+- **미선언 식별자(ReferenceError 후보) 0** — 스코프 체인 기반 분석(전역 화이트리스트 제외, esprima AST). `esprima.parseModule` + `esbuild --bundle` 구문 검사 0 오류.
+
+### 🦵 점프 스매시 공중 가위차기 (`js/athlete.js`)
+- **로드(뒤꿈치 차기)**: 라켓 쪽 다리(legL) 무릎 `1.05 → 1.48` · hip `+0.50 → +0.56` (뒤꿈치를 엉덩이 쪽으로 접어 올림) · 반대 무릎 `hip −0.95 → −1.02 · knee 1.30 → 1.36` (더 높이) · 착지 앞다리 `knee 1.05 → 1.14`(무릎 흡수) · `aSpreadL/R 0.12/−0.16 → 0.10/−0.13`.
+- **다리 교차**: 공중 교차 순간 두 다리 벌림을 70% 닫아(`spread *= 1 − 0.70·scCross·airSc`) 뒤에서 보는 3인칭에서도 X자 가위 실루엣이 읽힙니다(지면 스매시는 airSc=0 으로 무변경).
+- 실측(배포 번들): 로드 kneeL **1.10 → 1.49** · hipL +0.40→0.46 · hipR −0.94→−1.00 · 교차 최소 |spreadL| 0.084(닫기 전 목표 0.117) · 교차 무릎 1.69 · 착지 첫 프레임 kneeL **1.29 → 1.52**.
+- 보호선(구 v12820 진단 동일 조건): jumpSmash 최저 밑창 −0.97→−0.90cm · 착지 뒤 접지 발 미끄러짐 L 9.70→9.10cm · R 2.82→2.84cm · 무릎 스냅 최대 10.3→10.8°/f · 지면 스매시 가위차기 −5.26→−5.00cm·관통 87.5→87.6mm·미끄러짐 5.74/3.26→5.73/3.16cm · 전방·대각 런지 동일.
+
+### 🧎 언더클리어 깊은 크라우치 (`js/athlete.js`)
+- `hipT` underK `−0.088 → −0.150` · `hipMin − 0.11·underK`.
+- **발 자리 확대안(0.30/−0.26 → 0.42/−0.50)은 실측 후 폐기**: 정지 자세는 좋았지만 실제 스윙에서 잔발(0.16초 간격)이 두 번 걸려 무릎 스냅 3.3→9.1°/f · 발 부양 2~3cm · 좌우 비대칭이 생겨 되돌림(코드 상수는 기존 그대로).
+- 실측(poseLab p=0.58): hipY **0.756 → 0.652**(−10.4cm · 준비 자세 0.81보다 16cm 낮음) · 앞무릎 1.37→1.60+rad · 상체 전경 0.72rad 유지 · 라켓 손 y 0.609→0.49 · 리프트 hipY 0.658.
+- 실제 스윙(60Hz): 무릎 스냅 최대 3.3→4.3°/f · 최저 밑창 −0.05cm 유지(관통 0) · 접지 발 미끄러짐 0.
+
+### 🎯 드라이브 임팩트 가슴 높이 + 몸통 전경 연동 (`js/athlete.js`)
+- `_swingPose('drive')` 임팩트 H: `sx −1.90 → −1.68` · `wr 1.70 → 0.95` → 라켓 손 y **1.235 → 1.068m**(어깨 1.215 아래 −14cm = 가슴 높이) · 라켓 헤드 y 1.351→1.325m · 앞 1.19→1.06m.
+- `SW_VAR.drive` 에 `spine 0.100 · spineFollow 0.030 · spineArch 0.035` 신설 + `spineT` 에 `swVar.spine` 반영 → 몸통 전경 **임팩트 0.46 → 0.52rad** · 로드 0.40rad(젖힘) · 팔로우 0.59rad. 다른 구질은 `spine 0`(클리어 0.25·스매시 0.29 그대로).
+
+### ✅ 검증
+- `test/verify-v12913.py` **24/24 PASS**(dist 로컬 · 390×844 · 콘솔/페이지 오류 0): Z1~Z4(버전·정적 스캔·마커·번들) · R1~R3(가위차기·언더·드라이브 실측) · R4(goMenu 타이머) · **R5 실제 DOM 버튼/포인터 스모크** — `#serve-short` · `#jump-btn`→공중 스와이프 jumpSmash · **실제 스와이프 7구질**(smash·drop·drive·clear·push·hairpin·under) · `#skill-btn`(질풍스텝 시전 0.45s) · `#view-btn`(3p↔1p↔3p) · `#btn-pause`/`#resume-btn`/`#quit-btn` · R6 훈련장 6구질 발사기(`#train-open`→`.tr-shot` 6장) · 보스전 입장(`#challenge-btn`→`.ch-btn.promo` → rival.boss true).
+- 전/후 비교 캡처: `downloads/v12913-{jump,under,drive}-before-after.png` · `v12913-live-{jump,under,drive}-before-after.png` · `v12913-{jump-scissor-closeup,under-crouch-front,drive-impact-front}.png` · `downloads/verify-v12913.json`.
+
 ## v1.29.12 — 2027-01-01 (금요일 🦘 점프 복구 · 🏸 준비 자세 낮게·균형 팔 · 🌐 EN 복수형 · 🌅 로비 자정 자동 동기화 · 셔틀 테두리)
 
 ### 🦘 치명 버그 수정 — 점프(점프 스매시 포함) 복구 (`js/main.js`)
