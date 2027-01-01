@@ -358,8 +358,10 @@ try:
             pg.evaluate("(mt) => { const b = document.querySelector('[data-bagmain=\"' + mt + '\"]'); if (b) b.click(); }", mt)
             snap('bag-' + mt)
         pg.evaluate("() => { const b = document.querySelector('[data-bagmain=\"racket\"]'); if (b) b.click(); const c = document.querySelector('[data-bagtab=\"codex\"]'); if (c) c.click(); }"); snap('bag-codex')
+        pg.evaluate("() => { const a = document.querySelector('[data-bagaux]'); if (a) a.click(); }"); snap('bag-codex-aux')   # 접힌 아코디언 펼침 — 등급 안내 12문구
         pg.evaluate("() => { const o = document.querySelector('[data-bagtab=\"owned\"]'); if (o) o.click(); }"); snap('bag-owned')
         pg.evaluate("() => window.__SR.ui.showPane('grow')"); pg.wait_for_timeout(500); snap('grow')
+        pg.evaluate("() => { const a = document.getElementById('acc-more'); if (a) a.open = true; const b = document.getElementById('acc-more2'); if (b) b.open = true; }"); snap('grow-acc-open')
         pg.evaluate("() => window.__SR.ui.showPane('play')")
         pg.evaluate("() => window.__SR.attendance.open()"); snap('benefit-attend')
         pg.evaluate("() => window.__SR.ui.setBenefitTab('tactic')"); snap('benefit-tactic')
@@ -374,11 +376,13 @@ try:
         pg.evaluate("() => { const b = document.getElementById('oc-close'); if (b) b.click(); }")
         pg.evaluate("() => window.__csHandleBack()"); snap('exitconfirm'); pg.evaluate("() => document.getElementById('exit-cancel').click()")
         pg.evaluate("() => window.__SR.ui.showGlLost(true)"); snap('gllost'); pg.evaluate("() => window.__SR.ui.showGlLost(false)")
+        pg.evaluate("() => { window.__SR.ui.openSetup(); const d = document.getElementById('setup-adv'); if (d) d.open = true; }"); snap('setup-adv-open')
+        pg.evaluate("() => { window.__SR.ui.closeSetup(); }")
 
         b4 = {k: v for k, v in tour_left.items() if v}
         b4_en = (len(left_lobby) == 0 and 'Start Match · League D' in en_lobby_txt and 'Shop' in en_lobby_txt and 'Bag' in en_lobby_txt
                  and all(k not in b4 for k in ['lobby', 'tutguide', 'odds', 'shop', 'bag', 'grow', 'benefit-attend', 'benefit-tactic', 'trophyroad', 'evolve', 'challenge', 'skills', 'train', 'nick', 'online', 'exitconfirm', 'gllost']))
-        check('B4 en 상태 — 로비(Start Match · League D / Shop / Bag) + 이후 연 화면 21종(가이드·확률표·상점·가방 5탭·강화·혜택 2탭·트로피 로드·진화·도전·스킬·훈련장·닉네임·1:1·종료 확인·GL 배너) 잔존 한국어 0',
+        check('B4 en 상태 — 로비(Start Match · League D / Shop / Bag) + 이후 연 화면·펼친 접힘 섹션 24종(가이드·확률표·상점·가방 5탭+코덱스 등급 안내 펼침·강화+미션/도감 펼침·혜택 2탭·트로피 로드·진화·도전·스킬·훈련장·닉네임·1:1·종료 확인·GL 배너·설정 고급 펼침) 잔존 한국어 0',
               b4_en, {'left_screens': {k: v[:4] for k, v in b4.items()}, 'lobby_ko_left': left_lobby[:4]})
 
         # ---------- B7: en 화면별 390 가로 넘침 0 ----------

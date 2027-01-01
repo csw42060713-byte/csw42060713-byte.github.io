@@ -440,10 +440,13 @@
   "매월 1일(KST) 새 달력으로 자동 리셋": "Resets to a new calendar on the #st of each month (KST)",
   "매일 1회(한국 시간 자정 기준) 한 칸씩 수령 ·": "Claim # slot per day (KST midnight reset) ·",
   "매치 승리 순간 코트에서 3D로 재생 · 전설/히든급 희소": "Plays in 3D on court the moment you win · Legend/Hidden rarity",
+  "매트 단색": "Matte solid",
   "매트 블랙": "Matte Black",
   "매트 코퍼": "Matte Copper",
   "먹구름 두 색": "Storm-cloud Duotone",
   "메뉴로": "Menu",
+  "메탈릭 프레임 + 포인트 글린트": "Metallic frame + accent glint",
+  "메탈릭·포인트": "Metallic · accent",
   "몰아치는 두 색": "Raging Duotone",
   "몸을 비틀어 반대 코트 대각으로 꽂는 컷 스매시": "A twisting cut smash that stabs into the opposite diagonal",
   "무료": "Free",
@@ -510,6 +513,7 @@
   "보유·미보유 파츠 균등 추첨(중복 허용 · 중복은 ✨ 스킨 파편+골드로 전환) · 상자 자체 등급의 스킨 등급 표만 사용 →": "Owned and unowned parts drawn evenly (dupes allowed · dupes convert to ✨ Skin Shards + gold) · only the chest’s own grade table is used →",
   "보통": "Normal",
   "부드러운 아이보리": "Soft Ivory",
+  "부분 발광·무늬": "Soft glow · pattern",
   "불": "Fire",
   "불 → 화염 → 용암": "Fire → Flame → Lava",
   "불꽃 기둥": "Flame Pillar",
@@ -709,6 +713,7 @@
   "실전 튜토리얼 시작": "Start practical tutorial",
   "실패해도 보유 중인 파츠는 그대로! 실패할 때마다 확률이 보정되고, 100%가 되면 반드시 성공해요.": "Failed attempts never lose parts! Each failure boosts the odds, and at #% it always succeeds.",
   "심연의 왕관": "Crown of the Abyss",
+  "심플 단색·매트 — 이펙트·장식 없음": "Simple matte solid — no effects or extras",
   "심해의 물결": "Deep Sea Wave",
   "싱글 경기에서 스매시·점프 스매시·점프 컷 성공 누적": "Accumulate smashes, jump smashes and jump cuts in single matches",
   "싱글 경기에서 오늘의 도전 3개를 모두 깨면 🔑 열쇠 1개!": "Clear all # daily challenges in single matches for 🔑 Key +#!",
@@ -796,6 +801,7 @@
   "위로 툭 ↑ — 한 번 그으면 서브 완성": "A light flick up ↑ — one swipe completes the serve",
   "위로 툭! 다시": "Flick up! Again",
   "은은한 민트": "Soft Mint",
+  "은은한 발광 오라 + 무늬·참": "Soft glowing aura + pattern & charm",
   "은은한 불씨": "Soft Ember",
   "을 모아 레벨업 · 경기 중에는": " to level up · in a match",
   "이 게임의 마지막 관문": "The last gate of this game",
@@ -849,6 +855,7 @@
   "장착한 1개": "# equipped skill",
   "재도전": "Retry",
   "재사용 대기 ": "Cooldown ",
+  "재사용 대기 5": "Cooldown #",
   "잭팟 합계 1.0%": "Jackpot total #%",
   "저장": "Save",
   "적용": "Apply",
@@ -859,6 +866,7 @@
   "전설 파츠 0/8 · 상자에서 획득": "Legend parts #/# · from chests",
   "전술": "Tactics",
   "전술 미션": "Tactics missions",
+  "전용 오라 + 참·스텐실 풀 세트": "Dedicated aura + full charm & stencil set",
   "전위의 마법사": "Front-court Magician",
   "전적 0승 0패 · 최장 랠리 0타": "Record #W #L · best rally # hits",
   "전체": "All",
@@ -1035,6 +1043,8 @@
   "탭하여 왼손 전환": "Tap to switch to left hand",
   "탭해서 변경": "Tap to change",
   "탭해서 잠금해제": "Tap to unlock",
+  "투톤 배색 + 얇은 라인 스텐실": "Two-tone colour + thin line stencil",
+  "투톤·라인": "Duotone · line",
   "튜토리얼": "Tutorial",
   "튜토리얼 다시 하기": "Replay tutorial",
   "튜토리얼 상세 가이드": "Tutorial Guide",
@@ -1068,6 +1078,7 @@
   "포레스트 파인": "Forest Pine",
   "폭격기 스매셔": "Bomber Smasher",
   "푸시": "Push",
+  "풀 이펙트·전용 오라": "Full FX · own aura",
   "프레임": "Frame",
   "프레임 · 거트 · 그립 · 샤프트 4파츠를 모아 장착": "Collect and equip all # parts: frame · string · grip · shaft",
   "프레임 매트 블랙 · 형광 라임 · 블랙": "Frame Matte Black · Neon Lime · Black",
@@ -1077,6 +1088,8 @@
   "프리미엄 박스 🔒 0%": "Premium Box 🔒 #%",
   "프리셋": "Preset",
   "프리즘 오로라": "Prism Aurora",
+  "프리즘·홀로그램": "Prism · hologram",
+  "프리즘·홀로그램 최고급 연출": "Prism · hologram top-tier look",
   "플랫 드라이브로 템포를 올리는 스타일": "A style that raises the tempo with flat drives",
   "플레어 백스핀 미리보기": "Flare backspin preview",
   "피딩 머신": "feeding machine",
@@ -1229,6 +1242,7 @@
   "🔓 해금 상자 · 라켓 등급": "🔓 Unlocked chests · racket grade",
   "🔥 15연승 → 🔑 열쇠 +1": "🔥 #-win streak → 🔑 Key +#",
   "🔥 보스 5종": "🔥 # Bosses",
+  "🔥 불꽃 스매시!": "🔥 Flame Smash!",
   "🔥 승급 BOSS": "🔥 Promotion BOSS",
   "🔥 승급 BOSS 네트 마스터!": "🔥 Promotion BOSS Net Master!",
   "🔥 승급 BOSS 스매시 헌터!": "🔥 Promotion BOSS Smash Hunter!",
@@ -1242,6 +1256,7 @@
   "🗑 삭제": "🗑 Delete",
   "😢 진화 실패… ✨ 8 소모 · 다음 확률 55%": "😢 Evolution failed… ✨ # spent · next chance #%",
   "🛒 상점": "🛒 Shop",
+  "🛡️ 철벽수비!": "🛡️ Ironwall!",
   "🥇 B~A조": "🥇 B~A leagues",
   "🥈 C조": "🥈 League C",
   "🥉 D조": "🥉 League D",
@@ -1315,6 +1330,19 @@
       if (m) {
         var st = lookup(m[1], depth + 1);
         if (st) return 'vs ' + st;
+      }
+      /* 인게임 콜아웃: "🎯 네트 킬 발동!" · "상대 🔥 불꽃 스매시!" */
+      m = /^(.+) (발동|시전)!$/.exec(s);
+      if (m) {
+        var who = m[1];
+        var wt = lookup(who, depth + 1);
+        if (!wt && /\s/.test(who)) wt = lookup(who.replace(/^\S+\s+/, ''), depth + 1);   /* 앞 이모지 떼고 재시도 */
+        if (wt) return wt + (m[2] === '발동' ? ' activated!' : ' cast!');
+      }
+      m = /^상대 (.+)$/.exec(s);
+      if (m) {
+        var rt = lookup(m[1], depth + 1);
+        if (rt) return 'Opponent ' + rt;
       }
     }
     return null;
