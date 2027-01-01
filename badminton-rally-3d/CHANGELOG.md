@@ -1,5 +1,44 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.10 — 2027-01-01 (금요일 🔁 연속 개봉 누적 요약 · ⏩ 빨리 보기 · 프리미엄 박스 무분할 · EN 4차 스캔 · 타이머 재동기화 · 접근성 2차)
+
+### 🔁 연속 개봉 심화 (`js/ui.js` · `index.html` · `css/style.css`)
+- **연속 개봉 N회 · 누적 획득 요약**: `[🔑 하나 더 열기]`로 이어 열 때만 체인 누적을 유지해(단발 개봉·로비·상점·출석에서 바로 열면 새로 시작) 결과 요약 아래에 **`🔁 연속 개봉 N회` + `누적 🪙 +X · ✨ 파편 +N · 🏸 새 파츠 +N`** 한 줄 카드(`.cos-chain` · `#co-chain`)를 표시합니다(2회 이상일 때만, 1회면 숨김).
+  - 누적 규칙: 골드 = `coins + bonusCoin`, 파편 = 중복 스킨의 등급 파편(`dupShards`), 새 파츠 = 신규 스킨·파츠 1개씩.
+  - 실측: 단발(요약에 누적 0) → 레전드 연속(2회 · 누적 🪙+53 · 새 파츠 +2) → 에픽 3회째(연속 3회 · 누적 🪙+204 · 새 파츠 +3). `.cos-item` 카드 수 불변식 유지.
+- **`[⏩ 빨리 보기]`**: 카드가 2장 이상 남아 있을 때만 `⏩ 빨리 보기 · 남은 N장` 노출 → 탭 한 번에 남은 카드를 연출 대기 없이 펼치고 요약으로(`chestSkipAll` · `skipBusy` 더블탭 1회 · `skips`/`skipped` 기록). 개봉 전(1·2단계)·1장 단발 상자·프리미엄 1장 카드·요약 후에는 자동 숨김. 320×568에서도 버튼·요약·`[하나 더 열기]`·`[확인]` 모두 뷰포트 안(가로 넘침 0).
+
+### 🛠 프리미엄 박스 본체 '세로 슬라이스' 결함 수정 (사용자 스크린샷 지적 · `js/ui.js` · `css/style.css`)
+- 원인: 프리미엄 박스(그랜드 마스터/프로/챌린저)의 포스터형 원본 아트 위에 5×3 = 15조각 `.co-shard` 겹침이 크랙 탭마다 3.5%씩 어긋나게 겹쳐져, 본체가 세로로 찢긴 슬라이스처럼 보였습니다.
+- 수정: 프리미엄 박스는 **조각 분할을 만들지 않고**(`_buildChestShards` 프리미엄 조기 반환 + `.co-card.premium .co-shards { display: none }`) 한 장 그대로 표시 → 탭·승급 반전·폭발(윙) 순간에도 아트가 깨지지 않습니다. 일반 상자(우드~레전드)의 15조각 균열 연출은 그대로 유지.
+
+### 🌐 EN 4차 최종 스캔 (`js/i18n.js` · `js/main.js` · `add12/add13 · rules12/rules13`)
+- **동적 토스트**: 온라인 복귀 토스트(`🌐 Back online! …` 신규) · 서버 에러 상세(`서버: …` → `Server: …`) · 온라인 상태/대기/에러 문구 · 훈련·성장·감정표현·출석·상점 토스트 120문장 → 잔존 한국어 **0**.
+- **훈련 결과 화면**: 발사기(목숨 소진·훈련 종료/발사기/성공 수·N회/최다 콤보·N콤보/최고 구속/획득 코인) + 코스(훈련 완주/타구 코인/완주 보너스/입장료/순수익 코인/획득 EXP/일반 경기 대비 · N배/안내 2종) → 0. 캡처 `v12910-10-en-trainend`.
+- **레벨업 축하 팝업**: LV 100 만렙 달성 보상 · `· N레벨 남음 · 🎁 LV N OO 상자` → 0. 캡처 `v12910-11-en-levelup`.
+- **온보딩·튜토리얼 팁**: 첫 90초 환영 타이틀·설명·CTA, 4단계 title/kicker/arrowLabel/hint/tip, 칭찬 문구 7종, `밀기` → `Push` → 0.
+- **연속 개봉 UI**: `🔁 Open N in a row` · `Total` · `✨ Shards +N` · `🏸 New parts +N` · `⏩ Show all · N left` · `● Common grade` 등급 기호 라벨 → 0. 캡처 `v12910-13-en-chain-summary`.
+- 사전 `ADD12`(5) + `ADD13`(41) · 고우선 규칙 `RULES12`/`RULES13`(RULES13→RULES12→RULES11→RULES 순).
+
+### ⏱ 오프라인↔온라인 복귀 · 타이머 정합성 (`js/ui.js` · `js/main.js`)
+- `ui.resyncTimers()` 신설 → **탭 복귀(`visibilitychange`) · 창 포커스(`focus`) · `pageshow` · `online`/`offline`** 순간 즉시:
+  - 상자 대기 타이머: `chestsTick()` + 시그니처 비교로 남은 시간·'열기!' 상태를 0.4초 틱을 기다리지 않고 즉시 정확히 렌더(실측 60:00 → 30분 경과 후 30:00 → 완료 시 ready/열기!).
+  - 상점 카운트다운: `#kc-daily-cd` 즉시 재계산·인터벌 재정렬(1시간 경과 시 −1h), KST 자정이 넘었으면 오늘의 상점·상위 박스 자동 재렌더(`dayRolled`).
+  - 상자 확인 모달(`#chest-confirm`)이 열려 있으면 남은 시간·열쇠 표기도 즉시 갱신.
+- 온라인 복귀 시 `🌐 온라인 연결 복귀! 1:1 온라인 대전을 다시 이용할 수 있어요` 토스트 + 재동기화.
+
+### ♿ 접근성 2차 · 색맹 대비 · 경합 QA (`js/main.js` · `js/ui.js`)
+- **ModalA11y**(`initModalA11y` · `window.__csA11y`): 모든 `.overlay`(동적 모달 포함)가 열리면 첫 조작 요소로 포커스 이동·이전 포커스 저장, 닫히면 복원, 모달 안 Tab 가둠(14회 연속 Tab 유지). **Escape** 는 뒤로가기와 같은 `_closeTopModal` 경로로 최상위 1단계만 닫고, 종료 확인 모달이 떠 있으면 그것부터 닫습니다. **강제 튜토리얼·온보딩 잠금 중에는 Escape·뒤로가기 모두 모달을 닫지 않고 종료 확인만**(`exit-confirm-forced`, 잠금 카운트 기록), 잠금 해제 후 정상 복귀.
+- **색맹 대비 기호+라벨**: 등급을 색만으로 구분하지 않도록 `● 일반 · ▲ 고급 · ◆ 레어 · ★ 에픽 · ♛ 레전드 · ✦ 히든` 기호를 병기 — 개봉 카드 등급 칩(`.cr-gbadge`), 티저 등급 배지(`#co-gbadge` — 티저 사다리의 색·단계 그대로, 실제 등급 색 누출 0), 가방 히어로·3D 등급 배지, 합성 결과 팝업, 상점 상위 3등급 라벨.
+- **더블탭 자동화**: 오늘의 상점 같은 칸 2연타 1회 차감 · 상점 상자 2연타 1회만 개봉 · 출석 3연타 1회 지급(+150G·claimed 1) · 전술 열쇠 2연타 1회 수령 · 파편 합성 2연타 1회만 소모(busy).
+- 콘솔/페이지(WebGL) 오류 0 · 390/320 가로 넘침 0.
+
+### ✅ 검증
+- `test/verify-v12910.py` **26/26 PASS** → `/workspace/downloads/verify-v12910.json`.
+- 캡처(`/workspace/downloads/`): `v12910-01-premium-teaser-badge` · `02-premium-intact-wings` · `03-premium-card-chip` · `04-single-summary-no-chain` · `05-skip-button` · `06-chain-summary-390` · `07-chain-summary-3` · `08-skip-320` · `09-chain-summary-320` · `10-en-trainend` · `11-en-levelup` · `12-en-skip-button` · `13-en-chain-summary` · `14-grade-glyph-shop` · `15-result-regression`.
+- 보호선 무변경: `config.js` 상수 16종 + `store.js` 추첨/개봉/상점/출석 함수 12종 + `SHOP_CHEST_KEYS` 원문 동일(버전 문자열 제외), `ai.js`·`athlete.js`(스텝/모션) 버전 외 변경 0.
+- 실제 변경 5파일(`index.html`·`style.css`·`ui.js`·`i18n.js`·`main.js`) + CHANGELOG + 신규 verify + dist(`court-smash/`) 6파일.
+
 ## v1.29.09 — 2027-01-01 (금요일 🔑 상자 연속 개봉 · 발광 경계/윙 마감 · 헤더 가독성 · EN 3차 스캔 · 경합 가드)
 
 ### 🔑 상자 연속 개봉 — `[🔑 하나 더 열기]` (`js/ui.js` · `index.html` · `css/style.css`)

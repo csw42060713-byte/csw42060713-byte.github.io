@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.09
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.10
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -347,7 +347,7 @@
   "도감 · 도장깨기": "Codex · Rivals",
   "도감 전체": "Codex total",
   "도전": "Battle",
-  "도전 버튼": "Boss",   /* v1.29.09 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
+  "도전 버튼": "Boss",   /* v1.29.10 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
   "도전 · 도장깨기": "Challenges · Rivals",
   "도전 시작 · 싱글": "Start challenge · single",
   "돌풍": "Gust",
@@ -1276,7 +1276,7 @@
 
 
 
-  /* >>> v1.29.09 DICT 추가 — BEGIN */
+  /* >>> v1.29.10 DICT 추가 — BEGIN */
   (function () {
     var ADD = {
       "A조": "League A",
@@ -1411,7 +1411,7 @@
       "B~A조 매치": "League B~A match",
       "자강조 매치": "Elite match",
       "선수 매치": "Pro match",
-      /* v1.29.09 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
+      /* v1.29.10 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
       "🏆 4/4 풀세트": "🏆 4/4 Full set",
       "🏆 4/4 풀세트 완성": "🏆 4/4 Full set complete",
       "✦ 풀세트 장착하기": "✦ Equip full set",
@@ -1420,7 +1420,7 @@
       "✦ 풀세트": "✦ Full set",
       "완성": "Complete",
       "모으면": "collect all",
-      /* v1.29.09 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
+      /* v1.29.10 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
       "한 판 더?": "One more?",
       "여유롭지?": "Easy, right?",
       "분위기 좋은데?": "Nice vibe, huh?",
@@ -1441,8 +1441,8 @@
     };
     for (var k0 in ADD) { if (Object.prototype.hasOwnProperty.call(ADD, k0) && !Object.prototype.hasOwnProperty.call(DICT, k0)) DICT[k0] = ADD[k0]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
-  /* >>> v1.29.09 DICT 추가 — BEGIN (✨ 도감 4/4 세트 완성 보유효과) */
+  /* <<< v1.29.10 DICT 추가 — END */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (✨ 도감 4/4 세트 완성 보유효과) */
   (function () {
     var ADD3 = {
       "✨ 도감 보유효과": "✨ Collection Bonus",
@@ -1463,7 +1463,7 @@
     for (var k3 in ADD3) { if (Object.prototype.hasOwnProperty.call(ADD3, k3) && !Object.prototype.hasOwnProperty.call(DICT, k3)) DICT[k3] = ADD3[k3]; }
   })();
 
-  /* >>> v1.29.09 DICT 추가 — BEGIN (👆 손가락+초간단 1줄 설명 · 🔓 획득 방법) */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (👆 손가락+초간단 1줄 설명 · 🔓 획득 방법) */
   (function () {
     var ADD4 = {
       "① 아래 시작 버튼을 눌러요!": "① Tap the Start button below!",
@@ -1491,8 +1491,8 @@
     };
     for (var k4 in ADD4) { if (Object.prototype.hasOwnProperty.call(ADD4, k4) && !Object.prototype.hasOwnProperty.call(DICT, k4)) DICT[k4] = ADD4[k4]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
-  /* >>> v1.29.09 DICT 추가 — BEGIN (✨ 등급별 파편 합성 · 쨍그랑 부서짐 · 결과 팝업) */
+  /* <<< v1.29.10 DICT 추가 — END */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (✨ 등급별 파편 합성 · 쨍그랑 부서짐 · 결과 팝업) */
   (function () {
     var ADD5 = {
       "✨ 등급별 파편": "✨ Grade Shards",
@@ -1536,8 +1536,8 @@
     };
     for (var k5 in ADD5) { if (Object.prototype.hasOwnProperty.call(ADD5, k5) && !Object.prototype.hasOwnProperty.call(DICT, k5)) DICT[k5] = ADD5[k5]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
-  /* >>> v1.29.09 DICT 추가 — BEGIN (파츠 상세 인라인 펼침 · 파편 합성 바로가기) */
+  /* <<< v1.29.10 DICT 추가 — END */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (파츠 상세 인라인 펼침 · 파편 합성 바로가기) */
   (function () {
     var ADD6 = {
       "✨ 파편 합성하러 가기 ›": "✨ Go to Shard Craft ›",
@@ -1548,8 +1548,8 @@
     };
     for (var k6 in ADD6) { if (Object.prototype.hasOwnProperty.call(ADD6, k6) && !Object.prototype.hasOwnProperty.call(DICT, k6)) DICT[k6] = ADD6[k6]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
-  /* >>> v1.29.09 DICT 추가 — BEGIN (EN 잔존 한국어: 로비 조 매칭 · 트로피 로드 · 상점/열쇠 안내 · 도전 시트) */
+  /* <<< v1.29.10 DICT 추가 — END */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (EN 잔존 한국어: 로비 조 매칭 · 트로피 로드 · 상점/열쇠 안내 · 도전 시트) */
   (function () {
     var ADD7 = {
       "시합 시작": "Start Match",
@@ -1573,8 +1573,8 @@
     };
     for (var k7 in ADD7) { if (Object.prototype.hasOwnProperty.call(ADD7, k7) && !Object.prototype.hasOwnProperty.call(DICT, k7)) DICT[k7] = ADD7[k7]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
-  /* >>> v1.29.09 DICT 추가 — BEGIN (상자 개봉 리뉴얼 · 결과/리플레이/온라인/콜아웃 EN 2차 스캔) */
+  /* <<< v1.29.10 DICT 추가 — END */
+  /* >>> v1.29.10 DICT 추가 — BEGIN (상자 개봉 리뉴얼 · 결과/리플레이/온라인/콜아웃 EN 2차 스캔) */
   (function () {
     var ADD8 = {
       "획득 보상": "Rewards",
@@ -1710,7 +1710,7 @@
       "시작!": "Start!",
     };
     for (var k8 in ADD8) { if (Object.prototype.hasOwnProperty.call(ADD8, k8) && !Object.prototype.hasOwnProperty.call(DICT, k8)) DICT[k8] = ADD8[k8]; }
-    /* v1.29.09 — ADD8 보강(상자 모달 문구 · 온라인 합성 메시지 조각 · 스킨 보너스) */
+    /* v1.29.10 — ADD8 보강(상자 모달 문구 · 온라인 합성 메시지 조각 · 스킨 보너스) */
     var ADD9 = {
       "탭해서 상자를 까요!": "Tap to open the chest!",
       "⚡ 전설급 스킨의 기운이!! 탭해서 보상 확인": "⚡ A legendary aura!! Tap to view rewards",
@@ -1740,7 +1740,7 @@
       "🪙 +500 · 스탯 포인트 +2": "🪙 +500 · stat points +2",
     };
     for (var k9 in ADD9) { if (Object.prototype.hasOwnProperty.call(ADD9, k9) && !Object.prototype.hasOwnProperty.call(DICT, k9)) DICT[k9] = ADD9[k9]; }
-    /* v1.29.09 — 스킨 능력치·패시브 문구(가방·뷰어·상자 카드 공용) */
+    /* v1.29.10 — 스킨 능력치·패시브 문구(가방·뷰어·상자 카드 공용) */
     var ADD10 = {
       "8타 이상 랠리에서 매 샷 체력 소모 -10%": "In rallies of 8+ shots, stamina drain -10% per shot",
       "PERFECT 판정 시 스킬 쿨타임 -0.4초": "PERFECT timing: skill cooldown -0.4s",
@@ -1768,7 +1768,7 @@
       "구름 오라": "Cloud Aura",
     };
     for (var k10 in ADD10) { if (Object.prototype.hasOwnProperty.call(ADD10, k10) && !Object.prototype.hasOwnProperty.call(DICT, k10)) DICT[k10] = ADD10[k10]; }
-    /* v1.29.09 — 연속 개봉 버튼 · 1:1 온라인 런타임 문구 · 방 안내 조각 */
+    /* v1.29.10 — 연속 개봉 버튼 · 1:1 온라인 런타임 문구 · 방 안내 조각 */
     var ADD11 = {
       "🔑 하나 더 열기": "🔑 Open one more",
       "두 사람 모두": "When both players press",
@@ -1788,7 +1788,67 @@
     };
     for (var k11 in ADD11) { if (Object.prototype.hasOwnProperty.call(ADD11, k11) && !Object.prototype.hasOwnProperty.call(DICT, k11)) DICT[k11] = ADD11[k11]; }
   })();
-  /* <<< v1.29.09 DICT 추가 — END */
+  /* v1.29.10 — 연속 개봉 누적 요약 · [⏩ 빨리 보기] · 등급 기호 배지 · 온라인 복귀 */
+  (function () {
+    var ADD12 = {
+      "누적": "Total",
+      "밀기": "Push",
+      "✨ 파편 +1": "✨ Shards +#",
+      "🏸 새 파츠 +1": "🏸 New parts +#",
+      "⏩ 빨리 보기": "⏩ Show all",
+      "🌐 온라인 연결 복귀! 1:1 온라인 대전을 다시 이용할 수 있어요": "🌐 Back online! 1:1 online matches are available again",
+    };
+    for (var k12 in ADD12) { if (Object.prototype.hasOwnProperty.call(ADD12, k12) && !Object.prototype.hasOwnProperty.call(DICT, k12)) DICT[k12] = ADD12[k12]; }
+  })();
+
+  /* v1.29.10 — EN 4차 스캔: 훈련 결과 · 레벨업 · 온보딩/튜토리얼 팁 · 동적 토스트 */
+  (function () {
+    var ADD13 = {
+      "목숨 소진 · 훈련 종료": "Out of lives · Training ended",
+      "훈련 종료": "Training ended",
+      "훈련 완주": "Training complete",
+      "훈련 중도 종료": "Training stopped",
+      "성공 수": "Successes",
+      "최다 콤보": "Best combo",
+      "최고 구속": "Top speed",
+      "획득 코인": "Coins earned",
+      "타구 코인": "Shot coins",
+      "완주 보너스": "Clear bonus",
+      "입장료": "Entry fee",
+      "순수익 코인": "Net coins",
+      "획득 EXP": "EXP earned",
+      "일반 경기 대비": "vs normal match",
+      "LV 100 만렙 달성 보상": "LV 100 max-level reward",
+      "레벨 남음": "levels left",
+      "조이스틱": "Joystick",
+      "빛나는 원으로 이동!": "Move to the glowing ring!",
+      "왼쪽 조이스틱을 밀어 빛나는 원으로!": "Push the left joystick toward the glowing ring!",
+      "↑ 위로 툭!": "↑ Gentle flick up!",
+      "위로 툭! 한 번 그으면 서브 성공": "Flick up once to serve",
+      "천천히 · 아무 방향!": "Slow · any direction!",
+      "느린 공을 1번 넘기면 끝!": "Return the slow shuttle once and you're done!",
+      "느린 공 — 아무 방향으로 1번만 넘기면 돼요!": "Slow shuttle — just return it once in any direction!",
+      "↓ 아래로 쫙!": "↓ Swing down!",
+      "높이 뜬 찬스 공 — 아래로 촥!": "A high chance ball — smash it down!",
+      "좋아요! 다음으로!": "Nice! Next!",
+      "쾅! 스매시 성공!": "Boom! Smash success!",
+      "나이스! 서브 성공!": "Nice! Serve success!",
+      "↑ 위로 길게 그어요!": "↑ Swipe up longer!",
+      "괜찮아요 · 더 느린 공!": "It's okay · a slower shuttle!",
+      "좋아요! 빛나는 원에 도착!": "Nice! You reached the glowing ring!",
+      "좋아요! 잘 움직였어요!": "Nice! Well moved!",
+      "첫 90초 — 환영합니다!": "First 90 seconds — welcome!",
+      "4단계 초간단 튜토리얼 → 상자 개봉 → 가방에서 파츠 장착, 60초면 끝!": "4-step quick tutorial → open a chest → equip a part from the Bag — done in 60 seconds!",
+      "튜토리얼 시작 ▶": "Start tutorial ▶",
+      "첫 승리 보상 상자를 열어요": "Open your first win reward chest",
+      "파츠 1탭 장착": "1-tap part equip",
+      "🎒 가방 열기": "🎒 Open Bag",
+      "스킨을 장착했어요": "Skin equipped",
+      "장착할 수 없어요": "Can't equip that",
+    };
+    for (var k13 in ADD13) { if (Object.prototype.hasOwnProperty.call(ADD13, k13) && !Object.prototype.hasOwnProperty.call(DICT, k13)) DICT[k13] = ADD13[k13]; }
+  })();
+  /* <<< v1.29.10 DICT 추가 — END */
 
   var HANGUL = /[\uac00-\ud7a3]/;
   var NUMRE = /\d[\d,\.]*/g;
@@ -1816,7 +1876,7 @@
     return tpl.replace(/#/g, function () { return i < nums.length ? nums[i++] : ''; });
   }
 
-  /* v1.29.09 — 사전 조회 + 숫자 자리표시('#') 채움.
+  /* v1.29.10 — 사전 조회 + 숫자 자리표시('#') 채움.
    *   data-i18n 으로 바로 꽂히는 문자열("단식 11점" → "Singles # pts")도 '#' 가 그대로 노출되지 않게
    *   lookup() 과 같은 규칙으로 숫자를 되돌립니다. (이전 버전 영문 로비의 'Singles # pts' · '# shot types' 버그) */
   function dictVal(key) {
@@ -1829,9 +1889,9 @@
 
 
 
-  /* >>> v1.29.09 RULES — BEGIN */
+  /* >>> v1.29.10 RULES — BEGIN */
   /* ============================================================
-   * v1.29.09 — 동적 합성 문장 규칙 번역 (토스트·안내)
+   * v1.29.10 — 동적 합성 문장 규칙 번역 (토스트·안내)
    *   이름·숫자가 끼워져 DICT 정확 일치로는 못 잡던 문장을 캡처 그룹별로
    *   재귀 조회해 번역합니다. (예: "🛒 썬더 골드 스킨 구매 완료! ..." )
    * ============================================================ */
@@ -1860,7 +1920,7 @@
     if (r != null) return r;
     return String(x).replace(/(\d+)\s*시간/g, '$1h').replace(/(\d+)\s*분/g, '$1m').replace(/(\d+)\s*초/g, '$1s').replace(/\s*·\s*/g, ' ');
   }
-  /* v1.29.09 — RULES11: 먼저 검사하는 고우선 규칙(1:1 온라인 런타임·연속 개봉 안내)
+  /* v1.29.10 — RULES11: 먼저 검사하는 고우선 규칙(1:1 온라인 런타임·연속 개봉 안내)
    *  기존 일반 규칙(^(.+)님과 1:1 대전$ 등)보다 먼저 매칭되어야 이름·숫자 합성 문장이 온전히 번역됩니다. */
   function trLoose(s) {
     var parts = String(s).split(' · '), out = [];
@@ -1870,6 +1930,34 @@
     }
     return out.join(' · ');
   }
+  /* v1.29.10 — RULES12: 연속 개봉 누적 · 빨리 보기 · 등급 기호 배지 · 온라인 복귀 (RULES11 보다 먼저) */
+
+  /* v1.29.10 — RULES13: EN 4차 스캔 동적 문장(훈련 결과 수치 · 레벨업 남은 레벨 · 온보딩/튜토리얼) */
+  var RULES13 = [
+    [/^(.+) 발사기$/, function (m) { return trName(m[1]) + ' launcher'; }],
+    [/^(\d+)회$/, function (m) { return m[1] + ' times'; }],
+    [/^(\d+)콤보$/, function (m) { return m[1] + ' combo'; }],
+    [/^([\d.]+)배$/, function (m) { return m[1] + '×'; }],
+    [/^(.+) · (\d+)\/(\d+)타$/, function (m) { return trName(m[1]) + ' · ' + m[2] + '/' + m[3] + ' hits'; }],
+    [/^명중 (\d+)\/(\d+)타$/, function (m) { return 'Hits ' + m[1] + '/' + m[2]; }],
+    [/^입장료를 돌려받고 완주 보너스까지 받았습니다 · 같은 타수를 일반 경기에서 번 것보다 ([\d.]+)배 이득이에요$/, function (m) { return 'Entry fee refunded plus the clear bonus · ' + m[1] + '× better than earning the same hits in a normal match'; }],
+    [/^목표 (\d+)타를 채우면 입장료 (\d+) 환급 \+ 완주 보너스 🪙(\d+) · 지금까지 순수익 ([+-]?\d+)$/, function (m) { return 'Fill ' + m[1] + ' hits to refund the ' + m[2] + ' entry fee + clear bonus 🪙' + m[3] + ' · net so far ' + m[4]; }],
+    [/^· (\d+)레벨 남음 · 🎁 LV (\d+) (.+) 상자$/, function (m) { return '· ' + m[1] + ' levels left · 🎁 LV ' + m[2] + ' ' + trName(m[3]) + ' Chest'; }],
+    [/^· (\d+)레벨 남음$/, function (m) { return '· ' + m[1] + ' levels left'; }],
+    [/^(\d+)레벨 남음$/, function (m) { return m[1] + ' levels left'; }],
+    [/^⭐ (.+) 3D 캐릭터 장착! 내 라켓 그대로 챙겨요$/, function (m) { return '⭐ ' + trName(m[1]) + ' 3D character equipped! Your racket comes along'; }],
+  ];
+  var RULES12 = [
+    [/^⏩ 빨리 보기 · 남은 (\d+)장$/, function (m) { return '⏩ Show all · ' + m[1] + ' left'; }],
+    [/^⏩ 빨리 보기$/, function () { return '⏩ Show all'; }],
+    [/^보상 (\d+)종 확인 완료 · 연속 개봉 (\d+)회$/, function (m) { return 'Rewards reviewed: ' + m[1] + ' kinds · opened ' + m[2] + ' in a row'; }],
+    [/^🔁 연속 개봉 (\d+)회$/, function (m) { return '🔁 Opened ' + m[1] + ' in a row'; }],
+    [/^연속 개봉 (\d+)회 · 누적 (.+)$/, function (m) { return 'Opened ' + m[1] + ' in a row · total ' + trLoose(m[2]); }],
+    [/^([●▲◆★♛✦]) (일반|고급|레어|에픽|레전드|히든) 등급$/, function (m) { return m[1] + ' ' + trName(m[2]) + ' grade'; }],
+    [/^([●▲◆★♛✦]) (일반|고급|레어|에픽|레전드|히든)$/, function (m) { return m[1] + ' ' + trName(m[2]); }],
+    [/^([●▲◆★♛✦]) (\d+)등급 · (.+)$/, function (m) { return m[1] + ' Grade ' + m[2] + ' · ' + trName(m[3]); }],
+    [/^🌐 온라인 연결 복귀! 1:1 온라인 대전을 다시 이용할 수 있어요$/, function () { return '🌐 Back online! 1:1 online matches are available again'; }],
+  ];
   var RULES11 = [
     /* 1:1 온라인 런타임 상태 */
     [/^오프라인 상태예요\. 싱글·도장깨기·훈련장은 그대로 즐길 수 있어요$/, function () { return 'You are offline. Singles, rival challenges and training still work'; }],
@@ -1885,16 +1973,16 @@
     [/^상대를 찾았어요! (.+)님과 1:1 대전$/, function (m) { return 'Opponent found! 1v1 with ' + m[1]; }],
     [/^두 사람 모두 준비 완료를 누르면 3·2·1 후 시작합니다\.$/, function () { return 'When both players press Ready the match starts after 3·2·1'; }],
     [/^5자리 방 코드를 입력해 주세요$/, function () { return 'Enter the 5-digit room code'; }],
-    /* v1.29.09 — 상자 연속 개봉 · aria-live 안내 */
+    /* v1.29.10 — 상자 연속 개봉 · aria-live 안내 */
     [/^다음 상자: (.+) · 🔑 (\d+)개$/, function (m) { return 'Next chest: ' + trLoose(m[1]) + ' · 🔑 ' + m[2]; }],
     [/^다음 상자: (.+) · 무료$/, function (m) { return 'Next chest: ' + trLoose(m[1]) + ' · Free'; }],
     [/^상자 열림! 보상 (\d+)장$/, function (m) { return 'Chest opened! ' + m[1] + (m[1] === '1' ? ' reward' : ' rewards'); }],
     [/^보상 카드 (\d+)\/(\d+) · (.+)$/, function (m) { return 'Reward card ' + m[1] + '/' + m[2] + ' · ' + trLoose(m[3]); }],
     [/^보상 (\d+)종 확인 완료$/, function (m) { return 'Rewards reviewed: ' + m[1] + ' kinds'; }],
     [/^보상 (\d+)종: (.+)$/, function (m) { return 'Rewards x' + m[1] + ': ' + trLoose(m[2]); }],
-    /* v1.29.09 — 로비 트로피 스트립 aria-label (미수령/다음 보상) */
+    /* v1.29.10 — 로비 트로피 스트립 aria-label (미수령/다음 보상) */
     [/^👕 (.+) 유니폼 · (.+)$/, function (m) { return '👕 ' + trName(m[1]) + ' uniform · ' + trName(m[2]); }],
-    /* v1.29.09 — 1:1 대기실 메타(방장/게스트 · 핑 Nms · 닉네임) 합성 문장 · 보너스 골드 카드 부제 */
+    /* v1.29.10 — 1:1 대기실 메타(방장/게스트 · 핑 Nms · 닉네임) 합성 문장 · 보너스 골드 카드 부제 */
     [/^(방장|게스트) · 핑 (\d+)ms · (.+)$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Ping ' + m[2] + 'ms · ' + m[3]; }],
     [/^(방장|게스트) · 핑 측정 중 · (.+)$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Measuring ping · ' + m[3]; }],
     [/^(방장|게스트) · 핑 (\d+)ms$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Ping ' + m[2] + 'ms'; }],
@@ -1936,7 +2024,7 @@
     [/^🛒 (.+) 조각 \+(\d+)장 구매 완료!$/, function (m) { return '🛒 ' + trName(m[1]) + ' shards +' + m[2] + ' purchased!'; }],
     [/^🪙 골드가 부족해요 · 필요 ([\d,]+) \/ 보유 ([\d,]+)$/, function (m) { return '🪙 Not enough gold · need ' + m[1] + ' / have ' + m[2]; }],
     [/^📅 (\d+)일차 출석 보상! (.+?)( · 즉시 개봉!)?$/, function (m) { return '📅 Day ' + m[1] + ' attendance reward! ' + trName(m[2]) + (m[3] ? ' · opened instantly!' : ''); }],
-    /* v1.29.09 — 출석 캘린더 버튼·칸 aria — 일차별 보상 이름이 붙어 사전 정확 일치로 못 잡던 문형 */
+    /* v1.29.10 — 출석 캘린더 버튼·칸 aria — 일차별 보상 이름이 붙어 사전 정확 일치로 못 잡던 문형 */
     [/^📅 오늘 (\d+)일차 출석 받기 · (.+)$/, function (m) { return '📅 Claim Day ' + m[1] + ' today · ' + trName(m[2]); }],
     [/^(\d+)일차 · (.+?) · (받음|오늘 받기|잠김)$/, function (m) { return 'Day ' + m[1] + ' · ' + trName(m[2]) + ' · ' + (m[3] === '받음' ? 'Claimed' : (m[3] === '오늘 받기' ? 'Claim today' : 'Locked')); }],
     [/^✓ (\d+)일차 수령 완료 — 내일 이어서!$/, function (m) { return '✓ Day ' + m[1] + ' claimed — continue tomorrow!'; }],
@@ -1966,20 +2054,20 @@
     [/^승급전은 시합 포인트 (\d+)점에서 열려요 \((\d+)\/(\d+)\)$/, function (m) { return 'Promotion opens at ' + m[1] + ' match points (' + m[2] + '/' + m[3] + ')'; }],
     [/^(.+) 지급 완료!$/, function (m) { return trName(m[1]) + ' granted!'; }],
     [/^(.+) 장착!$/, function (m) { return trName(m[1]) + ' equipped!'; }],
-    /* v1.29.09 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
+    /* v1.29.10 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
     [/^✓ (.+) 장착 중$/, function (m) { return '✓ ' + trName(m[1]) + ' equipped'; }],
     [/^(\d+)\/(\d+) 파츠$/, function (m) { return m[1] + '/' + m[2] + ' parts'; }],
     [/^(.+) · (지금 장착 중|방금 받은 파츠 — 1탭 장착!|보유 중 — 1탭 장착|아직 미보유 · 상자\/상점에서 획득)$/, function (m) { return trName(m[1]) + ' · ' + trName(m[2]); }],
     [/^(일반|고급|레어|에픽|레전드|전설|히든) (\d+)등급$/, function (m) { return trName(m[1]) + ' Grade ' + m[2]; }],
     [/^이속 \+(\d+)% · 스매시 \+(\d+)% · 체력 \+(\d+)%$/, function (m) { return 'Speed +' + m[1] + '% · Smash +' + m[2] + '% · Stamina +' + m[3] + '%'; }],
     [/^파츠 이어 모으기 · (\d+)\/(\d+)$/, function (m) { return 'Keep collecting parts · ' + m[1] + '/' + m[2]; }],
-    /* v1.29.09 — ✨ 도감 4/4 세트 완성 보유효과 (토스트·요약 바·카드 칩·상세 모달) */
+    /* v1.29.10 — ✨ 도감 4/4 세트 완성 보유효과 (토스트·요약 바·카드 칩·상세 모달) */
     [/^🏆 (.+) 4\/4 완성! 보유효과 활성화!$/, function (m) { return '🏆 ' + trName(m[1]) + ' 4/4 complete! Collection bonus active!'; }],
     [/^✨ 보유효과: (.+)$/, function (m) { var r = lookup(m[1], 0); return '✨ Bonus: ' + (r != null ? r : m[1]); }],
     [/^(스매시|이속|체력|골드) \+(\d+(?:\.\d+)?)%$/, function (m) { return ({ '스매시': 'Smash', '이속': 'Speed', '체력': 'Stamina', '골드': 'Gold' }[m[1]]) + ' +' + m[2] + '%'; }],
     [/^(\d+)\/(\d+)세트$/, function (m) { return m[1] + '/' + m[2] + ' sets'; }],
     [/^합계 (.+)$/, function (m) { var r = lookup(m[1], 1); return r != null ? 'Total ' + r : 'Total ' + m[1]; }],
-    /* v1.29.09 — ✨ 등급별 파편 합성 (모달 행 · 토스트 · 쨍그랑 부서짐 배지 · 결과 팝업) */
+    /* v1.29.10 — ✨ 등급별 파편 합성 (모달 행 · 토스트 · 쨍그랑 부서짐 배지 · 결과 팝업) */
     [/^성공률 (\d+)%$/, function (m) { return 'Success ' + m[1] + '%'; }],
     [/^실패 시 \+(\d+)%$/, function (m) { return 'On fail +' + m[1] + '%'; }],
     [/^실패 (\d+)회 보정$/, function (m) { return 'Failed ×' + m[1] + ' bonus'; }],
@@ -1990,13 +2078,13 @@
     [/^(.+) 파편 \+(\d+) · 🪙 \+(\d+) 전환$/, function (m) { return trName(m[1]) + ' shard +' + m[2] + ' · 🪙 +' + m[3] + ' converted'; }],
     [/^😢 합성 실패… (.+) 파편 (\d+)개 소모 · 다음 성공률 (\d+)% \(\+(\d+)% UP!\)$/, function (m) { return '😢 Craft failed… ' + trName(m[1]) + ' shards ×' + m[2] + ' spent · next chance ' + m[3] + '% (+' + m[4] + '% UP!)'; }],
     [/^([^\uac00-\ud7a3A-Za-z0-9]+) (.+)$/, function (m) { var r = lookup(m[2], 1); return r != null ? m[1] + ' ' + r : null; }],
-    /* v1.29.09 — 영문 잔존 한국어: 도전 시트 하위 조 도전 줄 · 트로피 로드 미수령 보상 · 성장 화면 조 줄(🏆 숫자/) */
+    /* v1.29.10 — 영문 잔존 한국어: 도전 시트 하위 조 도전 줄 · 트로피 로드 미수령 보상 · 성장 화면 조 줄(🏆 숫자/) */
     [/^친선 도전 · 트로피 변동 0 · 승리 시 🪙 (\d+)G$/, function (m) { return 'Friendly challenge · no trophy change · 🪙 +' + m[1] + 'G on win'; }],
     [/^(\d+) ~ (\d+) 🏆 · 친선 도전 · 트로피 변동 0 · 승리 시 🪙 (\d+)G$/, function (m) { return m[1] + ' ~ ' + m[2] + ' 🏆 · Friendly challenge · no trophy change · 🪙 +' + m[3] + 'G on win'; }],
     [/^미수령 보상 (\d+)개!$/, function (m) { return 'Unclaimed rewards: ' + m[1] + '!'; }],
     [/^(.+) · 🏆 ([\d,]+) \/ ([\d,]+)$/, function (m) { var r = lookup(m[1], 1) || m[1]; return r + ' · 🏆 ' + m[2] + ' / ' + m[3]; }],
     [/^C조 매치$/, function () { return 'League C match'; }],
-    /* v1.29.09 — 결과 · 리플레이 · 온라인 대전 · 인게임 콜아웃 EN 2차 스캔 규칙 */
+    /* v1.29.10 — 결과 · 리플레이 · 온라인 대전 · 인게임 콜아웃 EN 2차 스캔 규칙 */
     [/^(.+ 상자) 획득!$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' earned!' : null; }],
     [/^(.+) 획득!$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' earned!' : null; }],
     [/^🎉 잭팟! (.+) 획득!$/, function (m) { return '🎉 Jackpot! ' + trName(m[1]) + ' earned!'; }],
@@ -2042,7 +2130,7 @@
     [/^같은 닉네임 \((.+)\)$/, function (m) { return 'Same nickname (' + trName(m[1]) + ')'; }],
     [/^같은 닉네임$/, function () { return 'Same nickname'; }],
     [/^핑 (.+)$/, function (m) { return 'Ping ' + m[1]; }],
-    /* v1.29.09 — 보강: 상자 모달 카드 문구 · 온라인 합성 문장 · 스킬 조각 이름 */
+    /* v1.29.10 — 보강: 상자 모달 카드 문구 · 온라인 합성 문장 · 스킬 조각 이름 */
     [/^(.+) 조각$/, function (m) { return trName(m[1]) + ' shard'; }],
     [/^(.+) 파츠 획득! (\d+)\/(\d+) · 🎉 풀세트 완성!$/, function (m) { return trName(m[1]) + ' part earned! ' + m[2] + '/' + m[3] + ' · 🎉 Full set complete!'; }],
     [/^(.+) 파츠 획득! (\d+)\/(\d+)$/, function (m) { return trName(m[1]) + ' part earned! ' + m[2] + '/' + m[3]; }],
@@ -2062,7 +2150,7 @@
     [/^서버: (.+)$/, function (m) { return 'Server: ' + m[1]; }],
     [/^골드 \+(\d+)G?$/, function (m) { return 'Gold +' + m[1]; }],
     [/^스탯 포인트 \+(\d+)$/, function (m) { return 'Stat points +' + m[1]; }],
-    /* v1.29.09 — 스킨 패시브 합성(테마 · EXP +N% · 오라) · 상자 요약 라벨 */
+    /* v1.29.10 — 스킨 패시브 합성(테마 · EXP +N% · 오라) · 상자 요약 라벨 */
     [/^(.+) 파편$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' shard' : null; }],
     [/^보상 (\d+)장$/, function (m) { return m[1] + ' reward' + (m[1] === '1' ? '' : 's'); }],
     [/^EXP \+(\d+)% \(파밍 보너스\)$/, function (m) { return 'EXP +' + m[1] + '% (farming bonus)'; }],
@@ -2071,6 +2159,14 @@
     [/^(.+) · (.+)$/, function (m) { var a = trName(m[1]), b = trName(m[2]); return (a !== m[1] && b !== m[2]) ? a + ' · ' + b : null; }]
   ];
   function ruleLookup(s) {
+    for (var r13 = 0; r13 < RULES13.length; r13++) {
+      var m13 = RULES13[r13][0].exec(s);
+      if (m13) { var v13 = RULES13[r13][1](m13); if (v13 != null) return v13; }
+    }
+    for (var r12 = 0; r12 < RULES12.length; r12++) {
+      var m12 = RULES12[r12][0].exec(s);
+      if (m12) { var v12 = RULES12[r12][1](m12); if (v12 != null) return v12; }
+    }
     for (var r11 = 0; r11 < RULES11.length; r11++) {
       var m11 = RULES11[r11][0].exec(s);
       if (m11) { var v11 = RULES11[r11][1](m11); if (v11 != null) return v11; }
@@ -2081,7 +2177,7 @@
     }
     return null;
   }
-  /* <<< v1.29.09 RULES — END */
+  /* <<< v1.29.10 RULES — END */
 
   /* 한국어(공백 정리된) 한 문자열 → 영어. 모르면 null */
   function lookup(s, depth) {
@@ -2095,7 +2191,7 @@
       if (has(DIGIT, nk)) return fill(DIGIT[nk], s);
     }
     depth = depth || 0;
-    /* v1.29.09 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
+    /* v1.29.10 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
     if (depth < 2) {
       var rv = ruleLookup(s);
       if (rv != null) return rv;

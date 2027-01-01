@@ -2,9 +2,9 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.29.09';
-import { COURT } from './config.js?v=1.29.09';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.09';
+import { mergeSubtree } from './merge.js?v=1.29.10';
+import { COURT } from './config.js?v=1.29.10';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.10';
 
 const TAU = Math.PI * 2;
 /* v1.28.91 — 비등방성 필터 상한: Math.min(8, renderer.capabilities.getMaxAnisotropy()) 를 코트 텍스처 전체에 일관 적용(드로우콜 증가 0) */
@@ -23,8 +23,8 @@ export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 1
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x17604a, local: 0x17604a };   // v1.28.91 — 노출·조명 상향에도 흰 라인 대비 유지(≥3.0:1) 위해 실사 매트 틴트 −10%
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.29.09',
-  mat: './assets/textures/bwf-mat.webp?v=1.29.09',
+  wood: './assets/textures/gym-wood.webp?v=1.29.10',
+  mat: './assets/textures/bwf-mat.webp?v=1.29.10',
 };
 
 /* ============================================================

@@ -9,8 +9,8 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.29.09';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.09';
+import { buildRacketModel } from './racket.js?v=1.29.10';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.10';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -2621,7 +2621,7 @@ export class Athlete {
         hT = _homeOfW(leadKey, fc); const dLead = Math.hypot(st[leadKey].x - hT.x, st[leadKey].z - hT.z);
         hT = _homeOfW(trailKey, fc); const dTrail = Math.hypot(st[trailKey].x - hT.x, st[trailKey].z - hT.z);
         /* v1.28.76 — 고속 샤세에서 스텝 시간을 줄여(0.085→0.060 하한) 발이 몸 뒤로 밀리기 전에 다음 발을 디딥니다 */
-        /* v1.29.09 — 🦶 샤세 스텝을 천천히·크게: 0.06s·hold 0.44(공중 2프레임에 0.5m 이동 → 무릎 14°/f 클램프)를
+        /* v1.29.10 — 🦶 샤세 스텝을 천천히·크게: 0.06s·hold 0.44(공중 2프레임에 0.5m 이동 → 무릎 14°/f 클램프)를
          *  0.10~0.13s·hold 0.80~0.84(공중 6~7프레임)로 늘려 한 프레임 발 이동을 절반 이하로 낮춥니다. */
         const dur = Math.max(0.085, Math.min(0.150, 0.36 / Math.max(0.8, spdS)));
 
@@ -2643,7 +2643,7 @@ export class Athlete {
           const prog = Math.min(wantProg, Math.max(maxProg, 0.10));
           if (prog > 0.05) {
             /* v1.28.6 — 따라발을 빠르게 당겨(0.60배 시간, hold 0.48) 몸이 앞서가기 전에 심음. */
-            /* v1.29.09 — 공중 구간을 0.90배 시간·hold 0.86 + 사다리꼴 이징으로 완만하게(피크 1.50→1.22배). */
+            /* v1.29.10 — 공중 구간을 0.90배 시간·hold 0.86 + 사다리꼴 이징으로 완만하게(피크 1.50→1.22배). */
             _startStep(st, trailKey, hTrail.x + dx * prog, hTrail.z + dz * prog,
               Math.max(0.080, dur * 0.90), 0.86,
               0.040 + 0.016 * Math.min(1, speed / 4.5), trailSide * 0.16, 'trap');
@@ -2661,7 +2661,7 @@ export class Athlete {
           let ahead = Math.min(0.38, 0.16 + spdS * dur * 0.95 + catchUp * 0.50);
           const base = _footW(leadSide * baseHalf, 0, rootX, rootZ, cy, sy);
           /* v1.28.76 — 스텝 각도 클램프: 리드발이 따라발에서 0.72m 넘게 벌어지지 않게 ahead 제한(최소 0.16 유지) */
-          /* v1.29.09 — 따라발이 살짝 뒤에 있어도 리드발이 앞으로 열 수 있게 한계 0.72-baseHalf → 0.78m(합계 기준). */
+          /* v1.29.10 — 따라발이 살짝 뒤에 있어도 리드발이 앞으로 열 수 있게 한계 0.72-baseHalf → 0.78m(합계 기준). */
           const trailBehindN = Math.max(0, (rootX - trailF.x) * dx + (rootZ - trailF.z) * dz);
           const maxAhead = Math.max(0.18, 0.78 - trailBehindN);
           if (ahead > maxAhead) ahead = maxAhead;
