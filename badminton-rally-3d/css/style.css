@@ -10728,7 +10728,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.28.99 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
+ * v1.29.00 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
  * ============================================================ */
 #menu .bag-piece-row .bpr-ico { background: rgba(8, 24, 64, 0.72); padding: 0; overflow: hidden; }
 #menu .bag-piece-row .bpr-ico svg.psi { width: 24px; height: 24px; display: block; }
@@ -10799,7 +10799,7 @@ body.onb-tut #onboard { display: none !important; }
 #trophyroad .tr-now-txt .tr-cap { font-size: 11px; font-weight: 800; color: #cfe2f2; margin-left: 2px; }
 
 /* ============================================================
- * v1.28.99 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
+ * v1.29.00 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
  * ============================================================ */
 #evolve-modal .ev-grades i.ev-arrow {
   font-style: normal; font-size: 13px; font-weight: 900; line-height: 1.05; color: #ffe27a;
@@ -10851,8 +10851,52 @@ body.onb-tut #onboard { display: none !important; }
   #tut-guide-modal .tg-step b { font-size: 10px; }
 }
 
-/* v1.28.99 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
+/* v1.29.00 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
 .setup-lang-sec { padding-top: 11px; }
 .seg.lang-seg { grid-template-columns: repeat(2, 1fr); }
 .setup-lang-sec .skin-desc { margin-top: 7px; }
 .setup-lang-sec .seg-btn b { letter-spacing: .01em; }
+
+/* ============================================================
+ * v1.29.00 — 3D 파츠 클로즈업 WebP 아이콘 (assets/parts/{skinId}_{part}.webp)
+ *   실제 BM.racket3d(Three.js) 모델을 카메라로 바짝 당겨 오프라인 렌더한 160×160 투명 WebP.
+ *   평면 SVG 파츠 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기 — 가방 파츠 행(.bpr-ico) ·
+ *   오늘의 상점(.kcd-ico) · 상자 보상 파츠 카드(.cr-ico-piece) 공용. 런타임 WebGL 렌더러 0.
+ * ============================================================ */
+#menu .bag-piece-row .bpr-ico {
+  width: 52px; height: 52px; border-radius: 13px; padding: 0; overflow: hidden;
+  background: radial-gradient(circle at 50% 36%, #2f66c0 0%, #12307a 58%, #071840 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(130, 214, 255, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(4, 14, 44, 0.6);
+}
+#menu .bag-piece-row .bpr-ico img.psi { width: 100%; height: 100%; object-fit: contain; display: block; }
+#menu .bag-piece-row.owned .bpr-ico { box-shadow: inset 0 0 0 1.5px rgba(255, 226, 122, 0.75), inset 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 10px rgba(255, 210, 80, 0.3); }
+#keychest .kcd-cell .kcd-ico.kcd-ico3d {
+  width: 58px; height: 58px; padding: 0; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(circle at 50% 36%, #2f66c0 0%, #12307a 58%, #071840 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(130, 214, 255, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+#keychest .kcd-cell .kcd-ico.kcd-ico3d img.psi { width: 100%; height: 100%; object-fit: contain; display: block; }
+.co-cards .cr-card .cr-ico.cr-ico-piece {
+  width: 52px; height: 52px; border-radius: 12px; padding: 0; box-sizing: border-box; font-style: normal;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; filter: none;
+  background: radial-gradient(circle at 50% 36%, #2f66c0 0%, #12307a 58%, #071840 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc, #38d6ff) 70%, #ffffff), 0 0 8px color-mix(in srgb, var(--gc, #38d6ff) 35%, transparent);
+}
+.co-cards .cr-card .cr-ico.cr-ico-piece img { width: 100%; height: 100%; object-fit: contain; display: block; }
+@media (max-width: 360px) {
+  #menu .bag-piece-row .bpr-ico { width: 46px; height: 46px; border-radius: 12px; }
+  #keychest .kcd-cell .kcd-ico.kcd-ico3d { width: 50px; height: 50px; border-radius: 12px; }
+  .co-cards .cr-card .cr-ico.cr-ico-piece { width: 46px; height: 46px; }
+}
+
+/* v1.29.00 — 가방 스킨 카드 썸네일: 잠긴 스킨도 회색으로 죽지 않고 3D 라켓 본색이 보이게 (회색 필터 제거 · 살짝만 눌러 잠금 표시) */
+#menu .bag-skin.locked { opacity: .94; filter: none; }
+#menu .bag-skin.locked .bs-swatch { filter: brightness(.93) saturate(.96); }
+#menu .bag-skin.locked .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); opacity: 1; }
+
+/* v1.29.00 — 가방 스킨 카드 썸네일 타일: 밝은 등급별 은은한 그라데이션 (체리 블라썸=핑크 · 썬더 골드=골드 · 코발트=파랑이 한눈에) */
+#menu .bag-skin .bs-swatch {
+  background: radial-gradient(circle at 50% 38%, #f8fdff 0%, color-mix(in srgb, var(--gc, #9fd0ff) 14%, #f2faff) 52%, color-mix(in srgb, var(--gc, #9fd0ff) 58%, #7fb6f0) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 6px rgba(14, 52, 120, 0.18), 0 2px 0 rgba(6, 22, 70, 0.55);
+}
+#menu .bag-skin .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 2px rgba(20, 40, 90, 0.35)); }

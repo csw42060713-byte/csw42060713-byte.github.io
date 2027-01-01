@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.28.99
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.00
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -39,7 +39,7 @@
   "0.35배 감속 2.2초": "#× slow-mo #s",
   "0연승": "#-win streak",
   "1.75 · 기본": "# · Default",
-  "1/5 조 도전": "#/# league",
+  "1/5 조 도전": "#/5",
   "10레벨 마일스톤 상자": "#-level milestone chest",
   "10일차 · 에픽 상자 + 💰 300 G · 잠김": "Day # · Epic Chest + 💰 # G · Locked",
   "11.3초": "#s",
@@ -347,6 +347,7 @@
   "도감 · 도장깨기": "Codex · Rivals",
   "도감 전체": "Codex total",
   "도전": "Battle",
+  "도전 버튼": "Boss",   /* v1.29.00 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
   "도전 · 도장깨기": "Challenges · Rivals",
   "도전 시작 · 싱글": "Start challenge · single",
   "돌풍": "Gust",
@@ -1295,14 +1296,22 @@
     return tpl.replace(/#/g, function () { return i < nums.length ? nums[i++] : ''; });
   }
 
+  /* v1.29.00 — 사전 조회 + 숫자 자리표시('#') 채움.
+   *   data-i18n 으로 바로 꽂히는 문자열("단식 11점" → "Singles # pts")도 '#' 가 그대로 노출되지 않게
+   *   lookup() 과 같은 규칙으로 숫자를 되돌립니다. (이전 버전 영문 로비의 'Singles # pts' · '# shot types' 버그) */
+  function dictVal(key) {
+    if (!has(DICT, key)) return null;
+    var e = DICT[key];
+    if (e.indexOf('#') >= 0 && /\d/.test(key)) return fill(e, key);
+    return e;
+  }
+
   /* 한국어(공백 정리된) 한 문자열 → 영어. 모르면 null */
   function lookup(s, depth) {
     if (!s || !HANGUL.test(s)) return null;
     if (has(DICT, s)) {
-      var e0 = DICT[s];
       /* 정확히 같은 원문이라도 영어에 '#' 자리표시가 있으면 그 숫자를 채워 넣습니다 (예: '11점' → '# pts' → '11 pts') */
-      if (e0.indexOf('#') >= 0 && /\d/.test(s)) return fill(e0, s);
-      return e0;
+      return dictVal(s);
     }
     if (/\d/.test(s)) {
       var nk = s.replace(NUMRE, '#');
@@ -1360,10 +1369,7 @@
   function t(key, vars) {
     var base = (typeof key === 'string') ? key : String(key == null ? '' : key);
     var out = null;
-    if (has(DICT, base)) {
-      out = DICT[base];
-      if (out.indexOf('#') >= 0 && /\d/.test(base)) out = fill(out, base);
-    }
+    if (has(DICT, base)) out = dictVal(base);
     if (out == null) { out = translateText(base); }
     if (vars && typeof vars === 'object') {
       out = out.replace(/\{(\w+)\}/g, function (m0, k0) { return vars[k0] != null ? String(vars[k0]) : m0; });
@@ -1449,15 +1455,15 @@
   function applyI18nKey(el) {
     var v;
     v = el.getAttribute('data-i18n');
-    if (v != null) { if (el.__i18nKo == null) el.__i18nKo = el.textContent; var a = DICT[v]; if (a == null) a = translateText(el.__i18nKo || v); el.textContent = a; }
+    if (v != null) { if (el.__i18nKo == null) el.__i18nKo = el.textContent; var a = dictVal(v); if (a == null) a = translateText(el.__i18nKo || v); el.textContent = a; }
     v = el.getAttribute('data-i18n-html');
-    if (v != null) { if (el.__i18nKoHtml == null) el.__i18nKoHtml = el.innerHTML; var b = DICT[v]; if (b == null) b = translateText(el.__i18nKoHtml || v); el.innerHTML = b; }
+    if (v != null) { if (el.__i18nKoHtml == null) el.__i18nKoHtml = el.innerHTML; var b = dictVal(v); if (b == null) b = translateText(el.__i18nKoHtml || v); el.innerHTML = b; }
     v = el.getAttribute('data-i18n-ph');
-    if (v != null) { if (el.__i18nKoPh == null) el.__i18nKoPh = el.getAttribute('placeholder') || v; var c = DICT[v]; if (c == null) c = translateText(el.__i18nKoPh); el.setAttribute('placeholder', c); }
+    if (v != null) { if (el.__i18nKoPh == null) el.__i18nKoPh = el.getAttribute('placeholder') || v; var c = dictVal(v); if (c == null) c = translateText(el.__i18nKoPh); el.setAttribute('placeholder', c); }
     v = el.getAttribute('data-i18n-title');
-    if (v != null) { if (el.__i18nKoTitle == null) el.__i18nKoTitle = el.getAttribute('title') || v; var d = DICT[v]; if (d == null) d = translateText(el.__i18nKoTitle); el.setAttribute('title', d); }
+    if (v != null) { if (el.__i18nKoTitle == null) el.__i18nKoTitle = el.getAttribute('title') || v; var d = dictVal(v); if (d == null) d = translateText(el.__i18nKoTitle); el.setAttribute('title', d); }
     v = el.getAttribute('data-i18n-aria');
-    if (v != null) { if (el.__i18nKoAria == null) el.__i18nKoAria = el.getAttribute('aria-label') || v; var e2 = DICT[v]; if (e2 == null) e2 = translateText(el.__i18nKoAria); el.setAttribute('aria-label', e2); }
+    if (v != null) { if (el.__i18nKoAria == null) el.__i18nKoAria = el.getAttribute('aria-label') || v; var e2 = dictVal(v); if (e2 == null) e2 = translateText(el.__i18nKoAria); el.setAttribute('aria-label', e2); }
   }
   function restoreI18nKey(el) {
     if (el.__i18nKo != null) { el.textContent = el.__i18nKo; el.__i18nKo = null; }
