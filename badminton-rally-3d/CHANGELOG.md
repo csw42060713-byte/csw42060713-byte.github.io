@@ -1,5 +1,41 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.11 — 2027-01-01 (금요일 🔑 연속 개봉 상점 링크 · 🌅 자정 즉시 갱신 · 🌐 EN 5차 · ♿ 접근성 3차 · 3코트/전체 동선 스모크)
+
+### 🔑 연속 개봉 요약 편의 (`js/ui.js` · `index.html` · `css/style.css`)
+- **`[상점에서 열쇠/상자 보기 ›]` 링크**: 연속 개봉을 마친 요약 화면에서 다음 상자를 열 수 있는 후보(무료/열쇠 충분)가 없고, **대기 중인 상자(잠김·해금 중)가 있는데 보유 열쇠가 부족**할 때만 요약 링크 바로 위에 작은 텍스트 링크(`#chest-shop-link`, 높이 30px 알약형)로 노출합니다.
+  - 숨김: 다음 상자를 열 수 있을 때(`[🔑 하나 더 열기]` 노출) · **1회성 출석 상자(직접 개봉 · `r.direct` → `st.oneTime`)** 요약 · 대기 상자 없음 · 열쇠 충분 · 1장만 열었을 때.
+  - 탭(`chestShopLinkTap`) → 상자 모달을 닫고 **상점을 열어 내 상자 4칸(`.kc-mine`)으로 스크롤**(모션 감소 시 즉시 이동) · `aria-label="상점에서 열쇠와 상자를 보러 가기 · 열쇠 부족 N개 상자"`.
+  - 실측: 일반(무료) → 에픽(🔑2로 이어 열기, keys 3→1) → 연속 2회 요약(레전드 🔑8 / 보유 1 부족) → 링크 노출 → 탭 시 상점 열림 + 스크롤 828px · 390/320 모두 뷰포트 안(가로 넘침 0).
+- **자정(KST) 넘김 즉시 갱신** (`_checkMidnight` · `_ensureMidTimer` · `_daySeen`):
+  - 탭 복귀(`focus`/`visibility`)와 **1초 틱**(`_tickShopCountdown`) 양쪽에서 날짜 변경을 감지 → **열려 있는 상점 모달**(상위 3등급·오늘의 상점 6칸·오늘 날짜 라벨)과 **출석 모달**(혜택 `#benefit` · 열쇠 안내 `#key-info`, 출석 달력 일째·수령 가능 상태)을 즉시 다시 그리고 짧은 토스트 `🌅 자정이 지나 오늘의 상점·출석이 새로 갱신됐어요` 1회(중복 0).
+  - 자정 넘김 시 `attendanceTick()` 으로 새 날 출석일(+1)·월 전환을 먼저 반영 · 상자 확인 모달이 열려 있으면 남은 시간·열쇠 표기도 갱신.
+  - `_midTimer` 는 상점·혜택·열쇠 안내 모달 중 하나라도 열려 있으면 1초 감시, 모두 닫으면 즉시 정리.
+
+### 🌐 EN 5차 — 결과 성장 요약 비트 · 전 패널 잔존 한국어 0 (`js/i18n.js` · `ADD14` · `RULES14`)
+- **결과 화면 성장 요약**: `스킬 조각 +1` → `Skill shards +1` 등 레벨업 스킬 조각 · 연승/최고 연승 · 만렙 `최고 레벨 · EXP 0` · `3연승 · 최고 15` 문장 전부 영어(실제 시합 결과+연승·보너스·레벨업·전술·보스 격파 상태 전수 스캔 0건).
+- **전술·혜택·스킬**: 전술 시트(기본/3·3 완료 수령 가능/수령 완료 · `🔑 열쇠 1개 받기!` · `내일 자정에 새 도전과 함께…` · `오늘 🔑 열쇠 수령 완료`) · 혜택 전술 탭 3상태(+`aria-label`) · 스킬 모달(`해금 가능` · `코인 부족` · `+1 강화`) → 0.
+- **도전 시트 전수**: 6개 조(미해금~최고) × 트로피 3구간 × 보스 격파/칭호/승급 상태 — `🔥 도전!` · `🔥 최종 도전!` · `🏆 최종 BOSS` · `보스 도전` · `최종 보스 도전` · `🏆 N 도달` · `보스 X 격파 → Y 정식 승급 + 🔑 +N · 상자 +N · 🎖 승급 배지 + 🪙 NG` · `S조 최종 보스 … 격파 관문 · 이기면 …` · `황금 칭호 …` → 0.
+- **성장 패널**: 만렙 / 신규·빈손 / 자원 풍족 3상태 + 접힘(오늘의 미션·도감·도장깨기) 펼침 실화면 → 0 (`번개`, `해금 가능` 등).
+- **설정·기타 패널**: 설정 전체(고급 설정 펼침 · 테스트 전용 관리자 패널 제외) + 상점 · 혜택(출석) · 열쇠 안내 · 도감 보효과 · 파편 합성 · 트로피 로드 · 훈련장 · 가방(`아직 미해금` · `프레임 장착 중` 등 파츠 aria-label) → 0.
+- **연속 요약·상점 aria-label·자정 토스트 EN**: `See keys & chests in Shop ›` · `See keys and chests in Shop · N chest short on keys` · `⏩ Show all · reveal N cards at once` · `🔑 Open one more · Next chest: …` · `🌅 Midnight passed — today's shop and attendance have been refreshed`.
+- 사전 `ADD14` + 고우선 규칙 `RULES14`(RULES14→R13→R12→R11→RULES) · DICT 중복 키 증가 0.
+
+### ♿ 접근성 3차 (`js/ui.js` · `index.html` · `css/style.css`)
+- **상점 카드 aria-label 전수**: 상위 3등급 상자 `.kcc-shop` 3장 `role=button tabindex=0 aria-label`(등급·상자명·스킨 확률·필요/보유 열쇠·열기 가능/부족) · 오늘의 상점 `.kcd-cell` 6칸 `aria-label`(상품명·등급·가격/보유 중) · 내 상자 `.kc-chest` 4칸 `role=button tabindex=0 aria-label`(빈 칸·상태·열쇠 필요/보유) · Enter/Space 키보드로 상점 상자(열쇠 부족 안내 토스트)·내 상자(확인 모달) 동작.
+- **연속 요약·버튼 aria**: `.cos-chain#co-chain` `role=group aria-label`(연속 개봉 N회 · 누적 … 한 문장, 내부 시각 요소 `aria-hidden` — 중복 낭독 방지) · `#chest-skip` `aria-label="⏩ 빨리 보기 · 남은 N장 한 번에 펼치기"` · `#chest-more` `aria-label="🔑 하나 더 열기 · 다음 상자: …"` · `#chest-shop-link` aria-label.
+- **`prefers-reduced-motion` 프리미엄 윙·오로라 정리**: `#chestopen.co-lite` 와 `@media (prefers-reduced-motion: reduce)` 양쪽에서 `.co-wings.show`(및 `.cw-l/.cw-r`) · `.co-aurora.hint/.show` · `.co-teaser.aurora` · `.ct-slit` · `.co-spk/.co-pt` 의 `animation: none` + 윙·오로라 `opacity: 0`(티저 오로라 힌트는 0.35 고정) — 깜박임 0. 일반 모드에서는 기존 연출(윙 `coWings`/`cwFlapL` · 오로라 `coAurora` · 티저 `ctHue`) 그대로 유지(실측).
+
+### 🧪 3코트 · 전체 동선 · 보호선 스모크
+- **3개 코트(체육관·해변·나이트 네온)**: 적용/배경 확인 · 드로우콜 143 / 128 / 139 · 삼각형 89,939 / 93,858 / 88,505 · **8사이클(24회 왕복) 후 지오메트리 200 · 텍스처 119 고정(누수 0)** · WebGL 컨텍스트 로스트 0 · 콘솔/페이지 오류 0.
+- **전체 동선**: 시합 시작 → 11점 완주(11:5) → 결과 → `[🔑 다시 하기]` 리매치(serve · 0:0) · 가방(썬더 골드 3/4 `파츠 이어 모으기`) → 카드 탭 인라인 파츠 상세(4파츠 · 파편 합성 링크) → 파편 합성 결과 → 3D 뷰어 열림 — 오류 0.
+- **보호선 무변경**: 확률·보상·밸런스·AI·스텝(체력/이동) · `config.js` 상수 16종 + `store.js` 추첨/개봉/상점/출석 함수 12종 + `SHOP_CHEST_KEYS` 원문 동일(버전 문자열 제외) · `ai.js`·`athlete.js` 변경 0.
+
+### ✅ 검증
+- `test/verify-v12911.py` **28/28 PASS** → `/workspace/downloads/verify-v12911.json`.
+- 캡처(`/workspace/downloads/`, 18장): `v12911-01-chain-shop-link` · `02-shop-from-link` · `03-shop-link-320` · `04-midnight-shop-toast` · `05-en-result` · `06-en-challenge` · `07-en-growth` · `08-en-tactic` · `09-en-shop-link` · `10-reduced-aurora` · `11-reduced-wings` · `12-court-gym` · `13-court-beach` · `14-court-neon` · `15-result-rematch` · `16-bag-inline` · `17-craft-result` · `18-viewer`.
+- 실제 변경 4파일(`index.html`·`style.css`·`ui.js`·`i18n.js`) + CHANGELOG + 신규 verify + dist(`court-smash/`) 6파일 · `privacy.html` 은 `8fd7c85` 개정본 내용 유지(버전만 `v1.29.11`).
+
 ## v1.29.10 — 2027-01-01 (금요일 🔁 연속 개봉 누적 요약 · ⏩ 빨리 보기 · 프리미엄 박스 무분할 · EN 4차 스캔 · 타이머 재동기화 · 접근성 2차)
 
 ### 🔁 연속 개봉 심화 (`js/ui.js` · `index.html` · `css/style.css`)
