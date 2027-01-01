@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.00';
-import { COURT, DIFF } from './config.js?v=1.29.00';
+import { Athlete } from './athlete.js?v=1.29.01';
+import { COURT, DIFF } from './config.js?v=1.29.01';
 
 export const AI_STYLES = {
   defender: {
@@ -56,7 +56,7 @@ export class Opponent {
     this.vx = 0; this.vz = 0;
     this.stamina = 100;
     this.maxStamina = 100;
-    /* v1.29.00 — AI 체력 현실화: 예전에는 maxStamina 100 고정 · 회복 5.0/s(내 선수보다 2.2~5.2배 빨리 차서
+    /* v1.29.01 — AI 체력 현실화: 예전에는 maxStamina 100 고정 · 회복 5.0/s(내 선수보다 2.2~5.2배 빨리 차서
      *  긴 랠리에서도 거의 지치지 않음). 이제 난이도별 프로필(staminaMax · staminaRegen · staminaDrain)을
      *  setStaminaProfile(diff) 로 받아 쓰고, 회복은 가만히 서 있을 때만 · 스윙/점프/런지/질주는 체력을 확실히 뺏습니다. */
     this.staminaRegen = 1.2;
@@ -96,7 +96,7 @@ export class Opponent {
 
   setRacket(cfg) { this.athlete.setRacket(cfg); }
 
-  /** v1.29.00 — 난이도별 체력 프로필 적용(매치 시작 때 main.js 가 activeDiff() 로 호출) */
+  /** v1.29.01 — 난이도별 체력 프로필 적용(매치 시작 때 main.js 가 activeDiff() 로 호출) */
   setStaminaProfile(diff) {
     const d = diff || {};
     this.maxStamina = d.staminaMax != null ? +d.staminaMax : 100;
@@ -106,7 +106,7 @@ export class Opponent {
     return this;
   }
 
-  /** v1.29.00 — AI 스윙·점프·런지·급방향 전환 체력 소모(내 선수와 같은 상수 × 난이도 drain 배율) */
+  /** v1.29.01 — AI 스윙·점프·런지·급방향 전환 체력 소모(내 선수와 같은 상수 × 난이도 drain 배율) */
   spendStamina(base) {
     this.stamina = Math.max(0, this.stamina - base * (this.staminaDrainK || 1));
     return this.stamina;
@@ -158,7 +158,7 @@ export class Opponent {
     /* v1.28.43 — 밸런스 QA: 선수(elite)가 기본값 0.05 로 떨어져 고수(0.034)보다 더 자주 놓치는 결함 수정
      *  (elite 0.024 명시). 긴 랠리 후반의 판단 흔들림도 상한을 낮춰 반복 클리어·드라이브만으로
      *  선수를 11-0 로 이기는 쏠림을 완화합니다(×(1+min(2.4, (rl−12)×0.05)) — 예전 최대 ×7.5). */
-    /* v1.29.00 — 실수율 기준값을 diff.missBase 로 직접 받습니다(보스 key 'bossN' 이 표에 없어 0.05 로 떨어지던 것 수정) */
+    /* v1.29.01 — 실수율 기준값을 diff.missBase 로 직접 받습니다(보스 key 'bossN' 이 표에 없어 0.05 로 떨어지던 것 수정) */
     const missBase = diff.missBase != null ? +diff.missBase : ({ rookie: 0.085, mid: 0.052, pro: 0.034, elite: 0.024 }[diff.key] || 0.05);
     const landDist = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
     const travel = Math.max(0, Math.min(1, (landDist - 1.1) / 3.2));
@@ -228,7 +228,7 @@ export class Opponent {
   }
 
   update(dt, ctx) {
-    /* v1.29.00 — 보스전 diff 폴백 버그 수정: ctx.diff 가 문자열 키(일반·훈련)면 DIFF[key],
+    /* v1.29.01 — 보스전 diff 폴백 버그 수정: ctx.diff 가 문자열 키(일반·훈련)면 DIFF[key],
      *  보스 diffObj 같은 객체면 그대로 씁니다(예전에는 DIFF['boss0'] 이 없어 전부 DIFF.mid 로 폴백 →
      *  보스 5종이 모두 중수 이동속도·가속·리치로 움직였습니다). */
     const _cd = ctx.diff;
@@ -240,7 +240,7 @@ export class Opponent {
     const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina)) * slowMul;
     const shuttle = ctx.shuttle;
 
-    /* v1.29.00 — 회복은 아래 이동 직후에 '거의 서 있을 때'만(내 선수와 같은 규칙: 랠리 55% · 서브 대기 100%).
+    /* v1.29.01 — 회복은 아래 이동 직후에 '거의 서 있을 때'만(내 선수와 같은 규칙: 랠리 55% · 서브 대기 100%).
      *  예전의 전 프레임 dt*5.0 회복은 삭제. */
     this.cutCd = Math.max(0, (this.cutCd || 0) - dt);
     this.offBalance = Math.max(0, this.offBalance - dt);
@@ -302,7 +302,7 @@ export class Opponent {
     //  (소품은 사이드라인 밖, 이 구간은 아웃 판정 지역이라 수비에 지장이 없습니다)
     if (this.z > 1.55 && this.z < 5.6) this.x = THREE.MathUtils.clamp(this.x, -3.18, 3.18);
 
-    // 체력 소모 (이동량) · v1.29.00 — 내 선수와 같은 이동 소모식(정규화 속도 × 2.3 + 0.08) × 난이도 drain
+    // 체력 소모 (이동량) · v1.29.01 — 내 선수와 같은 이동 소모식(정규화 속도 × 2.3 + 0.08) × 난이도 drain
     const speedNow = Math.hypot(this.vx, this.vz);
     if (ctx.phase === 'rally' || ctx.phase === 'serve') {
       const topSpd = Math.max(1.5, diff.aiSpeed * st.speed);
@@ -345,7 +345,7 @@ export class Opponent {
         this.hitAt = spd > 24 ? 0.06 : (spd > 16 ? 0.1 : 0.17);
         this.dbg.swung++; this.dbg.lastSpd = +spd.toFixed(1); this.dbg.lastGap = Math.hypot(shuttle.x - this.x, shuttle.z - this.z).toFixed(2);
         this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
-        /* v1.29.00 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
+        /* v1.29.01 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
         this.spendStamina(kind === 'smash' ? 5.0 : 3.0);
         if (this.swingKind === 'smash' && shuttle.y > 2.1) { this.jump = 0.42; this.spendStamina(5.6); }
       } else if (hd < reach && shuttle.y < 1.0 && shuttle.z > 0 && shuttle.vy < 0) {

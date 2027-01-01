@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.00
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.01
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -347,7 +347,7 @@
   "도감 · 도장깨기": "Codex · Rivals",
   "도감 전체": "Codex total",
   "도전": "Battle",
-  "도전 버튼": "Boss",   /* v1.29.00 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
+  "도전 버튼": "Boss",   /* v1.29.01 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
   "도전 · 도장깨기": "Challenges · Rivals",
   "도전 시작 · 싱글": "Start challenge · single",
   "돌풍": "Gust",
@@ -1270,6 +1270,177 @@
   "🪙 골드가 부족해요 · 필요 500 / 보유 120": "🪙 Not enough gold · need # / have #"
 };
 
+
+
+
+  /* >>> v1.29.01 DICT 추가 — BEGIN */
+  (function () {
+    var ADD = {
+      "A조": "League A",
+      "B조": "League B",
+      "초보": "Beginner",
+      "중수": "Intermediate",
+      "고수": "Expert",
+      "프로": "Pro",
+      "챌린저": "Challenger",
+      "그랜드": "Grand",
+      "그랜드마스터": "Grandmaster",
+      "전설": "Legend",
+      "승리": "Victory",
+      "무승부": "Draw",
+      "트로피": "Trophy",
+      "풀세트": "Full set",
+      "하트": "Heart",
+      "기본 보유": "Default",
+      "탭해서 착용": "Tap to wear",
+      "실내 체육관": "Indoor Gym",
+      "해변": "Beach",
+      "해변 코트": "Beach Court",
+      "네온": "Neon",
+      "나이트 네온": "Neon Night",
+      "선셋": "Sunset",
+      "선셋 루프탑": "Sunset Rooftop",
+      "블로섬": "Blossom",
+      "스프링 블로섬": "Spring Blossom",
+      "도발": "Taunt",
+      "라켓 던지기": "Racket Toss",
+      "손흔들기": "Wave",
+      "엄지척": "Thumbs up",
+      "S조 최종 고인물": "League S · Final Legend",
+      "지역 리그 유망주": "Regional league prospect",
+      "시 대표 선수": "City representative",
+      "전국 8강": "National top 8",
+      "전국 자강조": "National Master League",
+      "맑은 하늘·반짝이는 바다·야자수와 해변 관중 — 햇살 아래 랠리": "Clear sky, sparkling sea, palm trees and a beach crowd — rallies under the sun",
+      "도시 야경 루프탑 — 시안·마젠타·라임 네온 라인이 빛나는 어두운 코트": "City night rooftop — cyan, magenta and lime neon lines glowing on a dark court",
+      "노을 지는 도시 루프탑 — 웜 오렌지·딥틸 코트에 석양 반사가 번지는 저녁 경기": "Sunset city rooftop — warm orange and deep teal court bathed in evening light",
+      "맑은 봄 하늘 아래 벚꽃잎이 흩날리는 산뜻한 세이지·크림 코트": "Fresh sage and cream court with cherry blossom petals drifting under a clear spring sky",
+      "게이지 소모 ↓ · 세트 간 회복 ↑": "Lower gauge drain · faster recovery between sets",
+      "풋워크 이동 속도 · 리치 ↑": "Footwork speed · reach ↑",
+      "스매시 속도 · 클리어 깊이 ↑": "Smash speed · deeper clears ↑",
+      "스매시 비율이 압도적인 공격 성향": "Overwhelmingly smash-heavy attacking style",
+      "네트 앞 지배자": "Net Front Ruler",
+      "드롭·헤어핀으로 앞쪽을 장악": "Controls the forecourt with drops and hairpins",
+      "철벽 수비수": "Ironwall Defender",
+      "클리어·리프트로 랠리를 버티는 수비형": "Defensive style that survives rallies with clears and lifts",
+      "드라이브 엔진": "Drive Engine",
+      "플랫 드라이브로 템포를 올리는 스타일": "Raises the tempo with flat drives",
+      "코스를 고루 쓰는 균형형": "Balanced style that uses every corner",
+      "폭격기 스매셔": "Bomber Smasher",
+      "파워 77": "Power 77",
+      "스피드 에어로": "Speed Aero",
+      "컨트롤 아크": "Control Arc",
+      "스매시 맥스": "Smash Max",
+      "헤드헤비 · 공격형": "Head-heavy · Attacking",
+      "초경량 · 드라이브형": "Ultralight · Driving",
+      "올라운드 · 밸런스형": "All-round · Balanced",
+      "콤팩트 헤드 · 극공격": "Compact head · All-out attack",
+      "에픽 상자 + 🔑 +1": "Epic Chest + 🔑 +1",
+      "에픽 상자 + 💰 300 G": "Epic Chest + 💰 300 G",
+      "마스터 상자 + 🔑 +2 + 💰 500 G": "Master Chest + 🔑 +2 + 💰 500 G",
+      "구매 완료!": "Purchase complete!",
+      "장착!": "equipped!",
+      "해금!": "unlocked!",
+      "진화 성공!": "Evolution success!",
+      "진화 실패…": "Evolution failed…",
+      "파츠 확정 획득!": "guaranteed part obtained!",
+      "풀세트 완성!": "Full set complete!",
+      "미보유 스킨은 상자에서 얻으면 입어져요": "Unowned skins can be worn once obtained from chests",
+      "그래픽 화질 · 보통 (1.75 · 기본)": "Graphics quality · Normal (1.75 · default)",
+      "그래픽 화질 · 최고 (2.25)": "Graphics quality · Ultra (2.25)",
+      "그래픽 화질 · 선명 (2.0 · 고화질)": "Graphics quality · Sharp (2.0 · HD)",
+      "승리 세리머니를 해제했어요": "Victory celebration removed",
+      "코트를 바꾸지 못했어요": "Could not change the court",
+      "상자 칸이 가득 찼어요 — 하나 열고 받아요": "Chest slots are full — open one to receive it",
+      "상자 잠금 해제 완료! 탭해서 열어요": "Chest unlocked! Tap to open",
+      "빈 칸 — 시합에서 이기면 상자가 나와요": "Empty slot — win a match to get a chest",
+      "이미 다른 상자가 열리는 중이에요! 먼저 완료하거나 열쇠로 바로 여세요": "Another chest is already unlocking! Finish it first or open it with keys",
+      "이미 보유 중인 파츠예요": "You already own this part",
+      "🔑 열쇠는 골드로 살 수 없어요 — 플레이 보상으로만 획득해요": "🔑 Keys cannot be bought with gold — earn them as play rewards",
+      "오늘 출석 보상은 이미 받았어요 — 내일 이어서!": "Today's attendance reward is already claimed — continue tomorrow!",
+      "🎉 30일 출석 완주! 모든 보상을 받았어요": "🎉 30-day attendance complete! You claimed every reward",
+      "이미 받은 출석 보상이에요": "Already claimed attendance reward",
+      "출석 보상을 받을 수 없어요": "Cannot claim attendance reward",
+      "상대 감정표현·세리머니를 차단했어요": "Opponent emotes and celebrations blocked",
+      "상대 감정표현을 다시 보여줘요": "Showing opponent emotes again",
+      "거트 D-day를 저장했어요": "String D-day saved",
+      "거트 기록을 삭제했어요 — 처음부터 다시 적을 수 있어요": "String record deleted — you can start over",
+      "데이터를 초기화했어요 — 처음부터 다시 시작!": "Data reset — starting over!",
+      "되돌릴 스탯이 없어요": "No stats to reset",
+      "오늘의 열쇠 보상은 이미 받았어요": "Today's key reward is already claimed",
+      "9:16 공유 카드를 저장했어요": "9:16 share card saved",
+      "공유를 취소했어요": "Share cancelled",
+      "결과 카드를 저장했어요": "Result card saved",
+      "그래픽을 다시 불러왔어요": "Graphics reloaded",
+      "조작 방향을 고치고 난이도를 초보로 맞춰 뒀어요": "Fixed control direction and set difficulty to Beginner",
+      "아직 인생 스매시 기록이 없어요": "No Best Smash record yet",
+      "감정표현은 득점 직후 · 서브 대기 · 휴식 중에 쓸 수 있어요": "Emotes can be used right after a point, while waiting to serve, or during breaks",
+      "첫 랠리 — 화면을 스와이프해 받아치세요!": "First rally — swipe the screen to return it!",
+      "🎉 첫 90초 온보딩 완료! 이제 시합을 시작해 보세요!": "🎉 First 90-second onboarding complete! Now start a match!",
+      "첫 튜토리얼은 건너뛸 수 없어요 — 금방 끝나요!": "The first tutorial cannot be skipped — it's quick!",
+      "첫 튜토리얼은 건너뛸 수 없어요 — 거의 다 왔어요!": "The first tutorial cannot be skipped — almost there!",
+      "트로피가 커트라인에 닿아야 승급 보스전이 열려요": "Reach the trophy threshold to open the promotion boss match",
+      "이미 최고 급수예요 — 체전급": "Already at the top league — Champion tier",
+      "골드 +10,000 G": "Gold +10,000 G",
+      "열쇠 +10개": "Keys +10",
+      "스킬 조각 전체 +5장": "All skill shards +5",
+      "전체 라켓 스킨 해금": "All racket skins unlocked",
+      "트로피 +300": "Trophy +300",
+      "전체 스킬 해금 + 조각 +20장": "All skills unlocked + 20 shards",
+      "상대": "Opponent",
+      "그랜드 마스터": "Grand Master",
+      "최종 황금 칭호": "Final Golden Title",
+      "승급 배지": "Promotion Badge",
+      "코트 지배자": "Court Ruler",
+      "전설 챔피언": "Legend Champion",
+      "황금 칭호": "Golden title",
+      "1:1 온라인": "1:1 Online",
+      "D조 AI": "League D AI",
+      "C조 AI": "League C AI",
+      "B~A조 AI": "League B~A AI",
+      "자강조 AI": "Elite AI",
+      "선수 AI": "Pro AI",
+      "초보 AI": "Beginner AI",
+      "중수 AI": "Intermediate AI",
+      "고수 AI": "Expert AI",
+      "D조 매치": "League D match",
+      "C조 매치": "League C match",
+      "B~A조 매치": "League B~A match",
+      "자강조 매치": "Elite match",
+      "선수 매치": "Pro match",
+      /* v1.29.01 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
+      "🏆 4/4 풀세트": "🏆 4/4 Full set",
+      "🏆 4/4 풀세트 완성": "🏆 4/4 Full set complete",
+      "✦ 풀세트 장착하기": "✦ Equip full set",
+      "✦ 풀세트 장착": "✦ Equip full set",
+      "4/4 모으면 풀세트 장착": "Equip full set at 4/4",
+      "✦ 풀세트": "✦ Full set",
+      "풀세트": "Full set",
+      "완성": "Complete",
+      "모으면": "collect all",
+      /* v1.29.01 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
+      "한 판 더?": "One more?",
+      "여유롭지?": "Easy, right?",
+      "분위기 좋은데?": "Nice vibe, huh?",
+      "심심한데?": "Bored?",
+      "잘 받아 봐": "Take this!",
+      "트로피 닦는 중": "Polishing the trophy",
+      "끝이다!": "That's game!",
+      "승리는 내 거!": "Victory is mine!",
+      "이게 실력이야!": "That's skill!",
+      "두근두근! 💕": "Butterflies! 💕",
+      "쿨한 인사! 😎": "Cool hello! 😎",
+      "두근두근… 한 번 더!": "Excited… one more!",
+      "🔍 3D로 보기": "🔍 View in 3D",
+      "지금 장착 중": "Equipped now",
+      "방금 받은 파츠 — 1탭 장착!": "Just received — 1-tap equip!",
+      "보유 중 — 1탭 장착": "Owned — 1-tap equip",
+      "아직 미보유 · 상자/상점에서 획득": "Not owned yet · from chests/shop"
+    };
+    for (var k0 in ADD) { if (Object.prototype.hasOwnProperty.call(ADD, k0) && !Object.prototype.hasOwnProperty.call(DICT, k0)) DICT[k0] = ADD[k0]; }
+  })();
+  /* <<< v1.29.01 DICT 추가 — END */
+
   var HANGUL = /[\uac00-\ud7a3]/;
   var NUMRE = /\d[\d,\.]*/g;
   var PART = { '프레임': 'Frame', '거트': 'String', '그립': 'Grip', '샤프트': 'Shaft' };
@@ -1296,7 +1467,7 @@
     return tpl.replace(/#/g, function () { return i < nums.length ? nums[i++] : ''; });
   }
 
-  /* v1.29.00 — 사전 조회 + 숫자 자리표시('#') 채움.
+  /* v1.29.01 — 사전 조회 + 숫자 자리표시('#') 채움.
    *   data-i18n 으로 바로 꽂히는 문자열("단식 11점" → "Singles # pts")도 '#' 가 그대로 노출되지 않게
    *   lookup() 과 같은 규칙으로 숫자를 되돌립니다. (이전 버전 영문 로비의 'Singles # pts' · '# shot types' 버그) */
   function dictVal(key) {
@@ -1305,6 +1476,113 @@
     if (e.indexOf('#') >= 0 && /\d/.test(key)) return fill(e, key);
     return e;
   }
+
+
+
+
+  /* >>> v1.29.01 RULES — BEGIN */
+  /* ============================================================
+   * v1.29.01 — 동적 합성 문장 규칙 번역 (토스트·안내)
+   *   이름·숫자가 끼워져 DICT 정확 일치로는 못 잡던 문장을 캡처 그룹별로
+   *   재귀 조회해 번역합니다. (예: "🛒 썬더 골드 스킨 구매 완료! ..." )
+   * ============================================================ */
+  function trName(x) {
+    if (x == null) return x;
+    var pm = /^플레이어(\d+)$/.exec(x);
+    if (pm) return 'Player' + pm[1];
+    var am = /^(.+) AI$/.exec(x);
+    if (am) { var ar = lookup(am[1], 1); if (ar != null) return ar + ' AI'; }
+    var mt = /^(.+) 매치$/.exec(x);
+    if (mt) { var mr = lookup(mt[1], 1); if (mr != null) return mr + ' match'; }
+    var r = lookup(x, 1);
+    if (r != null) return r;
+    var sp = x.indexOf(' ');
+    if (sp > 0) {
+      var head = x.slice(0, sp), rest = x.slice(sp + 1);
+      if (!HANGUL.test(head)) {
+        var r2 = lookup(rest, 1);
+        if (r2 != null) return head + ' ' + r2;
+      }
+    }
+    return x;
+  }
+  function trTime(x) {
+    var r = lookup(x, 1);
+    if (r != null) return r;
+    return String(x).replace(/(\d+)\s*시간/g, '$1h').replace(/(\d+)\s*분/g, '$1m').replace(/(\d+)\s*초/g, '$1s').replace(/\s*·\s*/g, ' ');
+  }
+  var RULES = [
+    [/^(.+) 장착! 경기 중에는 이 스킬 1개만 사용해요$/, function (m) { return trName(m[1]) + ' equipped! Only this skill can be used during a match'; }],
+    [/^(.+) 해금! \(-🪙([\d,]+)\)$/, function (m) { return trName(m[1]) + ' unlocked! (-🪙' + m[2] + ')'; }],
+    [/^(.+) Lv\.(\d+) 강화! \(-🪙([\d,]+)\)$/, function (m) { return trName(m[1]) + ' Lv.' + m[2] + ' upgraded! (-🪙' + m[3] + ')'; }],
+    [/^(.+)은\(는\) 플레이어 Lv\.(\d+)에 해금돼요$/, function (m) { return trName(m[1]) + ' unlocks at player Lv.' + m[2]; }],
+    [/^(.+) 조각이 부족해요 · (\d+)\/(\d+) \(상자에서 획득\)$/, function (m) { return trName(m[1]) + ' shards not enough · ' + m[2] + '/' + m[3] + ' (from chests)'; }],
+    [/^코인이 부족해요 \(🪙?([\d,]+) 필요\)$/, function (m) { return 'Not enough coins (need 🪙' + m[1] + ')'; }],
+    [/^(.+)은\(는\) 이미 최고 레벨이에요$/, function (m) { return trName(m[1]) + ' is already at max level'; }],
+    [/^🎭 (.+) 장착! 인게임 감정표현 버튼으로 씁니다$/, function (m) { return '🎭 ' + trName(m[1]) + ' equipped! Use the emote button in a match'; }],
+    [/^🏆 (.+) 세리머니 장착! 이제 승리하면 코트에서 펼쳐요$/, function (m) { return '🏆 ' + trName(m[1]) + ' celebration equipped! It plays on the court when you win'; }],
+    [/^🏸 (.+) 장착!(?: \((.+) 4\/4 풀세트\))?$/, function (m) { return '🏸 ' + trName(m[1]) + ' equipped!' + (m[2] ? ' (' + trName(m[2]) + ' 4/4 full set)' : ''); }],
+    [/^✦ (.+) 풀세트 장착!$/, function (m) { return '✦ ' + trName(m[1]) + ' full set equipped!'; }],
+    [/^(.+) 코트를 쓰고 있어요$/, function (m) { return trName(m[1]) + ' court is already in use'; }],
+    [/^닉네임을 (.+)\(으\)로 바꿨어요$/, function (m) { return 'Nickname changed to ' + trName(m[1]); }],
+    [/^기본 이름 (.+)\(으\)로 되돌렸어요$/, function (m) { return 'Name reset to default ' + trName(m[1]); }],
+    [/^(.+)로 바꿨어요$/, function (m) { return trName(m[1]) + ' applied'; }],
+    [/^(.+) 해금! 🔑 (\d+)개 사용 — 바로 적용했어요$/, function (m) { return trName(m[1]) + ' unlocked! Used 🔑 ' + m[2] + ' — applied now'; }],
+    [/^🔑 열쇠가 부족해요 · 필요 🔑 (\d+) \/ 보유 (\d+) — 열쇠 획득 방법을 확인하세요$/, function (m) { return '🔑 Not enough keys · need 🔑 ' + m[1] + ' / have ' + m[2] + ' — check how to get keys'; }],
+    [/^🔑 열쇠가 부족해요 · 필요 🔑 (\d+) \/ 보유 (\d+)$/, function (m) { return '🔑 Not enough keys · need 🔑 ' + m[1] + ' / have ' + m[2]; }],
+    [/^🔑 열쇠가 부족해요 · 필요 (\d+) \/ 보유 (\d+)$/, function (m) { return '🔑 Not enough keys · need 🔑 ' + m[1] + ' / have ' + m[2]; }],
+    [/^🔑 열쇠가 부족해요 · (.+) 필요 🔑 (\d+) \/ 보유 (\d+)$/, function (m) { return '🔑 Not enough keys · ' + trName(m[1]) + ' needs 🔑 ' + m[2] + ' / have ' + m[3]; }],
+    [/^🔑 열쇠가 부족해요 — 보유 🔑 (\d+)$/, function (m) { return '🔑 Not enough keys — have 🔑 ' + m[1]; }],
+    [/^트로피 보상 획득! ?(.*)$/, function (m) { return 'Trophy reward claimed!' + (m[1] ? ' ' + trName(m[1]) : ''); }],
+    [/^🏅 칭호 획득! ?(.*)$/, function (m) { return '🏅 Title earned!' + (m[1] ? ' ' + trName(m[1]) : ''); }],
+    [/^(.+) 시간 해금 시작! \((.+)\)$/, function (m) { return trName(m[1]) + ' timer started! (' + trTime(m[2]) + ')'; }],
+    [/^🔑 (.+) 파츠 확정 획득! 🔑 -(\d+)( 🏆 4\/4 풀세트 완성!)? 🎒 가방에서 1탭 장착!$/, function (m) { return '🔑 ' + trName(m[1]) + ' guaranteed part obtained! 🔑 -' + m[2] + (m[3] ? ' 🏆 4/4 full set complete!' : '') + ' 🎒 Equip in one tap from Bag!'; }],
+    [/^🛒 (.+) 파츠 구매 완료!( 🏆 4\/4 풀세트 완성!)? 🎒 가방에서 1탭 장착!$/, function (m) { return '🛒 ' + trName(m[1]) + ' part purchased!' + (m[2] ? ' 🏆 4/4 full set complete!' : '') + ' 🎒 Equip in one tap from Bag!'; }],
+    [/^🛒 (.+) 스킨 구매 완료! 🎒 가방에서 장착할 수 있어요$/, function (m) { return '🛒 ' + trName(m[1]) + ' skin purchased! 🎒 Wear it from the Bag'; }],
+    [/^🛒 (.+) 조각 \+(\d+)장 구매 완료!$/, function (m) { return '🛒 ' + trName(m[1]) + ' shards +' + m[2] + ' purchased!'; }],
+    [/^🪙 골드가 부족해요 · 필요 ([\d,]+) \/ 보유 ([\d,]+)$/, function (m) { return '🪙 Not enough gold · need ' + m[1] + ' / have ' + m[2]; }],
+    [/^📅 (\d+)일차 출석 보상! (.+?)( · 상자 칸에 넣었어요!)?( · 상자 칸 가득 → 즉시 개봉!)?$/, function (m) { return '📅 Day ' + m[1] + ' attendance reward! ' + trName(m[2]) + (m[3] ? ' · placed in a chest slot!' : '') + (m[4] ? ' · slots full → opened instantly!' : ''); }],
+    [/^📅 출석 (\d+)일 더 모으면 받을 수 있어요 \(현재 (\d+)일째\)$/, function (m) { return '📅 Come back in ' + m[1] + ' more days (currently day ' + m[2] + ')'; }],
+    [/^출석은 (\d+)일차부터 차례대로 받을 수 있어요$/, function (m) { return 'Claim attendance in order starting from day ' + m[1]; }],
+    [/^(🏆|🎭) (.+) 해금! 🔑 -(\d+)$/, function (m) { return m[1] + ' ' + trName(m[2]) + ' unlocked! 🔑 -' + m[3]; }],
+    [/^✨ 스킨 파편이 부족해요 · 필요 (\d+) \/ 보유 (\d+)$/, function (m) { return '✨ Not enough skin shards · need ' + m[1] + ' / have ' + m[2]; }],
+    [/^🎉 진화 성공! ✨ → (.+?)( · 🏆 4\/4 풀세트 완성!)? 🎒 가방에서 1탭 장착!$/, function (m) { return '🎉 Evolution success! ✨ → ' + trName(m[1]) + (m[2] ? ' · 🏆 4/4 full set complete!' : '') + ' 🎒 Equip in one tap from Bag!'; }],
+    [/^🎉 진화 성공! (.+) 등급 파츠 전부 보유 — ✨ \+(\d+) 환급 · 🪙 \+(\d+)$/, function (m) { return '🎉 Evolution success! All ' + trName(m[1]) + ' grade parts owned — ✨ +' + m[2] + ' refunded · 🪙 +' + m[3]; }],
+    [/^😢 진화 실패… ✨ (\d+) 소모 · 다음 확률 (\d+)% \(\+(\d+)% 보정\)$/, function (m) { return '😢 Evolution failed… ✨ ' + m[1] + ' spent · next chance ' + m[2] + '% (+' + m[3] + '% bonus)'; }],
+    [/^(.+) 스킨을 장착했어요$/, function (m) { return trName(m[1]) + ' skin equipped'; }],
+    [/^(.+) Lv\.(\d+) \(-(\d+) 코인\)$/, function (m) { return trName(m[1]) + ' Lv.' + m[2] + ' (-' + m[3] + ' coins)'; }],
+    [/^미션 완료! \+(\d+) 코인$/, function (m) { return 'Mission complete! +' + m[1] + ' coins'; }],
+    [/^(.+) \+1 → Lv (\d+)( \(무료 강화\)| \(-(\d+) 코인\))$/, function (m) { return trName(m[1]) + ' +1 → Lv ' + m[2] + (m[3] === ' (무료 강화)' ? ' (free upgrade)' : ' (-' + m[4] + ' coins)'); }],
+    [/^스탯을 되돌렸어요 \(\+(\d+) 코인\)$/, function (m) { return 'Stats reset (+' + m[1] + ' coins)'; }],
+    [/^라켓 진화! (.+) \(-(\d+) 코인\)$/, function (m) { return 'Racket evolved! ' + trName(m[1]) + ' (-' + m[2] + ' coins)'; }],
+    [/^🔑 열쇠 (\d+)개 획득! \(보유 (\d+)\)$/, function (m) { return '🔑 Got ' + m[1] + ' keys! (have ' + m[2] + ')'; }],
+    [/^도전 (\d+)\/(\d+) — 3개 모두 완료하면 열쇠를 받아요$/, function (m) { return 'Challenges ' + m[1] + '/' + m[2] + ' — finish all 3 to get a key'; }],
+    [/^(.+) — 미보유 스킨은 상자에서 얻으면 입어져요$/, function (m) { return trName(m[1]) + ' — unowned skins can be worn once obtained from chests'; }],
+    [/^(.+) 스킨을 입었어요$/, function (m) { return trName(m[1]) + ' skin worn'; }],
+    [/^✨ (.+) 3D 캐릭터 장착! 내 라켓 그대로 챙겨요$/, function (m) { return '✨ ' + trName(m[1]) + ' 3D character equipped! Your racket comes along'; }],
+    [/^⚠ (.+) 3D를 불러오지 못해 기본 선수로 진행할게요$/, function (m) { return '⚠ Could not load ' + trName(m[1]) + ' 3D — continuing with the default player'; }],
+    [/^1:1 온라인 · (.+)$/, function (m) { return '1:1 Online · ' + trName(m[1]); }],
+    [/^골드가 부족해요 · 입장료 (\d+)$/, function (m) { return 'Not enough gold · entry fee ' + m[1]; }],
+    [/^승급전은 시합 포인트 (\d+)점에서 열려요 \((\d+)\/(\d+)\)$/, function (m) { return 'Promotion opens at ' + m[1] + ' match points (' + m[2] + '/' + m[3] + ')'; }],
+    [/^(.+) 지급 완료!$/, function (m) { return trName(m[1]) + ' granted!'; }],
+    [/^(.+) 장착!$/, function (m) { return trName(m[1]) + ' equipped!'; }],
+    /* v1.29.01 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
+    [/^✓ (.+) 장착 중$/, function (m) { return '✓ ' + trName(m[1]) + ' equipped'; }],
+    [/^(\d+)\/(\d+) 파츠$/, function (m) { return m[1] + '/' + m[2] + ' parts'; }],
+    [/^(.+) · (지금 장착 중|방금 받은 파츠 — 1탭 장착!|보유 중 — 1탭 장착|아직 미보유 · 상자\/상점에서 획득)$/, function (m) { return trName(m[1]) + ' · ' + trName(m[2]); }],
+    [/^(일반|레어|에픽|전설|히든) (\d+)등급$/, function (m) { return trName(m[1]) + ' Grade ' + m[2]; }],
+    [/^이속 \+(\d+)% · 스매시 \+(\d+)% · 체력 \+(\d+)%$/, function (m) { return 'Speed +' + m[1] + '% · Smash +' + m[2] + '% · Stamina +' + m[3] + '%'; }],
+    [/^파츠 이어 모으기 · (\d+)\/(\d+)$/, function (m) { return 'Keep collecting parts · ' + m[1] + '/' + m[2]; }],
+    [/^([^\uac00-\ud7a3A-Za-z0-9]+) (.+)$/, function (m) { var r = lookup(m[2], 1); return r != null ? m[1] + ' ' + r : null; }]
+  ];
+  function ruleLookup(s) {
+    for (var i = 0; i < RULES.length; i++) {
+      var m = RULES[i][0].exec(s);
+      if (m) { var r = RULES[i][1](m); if (r != null) return r; }
+    }
+    return null;
+  }
+  /* <<< v1.29.01 RULES — END */
 
   /* 한국어(공백 정리된) 한 문자열 → 영어. 모르면 null */
   function lookup(s, depth) {
@@ -1318,6 +1596,11 @@
       if (has(DIGIT, nk)) return fill(DIGIT[nk], s);
     }
     depth = depth || 0;
+    /* v1.29.01 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
+    if (depth < 2) {
+      var rv = ruleLookup(s);
+      if (rv != null) return rv;
+    }
     if (depth < 3 && s.indexOf(' · ') >= 0) {
       var parts = s.split(' · '), out = [], ok = true;
       for (var i = 0; i < parts.length; i++) {

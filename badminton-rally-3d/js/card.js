@@ -1,10 +1,21 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.00';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.01';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
+
+/* v1.29.01 — 🌐 영문 모드에서는 캔버스 카드(결과·공유·DNA 히트맵) 글씨도 영어로 그립니다.
+ *   DOM 은 i18n.js 가 번역하지만 캔버스는 직접 그려서, 여기서 window.I18N 을 경유합니다. */
+function cardEn() {
+  try { return !!(typeof window !== 'undefined' && window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en'); } catch (e) { return false; }
+}
+function cardT(ko) {
+  if (!cardEn() || ko == null) return ko;
+  try { var r = window.I18N.translateText(String(ko)); return (r == null) ? ko : r; } catch (e) { return ko; }
+}
+function cardL(ko, en) { return cardEn() ? en : ko; }
 
 /* 라켓을 2D 로 (상점 카드 · 결과 카드) */
 export function drawRacket(canvas, cfg, opt) {
@@ -334,20 +345,20 @@ export function renderResultCard(data) {
   g.fillText('COURT SMASH', 72, 140);
   g.font = '700 26px ' + FONT;
   g.fillStyle = 'rgba(95,168,12,0.9)';
-  g.fillText('1:1 단식 경기 결과', 72, 182);
+  g.fillText(cardL('1:1 단식 경기 결과', '1:1 Singles Match Result'), 72, 182);
 
   // 승/패
   const win = data.win;
   g.font = '900 120px ' + FONT;
   g.fillStyle = win ? '#3f8f10' : '#c93333';
-  g.fillText(win ? '승리' : '패배', 66, 320);
+  g.fillText(win ? cardL('승리', 'VICTORY') : cardL('패배', 'DEFEAT'), 66, 320);
   g.font = '800 32px ' + FONT;
   g.fillStyle = '#4e636e';
-  g.fillText(data.diff + ' 시합 · ' + data.date, 74, 374);
+  g.fillText(cardT(data.diff) + cardL(' 시합 · ', ' match · ') + data.date, 74, 374);
 
   // 급수 배지
   g.font = '800 30px ' + FONT;
-  const badge = data.gradeName + '  ' + data.rating;
+  const badge = cardT(data.gradeName) + '  ' + data.rating;
   const bw = g.measureText(badge).width + 56;
   g.fillStyle = 'rgba(126,203,30,0.16)';
   g.strokeStyle = 'rgba(214,255,79,0.5)';
@@ -366,7 +377,7 @@ export function renderResultCard(data) {
   g.fillText(scoreTxt, 72, 470);
   g.font = '600 28px ' + FONT;
   g.fillStyle = '#5d7482';
-  g.fillText('vs ' + data.opponent + '  ·  ' + data.diff, 74, 516);
+  g.fillText('vs ' + cardT(data.opponent) + '  ·  ' + cardT(data.diff), 74, 516);
 
   // 구분선
   g.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -375,9 +386,9 @@ export function renderResultCard(data) {
 
   // 스탯 3종
   const cells = [
-    ['정타율', data.perfect + '%', '정확도'],
-    ['최장 랠리', data.bestRally + '타', '꾸준함'],
-    ['최고 시속', (data.dna ? data.dna.smashMax : 0) + 'km', '파워'],
+    [cardL('정타율', 'Clean hit'), data.perfect + '%', cardL('정확도', 'Accuracy')],
+    [cardL('최장 랠리', 'Best rally'), data.bestRally + cardL('타', ' shots'), cardL('꾸준함', 'Consistency')],
+    [cardL('최고 시속', 'Top speed'), (data.dna ? data.dna.smashMax : 0) + 'km', cardL('파워', 'Power')],
   ];
   cells.forEach((cell, i) => {
     const x = 72 + i * 320;
@@ -402,10 +413,10 @@ export function renderResultCard(data) {
 
   g.font = '800 20px ' + FONT;
   g.fillStyle = '#6b8290';
-  g.fillText('경기 분석', 84, 806);
+  g.fillText(cardL('경기 분석', 'Match Analysis'), 84, 806);
   g.font = '900 44px ' + FONT;
   g.fillStyle = dna.titleColor || '#3f8f10';
-  g.fillText(dna.title || '올라운드 지휘관', 84, 858);
+  g.fillText(cardT(dna.title || '올라운드 지휘관'), 84, 858);
 
   // 히트맵
   const mapC = document.createElement('canvas');
@@ -414,16 +425,16 @@ export function renderResultCard(data) {
   g.font = '700 18px ' + FONT;
   g.fillStyle = '#6d827a';
   g.textAlign = 'center';
-  g.fillText('상대 코트 코스', 172, 1084);
+  g.fillText(cardL('상대 코트 코스', 'Opponent court zones'), 172, 1084);
   g.textAlign = 'left';
 
   // 비율 바
   const ratio = dna.ratio || {};
   const rows = [
-    ['스매시·공죽이기', ratio.smash || 0, '#ff8a2f'],
-    ['드롭·헤어핀', (ratio.drop || 0) + (ratio.net || 0), '#7fd8ff'],
-    ['클리어·언더', (ratio.clear || 0) + (ratio.lift || 0), '#8fe36a'],
-    ['드라이브·푸시', ratio.drive || 0, '#c6f24e'],
+    [cardL('스매시·공죽이기', 'Smash/Net Kill'), ratio.smash || 0, '#ff8a2f'],
+    [cardL('드롭·헤어핀', 'Drop/Hairpin'), (ratio.drop || 0) + (ratio.net || 0), '#7fd8ff'],
+    [cardL('클리어·언더', 'Clear/Under'), (ratio.clear || 0) + (ratio.lift || 0), '#8fe36a'],
+    [cardL('드라이브·푸시', 'Drive/Push'), ratio.drive || 0, '#c6f24e'],
   ];
   rows.forEach((r, i) => {
     const y = 900 + i * 42;
@@ -458,10 +469,10 @@ export function renderResultCard(data) {
   g.font = '700 22px ' + FONT;
   g.fillStyle = '#14212a';
   g.textAlign = 'right';
-  g.fillText(data.racketName, W - 72, 1104);
+  g.fillText(cardT(data.racketName), W - 72, 1104);
   g.font = '600 18px ' + FONT;
   g.fillStyle = '#6b8290';
-  g.fillText('내 커스텀 라켓' + (data.level ? ' · LV ' + data.level : ''), W - 72, 1130);
+  g.fillText(cardL('내 커스텀 라켓', 'My custom racket') + (data.level ? ' · LV ' + data.level : ''), W - 72, 1130);
   g.textAlign = 'left';
 
   // 진행 정보 (레벨 · EXP · 연승)
@@ -476,7 +487,7 @@ export function renderResultCard(data) {
   g.fillText('EXP +' + (data.expGain || 0), 190, 1216);
   if (data.streak > 1) {
     g.fillStyle = '#b8640f';
-    g.fillText('🔥 ' + data.streak + '연승', 350, 1216);
+    g.fillText('🔥 ' + data.streak + cardL('연승', '-win streak'), 350, 1216);
   }
   g.fillStyle = 'rgba(255,255,255,0.12)';
   roundRect(g, 72, 1234, W - 144, 10, 5); g.fill();
@@ -550,7 +561,7 @@ export function drawDnaMap(canvas, dna, opt) {
   g.font = '700 8px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
-  g.fillText('상대 코트', w / 2, h - 1);
+  g.fillText(cardL('상대 코트', 'Opp. court'), w / 2, h - 1);
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -603,10 +614,10 @@ export function renderShareCard(data) {
   g.fillText('COURT SMASH', 72, 150);
   g.font = '800 27px ' + FONT;
   g.fillStyle = 'rgba(95,168,12,0.95)';
-  g.fillText('인생 스매시 · 시속 전광판', 72, 196);
+  g.fillText(cardL('인생 스매시 · 시속 전광판', 'Best Smash · Speed Board'), 72, 196);
 
   // 우측 상단 티어 배지
-  const tierTxt = (d.arenaName || 'D조') + '  ·  ' + (d.trophy != null ? d.trophy : 0) + ' 트로피';
+  const tierTxt = cardT(d.arenaName || 'D조') + '  ·  ' + (d.trophy != null ? d.trophy : 0) + cardL(' 트로피', ' trophies');
   g.font = '800 28px ' + FONT;
   const tw = g.measureText(tierTxt).width + 54;
   g.fillStyle = 'rgba(126,203,30,0.16)';
@@ -624,7 +635,7 @@ export function renderShareCard(data) {
   g.textAlign = 'center';
   g.font = '900 58px ' + FONT;
   g.fillStyle = '#3f7f10';
-  g.fillText('인생 스매시', W / 2, 338);
+  g.fillText(cardL('인생 스매시', 'BEST SMASH'), W / 2, 338);
   g.font = '900 300px ' + FONT;
   g.fillStyle = '#14212a';
   g.fillText(String(kmh), W / 2, 648);
@@ -633,7 +644,7 @@ export function renderShareCard(data) {
   g.fillText('km/h', W / 2, 746);
 
   // 구질 배지
-  const shotTxt = d.shotLabel || '스매시';
+  const shotTxt = cardT(d.shotLabel || '스매시');
   g.font = '900 38px ' + FONT;
   const sw = g.measureText(shotTxt).width + 84;
   g.fillStyle = 'rgba(126,203,30,0.18)';
@@ -644,9 +655,9 @@ export function renderShareCard(data) {
 
   // 스탯 3칸 — 최고 콤보 · 티어 · 시합 결과
   const cells = [
-    ['최고 콤보', (d.comboMax || 0) + '콤보', '콤보'],
-    ['티어', d.arenaName || 'D조', '등급'],
-    ['시합 결과', (d.win == null ? '연습' : (d.win ? '승리' : '패배')) + (d.score ? ' ' + d.score : ''), '결과'],
+    [cardL('최고 콤보', 'Best combo'), (d.comboMax || 0) + cardL('콤보', ' combo'), cardL('콤보', 'Combo')],
+    [cardL('티어', 'Tier'), cardT(d.arenaName || 'D조'), cardL('등급', 'Grade')],
+    [cardL('시합 결과', 'Match'), (d.win == null ? cardL('연습', 'Practice') : (d.win ? cardL('승리', 'Win') : cardL('패배', 'Loss'))) + (d.score ? ' ' + d.score : ''), cardL('결과', 'Result')],
   ];
   const cw = 296, cg = 24;
   const x0 = (W - (cw * 3 + cg * 2)) / 2;
@@ -680,10 +691,10 @@ export function renderShareCard(data) {
   g.drawImage(rc, rx - 230, ry - 262, 460, 520);
   g.font = '900 40px ' + FONT;
   g.fillStyle = '#14212a';
-  g.fillText(d.racketName || '내 라켓', rx, 1764);
+  g.fillText(cardT(d.racketName || cardL('내 라켓', 'My racket')), rx, 1764);
   g.font = '700 25px ' + FONT;
   g.fillStyle = '#6b8290';
-  g.fillText('내 커스텀 라켓' + (d.level ? '  ·  LV ' + d.level : ''), rx, 1806);
+  g.fillText(cardL('내 커스텀 라켓', 'My custom racket') + (d.level ? '  ·  LV ' + d.level : ''), rx, 1806);
 
   // 구분선 · 푸터
   g.strokeStyle = 'rgba(23,44,56,0.12)';
