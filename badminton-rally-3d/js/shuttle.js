@@ -2,8 +2,8 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.29.14';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.14';
+import { RacketTrail } from './racket.js?v=1.29.15';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.15';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -68,6 +68,7 @@ function arcDotTex() {
   return t;
 }
 const ARC_MAX = 64;
+const ARC_LINE_MAX = 128;
 
 /* v1.28.66 — 리얼 셔틀콕 텍스처: 코르크 가죽 질감 + 16깃 깃털 결/줄기.
  *  Cone/Cylinder 의 UV 가 둘레를 u 0..1 로 감으므로 16칸(깃뿌리 16개) × 각 칸에
@@ -151,7 +152,7 @@ export class ShuttleView {
     cork.scale.set(1, 1.06, 1);
     cork.castShadow = true;
     this.group.add(cork);
-    /* v1.29.14 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
+    /* v1.29.15 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
     const corkRim = new THREE.Mesh(cork.geometry, new THREE.MeshBasicMaterial({ color: 0x0c1014, side: THREE.BackSide, toneMapped: false }));
     corkRim.position.copy(cork.position);
     corkRim.scale.set(1.34, 1.42, 1.34);
@@ -347,9 +348,11 @@ export class ShuttleView {
     scene.add(this.beam);
 
     /* v1.28.37 — 예상 궤적 예고선(가이드 ON일 때만): 지금 셔틀 위치에서 낙하점까지
-     *  실제 물리 시뮬레이션 경로를 둥근 점(Points)으로 은은하게 잇습니다. 한 드로우콜. */
+     *  실제 물리 시뮬레이션 경로를 은은하게 잇습니다. 한 드로우콜.
+     *  v1.29.15 — 기준 영상의 가는 노란 포물선처럼: 얇은 연속 선(Line) + 미세한 노란 비즈(Points)로 정리.
+     *  기존의 굵은 주황 점선은 셔틀 잔상·낙하 링과 겹쳐 지저분했습니다. */
     this.arcMat = new THREE.PointsMaterial({
-      map: arcDotTex(), color: 0xfff2c0, size: 0.105, sizeAttenuation: true, transparent: true,
+      map: arcDotTex(), color: 0xffe14d, size: 0.062, sizeAttenuation: true, transparent: true,
       opacity: 0, depthWrite: false, depthTest: true, toneMapped: false, blending: THREE.NormalBlending,
     });
     this.arcPos = new Float32Array(ARC_MAX * 3);
@@ -361,6 +364,18 @@ export class ShuttleView {
     this.arc.visible = false;
     this.arc.renderOrder = 1;
     scene.add(this.arc);
+    /* v1.29.15 — 얇은 노란 포물선 본체(연속선). 가는 점선 사이를 이어 '궤적 선'으로 읽히게 합니다. */
+    this.arcLineMat = new THREE.LineBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0, depthWrite: false, depthTest: true, toneMapped: false });
+    this.arcLinePos = new Float32Array(ARC_LINE_MAX * 3);
+    const arcLineGeo = new THREE.BufferGeometry();
+    arcLineGeo.setAttribute('position', new THREE.BufferAttribute(this.arcLinePos, 3));
+    arcLineGeo.setDrawRange(0, 0);
+    this.arcLine = new THREE.Line(arcLineGeo, this.arcLineMat);
+    this.arcLine.frustumCulled = false;
+    this.arcLine.visible = false;
+    this.arcLine.renderOrder = 1;
+    scene.add(this.arcLine);
+    this.arcIn = true;
 
     this._q = new THREE.Quaternion();
     this._up = new THREE.Vector3(0, 1, 0);
@@ -457,6 +472,7 @@ export class ShuttleView {
     if (this.ticks) this.ticks.forEach((tk) => { tk.visible = false; });
     if (this.bull) this.bull.visible = false;
     if (this.arc) this.arc.visible = false;
+    if (this.arcLine) this.arcLine.visible = false;
     this.timing.visible = false;
     this.beam.visible = false;
     this.trail.reset();
@@ -618,27 +634,49 @@ export class ShuttleView {
     this.beam.scale.setScalar(1 + (1 - k) * 0.2);
   }
 
-  /* v1.28.37 — 예상 궤적 아크. pts: [[x,y,z],...] (현재 셔틀 위치 → 낙하점), alpha: 가이드 강도 */
+  /* v1.29.15 — 예상 궤적 아크. pts: [[x,y,z],...] (현재 셔틀 위치 → 낙하점), alpha: 가이드 강도.
+   *  얇은 노란 연속선(Line) + 그 위에 미세한 노란 비즈(Points) — 기준 영상의 가는 포물선. */
   setGuideArc(pts, alpha, inCourt) {
     if (!this.arc) return;
     if (!pts || pts.length < 2 || !(alpha > 0.02)) {
       if (this.arc.visible) this.arc.visible = false;
+      if (this.arcLine && this.arcLine.visible) this.arcLine.visible = false;
       return;
     }
     const n0 = pts.length;
-    const n = Math.min(ARC_MAX, n0);
-    const pos = this.arcPos;
+    const n = Math.min(ARC_LINE_MAX, n0);
+    const lpos = this.arcLinePos;
     for (let i = 0; i < n; i++) {
       const pt = pts[n === n0 ? i : Math.round((i * (n0 - 1)) / (n - 1))];
-      pos[i * 3] = pt[0]; pos[i * 3 + 1] = pt[1]; pos[i * 3 + 2] = pt[2];
+      lpos[i * 3] = pt[0]; lpos[i * 3 + 1] = pt[1]; lpos[i * 3 + 2] = pt[2];
     }
-    const geo = this.arc.geometry;
-    geo.attributes.position.needsUpdate = true;
-    geo.setDrawRange(0, n);
-    this.arcMat.color.setHex(inCourt ? 0xff9a1e : 0xe03131);
-    /* 은은하게 — 가이드 강도에 비례(어려움 난이도는 흐리게, 쉬움은 또렷하게) */
-    this.arcMat.opacity = Math.min(0.86, 0.34 + 0.62 * alpha);
-    this.arcMat.size = 0.125 + 0.014 * Math.sin(this.t * 6);
+    this.arcLine.geometry.attributes.position.needsUpdate = true;
+    this.arcLine.geometry.setDrawRange(0, n);
+    /* 비즈는 듬성듬성(선 위의 작은 점) — 궤적 방향을 한눈에 따라가게 */
+    const stride = Math.max(1, Math.round((n - 1) / (ARC_MAX - 1)));
+    let nb = 0;
+    for (let i = 0; i < n && nb < ARC_MAX; i += stride) {
+      const pt = pts[n === n0 ? i : Math.round((i * (n0 - 1)) / (n - 1))];
+      this.arcPos[nb * 3] = pt[0]; this.arcPos[nb * 3 + 1] = pt[1]; this.arcPos[nb * 3 + 2] = pt[2];
+      nb++;
+    }
+    /* 마지막(낙하지점) 비즈는 항상 포함해 링과 맞물리게 */
+    if (nb < ARC_MAX && (n - 1) % stride !== 0) {
+      const pt = pts[n - 1];
+      this.arcPos[nb * 3] = pt[0]; this.arcPos[nb * 3 + 1] = pt[1]; this.arcPos[nb * 3 + 2] = pt[2];
+      nb++;
+    }
+    this.arc.geometry.attributes.position.needsUpdate = true;
+    this.arc.geometry.setDrawRange(0, nb);
+    this.arcIn = !!inCourt;
+    /* 노란 포물선(코트 안 #ffe14d · 밖은 경고 적색) — 가이드 강도에 비례해 진하게 */
+    const col = inCourt ? 0xffe14d : 0xff5a4a;
+    this.arcMat.color.setHex(col);
+    this.arcLineMat.color.setHex(col);
+    this.arcMat.opacity = Math.min(0.88, 0.34 + 0.60 * alpha);
+    this.arcLineMat.opacity = Math.min(0.66, 0.24 + 0.46 * alpha);
+    this.arcMat.size = 0.060 + 0.005 * Math.sin(this.t * 6);
     this.arc.visible = true;
+    this.arcLine.visible = true;
   }
 }
