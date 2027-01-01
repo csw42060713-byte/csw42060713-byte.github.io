@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.07';
-import { COURT, DIFF } from './config.js?v=1.29.07';
+import { Athlete } from './athlete.js?v=1.29.08';
+import { COURT, DIFF } from './config.js?v=1.29.08';
 
 export const AI_STYLES = {
   defender: {
@@ -56,7 +56,7 @@ export class Opponent {
     this.vx = 0; this.vz = 0;
     this.stamina = 100;
     this.maxStamina = 100;
-    /* v1.29.07 — AI 체력 현실화: 예전에는 maxStamina 100 고정 · 회복 5.0/s(내 선수보다 2.2~5.2배 빨리 차서
+    /* v1.29.08 — AI 체력 현실화: 예전에는 maxStamina 100 고정 · 회복 5.0/s(내 선수보다 2.2~5.2배 빨리 차서
      *  긴 랠리에서도 거의 지치지 않음). 이제 난이도별 프로필(staminaMax · staminaRegen · staminaDrain)을
      *  setStaminaProfile(diff) 로 받아 쓰고, 회복은 가만히 서 있을 때만 · 스윙/점프/런지/질주는 체력을 확실히 뺏습니다. */
     this.staminaRegen = 1.2;
@@ -85,7 +85,7 @@ export class Opponent {
     /* v1.28.46 — 클리어만 반복되는 마라톤 공방 카운터 · 난이도 read(0~1) */
     this.clearStreak = 0;
     this.readK = 0.42;
-    /* v1.29.07 — 같은 코너 연속 공격 예측 이동: main.js 가 유저 착지 좌우 연속(streak)을 읽어
+    /* v1.29.08 — 같은 코너 연속 공격 예측 이동: main.js 가 유저 착지 좌우 연속(streak)을 읽어
      *  read 에 비례한 좌우 선이동(±m)을 넣어 줍니다(초보 ~0.03m · 선수/보스 ~0.15m). */
     this.anticX = 0;
     this.idleSeed = Math.random() * 10;
@@ -99,7 +99,7 @@ export class Opponent {
 
   setRacket(cfg) { this.athlete.setRacket(cfg); }
 
-  /** v1.29.07 — 난이도별 체력 프로필 적용(매치 시작 때 main.js 가 activeDiff() 로 호출) */
+  /** v1.29.08 — 난이도별 체력 프로필 적용(매치 시작 때 main.js 가 activeDiff() 로 호출) */
   setStaminaProfile(diff) {
     const d = diff || {};
     this.maxStamina = d.staminaMax != null ? +d.staminaMax : 100;
@@ -109,7 +109,7 @@ export class Opponent {
     return this;
   }
 
-  /** v1.29.07 — AI 스윙·점프·런지·급방향 전환 체력 소모(내 선수와 같은 상수 × 난이도 drain 배율) */
+  /** v1.29.08 — AI 스윙·점프·런지·급방향 전환 체력 소모(내 선수와 같은 상수 × 난이도 drain 배율) */
   spendStamina(base) {
     this.stamina = Math.max(0, this.stamina - base * (this.staminaDrainK || 1));
     return this.stamina;
@@ -121,7 +121,7 @@ export class Opponent {
     this.stamina = this.maxStamina;
     this.jump = 0; this.offBalance = 0; this.lunge = 0; this.advanceT = 0; this.cutCd = 0;
     this.habitZ = 0; this.lastAntic = 0;      // v1.28.43 — 새 경기마다 구종 습관 보정 초기화
-    this.anticX = 0; this.lastAnticSide = 0;  // v1.29.07 — 새 경기마다 코너 패턴 읽기 초기화
+    this.anticX = 0; this.lastAnticSide = 0;  // v1.29.08 — 새 경기마다 코너 패턴 읽기 초기화
     this.clearStreak = 0; this.attackRisk = 0;  // v1.28.46 — 새 경기마다 연속 클리어 카운터·공격 실패 위험 초기화
     this.willMiss = false; this.skipBall = false;
     this.athlete.root.position.set(this.x, 0, this.z);
@@ -146,7 +146,7 @@ export class Opponent {
      *  예측 오차도 줄어듭니다(최대 반응 −24% · 오차 −25%). 습관과 다른 공이면 antic=0 → 기존과 동일. */
     const antic = info && info.antic ? Math.max(0, Math.min(1, info.antic)) : 0;
     this.lastAntic = antic;
-    /* v1.29.07 — 같은 코너 연속 공격이 이번 공으로 이어지면(anticSide 0~1) 반응이 조금 더 빠릅니다(최대 −5%).
+    /* v1.29.08 — 같은 코너 연속 공격이 이번 공으로 이어지면(anticSide 0~1) 반응이 조금 더 빠릅니다(최대 −5%).
      *  반대 코너로 패턴을 깨면 anticSide=0 → 기존과 동일(치트·위치 순간이동 없음). */
     const anticSide = info && info.anticSide ? Math.max(0, Math.min(1, info.anticSide)) : 0;
     this.lastAnticSide = anticSide;
@@ -166,7 +166,7 @@ export class Opponent {
     /* v1.28.43 — 밸런스 QA: 선수(elite)가 기본값 0.05 로 떨어져 고수(0.034)보다 더 자주 놓치는 결함 수정
      *  (elite 0.024 명시). 긴 랠리 후반의 판단 흔들림도 상한을 낮춰 반복 클리어·드라이브만으로
      *  선수를 11-0 로 이기는 쏠림을 완화합니다(×(1+min(2.4, (rl−12)×0.05)) — 예전 최대 ×7.5). */
-    /* v1.29.07 — 실수율 기준값을 diff.missBase 로 직접 받습니다(보스 key 'bossN' 이 표에 없어 0.05 로 떨어지던 것 수정) */
+    /* v1.29.08 — 실수율 기준값을 diff.missBase 로 직접 받습니다(보스 key 'bossN' 이 표에 없어 0.05 로 떨어지던 것 수정) */
     const missBase = diff.missBase != null ? +diff.missBase : ({ rookie: 0.085, mid: 0.052, pro: 0.034, elite: 0.024 }[diff.key] || 0.05);
     const landDist = Math.hypot(this.predicted.x - this.x, this.predicted.z - this.z);
     const travel = Math.max(0, Math.min(1, (landDist - 1.1) / 3.2));
@@ -220,7 +220,7 @@ export class Opponent {
      *  수비 베이스를 반 걸음 뒤로(habitZ>0) 잡습니다. 값은 main.js 가 난이도 read 로 계산해 넘깁니다. */
     const habit = this.habitZ || 0;
     const z = THREE.MathUtils.clamp(BASE_Z - adv + habit + (this.style.key === 'netter' ? -0.25 : 0), 1.6, 3.7);
-    /* v1.29.07 — 같은 코너 연속 공격 예측 이동: 유저가 같은 쪽으로 연달아 보내면 그 쪽으로 미리 반 걸음 붙습니다. */
+    /* v1.29.08 — 같은 코너 연속 공격 예측 이동: 유저가 같은 쪽으로 연달아 보내면 그 쪽으로 미리 반 걸음 붙습니다. */
     const anticX = this.anticX || 0;
     return { x: THREE.MathUtils.clamp(bias + anticX + Math.sin(this.idleSeed + performance.now() / 2600) * 0.12, -2.45, 2.45), z };
   }
@@ -238,7 +238,7 @@ export class Opponent {
   }
 
   update(dt, ctx) {
-    /* v1.29.07 — 보스전 diff 폴백 버그 수정: ctx.diff 가 문자열 키(일반·훈련)면 DIFF[key],
+    /* v1.29.08 — 보스전 diff 폴백 버그 수정: ctx.diff 가 문자열 키(일반·훈련)면 DIFF[key],
      *  보스 diffObj 같은 객체면 그대로 씁니다(예전에는 DIFF['boss0'] 이 없어 전부 DIFF.mid 로 폴백 →
      *  보스 5종이 모두 중수 이동속도·가속·리치로 움직였습니다). */
     const _cd = ctx.diff;
@@ -250,7 +250,7 @@ export class Opponent {
     const maxSpeed = diff.aiSpeed * st.speed * (0.62 + 0.38 * (this.stamina / this.maxStamina)) * slowMul;
     const shuttle = ctx.shuttle;
 
-    /* v1.29.07 — 회복은 아래 이동 직후에 '거의 서 있을 때'만(내 선수와 같은 규칙: 랠리 55% · 서브 대기 100%).
+    /* v1.29.08 — 회복은 아래 이동 직후에 '거의 서 있을 때'만(내 선수와 같은 규칙: 랠리 55% · 서브 대기 100%).
      *  예전의 전 프레임 dt*5.0 회복은 삭제. */
     this.cutCd = Math.max(0, (this.cutCd || 0) - dt);
     this.offBalance = Math.max(0, this.offBalance - dt);
@@ -282,7 +282,7 @@ export class Opponent {
       /* v1.28.43 — 공을 돌려보내고 다음 공을 기다리는 자리(히트 후 셔틀이 내 쪽으로 떠난 뒤):
        *  유저 구종 습관만큼 반 걸음 앞(habitZ<0)/뒤(habitZ>0)로 조정해 기다립니다. */
       if (this.hitDone && shuttle && !shuttle.landed && shuttle.vz < 0) {
-        /* v1.29.07 — 상위 보스·전용 난이도 파라미터 recov(0~1): 친 뒤에는 다음 공에 대비해 홈 베이스로 리커버리합니다.
+        /* v1.29.08 — 상위 보스·전용 난이도 파라미터 recov(0~1): 친 뒤에는 다음 공에 대비해 홈 베이스로 리커버리합니다.
          *  recov=0(일반 난이도 · 초보/중수/고수/선수 · 보스0/1)이면 기존처럼 방금 친 자리에 머뭅니다 — 기존 난이도 무변화. */
         const recK = diff.recov != null ? Math.max(0, Math.min(1, +diff.recov)) : 0;
         if (recK > 0) {
@@ -290,7 +290,7 @@ export class Opponent {
           const home = this.basePosition(ctx.playerX);
           target = { x: target.x + (home.x - target.x) * recK, z: THREE.MathUtils.clamp(curZ + (home.z - curZ) * recK, 1.0, 6.6) };
         } else {
-          /* v1.29.07 — recov=0 난이도도 유저의 코너 연속 패턴만큼은 좌우로 미리 붙어 기다립니다(read 비례). */
+          /* v1.29.08 — recov=0 난이도도 유저의 코너 연속 패턴만큼은 좌우로 미리 붙어 기다립니다(read 비례). */
           const ax = this.anticX || 0;
           target = { x: THREE.MathUtils.clamp(target.x + ax, -2.45, 2.45), z: THREE.MathUtils.clamp(target.z + (this.habitZ || 0), 1.0, 6.6) };
         }
@@ -323,7 +323,7 @@ export class Opponent {
     //  (소품은 사이드라인 밖, 이 구간은 아웃 판정 지역이라 수비에 지장이 없습니다)
     if (this.z > 1.55 && this.z < 5.6) this.x = THREE.MathUtils.clamp(this.x, -3.18, 3.18);
 
-    // 체력 소모 (이동량) · v1.29.07 — 내 선수와 같은 이동 소모식(정규화 속도 × 2.3 + 0.08) × 난이도 drain
+    // 체력 소모 (이동량) · v1.29.08 — 내 선수와 같은 이동 소모식(정규화 속도 × 2.3 + 0.08) × 난이도 drain
     const speedNow = Math.hypot(this.vx, this.vz);
     if (ctx.phase === 'rally' || ctx.phase === 'serve') {
       const topSpd = Math.max(1.5, diff.aiSpeed * st.speed);
@@ -366,7 +366,7 @@ export class Opponent {
         this.hitAt = spd > 24 ? 0.06 : (spd > 16 ? 0.1 : 0.17);
         this.dbg.swung++; this.dbg.lastSpd = +spd.toFixed(1); this.dbg.lastGap = Math.hypot(shuttle.x - this.x, shuttle.z - this.z).toFixed(2);
         this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
-        /* v1.29.07 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
+        /* v1.29.08 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
         this.spendStamina(kind === 'smash' ? 5.0 : 3.0);
         if (this.swingKind === 'smash' && shuttle.y > 2.1) { this.jump = 0.42; this.spendStamina(5.6); }
       } else if (hd < reach && shuttle.y < 1.0 && shuttle.z > 0 && shuttle.vy < 0) {
@@ -576,7 +576,7 @@ export class Opponent {
         if (nearNet) kind = r < st.net ? 'net' : 'lift';
         else kind = r < 0.55 ? 'lift' : (r < 0.55 + st.drive ? 'drive' : 'clear');
       } else if (nearNet) {
-        /* v1.29.07 — 네트 앞 중간 높이(1.1~2.3m): 예전에는 드라이브/클리어만 있어 이 높이대의 헤어핀·푸시(네트샷)가
+        /* v1.29.08 — 네트 앞 중간 높이(1.1~2.3m): 예전에는 드라이브/클리어만 있어 이 높이대의 헤어핀·푸시(네트샷)가
          *  0건이었습니다. 이제 '읽는 만큼'(난이도 read × 스타일 net) 네트샷을 섞습니다 —
          *  초보 ~1% · 보스0 ~4% · 고수 ~6% · 선수 ~7% · 보스4 ~13% · 네트형 ~22%(그 외는 기존 드라이브/클리어). */
         const netW = st.net * readK * 0.5;

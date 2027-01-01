@@ -9335,7 +9335,7 @@ body.onb-tut #onboard { display: none !important; }
 
 /* v1.28.88 — 상자 마지막 탭: 등급 확정 플래시(회전 없음) + 실제 등급 테두리 색 고정 */
 #chestopen .co-card.gradefinal { animation: gradeFinal .24s ease-out; }
-@keyframes gradeFinal { 0% { filter: brightness(2.6) saturate(1.3); transform: scale(1.05); } 100% { filter: brightness(1); transform: none; } }
+@keyframes gradeFinal { 0% { filter: brightness(1.75) saturate(1.2); transform: scale(1.04); } 100% { filter: brightness(1); transform: none; } }
 #chestopen .co-card.gradefinal[data-g="n"] { border-color: #c7d3dd; box-shadow: 0 7px 0 #2a3a4a, 0 0 22px rgba(199, 211, 221, 0.55), inset 0 1px 0 rgba(255,255,255,.25); }
 #chestopen .co-card.gradefinal[data-g="a"] { border-color: #7cf0b4; box-shadow: 0 7px 0 #0d5234, 0 0 26px rgba(79, 208, 139, 0.7), inset 0 1px 0 rgba(255,255,255,.25); }
 #chestopen .co-card.gradefinal[data-g="r"] { border-color: #8fc9ff; box-shadow: 0 7px 0 #0c3a86, 0 0 30px rgba(74, 163, 255, 0.8), inset 0 1px 0 rgba(255,255,255,.25); }
@@ -11157,3 +11157,292 @@ body.onb-tut #onboard { display: none !important; }
   #evolve-modal .ev-btn.on { animation: none; }
   #evolve-modal .ev-card.ev-fail { animation: none; }
 }
+
+/* ============================================================
+ * v1.29.08 — 🎁 상자 개봉 연출 전면 리뉴얼 (진짜 "까는 맛" 손맛 엔진)
+ *   ① 기대감 빌드업: 쫀득한 스쿼시&스트레치(누름 반응 · 탭 강도 상승) + 티저 빛줄기
+ *      (회색→파랑→보라→금빛→무지개 오로라) + 심장박동 진동 + 라이징 오디오
+ *   ② 승급 반전(Fake-out Upgrade Flash): 약한 빛 → 한 박자 멈춤 → 팡! 실제 등급 색 승급 섬광
+ *   ③ 뚜껑 폭발 & 히트스톱: 0.06~0.09초 정적 → 미세 셰이크 → 방사형 파티클 + 스파클 폭발
+ *   ④ 3D 파츠 카드 극적 등장: 플립 + 탄성 바운스 · 실제 3D 파츠 클로즈업 WebP · 중복→등급 파편 +1
+ *      · 프리미엄 박스 골든 윙 플래시
+ *   ⑤ 빠른 리듬: 탭 즉시 스킵·카드 팡팡 · 그룹 요약(골드·파츠·파편) → 확인
+ * ============================================================ */
+
+/* ①-a 쫀득한 누름 반응 — 손가락이 닿는 순간 상자가 살짝 눌리고, 떼면 탄성으로 튀어오름 */
+#chestopen .co-img { transition: transform .07s ease-out; will-change: transform; }
+#chestopen .co-card.press .co-img { transform: scale(.93, .885) translateY(2px); }
+
+/* ①-b 탭 강도가 커지는 스쿼시&스트레치 (--amp: 1탭 0.8 → 마지막 탭 1.3) */
+#chestopen .co-card.shake .co-artwrap { animation: coShakeV .46s cubic-bezier(.3, 1.35, .45, 1); }
+@keyframes coShakeV {
+  0% { transform: scale(1, 1) rotate(0deg); }
+  12% { transform: scale(calc(1 + .16 * var(--amp, 1)), calc(1 - .16 * var(--amp, 1))) rotate(calc(-7deg * var(--amp, 1))); }
+  28% { transform: scale(calc(1 - .10 * var(--amp, 1)), calc(1 + .13 * var(--amp, 1))) rotate(calc(6deg * var(--amp, 1))); }
+  44% { transform: scale(calc(1 + .11 * var(--amp, 1)), calc(1 - .10 * var(--amp, 1))) rotate(calc(-5deg * var(--amp, 1))); }
+  60% { transform: scale(calc(1 - .05 * var(--amp, 1)), calc(1 + .06 * var(--amp, 1))) rotate(calc(4deg * var(--amp, 1))); }
+  78% { transform: scale(calc(1 + .05 * var(--amp, 1)), calc(1 - .04 * var(--amp, 1))) rotate(calc(-2deg * var(--amp, 1))); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+/* ①-c 티저 빛줄기 — 상자 틈에서 등급 색 빛이 새어 나옴 (뒤: 넓은 광선 3줄 · 앞: 틈새 빛줄기) */
+.co-teaser {
+  position: absolute; left: 50%; top: 47%; width: 250px; height: 210px; margin: -105px 0 0 -125px; z-index: 2;
+  pointer-events: none; opacity: 0; transition: opacity .12s linear; --tcol: #c7d3dd; --tpow: 0;
+  mix-blend-mode: screen; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tcol) 70%, transparent));
+}
+.co-teaser::before {
+  content: ''; position: absolute; left: 50%; top: 47%; width: 72%; height: 34%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--tcol) 85%, #fff) 0%, color-mix(in srgb, var(--tcol) 55%, transparent) 38%, transparent 72%);
+  opacity: calc(.25 + var(--tpow) * .55); filter: blur(4px);
+}
+.co-card.tz .co-teaser { opacity: calc(.42 + var(--tpow) * .58); }
+.co-teaser .ct-slit {
+  position: absolute; left: 14%; right: 14%; top: 45.4%; height: calc(4px + var(--tpow) * 10px); border-radius: 999px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #ffffff 16%, var(--tcol) 50%, #ffffff 84%, transparent 100%);
+  box-shadow: 0 0 calc(10px + var(--tpow) * 22px) calc(3px + var(--tpow) * 8px) var(--tcol),
+              0 0 calc(26px + var(--tpow) * 40px) calc(7px + var(--tpow) * 14px) color-mix(in srgb, var(--tcol) 68%, transparent);
+  transform: scaleX(calc(.6 + var(--tpow) * .4));
+}
+.co-teaser .ct-b1, .co-teaser .ct-b2, .co-teaser .ct-b3 {
+  position: absolute; left: 50%; top: auto; bottom: 54%; width: 30px; height: calc(58px + var(--tpow) * 96px); margin-left: -15px;
+  transform-origin: 50% 100%; opacity: calc(.42 + var(--tpow) * .58);
+  background: linear-gradient(to top, #ffffff 0%, color-mix(in srgb, var(--tcol) 88%, #fff) 18%, color-mix(in srgb, var(--tcol) 72%, transparent) 52%, color-mix(in srgb, var(--tcol) 34%, transparent) 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  filter: blur(.4px) drop-shadow(0 0 6px var(--tcol));
+}
+.co-teaser .ct-b1 { transform: rotate(-32deg); }
+.co-teaser .ct-b2 { height: calc(70px + var(--tpow) * 118px); width: 34px; margin-left: -17px; transform: rotate(0deg); }
+.co-teaser .ct-b3 { transform: rotate(32deg); }
+/* 빛줄기 끝의 반짝이는 광선 머리 */
+.co-teaser .ct-b1::after, .co-teaser .ct-b2::after, .co-teaser .ct-b3::after {
+  content: ''; position: absolute; left: 50%; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 0 12px 5px var(--tcol), 0 0 22px 8px color-mix(in srgb, var(--tcol) 70%, transparent);
+  opacity: var(--tpow);
+}
+.co-card.tzpulse .co-teaser .ct-slit { animation: ctSlit .24s ease-out; }
+@keyframes ctSlit { 0% { filter: brightness(1); } 35% { filter: brightness(1.95); } 100% { filter: brightness(1); } }
+/* 티저가 히든('h')에 닿으면 무지개 오로라 — 빛줄기 자체가 무지개로 물듭니다 */
+.co-teaser.aurora .ct-slit, .co-teaser.aurora .ct-b1, .co-teaser.aurora .ct-b3 {
+  background: linear-gradient(90deg, #ff5ad0 0%, #ffd84a 22%, #6dff8a 44%, #5fe6ff 66%, #8f7bff 84%, #ff5ad0 100%);
+  box-shadow: 0 0 18px 5px rgba(255, 255, 255, .55), 0 0 34px 12px rgba(255, 107, 214, .4);
+}
+.co-teaser.aurora .ct-b2 { background: linear-gradient(to top, #5fe6ff 0%, #ff7be0 46%, #ffe680 78%, transparent 100%); }
+.co-teaser.aurora { filter: drop-shadow(0 0 10px rgba(255, 255, 255, .75)); animation: ctHue 1.4s linear infinite; }
+@keyframes ctHue { 0% { filter: hue-rotate(0deg) drop-shadow(0 0 10px rgba(255, 255, 255, .75)); } 100% { filter: hue-rotate(360deg) drop-shadow(0 0 10px rgba(255, 255, 255, .75)); } }
+/* 틈새 빛줄기(co-leak)도 등급 색·세기에 맞춰 더 또렷하게 — 상자 뒤(림라이트)에서 새어 나오도록 z-index 2 */
+#chestopen .co-leak { z-index: 2; }
+#chestopen .co-card.leak .co-leak {
+  left: 15%; right: 15%; height: calc(7px + var(--leak, 0) * .09px); top: 45%; border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gcol, #ffd24a) 70%, #fff) 22%, #ffffff 50%, color-mix(in srgb, var(--gcol, #ffd24a) 70%, #fff) 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  box-shadow: 0 0 calc(12px + var(--leak, 0) * .16px) calc(4px + var(--leak, 0) * .06px) var(--gcol, #ffd24a),
+              0 0 calc(30px + var(--leak, 0) * .30px) calc(9px + var(--leak, 0) * .10px) color-mix(in srgb, var(--gcol, #ffd24a) 66%, transparent);
+}
+#chestopen .co-card.leak .co-leak::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: calc(120px + var(--leak, 0) * 1.4px); height: calc(26px + var(--leak, 0) * .32px);
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--gcol, #ffd24a) 78%, #fff) 0%, transparent 70%);
+  opacity: calc(var(--leak, 0) / 140); filter: blur(3px);
+}
+
+/* ①-d 히든 오로라 — 무지개 고리가 은은하게 돌며 등급을 예고 */
+.co-aurora {
+  position: absolute; left: 50%; top: 46%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; z-index: 1;
+  opacity: 0; pointer-events: none; filter: blur(7px);
+  background: conic-gradient(from 0deg, rgba(255, 90, 208, .8), rgba(255, 216, 74, .8), rgba(109, 255, 138, .8), rgba(95, 230, 255, .8), rgba(143, 123, 255, .8), rgba(255, 90, 208, .8));
+  -webkit-mask-image: radial-gradient(circle, transparent 24%, #000 46%, transparent 72%);
+  mask-image: radial-gradient(circle, transparent 24%, #000 46%, transparent 72%);
+}
+.co-aurora.hint { opacity: .6; animation: coAuroraHint 1.15s linear infinite; }
+@keyframes coAuroraHint { 0% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1.04) rotate(360deg); } }
+.co-aurora.show { animation: coAurora .95s ease-out both; }
+@keyframes coAurora { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.28) rotate(140deg); } }
+
+/* ② 승급 반전 섬광 — 약한 빛(하위 등급 색) → 한 박자 멈춤(가는 선) → 팡! 실제 등급 색 폭발 */
+.co-upflash {
+  position: absolute; left: 50%; top: 46%; width: 262px; height: 262px; margin: -131px 0 0 -131px; border-radius: 50%;
+  z-index: 6; opacity: 0; pointer-events: none; --ucol: #8fc9ff;
+  background: radial-gradient(circle, #ffffff 0%, color-mix(in srgb, var(--ucol) 80%, #fff) 30%, transparent 64%);
+}
+.co-upflash.weak { opacity: .4; transform: scale(.46); filter: saturate(.9); animation: ufWeak .075s ease-out both; }
+@keyframes ufWeak { 0% { opacity: 0; transform: scale(.2); } 100% { opacity: .42; transform: scale(.46); } }
+.co-upflash.hold {
+  opacity: .95; transform: scale(.14); filter: brightness(1.5);
+  background: radial-gradient(circle, #ffffff 0%, color-mix(in srgb, var(--ucol) 88%, #fff) 46%, transparent 72%);
+  transition: transform .055s ease-in, opacity .055s linear;
+}
+.co-upflash.pang { animation: ufPang .36s cubic-bezier(.1, .9, .2, 1) both; }
+@keyframes ufPang {
+  0% { opacity: 1; transform: scale(.2) rotate(0deg); filter: brightness(1.9); }
+  28% { opacity: 1; transform: scale(.86); filter: brightness(1.45); }
+  100% { opacity: 0; transform: scale(1.8); filter: brightness(1); }
+}
+.co-upflash.prism.pang {
+  background: conic-gradient(from 0deg, #ff5ad0, #ffd84a, #6dff8a, #5fe6ff, #8f7bff, #ff5ad0);
+  filter: blur(1px) brightness(1.2);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+}
+
+/* ③ 미세 셰이크 — 터지는 순간 초소형 화면 떨림(0.19초) */
+#chestopen.quake .co-card { animation: coQuake .19s linear; }
+@keyframes coQuake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-2px, 1.5px) rotate(-.5deg); }
+  32% { transform: translate(2px, -1.5px) rotate(.45deg); }
+  52% { transform: translate(-1.5px, -1px) rotate(-.32deg); }
+  74% { transform: translate(1.5px, 1px) rotate(.26deg); }
+}
+
+/* ③-b 방사형 스파클(별가루) — 파티클과 함께 반짝 터지는 4각 별 */
+.co-spk {
+  position: absolute; left: 50%; top: 46%; width: var(--s, 12px); height: var(--s, 12px); margin: calc(var(--s, 12px) / -2) 0 0 calc(var(--s, 12px) / -2);
+  opacity: 0; pointer-events: none; color: var(--c, #fff);
+  background: currentColor;
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  filter: drop-shadow(0 0 6px var(--c, #fff));
+  animation: coSpk .72s cubic-bezier(.16, .72, .3, 1) both;
+}
+@keyframes coSpk {
+  0% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(0) scale(.2) rotate(0deg); }
+  14% { opacity: 1; transform: rotate(var(--a, 0deg)) translateY(calc(-1 * var(--d, 70px) * .45)) scale(1.25) rotate(40deg); }
+  70% { opacity: .95; }
+  100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(calc(-1 * var(--d, 70px))) scale(.5) rotate(160deg); }
+}
+
+/* ④ 프리미엄 박스 골든 윙 플래시 — 챌린저/프로/그랜드마스터 전용 금빛 날개 한 방 */
+.co-wings { position: absolute; left: 50%; top: 44%; width: 312px; height: 176px; margin: -88px 0 0 -156px; z-index: 5; opacity: 0; pointer-events: none; }
+.co-wings i { position: absolute; top: 10px; width: 128px; height: 156px; filter: drop-shadow(0 0 14px rgba(255, 210, 74, .9)); }
+.co-wings .cw-l {
+  left: 10px; transform-origin: 100% 52%;
+  background: linear-gradient(135deg, #fff8d0 0%, #ffd84a 34%, #e09a12 64%, rgba(255, 210, 74, 0) 100%);
+  clip-path: polygon(100% 48%, 74% 12%, 26% 0%, 44% 30%, 0% 22%, 34% 48%, 4% 60%, 42% 64%, 18% 88%, 58% 72%, 72% 100%);
+}
+.co-wings .cw-r {
+  right: 10px; transform-origin: 0% 52%;
+  background: linear-gradient(225deg, #fff8d0 0%, #ffd84a 34%, #e09a12 64%, rgba(255, 210, 74, 0) 100%);
+  clip-path: polygon(0% 48%, 26% 12%, 74% 0%, 56% 30%, 100% 22%, 66% 48%, 96% 60%, 58% 64%, 82% 88%, 42% 72%, 28% 100%);
+}
+.co-wings.show { animation: coWings 1.05s ease-out both; }
+.co-wings.show .cw-l { animation: cwFlapL .95s cubic-bezier(.16, .9, .3, 1) both; }
+.co-wings.show .cw-r { animation: cwFlapR .95s cubic-bezier(.16, .9, .3, 1) both; }
+@keyframes coWings { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes cwFlapL { 0% { opacity: 0; transform: scaleX(.2) rotate(-18deg); } 24% { opacity: 1; transform: scaleX(1.06) rotate(-5deg); } 60% { opacity: .95; transform: scaleX(1.2) rotate(2deg); } 100% { opacity: 0; transform: scaleX(1.42) rotate(9deg); } }
+@keyframes cwFlapR { 0% { opacity: 0; transform: scaleX(.2) rotate(18deg); } 24% { opacity: 1; transform: scaleX(1.06) rotate(5deg); } 60% { opacity: .95; transform: scaleX(1.2) rotate(-2deg); } 100% { opacity: 0; transform: scaleX(1.42) rotate(-9deg); } }
+
+/* ④-b 보상 카드 극적 등장 — 살짝 뒤집히며 탄성 바운스(rotateY → 0) */
+#chestopen .co-cards .cr-card { position: relative; overflow: hidden; perspective: 620px; }
+#chestopen .co-cards .cr-card.show:not(.popout) { animation: crFlipIn .4s cubic-bezier(.18, 1.4, .3, 1) both; }
+@keyframes crFlipIn {
+  0% { opacity: 0; transform: translateY(14px) rotateY(-78deg) scale(.86); }
+  56% { opacity: 1; transform: translateY(-4px) rotateY(10deg) scale(1.05); }
+  78% { transform: translateY(1px) rotateY(-3deg) scale(.99); }
+  100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+}
+/* 3D 파츠 클로즈업 WebP 히어로 카드 — 크게·선명하게 + 등급 글로우 + 아이콘 팝 */
+#chestopen .co-cards .cr-card.hero { padding: 10px 12px 10px; gap: 11px; }
+#chestopen .co-cards .cr-card.hero .cr-ico.cr-ico-piece {
+  width: 68px; height: 68px; border-radius: 17px;
+  background: radial-gradient(circle at 50% 38%, #6aa6f4 0%, #2f66c2 46%, #153f8e 78%, #0a2050 100%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gc, #38d6ff) 78%, #ffffff), 0 0 0 1px rgba(255, 255, 255, .25), 0 4px 0 rgba(3, 12, 34, .55), 0 0 20px color-mix(in srgb, var(--gc, #38d6ff) 58%, transparent);
+  overflow: hidden;
+}
+#chestopen .co-cards .cr-card.hero .cr-ico.cr-ico-piece img { width: 104%; height: 104%; object-fit: contain; }
+#chestopen .co-cards .cr-card.hero .cr-ico.cr-ico-skin { width: 60px; height: 70px; border-radius: 14px; }
+#chestopen .co-cards .cr-card.hero b { font-size: 19px; line-height: 1.12; }
+#chestopen .co-cards .cr-card.hero span { font-size: 11px; }
+#chestopen .co-cards .cr-card.show.hero .cr-ico { animation: heroIco .5s cubic-bezier(.2, 1.55, .4, 1) .06s both; }
+@keyframes heroIco { 0% { transform: scale(.35) rotate(-16deg); opacity: .3; } 62% { transform: scale(1.16) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+#chestopen .co-cards .cr-card.rar-e { box-shadow: 0 0 18px rgba(166, 120, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .22); }
+#chestopen .co-cards .cr-card.rar-l { box-shadow: 0 0 22px rgba(255, 208, 74, .62), inset 0 1px 0 rgba(255, 255, 255, .26); }
+#chestopen .co-cards .cr-card.rar-h { box-shadow: 0 0 24px rgba(255, 107, 214, .62), 0 0 10px rgba(95, 230, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .3); }
+/* 등급 카드 위로 쓱 지나가는 하이라이트 스윕 */
+#chestopen .co-cards .cr-card.hero.show::after {
+  content: ''; position: absolute; left: -40%; top: -30%; width: 34%; height: 160%; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .5) 50%, transparent 100%);
+  transform: skewX(-18deg); animation: crSweep .72s ease-out .16s both;
+}
+@keyframes crSweep { 0% { left: -40%; opacity: 0; } 18% { opacity: 1; } 100% { left: 118%; opacity: 0; } }
+
+/* ④-c 중복 → 등급 파편 전환 카드: 아쉬움 대신 반짝이는 ✨ +N 승격 배지 */
+#chestopen .co-cards .cr-card.dupsh {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rc, #9aa6b0) 26%, #10223e), #0b1c34 74%);
+  border-color: color-mix(in srgb, var(--rc, #9aa6b0) 78%, #ffffff);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rc, #9aa6b0) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+#chestopen .co-cards .cr-card.dupsh b { color: #eaf4ff; }
+#chestopen .co-cards .cr-card .cr-ico.cr-ico-dup {
+  position: relative; width: 54px; height: 54px; border-radius: 15px; font-style: normal; flex: none;
+  display: flex; align-items: center; justify-content: center; font-size: 25px; line-height: 1;
+  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--rc, #9aa6b0) 55%, #2a4a80) 0%, #122748 66%, #081428 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rc, #9aa6b0) 80%, #ffffff), 0 0 14px color-mix(in srgb, var(--rc, #9aa6b0) 52%, transparent);
+  animation: dupSpin .46s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes dupSpin { 0% { transform: scale(.4) rotate(-110deg); opacity: 0; } 62% { transform: scale(1.14) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+#chestopen .co-cards .cr-card .cr-ico.cr-ico-dup b {
+  position: absolute; right: -6px; bottom: -6px; font-size: 11px; font-weight: 900; color: #2a1400; line-height: 1;
+  padding: 3px 6px; border-radius: 999px; background: linear-gradient(180deg, #fff3a8, #ffc42e);
+  border: 1.5px solid #8a5400; box-shadow: 0 2px 0 #8a5400, 0 0 10px rgba(255, 210, 74, .7);
+  animation: dupBadge .38s cubic-bezier(.2, 1.9, .4, 1) .22s both;
+}
+@keyframes dupBadge { 0% { transform: scale(0) rotate(-24deg); opacity: 0; } 70% { transform: scale(1.25) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+#chestopen .co-cards .cr-card.dupsh.show::after {
+  content: ''; position: absolute; left: -36%; top: -30%; width: 30%; height: 160%; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 244, 190, .55) 50%, transparent 100%);
+  transform: skewX(-18deg); animation: crSweep .66s ease-out .18s both;
+}
+
+/* ⑤ 결과 요약 — 획득 골드 · 파츠 · 파편을 한눈에 그룹 정리 */
+.co-summary.co-sum2 {
+  flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; padding: 8px 9px 8px;
+}
+.co-summary .cos-head { width: 100%; text-align: center; font-size: 10px; font-weight: 900; letter-spacing: .06em; color: #ffd76a; margin: 0 0 1px; }
+.co-summary .cos-row { display: flex; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; text-align: left; }
+.co-summary .cos-k {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; min-width: 52px; padding: 3px 6px; border-radius: 8px;
+  font-size: 9.5px; font-weight: 900; color: #eaf4ff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(140, 200, 250, .28); white-space: nowrap;
+}
+.co-summary .cos-k i { font-style: normal; font-size: 11px; line-height: 1; }
+.co-summary .cos-v { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 5px; min-width: 0; }
+.co-summary .cos-item { display: inline-flex; align-items: center; gap: 3px; min-width: 0; padding: 2px 6px 2px 4px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 200, 250, .22); max-width: 100%; }
+.co-summary .cos-item i { font-style: normal; font-size: 12px; line-height: 1; }
+.co-summary .cos-item b { font-size: 11px; font-weight: 900; color: #f4f9ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; font-variant-numeric: tabular-nums; }
+.co-summary .cos-item.gold { border-color: rgba(255, 215, 106, .55); }
+.co-summary .cos-item.gold b { color: #ffd76a; font-size: 12.5px; }
+.co-summary .cos-item.rd-shard { border-color: rgba(160, 200, 240, .5); }
+.co-summary .cos-item.rd-skill { border-color: rgba(79, 195, 247, .5); }
+.co-summary .cos-item.rd-part { border-color: color-mix(in srgb, var(--gc, #9aa6b0) 80%, transparent); }
+.co-summary .cos-item.rd-part b { color: #ffffff; }
+.co-summary .cos-item.rd-emote { border-color: rgba(166, 120, 255, .6); }
+.co-summary .cos-item.rd-celeb { border-color: rgba(242, 193, 78, .65); }
+.co-summary .cos-sep { display: none; }
+
+/* 320 좁은 화면 — 히어로 아이콘·요약 글씨 압축 */
+@media (max-width: 340px) {
+  #chestopen .co-cards .cr-card.hero { padding: 8px 9px; gap: 8px; }
+  #chestopen .co-cards .cr-card.hero .cr-ico.cr-ico-piece { width: 56px; height: 56px; border-radius: 14px; }
+  #chestopen .co-cards .cr-card.hero .cr-ico.cr-ico-skin { width: 50px; height: 58px; }
+  #chestopen .co-cards .cr-card.hero b { font-size: 16px; }
+  #chestopen .co-cards .cr-card .cr-ico.cr-ico-dup { width: 46px; height: 46px; border-radius: 13px; font-size: 21px; }
+  .co-summary .cos-k { min-width: 44px; font-size: 9px; padding: 2px 5px; }
+  .co-summary .cos-item b { font-size: 10px; max-width: 118px; }
+  .co-teaser { width: 200px; height: 180px; margin: -90px 0 0 -100px; }
+  .co-wings { width: 252px; height: 150px; margin: -75px 0 0 -126px; }
+  .co-wings i { width: 102px; height: 128px; }
+  .co-upflash { width: 216px; height: 216px; margin: -108px 0 0 -108px; }
+}
+
+
+/* v1.29.08 — 상자 모달 세로 안전: 카드가 많아도 확인 버튼이 화면 밖으로 밀리지 않게 카드·요약 영역만 스크롤 */
+#chestopen .chest-card.co-card { display: flex; flex-direction: column; max-height: calc(100% - 8px); }
+#chestopen .co-card > .co-head, #chestopen .co-card > .co-countdown, #chestopen .co-card > .co-stage,
+#chestopen .co-card > #chest-title, #chestopen .co-card > .co-prompt, #chestopen .co-card > #chest-ok { flex: 0 0 auto; }
+#chestopen .co-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -4px 8px; padding: 0 4px; }
+#chestopen .co-scroll::-webkit-scrollbar { width: 4px; }
+#chestopen .co-scroll::-webkit-scrollbar-thumb { background: rgba(140, 200, 250, .45); border-radius: 999px; }
+#chestopen .co-scroll .co-summary { margin-bottom: 2px; }

@@ -4,7 +4,7 @@
  *  v1.28.33 — 음량 상향: 마스터 0.85 → 1.4, -16dB/3.5:1 컴프레서가 피크를 0.25 까지
  *  깎아 소리가 작았던 문제를 -3dB 리미터(피크만 막는 컴프레서)로 교체.
  *  잡음(buffer) 필터 대역폭을 보상해 gain 값이 실제 크기에 가깝게 들리도록 정규화.
- *  v1.29.07 — 소프트클리퍼(2x 오버샘플) 뒤에 출력 상한 게인(0.85 · ceiling)을 추가.
+ *  v1.29.08 — 소프트클리퍼(2x 오버샘플) 뒤에 출력 상한 게인(0.85 · ceiling)을 추가.
  *  겹침 최악 조합에서 오버샘플 링잉으로 0.98까지 솟던 피크를 1.0 아래(≈0.84)로 단단히 잡습니다.
  *  (DynamicsCompressor 리미터를 먼저 실측했지만 짧은 타구음 피크를 0.90→0.32로 깎는 v1.28.33 재발이라 폐기)
  * ============================================================ */
@@ -54,7 +54,7 @@ export class Sfx {
     }
     shaper.curve = curve;
     shaper.oversample = '2x';
-    /* v1.29.07 — 출력 상한 게인(ceiling 0.85): 소프트클리퍼(곡선 상한 0.88)의 2x 오버샘플 링잉이
+    /* v1.29.08 — 출력 상한 게인(ceiling 0.85): 소프트클리퍼(곡선 상한 0.88)의 2x 오버샘플 링잉이
      *  겹침 최악 조합에서 0.98까지 솟던 것을 1.0 아래로 단단히 묶습니다(실측 최악 0.983 → ≈0.84).
      *  짧은 음의 어택을 깎는 DynamicsCompressor 리미터는 실측 후 폐기(0.90→0.32로 눌림). */
     const ceiling = c.createGain();
@@ -213,7 +213,7 @@ export class Sfx {
       this.tone('sine', 800, 560, 0.045, 0.28 * p, t, 0.003);
       this.noise(0.03, 'highpass', 4200, 0.8, 0.18 * p, t + 0.006);
     } else if (kind === 'clear') {
-      /* v1.29.07 — 클리어: 낮고 둥근 중저역 '톡' — 스매시(1000Hz)·드라이브(1450Hz)와 음역을 뚜렷이 가랐습니다 */
+      /* v1.29.08 — 클리어: 낮고 둥근 중저역 '톡' — 스매시(1000Hz)·드라이브(1450Hz)와 음역을 뚜렷이 가랐습니다 */
       this.tone('triangle', 300, 150, 0.13, 0.8 * p, t, 0.004);
       this.noise(0.05, 'bandpass', 1200, 1.1, 0.65 * p, t, 560);
       if (ev >= 1) this.tone('sine', 920 + ev * 120, 640, 0.11, 0.08 + ev * 0.025, t + 0.008, 0.004);
@@ -225,23 +225,23 @@ export class Sfx {
       if (ev >= 2) this.tone('sine', 1180, 820, 0.08, 0.06, t + 0.012, 0.006);
     } else if (kind === 'hairpin') {
       /* v1.28.37 — 헤어핀: 네트 앞에서 떠받치는 얕고 섬세한 '톡' (드롭보다 높고 짧다)
-       * v1.29.07 — 모바일 체감 음량 상향 + 음역 상향(잡음 3600→4200Hz · 톤 1080→1350Hz)으로 드롭·서브와 음역 분리 */
+       * v1.29.08 — 모바일 체감 음량 상향 + 음역 상향(잡음 3600→4200Hz · 톤 1080→1350Hz)으로 드롭·서브와 음역 분리 */
       this.noise(0.03, 'bandpass', 4600, 2.4, 0.56 * p, t, 2800);
       this.tone('sine', 1700, 1250, 0.042, 0.42 * p, t, 0.002);
       this.tone('triangle', 3200, 2600, 0.03, 0.12 * p, t + 0.003, 0.002);
       if (ev >= 2) this.tone('sine', 2600, 1900, 0.07, 0.055, t + 0.01, 0.004);
     } else if (kind === 'drop' || kind === 'net') {
-      /* v1.29.07 — 드롭: 고역 '톡' — 음역을 살짝 올리고 모바일 체감 음량 상향(0.50→0.62 · 0.33→0.40) */
+      /* v1.29.08 — 드롭: 고역 '톡' — 음역을 살짝 올리고 모바일 체감 음량 상향(0.50→0.62 · 0.33→0.40) */
       this.noise(0.035, 'bandpass', 3000, 1.6, 0.78 * p, t, 1700);
       this.tone('sine', 800, 560, 0.05, 0.48 * p, t, 0.003);
       if (ev >= 2) this.tone('sine', 1320, 980, 0.09, 0.09, t + 0.006, 0.003);
     } else if (kind === 'drive') {
-      /* v1.29.07 — 드라이브: 낮고 단단한 중역 '팟' — 드롭(2450Hz)·서브(1730Hz)와 음역을 뚜렷이 가랐습니다 */
+      /* v1.29.08 — 드라이브: 낮고 단단한 중역 '팟' — 드롭(2450Hz)·서브(1730Hz)와 음역을 뚜렷이 가랐습니다 */
       this.noise(0.04, 'bandpass', 1200, 1.3, 0.72 * p, t, 640);
       this.tone('triangle', 340, 200, 0.07, 0.52 * p, t, 0.003);
       if (ev >= 1) this.tone('sine', 1040 + ev * 100, 700, 0.1, 0.07 + ev * 0.02, t + 0.006, 0.003);
     } else if (kind === 'serve') {
-      /* v1.29.07 — 서브: 밝고 또렷한 '퐉' (드라이브보다 높은 음역 · 짧은 여운) */
+      /* v1.29.08 — 서브: 밝고 또렷한 '퐉' (드라이브보다 높은 음역 · 짧은 여운) */
       this.noise(0.03, 'bandpass', 2350, 1.4, 1.0 * p, t, 1400);
       this.tone('sine', 640, 420, 0.05, 0.65 * p, t, 0.003);
     } else {
@@ -279,7 +279,7 @@ export class Sfx {
   footstep(v) {
     if (!this.ctx || this.muted) return;
     const t = this.t + 0.001;
-    /* v1.29.07 — 풋워크: 폰 스피커에서도 들리게 로우패스 컷오프를 520→780Hz 로 올리고 게인 상향(0.11→0.24) */
+    /* v1.29.08 — 풋워크: 폰 스피커에서도 들리게 로우패스 컷오프를 520→780Hz 로 올리고 게인 상향(0.11→0.24) */
     this.noise(0.055, 'lowpass', 780, 1.0, 0.24 * (v || 1), t, 320);
     this.tone('sine', 180, 110, 0.05, 0.05 * (v || 1), t, 0.004);
   }
@@ -452,14 +452,60 @@ export class Sfx {
   /* ---------------- v1.28.66 상자 개봉 3단계 연출 사운드 ----------------
    * ① 두근거림 — 탭할수록 피치가 오르는 낮은 쿵 + 뚜껑 삐걱. ② 팡! — 플래시·파티클 폭발 + 팡파레.
    * ③ 카드 톡! — 보상 카드가 한 장씩 튀어나올 때마다 짧은 톡. 톤·노이즈 모두 기존 Web Audio 합성 그대로. */
-  chestTap(n) {
+  chestTap(n, total, tier, key) {
     if (!this.ctx || this.muted) return;
     this.stat.chest = (this.stat.chest || 0) + 1;
     const t = this.t + 0.001;
     const k = Math.max(1, Math.min(4, n || 1));
-    this.tone('sine', 120 + k * 20, 62 + k * 8, 0.16, 0.34 + k * 0.04, t, 0.006);
-    this.tone('triangle', 250 + k * 40, 150 + k * 30, 0.09, 0.18, t + 0.01, 0.004);
-    this.noise(0.06, 'lowpass', 520 + k * 90, 0.8, 0.10 + k * 0.02, t, 220);
+    /* v1.29.08 — 심장박동 두근(루브-더브): 탭이 쌓일수록 조금씩 커지고 높아집니다 */
+    this.tone('sine', 118 + k * 16, 60 + k * 6, 0.15, 0.34 + k * 0.04, t, 0.006);
+    this.tone('triangle', 240 + k * 36, 146 + k * 24, 0.09, 0.17, t + 0.01, 0.004);
+    this.noise(0.06, 'lowpass', 500 + k * 80, 0.8, 0.10 + k * 0.02, t, 220);
+    if (total) {
+      /* v1.29.08 — 라이징 오디오(기대감 빌드업): 둘째 박동 + 상승 톤 + 숨 차오르는 노이즈 스웰.
+       *  탭 진행(k/total)과 등급(tier)이 높을수록 상승 폭이 커집니다. */
+      const tk = Math.max(0, Math.min(6, tier | 0));
+      const f = Math.max(0.05, Math.min(1, k / Math.max(1, total)));
+      this.tone('sine', 54 + k * 10, 56 + k * 10, 0.13, 0.22 + f * 0.05, t + 0.075, 0.008);
+      this.tone('triangle', 300 + f * 160 + tk * 22, 520 + f * 520 + tk * 70, 0.2, 0.10 + f * 0.07 + tk * 0.008, t + 0.02, 0.03);
+      this.noise(0.22, 'bandpass', 700 + f * 600 + tk * 60, 1.6, 0.085 + f * 0.045, t + 0.02, 1900 + f * 1500 + tk * 160);
+      this.stat.chestTease = (this.stat.chestTease || 0) + 1;
+    }
+  }
+  /* v1.29.08 — 승급 반전 ①약한 빛: 하위 등급 색의 짧고 여린 '톡' (한 박자 멈춤 직전) */
+  chestFakeWeak(keyIdx) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chestFake = (this.stat.chestFake || 0) + 1;
+    const t = this.t + 0.001;
+    const s = Math.max(0, Math.min(5, keyIdx | 0));
+    this.tone('sine', 220 + s * 40, 330 + s * 55, 0.085, 0.15, t, 0.006);
+    this.tone('triangle', 440 + s * 70, 440 + s * 70, 0.055, 0.075, t + 0.02, 0.004);
+    this.noise(0.045, 'bandpass', 1500 + s * 180, 2.2, 0.05, t);
+  }
+  /* v1.29.08 — 승급 반전 ②팡!: 실제 등급으로 승급하는 밝은 상승 화음 (히든은 프리즘 피니시 추가) */
+  chestUpgrade(rankIdx) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chestUp = (this.stat.chestUp || 0) + 1;
+    const t = this.t + 0.001;
+    const k = Math.max(1, Math.min(5, rankIdx | 0));
+    const roots = [392.0, 440.0, 523.25, 587.33, 659.25];
+    const r = roots[Math.min(roots.length - 1, k - 1)];
+    [1, 1.25, 1.5, 2].forEach((m, j) => {
+      this.tone('triangle', r * m, r * m, 0.16, 0.16, t + j * 0.028, 0.003);
+      this.tone('sine', r * m * 2, r * m * 2, 0.1, 0.06, t + j * 0.028 + 0.008, 0.003);
+    });
+    this.noise(0.22, 'highpass', 4800, 0.8, 0.09, t + 0.02);
+    if (k >= 5) this.tone('sine', 2637, 3520, 0.4, 0.1, t + 0.12, 0.012);
+  }
+  /* v1.29.08 — 프리미엄 박스(챌린저/프로/그랜드마스터) 골든 윙 플래시: 날갯짝 펼쳐지는 스웰 + 금빛 배음 */
+  chestWings(tier) {
+    if (!this.ctx || this.muted) return;
+    this.stat.chestWings = (this.stat.chestWings || 0) + 1;
+    const t = this.t + 0.001;
+    const k = Math.max(1, Math.min(3, tier | 0));
+    this.noise(0.42, 'bandpass', 1100, 1.1, 0.15, t, 4200);
+    [0, 0.045, 0.09].forEach((d, i) => this.tone('triangle', 1174.66 + i * 196 + k * 40, 1567.98 + i * 196, 0.3, 0.11, t + d, 0.02));
+    this.tone('sine', 196 + k * 16, 330 + k * 22, 0.42, 0.17, t, 0.06);
   }
   chestBurst(tier) {
     if (!this.ctx || this.muted) return;
@@ -525,7 +571,7 @@ export class Sfx {
     this.tone('sine', 196, 98, 0.5, 0.28, t, 0.006);
   }
 
-  /* ---------------- v1.29.07 보스 등장 스팅어 ----------------
+  /* ---------------- v1.29.08 보스 등장 스팅어 ----------------
    * 승급 보스 인트로 배너(1.85초)에 맞춘 웅장한 금관 코드 팡파르 — 팀파니 쿵 + 상승 3음 픽업 +
    * 단호한 단조 코드(Dm: D-A-D-F-A, 최종 보스는 한 옥타브 더 두껍게) + 심벌 스웰. */
   bossIntro(final) {
@@ -564,7 +610,7 @@ export class Sfx {
     }
   }
 
-  /* ---------------- v1.29.07 프리미엄 박스 개봉 팡파르 ----------------
+  /* ---------------- v1.29.08 프리미엄 박스 개봉 팡파르 ----------------
    * tier 1 챌린저 · 2 프로 · 3 그랜드 마스터 — 등급이 오를수록 음이 늘고 화음이 두꺼워집니다(장조 팡파르). */
   premiumFanfare(tier) {
     if (!this.ctx || this.muted) return;
