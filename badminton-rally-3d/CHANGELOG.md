@@ -1,5 +1,38 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.12 — 2027-01-01 (금요일 🦘 점프 복구 · 🏸 준비 자세 낮게·균형 팔 · 🌐 EN 복수형 · 🌅 로비 자정 자동 동기화 · 셔틀 테두리)
+
+### 🦘 치명 버그 수정 — 점프(점프 스매시 포함) 복구 (`js/main.js`)
+- **원인**: v1.29.01 리팩터에서 `const JUMP_G = 9.8;` 선언 줄이 앞 줄 주석 끝에 붙었습니다(`...체공감)const JUMP_G = 9.8;`) → 선언이 주석으로 흡수되어 `updateJump()`가 체공 중 매 프레임 `ReferenceError: JUMP_G is not defined`를 던졌고, **v1.29.01~11 라이브에서 점프 버튼(점프 스매시 포함)이 동작하지 않았습니다**(봇 시뮬은 `P.air` 없이 돌아 이 버그를 지나쳤습니다).
+- **수정**: 줄바꿈 복원(`const JUMP_V0 ...` / `const JUMP_G = 9.8;`). 이제 번들에서 지역 상수로 컴파일됩니다.
+- 실측(배포 번들): 수정 전 `S.jump()` → 10틱 뒤 ReferenceError · jy 0.001 → 수정 후 예외 0 · 12틱 jy **0.55m** · 실제 `#jump-btn` 클릭 → air · jumps+1 · 점프 스매시 스윙 46틱 예외 0.
+
+### 🏸 준비 자세·무게중심 (`js/athlete.js` · 기준 영상 비교)
+- **골반 하강 0.085 → 0.105** (준비·수비 대기 시 골반 −2cm 추가): poseLab 실측 hipY **0.841 → 0.818** · 무릎 굽힘 **0.97 → 1.12 rad** · 상체 전경 0.44 rad 유지 · 머리 높이 1.38→1.35m. 기준 영상의 낮게 깔린 선수 자세에 가깝게.
+- **비라켓(균형) 팔 열기**: 준비 자세 목표 `rsx −0.38→−0.30 · rsz 0.34→0.66 · rex −0.52→−0.34` → 손 좌표 (0.327, 0.812, 0.28) → **(0.476, 0.848, 0.21)** — 몸 옆으로 15cm 더 열려 균형 잡는 실루엣.
+- **보호선(구 v12820 스냅/미끄러짐 실측 동일 조건)**: 접지 발 미끄러짐 diagFwdL 39.4cm 동일 · 무릎 스냅 최대 14.0°/f 동일 · 복귀 첫 걸음 10.26° 동일 · 양발 부양 0/0/0 · 지지발 미세 부양 7/4 동일. 가위차기 최저 밑창 −4.58→−4.92cm(+3mm)만 변동.
+- **시도 후 되돌림**: 발 간격(baseHalf 0.225→0.25/0.28)은 런지 진입·복귀에서 접지 발 미끄러짐이 7→68cm로 급증해 채택하지 않았습니다(실측 근거로 폐기, 코드 무변경).
+
+### 🌐 EN 복수형 마감 (`js/i18n.js`)
+- `⏩ Show all · reveal 1 card at once` (1장일 때 `card`) · `· 1 level left` / `1 level to go` · `1 time` / `2 times` — 숫자 1에서도 단수형.
+- 모호했던 DICT `· # levels to go · 🎁 LV # Epic Chest` · `Next 🔑 key reward: LV # · # levels to go` 두 항목을 제거하고 규칙(`RULES13`)에서 단·복수 분기.
+- `See keys and chests in Shop · 1 chest short on keys` / `2 chests short on keys` 는 이미 올바른 단·복수 처리임을 확인(변경 없음).
+
+### 🌅 로비 자정(KST) 자동 동기화 — 모달을 안 열어도 (`js/ui.js`)
+- **`_armDayTimer()`**: 다음 KST 자정 +0.25초에 한 번 깨는 `setTimeout`(매일 재장전). 생성자에서 예약합니다.
+- **`_checkMidnight()` 확장**: 모달이 하나도 없어도 자정이 지나면 `attendanceTick()` → `chestsTick()` → 상자 칸·출석/연승/전술 칩·혜택 배지·상단 지갑을 새 날 기준으로 다시 그리고 짧은 토스트 1회. 열려 있는 상점·출석·열쇠 안내·도전 시트 갱신은 기존대로.
+- 실측: 수령 완료 상태(배지 없음 · `_midTimer` null · `_dayTimer` 준비) → 자정 경과 → `lc-attend` 배지 표시 · aria `일반 상자 받을 수 있어요` · days 1→2 · 토스트 1회 · 재호출 무동작 · `_midTimer` 미생성. 실제 타이머 발화: KST 23:59:59.35 시점 예약 899ms → 1.7초 뒤 자동 갱신 + 다음 날 재장전.
+
+### 🏸 셔틀콕 시인성 — 코르크 테두리 (`js/shuttle.js`)
+- 흰 코르크 뒤에 어두운 뒷면 확장 껍질(1.34×)을 1콜 추가 → 흰 네트 테이프·밝은 해변 하늘 위에서도 셔틀 윤곽이 또렷합니다.
+- 3코트 실측(밝기 최대−배경 평균): 체육관 **48→111** · 해변 103 · 네온 152 · 낙하지점 링 점등 · 드로우콜 <400 · 콘솔 0.
+
+### ✅ 검증
+- `test/verify-v12912.py` **17/17 PASS** → `/workspace/downloads/verify-v12912.json`.
+- 캡처(`/workspace/downloads/v12912-*.png`): `v12912-ready-before-after.png`(준비자세 before/after 정면·측면·후면) · `v12912-jump-seq.png`(점프스매시 가위차기 8컷) · `v12912-lunge-return.png`(런지→복귀 10컷) · `v12912-court-{gym,beach,neon}.png` · `v12912-court-shuttle-zoom.png`.
+- 실제 변경 = `main.js`(JUMP_G) · `athlete.js`(자세 2줄) · `i18n.js`(복수형) · `ui.js`(자정 타이머) · `shuttle.js`(코르크 테두리) + 버전 문자열 + CHANGELOG + verify + dist(`court-smash/`).
+- 미검증: 실기기(A25) 점프 손맛·60fps 체감, APK(지시대로 미빌드).
+
 ## v1.29.11 — 2027-01-01 (금요일 🔑 연속 개봉 상점 링크 · 🌅 자정 즉시 갱신 · 🌐 EN 5차 · ♿ 접근성 3차 · 3코트/전체 동선 스모크)
 
 ### 🔑 연속 개봉 요약 편의 (`js/ui.js` · `index.html` · `css/style.css`)
