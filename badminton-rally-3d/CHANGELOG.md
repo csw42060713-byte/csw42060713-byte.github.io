@@ -1,5 +1,39 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.09 — 2027-01-01 (금요일 🔑 상자 연속 개봉 · 발광 경계/윙 마감 · 헤더 가독성 · EN 3차 스캔 · 경합 가드)
+
+### 🔑 상자 연속 개봉 — `[🔑 하나 더 열기]` (`js/ui.js` · `index.html` · `css/style.css`)
+- `#chestopen` 결과 요약에서 **대기 중(열 준비 완료)이거나 보유 열쇠로 바로 열 수 있는 상자**가 있으면 요약 아래에 **`[🔑 하나 더 열기]`**(부제: `다음 상자: OO 상자 · 🔑 N개` / `· 무료`)를 노출합니다. 탭하면 로비 왕복 없이 다음 상자를 바로 개봉(열 준비 완료는 열쇠 0 차감, 잠긴 상자는 `openChestSlot(i,{instant:true})`로 열쇠 차감).
+- **후보 선택**: 열 준비 완료(무료) 우선 → 열쇠로 열 수 있는 상자는 열쇠 비용이 낮은 순 → 슬롯 index. **1회성 상자(출석 즉시 개봉 등)·열쇠 부족·슬롯 0건이면 자동 숨김**(`chestNextCandidate` · `_refreshChestMore`).
+- **중복 차감·경합 방지**: `st.moreBusy` + 280ms 쿨다운(`_chestMoreAt`) → 같은 버튼 3연타에도 **1회만 차감**(열쇠 5→4, 슬롯 1개 소모 실측). 체인 중에는 닫힘 콜백(`onChestRewardClosed`)을 미루고 마지막에 1회만, 상점 시트(`#keychest`)는 다음 상자 연출 동안 숨김 유지.
+- 결과 요약의 `.cos-item == 카드 수` 불변식·보상/확률/열쇠 상수는 그대로(기준 `a4fd127` 대비 config 13종 + store 12종 원문 동일).
+
+### 🎨 개봉 연출 마감 (사용자 캡처 지적 2건 + 접근성)
+- **무지개 후광(그랜드마스터/히든) 사각 경계 제거**: conic-gradient 원판이 카드 사각형으로 잘려 보이던 `.co-aura.show.rainbow` 에 **원형 소프트 `mask-image`** 를 적용하고, 프리미엄 박스 아트(`.co-card.premium .co-img/.co-base>img`)의 방사형 페이드를 안쪽(54%→100%)까지 당겨 **직사각형 이미지 복사본 같은 경계**를 없앴습니다.
+- **프리미엄 골든 윙 → SVG 깃털 글로우 윙**: 각진 `clip-path` 폴리곤(`i.cw-l/r`)을 제거하고 `index.html`의 **SVG 금빛 깃털 4겹 + 코어 방사형 글로우**(`#cwGold`/`#cwCore`)로 교체, `drop-shadow` 소프트 글로우와 기존 `cwFlapL/R` 날갯짓 유지.
+- **상단 헤더·남은 보상 배지 가독성**: `.co-head`/`.co-countdown` 을 **z-index 12** 로 올려 빛줄기·섬광(z 1~9) 뒤로 지나가지 않게 하고, `.co-head` 에 **반투명 다크 백드롭**·`.co-gold` 외곽 다크 링·`.co-countdown` 불투명 다크 배경을 적용. 타이틀·프롬프트·스크롤(z 8)도 연출 레이어 위로 정리 → 폭발 순간에도 `headHit/goldHit/cdHit` 실측 통과.
+- **320 좁은 화면**: `(max-width:340px), (max-height:620px)` 에서 스테이지 168px·아트 `zoom:.82`·윙/타이틀/프롬프트/버튼 압축 → 요약+`[🔑 하나 더 열기]`+`[확인]` 이 568px 화면 안에 모두 들어옵니다(가로 넘침 0).
+- **스크롤 점프 완화**: 카드마다 `scrollHeight` 로 튀던 자동 스크롤을 **`_chestScrollTo`**(이미 보이면 0, 아래끝이 잘릴 때만 부드럽게 bottom 정렬 · 모션 감소 모드 auto)로 교체. 요약 표시 전에 연속 버튼을 먼저 갱신해 높이 변화를 반영하고 rAF 로 한 번 더 맞춤 — 카드 지연 타이머가 요약 스크롤을 되돌리지 않게 `!st.summaryShown` 가드.
+- **모션 감소·배터리 절약(`co-lite`)**: `prefers-reduced-motion` · Save-Data · 저배터리(≤20% & 충전 중 아님, `navigator.getBattery`)을 감지해 `#chestopen.co-lite` 적용 — 셰이크/퀘이크·반복 플래시 제거(1회), 파티클 18/30→5/8·스파클 9/14→2/4, 오로라/별가루 정지. `@media (prefers-reduced-motion: reduce)` CSS 폴백도 추가.
+- **aria-live 카드 공개 안내**: `#chestopen` 에 `role="dialog" aria-modal="true" aria-labelledby` + 시각적으로 숨긴 `#co-live[aria-live=polite]` — `상자 열림! 보상 N장` → `보상 카드 i/N · 이름 · 부제` → `보상 N종 확인 완료`(ko/en 번역).
+
+### 🌐 EN 3차 스캔 — 1:1 온라인 런타임 · 가방/도감/합성 · 스킨 보유효과 (`js/i18n.js` · `js/online.js`)
+- **1:1 온라인 실제 런타임 상태 메시지**: 대기열(트로피 범위 `±150/300/500 · 내 🏆 N`, `닉네임 중복을 확인하는 중… …`, 범위 확장/마지막 안내, 중복 닉 매칭 차단), 대기실(방장/게스트 · 핑 Nms · 닉네임 합성, 같은 닉 안내, 준비/카운트다운), 재연결/끊김 배너 5종, 리매치 노트 4종, 토스트(오프라인 두 줄·중복 닉·20초 AI 전환), 서버 오류 접두 `Server:` — EN 잔존 한국어 **0**.
+- EN 모드에서는 자동 닉네임을 `PlayerNN` 으로 생성(`'선수'` 대신).
+- **가방·도감·합성·보유효과 실표시**: 가방 4탭(라켓/스킬/코트·의상/내 거트) + 스킨 인라인 상세(보유효과·획득 방법·파츠 4종·미보유 aria-label) + 도감 전체/등급 필터/속성 진화 안내 + 도감 보유효과 모달 + 파편 합성 모달(실패 연출→성공 결과 팝업) + 3D 뷰어 패시브 + 유니폼 표시(`👕 C조 유니폼 · 코발트`) — EN 잔존 한국어 **0**.
+- `ADD11`(연속 개봉·방 안내·파츠·유니폼 색·예시 placeholder) + **`RULES11` 고우선 규칙**(기존 일반 규칙보다 먼저 매칭: 트로피 범위·대기열·중복 닉·상대 찾음·오프라인·헤더 메타·보너스 골드·연속 개봉/live 안내).
+
+### 🛡️ 경합 가드 · 누수 정리 · 미사용 AI 필드 (`js/ui.js` · `js/ai.js`)
+- 개봉 모달이 열려 있으면 `onChestTap`·`shopChestTap` 추가 개봉 차단, 오늘의 상점 같은 칸 **280ms 쿨다운**(더블탭 1회 구매), 전술 열쇠 수령 **350ms 쿨다운**.
+- 개봉 중도 닫기 15회 + 도감/합성/상점/혜택 왕복 20회 실측: `_co=null`·잔상 0·`_shopCdTimer`/플래그 해제·예외 0.
+- `js/ai.js` 에서 읽는 곳 없던 필드 정리(동작 변화 0): `tx/tz` · `onFootstep` · `lastTarget` · `serveAnim` · `served` · `late` 계산 블록 제거. `anticX`·`attackRisk`·`setStaminaProfile` 등 AI 공식/행동은 무변경(300프레임 스모크 정상).
+
+### ✅ 검증
+- `test/verify-v12909.py` **23/23 PASS** (`/workspace/downloads/verify-v12909.json`): 버전 통일·정적 마커·상수 무변경(13+12종)·dist 반영·변경 범위(6파일) / 연속 개봉 실측(3연타 1회 차감·무료·에픽 연속·자동 숨김·출석·상점 시트·aria-live) / 모션 감소·배터리 co-lite / CSS 마감·탭 히트 / 320·EN 연속 / EN 3차 스캔 잔존 0 / 경합·누수·모달 왕복 / 회귀(전설 상자 파티클 30·14, 합성, 출석, 상점, 시합 결과, AI 스모크).
+- 이전 라운드 `verify-v12908.py` 의 B1~B12(기대감 빌드업·승급 반전·히트스톱·프리미엄 3종·사운드 피크 0.746·EN 2차·390/320 넘침·저장 손상 폴백·회귀)도 **전부 PASS**(버전 검사 Z만 1.29.09 로 인해 예상대로 불일치).
+- 캡처(`/workspace/downloads/`): `v12909-01-more-button-390` · `02-more-continued-390` · `03-more-button-320-summary` · `04-premium-aura-stage1` · `05-premium-wings-fixed` · `06-header-burst` · `07-en-chest-more` · `08-en-online-queue` · `09-en-online-banner` · `10-en-bag(-codex-detail)` · `11-en-collection` · `12-en-evolve` · `13-en-viewer` · `14-reduced-motion`.
+- 비고: `verify-v12902` 의 `hitstopMs == 150` 기대 등 과거 스펙은 v1.29.08 의 75ms 스펙이 기준. 밸런스·AI·스텝·3D 공식/에셋 변경 0.
+
 ## v1.29.08 — 2027-01-01 (금요일 🎁 상자 개봉 연출 전면 리뉴얼 · "까는맛" 풀 리디자인 · EN 2차 스캔)
 
 ### 🎁 상자 개봉 연출 전면 리뉴얼 (`js/ui.js` · `css/style.css` · `index.html` · `js/audio.js`)

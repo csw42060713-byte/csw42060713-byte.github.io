@@ -6,8 +6,8 @@
  *   역할(role)  host = 방을 만든 쪽 / guest = 코드로 들어온 쪽
  *   권위(auth)  점수·서브·세트는 host 가 최종 결정하고 guest 가 그대로 따릅니다.
  * ============================================================ */
-import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.29.08';
-import { drawRacket } from './card.js?v=1.29.08';
+import { NetRoom, newRoomCode, normalizeCode, newClientId, NET_STATUS_TEXT } from './net.js?v=1.29.09';
+import { drawRacket } from './card.js?v=1.29.09';
 
 const $ = (s) => document.querySelector(s);
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -425,12 +425,14 @@ export class OnlineNet {
     let n = (B && B.nick ? String(B.nick.value || '') : '').trim();
     if (!n) n = this._myNick();
     if (!n) {
+      /* v1.29.09 — EN 모드에서는 영문 자동 닉네임(PlayerNN)으로 생성 */
+      const pfx = (window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en') ? 'Player' : '선수';
       for (let i = 0; i < 12; i++) {
-        const cand = '선수' + (10 + Math.floor(Math.random() * 90));
+        const cand = pfx + (10 + Math.floor(Math.random() * 90));
         const cv = this._validateNick(cand);
         if (cv.ok) { n = cv.value; break; }
       }
-      if (!n) n = '선수' + (10 + Math.floor(Math.random() * 90));
+      if (!n) n = pfx + (10 + Math.floor(Math.random() * 90));
       if (B && B.nick) B.nick.value = n;
     }
     const v = this._validateNick(n);

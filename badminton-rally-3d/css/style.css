@@ -11159,7 +11159,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.08 — 🎁 상자 개봉 연출 전면 리뉴얼 (진짜 "까는 맛" 손맛 엔진)
+ * v1.29.09 — 🎁 상자 개봉 연출 전면 리뉴얼 (진짜 "까는 맛" 손맛 엔진)
  *   ① 기대감 빌드업: 쫀득한 스쿼시&스트레치(누름 반응 · 탭 강도 상승) + 티저 빛줄기
  *      (회색→파랑→보라→금빛→무지개 오로라) + 심장박동 진동 + 라이징 오디오
  *   ② 승급 반전(Fake-out Upgrade Flash): 약한 빛 → 한 박자 멈춤 → 팡! 실제 등급 색 승급 섬광
@@ -11438,7 +11438,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 
-/* v1.29.08 — 상자 모달 세로 안전: 카드가 많아도 확인 버튼이 화면 밖으로 밀리지 않게 카드·요약 영역만 스크롤 */
+/* v1.29.09 — 상자 모달 세로 안전: 카드가 많아도 확인 버튼이 화면 밖으로 밀리지 않게 카드·요약 영역만 스크롤 */
 #chestopen .chest-card.co-card { display: flex; flex-direction: column; max-height: calc(100% - 8px); }
 #chestopen .co-card > .co-head, #chestopen .co-card > .co-countdown, #chestopen .co-card > .co-stage,
 #chestopen .co-card > #chest-title, #chestopen .co-card > .co-prompt, #chestopen .co-card > #chest-ok { flex: 0 0 auto; }
@@ -11446,3 +11446,124 @@ body.onb-tut #onboard { display: none !important; }
 #chestopen .co-scroll::-webkit-scrollbar { width: 4px; }
 #chestopen .co-scroll::-webkit-scrollbar-thumb { background: rgba(140, 200, 250, .45); border-radius: 999px; }
 #chestopen .co-scroll .co-summary { margin-bottom: 2px; }
+
+/* ============================================================
+ * v1.29.09 — 상자 연속 개봉 · 발광 경계/윙 마감 · 헤더 가독성 · 접근성(저사양/모션 감소)
+ * ============================================================ */
+
+/* ① 히든 무지개 후광 — conic 원판이 카드 사각형으로 잘려 보이던 사각 경계 제거 (원형 소프트 마스크) */
+#chestopen .co-aura.show.rainbow {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 30%, rgba(0, 0, 0, .70) 46%, rgba(0, 0, 0, .26) 62%, transparent 76%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 30%, rgba(0, 0, 0, .70) 46%, rgba(0, 0, 0, .26) 62%, transparent 76%);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-position: center; mask-position: center;
+}
+
+/* ② 프리미엄 박스 아트 가장자리 — 사각 이미지 경계가 도드라지지 않게 안쪽부터 부드럽게 페이드 */
+#chestopen .co-card.premium .co-img,
+#chestopen .co-card.premium .co-base > img {
+  border-radius: 20px;
+  -webkit-mask-image: radial-gradient(ellipse 52% 50% at 50% 50%, #000 0%, #000 54%, rgba(0, 0, 0, .86) 67%, rgba(0, 0, 0, .46) 81%, rgba(0, 0, 0, .14) 93%, transparent 100%);
+  mask-image: radial-gradient(ellipse 52% 50% at 50% 50%, #000 0%, #000 54%, rgba(0, 0, 0, .86) 67%, rgba(0, 0, 0, .46) 81%, rgba(0, 0, 0, .14) 93%, transparent 100%);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+
+/* ③ 프리미엄 골든 윙 — SVG 깃털 글로우 윙 (각진 폴리곤 제거 · 부드러운 소프트 글로우) */
+.co-wings { width: 320px; height: 180px; margin: -90px 0 0 -160px; }
+.co-wings .cw-svg {
+  width: 100%; height: 100%; display: block; overflow: visible;
+  filter: drop-shadow(0 0 8px rgba(255, 220, 110, .95)) drop-shadow(0 0 22px rgba(255, 178, 40, .55));
+}
+.co-wings .cw-svg path { fill: url(#cwGold); }
+.co-wings .cw-svg circle { opacity: .85; }
+.co-wings .cw-l { transform-box: view-box; transform-origin: 152px 114px; }
+.co-wings .cw-r { transform-box: view-box; transform-origin: 168px 114px; }
+.co-wings .cw-l, .co-wings .cw-r { opacity: 0; }
+.co-wings.show .cw-l { animation: cwFlapL .95s cubic-bezier(.16, .9, .3, 1) both; }
+.co-wings.show .cw-r { animation: cwFlapR .95s cubic-bezier(.16, .9, .3, 1) both; }
+
+/* ④ 상단 헤더·남은 보상 배지 — 빛줄기·섬광(z 1~9)보다 위(z 12)로 올리고 반투명 다크 백드롭으로 가독성 확보 */
+#chestopen .co-card > .co-head {
+  position: relative; z-index: 12; flex: 0 0 auto;
+  padding: 3px 5px; margin: -1px -5px 0; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(4, 12, 34, .68) 0%, rgba(4, 12, 34, .5) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 0 rgba(2, 8, 24, .35);
+}
+#chestopen .co-card > .co-head > * { position: relative; z-index: 1; }
+#chestopen .co-card .co-gold {
+  box-shadow: 0 2px 0 #8a4a00, 0 0 0 2px rgba(4, 12, 32, .58), inset 0 1px 0 rgba(255, 255, 255, .6);
+  text-shadow: 0 1px 0 rgba(255, 248, 214, .65);
+}
+#chestopen .co-card > .co-countdown {
+  position: relative; z-index: 12; flex: 0 0 auto;
+  background: linear-gradient(180deg, rgba(8, 28, 78, .97) 0%, rgba(3, 12, 40, .99) 100%);
+  border-color: rgba(146, 234, 255, .88);
+  box-shadow: 0 3px 0 rgba(2, 8, 28, .92), 0 0 0 3px rgba(4, 12, 32, .5), 0 0 14px rgba(90, 200, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+#chestopen .co-card > #chest-title, #chestopen .co-card > .co-prompt { position: relative; z-index: 8; }
+#chestopen .co-card > .co-scroll { position: relative; z-index: 8; }
+#chestopen .co-card > .co-stage { z-index: 1; }
+#chestopen .co-card .co-head .co-kicker { text-shadow: 0 1px 2px rgba(0, 0, 0, .65); }
+#chestopen .co-card .co-head .co-left { box-shadow: 0 2px 0 rgba(8, 60, 84, .8), 0 0 0 2px rgba(4, 12, 32, .48); }
+
+/* ⑤ 결과 요약 아래 [🔑 하나 더 열기] — 골드 알약 버튼 + 다음 상자 안내 */
+#chestopen #chest-more {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: 100%; min-height: 52px; margin: 0 0 8px; padding: 6px 12px; border: 0; border-radius: 14px;
+  font-family: inherit; color: #2a1600; cursor: pointer; text-align: center;
+  background: linear-gradient(180deg, #fff3a8 0%, #ffd24a 52%, #ffb52e 100%);
+  box-shadow: 0 5px 0 #9a5c00, inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 18px rgba(255, 210, 74, .32);
+}
+#chestopen #chest-more.hidden { display: none !important; }
+#chestopen #chest-more:active { transform: translateY(4px); box-shadow: 0 1px 0 #9a5c00, inset 0 2px 0 rgba(255, 255, 255, .6); }
+#chestopen #chest-more[disabled] { opacity: .65; }
+#chestopen #chest-more b { font-size: 15px; font-weight: 900; line-height: 1.18; letter-spacing: -.01em; }
+#chestopen #chest-more small { font-size: 10px; font-weight: 800; color: #5a3600; line-height: 1.2; }
+#chestopen #chest-more small:empty { display: none; }
+#chestopen #chest-more:not(.hidden) + #chest-ok { margin-top: 0; }
+
+/* 스크린리더 전용(aria-live) */
+#chestopen .sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ⑥ 320 좁은 화면·낮은 화면 — 개봉 스테이지·버튼 압축으로 연속 개봉 버튼까지 한 화면에 */
+@media (max-width: 340px), (max-height: 620px) {
+  #chestopen .co-card.co-card { padding: 9px 10px 10px; }
+  #chestopen .co-card > .co-stage { height: 168px; }
+  #chestopen .co-card > .co-stage .co-artwrap { zoom: .82; }
+  #chestopen .co-card > .co-stage .co-wings { width: 280px; height: 158px; margin: -79px 0 0 -140px; }
+  #chestopen .co-card > .co-stage .co-wings .cw-svg { width: 100%; height: 100%; }
+  #chestopen #chest-title { margin: 1px 0 2px; font-size: 17px; }
+  #chestopen .co-prompt { margin: 0 0 5px; font-size: 10.5px; }
+  #chestopen #chest-more { min-height: 46px; margin-bottom: 6px; padding: 4px 10px; }
+  #chestopen #chest-more b { font-size: 14px; }
+  #chestopen #chest-ok { min-height: 46px; font-size: 15px; }
+  #chestopen .co-scroll { margin: 0 -3px 6px; padding: 0 3px; }
+}
+
+/* ⑦ 접근성 — prefers-reduced-motion / 배터리 절약(co-lite): 셰이크·과도한 플래시·파티클 축소 */
+#chestopen.co-lite .co-card.shake .co-artwrap,
+#chestopen.co-lite .co-card.shake .chest-art,
+#chestopen.co-lite.quake .co-card { animation: none !important; }
+#chestopen.co-lite .co-flash { display: none !important; }
+#chestopen.co-lite .co-upflash.pang { animation: ufPangLite .26s ease-out both; }
+#chestopen.co-lite .co-aura.show, #chestopen.co-lite .co-dust .co-star, #chestopen.co-lite .co-star { animation: none !important; }
+#chestopen.co-lite .co-teaser { filter: none; }
+#chestopen.co-lite .co-wings .cw-svg { filter: drop-shadow(0 0 6px rgba(255, 220, 110, .8)); }
+@keyframes ufPangLite { 0% { opacity: .55; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  #chestopen .co-card.shake .co-artwrap,
+  #chestopen .co-card.shake .chest-art,
+  #chestopen.quake .co-card { animation: none !important; }
+  #chestopen .co-flash { display: none !important; }
+  #chestopen .co-upflash.pang { animation: ufPangLite .26s ease-out both; }
+  #chestopen .co-aura.show, #chestopen .co-dust .co-star { animation: none !important; }
+  #chestopen .co-card > .co-stage { animation: none !important; }
+  #chestopen .co-cards .cr-card.show:not(.popout), #chestopen .co-cards .cr-card.popout { animation-duration: .01s !important; }
+  #chestopen .co-summary.show { animation-duration: .01s !important; }
+}
