@@ -488,6 +488,9 @@ try:
           for (const id of S.skins.skinsPool().map(x => x.id)) S.skins.grant(id);
           S.collection.sync(); const c = S.collection.state(); out.coll = { sets: c.sets, total: c.total, smash: c.smash, speed: c.speed, stamina: c.stamina, gold: c.gold };
           out.collApplied = S.collection.applied();
+          // 1:1 온라인 공정 캡 +5% (회귀 0)
+          S.G.online = { active: true, role: 'host', peerNick: 'test' }; S.collection.sync(); out.online = S.collection.applied();
+          S.G.online = null; S.collection.sync(); out.offline = S.collection.applied();
           S.ui.openCollectionSheet(); out.collOpen = !!(S.ui._collOpen && !document.getElementById('coll-modal').classList.contains('hidden')); S.ui.closeCollectionSheet(); out.collClosed = !S.ui._collOpen;
           // v1.29.02 출석 즉시 개봉
           S.ui.closeChestReward(true); S.ui.closeBenefit(); S.toMenu();
@@ -502,11 +505,14 @@ try:
           const f = document.getElementById('ob-finger'); const g = document.getElementById('ob-guide');
           out.finger = { show: !!S.ui.obFingerState().show, vis: !!(f && getComputedStyle(f).display !== 'none' && f.classList.contains('show')), guide: !!(g && g.classList.contains('show')) };
           return out; }""")
-        ok12 = (b12['coll'] == {'sets': 43, 'total': 43, 'smash': 0.12, 'speed': 0.086, 'stamina': 0.138, 'gold': 0.144} and b12['collApplied']['gold'] == 0.144 and b12['collOpen'] and b12['collClosed']
+        ok12 = (b12['coll'] == {'sets': 43, 'total': 43, 'smash': 0.12, 'speed': 0.086, 'stamina': 0.138, 'gold': 0.144} and b12['collApplied']['gold'] == 0.144
+                and b12['online'] == {'smash': 0.05, 'speed': 0.05, 'stamina': 0.05, 'gold': 0.144, 'capped': True}
+                and b12['offline'] == {'smash': 0.12, 'speed': 0.086, 'stamina': 0.138, 'gold': 0.144, 'capped': False}
+                and b12['collOpen'] and b12['collClosed']
                 and b12['att']['kd'] == 0 and b12['att']['chestopen'] and b12['att']['slots'] == [None, None, None, None] and b12['att']['claimed'] == [1, 2]
                 and b12['att']['toast'] == '📅 2일차 출석 보상! 일반 상자 · 즉시 개봉!'
                 and b12['finger'] == {'show': False, 'vis': False, 'guide': False})
-        check('B12 회귀 0 — v1.29.03 도감 43세트 합계(스매시 12%·이속 8.6%·체력 13.8%·골드 14.4%)·상세 모달 · v1.29.02 출석 2일차 즉시 개봉(슬롯 그대로·🔑 차감 0) · 👆 가이드 잔상 0', ok12, b12)
+        check('B12 회귀 0 — v1.29.03 도감 43세트 합계(스매시 12%·이속 8.6%·체력 13.8%·골드 14.4%)·1:1 공정 캡 +5%·상세 모달 · v1.29.02 출석 2일차 즉시 개봉(슬롯 그대로·🔑 차감 0) · 👆 가이드 잔상 0', ok12, b12)
 
         # ---------- B13 튜토리얼 완료 보상 = 일반 파편 8 (1회) ----------
         pg.evaluate(RESET_EV)
