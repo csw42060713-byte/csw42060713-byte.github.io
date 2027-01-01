@@ -528,7 +528,7 @@ html, body {
   font-size: 11.5px; color: #d7dde7; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(23, 44, 56, 0.1);
   border-radius: 14px; padding: 6px 13px; white-space: normal; text-align: center; line-height: 1.35;
   width: max-content; opacity: 0; transition: opacity .35s;
-  z-index: 121;   /* v1.29.03 — 어떤 경우에도 인게임 토스트(z 120) 위에 표시 */
+  z-index: 121;   /* v1.29.04 — 어떤 경우에도 인게임 토스트(z 120) 위에 표시 */
   backdrop-filter: blur(6px); max-width: 84vw;
 }
 .hint.show { opacity: 1; }
@@ -2160,7 +2160,7 @@ body { background: #eef5fa; }
 }
 .skin-opt b { font-size: 11.5px; font-weight: 800; color: #16323d; letter-spacing: -0.02em; overflow-wrap: anywhere; word-break: keep-all; }
 .skin-opt span { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: #6b8492; text-transform: uppercase; overflow-wrap: anywhere; }
-/* v1.29.03 — 320 좁은 화면: 스킨 카드 3열이 모달 밖으로 밀려 잘리던 것 교정 (이름·잠금 태그 줄바꿈) */
+/* v1.29.04 — 320 좁은 화면: 스킨 카드 3열이 모달 밖으로 밀려 잘리던 것 교정 (이름·잠금 태그 줄바꿈) */
 @media (max-width: 380px) {
   #setup .skin-grid { gap: 5px; }
   #setup .skin-opt { padding: 5px; gap: 4px; border-radius: 11px; }
@@ -3315,7 +3315,7 @@ body { background: #eef5fa; }
 
 /* --- 시속 전광판(km/h) 배지 --- */
 .speed-badge {
-  /* v1.29.03 — 38% → 34%: NEW RECORD 배지가 스매시 임팩트 폭발 FX·셔틀 궤적을 가리지 않게 살짝 위로 */
+  /* v1.29.04 — 38% → 34%: NEW RECORD 배지가 스매시 임팩트 폭발 FX·셔틀 궤적을 가리지 않게 살짝 위로 */
   position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(.92);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 7px 20px 9px; border-radius: 18px;
@@ -10738,7 +10738,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.03 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
+ * v1.29.04 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
  * ============================================================ */
 #menu .bag-piece-row .bpr-ico { background: rgba(8, 24, 64, 0.72); padding: 0; overflow: hidden; }
 #menu .bag-piece-row .bpr-ico svg.psi { width: 24px; height: 24px; display: block; }
@@ -10809,7 +10809,7 @@ body.onb-tut #onboard { display: none !important; }
 #trophyroad .tr-now-txt .tr-cap { font-size: 11px; font-weight: 800; color: #cfe2f2; margin-left: 2px; }
 
 /* ============================================================
- * v1.29.03 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
+ * v1.29.04 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
  * ============================================================ */
 #evolve-modal .ev-grades i.ev-arrow {
   font-style: normal; font-size: 13px; font-weight: 900; line-height: 1.05; color: #ffe27a;
@@ -10861,19 +10861,19 @@ body.onb-tut #onboard { display: none !important; }
   #tut-guide-modal .tg-step b { font-size: 10px; }
 }
 
-/* v1.29.03 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
+/* v1.29.04 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
 .setup-lang-sec { padding-top: 11px; }
 .seg.lang-seg { grid-template-columns: repeat(2, 1fr); }
 .setup-lang-sec .skin-desc { margin-top: 7px; }
 .setup-lang-sec .seg-btn b { letter-spacing: .01em; }
 
 /* ============================================================
- * v1.29.03 — 3D 파츠 클로즈업 WebP 아이콘 (assets/parts/{skinId}_{part}.webp)
+ * v1.29.04 — 3D 파츠 클로즈업 WebP 아이콘 (assets/parts/{skinId}_{part}.webp)
  *   실제 BM.racket3d(Three.js) 모델을 카메라로 바짝 당겨 오프라인 렌더한 160×160 투명 WebP.
  *   평면 SVG 파츠 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기 — 가방 파츠 행(.bpr-ico) ·
  *   오늘의 상점(.kcd-ico) · 상자 보상 파츠 카드(.cr-ico-piece) 공용. 런타임 WebGL 렌더러 0.
  * ============================================================ */
-/* v1.29.03 — 어두운 파츠(검정·남색 그립 등)가 남색 타일에 묻히지 않게 밝은 후광 백플레이트 + 흰 글로우 */
+/* v1.29.04 — 어두운 파츠(검정·남색 그립 등)가 남색 타일에 묻히지 않게 밝은 후광 백플레이트 + 흰 글로우 */
 #menu .bag-piece-row .bpr-ico {
   width: 52px; height: 52px; border-radius: 13px; padding: 0; overflow: hidden;
   background: radial-gradient(circle at 50% 40%, #4f8ade 0%, #2a5cb4 46%, #143a86 78%, #0a2050 100%);
@@ -10900,12 +10900,12 @@ body.onb-tut #onboard { display: none !important; }
   .co-cards .cr-card .cr-ico.cr-ico-piece { width: 46px; height: 46px; }
 }
 
-/* v1.29.03 — 가방 스킨 카드 썸네일: 잠긴 스킨도 회색으로 죽지 않고 3D 라켓 본색이 보이게 (회색 필터 제거 · 살짝만 눌러 잠금 표시) */
+/* v1.29.04 — 가방 스킨 카드 썸네일: 잠긴 스킨도 회색으로 죽지 않고 3D 라켓 본색이 보이게 (회색 필터 제거 · 살짝만 눌러 잠금 표시) */
 #menu .bag-skin.locked { opacity: .94; filter: none; }
 #menu .bag-skin.locked .bs-swatch { filter: brightness(.93) saturate(.96); }
 #menu .bag-skin.locked .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); opacity: 1; }
 
-/* v1.29.03 — 가방 스킨 카드 썸네일 타일: 밝은 등급별 은은한 그라데이션 (체리 블라썸=핑크 · 썬더 골드=골드 · 코발트=파랑이 한눈에) */
+/* v1.29.04 — 가방 스킨 카드 썸네일 타일: 밝은 등급별 은은한 그라데이션 (체리 블라썸=핑크 · 썬더 골드=골드 · 코발트=파랑이 한눈에) */
 #menu .bag-skin .bs-swatch {
   background: radial-gradient(circle at 50% 38%, #f8fdff 0%, color-mix(in srgb, var(--gc, #9fd0ff) 14%, #f2faff) 52%, color-mix(in srgb, var(--gc, #9fd0ff) 58%, #7fb6f0) 100%);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 6px rgba(14, 52, 120, 0.18), 0 2px 0 rgba(6, 22, 70, 0.55);
@@ -10913,7 +10913,7 @@ body.onb-tut #onboard { display: none !important; }
 #menu .bag-skin .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 2px rgba(20, 40, 90, 0.35)); }
 
 /* ============================================================
- * v1.29.03 — ✨ 도감 4/4 세트 완성 보유효과 (Collection Bonus)
+ * v1.29.04 — ✨ 도감 4/4 세트 완성 보유효과 (Collection Bonus)
  *   · 가방/도감 상단 요약 바(.bag-coll) · 스킨 카드 칩(.bs-coll) · 상세 칩(.bsd-coll) · 등급별 상세 모달(#coll-modal)
  * ============================================================ */
 #menu .bag-coll {
@@ -10990,7 +10990,7 @@ body.onb-tut #onboard { display: none !important; }
   #menu .bag-skin .bs-coll { font-size: 8px; padding: 2px 4px; }
 }
 
-/* ================= v1.29.03 — 👆 손가락은 '지금 누를 타깃 위에만' · 초간단 1줄 설명 배지 · 튜토리얼 팁 · 획득 방법 ================= */
+/* ================= v1.29.04 — 👆 손가락은 '지금 누를 타깃 위에만' · 초간단 1줄 설명 배지 · 튜토리얼 팁 · 획득 방법 ================= */
 .ob-finger { transition: left .10s linear, top .10s linear; }
 .ob-guide {
   position: fixed; z-index: 93; left: 0; top: 0; display: none; pointer-events: none;
@@ -11023,4 +11023,119 @@ body.onb-tut #onboard { display: none !important; }
   .ob-guide { font-size: 12px; }
   #tut-guide .tut-tip { font-size: 12px; top: calc(72px + var(--sat)); }
   #tut-guide .tut-obtain { font-size: 9.5px; bottom: calc(176px + var(--sab)); }
+}
+
+/* ============================================================
+ * v1.29.04 — ✨ 등급별 파편 합성 (보유 N / 필요 M · 성공률 · 실패 시 +X%)
+ *   · 합성 탭 연출(0.45~0.7s 가벼운 CSS/WAAPI): 성공 = 합체 섬광 / 실패 = 파편 쨍그랑 부서짐 + 확률 UP! 배지
+ *   · 결과 팝업 #craft-result: 새 3D 파츠 클로즈업 + [바로 장착] / [확인]
+ * ============================================================ */
+#evolve-modal > .ev-card { position: relative; }
+#evolve-modal .ev-sum { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+#evolve-modal .ev-gs {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 0;
+  padding: 2px 7px; border-radius: 9px; white-space: nowrap;
+  background: rgba(255, 255, 255, .06); border: 1.5px solid color-mix(in srgb, var(--gc, #9aa6b0) 70%, #0a1622);
+}
+#evolve-modal .ev-gs i { font-style: normal; font-size: 9.5px; font-weight: 900; color: var(--gc, #cfe2f2); letter-spacing: -.01em; }
+#evolve-modal .ev-gs b { font-size: 12.5px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; }
+#evolve-modal .ev-note { margin-top: 5px; font-size: 9.5px; line-height: 1.35; font-weight: 800; color: #c7b6f0; word-break: keep-all; }
+#evolve-modal .ev-row.ready { border-color: #ffe27a; box-shadow: 0 0 10px rgba(255, 214, 120, 0.42), inset 0 1px 0 rgba(255, 255, 255, .08); background: rgba(255, 228, 150, .08); }
+#evolve-modal .ev-row.allowned { border-color: rgba(140, 200, 255, 0.35); filter: none; opacity: .92; }
+#evolve-modal .ev-row.guar { border-color: #ffe27a; box-shadow: 0 0 12px rgba(255, 214, 120, 0.6); }
+#evolve-modal .ev-line1 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; }
+#evolve-modal .ev-chance { font-size: 13px; font-weight: 900; color: #ffe27a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#evolve-modal .ev-step { font-size: 9px; font-weight: 900; color: #8fe9c4; white-space: nowrap; }
+#evolve-modal .ev-guar { font-size: 9px; font-weight: 900; color: #2a1400; background: linear-gradient(180deg, #fff3a8, #ffb02e); padding: 0 5px; border-radius: 6px; white-space: nowrap; }
+#evolve-modal .ev-line2 { font-size: 10px; font-weight: 800; color: #e6f1ff; line-height: 1.3; word-break: keep-all; }
+#evolve-modal .ev-line2 b { font-size: 11.5px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; }
+#evolve-modal .ev-done { font-size: 10.5px; font-weight: 900; color: #9aeaff; }
+#evolve-modal .ev-sub { font-size: 8.6px; line-height: 1.3; font-weight: 700; color: #a9c4de; word-break: keep-all; }
+#evolve-modal .ev-btn { width: 58px; height: 38px; padding: 0 2px; line-height: 1.12; font-size: 11px; white-space: normal; }
+#evolve-modal .ev-btn.on { border-color: #fff6cc; background: linear-gradient(180deg, #fff3a8, #ffb02e); box-shadow: 0 2px 0 #a85e00, 0 0 12px rgba(255, 210, 80, 0.55); animation: evBtnGlow 1.1s ease-in-out infinite alternate; }
+#evolve-modal .ev-btn.poor, #evolve-modal .ev-btn[aria-disabled="true"] { background: rgba(8, 24, 64, 0.72); color: #9db6cf; border-color: rgba(120, 205, 255, 0.3); box-shadow: none; cursor: pointer; font-size: 9.5px; }
+#evolve-modal .ev-btn.all, #evolve-modal .ev-btn[aria-disabled="true"].all { cursor: default; }
+#evolve-modal .ev-btn.on:active { transform: translateY(2px); box-shadow: 0 0 0 #a85e00; }
+@keyframes evBtnGlow { from { box-shadow: 0 2px 0 #a85e00, 0 0 6px rgba(255, 210, 80, 0.4); } to { box-shadow: 0 2px 0 #a85e00, 0 0 16px rgba(255, 225, 120, 0.85); } }
+#evolve-modal .ev-stage { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; border-radius: 20px; }
+#evolve-modal .ev-sh { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; will-change: transform, opacity; }
+#evolve-modal .ev-sh i {
+  position: absolute; inset: 0; display: block;
+  background: linear-gradient(140deg, #ffffff 0%, color-mix(in srgb, var(--sc, #ffe27a) 72%, #ffffff) 40%, var(--sc, #ffe27a) 74%, color-mix(in srgb, var(--sc, #ffe27a) 58%, #000) 100%);
+  clip-path: polygon(50% 0%, 100% 38%, 78% 100%, 22% 100%, 0% 38%);
+  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 6px var(--sc, #ffe27a));
+}
+#evolve-modal .ev-sh.half.l i { clip-path: polygon(50% 0%, 0% 38%, 22% 100%, 50% 100%); }
+#evolve-modal .ev-sh.half.r i { clip-path: polygon(50% 0%, 100% 38%, 78% 100%, 50% 100%); }
+#evolve-modal .ev-spark { position: absolute; left: 0; top: 0; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--sc, #ffe27a); box-shadow: 0 0 7px var(--sc, #ffe27a); opacity: 0; }
+#evolve-modal .ev-flash { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #ffffff 0%, color-mix(in srgb, var(--tc, #ffd24a) 70%, #ffffff) 34%, transparent 70%); }
+#evolve-modal .ev-core { position: absolute; width: 86px; height: 86px; margin: -43px 0 0 -43px; display: flex; align-items: center; justify-content: center; opacity: 0;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tc, #ffd24a) 85%, transparent)); }
+#evolve-modal .ev-core img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#evolve-modal .ev-burst { position: absolute; width: 70px; height: 70px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--sc, #ffe27a) 62%, #ffffff); box-shadow: 0 0 12px var(--sc, #ffe27a); opacity: 0; pointer-events: none; }
+#evolve-modal .ev-up { position: absolute; padding: 3px 9px; border-radius: 999px; white-space: nowrap; font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; opacity: 0; transform: translate(-50%, -50%);
+  color: #1a1200; background: linear-gradient(180deg, #fff6b0, #ffc233); border: 1.5px solid #fffbe0;
+  box-shadow: 0 3px 12px rgba(0, 10, 20, .45), 0 0 14px color-mix(in srgb, var(--tc, #ffd24a) 70%, transparent); }
+#evolve-modal .ev-card.ev-fail { animation: evShake .38s cubic-bezier(.36, .07, .19, .97); }
+@keyframes evShake { 10%, 90% { transform: translateX(-1.5px); } 20%, 80% { transform: translateX(2.5px); } 30%, 50%, 70% { transform: translateX(-3px); } 40%, 60% { transform: translateX(3px); } }
+#evolve-modal .ev-card.ev-busy #ev-list .ev-btn { pointer-events: none; opacity: .5; }
+@media (max-width: 360px) {
+  #evolve-modal .ev-btn { width: 52px; font-size: 10px; }
+  #evolve-modal .ev-btn.poor, #evolve-modal .ev-btn[aria-disabled="true"] { font-size: 9px; }
+  #evolve-modal .ev-chance { font-size: 12px; }
+  #evolve-modal .ev-gs { padding: 2px 5px; }
+  #evolve-modal .ev-gs i { font-size: 9px; }
+  #evolve-modal .ev-line2 { font-size: 9.5px; }
+}
+
+/* v1.29.04 — ✨ 합성 성공 결과 팝업: 새 3D 파츠 클로즈업 + [바로 장착] / [확인] */
+#craft-result { z-index: 66; }
+#craft-result > .crs-card {
+  width: min(340px, 100%); max-height: calc(100% - 24px); display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+  padding: 13px 13px 12px; border-radius: 22px; text-align: center;
+  background-color: #0c1626; background-image: radial-gradient(ellipse at 50% 26%, color-mix(in srgb, var(--gc, #ffd24a) 26%, #12203a) 0%, #0e1a30 46%, #070c18 100%);
+  border: 2px solid var(--gc, #ffd24a); box-shadow: 0 7px 0 #05060f, 0 0 26px color-mix(in srgb, var(--gc, #ffd24a) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .16);
+  color: #eaf4ff;
+}
+#craft-result .crs-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#craft-result .crs-kicker { font-size: 11px; font-weight: 900; letter-spacing: .08em; color: #ffe27a; }
+#craft-result .crs-gradebadge { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  color: #07131f; background: linear-gradient(180deg, #ffffff, var(--gc, #ffd24a)); border: 1px solid #ffffff; }
+#craft-result .crs-stage { position: relative; width: 150px; height: 150px; margin: 8px auto 2px; display: flex; align-items: center; justify-content: center; }
+#craft-result .crs-ray { position: absolute; inset: -4px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 8%, color-mix(in srgb, var(--gc, #ffd24a) 55%, transparent) 12%, transparent 16% 33%, color-mix(in srgb, var(--gc, #ffd24a) 55%, transparent) 37%, transparent 41% 58%, color-mix(in srgb, var(--gc, #ffd24a) 55%, transparent) 62%, transparent 66% 83%, color-mix(in srgb, var(--gc, #ffd24a) 55%, transparent) 87%, transparent 91%);
+  -webkit-mask-image: radial-gradient(circle, transparent 26%, #000 46%, transparent 74%); mask-image: radial-gradient(circle, transparent 26%, #000 46%, transparent 74%); animation: crsRay 9s linear infinite; }
+@keyframes crsRay { to { transform: rotate(360deg); } }
+#craft-result .crs-part {
+  position: relative; z-index: 1; width: 132px; height: 132px; object-fit: contain; display: block;
+  border-radius: 26px; padding: 8px; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 40%, #5a9cf0 0%, #2a5cb4 48%, #143a86 80%, #0a2050 100%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gc, #ffd24a) 80%, #ffffff), 0 0 22px color-mix(in srgb, var(--gc, #ffd24a) 55%, transparent);
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, .95));
+}
+#craft-result .crs-new { position: absolute; z-index: 2; right: 2px; top: 6px; font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: .04em;
+  color: #2a1400; background: linear-gradient(180deg, #fff3a8, #ffb02e); padding: 2px 8px; border-radius: 999px; border: 1.5px solid #fffbe0;
+  box-shadow: 0 2px 0 #a85e00; transform: rotate(8deg); }
+#craft-result #crs-title { margin: 4px 0 0; font-size: 19px; font-weight: 900; color: #ffffff; letter-spacing: -.02em; line-height: 1.25; word-break: keep-all; }
+#craft-result .crs-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 7px; margin-top: 4px; }
+#craft-result .crs-count { font-size: 11px; font-weight: 900; color: #cfe9ff; }
+#craft-result .crs-full { font-size: 10.5px; font-weight: 900; color: #2a1400; background: linear-gradient(180deg, #fff3a8, #ffc42e); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+#craft-result .crs-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 7px; width: 100%; padding: 6px 8px; border-radius: 11px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 190, 240, 0.28); box-sizing: border-box; }
+#craft-result .crs-lines em { font-style: normal; font-size: 10px; font-weight: 800; color: #d7e9fb; line-height: 1.35; word-break: keep-all; }
+#craft-result .crs-saved { margin: 7px 0 0; font-size: 10.5px; font-weight: 900; color: #9aeaff; }
+#craft-result .crs-btns { display: flex; gap: 7px; width: 100%; margin-top: 9px; }
+#craft-result .crs-btn { flex: 1 1 0; height: 42px; border-radius: 13px; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+#craft-result .crs-btn.equip { border: 1.5px solid #fff6cc; color: #3a2400; background: linear-gradient(180deg, #fff3a8, #ffb02e); box-shadow: 0 3px 0 #a85e00, 0 0 14px rgba(255, 210, 80, 0.55); }
+#craft-result .crs-btn.ok { border: 1.5px solid rgba(140, 200, 255, 0.55); color: #eaf4ff; background: rgba(20, 46, 88, 0.85); box-shadow: 0 3px 0 #06101f; }
+#craft-result .crs-btn:active { transform: translateY(2px); box-shadow: none; }
+@media (max-width: 360px) {
+  #craft-result .crs-stage { width: 124px; height: 124px; }
+  #craft-result .crs-part { width: 108px; height: 108px; border-radius: 22px; }
+  #craft-result #crs-title { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #craft-result .crs-ray { animation: none; }
+  #evolve-modal .ev-btn.on { animation: none; }
+  #evolve-modal .ev-card.ev-fail { animation: none; }
 }

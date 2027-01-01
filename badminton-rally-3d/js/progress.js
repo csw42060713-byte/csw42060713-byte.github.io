@@ -4,13 +4,13 @@
  * ============================================================ */
 import {
   save, persist, addCoins, addKeys, grantChestSafe,
-} from './store.js?v=1.29.03';
+} from './store.js?v=1.29.04';
 import {
   LEVEL, MISSIONS, ACHIEVEMENTS, RIVALS, TECHNIQUES, PARTS, SLOTS, BODIES, DNA_TITLES,
   RANKS, rankOf, PROMO_POINTS, TACTICS, TACTIC_MAX, tacticCost, rankUnlocks,
   SKILLS, SKILL_MAX, skillDef, skillUpCost, skillShardNeed, skillCoinCost, CHEST_TYPES,
   STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain,
-} from './config.js?v=1.29.03';
+} from './config.js?v=1.29.04';
 
 export const todayKey = () => {
   const d = new Date();
@@ -486,7 +486,7 @@ export function settleMatch(res) {
     if (skinGold > 0) addCoins(skinGold);
   }
   out.skinBonus = { expPct: skExpPct, goldPct: skGoldPct, exp: exp - expBase, gold: skinGold, expBase, expTotal: exp };
-  /* v1.29.03 — ✨ 도감 4/4 세트 완성 보유효과: 골드 보너스(스킨 성장형 골드와 별도 합산 지급) */
+  /* v1.29.04 — ✨ 도감 4/4 세트 완성 보유효과: 골드 보너스(스킨 성장형 골드와 별도 합산 지급) */
   const colGoldPct = Math.max(0, Math.min(1, +res.collectionGoldPct || 0));
   let collGold = 0;
   if (colGoldPct > 0) {
