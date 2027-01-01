@@ -1,12 +1,12 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.06';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.07';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
 
-/* v1.29.06 — 🌐 영문 모드에서는 캔버스 카드(결과·공유·DNA 히트맵) 글씨도 영어로 그립니다.
+/* v1.29.07 — 🌐 영문 모드에서는 캔버스 카드(결과·공유·DNA 히트맵) 글씨도 영어로 그립니다.
  *   DOM 은 i18n.js 가 번역하지만 캔버스는 직접 그려서, 여기서 window.I18N 을 경유합니다. */
 function cardEn() {
   try { return !!(typeof window !== 'undefined' && window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en'); } catch (e) { return false; }

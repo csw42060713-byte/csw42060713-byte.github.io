@@ -9,8 +9,8 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.29.06';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.06';
+import { buildRacketModel } from './racket.js?v=1.29.07';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.07';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -2621,7 +2621,9 @@ export class Athlete {
         hT = _homeOfW(leadKey, fc); const dLead = Math.hypot(st[leadKey].x - hT.x, st[leadKey].z - hT.z);
         hT = _homeOfW(trailKey, fc); const dTrail = Math.hypot(st[trailKey].x - hT.x, st[trailKey].z - hT.z);
         /* v1.28.76 — 고속 샤세에서 스텝 시간을 줄여(0.085→0.060 하한) 발이 몸 뒤로 밀리기 전에 다음 발을 디딥니다 */
-        const dur = Math.max(0.060, 0.125 - 0.065 * Math.min(1, spdS / 5.5));
+        /* v1.29.07 — 🦶 샤세 스텝을 천천히·크게: 0.06s·hold 0.44(공중 2프레임에 0.5m 이동 → 무릎 14°/f 클램프)를
+         *  0.10~0.13s·hold 0.80~0.84(공중 6~7프레임)로 늘려 한 프레임 발 이동을 절반 이하로 낮춥니다. */
+        const dur = Math.max(0.085, Math.min(0.150, 0.36 / Math.max(0.8, spdS)));
 
         // 리드발 → 따라발 → 리드발 … 교대(한 발이 땅에 닿는 순간 다음 발을 띄웁니다)
         /* v1.28.6 — 속도 4~4.5m/s 샤세에서 따라발이 몸 뒤로 끌려가며 무릎이 펴지던
@@ -2636,14 +2638,15 @@ export class Athlete {
           /* v1.28.5 — 샤세 보폭을 줄여(0.50→0.40) 무릎 굽힘을 유지하고, 발이 먼저
            *  자리에 닿아(hold 0.72) 딛는 구간이 28% 남게 합니다.
            *  v1.28.6 — 이동 속도만큼 앞쪽으로 당겨 따라발이 몸 뒤로 끌리지 않게 합니다. */
-          const wantProg = Math.min(0.56, Math.max(0.16, spdS * dur * 1.45));
+          const wantProg = Math.min(0.36, Math.max(0.14, spdS * dur * 0.95));
           /* v1.28.76 — 리드발이 가까워 maxProg 가 0 이 되더라도 따라발이 최소 0.10m 는 붙게(샤세 교대 유지) */
           const prog = Math.min(wantProg, Math.max(maxProg, 0.10));
           if (prog > 0.05) {
             /* v1.28.6 — 따라발을 빠르게 당겨(0.60배 시간, hold 0.48) 몸이 앞서가기 전에 심음. */
+            /* v1.29.07 — 공중 구간을 0.90배 시간·hold 0.86 + 사다리꼴 이징으로 완만하게(피크 1.50→1.22배). */
             _startStep(st, trailKey, hTrail.x + dx * prog, hTrail.z + dz * prog,
-              Math.max(0.055, dur * 0.60), 0.44,
-              0.040 + 0.016 * Math.min(1, speed / 4.5), trailSide * 0.16, '');
+              Math.max(0.080, dur * 0.90), 0.86,
+              0.040 + 0.016 * Math.min(1, speed / 4.5), trailSide * 0.16, 'trap');
             chSt = 'T';
           }
         }
@@ -2655,16 +2658,17 @@ export class Athlete {
           /* v1.28.8 — 발이 IK 목표에 정확히 닿게 되면서(최종 발 고정 패스) 리드발 목표를
            *  조금 줄입니다. 0.54m 는 발이 목표에 못 미치던 시절의 보정값이라
            *  정확히 닿으면 최대 보폭이 0.88m·스윙 중 무릎이 펴졌습니다(0.40 → 0.78~0.84m). */
-          let ahead = Math.min(0.40, 0.16 + spdS * dur * 1.05 + catchUp * 0.55);
+          let ahead = Math.min(0.38, 0.16 + spdS * dur * 0.95 + catchUp * 0.50);
           const base = _footW(leadSide * baseHalf, 0, rootX, rootZ, cy, sy);
           /* v1.28.76 — 스텝 각도 클램프: 리드발이 따라발에서 0.72m 넘게 벌어지지 않게 ahead 제한(최소 0.16 유지) */
+          /* v1.29.07 — 따라발이 살짝 뒤에 있어도 리드발이 앞으로 열 수 있게 한계 0.72-baseHalf → 0.78m(합계 기준). */
           const trailBehindN = Math.max(0, (rootX - trailF.x) * dx + (rootZ - trailF.z) * dz);
-          const maxAhead = Math.max(0.16, 0.72 - baseHalf - trailBehindN);
+          const maxAhead = Math.max(0.18, 0.78 - trailBehindN);
           if (ahead > maxAhead) ahead = maxAhead;
           _startStep(st, leadKey, base.x + dx * ahead, base.z + dz * ahead,
-            dur, spdS < 2.4 ? 0.52 : 0.58,
-            0.050 + 0.020 * Math.min(1, speed / 4.5),
-            Math.max(-0.62, Math.min(0.62, Math.atan2(ldx, ldz) * 0.48 + leadSide * 0.10)), '');
+            dur, 0.86,
+            0.046 + 0.016 * Math.min(1, speed / 4.5),
+            Math.max(-0.62, Math.min(0.62, Math.atan2(ldx, ldz) * 0.48 + leadSide * 0.10)), 'trap');
           chSt = 'L';
         }
         st.chSt = chSt; st.leadKey = leadKey;
@@ -2674,7 +2678,7 @@ export class Athlete {
         if (farKey && speed > 0.20) {
           const side = farKey === 'L' ? -1 : 1;
           const hFar = _homeOfW(farKey, fc);
-          _startStep(st, farKey, hFar.x, hFar.z, 0.11, 0.84, 0.055,
+          _startStep(st, farKey, hFar.x, hFar.z, 0.13, 0.84, 0.055,
             Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)), '');
         } else {
           let key;
@@ -2692,7 +2696,7 @@ export class Athlete {
             /* v1.28.14 — 홈 리커버리 스텝(recover)은 고정된 홈으로 돌아가며 멈추므로
              *  이동 방향으로 0.84m 까지 앞서 디디던 기본 보폭을 쓰면 마지막 스텝이
              *  몸 뒤에 너무 멀리 착지해 무릎이 펴집니다(11°). 리커버리에서는 짧게 디딥니다. */
-            const dur = Math.max(0.085, 0.15 - 0.045 * Math.min(1, spdS / 5.5)) * (recov ? 0.80 : 1);
+            const dur = Math.max(0.105, 0.165 - 0.045 * Math.min(1, spdS / 5.5)) * (recov ? 0.85 : 1);
             const catchUp = Math.max(0, Math.min(0.35, d - 0.30)) * 0.45;
             /* v1.28.19 — 리커버리 스텝은 몸 바로 밑에 짧게 디뎌(0.16m) 빠르게 교대합니다.
              *  기존 0.34m 는 포즈가 주도하던 시절 값이라 IK 로 발을 심으면 한 발이
@@ -2737,7 +2741,7 @@ export class Athlete {
             _startStep(st, key, tgx, tgz, durR, recov ? 0.98 : 0.84,
               (0.052 + 0.036 * Math.min(1, speed / 4.5)) * (recov ? 0.72 : 1),
               Math.max(-0.55, Math.min(0.55, Math.atan2(ldx, ldz) * 0.42 + side * 0.10)),
-              recov ? 'trap' : '');
+              'trap');
           }
         }
       }
@@ -2757,7 +2761,7 @@ export class Athlete {
             /* v1.28.52 — 수비·사이드 수비 자리로 옮기는 잔발은 조금 천천히(무릎 스냅 방지) */
             const defStepDur = 0.13 + 0.14 * Math.max(defK51, sdK51);
             const defStepLift = 0.022 + 0.012 * sdK51;
-            _startStep(st, key, h.x, h.z, defStepDur, 0.84, defStepLift, aIdle, '');
+            _startStep(st, key, h.x, h.z, defStepDur, 0.84, defStepLift, aIdle, 'trap');
             break;
           }
         }
