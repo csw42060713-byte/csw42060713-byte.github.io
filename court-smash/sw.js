@@ -8,7 +8,7 @@
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(온라인 대전 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.29.02';
+const VERSION = '1.29.03';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 

@@ -528,7 +528,7 @@ html, body {
   font-size: 11.5px; color: #d7dde7; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(23, 44, 56, 0.1);
   border-radius: 14px; padding: 6px 13px; white-space: normal; text-align: center; line-height: 1.35;
   width: max-content; opacity: 0; transition: opacity .35s;
-  z-index: 121;   /* v1.29.02 — 어떤 경우에도 인게임 토스트(z 120) 위에 표시 */
+  z-index: 121;   /* v1.29.03 — 어떤 경우에도 인게임 토스트(z 120) 위에 표시 */
   backdrop-filter: blur(6px); max-width: 84vw;
 }
 .hint.show { opacity: 1; }
@@ -2160,7 +2160,7 @@ body { background: #eef5fa; }
 }
 .skin-opt b { font-size: 11.5px; font-weight: 800; color: #16323d; letter-spacing: -0.02em; overflow-wrap: anywhere; word-break: keep-all; }
 .skin-opt span { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: #6b8492; text-transform: uppercase; overflow-wrap: anywhere; }
-/* v1.29.02 — 320 좁은 화면: 스킨 카드 3열이 모달 밖으로 밀려 잘리던 것 교정 (이름·잠금 태그 줄바꿈) */
+/* v1.29.03 — 320 좁은 화면: 스킨 카드 3열이 모달 밖으로 밀려 잘리던 것 교정 (이름·잠금 태그 줄바꿈) */
 @media (max-width: 380px) {
   #setup .skin-grid { gap: 5px; }
   #setup .skin-opt { padding: 5px; gap: 4px; border-radius: 11px; }
@@ -3315,7 +3315,7 @@ body { background: #eef5fa; }
 
 /* --- 시속 전광판(km/h) 배지 --- */
 .speed-badge {
-  /* v1.29.02 — 38% → 34%: NEW RECORD 배지가 스매시 임팩트 폭발 FX·셔틀 궤적을 가리지 않게 살짝 위로 */
+  /* v1.29.03 — 38% → 34%: NEW RECORD 배지가 스매시 임팩트 폭발 FX·셔틀 궤적을 가리지 않게 살짝 위로 */
   position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(.92);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 7px 20px 9px; border-radius: 18px;
@@ -10738,7 +10738,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.02 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
+ * v1.29.03 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
  * ============================================================ */
 #menu .bag-piece-row .bpr-ico { background: rgba(8, 24, 64, 0.72); padding: 0; overflow: hidden; }
 #menu .bag-piece-row .bpr-ico svg.psi { width: 24px; height: 24px; display: block; }
@@ -10809,7 +10809,7 @@ body.onb-tut #onboard { display: none !important; }
 #trophyroad .tr-now-txt .tr-cap { font-size: 11px; font-weight: 800; color: #cfe2f2; margin-left: 2px; }
 
 /* ============================================================
- * v1.29.02 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
+ * v1.29.03 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
  * ============================================================ */
 #evolve-modal .ev-grades i.ev-arrow {
   font-style: normal; font-size: 13px; font-weight: 900; line-height: 1.05; color: #ffe27a;
@@ -10861,19 +10861,19 @@ body.onb-tut #onboard { display: none !important; }
   #tut-guide-modal .tg-step b { font-size: 10px; }
 }
 
-/* v1.29.02 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
+/* v1.29.03 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
 .setup-lang-sec { padding-top: 11px; }
 .seg.lang-seg { grid-template-columns: repeat(2, 1fr); }
 .setup-lang-sec .skin-desc { margin-top: 7px; }
 .setup-lang-sec .seg-btn b { letter-spacing: .01em; }
 
 /* ============================================================
- * v1.29.02 — 3D 파츠 클로즈업 WebP 아이콘 (assets/parts/{skinId}_{part}.webp)
+ * v1.29.03 — 3D 파츠 클로즈업 WebP 아이콘 (assets/parts/{skinId}_{part}.webp)
  *   실제 BM.racket3d(Three.js) 모델을 카메라로 바짝 당겨 오프라인 렌더한 160×160 투명 WebP.
  *   평면 SVG 파츠 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기 — 가방 파츠 행(.bpr-ico) ·
  *   오늘의 상점(.kcd-ico) · 상자 보상 파츠 카드(.cr-ico-piece) 공용. 런타임 WebGL 렌더러 0.
  * ============================================================ */
-/* v1.29.02 — 어두운 파츠(검정·남색 그립 등)가 남색 타일에 묻히지 않게 밝은 후광 백플레이트 + 흰 글로우 */
+/* v1.29.03 — 어두운 파츠(검정·남색 그립 등)가 남색 타일에 묻히지 않게 밝은 후광 백플레이트 + 흰 글로우 */
 #menu .bag-piece-row .bpr-ico {
   width: 52px; height: 52px; border-radius: 13px; padding: 0; overflow: hidden;
   background: radial-gradient(circle at 50% 40%, #4f8ade 0%, #2a5cb4 46%, #143a86 78%, #0a2050 100%);
@@ -10900,14 +10900,127 @@ body.onb-tut #onboard { display: none !important; }
   .co-cards .cr-card .cr-ico.cr-ico-piece { width: 46px; height: 46px; }
 }
 
-/* v1.29.02 — 가방 스킨 카드 썸네일: 잠긴 스킨도 회색으로 죽지 않고 3D 라켓 본색이 보이게 (회색 필터 제거 · 살짝만 눌러 잠금 표시) */
+/* v1.29.03 — 가방 스킨 카드 썸네일: 잠긴 스킨도 회색으로 죽지 않고 3D 라켓 본색이 보이게 (회색 필터 제거 · 살짝만 눌러 잠금 표시) */
 #menu .bag-skin.locked { opacity: .94; filter: none; }
 #menu .bag-skin.locked .bs-swatch { filter: brightness(.93) saturate(.96); }
 #menu .bag-skin.locked .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); opacity: 1; }
 
-/* v1.29.02 — 가방 스킨 카드 썸네일 타일: 밝은 등급별 은은한 그라데이션 (체리 블라썸=핑크 · 썬더 골드=골드 · 코발트=파랑이 한눈에) */
+/* v1.29.03 — 가방 스킨 카드 썸네일 타일: 밝은 등급별 은은한 그라데이션 (체리 블라썸=핑크 · 썬더 골드=골드 · 코발트=파랑이 한눈에) */
 #menu .bag-skin .bs-swatch {
   background: radial-gradient(circle at 50% 38%, #f8fdff 0%, color-mix(in srgb, var(--gc, #9fd0ff) 14%, #f2faff) 52%, color-mix(in srgb, var(--gc, #9fd0ff) 58%, #7fb6f0) 100%);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 6px rgba(14, 52, 120, 0.18), 0 2px 0 rgba(6, 22, 70, 0.55);
 }
 #menu .bag-skin .bs-swatch img.bs-thumb { filter: drop-shadow(0 2px 2px rgba(20, 40, 90, 0.35)); }
+
+/* ============================================================
+ * v1.29.03 — ✨ 도감 4/4 세트 완성 보유효과 (Collection Bonus)
+ *   · 가방/도감 상단 요약 바(.bag-coll) · 스킨 카드 칩(.bs-coll) · 상세 칩(.bsd-coll) · 등급별 상세 모달(#coll-modal)
+ * ============================================================ */
+#menu .bag-coll {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 6px 0 4px; padding: 6px 9px 7px; border-radius: 12px;
+  text-align: left; font-family: inherit; cursor: pointer; position: relative; z-index: 1;
+  background: linear-gradient(180deg, rgba(16, 44, 96, 0.9), rgba(6, 18, 52, 0.96));
+  border: 1.5px solid rgba(120, 205, 255, 0.5);
+  box-shadow: 0 2px 0 rgba(3, 12, 40, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+#menu .bag-coll.has { border-color: #ffd86a; box-shadow: 0 2px 0 rgba(60, 34, 0, 0.7), 0 0 12px rgba(255, 210, 90, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+#menu .bag-coll:active { transform: translateY(1px); }
+#menu .bag-coll .bcb-top { display: flex; align-items: center; gap: 5px; min-width: 0; width: 100%; }
+#menu .bag-coll .bcb-ico { font-style: normal; font-size: 12px; filter: drop-shadow(0 0 5px rgba(255, 220, 130, 0.85)); }
+#menu .bag-coll .bcb-top b { font-size: 12px; font-weight: 900; color: #fff3c4; letter-spacing: -.01em; white-space: nowrap; }
+#menu .bag-coll .bcb-sets { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 900; color: #9aeaff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#menu .bag-coll.has .bcb-sets { color: #ffe27a; }
+#menu .bag-coll .bcb-arrow { font-style: normal; font-size: 13px; font-weight: 900; color: #9fd8ff; line-height: 1; }
+#menu .bag-coll .bcb-stats { display: block; font-size: 10px; font-weight: 800; color: #cfe9ff; line-height: 1.3; letter-spacing: -.01em; word-break: keep-all; }
+#menu .bag-coll.has .bcb-stats { color: #ffe9b0; }
+
+#menu .bag-skin .bs-coll {
+  position: relative; z-index: 1; display: block; width: 100%; padding: 2px 5px; border-radius: 8px; box-sizing: border-box;
+  font-size: 9px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; color: rgba(190, 214, 240, 0.62);
+  background: rgba(6, 20, 56, 0.55); border: 1px dashed rgba(140, 190, 240, 0.3);
+  white-space: normal; word-break: keep-all; overflow-wrap: break-word;
+}
+#menu .bag-skin .bs-coll.on {
+  color: #3a2400; font-weight: 900; border: 1px solid #fff3c4;
+  background: linear-gradient(180deg, #fff3a8, #ffc42e); box-shadow: 0 0 8px rgba(255, 210, 80, 0.55);
+}
+
+#menu .bag-skin-detail .bsd-coll {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; margin-top: 5px; padding: 5px 8px; border-radius: 10px;
+  font-size: 10.5px; font-weight: 800; color: rgba(196, 220, 244, 0.72); background: rgba(6, 20, 56, 0.6); border: 1px dashed rgba(140, 190, 240, 0.34);
+}
+#menu .bag-skin-detail .bsd-coll b { font-weight: 900; color: #cfe9ff; }
+#menu .bag-skin-detail .bsd-coll em { margin-left: auto; font-style: normal; font-weight: 900; color: rgba(180, 206, 234, 0.66); white-space: nowrap; }
+#menu .bag-skin-detail .bsd-coll.on { color: #fff3c4; border: 1px solid #ffd86a; background: linear-gradient(180deg, rgba(92, 62, 8, 0.72), rgba(40, 24, 4, 0.85)); box-shadow: 0 0 10px rgba(255, 210, 90, 0.4); }
+#menu .bag-skin-detail .bsd-coll.on b { color: #ffe27a; }
+#menu .bag-skin-detail .bsd-coll.on em { color: #04214a; background: linear-gradient(180deg, #fff3a8, #ffc42e); padding: 1px 7px; border-radius: 999px; font-size: 9.5px; }
+
+#coll-modal { z-index: 62; }
+#coll-modal > .coll-card {
+  width: min(386px, 100%); max-height: calc(100% - 24px); display: flex; flex-direction: column; overflow: hidden;
+  padding: 12px 12px 10px; border-radius: 20px; text-align: left;
+  background-color: #081a2c; background-image: linear-gradient(180deg, #0e3352 0%, #081c36 48%, #050d1e 100%);
+  border: 2px solid #7fd8ff; box-shadow: 0 7px 0 #03070f, inset 0 1px 0 rgba(255, 255, 255, 0.14); color: #eaf4ff;
+}
+#coll-modal .coll-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#coll-modal .coll-kicker { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #ffe27a; }
+#coll-modal #coll-title { margin: 2px 0 0; font-size: 19px; font-weight: 900; color: #f4f9ff; letter-spacing: -.02em; }
+#coll-modal .coll-close { appearance: none; border: 1.5px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08); border-radius: 11px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; color: #eaf4ff; font-family: inherit; }
+#coll-modal .coll-sum { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 8px 10px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255, 216, 106, 0.55); }
+#coll-modal .coll-sets { font-size: 12px; font-weight: 900; color: #cfe9ff; }
+#coll-modal .coll-sets b { font-size: 20px; color: #ffe27a; font-variant-numeric: tabular-nums; }
+#coll-modal .coll-sets small { margin-left: 4px; font-size: 10px; font-weight: 800; color: #9fc4e6; }
+#coll-modal .coll-tot { font-size: 11.5px; font-weight: 900; color: #ffe9b0; line-height: 1.35; word-break: keep-all; }
+#coll-modal .coll-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+#coll-modal .coll-row { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 13px; background: rgba(255,255,255,.045); border: 1.5px solid rgba(140, 190, 240, 0.28); }
+#coll-modal .coll-row.on { border-color: color-mix(in srgb, var(--gc, #7fd8ff) 72%, #0a1622); background: rgba(255,255,255,.075); }
+#coll-modal .coll-row .cr-l { display: flex; align-items: center; gap: 6px; }
+#coll-modal .coll-row .cr-name { font-size: 12px; font-weight: 900; color: #04214a; background: linear-gradient(180deg, #dff6ff, var(--gc, #8fd8ff)); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+#coll-modal .coll-row .cr-sets { margin-left: auto; font-size: 10.5px; font-weight: 900; color: #9aeaff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#coll-modal .coll-row.on .cr-sets { color: #ffe27a; }
+#coll-modal .coll-row .cr-rule { font-size: 10.5px; font-weight: 700; color: #b9d4ee; line-height: 1.35; word-break: keep-all; }
+#coll-modal .coll-row .cr-rule b { color: #f2f8ff; font-weight: 900; }
+#coll-modal .coll-row .cr-sum { font-size: 10px; font-weight: 800; color: rgba(180, 206, 234, 0.72); line-height: 1.35; word-break: keep-all; }
+#coll-modal .coll-row.on .cr-sum { color: #ffe9b0; }
+#coll-modal .coll-foot { margin: 8px 0 0; font-size: 9.5px; font-weight: 700; line-height: 1.45; color: #9fc4e6; word-break: keep-all; }
+@media (max-width: 360px) {
+  #coll-modal .coll-card { padding: 10px 9px 8px; }
+  #coll-modal #coll-title { font-size: 17px; }
+  #menu .bag-coll .bcb-stats { font-size: 9px; }
+  #menu .bag-skin .bs-coll { font-size: 8px; padding: 2px 4px; }
+}
+
+/* ================= v1.29.03 — 👆 손가락은 '지금 누를 타깃 위에만' · 초간단 1줄 설명 배지 · 튜토리얼 팁 · 획득 방법 ================= */
+.ob-finger { transition: left .10s linear, top .10s linear; }
+.ob-guide {
+  position: fixed; z-index: 93; left: 0; top: 0; display: none; pointer-events: none;
+  padding: 7px 11px; border-radius: 12px; background: rgba(7, 22, 34, .94); border: 1.6px solid #5fe3ff;
+  color: #f2fbff; font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: -.01em; text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 12, 22, .45); transition: left .10s linear, top .10s linear; word-break: keep-all;
+}
+.ob-guide.show { display: block; }
+.ob-guide.hidden { display: none !important; }
+#tut-guide .tut-tip {
+  position: absolute; left: 50%; top: calc(78px + var(--sat)); transform: translateX(-50%);
+  width: max-content; max-width: 92%; padding: 6px 12px; border-radius: 12px; background: rgba(8, 24, 38, .9); border: 1.5px solid #5fe3ff;
+  color: #f4fcff; font-size: 13.5px; line-height: 1.3; font-weight: 900; text-align: center; white-space: normal; word-break: keep-all;
+  box-shadow: 0 4px 14px rgba(0, 10, 20, .4);
+}
+#tut-guide .tut-tip:empty { display: none; }
+#tut-guide .tut-obtain {
+  position: absolute; left: 50%; bottom: calc(190px + var(--sab)); transform: translateX(-50%);
+  width: max-content; max-width: 94%; padding: 4px 9px; border-radius: 10px; background: rgba(6, 20, 32, .8); border: 1px solid rgba(95, 227, 255, .45);
+  color: #d9f6ff; font-size: 10.5px; line-height: 1.35; font-weight: 800; text-align: center; white-space: normal; word-break: keep-all;
+}
+#tut-guide .tut-obtain.hidden { display: none; }
+#bag-skin-detail .bsd-how, #bsd .bsd-how {
+  display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 2px; padding: 7px 10px; border-radius: 11px;
+  background: rgba(8, 40, 44, .55); border: 1px solid rgba(95, 227, 255, .35); color: #d9f6ff;
+  font-size: 11.5px; line-height: 1.35; font-weight: 700; word-break: keep-all;
+}
+#bag-skin-detail .bsd-how b, #bsd .bsd-how b { flex: 0 0 auto; font-weight: 900; color: #7fe8ff; }
+@media (max-width: 360px) {
+  .ob-guide { font-size: 12px; }
+  #tut-guide .tut-tip { font-size: 12px; top: calc(72px + var(--sat)); }
+  #tut-guide .tut-obtain { font-size: 9.5px; bottom: calc(176px + var(--sab)); }
+}
