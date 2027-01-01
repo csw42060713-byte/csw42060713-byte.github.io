@@ -1,0 +1,606 @@
+# -*- coding: utf-8 -*-
+"""코트 스매시 v1.29.14 — 🛡️ ReferenceError 전수 스캔(주석 흡수 선언 0 · 미선언 식별자 0) + 🐛 goMenu clearTimers 복원
+   · 🦵 점프 스매시 가위차기(뒤꿈치 차기 · 다리 교차) + 🧎 언더클리어 깊은 크라우치 + 🎯 드라이브 임팩트 팔 높이·몸통 전경
+   · 실제 DOM 버튼·포인터 스와이프 전수 스모크(콘솔/페이지 오류 0)."""
+import http.server
+import json
+import os
+import re
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, '/workspace/work/badminton-rally-3d/badminton-rally-3d/test')
+from playwright.sync_api import sync_playwright
+import _playlib as P
+import static_scan_12913 as SC
+
+DIR = '/workspace/work/court-smash-dist'
+SRC = '/workspace/work/badminton-rally-3d/badminton-rally-3d'
+REPO = '/workspace/work/badminton-rally-3d'
+PORT = 9696
+OUT = '/workspace/downloads'
+SCR = '/workspace/work/scratch12914'
+os.makedirs(SCR, exist_ok=True)
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+
+
+class Srv(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+
+
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+threading.Thread(target=Srv(('127.0.0.1', PORT), lambda *a, **k: Q(*a, directory=DIR, **k)).serve_forever, daemon=True).start()
+BASE = 'http://127.0.0.1:%d/?v12914=%d&onboard=0&test=1' % (PORT, int(time.time()))
+VER = '1.29.14'
+PREV = '1.29.13'
+BASE_COMMIT = 'e0c35d4'
+res, fails = [], []
+T0 = time.time()
+
+
+def check(name, ok, detail=None):
+    res.append({'name': name, 'ok': bool(ok), 'detail': detail})
+    if not ok:
+        fails.append(name[:90])
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  ' + json.dumps(detail, ensure_ascii=False, default=str)[:1600]), flush=True)
+
+
+def ERG(errs):
+    return [e for e in errs if 'VALIDATE_STATUS' not in e and 'favicon' not in e and 'ReadPixels' not in e and 'GL Driver' not in e and 'KHR_parallel' not in e]
+
+
+def read(p):
+    return open(p, encoding='utf-8', errors='ignore').read()
+
+
+def gitshow(path):
+    return subprocess.check_output(['git', '-C', REPO, 'show', BASE_COMMIT + ':' + path]).decode('utf-8', 'replace')
+
+
+# ================= Z static =================
+src = {n: read(os.path.join(SRC, n)) for n in ['js/ui.js', 'js/i18n.js', 'js/main.js', 'js/store.js', 'js/config.js', 'js/ai.js', 'js/athlete.js', 'js/shuttle.js', 'css/style.css', 'index.html', 'sw.js', 'privacy.html', 'package.json']}
+appmin = read(os.path.join(DIR, 'js/app.min.js'))
+i18nmin = read(os.path.join(DIR, 'js/i18n.min.js'))
+cssmin = read(os.path.join(DIR, 'css/style.min.css'))
+
+z1 = (all(VER in read(p) for p in [os.path.join(SRC, 'package.json'), os.path.join(SRC, 'index.html'), os.path.join(SRC, 'sw.js'), os.path.join(SRC, 'privacy.html'),
+                                   os.path.join(REPO, 'court-smash/index.html'), os.path.join(REPO, 'court-smash/sw.js'), os.path.join(REPO, 'court-smash/privacy.html'),
+                                   os.path.join(REPO, 'badminton-rally-3d/package.json'), os.path.join(REPO, 'badminton-rally-3d/sw.js'), os.path.join(REPO, 'badminton-rally-3d/index.html'),
+                                   os.path.join(DIR, 'index.html'), os.path.join(DIR, 'sw.js'), os.path.join(DIR, 'privacy.html')])
+      and ("const APP_VER = '%s'" % VER) in src['js/main.js'] and ('?v=' + VER) in src['js/main.js']
+      and PREV not in src['js/main.js'] and PREV not in read(os.path.join(DIR, 'index.html')) and PREV not in appmin and PREV not in i18nmin and PREV not in src['privacy.html']
+      and ("const VERSION = '%s'" % VER) in read(os.path.join(DIR, 'sw.js')) and ("const VERSION = '%s'" % VER) in read(os.path.join(REPO, 'badminton-rally-3d/sw.js'))
+      and "const CACHE_PREFIX = 'court-smash-standalone-';" in read(os.path.join(DIR, 'sw.js'))
+      and 'Effective date:</b> January 1, 2027' in src['privacy.html'])
+check('Z1 버전 1.29.14 통일 — APP_VER/package/?v=/privacy(8fd7c85 개정본 유지·버전만 1.29.14) · dist index/sw/privacy/app.min/i18n.min · 저장소 원본+court-smash · 1.29.13 잔존 0 · standalone SW 캐시 접두사 유지', z1)
+
+m = src['js/main.js']
+a = src['js/athlete.js']
+
+# ---- Z2 전수 정적 스캔 (주석 흡수 · 구문 · esbuild · 미선언 식별자) ----
+jsfiles = sorted(os.path.join(SRC, 'js', f) for f in os.listdir(os.path.join(SRC, 'js')) if f.endswith('.js'))
+sc_c = SC.scan_comments(jsfiles)
+sc_s = SC.scan_syntax(jsfiles)
+sc_e = SC.scan_esbuild(jsfiles)
+sc_u = SC.scan_undeclared(jsfiles)
+ok_scan = (len(jsfiles) == 29 and sc_c['comments'] > 5000 and sc_c['hits'] == [] and sc_s == [] and sc_e == [] and sc_u == {})
+check('Z2 전수 정적 스캔 — js/*.js %d개 · 주석 %d개에서 주석 꼬리 흡수(const/let/var/function/return·함수호출/대입) 0건 · esprima+esbuild 구문 오류 0 · 스코프 체인 미선언 식별자(ReferenceError 후보) 0' % (len(jsfiles), sc_c['comments']), ok_scan,
+      {'hits': sc_c['hits'][:4], 'syntax': sc_s[:3], 'esbuild': sc_e[:2], 'undecl': sc_u})
+
+z2b = {
+    'jumpg': ('const JUMP_V0 = 3.78;          // 최고 높이 ≈ 0.68m · 체공 ≈ 0.92s (꼭대기에서 중력이 약해지는 체공감)\nconst JUMP_G = 9.8;\n' in m)
+            and ('체공감)const JUMP_G' not in m) and ('const g = JUMP_G * (JUMP_HANG_MIN' in m),
+    'gomemu': ('bindLobbyTap();   // v1.28.80 — 로비 캐릭터 톡! 클릭 바인딩(1회)\n' in m) and ('바인딩(1회)  clearTimers' not in m)
+              and ('\n  clearTimers();\n  G.endScheduled = false;\n  setTempo(1);\n' in m),
+    'under_home': ("+ fc.underK * (key === 'L' ? 0.30 : -0.26)" in a),
+}
+check('Z2b 사고 형태 회귀 — JUMP_G 줄바꿈 유지 · goMenu 의 clearTimers(); 가 독립 문장으로 복원(v1.28.87 리팩터에서 주석에 흡수돼 사라졌던 것 · v1.29.13 실측 메뉴 이탈 시 timers 6건 잔존) + G.endScheduled 초기화 · 언더 발 자리 상수는 기존 그대로', all(z2b.values()), {k: v for k, v in z2b.items() if not v})
+
+z3 = {
+    'athlete_air_scissor': all(s in a for s in [
+        'const aHipL = 0.56 - 1.36 * scTl;', 'const aKneeL = 1.48 - 0.34 * scTl;',
+        'const aHipR = -1.02 + 1.32 * scTl;', 'const aKneeR = 1.36 - 0.66 * scTl;',
+        'const aSpreadL = 0.10 + 0.03 * scTl;', 'const aSpreadR = -0.13 - 0.04 * scTl;',
+        'spreadL *= 1 - 0.70 * lineK;', 'spreadR *= 1 - 0.70 * lineK;']),
+    'athlete_ground_scissor': all(s in a for s in [
+        'let tHipL = 0.58 - 1.38 * scTl, tKneeL = 1.18 - 0.08 * scTl;',
+        'let tHipR = -0.80 + 1.10 * scTl, tKneeR = 1.22 - 0.50 * scTl;',
+        'let tSpreadL = 0.10 + 0.04 * scTl, tSpreadR = -0.13 - 0.05 * scTl;',
+        'const lineK = scCross * w * Math.max(airSc, 0.55 * (1 - airSc));',
+        'heelL += 0.26 * scW * (1 - scTl) * (1 - airK);']),
+    'athlete_land_echo': all(s in a for s in [
+        'const ECHO = 0.10;', 'scSig = -1 + 0.05 * e;', 'const t = Math.max(0, Math.min(1, (lt - ECHO) / 0.34));',
+        'const echoK = scEcho * w;', 'kneeL += 0.05 * echoK; kneeR += 0.03 * echoK;',
+        'spreadL *= 1 - 0.18 * echoK; spreadR *= 1 - 0.18 * echoK;',
+        "this._scWasAir = (type === 'jumpSmash' || type === 'jumpCut'); this._scLd = -1;",
+        '(this.scT - this._scLd - 0.10) / 0.34', 'if (airK > 0.05) {']),
+    'athlete_post_limit': ('_shearShort(this.legL.shortSleeve, this.legL.hip);\n    _shearShort(this.legR.shortSleeve, this.legR.hip);\n    if (this._hipYOverride == null) this._groundSoles();' in a),
+    'athlete_idle_gap': ("const idleGap = (this.swingState && (this.swingState.type === 'under' || this.swingState.type === 'lift')) ? 0.11 : 0.16;" in a),
+    'athlete_drive': ('const H = { sx: -1.68, sz: 0.20, ex: -0.30, wr: 0.95, roll: -1.00, sy: 0.80, byw: -0.20 };' in a)
+                     and ('drive:     { crouch: 0.020, dip: 0.015, crunch: 0.046, follow: 0.032, arch: 0.010, twist: 0.60, spine: 0.100, spineFollow: 0.030, spineArch: 0.035 },' in a)
+                     and ('spine: (P.spine || 0) * pK + (P.spineFollow || 0) * fK - (P.spineArch || 0) * lK,' in a)
+                     and ('+ (swVar ? swVar.spine : 0)' in a),
+    'athlete_under_pose_same': ('wr = S(0.46, -0.28, k); roll = S(-0.38, 0.12, k);' in a) and ('sx = S(0.26 + 0.14 * big, -0.68, k);' in a)
+                     and ('- 0.150 * underK' in a) and ('0.74 - 0.24 * defSm + 0.11 * sdSm - 0.11 * underK' in a),
+    'others_same': all(gitshow('badminton-rally-3d/js/' + f).replace('1.29.13', '1.29.14') == read(os.path.join(SRC, 'js', f))
+                      for f in os.listdir(os.path.join(SRC, 'js')) if f.endswith('.js') and f != 'athlete.js')
+                  and all(gitshow('badminton-rally-3d/' + r).replace('1.29.13', '1.29.14') == read(os.path.join(SRC, r)) for r in ('css/style.css', 'index.html', 'sw.js', 'privacy.html', 'package.json')),
+}
+check('Z3 자세 변경 마커 — 지면 가위차기(로드 hip 0.58·knee 1.18 / 앞무릎 −0.80·1.22 · 착지 벌림 0.14/0.18 · 교차 벌림 55% · heelL 0.26) · 착지 잔향(ECHO 0.10 · scSig −1+0.05e · 복귀 0.34s · echoK 무릎 0.05/0.03 · 벌림 0.18 · _scWasAir 스윙 종류) · 리미터 뒤 _shearShort 재적용 + _groundSoles 2차 · idleGap 0.11(언더·리프트) · 공중 가위차기(aHipL 0.56·aKneeL 1.48) 그대로 · 드라이브 H(sx −1.68·wr 0.95) 그대로 · 언더 포즈 상수 유지 · 그 밖 28개 js·css·html·sw·package 는 기준 커밋과 동일(버전 문자열 제외)', all(z3.values()), {k: v for k, v in z3.items() if not v})
+
+z4 = all(s in appmin for s in ['1.29.14']) and ('1.29.13' not in appmin) and ('JUMP_G' not in appmin) and ('endScheduled' in appmin) and ('bindLobbyTap' in appmin or 'endScheduled' in appmin) \
+     and ('1.29.14' in read(os.path.join(DIR, 'index.html'))) and ('.min.js?v=1.29.14' in read(os.path.join(DIR, 'index.html')))
+check('Z4 dist 번들 반영 — app.min 1.29.14 · 1.29.13 잔존 0 · JUMP_G 지역 상수 컴파일 유지 · goMenu G.endScheduled 초기화 포함(난독화 후에도 남는 속성명) · index.html min 경로 1.29.14', z4, {'has': {k: (k in appmin) for k in ('1.29.14', '1.29.13', 'JUMP_G', 'endScheduled')}})
+
+# ================= R runtime (dist 로컬 서버) =================
+SHOTS = []
+
+
+def shot(pg, name):
+    p = os.path.join(OUT, 'v12914-' + name + '.png')
+    pg.screenshot(path=p)
+    SHOTS.append(p)
+    return p
+
+
+def mk(br, w=390, h=844, errs=None, **kw):
+    ctx = br.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, locale='ko-KR', device_scale_factor=1, **kw)
+    ctx.route('**/*', lambda rt: rt.abort() if any(x in rt.request.url for x in P.EXT) else rt.continue_())
+    pg = ctx.new_page()
+    if errs is not None:
+        pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.goto(BASE, wait_until='commit', timeout=60000)
+    pg.wait_for_function("() => !!(window.__SPLASH && window.__SPLASH.hidden)", timeout=90000)
+    return ctx, pg
+
+
+SETUP_SAVE = """() => { const S = window.__SR; S.adaptive.pause(); S.admin.unlock(); S.G.pause = false; S.toMenu();
+  const save = S.save; save.coins = 9000; save.keys = 5; save.trophy = 350; save.unlockedLeague = 1;
+  save.flags = save.flags || {}; save.flags.tutorialDone = true; save.flags.onboardDone = true;
+  save.profile.level = 46; save.skills = save.skills || { lv: {}, equipped: null };
+  save.skills.lv = { gale_step: 1, flame_smash: 0, iron_defense: 0, time_freeze: 0 }; save.skills.equipped = 'gale_step';
+  S.ui.refreshMenu(); return true; }"""
+
+try:
+    with sync_playwright() as p:
+        br = P.launch(p)
+
+        # ---------- R1 점프 스매시 공중 가위차기 실측 ----------
+        errs1 = []
+        ctx, pg = mk(br, 390, 844, errs1)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        JUMP = r"""() => {
+          const S = window.__SR, b = S.body();
+          S.start({ diff: 'mid', view: '3p' }); S.step(0.4);
+          S.setupRally({ shots: 3, px: 0, pz: -1.2 });
+          S.G.phase = 'rally'; S.G.sh.serveHold = true; S.G.lastHit = 'ai';
+          S.P.x = 0; S.P.z = -1.2; S.P.vx = 0; S.P.vz = 0; S.P.vy = 0;
+          S.P.stepT = 0; S.P.stepHold = 0; S.P.lunge = 0; S.P.stepKind = ''; S.P.lungeHold = 0;
+          S.P.recoverT = 0; S.P.bodyJump = 0; S.P.air = false; S.P.jy = 0; S.P.jvy = 0; S.P.jumpCd = 0; S.P.jumpWind = 0; S.P.land = 0;
+          S.P.stamina = 100;
+          b.ik.last = ''; b.ik.init = false; b.ik.dirX = 0; b.ik.dirZ = 0; b.ik.w = 0;
+          S.input.move.x = 0; S.input.move.y = 0;
+          for (let i = 0; i < 55; i++) S.tick(1 / 60);
+          const out = [];
+          S.jump();
+          for (let i = 0; i < 12; i++) S.tick(1 / 60);
+          b.swing('jumpSmash', {});
+          for (let i = 0; i < 72; i++) {
+            S.tick(1 / 60);
+            const d = b.dbg || {};
+            out.push({ i: i, p: b.swingState ? +(b.swingState.t / b.swingState.dur).toFixed(3) : -1, scTl: +(b._scTl || 0).toFixed(3), scW: +(b._scW || 0).toFixed(3), airK: +(d.airK || 0).toFixed(3),
+              hipL: +b.legL.hip.rotation.x.toFixed(3), kneeL: +b.legL.knee.rotation.x.toFixed(3),
+              hipR: +b.legR.hip.rotation.x.toFixed(3), kneeR: +b.legR.knee.rotation.x.toFixed(3),
+              spL: +b.legL.hip.rotation.z.toFixed(3), spR: +b.legR.hip.rotation.z.toFixed(3), jy: +(S.P.jy || 0).toFixed(2), air: !!S.P.air });
+          }
+          return out;
+        }"""
+        fr = pg.evaluate(JUMP)
+        load = [f for f in fr if f['air'] and f['scW'] > 0.9 and f['scTl'] < 0.10 and f['p'] >= 0.18]
+        cross = [f for f in fr if f['air'] and 0.20 < f['scTl'] < 0.80]
+        land = [f for f in fr if f['air'] and f['scTl'] >= 0.99]
+        mLoadKnee = max(f['kneeL'] for f in load) if load else 0
+        mLoadHipR = min(f['hipR'] for f in load) if load else 0
+        mLoadHipL = max(f['hipL'] for f in load) if load else 0
+        mCrossSpread = min(abs(f['spL']) for f in cross) if cross else 9
+        mCrossKnee = max(f['kneeL'] for f in cross) if cross else 0
+        landKnee = land[0]['kneeL'] if land else 0
+        ok1 = (len(load) >= 2 and len(cross) >= 2 and len(land) >= 1 and mLoadKnee >= 1.40 and mLoadHipR <= -0.95 and mLoadHipL >= 0.35
+               and mCrossSpread <= 0.088 and mCrossKnee >= 1.55 and landKnee >= 1.38)
+        check('R1 점프 스매시 공중 가위차기(배포 번들 실측) — 로드(뒤꿈치 차기) kneeL 최대 %.2f(≥1.40 · v1.29.13 1.10) · hipL %.2f(뒤로 차올림) · 앞무릎 hipR %.2f(≤−0.95 높이) · 교차 벌림 |spL| 최소 %.3f(≤0.088 · 한 줄로 모음, 벌림 70%% 닫기 적용) · 교차 무릎 %.2f(접어 지나감) · 착지 첫 프레임 kneeL %.2f(≥1.38 · 무릎 흡수)' % (
+            mLoadKnee, mLoadHipL, mLoadHipR, mCrossSpread, mCrossKnee, landKnee), ok1,
+            {'load': load[:3], 'cross': cross[:3], 'land': land[:2]})
+        e1 = ERG(errs1)
+        check('R1b 점프 스매시 실측 콘솔/페이지 오류 0(ReferenceError 0)', not e1, e1[:5])
+        # ---- R1c 착지 직후 교차 잔향 0.10s → 0.34s 복귀 ----
+        land_i = next((k for k in range(1, len(fr)) if (not fr[k]['air']) and fr[k - 1]['air']), -1)
+        post = fr[land_i:land_i + 34] if land_i >= 0 else []
+        echo_min = min((f['scTl'] for f in post[:8]), default=9)
+        echo_idx = min(range(len(post[:8])), key=lambda k: post[k]['scTl']) if post else -1
+        back_i = next((k for k in range(echo_idx, min(len(post), 10)) if post[k]['scTl'] >= 0.999), -1)
+        rel_i = next((k for k in range(len(post)) if post[k]['scTl'] <= 0.9), -1)
+        end_i = next((k for k in range(len(post)) if post[k]['scTl'] <= 0.55), -1)
+        ok1c = (land_i >= 0 and len(post) >= 30 and echo_min <= 0.985 and 1 <= echo_idx <= 6 and back_i >= 0
+                and rel_i >= 10 and end_i >= 0 and end_i - rel_i <= 16 and echo_min >= 0.94)
+        check('R1c 점프 스매시 착지 직후 교차 잔향(배포 번들 실측) — 착지 i%d → 잔향 최저 scTl %.3f(i+%d, ≤0.985) → 착지 자세 복귀 i+%d(≥0.999) → 복귀 시작 i+%d(≥10프레임=0.17s · 기존엔 착지+1프레임부터 바로 감소) → scTl 0.55 도달 i+%d (복귀 %.2fs)' % (
+            land_i, echo_min, echo_idx, back_i, rel_i, end_i, max(0, end_i - rel_i) / 60.0), ok1c,
+            {'land_i': land_i, 'post': [{'i': f['i'], 'scTl': f['scTl'], 'scW': f['scW'], 'kL': f['kneeL']} for f in post[:16]]})
+        ctx.close()
+
+        # ---------- R2 언더클리어·리프트 깊은 크라우치 · 드라이브 임팩트 팔 높이/전경 ----------
+        errs2 = []
+        ctx, pg = mk(br, 390, 844, errs2)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.4); }")
+        pg.wait_for_timeout(600)
+        POSES = r"""() => {
+          const S = window.__SR;
+          const m = (st) => { const r = S.poseLab(st, 30); return { hipY: r.hipY, torsoX: r.torsoX, kneeL: r.kneeL, kneeR: r.kneeR,
+            hand0: r.hand[0], hand1: r.hand[1], racket: r.racketHead, sh0: r.shoulder[0], sh1: r.shoulder[1], head: r.headPos, ankle: r.ankle }; };
+          return {
+            ready: m({ ready: 1, crouch: 0.34 }),
+            underLoad: m({ swing: { type: 'under', p: 0.30 } }), underHit: m({ swing: { type: 'under', p: 0.58 } }), underEnd: m({ swing: { type: 'under', p: 0.80 } }),
+            liftHit: m({ swing: { type: 'lift', p: 0.58 } }),
+            driveLoad: m({ swing: { type: 'drive', p: 0.30 } }), driveHit: m({ swing: { type: 'drive', p: 0.52 } }), driveFol: m({ swing: { type: 'drive', p: 0.72 } }),
+            clearHit: m({ swing: { type: 'clear', p: 0.60 } }), smashHit: m({ swing: { type: 'smash', p: 0.60 } }),
+          };
+        }"""
+        po = pg.evaluate(POSES)
+        u = po['underHit']; ul = po['underLoad']; lf = po['liftHit']; rdy = po['ready']
+        ok2 = (u['hipY'] <= 0.665 and ul['hipY'] <= 0.665 and u['kneeL'] >= 1.50 and u['torsoX'] >= 0.70 and u['hipY'] <= rdy['hipY'] - 0.11
+               and lf['hipY'] <= 0.685 and u['hand0'][1] >= 0.44)
+        check('R2 언더클리어 깊은 크라우치(poseLab) — 임팩트 hipY %.3f(≤0.665 · v1.29.13 0.756 → −%.1fcm) · 로드 hipY %.3f · 앞무릎 %.2frad(≥1.50) · 상체 전경 %.2frad(≥0.70) · 준비 자세 %.3f 보다 %.1fcm 낮음 · 리프트 hipY %.3f · 라켓 손 y %.3f' % (
+            u['hipY'], (0.756 - u['hipY']) * 100, ul['hipY'], u['kneeL'], u['torsoX'], rdy['hipY'], (rdy['hipY'] - u['hipY']) * 100, lf['hipY'], u['hand0'][1]), ok2,
+            {'underHit': {k: u[k] for k in ('hipY', 'kneeL', 'kneeR', 'torsoX')}, 'ready': rdy['hipY']})
+        rk = u['racket'][1]
+        ok2c = (0.72 <= rk <= 0.77) and (u['racket'][2] >= 0.72)
+        check('R2c 언더클리어 임팩트 라켓 헤드 높이(poseLab 30프레임) — y %.3fm(0.72~0.77 · v1.29.13 0.754 유지) · 손 y %.3f · 앞 %.2fm · (실제 스윙 임팩트 p0.58 ≈ 0.68m — 0.70m 타점 유지, 추가 하강 스윕은 폐기)' % (
+            rk, u['hand0'][1], u['racket'][2]), ok2c, {'racketY': rk, 'handY': u['hand0'][1], 'racketZ': u['racket'][2]})
+        d = po['driveHit']; dl = po['driveLoad']; ch = po['clearHit']; sm = po['smashHit']
+        hy = d['hand0'][1]; ry = d['racket'][1]
+        ok3 = (1.00 <= hy <= 1.10 and 1.29 <= ry <= 1.37 and d['torsoX'] >= 0.50 and dl['torsoX'] <= 0.44
+               and d['racket'][2] >= 1.02 and (d['sh1'][1] - hy) >= 0.12 and ch['torsoX'] <= 0.52 and sm['torsoX'] <= 0.52)
+        check('R3 드라이브 임팩트 가슴 높이 + 몸통 전경 — 라켓 손 y %.3f(1.00~1.10 · v1.29.13 1.235=어깨 높이 → −%.0fcm) · 어깨−손 %.2fm · 라켓 헤드 y %.3f(1.29~1.37) 앞 %.2fm · 몸통 전경 임팩트 %.2frad(≥0.50 · 0.46→) 로드 %.2f(≤0.44 젖힘) · 클리어 %.2f·스매시 %.2f 영향 0' % (
+            hy, (1.235 - hy) * 100, d['sh1'][1] - hy, ry, d['racket'][2], d['torsoX'], dl['torsoX'], ch['torsoX'], sm['torsoX']), ok3,
+            {'handY': hy, 'racketY': ry, 'racketZ': d['racket'][2], 'torsoHit': d['torsoX'], 'torsoLoad': dl['torsoX']})
+        e2 = ERG(errs2)
+        check('R2b 자세 실측 콘솔/페이지 오류 0', not e2, e2[:5])
+        ctx.close()
+
+        # ---------- R4 goMenu 가 예약 타이머를 비운다 (clearTimers 복원 회귀) ----------
+        errs4 = []
+        ctx, pg = mk(br, 390, 844, errs4)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        ENDIT = r"""(quitEarly) => {
+          const S = window.__SR;
+          S.start({ diff: 'mid', view: '3p' }); S.step(0.3);
+          S.score(10, 5); S.sets(1, 0);
+          S.setupRally({ shots: 3, px: 0, pz: -2.6 }); S.G.phase = 'rally'; S.G.lastHit = 'ai';
+          for (let i = 0; i < 6; i++) S.tick(1 / 60);
+          const before = { coins: S.save.coins, rec: S.save.record.matches };
+          S.G.phase = 'rally'; S.award('me', 'IN');
+          const st1 = { phase: S.G.phase, ended: !!S.G.match.ended, timers: S.G.timers.length };
+          if (quitEarly) {
+            S.toMenu();
+            const st2 = { phase: S.G.phase, timers: S.G.timers.length, res: !document.getElementById('result').classList.contains('hidden') };
+            for (let i = 0; i < 90; i++) S.tick(1 / 60);
+            return { before: before, st1: st1, st2: st2, after: { phase: S.G.phase, timers: S.G.timers.length,
+              result: !document.getElementById('result').classList.contains('hidden'), coins: S.save.coins, rec: S.save.record.matches } };
+          }
+          for (let i = 0; i < 70; i++) S.tick(1 / 60);
+          const after = { phase: S.G.phase, timers: S.G.timers.length, result: !document.getElementById('result').classList.contains('hidden'), coins: S.save.coins, rec: S.save.record.matches };
+          S.toMenu();
+          return { before: before, st1: st1, after: after, menu: { phase: S.G.phase, timers: S.G.timers.length, result: !document.getElementById('result').classList.contains('hidden') } };
+        }"""
+        ctl = pg.evaluate(ENDIT, False)
+        ok_ctl = (ctl['st1']['ended'] is True and ctl['st1']['timers'] >= 1 and ctl['after']['phase'] == 'over' and ctl['after']['result'] is True
+                  and ctl['after']['rec'] == ctl['before']['rec'] + 1 and ctl['after']['coins'] > ctl['before']['coins'] and ctl['menu']['phase'] == 'menu' and ctl['menu']['timers'] == 0)
+        check('R4a 대조군 — 승리 득점 → 0.9초 예약 타이머 발동(endMatch) → 결과 화면·보상·전적 +1 정상 · toMenu 후 phase menu·타이머 0', ok_ctl, ctl)
+        qk = pg.evaluate(ENDIT, True)
+        ok_qk = (qk['st1']['ended'] is True and qk['st1']['timers'] >= 1 and qk['st2']['phase'] == 'menu' and qk['st2']['timers'] == 0 and qk['st2']['res'] is False
+                 and qk['after']['phase'] == 'menu' and qk['after']['timers'] == 0 and qk['after']['result'] is False
+                 and qk['after']['coins'] == qk['before']['coins'] and qk['after']['rec'] == qk['before']['rec'])
+        check('R4b 회귀(clearTimers 복원) — 경기 종료 0.9초 전에 toMenu 하면 G.timers 즉시 0(예약된 endMatch 포함 정리) · 1.5초 틱 후에도 phase menu · 결과 숨김 · 코인/전적 변동 0. v1.29.13 에서는 같은 조건에서 timers 6건이 그대로 남았습니다(메뉴는 updateGame 을 건너뛰어 발동은 안 되고 다음 startMatch 가 비움 — 유저 증상은 미확인)', ok_qk, qk)
+        e4 = ERG(errs4)
+        check('R4c goMenu 타이머 회귀 콘솔/페이지 오류 0', not e4, e4[:5])
+        ctx.close()
+
+        # ---------- R5 실제 DOM 버튼·터치(포인터 스와이프) 전수 스모크 ----------
+        def swipe(pg, x0, y0, dx, dy, ms, steps):
+            pg.mouse.move(x0, y0)
+            pg.mouse.down()
+            for i in range(1, steps + 1):
+                pg.mouse.move(x0 + dx * i / steps, y0 + dy * i / steps)
+                pg.wait_for_timeout(max(1, int(ms / steps)))
+            pg.mouse.up()
+
+        errs5 = []
+        ctx, pg = mk(br, 390, 844, errs5)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+
+        # 5.1 서브 버튼 클릭
+        s0 = pg.evaluate("() => { const S = window.__SR; S.start({ diff: 'mid', view: '3p' }); S.step(0.3); S.testServe('me'); for (let i = 0; i < 20; i++) S.tick(1 / 60); return { phase: S.G.phase, ui: !document.getElementById('serve-ui').classList.contains('hidden'), server: S.G.match.server }; }")
+        vis_short = pg.is_visible('#serve-short')
+        pg.click('#serve-short')
+        pg.wait_for_timeout(60)
+        s1 = pg.evaluate("() => { const S = window.__SR; for (let i = 0; i < 40; i++) S.tick(1 / 60); return { phase: S.G.phase, serveTaken: S.G.serveTaken, lastHit: S.G.lastHit, ui: !document.getElementById('serve-ui').classList.contains('hidden') }; }")
+        check('R5-1 서브 버튼(#serve-short) 실제 클릭 — 서브 UI 표시(phase serve · server me) → 클릭 → phase rally · serveTaken true · lastHit me · 서브 UI 닫힘', s0['phase'] == 'serve' and s0['ui'] and s0['server'] == 'me' and vis_short and s1['phase'] == 'rally' and s1['serveTaken'] is True and s1['lastHit'] == 'me' and s1['ui'] is False, {'s0': s0, 'vis': vis_short, 's1': s1})
+
+        # 5.2 점프 버튼 → 점프 스매시(공중에서 실제 스와이프)
+        pg.evaluate("""() => { const S = window.__SR; S.setupRally({ shots: 3, px: 0, pz: -2.6 });
+          S.G.phase = 'rally'; S.G.sh.serveHold = true; S.G.lastHit = 'ai'; S.P.air = false; S.P.jy = 0; S.P.jumpCd = 0; S.P.stamina = 100; S.P.pending = null; S.P.swingCool = 0;
+          S.G.sh.x = 0.15; S.G.sh.y = 2.0; S.G.sh.z = -2.3; S.G.sh.vx = 0; S.G.sh.vy = -1.0; S.G.sh.vz = -0.6;
+          for (let i = 0; i < 6; i++) S.tick(1 / 60); }""")
+        pg.click('#jump-btn')
+        pg.wait_for_timeout(60)
+        jb = pg.evaluate("() => { const S = window.__SR; for (let i = 0; i < 6; i++) S.tick(1 / 60); return { air: !!S.P.air, jy: +(S.P.jy || 0).toFixed(3), jumps: S.P.jumps || 0 }; }")
+        swipe(pg, 195, 450, 0, 240, 45, 4)   # 공중 강한 아래 스와이프
+        jsm = pg.evaluate("() => { const S = window.__SR; const pend = S.P.pending ? S.P.pending.type : null; const st = S.stroke().last; for (let i = 0; i < 30; i++) S.tick(1 / 60); return { pend: pend, air: !!S.P.air, stroke: st, last: S.lastShot().type }; }")
+        check('R5-2 #jump-btn 실제 클릭 → 도약(air · jy %.2fm · jumps %d) → 공중에서 실제 포인터 강한 아래 스와이프 → pending jumpSmash(실측 %s)' % (jb['jy'], jb['jumps'], jsm['pend']),
+              jb['air'] is True and jb['jy'] > 0.10 and jb['jumps'] >= 1 and jsm['pend'] == 'jumpSmash', {'jb': jb, 'jsm': jsm})
+
+        # 5.3 6~7구질 실제 스와이프
+        cases = [
+            ('smash', -2.6, {'x': 0.15, 'y': 2.0, 'z': -2.3, 'vy': -1.0, 'vz': -0.6}, 0, 240, 45, 4),
+            ('drop', -2.6, {'x': 0.15, 'y': 2.0, 'z': -2.3, 'vy': -1.0, 'vz': -0.6}, 0, -190, 520, 14),
+            ('drive', -2.6, {'x': 0.15, 'y': 1.75, 'z': -2.3, 'vy': -0.8, 'vz': -0.6}, 270, 0, 45, 4),
+            ('clear', -2.6, {'x': 0.15, 'y': 1.8, 'z': -2.3, 'vy': -1.0, 'vz': -0.6}, 0, -300, 40, 4),
+            ('push', -1.2, {'x': 0.15, 'y': 1.45, 'z': -0.4, 'vy': -0.8, 'vz': -0.4}, 0, 200, 70, 5),
+            ('hairpin', -1.2, {'x': 0.15, 'y': 1.30, 'z': -0.9, 'vy': -0.8, 'vz': -0.6}, 60, -200, 380, 14),
+            ('under', -1.2, {'x': 0.15, 'y': 0.95, 'z': -0.9, 'vy': -0.8, 'vz': -0.6}, 0, -390, 55, 6),
+        ]
+        swipe_res = {}
+        for name, pz, sh, dx, dy, ms, steps in cases:
+            pg.evaluate("""(a) => { const S = window.__SR;
+              S.setupRally(Object.assign({ shots: 3, px: 0, pz: a.pz, from: 'ai' }, a.sh));
+              S.P.x = 0; S.P.z = a.pz; S.P.vx = 0; S.P.vz = 0; S.P.pending = null; S.P.swingCool = 0; S.P.air = false; S.P.jy = 0;
+              S.G.phase = 'rally'; S.G.sh.serveHold = false; S.step(1 / 60); }""", {'pz': pz, 'sh': sh})
+            swipe(pg, 195 - dx / 2, 560 - dy / 2, dx, dy, ms, steps)
+            r = pg.evaluate("() => { const S = window.__SR; const pend = S.P.pending ? S.P.pending.type : null; const st = S.stroke().last; for (let i = 0; i < 40; i++) S.tick(1 / 60); return { pend: pend, last: S.lastShot().type, stroke: st, q: S.lastShot().label }; }")
+            swipe_res[name] = r
+        ok_sh = all(swipe_res[c[0]]['pend'] == c[0] for c in cases)
+        check('R5-3 실제 포인터 스와이프 7구질 판정 — ' + ' · '.join('%s=%s' % (c[0], swipe_res[c[0]]['pend']) for c in cases), ok_sh, {k: {'pend': v['pend'], 'last': v['last']} for k, v in swipe_res.items()})
+
+        # 5.4 스킬 버튼
+        pg.evaluate("""() => { const S = window.__SR; S.save.skills.lv.gale_step = 1; S.save.skills.equipped = 'gale_step';
+          S.start({ diff: 'mid', view: '3p' }); S.step(0.25);
+          S.setupRally({ shots: 3, px: 0, pz: -2.6 }); S.G.phase = 'rally'; S.G.sh.serveHold = true; S.G.lastHit = 'ai'; S.P.pending = null;
+          for (let i = 0; i < 8; i++) S.tick(1 / 60); }""")
+        sk0 = pg.evaluate("() => window.__SR.skillState()")
+        pg.click('#skill-btn')
+        pg.wait_for_timeout(60)
+        sk1 = pg.evaluate("() => { const S = window.__SR; const s = S.skillState(); return { id: s.id, cast: s.cast ? s.cast.id : null, castDur: s.cast ? s.cast.dur : null }; }")
+        check('R5-4 스킬 버튼(#skill-btn) 실제 클릭 — 질풍스텝 장착 상태에서 시전 시작(cast %s · dur %s)' % (sk1['cast'], sk1['castDur']),
+              sk0.get('id') == 'gale_step' and sk1['cast'] == 'gale_step' and abs((sk1['castDur'] or 0) - 0.45) < 0.01, {'before': sk0, 'after': sk1})
+        pg.evaluate("() => { const S = window.__SR; for (let i = 0; i < 20; i++) S.tick(1 / 60); }")
+
+        # 5.5 1인칭/3인칭 전환
+        v0 = pg.evaluate("() => window.__SR.G.view")
+        pg.click('#view-btn')
+        pg.wait_for_timeout(120)
+        v1 = pg.evaluate("() => window.__SR.G.view")
+        pg.click('#view-btn')
+        pg.wait_for_timeout(120)
+        v2 = pg.evaluate("() => window.__SR.G.view")
+        check('R5-5 1인칭/3인칭 전환(#view-btn 실제 클릭) — %s → %s → %s' % (v0, v1, v2), v0 != v1 and v1 != v2 and v0 == v2, {'v': [v0, v1, v2]})
+
+        # 5.6 일시정지 → 재개 → 일시정지 → 포기(메뉴)
+        pg.evaluate("() => { const S = window.__SR; S.setupRally({ shots: 3, px: 0, pz: -2.6 }); S.G.phase = 'rally'; S.G.sh.serveHold = true; S.G.lastHit = 'ai'; S.step(0.1); }")
+        pg.click('#btn-pause')
+        pg.wait_for_timeout(120)
+        p1 = pg.evaluate("() => ({ pause: window.__SR.G.pause, vis: !document.getElementById('pause').classList.contains('hidden') })")
+        pg.click('#resume-btn')
+        pg.wait_for_timeout(120)
+        p2 = pg.evaluate("() => ({ pause: window.__SR.G.pause, vis: !document.getElementById('pause').classList.contains('hidden') })")
+        pg.click('#btn-pause')
+        pg.wait_for_timeout(120)
+        pg.click('#quit-btn')
+        pg.wait_for_timeout(200)
+        p3 = pg.evaluate("() => { const S = window.__SR; return { phase: S.G.phase, pause: S.G.pause, vis: !document.getElementById('pause').classList.contains('hidden'), timers: S.G.timers.length }; }")
+        check('R5-6 일시정지/재개/포기 — #btn-pause → pause true·모달 표시 · #resume-btn → 해제 · 다시 #btn-pause → #quit-btn → 로비(phase menu · pause false · 타이머 0)', p1['pause'] is True and p1['vis'] and p2['pause'] is False and p2['vis'] is False and p3['phase'] == 'menu' and p3['pause'] is False and p3['vis'] is False and p3['timers'] == 0,
+              {'p1': p1, 'p2': p2, 'p3': p3})
+        e5 = ERG(errs5)
+        check('R5-7 버튼·스와이프 스모크 콘솔/페이지 오류 0', not e5, e5[:5])
+        ctx.close()
+
+        # ---------- R6 훈련장 6구질 발사기 · 보스전 입장 (실제 클릭) ----------
+        errs6 = []
+        ctx, pg = mk(br, 390, 844, errs6)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        pg.click('#train-open')
+        pg.wait_for_timeout(250)
+        shots6 = pg.evaluate("() => [...document.querySelectorAll('#tr-list .tr-shot')].map(b => b.dataset.shot)")
+        feeder_res = {}
+        for k in shots6:
+            pg.evaluate("() => { const S = window.__SR; if (S.feeder.state()) { S.feeder.end('quit'); try { S.ui.showTrainEnd(false); } catch (e) {} } S.toMenu(); const t = document.getElementById('train'); if (t) t.classList.add('hidden'); }")
+            pg.wait_for_timeout(140)
+            pg.click('#train-open')
+            pg.wait_for_timeout(250)
+            pg.click('#tr-list .tr-shot[data-shot="%s"]' % k)
+            pg.wait_for_timeout(250)
+            st = pg.evaluate("() => { const S = window.__SR; const s = S.feeder.state(); return s ? { shot: s.shot, lives: s.lives, hud: !document.getElementById('train-hud').classList.contains('hidden'), machine: S.feeder.machine().visible } : null; }")
+            feeder_res[k] = st
+        ok6 = shots6 == ['drop', 'smash', 'under', 'hairpin', 'drive', 'push'] and all(feeder_res[k] and feeder_res[k]['shot'] == k and feeder_res[k]['lives'] == 3 and feeder_res[k]['hud'] and feeder_res[k]['machine'] for k in shots6)
+        check('R6-1 훈련장 6구질 발사기(#train-open → 6개 .tr-shot 실제 클릭) — 카드 순서 %s · 클릭한 구질로 발사기 시작 · 목숨 3 · HUD·머신 표시' % shots6, ok6, feeder_res)
+        pg.evaluate("() => { const S = window.__SR; if (S.feeder.state()) { S.feeder.end('quit'); try { S.ui.showTrainEnd(false); } catch (e) {} } S.toMenu(); const t = document.getElementById('train'); if (t) t.classList.add('hidden'); }")
+        pg.wait_for_timeout(200)
+
+        # 보스전 입장: 트로피·해금 조를 도전 가능 상태로 두고 도전 시트 #challenge-btn → .ch-btn.promo 클릭
+        pg.evaluate("""() => { const S = window.__SR; S.save.boss = S.save.boss || { cleared: {}, retry: null, titles: [] };
+          S.save.promo.tier = 0; S.save.promo.pts = 12; S.save.promo.tier2 = 0; S.setTrophy(1000); S.setUnlockedLeague(1); S.ui.refreshMenu(); }""")
+        pg.wait_for_timeout(150)
+        pg.click('#challenge-btn')
+        pg.wait_for_timeout(280)
+        chs = pg.evaluate("() => ({ vis: !document.getElementById('challenge').classList.contains('hidden'), rows: [...document.querySelectorAll('.ch-boss-row')].map(e => e.dataset.boss), promos: [...document.querySelectorAll('.ch-btn.promo')].filter(b => !b.disabled).length })")
+        pg.click('.ch-btn.promo')
+        pg.wait_for_timeout(350)
+        bs = pg.evaluate("() => { const S = window.__SR; return { phase: S.G.phase, rival: S.G.rival ? { name: S.G.rival.name, boss: !!S.G.rival.boss, diff: (S.G.rival.diff && S.G.rival.diff.key) || S.G.rival.diff } : null, sheet: !document.getElementById('challenge').classList.contains('hidden') }; }")
+        check('R6-2 보스전 입장(#challenge-btn → 도전 시트 보스 5행 %s · 활성 [보스 도전] %d개 → .ch-btn.promo 클릭) → 보스 경기 시작(rival.boss true · %s)' % (len(chs['rows']), chs['promos'], bs['rival']),
+              chs['vis'] and len(chs['rows']) == 5 and chs['promos'] >= 1 and bs['rival'] and bs['rival']['boss'] is True and bs['phase'] in ('serve', 'rally') and bs['sheet'] is False, {'chs': chs, 'bs': bs})
+        e6 = ERG(errs6)
+        check('R6-3 훈련장·보스전 콘솔/페이지 오류 0', not e6, e6[:5])
+        ctx.close()
+
+        # ---------- R7 지면 스매시·클리어 가위차기 실루엣 + 관통 0 (배포 번들 실측) ----------
+        errs7 = []
+        ctx, pg = mk(br, 390, 844, errs7)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        SWING = r"""(ty) => {
+          const S = window.__SR, b = S.body();
+          S.adaptive.pause(); S.start({ diff: 'mid', view: '3p' }); S.step(0.4);
+          S.setupRally({ shots: 3, px: 0, pz: -1.0 });
+          S.G.phase = 'rally'; S.G.sh.serveHold = true; S.G.lastHit = 'ai';
+          S.P.x = 0; S.P.z = -1.0; S.P.vx = 0; S.P.vz = 0; S.P.vy = 0;
+          S.P.stepT = 0; S.P.stepHold = 0; S.P.lunge = 0; S.P.stepKind = ''; S.P.lungeHold = 0;
+          S.P.recoverT = 0; S.P.bodyJump = 0; S.P.air = false; S.P.jy = 0; S.P.jvy = 0; S.P.jumpCd = 0; S.P.jumpWind = 0; S.P.land = 0;
+          S.P.stamina = 100;
+          b.ik.last = ''; b.ik.init = false; b.ik.dirX = 0; b.ik.dirZ = 0; b.ik.w = 0;
+          S.input.move.x = 0; S.input.move.y = 0;
+          for (let i = 0; i < 50; i++) S.tick(1 / 60);
+          const out = [];
+          b.swing(ty, {});
+          for (let i = 0; i <= 64; i++) { S.tick(1 / 60);
+            out.push({ i: i, sp: b.swingState ? +(b.swingState.t / b.swingState.dur).toFixed(2) : -1,
+              scTl: +(b._scTl || 0).toFixed(3), scW: +(b._scW || 0).toFixed(3),
+              kL: +b.legL.knee.rotation.x.toFixed(3), kR: +b.legR.knee.rotation.x.toFixed(3),
+              hipL: +b.legL.hip.rotation.x.toFixed(3), hipR: +b.legR.hip.rotation.x.toFixed(3),
+              spL: +b.legL.hip.rotation.z.toFixed(3), spR: +b.legR.hip.rotation.z.toFixed(3),
+              heelL: +b.heelL.toFixed(3), heelR: +b.heelR.toFixed(3),
+              lowL: +b._soleLowL.toFixed(4), lowR: +b._soleLowR.toFixed(4), torsoX: +b.torso.rotation.x.toFixed(3), jy: +(S.P.jy || 0).toFixed(2) }); }
+          return out; }"""
+        sm_t = pg.evaluate(SWING, 'smash')
+        cl_t = pg.evaluate(SWING, 'clear')
+        def ksnap(tr):
+            return max(max(abs(b2['kL'] - a2['kL']), abs(b2['kR'] - a2['kR'])) * 57.2958 for a2, b2 in zip(tr, tr[1:]))
+        sm_load = [f for f in sm_t if f['scW'] >= 0.99 and f['scTl'] <= 0.02 and f['sp'] >= 0.2]
+        sm_land = [f for f in sm_t if f['scTl'] >= 0.99 and f['scW'] >= 0.99]
+        sm_minLow = min(min(f['lowL'], f['lowR']) for f in sm_t)
+        sm_kL = max(f['kL'] for f in sm_load); sm_kR = max(f['kR'] for f in sm_load)
+        sm_hipR = min(f['hipR'] for f in sm_load); sm_heelL = max(f['heelL'] for f in sm_t if f['sp'] >= 0.0 and f['scTl'] <= 0.2)
+        sm_landK = max(f['kL'] for f in sm_land); sm_landHip = min(f['hipL'] for f in sm_land)
+        ok7 = (sm_minLow >= -0.02 and sm_kL >= 1.12 and sm_kR >= 1.68 and sm_hipR <= -0.78 and sm_heelL >= 0.28
+               and sm_landK >= 1.36 and sm_landHip <= -0.82 and ksnap(sm_t) <= 7.0)
+        check('R7-1 지면 스매시 가위차기 실루엣 + 관통 0 — 로드 kneeL %.2f(≥1.12 · v1.29.13 1.06) · hipR %.2f(≤−0.78 · −0.72) · kneeR %.2f(≥1.68 · 1.63) · heelL 최대 %.2f(≥0.28 · 0.16, 뒤꿈치 차올림) · 착지 kneeL %.2f(≥1.36) · hipL %.2f(≤−0.82) · 밑창 최저 %+.3fcm(≥−0.02 · v1.29.13 −4.30) · 무릎 스냅 %.1f°/f(≤7)' % (
+            sm_kL, sm_hipR, sm_kR, sm_heelL, sm_landK, sm_landHip, sm_minLow * 100, ksnap(sm_t)), ok7,
+            {'minLow': sm_minLow, 'kneeSnap': ksnap(sm_t)})
+        cl_load = [f for f in cl_t if f['scW'] >= 0.49 and f['scTl'] <= 0.02 and f['sp'] >= 0.2]
+        cl_minLow = min(min(f['lowL'], f['lowR']) for f in cl_t)
+        cl_kR = max(f['kR'] for f in cl_load); cl_heelL = max(f['heelL'] for f in cl_t if f['sp'] >= 0.0 and f['scTl'] <= 0.2)
+        ok7b = (cl_minLow >= -0.02 and cl_kR >= 1.45 and cl_heelL >= 0.18 and ksnap(cl_t) <= 5.0 and max(f['scW'] for f in cl_t) <= 0.51)
+        check('R7-2 지면 클리어 가위차기(스윕 0.5 유지) — 로드 kneeR %.2f(≥1.45 · 1.39) · heelL 최대 %.2f(≥0.18 · 0.09) · scW 최대 %.2f(≤0.51) · 밑창 최저 %+.3fcm(≥−0.02 · −1.02) · 무릎 스냅 %.1f°/f(≤5)' % (
+            cl_kR, cl_heelL, max(f['scW'] for f in cl_t), cl_minLow * 100, ksnap(cl_t)), ok7b, {'minLow': cl_minLow})
+        # ---- R7c 드라이브 팔로우 복귀(0.59→0.46) 연결 실측 ----
+        dr_t = pg.evaluate(SWING, 'drive')
+        dr_end = next((k for k, f in enumerate(dr_t) if f['sp'] < 0 and k > 10), -1)
+        dr_post = dr_t[dr_end:dr_end + 12] if dr_end > 0 else []
+        dr_peak = max(f['torsoX'] for f in dr_t[:dr_end + 1]) if dr_end > 0 else 0
+        dr_back = next((k for k, f in enumerate(dr_post) if f['torsoX'] <= 0.46), -1)
+        dr_maxd = max(abs(b2['torsoX'] - a2['torsoX']) for a2, b2 in zip(dr_t, dr_t[1:]))
+        ok7c = (dr_end > 0 and 0.52 <= dr_peak <= 0.60 and 1 <= dr_back <= 10 and dr_maxd <= 0.05)
+        check('R7c 드라이브 팔로우 → 복귀 연결(배포 번들 실측) — 몸통 전경 최대 %.2frad(0.52~0.60) → 스윙 종료 후 %d프레임(%.2fs) 만에 %.2frad(≤0.46) 복귀 · 프레임당 최대 변화 %.3frad(≤0.05) · 무릎 스냅 %.1f°/f' % (
+            dr_peak, dr_back, max(0, dr_back) / 60.0, dr_post[dr_back]['torsoX'] if dr_back >= 0 else -1, dr_maxd, ksnap(dr_t)), ok7c,
+            {'peak': dr_peak, 'back': dr_back, 'maxd': dr_maxd})
+        e7 = ERG(errs7)
+        check('R7-3 지면 오버헤드·드라이브 실측 콘솔/페이지 오류 0', not e7, e7[:5])
+        ctx.close()
+
+        # ---------- R8 언더클리어 잔발 간격 0.11s + 실제 스윙 실측 ----------
+        errs8 = []
+        ctx, pg = mk(br, 390, 844, errs8)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        un_t = pg.evaluate(SWING, 'under')
+        un_ks = ksnap(un_t)
+        un_lift = max(max(f['lowL'], f['lowR']) for f in un_t)
+        un_minLow = min(min(f['lowL'], f['lowR']) for f in un_t)
+        un_imp = next((f for f in un_t if f['sp'] >= 0.58), None)
+        ok8 = (un_ks <= 4.8 and un_lift <= 0.036 and un_minLow >= -0.02)
+        check('R8 언더클리어 잔발 간격 0.11s(배포 번들 실측) — 무릎 스냅 최대 %.2f°/f(≤4.8 · v1.29.13 5.44) · 발 들림 최대 %.1fcm(≤3.6 · 동일 3.2) · 밑창 최저 %+.3fcm · 임팩트 프레임 p %.2f' % (
+            un_ks, un_lift * 100, un_minLow * 100, un_imp['sp'] if un_imp else -1), ok8, {'kneeSnap': un_ks, 'lift': un_lift})
+        e8 = ERG(errs8)
+        check('R8b 언더 실측 콘솔/페이지 오류 0', not e8, e8[:5])
+        ctx.close()
+
+        # ---------- R9 상자 개봉 회귀 · R10 ko/en 토글 + 390/320 가로 넘침 0 ----------
+        errs9 = []
+        ctx, pg = mk(br, 390, 844, errs9)
+        pg.wait_for_timeout(500)
+        pg.evaluate(SETUP_SAVE)
+        pg.wait_for_timeout(200)
+        pg.evaluate("""() => { const S = window.__SR; S.save.keys = 3;
+          S.save.chests.slots = [{ type: 'wood', state: 'ready', endsAt: 0 }, { type: 'epic', state: 'locked', endsAt: 0 }, null, null];
+          S.ui.refreshMenu(); S.ui.onChestTap(0); }""")
+        pg.wait_for_timeout(250)
+        for i in range(120):
+            r = pg.evaluate("() => { const ui = window.__SR.ui; const s = ui.chestState(); if (!s.open) return 'closed'; if (s.summaryShown) return 'done'; if (s.stage === 1) { ui.chestTap(); return 'tap'; } if (s.stage === 2) { ui.chestTap(); return 'tap2'; } if (s.stage === 3 && s.cardIdx < s.cardsTotal) { ui.chestTap(); return 'card'; } return 'wait'; }")
+            if r in ('done', 'closed'):
+                break
+            pg.wait_for_timeout(60)
+        pg.wait_for_timeout(250)
+        chest = pg.evaluate("() => { const S = window.__SR; const s = S.ui.chestState(); return { open: s.open, summary: s.summaryShown, keys: S.save.keys, coins: S.save.coins, slots: S.save.chests.slots.map((c) => c ? c.type + ':' + c.state : null) }; }")
+        ok9 = chest['open'] and chest['summary'] and chest['coins'] > 9000 and (chest['slots'][0] is None)
+        check('R9 상자 개봉 회귀 — 열쇠 3(나무 상자 ready·에픽 잠김) → [개봉] 탭 → 카드 → 요약(open · summary · 슬롯 소비 · 코인 9000→%d)' % chest['coins'], ok9, chest)
+        pg.evaluate("() => { const S = window.__SR; try { S.ui.closeChestReward(true); } catch (e) {} S.toMenu(); }")
+        pg.wait_for_timeout(250)
+        # ko/en 토글 (MutationObserver 번역 반영 대기)
+        ko0 = pg.evaluate("() => ({ lang: window.I18N.getLang(), hasKo: document.body.innerText.includes('혜택'), docLang: document.documentElement.lang })")
+        pg.evaluate("() => window.I18N.setLang('en')")
+        pg.wait_for_timeout(450)
+        en = pg.evaluate("() => ({ lang: window.I18N.getLang(), docLang: document.documentElement.lang, hasKo: document.body.innerText.includes('혜택'), txt: document.body.innerText.replace(/\\n/g, ' | ').slice(0, 120) })")
+        pg.evaluate("() => window.I18N.setLang('ko')")
+        pg.wait_for_timeout(350)
+        ko2 = pg.evaluate("() => ({ lang: window.I18N.getLang(), hasKo: document.body.innerText.includes('혜택'), docLang: document.documentElement.lang })")
+        ok_en = (ko0['hasKo'] and en['lang'] == 'en' and en['docLang'] == 'en' and (not en['hasKo']) and ko2['hasKo'] and ko2['lang'] == 'ko')
+        check('R10-1 ko/en 즉시 토글 — 로비 한국어(「혜택」) → I18N.setLang(en): lang en·html lang en·한국어 라벨 사라짐(「%s」) → ko 복귀 시 「혜택」 복원' % en.get('txt', '')[:60], ok_en, {'ko0': ko0, 'en': en, 'ko2': ko2})
+        # 390 / 320 가로 넘침 0
+        ov = {}
+        for w, h in ((390, 844), (320, 568)):
+            pg.set_viewport_size({'width': w, 'height': h})
+            pg.wait_for_timeout(250)
+            ov[w] = pg.evaluate("() => { const S = window.__SR; S.toMenu(); S.ui.refreshMenu(); return [document.documentElement.scrollWidth, document.documentElement.clientWidth, Math.max(...[...document.querySelectorAll('body *')].map((e) => { const r = e.getBoundingClientRect(); return r.right; })).toFixed(0)]; }")
+        ok_ov = all(ov[w][0] <= ov[w][1] + 1 and float(ov[w][2]) <= ov[w][1] + 1 for w in ov)
+        check('R10-2 로비 390·320 가로 넘침 0 — 390 scroll %d/%d·maxRight %s · 320 scroll %d/%d·maxRight %s' % (
+            ov[390][0], ov[390][1], ov[390][2], ov[320][0], ov[320][1], ov[320][2]), ok_ov, ov)
+        e9 = ERG(errs9)
+        check('R9·R10 실측 콘솔/페이지 오류 0', not e9, e9[:5])
+        ctx.close()
+
+        br.close()
+
+    # ---------- B7 캡처 산출물 ----------
+    need = ['v12914-gsmash-before-after.png', 'v12914-gsmash-closeup.png', 'v12914-gsmash-game-before-after.png',
+            'v12914-jland-before-after.png', 'v12914-under-before-after.png']
+    miss = [n for n in need if not (os.path.exists(os.path.join(OUT, n)) and os.path.getsize(os.path.join(OUT, n)) > 2000)]
+    check('B7 전/후 비교 캡처 저장 — %s' % ', '.join(need), not miss, {'miss': miss})
+
+except Exception as e:
+    import traceback
+    traceback.print_exc()
+    check('X 예외 없이 완료', False, str(e))
+
+out = {'version': VER, 'when': time.strftime('%Y-%m-%d %H:%M:%S'), 'pass': sum(1 for r in res if r['ok']), 'total': len(res), 'fails': fails, 'res': res}
+open(os.path.join(OUT, 'verify-v12914.json'), 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False, indent=1))
+print('\n=== verify-v12914: %d/%d PASS (%.0fs) ===' % (out['pass'], out['total'], time.time() - T0))
+if fails:
+    print('FAILS:', fails)
