@@ -10728,7 +10728,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.28.98 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
+ * v1.28.99 — 파츠별 고유 컬러 SVG 아이콘 · ✨ 스킨 파편 · 확률 진화 모달 · 트로피 상한 표기
  * ============================================================ */
 #menu .bag-piece-row .bpr-ico { background: rgba(8, 24, 64, 0.72); padding: 0; overflow: hidden; }
 #menu .bag-piece-row .bpr-ico svg.psi { width: 24px; height: 24px; display: block; }
@@ -10799,7 +10799,7 @@ body.onb-tut #onboard { display: none !important; }
 #trophyroad .tr-now-txt .tr-cap { font-size: 11px; font-weight: 800; color: #cfe2f2; margin-left: 2px; }
 
 /* ============================================================
- * v1.28.98 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
+ * v1.28.99 — ✨ 확률 진화 화살표 ↓ 선명하게 · 📖 튜토리얼 상세 가이드 모달 · 설정 버튼
  * ============================================================ */
 #evolve-modal .ev-grades i.ev-arrow {
   font-style: normal; font-size: 13px; font-weight: 900; line-height: 1.05; color: #ffe27a;
@@ -10850,3 +10850,9 @@ body.onb-tut #onboard { display: none !important; }
   #tut-guide-modal .tg-shot:last-child { grid-column: auto; }
   #tut-guide-modal .tg-step b { font-size: 10px; }
 }
+
+/* v1.28.99 — 🌐 언어 즉시 번역 토글(설정 상단 · 한국어 | English) */
+.setup-lang-sec { padding-top: 11px; }
+.seg.lang-seg { grid-template-columns: repeat(2, 1fr); }
+.setup-lang-sec .skin-desc { margin-top: 7px; }
+.setup-lang-sec .seg-btn b { letter-spacing: .01em; }
