@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.25';
-import { COURT, DIFF } from './config.js?v=1.29.25';
+import { Athlete } from './athlete.js?v=1.29.26';
+import { COURT, DIFF } from './config.js?v=1.29.26';
 
 export const AI_STYLES = {
   defender: {
@@ -372,7 +372,7 @@ export class Opponent {
          *  아예 못 받아내는 경우가 많았습니다 — 읽은 패턴에 한해 스윙을 앞당깁니다(antic 0 인 일반 플레이는 동일). */
         this.hitAt = (spd > 24 ? 0.06 : (spd > 16 ? 0.1 : 0.17)) * (1 - 0.35 * Math.max(0, Math.min(1, this.lastAntic || 0)));
         this.dbg.swung++; this.dbg.lastSpd = +spd.toFixed(1); this.dbg.lastGap = Math.hypot(shuttle.x - this.x, shuttle.z - this.z).toFixed(2);
-        this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
+        this.swing(kind === 'smash' ? 'smash' : (kind === 'clear' ? 'clear' : (kind === 'drop' || kind === 'net' || kind === 'cut' ? 'drop' : (kind === 'drive' ? 'drive' : 'under'))));
         /* v1.29.24 — 스윙 소모(내 선수와 동일 상수: 스매시 5.0 · 일반 3.0) · 점프 스매시는 점프 5.6 추가 */
         this.spendStamina(kind === 'smash' ? 5.0 : 3.0);
         if (this.swingKind === 'smash' && shuttle.y > 2.1) { this.jump = 0.42; this.spendStamina(5.6); }
@@ -406,13 +406,16 @@ export class Opponent {
     /* v1.18 — 상대(AI)도 사이드 수비 자세를 씁니다. AI는 반대쪽을 바라보므로
      *  월드 +x 가 라켓 쪽(포핸드)입니다. */
     let sideDef = 0, sideDefDir = 0;
+    /* v1.29.26 — AI(및 온라인 상대)도 같은 사이드 런지 조건: 양 끝으로 0.85m 이상 크게 빠진
+     *  공일 때만(몸쪽·정면 코앞은 기존 수비 자세 그대로) */
     if (defend > 0.22) {
       const aimX = this.predicted ? this.predicted.x : (shuttle ? shuttle.x : this.x);
       const off = aimX - this.x;
-      const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.22) / 0.85));
-      const drift = Math.max(0, Math.min(1, (Math.abs(this.vx) - 1.1) / 2.2));
+      const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.85) / 0.35));
+      const drift = Math.abs(off) > 0.60
+        ? Math.max(0, Math.min(1, (Math.abs(this.vx) - 1.8) / 1.2)) * ((this.vx > 0) === (off > 0) ? 1 : 0) : 0;
       sideDef = Math.max(reach, drift) * Math.min(1, defend * 1.25);
-      if (Math.abs(off) > 0.10) sideDefDir = off > 0 ? 1 : -1;
+      if (sideDef > 0.02) sideDefDir = Math.abs(off) > 0.10 ? (off > 0 ? 1 : -1) : (this.vx > 0 ? 1 : -1);
     }
     /* v1.19 — 상대도 셔틀을 눈으로 따라갑니다 */
     let gaze = null;
@@ -448,7 +451,7 @@ export class Opponent {
   remoteSwing(kind) {
     const map = {
       smash: 'smash', kill: 'smash', clear: 'clear', lift: 'under', under: 'under',
-      drop: 'drop', net: 'drop', hairpin: 'drop', crossDrop: 'drop', crossHairpin: 'drop',
+      drop: 'drop', net: 'drop', hairpin: 'drop', crossDrop: 'drop', crossHairpin: 'drop', cut: 'drop',
       drive: 'drive', push: 'drive', serve: 'serve',
     };
     const k = map[kind] || 'clear';
@@ -557,7 +560,7 @@ export class Opponent {
 
   pickSwingKind(shuttle, ctx) {
     const st = this.style;
-    const r = Math.random();
+    let r = Math.random();
     const high = shuttle.y > 2.3;
     const nearNet = shuttle.z < 2.4;
     /* v1.28.46 — 클리어만 반복되는 마라톤 랠리 깨기:
@@ -567,7 +570,23 @@ export class Opponent {
     this.clearStreak = (ctx && ctx.shotKind === 'clear') ? Math.min(40, (this.clearStreak || 0) + 1) : 0;
     const readK = this.readK == null ? 0.42 : this.readK;
     const boost = this.clearStreak >= 3 ? Math.min(1, (this.clearStreak - 2) / 4) * (0.35 + 0.65 * readK) : 0;
+    /* v1.29.26 — 🛡️ 상대 스매시·점프 스매시 수비는 낮고 짧은 '수비 커트(cut)'로:
+     *  현장 선수 피드백 "보통 때리면 공이 드라이브로 오는데 보통 수비는 커트가 많이 되게".
+     *  · 상대 타구가 강한 스매시 계열(ctx.shotKind)이고 타점이 수비 높이(≤2.3m)일 때만 —
+     *    일반 랠리·클리어/드롭 반환 선택은 그대로(영향 0).
+     *  · 확률 cutP = 0.14 + 0.62×read (+수비형 0.08) → 초보 .21 · 중수 .40 · 고수 .59 · 선수 .70 (상한 .78).
+     *    v1.29.26b — D조 초보 친절(벤치 D 11-1.3→11-5.7 로 어려워진 것) 완화: 기본 0.30→0.14, read 기울기 0.42→0.62.
+     *    남은 확률은 기존 선택(lift/drive/clear)에 같은 비율로 배분합니다. */
+    let cutP = 0;
+    const incK = ctx && ctx.shotKind;
+    if (!high && (incK === 'smash' || incK === 'jumpSmash' || incK === 'jumpCut' || incK === 'kill')) {
+      cutP = Math.min(0.78, 0.14 + 0.62 * readK + (st.key === 'defender' ? 0.08 : 0));
+    }
     let kind = 'clear';
+    if (cutP > 0) {
+      if (r < cutP) { this.attackRisk = 0; return 'cut'; }
+      r = (r - cutP) / (1 - cutP);
+    }
     if (!high) {
       if (shuttle.y < 1.1) {
         // 낮은 공 — 네트 앞이면 헤어핀/푸시, 뒤면 언더 클리어

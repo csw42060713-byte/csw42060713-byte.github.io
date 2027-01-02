@@ -53,11 +53,11 @@
 </script>
 <!-- v1.28.91 — importmap 을 head 로 이동(아래 modulepreload·preload 보다 먼저 있어야 'three' 를 해석해 바로 병렬 다운로드) -->
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.29.25" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.29.26" } }
 </script>
 <!-- v1.28.91 — 첫 로딩 단축: 선택 캐릭터 VRM·지연 모듈을 app.min.js 파싱을 기다리지 않고 즉시 병렬 다운로드
      · 저장값(localStorage: courtsmash.save.v1)의 avatar 를 읽어 시우/하린 동적 선택(기본 시우)
-     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.29.25' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
+     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.29.26' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
 <script>
 (function () {
   try {
@@ -75,9 +75,9 @@
     window.__SR_VRM_PRELOAD = av;
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
-    l.href = './assets/vrm/' + av + '.vrm?v=1.29.25';
+    l.href = './assets/vrm/' + av + '.vrm?v=1.29.26';
     document.head.appendChild(l);
-    var pre = ['./js/vrm-avatar.js?v=1.29.25', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
+    var pre = ['./js/vrm-avatar.js?v=1.29.26', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
     for (var i = 0; i < pre.length; i++) {
       var m = document.createElement('link');
       m.rel = 'modulepreload'; m.href = pre[i];
@@ -86,7 +86,7 @@
   } catch (e) { /* preload 실패는 로딩에 영향 없음(지연 import 가 그대로 받음) */ }
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.29.25" />
+<link rel="stylesheet" href="./css/style.css?v=1.29.26" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -187,7 +187,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.29.25';
+      img.src = 'assets/keyart-splash.jpg?v=1.29.26';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -202,7 +202,7 @@
          시합·가방 3D 히어로(라켓/캐릭터)·3D 보기는 그대로 3D 유지! (2D 로비는 키아트 자체로 깔끔하게 · 탭 팝업 없음)
          하린 머리 위 하트·시우 톡! 반응은 가방 > 코트·의상 3D 캐릭터 히어로와 인게임 세리머니에서 보여 줍니다 -->
     <div id="lobby-keyart" class="lobby-keyart" aria-hidden="true">
-      <img id="lobby-keyart-img" src="./assets/lobby-keyart-duo.webp?v=1.29.25" alt="" draggable="false" decoding="async" />
+      <img id="lobby-keyart-img" src="./assets/lobby-keyart-duo.webp?v=1.29.26" alt="" draggable="false" decoding="async" />
       <span class="lk-shade" aria-hidden="true"></span>
     </div>
     <!-- v1.28.91 — 셔틀콕 SVG 심볼(로고·골드 CTA·시합 독 탭 공용) -->
@@ -232,7 +232,7 @@
       <!-- v1.28.78 — 사파이어 블루·시안·골드 로비 상단: 좌측 시우/하린 실제 얼굴 아바타 + LV.N + XP 바 · 우측 골드·열쇠·체육관·설정 -->
       <header class="sb-top v78-top">
         <div class="v78-id">
-          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.25" alt="" width="44" height="44" draggable="false" /></span>
+          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.26" alt="" width="44" height="44" draggable="false" /></span>
           <div id="lobby-xp" class="lobby-xp v78-idm" role="status" aria-label="레벨과 경험치">
             <span class="v78-idrow"><b class="v78-name" id="lobby-name" role="button" tabindex="0" aria-label="내 닉네임 변경">시우</b><b class="lx-lv" id="lobby-lv">LV.1</b></span>
             <span class="lx-bar"><i id="lobby-xp-fill" style="width:0%"></i></span>
@@ -315,7 +315,7 @@
         <!-- v1.28.57 — 난이도 4칸 삭제: 내 트로피 조에 맞춰 AI가 자동 매칭되고,
              커트라인 도달 시 승급 도전 배너가 해금됩니다 -->
         <button id="promo-banner" class="promo-banner hidden" type="button" aria-live="polite">
-          <!-- v1.29.25 — 👑 보스전 카드: 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) -->
+          <!-- v1.29.26 — 👑 보스전 카드: 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) -->
           <span class="prb-photo" aria-hidden="true"><img id="promo-banner-photo" alt="" width="36" height="36" draggable="false" /></span>
           <span class="prb-txt"><b id="promo-banner-title">상위 조 승급 도전!</b><small id="promo-banner-sub">이기면 정식 승급 · 트로피 상한 해제</small></span>
           <span class="prb-go">도전 ›</span>
@@ -342,7 +342,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b data-i18n="훈련장">훈련장</b><small data-i18n="6구질">6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small data-i18n="실시간">실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.29.25</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.29.26</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -607,7 +607,7 @@
     <!-- v1.28.83 — 2줄 레이아웃: 1줄 닉네임(최대 10자 온전히) / 2줄 🏆 N + 슬림 체력 바 · 서브 점은 아바타 모서리 배지 -->
     <div class="scoreboard vs-hud" role="status" aria-label="점수판">
       <div class="sb-team me">
-        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.25" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.26" alt="" width="34" height="34" draggable="false" /></span>
         <i class="serve-dot" id="serve-me"></i>
         <div class="sbt-info">
           <div class="sbt-top">
@@ -640,7 +640,7 @@
           </div>
         </div>
         <i class="serve-dot" id="serve-ai"></i>
-        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.29.25" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.29.26" alt="" width="34" height="34" draggable="false" /></span>
       </div>
     </div>
 
@@ -1126,7 +1126,7 @@
     <div class="bi-core">
       <div class="bi-kicker" id="bi-kicker">🔥 승급전</div>
       <div class="bi-title">BOSS 등장!</div>
-      <!-- v1.29.25 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) -->
+      <!-- v1.29.26 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) -->
       <div class="bi-photo"><img id="bi-photo" alt="" width="124" height="124" draggable="false" /></div>
       <div class="bi-name"><span id="bi-icon">🏆</span> <b id="bi-name">네트 마스터</b><em class="bi-who" id="bi-who">예린</em></div>
       <div class="bi-tag" id="bi-tag">전위의 마법사</div>
@@ -1248,7 +1248,7 @@
         <span class="mm-center">🏸</span>
       </div>
       <div class="mm-ava"><span class="mm-ava-me" id="mm-ava-me">시우</span><span class="mm-vs">VS</span><span class="mm-ava-ai" id="mm-ava-ai">?</span></div>
-      <!-- v1.29.25 — 보스 승급 매칭이면 초상화 + 이름(예린 등) 표시 -->
+      <!-- v1.29.26 — 보스 승급 매칭이면 초상화 + 이름(예린 등) 표시 -->
       <div class="mm-boss-card hidden" id="mm-boss-card" aria-live="polite"></div>
       <div class="mm-stage" id="mm-stage">실유저 온라인 매칭 중…</div>
       <div class="mm-bar"><i id="mm-fill"></i></div>
@@ -1324,7 +1324,7 @@
  *    CSS 가 정상이면 아무 일도 하지 않습니다. */
 (function () {
   try {
-    var WANT = 'v1.29.25';
+    var WANT = 'v1.29.26';
     function cssVer() {
       try { return (getComputedStyle(document.documentElement).getPropertyValue('--cs-css-ver') || '').trim(); } catch (e) { return ''; }
     }
@@ -1356,7 +1356,7 @@
   } catch (e) { /* 무시 */ }
 })();
 </script>
-<script src="./js/i18n.js?v=1.29.25"></script>
-<script type="module" src="./js/main.js?v=1.29.25"></script>
+<script src="./js/i18n.js?v=1.29.26"></script>
+<script type="module" src="./js/main.js?v=1.29.26"></script>
 </body>
 </html>

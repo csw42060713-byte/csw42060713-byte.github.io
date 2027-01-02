@@ -11711,7 +11711,7 @@ html[lang="en"] #menu .cta .pb-sub { font-size: 9.5px; letter-spacing: -.01em; w
  *   index.html 인라인 스크립트가 이 값을 읽어 '새 HTML + 구버전 CSS(서비스워커 옛 캐시)' 섞임을 감지합니다.
  *   구버전 CSS 에는 이 변수가 없으므로 빈 문자열 → 한 번만 새로고침해 새 캐시로 교체합니다.
  * ============================================================ */
-:root { --cs-css-ver: v1.29.25; }
+:root { --cs-css-ver: v1.29.26; }
 
 /* ============================================================
  * v1.29.24 — ① 6점 인터벌 알림 카드: 상단 점수판 '바로 아래' 슬림 1~2줄 배너로 재배치
@@ -12067,7 +12067,7 @@ html[lang="en"] #menu .cta .pb-sub { font-size: 9.5px; letter-spacing: -.01em; w
 .bpc-card.ob-gift-pc { border-color: #6fe6ff !important; box-shadow: 0 0 0 2px #6fe6ff, 0 0 18px -2px rgba(90, 225, 255, 0.9) !important; }
 
 /* ============================================================
- * v1.29.25 — 👑 보스 5인방 고유 VRM · 초상화(assets/boss_*.webp) UI 연동
+ * v1.29.26 — 👑 보스 5인방 고유 VRM · 초상화(assets/boss_*.webp) UI 연동
  *   · 인트로 배너 초상화(#bi-photo) + 이름(.bi-who)
  *   · 도전 시트 보스 5인 목록 카드(.cbr-photo / .cbr-who)
  *   · 로비 보스전 카드(.prb-photo) · VS 매칭 레이더(.mm-ava-ai.photo · #mm-boss-card)

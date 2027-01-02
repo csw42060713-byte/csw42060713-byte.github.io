@@ -13,7 +13,7 @@
  *  · 라켓 진화 단계(evo)가 높을수록 파편·빛줄기 수와 크기가 커집니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.25';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.26';
 
 const WHITE = '#ffffff';
 
@@ -315,6 +315,19 @@ export class Effects {
     this.ring3.visible = false;
     scene.add(this.ring3);
     this.rinfo3 = null;
+
+    /* ---------- v1.29.26 — 💥 노란 임팩트 링: 스매시·점프 스매시 임팩트 순간 공 위치에
+     *  선명한 옐로(#ffe14d) 확장 링 1개가 0.22초 동안 퍼지며 사라집니다(타격감 강조). ---------- */
+    this.kRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe14d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    });
+    this.kRing = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.345, 64), this.kRingMat);
+    this.kRing.visible = false;
+    this.kRing.renderOrder = 6;
+    scene.add(this.kRing);
+    this.kinfo = null;
+    this.kRingCount = 0;
 
     /* ---------- v1.28.57 — 코어 섬광: 타격 중심에서 하얗게 번쩍이는 핵 ---------- */
     this.coreMat = new THREE.SpriteMaterial({
@@ -702,6 +715,24 @@ export class Effects {
     return this.lastHitFlash;
   }
 
+  /** v1.29.26 — 💥 노란 임팩트 링(스매시·점프 스매시 전용 · 0.22초 확장 페이드아웃)
+   *  · 공 위치(pos)에 화면을 향하는 옐로 링 1개를 띄우고 0.22초 동안 0.42 → 3.5배 확장 */
+  impactRing(pos, power) {
+    const p = Math.max(0.5, Math.min(2.2, power == null ? 1 : power));
+    const camD = this.camera ? this.camera.position.distanceTo(pos) : 4;
+    const closeK = Math.max(0.42, Math.min(1, camD / 2.7));
+    const s0 = 0.42 * closeK, s1 = 3.60 * p * closeK;
+    this.kRing.visible = true;
+    this.kRing.position.set(pos.x, pos.y, pos.z);
+    if (this.camera) this.kRing.quaternion.copy(this.camera.quaternion);
+    this.kRing.scale.setScalar(s0);
+    this.kRingMat.color.setHex(0xffe14d);
+    this.kRingMat.opacity = 0.95;
+    this.kinfo = { t: 0, dur: 0.22, s0: s0, s1: s1, x: pos.x, y: pos.y, z: pos.z };
+    this.kRingCount += 1;
+    return this.kinfo;
+  }
+
   /** v1.28.78 — 상대 강타 예고 링: AI 스매시 직전 짧은 광채가 링으로 부풀며 은은하게 깜빡임 */
   telegraph(pos, color, dur) {
     const d = Math.max(0.08, dur || 0.16);
@@ -739,6 +770,7 @@ export class Effects {
     this.ground.visible = false; this.flash.visible = false; this.points.visible = false;
     this.burst.visible = false; this.binfo = null;
     this.hitFlash.visible = false; this.hfinfo = null;
+    this.kRing.visible = false; this.kinfo = null;
     this.tgRing.visible = false; this.tginfo = null;
     this.shards.forEach((s) => { s.on = false; s.life = 0; });
     this.shardMesh.count = 0; this.shardMesh.visible = false;
@@ -810,6 +842,17 @@ export class Effects {
       this.flashMat.opacity *= Math.pow(0.0001, dt);
       this.flash.scale.multiplyScalar(1 + dt * 3.4);
       if (this.flashMat.opacity < 0.02) this.flash.visible = false;
+    }
+    /* v1.29.26 — 💥 노란 임팩트 링(스매시·점프 스매시 · 0.22초 확장 페이드아웃) */
+    if (this.kRing.visible && this.kinfo) {
+      const k = Math.min(1, this.kinfo.t / this.kinfo.dur);
+      this.kinfo.t += dt;
+      const s = this.kinfo.s0 + (this.kinfo.s1 - this.kinfo.s0) * (1 - Math.pow(1 - k, 1.8));
+      this.kRing.scale.setScalar(s);
+      this.kRing.position.set(this.kinfo.x, this.kinfo.y, this.kinfo.z);
+      if (this.camera) this.kRing.quaternion.copy(this.camera.quaternion);
+      this.kRingMat.opacity = Math.max(0, 0.95 * Math.pow(1 - k, 1.15));
+      if (k >= 1) { this.kRing.visible = false; this.kinfo = null; }
     }
     /* v1.28.78 — 상대 강타 예고 링(텔레그래프) */
     if (this.tgRing.visible && this.tginfo) {
@@ -997,6 +1040,7 @@ export class Effects {
     if (this.boltMesh.visible) n++;
     n += this.streaks.filter((s) => s.m.visible).length;
     if (this.ring3.visible) n++;
+    if (this.kRing.visible) n++;
     if (this.core.visible) n++;
     if (this.glow.visible) n++;
     if (this.sparkMesh.visible) n++;

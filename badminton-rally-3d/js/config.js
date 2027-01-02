@@ -437,6 +437,12 @@ export const COURT_SKINS = [
     desc: '맑은 봄 하늘 아래 벚꽃잎이 흩날리는 산뜻한 세이지·크림 코트',
     swatch: 'linear-gradient(160deg,#8fbf9c,#fbf5e6)',
   },
+  /* v1.29.26 — 🌌 다크 아레나(프로 대회 조명) — 무료 기본 선택(잠금 없음 · 열쇠 0) */
+  {
+    id: 'dark', name: '다크 아레나', short: '다크 아레나', tag: '무료', icon: '🌌', cost: 0,
+    desc: '어두운 대회장에 핀조명이 꽂히는 블루·그린 투톤 코트 — LED 보드에 선명한 라인',
+    swatch: 'linear-gradient(160deg,#0a1430,#12a678)',
+  },
 ];
 export const COURT_SKIN_IDS = COURT_SKINS.map((s) => s.id);
 export function courtSkinOf(id) { return COURT_SKINS.find((s) => s.id === id) || null; }
@@ -1298,7 +1304,7 @@ export const LEAGUE_CHALLENGE_STYLE = ['defender', 'netter', 'attacker', 'allrou
 export const LEAGUE_PROMO = { gold: 180, trophy: 12, lossDrop: 15 };
 
 /* ============================================================
- * v1.28.91 — 🔥 조 승급 보스전 (D→C · C→B · B→A · A→S · S조 최종 고인물 보스)
+ * v1.28.91 — 🔥 조 승급 보스전 (D→C · C→B · B→A · A→S · S조 최종 챔피언 보스)
  *   · 각 조 승급 커트라인(또는 승급 패배 직후 재도전)에 닿으면 일반 AI 대신 'BOSS 매치'가 열립니다.
  *   · 완전 오리지널 보스 5종(실존 선수 이름 금지) · 승리 시 정식 승급 + 보스 보상(🔑·상자·칭호).
  *   · ⚠️ 치트 금지: 순간이동·무한 스태미나 없음 — AI 와 같은 이동·체력·판정 코드 위에서
@@ -1308,7 +1314,7 @@ export const BOSS_LOSS_DROP = 8;                 // 보스전 패배 시 트로�
 export const BOSS_FINAL_MIN = 1800;              // S조(선수) 최종 보스 관문 트로피
 const BOSS_BASE = {
   netmaster: {
-    key: 'boss_netmaster', name: '네트 마스터', who: '예린', whoEn: 'Yerin', vrm: 'boss_yerin', photo: './assets/boss_yerin.webp', tag: '전위의 마법사', icon: '🎯', style: 'netter', slot: 0, promo: true,
+    key: 'boss_netmaster', name: '네트 마스터', who: '예린', whoEn: 'Yerin', vrm: 'boss_yerin', photo: './assets/boss_yerin.webp', tag: '전위 스페셜리스트', icon: '🎯', style: 'netter', slot: 0, promo: true,
     desc: '앞코트에서 헤어핀·푸시로 발을 묶는 네트플레이어 — 초보도 2~3판이면 넘을 수 있어요',
     line: '네트 앞을 지배한다… 짧은 공을 조심해!',
     diff: Object.assign({}, DIFF.rookie, {
@@ -1340,7 +1346,7 @@ const BOSS_BASE = {
     reward: { keys: 1, chest: 'rare', title: null },
   },
   smasher: {
-    key: 'boss_smasher', name: '스매시 헌터', who: '유키', whoEn: 'Yuki', vrm: 'boss_yuki', photo: './assets/boss_yuki.webp', tag: '강타 사냥꾼', icon: '💥', style: 'attacker', slot: 2, promo: true,
+    key: 'boss_smasher', name: '스매시 헌터', who: '유키', whoEn: 'Yuki', vrm: 'boss_yuki', photo: './assets/boss_yuki.webp', tag: '파워 히터', icon: '💥', style: 'attacker', slot: 2, promo: true,
     desc: '조금이라도 뜨면 점프 스매시를 연사합니다 — 낮게 깔고 수비로 받아넘기세요',
     line: '높게 뜨는 순간이 너의 마지막이야!',
     diff: Object.assign({}, DIFF.pro, {
@@ -1361,7 +1367,7 @@ const BOSS_BASE = {
     reward: { keys: 2, chest: 'epic', premium: 'probox', title: null },
   },
   ruler: {
-    key: 'boss_ruler', name: '코트 지배자', who: '세아', whoEn: 'Seah', vrm: 'boss_seah', photo: './assets/boss_seah.webp', tag: '전후위 지배자', icon: '👑', style: 'allround', slot: 3, promo: true,
+    key: 'boss_ruler', name: '코트 지배자', who: '세아', whoEn: 'Seah', vrm: 'boss_seah', photo: './assets/boss_seah.webp', tag: '전후위 올라운더', icon: '👑', style: 'allround', slot: 3, promo: true,
     desc: '전위·후위를 자유롭게 오가며 빈 곳을 찌릅니다 — 코너를 넓게 쓰고 리듬을 빼앗으세요',
     line: '이 코트의 주인은 나다… 어디로 보낼지 보여 보아라!',
     diff: Object.assign({}, DIFF.pro, {
@@ -1380,8 +1386,8 @@ const BOSS_BASE = {
     reward: { keys: 3, chest: 'legend', title: { id: 'title_court_ruler', name: '코트 지배자', icon: '👑', gold: false, kind: 'title' } },
   },
   legend: {
-    key: 'boss_legend', name: '전설 챔피언', who: '선우', whoEn: 'Seonwoo', vrm: 'boss_seonwoo', photo: './assets/boss_seonwoo.webp', tag: 'S조 최종 고인물', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
-    desc: '진짜 고인물만 깨는 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다',
+    key: 'boss_legend', name: '전설 챔피언', who: '선우', whoEn: 'Seonwoo', vrm: 'boss_seonwoo', photo: './assets/boss_seonwoo.webp', tag: 'S조 최종 챔피언', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
+    desc: 'S조 최강의 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다',
     line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
     diff: Object.assign({}, DIFF.elite, {
       key: 'boss4', name: '전설 챔피언', tag: '🔥 최종 BOSS', short: 'BOSS',
@@ -1403,7 +1409,7 @@ const BOSS_BASE = {
 /* 슬롯(0 D→C · 1 C→B · 2 B~A · 3 자강→선수 · 4 S조 최종) → 보스 정의 */
 export const BOSSES = [BOSS_BASE.netmaster, BOSS_BASE.wall, BOSS_BASE.smasher, BOSS_BASE.ruler, BOSS_BASE.legend];
 export function bossOfSlot(slot) { const i = slot | 0; return (i >= 0 && i < BOSSES.length) ? BOSSES[i] : null; }
-/* v1.29.25 — 보스 5인방 고유 VRM·초상화 (파일명 ≠ 표시 이름: 유키=seonwoo.vrm→boss_yuki · 선우=yuki.vrm→boss_seonwoo) */
+/* v1.29.26 — 보스 5인방 고유 VRM·초상화 (파일명 ≠ 표시 이름: 유키=seonwoo.vrm→boss_yuki · 선우=yuki.vrm→boss_seonwoo) */
 export const BOSS_VRM_IDS = ['boss_yerin', 'boss_ayoung', 'boss_yuki', 'boss_seah', 'boss_seonwoo'];
 export function bossVrmId(slot) { const i = slot | 0; return (i >= 0 && i < BOSS_VRM_IDS.length) ? BOSS_VRM_IDS[i] : null; }
 export function bossLabel(b) { return b ? ((b.who ? b.who + ' · ' : '') + b.name) : ''; }

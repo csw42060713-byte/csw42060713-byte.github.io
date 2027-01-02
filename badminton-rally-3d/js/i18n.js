@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.25
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.26
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -119,12 +119,12 @@
   "9:16 스토리 카드": "#:# story card",
   "9일차 · 일반 상자 · 잠김": "Day # · Common Chest · Locked",
   "??? 미보유": "??? not owned",
-  "A→S 승급전 · 전후위 지배자": "A→S Promotion · Front-Back Ruler",
+  "A→S 승급전 · 전후위 올라운더": "A→S Promotion · Front-Back All-rounder",
   "A조 · 종합": "League A · All-round",
   "A조 · 종합 · 빈 곳만 정확히 찌른다": "League A · All-round · Snipes only the open spots",
   "BOSS 등장!": "BOSS appears!",
   "B~A조": "B~A leagues",
-  "B→A 승급전 · 강타 사냥꾼": "B→A Promotion · Smash Hunter",
+  "B→A 승급전 · 파워 히터": "B→A Promotion · Power Hitter",
   "B조 · 공격": "League B · Attack",
   "B조 · 공격 · 높게 뜨면 반드시 내려친다": "League B · Attack · Punishes every high lift",
   "C→B 승급전 · 지치지 않는 수비수": "C→B Promotion · Tireless Defender",
@@ -133,7 +133,7 @@
   "C조 · 속공 · 헤어핀과 푸시로 앞쪽을 흔든다": "League C · Fast attack · Shakes the front with hairpins and pushes",
   "C조 · 수비": "League C · Defense",
   "C조 · 수비 · 코트를 넓게 쓰는 랠리형": "League C · Defense · Covers the whole court",
-  "D→C 승급전 · 전위의 마법사": "D→C Promotion · Front-court Magician",
+  "D→C 승급전 · 전위 스페셜리스트": "D→C Promotion · Front-court Specialist",
   "D조": "League D",
   "D조 AI 자동 매칭 · 11점 · 단 1세트 · 보상 ×1": "League D AI · # pts · single set · ×# reward",
   "D조 · 브론즈": "League D · Bronze",
@@ -145,7 +145,7 @@
   "Lv.30 해금": "Unlock Lv.#",
   "Lv.44 해금": "Unlock Lv.#",
   "PERFECT 판정 12회": "# PERFECT calls",
-  "S조 최종 관문 · S조 최종 고인물": "League S final gate · League S final veteran",
+  "S조 최종 관문 · S조 최종 챔피언": "League S final gate · League S final champion",
   "km/h 스매시": "km/h smash",
   "m/s 이동": "m/s move",
   "vs 화력 공격형": "vs Power Attacker",
@@ -194,7 +194,7 @@
   "감정표현 발동 — 주먹 불끈": "Emote — Fist Pump",
   "감정표현 차단": "Block emotes",
   "감정표현은 득점 직후 · 서브 대기 · 휴식 중에 쓸 수 있어요": "Emotes can be used right after scoring, while waiting to serve, or at breaks",
-  "강타 사냥꾼": "Smash Hunter",
+  "파워 히터": "Power Hitter",
   "강화": "Upgrade",
   "강화 ›": "Upgrade ›",
   "강화 화면으로 이동": "Go to Upgrade",
@@ -704,6 +704,15 @@
   "시합 포기하고 메뉴로": "Give up and go to menu",
   "시합 화면으로": "Back to match screen",
   "시합에서 이기면 골드와 상자를 받아요 · 상자를 열면 골드·스킬 조각·스킨 파츠가 나와요": "Win a match for gold and a chest · chests give gold, skill shards and skin parts",
+  /* v1.29.26 — 🌌 다크 아레나 코트(무료) */
+  "다크 아레나": "Dark Arena",
+  "🌌 다크 아레나": "🌌 Dark Arena",
+  "다크": "Dark",
+  "무료": "Free",
+  "어두운 대회장에 핀조명이 꽂히는 블루·그린 투톤 코트 — LED 보드에 선명한 라인": "A blue-green two-tone court under arena pinspot lighting — crisp lines and LED boards",
+  "🌌 다크 아레나로 바꿨어요": "Switched to 🌌 Dark Arena",
+  "다크 아레나 코트를 쓰고 있어요": "You are using the Dark Arena court",
+  "다크 아레나 — 사용 중": "Dark Arena — in use",
   "실내 체육관 — 사용 중": "Indoor Gym — in use",
   "실버": "Silver",
   "실버 프로스트": "Silver Frost",
@@ -869,10 +878,10 @@
   "전술": "Tactics",
   "전술 미션": "Tactics missions",
   "전용 오라 + 참·스텐실 풀 세트": "Dedicated aura + full charm & stencil set",
-  "전위의 마법사": "Front-court Magician",
+  "전위 스페셜리스트": "Front-court Specialist",
   "전적 0승 0패 · 최장 랠리 0타": "Record #W #L · best rally #",
   "전체": "All",
-  "전후위 지배자": "Front-Back Ruler",
+  "전후위 올라운더": "Front-Back All-rounder",
   "절대영도 눈보라": "Absolute-zero Blizzard",
   "점수판": "Scoreboard",
   "점프": "Jump",
@@ -919,7 +928,7 @@
   "지금 코트에서: 오라 3겹 · 스윙 잔상 +20% · 임팩트 +10% — 진화하면 바로 이어집니다.": "On court now: aura # layers · swing trail +#% · impact +#% — evolving carries it straight over.",
   "지금이 바로! 성장의 기회! 다양한 아이템을 만나보세요!": "Right now! A chance to grow! Check out all the items!",
   "지치지 않는 수비수": "Tireless Defender",
-  "진짜 고인물만 깨는 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다": "The final gate only true veterans clear — you need reflexes, open-space attacks and mind games all at once",
+  "S조 최강의 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다": "The ultimate League S gate — you need reflexes, open-space attacks and mind games all at once",
   "진행 0/3 (게이지 0%)": "Progress #/# (gauge #%)",
   "진행 중": "In progress",
   "진화": "Evolve",
@@ -982,7 +991,7 @@
   "출석 캘린더 1일째 · 0/30 · 💰 150 G 받을 수 있어요": "Attendance calendar day # · #/# · 💰 # G ready to claim",
   "출석은 3일차부터 차례대로 받을 수 있어요": "Claim attendance in order starting from day #",
   "취소": "Cancel",
-  "치트 없는 진짜 고인물 관문 · 보상 🔑 +3 · 레전드 상자 +1 · 👑 그랜드 마스터 박스 +1 · 황금 칭호 전설 챔피언": "A true veteran gate without cheats · rewards 🔑 +# · Legend Chest +# · 👑 Grand Master Box +# · golden title Legend Champion",
+  "S조 최강의 최종 관문 · 보상 🔑 +3 · 레전드 상자 +1 · 👑 그랜드 마스터 박스 +1 · 황금 칭호 전설 챔피언": "The ultimate League S gate · rewards 🔑 +# · Legend Chest +# · 👑 Grand Master Box +# · golden title Legend Champion",
   "친구와 1:1 대전": "1v1 with a friend",
   "칭호": "Title",
   "카드 저장": "Save card",
@@ -1307,7 +1316,7 @@
       "라켓 던지기": "Racket Toss",
       "손흔들기": "Wave",
       "엄지척": "Thumbs up",
-      "S조 최종 고인물": "League S · Final Legend",
+      "S조 최종 챔피언": "League S · Final Champion",
       "지역 리그 유망주": "Regional league prospect",
       "시 대표 선수": "City representative",
       "전국 8강": "National top 8",
@@ -1827,7 +1836,7 @@
     };
     for (var k12 in ADD12) { if (Object.prototype.hasOwnProperty.call(ADD12, k12) && !Object.prototype.hasOwnProperty.call(DICT, k12)) DICT[k12] = ADD12[k12]; }
   })();
-  /* v1.29.25 — 👑 보스 5인방 고유 VRM: 이름(예린/아영/유키/세아/선우) · 보스전 카드 제목 ko→en */
+  /* v1.29.26 — 👑 보스 5인방 고유 VRM: 이름(예린/아영/유키/세아/선우) · 보스전 카드 제목 ko→en */
   (function () {
     var ADD13 = {
       "예린": "Yerin",
@@ -2542,7 +2551,7 @@
   ];
   /* v1.29.24 — RULES15: 라켓 랩(부위 이름 합성 · 진화 버튼) · 상점 남은 시간 카운트다운 EN */
   var RULES15 = [
-    /* v1.29.25 — 👑 보스 5인방 이름 합성 문장(토스트 · 매칭 레이더) */
+    /* v1.29.26 — 👑 보스 5인방 이름 합성 문장(토스트 · 매칭 레이더) */
     [/^🔥 승급전 BOSS · (.+) \((.+)\)$/, function (m) { return '🔥 Promotion BOSS · ' + trName(m[1]) + ' (' + trName(m[2]) + ')'; }],
     [/^(.+) 와 시합 시작!$/, function (m) { return trName(m[1]) + ' — match start!'; }],
     /* v1.29.24 — 3D 뷰어 스킨 설명(속성 진화 접두 · 미보유 잠금 문구) · 스킬 시전 표시 EN */

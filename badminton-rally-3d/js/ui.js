@@ -30,7 +30,7 @@ import {
   skinHowToGet, OBTAIN_LINE,
   /* v1.29.24 — ✨ 등급별 파편 합성 */
   GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveTier,
-} from './config.js?v=1.29.25';
+} from './config.js?v=1.29.26';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -51,14 +51,14 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, evolveInfo, evolveByShards,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태 */
   collectionState,
-} from './store.js?v=1.29.25';
+} from './store.js?v=1.29.26';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.29.25';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.25';
-import { AI_STYLES } from './ai.js?v=1.29.25';
+} from './progress.js?v=1.29.26';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.26';
+import { AI_STYLES } from './ai.js?v=1.29.26';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -91,7 +91,7 @@ export function chestSkinGradeKey(sk) {
  *   · 평면 SVG 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기
  *   · 런타임 WebGL 렌더러 추가 0 — 정적 <img> 만 사용 (A25 렉·WebGL 컨텍스트 0)
  * ============================================================ */
-export const PART_ICON_VER = '1.29.25';
+export const PART_ICON_VER = '1.29.26';
 export function partIconSrc(skinId, part) {
   if (!skinId || !part) return '';
   return './assets/parts/' + skinId + '_' + part + '.webp?v=' + PART_ICON_VER;
@@ -1540,7 +1540,7 @@ export class UI {
     if (k) k.textContent = (boss.final || slot === 4) ? '🏆 S조 최종 보스' : '🔥 승급전';
     if (ic) ic.textContent = boss.icon || '🔥';
     if (n) n.textContent = boss.name || 'BOSS';
-    /* v1.29.25 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) */
+    /* v1.29.26 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) */
     if (wh) { wh.textContent = boss.who || ''; wh.classList.toggle('hidden', !boss.who); }
     if (ph) {
       const src = boss.photo || (boss.vrm ? './assets/' + boss.vrm + '.webp' : '');
@@ -1596,7 +1596,7 @@ export class UI {
     if (pb) {
       pb.classList.toggle('hidden', !bReady);
       const t = document.getElementById('promo-banner-title'), sm = document.getElementById('promo-banner-sub');
-      /* v1.29.25 — 보스전 카드: 이름(예린 등) + 실제 초상화(assets/boss_*.webp) */
+      /* v1.29.26 — 보스전 카드: 이름(예린 등) + 실제 초상화(assets/boss_*.webp) */
       if (t) t.textContent = bs.def && bs.def.who
         ? (bs.final ? ('🏆 최종 보스 ' + bs.def.who + ' · ' + bs.def.name + '!') : ('🔥 승급 BOSS ' + bs.def.who + ' · ' + bs.def.name + '!'))
         : (bs.final ? ('🏆 최종 보스 ' + (bs.def ? bs.def.name : '') + '!') : ('🔥 승급 BOSS ' + (bs.def ? bs.def.name : '') + '!'));
@@ -1690,12 +1690,12 @@ export class UI {
             else { cls += ' cur'; stTxt = '🏆 트로피 ' + ARENAS[Math.min(ARENAS.length - 1, b.slot + 1)].min + ' 도달'; }
           }
           const rw = '보상 ' + bossRewardText(b);
-          /* v1.29.25 — 보스 5인 목록 카드: 실제 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) · 칭호 */
+          /* v1.29.26 — 보스 5인 목록 카드: 실제 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) · 칭호 */
           const photo = b.photo || (b.vrm ? './assets/' + b.vrm + '.webp' : '');
           return '<div class="' + cls + '" data-boss="' + b.key + '" data-boss-who="' + (b.who || '') + '" data-boss-vrm="' + (b.vrm || '') + '">' +
             '<span class="cbr-photo"><img src="' + photo + '" alt="' + (b.who || b.name) + '" width="40" height="40" loading="lazy" draggable="false" /><i class="cbr-ico">' + (b.icon || '🔥') + '</i></span>' +
             '<div class="cbr-mid"><b>' + (b.who ? '<span class="cbr-who">' + b.who + '</span> ' : '') + b.name + ' <em style="font-style:normal;color:#ffb37a;font-size:9.5px">' + sub + '</em></b>' +
-            '<small>' + (b.final ? '치트 없는 진짜 고인물 관문 · ' : '') + rw + '</small></div>' +
+            '<small>' + (b.final ? 'S조 최강의 최종 관문 · ' : '') + rw + '</small></div>' +
             '<span class="cbr-st">' + stTxt + '</span></div>';
         }).join('');
         const tch = titles.length
@@ -1797,7 +1797,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.25';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.26';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -3750,7 +3750,7 @@ export class UI {
     const b = boss || (st && st.boss) || null;
     const aiEl = $('#mm-ava-ai');
     if (aiEl) {
-      /* v1.29.25 — 보스 승급 매칭이면 VS 레이더에 보스 고유 초상화 + 이름(예린 등) */
+      /* v1.29.26 — 보스 승급 매칭이면 VS 레이더에 보스 고유 초상화 + 이름(예린 등) */
       if (b && b.photo) { aiEl.innerHTML = '<img src="' + b.photo + '" alt="' + (b.who || b.name || '') + '" width="30" height="30" draggable="false" />'; aiEl.classList.add('found', 'photo'); }
       else { aiEl.textContent = name || 'AI'; aiEl.classList.add('found'); aiEl.classList.remove('photo'); }
     }
@@ -3814,7 +3814,7 @@ export class UI {
     setBox($('#ob-sp-l'), 0, y0, x0, y1 - y0);
     setBox($('#ob-sp-r'), x1, y0, vw - x1, y1 - y0);
     setBox($('#ob-sp-ring'), x0, y0, x1 - x0, y1 - y0);
-    /* v1.29.25 — 🩹 로비/가방 스포트라이트의 [건너뛰기]: 상단 재화 칩·헤더와 겹치지 않게
+    /* v1.29.26 — 🩹 로비/가방 스포트라이트의 [건너뛰기]: 상단 재화 칩·헤더와 겹치지 않게
      *  말풍선 바로 위(공간이 없으면 아래) 오른쪽 정렬로 붙입니다. 화면 밖으로 나가지 않게 클램프. */
     const bub = $('#ob-sp-bubble');
     let bx = 8, by = 8, bw = 0, bh = 0;
@@ -4246,7 +4246,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.25" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.26" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -4983,7 +4983,7 @@ export class UI {
             : (pc > 0 ? '<span class="bs-equip">파츠 이어 모으기 · ' + pc + '/4</span>' : '<span class="bs-lock">🔒 상자에서 획득</span>'));
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (pc > 0 ? ' owned' : ' locked') + (eq ? ' equipped' : '') + (sel ? ' selected' : '') + (isGift ? ' ob-gift' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-parts="' + pc + '" data-fullset="' + (fullSet ? '1' : '0') + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.25" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.26" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><span class="bs-count' + (fullSet ? ' full' : '') + '">' + (fullSet ? '🏆 4/4 풀세트' : pc + '/4') + '</span></span></span>' +
           '</span>' +
@@ -6419,7 +6419,7 @@ export class UI {
       : ((c.kind === 'skin' && c.skinId && piecePart)
         ? '<i class="cr-ico cr-ico-piece"><img src="' + partIconSrc(c.skinId, piecePart) + '" alt="" width="160" height="160" draggable="false"></i>'
         : ((c.kind === 'skin' && c.skinId)
-          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.25" alt="" width="256" height="308" draggable="false"></i>'
+          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.26" alt="" width="256" height="308" draggable="false"></i>'
           : '<i class="cr-ico">' + c.icon + '</i>'));
     if (c.kind === 'dup') st.dupshown = (st.dupshown || 0) + 1;
     st.flipIdx = (st.flipIdx || 0) + 1;
@@ -7303,7 +7303,7 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.25';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.26';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
@@ -7312,8 +7312,8 @@ export class UI {
     const bossWrap = document.getElementById('vs-ai-ava-wrap');
     if (bossWrap) bossWrap.classList.toggle('boss', !!bossPhoto);
     if (oppAvEl) {
-      /* v1.29.25 — 보스전이면 상대 얼굴을 보스 고유 초상화(assets/boss_*.webp)로 */
-      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.25');
+      /* v1.29.26 — 보스전이면 상대 얼굴을 보스 고유 초상화(assets/boss_*.webp)로 */
+      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.26');
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = bossPhoto ? (this.game.bossWho ? (this.game.bossWho() || 'BOSS') : 'BOSS') : (oppAvId === 'harin' ? '하린' : '시우');
     }
@@ -8304,7 +8304,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.29.25';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.29.26';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

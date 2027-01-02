@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.29.25';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.29.26';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -27,7 +27,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   LEVEL, SKILL_SHARD_NEED, SKILL_COIN_COST, SHARD_EVOLVE, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveChance,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   COLLECTION_BONUS, COLLECTION_ONLINE_CAP, COLLECTION_STAT_KEYS, COLLECTION_STAT_NAME, collectionBonusOf, collectionBonusText, collectionTotals, collectionTotalsText, collectionGradeRuleText, collPct,
-} from './config.js?v=1.29.25';
+} from './config.js?v=1.29.26';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, spend, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -49,33 +49,33 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, addGradeShard, addGradeShards, craftPityOf, evolveInfo, evolveByShards, feederDailyState, feederDailyGrant,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태·축하 토스트 큐 */
   collectionState, collectionOwnedIds, takeCollectionToast, collectionToastQueue,
-} from './store.js?v=1.29.25';
+} from './store.js?v=1.29.26';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.29.25';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.25';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.25';
-import { mergeStaticScene } from './merge.js?v=1.29.25';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.25';
-import { Athlete } from './athlete.js?v=1.29.25';
-import { Opponent, AI_STYLES } from './ai.js?v=1.29.25';
-import { ShuttleView } from './shuttle.js?v=1.29.25';
-import { RestView } from './restview.js?v=1.29.25';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.25';
-import { Input } from './input.js?v=1.29.25';
-import { SwipeTrail } from './swipetrail.js?v=1.29.25';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.25';
-import { sfx } from './audio.js?v=1.29.25';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.25';
-import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.25';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.25';
-import { OnlineNet } from './online.js?v=1.29.25';
-import { racketSpecText, renderShareCard } from './card.js?v=1.29.25';
-import { RacketViewer } from './viewer.js?v=1.29.25';
+} from './progress.js?v=1.29.26';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.26';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.26';
+import { mergeStaticScene } from './merge.js?v=1.29.26';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.26';
+import { Athlete } from './athlete.js?v=1.29.26';
+import { Opponent, AI_STYLES } from './ai.js?v=1.29.26';
+import { ShuttleView } from './shuttle.js?v=1.29.26';
+import { RestView } from './restview.js?v=1.29.26';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.26';
+import { Input } from './input.js?v=1.29.26';
+import { SwipeTrail } from './swipetrail.js?v=1.29.26';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.26';
+import { sfx } from './audio.js?v=1.29.26';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.26';
+import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.26';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.26';
+import { OnlineNet } from './online.js?v=1.29.26';
+import { racketSpecText, renderShareCard } from './card.js?v=1.29.26';
+import { RacketViewer } from './viewer.js?v=1.29.26';
 
-const APP_VER = '1.29.25';
+const APP_VER = '1.29.26';
 /* v1.29.24 — 서브 스윙 임팩트 프레임까지의 시간(초). 스윙 hitP 도달 시각과 발사 시각을 맞춥니다 */
 const SERVE_IMPACT_S = 0.07;
 /* v1.29.24 — 🌐 결과·공유 카드 날짜/공유 문구도 영문 모드에 맞춥니다 */
@@ -521,7 +521,7 @@ const ui = new UI({
     return true;
   },
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? ((G.rival.boss && G.rival.boss.who) ? G.rival.boss.who : G.rival.name) : 'AI')),
-  /* v1.29.25 — 👑 보스 5인방 고유 초상화(assets/boss_*.webp) · 이름(예린/아영/유키/세아/선우) — 점수판·도전 시트·인트로 공용 */
+  /* v1.29.26 — 👑 보스 5인방 고유 초상화(assets/boss_*.webp) · 이름(예린/아영/유키/세아/선우) — 점수판·도전 시트·인트로 공용 */
   bossPhoto: () => ((G.rival && G.rival.boss && G.rival.boss.photo) ? G.rival.boss.photo : null),
   bossWho: () => ((G.rival && G.rival.boss) ? (G.rival.boss.who || '') : ''),
   bossLabel: () => ((G.rival && G.rival.boss) ? bossLabel(G.rival.boss) : ''),
@@ -999,7 +999,7 @@ function rivalAvatarIdFor(id) {
   return null;
 }
 /* ============================================================
- * v1.29.25 — 👑 보스 5인방 고유 VRM 지연 로딩 규칙
+ * v1.29.26 — 👑 보스 5인방 고유 VRM 지연 로딩 규칙
  *   · 일반 로비·일반 랭크전: 기존처럼 반대 성별(시우↔하린) 라이벌만 사용 — 보스 VRM 은 한 바이트도 안 받습니다.
  *   · 보스전(G.rival.boss) 입장/대기 시점에만 해당 보스 1명(boss_vrmId, 슬롯 0~4)을 로드+캐시(HTTP·SW 런타임 캐시).
  *   · 승우 님 추가 요청(즉시 반영): 튜토리얼(1~5구질 코트 실습) 상대 진영 = 보스 3번 '세아'(boss5_h.vrm 압축본) —
@@ -1012,7 +1012,7 @@ function bossVrmIdFor(bossOrSlot) {
   return bossVrmId(bossOrSlot == null ? currentBossSlot() : (bossOrSlot | 0));
 }
 function currentRivalVrmWant() {
-  if (tutorialOppOn()) return 'boss_seah';        /* v1.29.25 — 튜토리얼 상대 진영 = 보스 3번 세아(boss5_h.vrm) */
+  if (tutorialOppOn()) return 'boss_seah';        /* v1.29.26 — 튜토리얼 상대 진영 = 보스 3번 세아(boss5_h.vrm) */
   if (G.training || G.tutorial) return null;
   if (G.rival && G.rival.boss) return bossVrmIdFor(G.rival.boss);
   if (isOnline()) return onlinePeerAvatar();
@@ -1072,7 +1072,7 @@ function setPeerAvatar(av) {
 }
 function syncRivalVrm(forceAvatar) {
   const forced = normalizePeerAvatar(forceAvatar);
-  /* v1.29.25 — 보스전이면 보스 고유 VRM(boss_*), 튜토리얼이면 세아(boss_seah), 아니면 기존 반대 성별(시우↔하린)·온라인 상대 */
+  /* v1.29.26 — 보스전이면 보스 고유 VRM(boss_*), 튜토리얼이면 세아(boss_seah), 아니면 기존 반대 성별(시우↔하린)·온라인 상대 */
   const want = ((!G.training && !G.tutorial) || tutorialOppOn()) ? (forced || currentRivalVrmWant()) : null;
   if (!want) { if (rivalVrmCtl || rivalVrmStatus === 'loading') detachRivalVrm(); return; }
   if (rivalVrmCtl && rivalVrmId === want) {
@@ -1095,7 +1095,7 @@ function loadRivalVrm(id) {
     try {
       if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
       const mod = await vrmModP; vrmModRef = mod;
-      /* v1.29.25 — 보스 고유 VRM 은 원본 의상·색을 그대로 살립니다(rival:false → 크림슨 재채색 안 함) */
+      /* v1.29.26 — 보스 고유 VRM 은 원본 의상·색을 그대로 살립니다(rival:false → 크림슨 재채색 안 함) */
       const isBossVrm = /^boss_/.test(String(id));
       const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: !isBossVrm, boss: isBossVrm, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
       rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
@@ -2935,12 +2935,15 @@ function resolvePlayerHit(now) {
     : (fxStyle === 'burst' ? 'arc' : fxStyle);
   if (isFever) {
     fx.smash(hitPos, face.effect, (2.05 + fxEvo * 0.06) * powK, dirV, { evo: fxEvo, style: 'burst' });
+    G.lastImpactRing = fx.impactRing(hitPos, 1.25 + 0.3 * qp); G.impactRingN = (G.impactRingN || 0) + 1;
     G.shake = Math.max(G.shake || 0, 0.025 * Math.sqrt(powK));
     G.kick = Math.max(G.kick || 0, 0.2);
     G.punch = Math.max(G.punch || 0, 1);
     screenFlash(pal.hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
     fx.smash(hitPos, face.effect, (1.55 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
+    /* v1.29.26 — 💥 노란 임팩트 링: 점프 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
+    if (type === 'jumpSmash' && q !== 'late') { G.lastImpactRing = fx.impactRing(hitPos, 1.15 + 0.35 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     G.shake = Math.max(G.shake || 0, 0.013 * Math.sqrt(powK));
     /* v1.28.76 — 아래 대입이 위 히트스톱 블록의 kick(0.22)을 더 작은 값으로 덮어쓰던 것 수정(Math.max) */
     G.kick = Math.max(G.kick || 0, 0.14);
@@ -2950,6 +2953,8 @@ function resolvePlayerHit(now) {
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
     fx.smash(hitPos, face.effect, (1.05 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
+    /* v1.29.26 — 💥 노란 임팩트 링: 지면 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
+    if (type === 'smash' && q !== 'late') { G.lastImpactRing = fx.impactRing(hitPos, 0.9 + 0.3 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     G.kick = Math.max(G.kick || 0, 0.1 * qp);
     G.shake = Math.max(G.shake || 0, 0.009 * qp * Math.sqrt(powK));   // v1.28.76 — 일반 스매시에도 미세 카메라 셰이크
     G.punch = Math.max(G.punch || 0, 0.38 * qp);
@@ -3198,7 +3203,7 @@ function aiReturn(hit) {
   if (contact.y < 1.0 && type === 'drive') type = 'lift';
   /* v1.29.24 — 패턴을 읽은 AI 는 네트 앞에서 무리한 클리어·드라이브·네트 대신 안전한 리프트로 되돌립니다
    *  (감사 실측: 반복 드롭·헤어핀에서 AI 의 네트 앞 드라이브·클리어·어설픈 네트가 아웃·네트로 실점하던 것을 정리) */
-  if (anticK >= 0.3 && type !== 'smash' && contact.z < 2.4) type = 'lift';
+  if (anticK >= 0.3 && type !== 'smash' && type !== 'cut' && contact.z < 2.4) type = 'lift';
   const errBase = diff.aimErr * style.err * (q === 'perfect' ? 0.5 : q === 'good' ? 0.85 : 1.5);
   const staminaF = 1 + (1 - opponent.stamina / opponent.maxStamina) * 0.9;
   /* v1.29.24 — 같은 구질 반복 읽기: AI 가 이번 공의 패턴을 예측했으면
@@ -3223,6 +3228,10 @@ function aiReturn(hit) {
   } else if (type === 'drop' || type === 'net') {
     tx = (iRear ? crossSide : mySide) * (0.55 + Math.random() * 1.15);
     tz = -1.35 - Math.random() * 0.75;
+  } else if (type === 'cut') {
+    /* v1.29.26 — AI 수비 커트: 낮게 네트를 넘겨 상대 전위~서비스라인 앞에 뚝 떨어지는 짧은 블록 */
+    tx = (Math.random() < 0.55 ? crossSide : mySide) * (0.5 + Math.random() * 1.1);
+    tz = -1.5 - Math.random() * 0.95;
   } else if (type === 'drive') {
     tx = (Math.random() < 0.6 ? crossSide : mySide) * (1.2 + Math.random() * 1.1);
     tz = -2.9 - Math.random() * 2.2;
@@ -3238,7 +3247,7 @@ function aiReturn(hit) {
     tz = -(5.15 + Math.random() * 0.85);
   }
   // 상대가 뒤에 있으면 앞으로, 앞에 있으면 뒤로 (전후 흔들기)
-  if (type !== 'smash') {
+  if (type !== 'smash' && type !== 'cut') {
     if (P.z < -4.6) tz = Math.max(tz, -2.6);
     if (P.z > -2.2) tz = Math.min(tz, -3.9);
   }
@@ -3256,14 +3265,14 @@ function aiReturn(hit) {
   let openW = 0;
   if (pSide !== 0 && (offK > 0.02 || campBoost > 0)) {
     const span = type === 'smash' ? [1.9, 2.7] : (type === 'drive' ? [1.6, 2.4]
-      : ((type === 'drop' || type === 'net') ? [0.85, 1.5] : [1.8, 2.6]));
+      : ((type === 'drop' || type === 'net' || type === 'cut') ? [0.85, 1.5] : [1.8, 2.6]));
     const wantX = -pSide * (span[0] + Math.random() * (span[1] - span[0]));
     openW = Math.min(0.92, readK * Math.min(1, offK + campBoost));
     tx = tx * (1 - openW) + wantX * openW;
   }
   // 전후 빈 공간: 상대가 깊게 서 있으면 앞으로(드롭·푸시는 더 짧게), 앞에 서 있으면 뒤로 깊게
   let depthW = 0;
-  if (type !== 'smash' && readK > 0.05) {
+  if (type !== 'smash' && type !== 'cut' && readK > 0.05) {
     if (P.z < -4.2) {
       const wantZ = (type === 'drop' || type === 'net') ? -(1.0 + Math.random() * 0.5) : -(1.25 + Math.random() * 0.65);
       depthW = Math.min(0.8, readK * 0.85);
@@ -3275,7 +3284,7 @@ function aiReturn(hit) {
     }
   }
   /* 앞으로 유도한 드롭 뒤엔 네트로 전진해 압박 (상대가 리프트하면 다음은 공격) */
-  if (type === 'drop' || type === 'net') opponent.advanceT = 1.6;
+  if (type === 'drop' || type === 'net' || type === 'cut') opponent.advanceT = 1.6;
   if (type === 'smash') opponent.advanceT = 1.2;
   /* 검증용 — 이번 AI 타구의 타깃과 빈 공간 판단 값 (v1.28.43: 구종 습관 값 포함) */
   const habit = aiHabitEval(diff);
@@ -3312,8 +3321,14 @@ function aiReturn(hit) {
     else { type = 'clear'; tz = COURT.HALF_L + 0.7 + Math.random() * 1.1; }        // 백아웃
   }
 
-  let angle = type === 'smash' ? -(9 + Math.random() * 5) : (type === 'clear' || type === 'lift' ? 50 : (type === 'drive' ? 3 : 0));
-  let sol = solveShot(contact, { x: tx, z: tz }, type === 'net' ? 'drop' : (type === 'lift' ? 'lift' : type), { angle });
+  let angle = type === 'smash' ? -(9 + Math.random() * 5) : (type === 'clear' || type === 'lift' ? 50 : (type === 'drive' ? 3 : (type === 'cut' ? 5 : 0)));
+  let sol = solveShot(contact, { x: tx, z: tz }, (type === 'net' || type === 'cut') ? 'drop' : (type === 'lift' ? 'lift' : type),
+    type === 'cut' ? { angle, passNeed: 0.14, pick: 'clearance' } : { angle });
+  /* v1.29.26 — AI 수비 커트가 풀리지 않으면(낮은 타점) 네트를 확실히 넘는 각으로 한 번 더 */
+  if (!sol.ok && type === 'cut') {
+    const solC = solveShot(contact, { x: tx * 0.8, z: -(1.7 + Math.random() * 0.6) }, 'drop', { angle: 26 });
+    if (solC.ok) sol = solC;
+  }
   /* v1.29.24 — 같은 구질 반복 읽기: 낮은 타점에서 목표가 너무 짧으면(네트 앞에 뜴 드롭) 솔버가 되돌아올 수 있는
    *  궤도를 찾지 못해 폴백(직선 16m/s)이 네트에 걸립니다(감사 실측: 반복 드롭·헤어핀에서 AI NET 오류의 주원인).
    *  패턴을 읽은 상태(anticK≥0.3)에서는 깊은 클리어로 안전하게 넘깁니다. */
@@ -3383,6 +3398,8 @@ function aiReturn(hit) {
   /* v1.28.78 — 상대 스매시·강타 임팩트에도 히트 플래시 0.08초 + 세기 제곱(k*k) 셰이크 */
   if (type === 'smash' || (type === 'drive' && q !== 'late')) {
     const hpA = new THREE.Vector3(contact.x, contact.y, contact.z);
+    /* v1.29.26 — AI 스매시 임팩트에도 같은 노란 확장 링(0.22초) */
+    if (type === 'smash') { G.lastImpactRing = fx.impactRing(hpA, 0.95 + 0.25 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     const hfA = fx.hitFlashAt(hpA, type === 'smash' ? qp : 0.7, FEEL.HIT_FLASH_S);
     G.lastHitFlash = hfA; G.hitFlashN = (G.hitFlashN || 0) + 1;
     if (type === 'smash') {
@@ -5104,7 +5121,7 @@ function queueQuickMatch(opt) {
   const dur = opt.dur != null ? Math.max(300, Math.round(opt.dur)) : Math.round(_mmPickDuration() * 1000);
   const promo = promoReady();
   const rival = promo ? leaguePromoRival() : null;
-  /* v1.29.25 — 보스 승급 매칭이면 레이더 VS 카드에 보스 이름(예린 등)과 실제 초상화를 띄웁니다 */
+  /* v1.29.26 — 보스 승급 매칭이면 레이더 VS 카드에 보스 이름(예린 등)과 실제 초상화를 띄웁니다 */
   const bossNow = (rival && rival.boss) ? rival.boss : null;
   const oppName = bossNow ? (bossNow.who || rival.name) : (rival ? rival.name : (arenaInfo(save.trophy || 0).arena.name + ' 리그 라이벌'));
   ui.showMatchQueue({ dur, me: _playerDisplayName(), title: promo ? '🔥 승급 도전 매칭' : '🏸 시합 매칭', headline: '상대를 찾는 중…', boss: bossNow });
@@ -6136,17 +6153,22 @@ function updatePlayerBody(dt, speed) {
    *  움직일 때 그 쪽으로 다리를 벌려 앉습니다. +1이 라켓 쪽(포핸드, 월드 -x),
    *  -1이 백핸드(+x)입니다. */
   let sideDef = 0, sideDefDir = 0;
+  /* v1.29.26 — 풀 리치 사이드 수비 런지 발동 조건(승우 님 현장 조건):
+   *  "몸쪽으로 올때는 그대로 수비하면 될거같아" · "사이드로 확 갈때만 이렇게 받게" ·
+   *  "수비 바로 앞에 오는데 런지 해버리면 안되는거 알지?"
+   *  → 양쪽 끝(포핸드 끝 / 백핸드 끝)으로 크게 빠진 공(|착지x − 내x| ≥ 0.85m)일 때만 켭니다.
+   *    몸쪽·정면 코앞(0.85m 미만)으로 오는 스매시·드라이브는 기존 수비 자세(defend) 그대로 —
+   *    풀 리치 런지 0. 측면 급이동(drift)도 같은 쪽으로 1.8m/s 이상 날아갈 때만 보조로 더합니다. */
   if (defend > 0.22 && !G.sh.serveHold) {
     const land = incomingLanding();
     const off = land ? land.x - P.x : 0;          // + 백핸드 / - 포핸드
-    const reach = Math.max(0, Math.min(1, (Math.abs(off) - 0.08) / 0.55));
-    /* 몸 기준 옆 속도(+ = 라켓 쪽). 수비 중 옆으로 빠르게 움직이면 그 쪽으로
-     *  다리를 벌립니다. 셔틀 착지점이 거의 정면이어도 몸이 옆으로 날아가면 켜집니다. */
+    const FAR_SIDE = 0.85, FAR_SPAN = 0.35;
+    const reach = Math.max(0, Math.min(1, (Math.abs(off) - FAR_SIDE) / FAR_SPAN));
     const latV = -vx * Math.cos(G.bodyYaw || 0) + vz * Math.sin(G.bodyYaw || 0);
-    const drift = Math.max(0, Math.min(1, (Math.abs(latV) - 0.45) / 1.15));
+    const towardBall = off === 0 ? 0 : (((latV > 0) === (off < 0)) ? 1 : 0);
+    const drift = Math.abs(off) > 0.60 ? Math.max(0, Math.min(1, (Math.abs(latV) - 1.8) / 1.2)) * towardBall : 0;
     sideDef = Math.max(0, Math.min(1, Math.max(reach, drift) * Math.min(1, defend * 1.45)));
-    if (Math.abs(off) > 0.08) sideDefDir = off < 0 ? 1 : -1;
-    else if (Math.abs(latV) > 0.35) sideDefDir = latV > 0 ? 1 : -1;
+    if (sideDef > 0.02) sideDefDir = Math.abs(off) > 0.08 ? (off < 0 ? 1 : -1) : (latV > 0 ? 1 : -1);
   }
   /* v1.20 — 온라인 상대 아바타에 같은 자세를 재현하도록 값을 보관합니다 */
   P.sideDefPose = sideDef;
@@ -7914,7 +7936,7 @@ function tutorialBallEnd(who, reason) {
 
 function tutorialUpdate(dt) {
   const t = G.tutorial;
-  /* v1.29.25 — 튜토리얼 상대 진영(세아 VRM): 튜토리얼에서는 opponent.update 가 쉬므로(공은 발사기가 공급)
+  /* v1.29.26 — 튜토리얼 상대 진영(세아 VRM): 튜토리얼에서는 opponent.update 가 쉬므로(공은 발사기가 공급)
    *  여기서 상대 VRM 포즈·페이드 인을 매 프레임 동기화합니다. (VRM 없음→절차형 아바타 그대로) */
   if (rivalVrmCtl && rivalVrmCtl.attached && opponent && opponent.athlete) {
     try { rivalVrmCtl.sync(opponent.athlete, dt); } catch (e) { /* 무시 */ }
@@ -9415,6 +9437,10 @@ window.__SR = {
   back: { step: () => handleBackStep(), state: () => window.__csBackState(), handle: () => window.__csHandleBack(), exitOk: () => performExitApp(), exitCancel: () => hideExitConfirm() },
   jumpSmash: () => (G.matchStats && G.matchStats.jumpSmash) || 0,
   fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count,
+    /* v1.29.26 — 💥 노란 임팩트 링 상태 */
+    kRing: [fx.kRing.visible, +fx.kRingMat.opacity.toFixed(2), fx.kRing.position.toArray().map(v => +v.toFixed(2)), +fx.kRing.scale.x.toFixed(2),
+      fx.kinfo ? { dur: fx.kinfo.dur, t: +fx.kinfo.t.toFixed(3), s0: +fx.kinfo.s0.toFixed(2), s1: +fx.kinfo.s1.toFixed(2) } : null],
+    kColor: '#' + fx.kRingMat.color.getHexString(), kCount: fx.kRingCount, lastImpactRing: G.lastImpactRing || null, impactRingN: G.impactRingN || 0,
     /* v1.20 검증용 — 셔틀콕 비행 잔상 */
     shTrail: shuttleView.trail.pts.length, shDraw: shuttleView.trail.geo.drawRange.count, shAge: +shuttleView.trail.maxAge.toFixed(2) }),
   tick: (dt) => stepGame(dt || 1 / 60),

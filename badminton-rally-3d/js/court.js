@@ -2,9 +2,9 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.29.25';
-import { COURT } from './config.js?v=1.29.25';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.25';
+import { mergeSubtree } from './merge.js?v=1.29.26';
+import { COURT } from './config.js?v=1.29.26';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.26';
 
 const TAU = Math.PI * 2;
 /* v1.28.91 — 비등방성 필터 상한: Math.min(8, renderer.capabilities.getMaxAnisotropy()) 를 코트 텍스처 전체에 일관 적용(드로우콜 증가 0) */
@@ -23,8 +23,8 @@ export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 1
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x17604a, local: 0x17604a };   // v1.28.91 — 노출·조명 상향에도 흰 라인 대비 유지(≥3.0:1) 위해 실사 매트 틴트 −10%
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.29.25',
-  mat: './assets/textures/bwf-mat.webp?v=1.29.25',
+  wood: './assets/textures/gym-wood.webp?v=1.29.26',
+  mat: './assets/textures/bwf-mat.webp?v=1.29.26',
 };
 
 /* ============================================================
@@ -2554,6 +2554,7 @@ export function buildGym(scene, renderer) {
     if (sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver) sunsetSkin.net.waver.update(dt);
     if (blossomSkin && blossomSkin.net && blossomSkin.net.waver) blossomSkin.net.waver.update(dt);
     if (blossomSkin && blossomSkin.group.visible && blossomSkin.petals) blossomSkin.petals.update(dt);
+    if (darkSkin && darkSkin.net && darkSkin.net.waver) darkSkin.net.waver.update(dt);
     /* v1.28.76 — 코트 바닥 광택(sheen) 미세 일렁임 — 천장 조명이 살아 움직이는 느낌 */
     if (group.visible) {
       /* v1.28.83 — 실사 매트(photo)일 때는 sheen 을 조금 낮춰(0.34→0.24) PVC 결이 광택에 씻기지 않게 */
@@ -2606,7 +2607,7 @@ export function buildGym(scene, renderer) {
    * ============================================================ */
   /* v1.28.66 — 해변·나이트 네온 코트는 부팅 시 동기 생성하지 않고, 스킨을 고를 때만(또는 유휴 워밍업에서)
    *  지연 생성합니다. 기본 체육관만 쓰는 사용자는 부팅에서 두 코트 전체(텍스처·메시) 비용을 아낍니다. */
-  let beachSkin = null, neonSkin = null, sunsetSkin = null, blossomSkin = null;
+  let beachSkin = null, neonSkin = null, sunsetSkin = null, blossomSkin = null, darkSkin = null;
   function ensureBeach() {
     if (!beachSkin) {
       _deferBig = false;
@@ -2649,8 +2650,20 @@ export function buildGym(scene, renderer) {
     }
     return blossomSkin;
   }
+  /* v1.29.26 — 🌌 다크 아레나(프로 대회 핀조명) — 고를 때만 지연 생성 */
+  function ensureDark() {
+    if (!darkSkin) {
+      _deferBig = false;
+      darkSkin = buildDarkArenaCourt(scene, root);
+      darkSkin._env.renderer = renderer;
+      darkSkin.group.visible = (skinId === 'dark');
+      try { mergeSubtree(darkSkin.group); } catch (e) { /* 무시 */ }
+    }
+    return darkSkin;
+  }
   const SKY = {
     gym: { bg: 0xe6f3fb, fog: 0xe4f1fa, density: 0.0034 },
+    dark: { bg: 0x05070f, fog: 0x070a14, density: 0.0058 },
     beach: { bg: 0x9fd0ee, fog: 0xdceef8, density: 0.0030 },
     neon: { bg: 0x060a16, fog: 0x0a1024, density: 0.0072 },
     sunset: { bg: 0xff9a56, fog: 0xff9e6e, density: 0.0040 },
@@ -2693,6 +2706,15 @@ export function buildGym(scene, renderer) {
     windowLight.color.setHex(0xffd0a0); windowLight.intensity = 0.5;
     lampA.intensity = 0; lampB.intensity = 0;
   }
+  /* v1.29.26 — 🌌 다크 아레나: 주변(헴·림)은 짙게 죽이고 키라이트만 차가운 핀조명처럼 코트에 쏩니다 */
+  function lightDark() {
+    hemi.color.setHex(0x4a66b0); hemi.groundColor.setHex(0x0a1226); hemi.intensity = 0.46;
+    key.color.setHex(0xf2f8ff); key.position.set(-2.5, 15, 3.2); key.intensity = 2.75;
+    key.shadow.intensity = 0.72;
+    rim.color.setHex(0x5a8cff); rim.position.set(6.5, 7, -10); rim.intensity = 0.95;
+    windowLight.color.setHex(0x3a63ff); windowLight.intensity = 0.45;
+    lampA.intensity = 0; lampB.intensity = 0;
+  }
   function lightBlossom() {
     hemi.color.setHex(0xdff4ff); hemi.groundColor.setHex(0xd8f0c8); hemi.intensity = 1.22;
     key.color.setHex(0xfff6e0); key.position.set(-7, 15, 9); key.intensity = 2.12;
@@ -2708,12 +2730,14 @@ export function buildGym(scene, renderer) {
     group.visible = next === 'gym';
     if (next === 'beach') ensureBeach();
     if (next === 'neon') ensureNeon();
+    if (next === 'dark') ensureDark();
     if (next === 'sunset') ensureSunset();
     if (next === 'blossom') ensureBlossom();
     if (beachSkin) beachSkin.group.visible = next === 'beach';
     if (neonSkin) neonSkin.group.visible = next === 'neon';
     if (sunsetSkin) sunsetSkin.group.visible = next === 'sunset';
     if (blossomSkin) blossomSkin.group.visible = next === 'blossom';
+    if (darkSkin) darkSkin.group.visible = next === 'dark';
     if (next !== 'gym') { crowdCheer = 0; arms.count = 0; }   // v1.28.43 — 다른 스킨으로 가면 관중 환호도 끔
     const sky = SKY[next];
     if (scene.background && scene.background.isColor) scene.background.setHex(sky.bg);
@@ -2723,12 +2747,14 @@ export function buildGym(scene, renderer) {
     else if (next === 'neon') { lightNeon(); neonSkin.ensureEnv(); }
     else if (next === 'sunset') { lightSunset(); sunsetSkin.ensureEnv(); }
     else if (next === 'blossom') { lightBlossom(); blossomSkin.ensureEnv(); }
+    else if (next === 'dark') { lightDark(); darkSkin.ensureEnv(); }
     else { lightGym(); setStage(stageId); }
     // 금속 반사 환경도 스킨에 맞춥니다(실내 → 야외 → 야경 → 노을 → 봄)
     scene.environment = next === 'beach' ? beachSkin.env()
       : next === 'neon' ? neonSkin.env()
       : next === 'sunset' ? sunsetSkin.env()
-      : next === 'blossom' ? blossomSkin.env() : ensureGymEnv().texture;
+      : next === 'blossom' ? blossomSkin.env()
+      : next === 'dark' ? darkSkin.env() : ensureGymEnv().texture;
     return skinId;
   }
 
@@ -2737,7 +2763,7 @@ export function buildGym(scene, renderer) {
   return {
     group, root, key, setStage, updateStage, setSkin,
     ensureEnv: ensureGymEnv,
-    warmSkins: () => { ensureBeach(); ensureNeon(); ensureSunset(); ensureBlossom(); return true; },
+    warmSkins: () => { ensureBeach(); ensureNeon(); ensureSunset(); ensureBlossom(); ensureDark(); return true; },
     get envRT() { return ensureGymEnv(); },
     /* v1.28.43 — 관중 반응·전자 점수판 */
     cheer, setScore,
@@ -2773,11 +2799,11 @@ export function buildGym(scene, renderer) {
     themes: Object.keys(STAGE_THEME),
     skin: () => skinId,
     /* v1.28.66 — 해변·나이트 네온 코트 업그레이드 검증용 상태 */
-    skinLook: () => (skinId === 'beach' && beachSkin ? beachSkin.look() : skinId === 'neon' && neonSkin ? neonSkin.look() : skinId === 'sunset' && sunsetSkin ? sunsetSkin.look() : skinId === 'blossom' && blossomSkin ? blossomSkin.look() : null),
+    skinLook: () => (skinId === 'beach' && beachSkin ? beachSkin.look() : skinId === 'neon' && neonSkin ? neonSkin.look() : skinId === 'sunset' && sunsetSkin ? sunsetSkin.look() : skinId === 'blossom' && blossomSkin ? blossomSkin.look() : skinId === 'dark' && darkSkin ? darkSkin.look() : null),
     /* 스킨별로 셔틀콕 대비(어두운 후광)를 조금 더 줘야 하는지 — main.js가 셔틀에 적용 */
-    shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : skinId === 'sunset' ? 1.3 : skinId === 'blossom' ? 1.45 : 1),
+    shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : skinId === 'sunset' ? 1.3 : skinId === 'blossom' ? 1.45 : skinId === 'dark' ? 0.9 : 1),
     /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
-    ringBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'blossom' ? 1.35 : skinId === 'sunset' ? 1.15 : 1),
+    ringBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'blossom' ? 1.35 : skinId === 'sunset' ? 1.15 : skinId === 'dark' ? 1.2 : 1),
     /* v1.29.24 — 궤적 예고선 색·세기·굵기 조정.
      *  나이트 네온: 어두운 인디고 바탕 + 시안·마젠타 네온 라인이라 레몬 옐로(#ffe14d)가 유독 튀고 두꺼워 보입니다.
      *  낙하 링과 같은 골드 계열(#ffd45a)로 낮추고 세기 0.86배·굵기 0.90배로 네온 팔레트에 어울리게 맞춥니다. */
@@ -2785,13 +2811,15 @@ export function buildGym(scene, renderer) {
      *  낙하 링과 같은 진한 앰버(#ff8a1a)로 바꾸고 세기·굵기를 살짝 올려 같은 급으로 또렷하게. */
     arcStyle: () => (skinId === 'neon' ? { color: 0xffd45a, mul: 0.86, size: 0.90 }
       : skinId === 'beach' ? { color: 0xff8a1a, mul: 1.06, size: 1.04 }
+      : skinId === 'dark' ? { color: 0xffe14d, mul: 1.08, size: 1.06 }
       : { color: 0xffe14d, mul: 1, size: 1 }),
     /* v1.28.76 — 그래픽 입체감: 네트 출렁! · 접지 그림자 · 바닥 광택 검증/구동 API */
     netWave: (amp, x, dir) => {
       const cur = skinId === 'beach' && beachSkin && beachSkin.net ? beachSkin.net.waver
         : skinId === 'neon' && neonSkin && neonSkin.net ? neonSkin.net.waver
         : skinId === 'sunset' && sunsetSkin && sunsetSkin.net ? sunsetSkin.net.waver
-        : skinId === 'blossom' && blossomSkin && blossomSkin.net ? blossomSkin.net.waver : gymWaver;
+        : skinId === 'blossom' && blossomSkin && blossomSkin.net ? blossomSkin.net.waver
+        : skinId === 'dark' && darkSkin && darkSkin.net ? darkSkin.net.waver : gymWaver;
       const r = cur.hit(amp == null ? 0.14 : amp, x == null ? 0 : x, dir == null ? 1 : dir);
       return { hits: r, skin: skinId };
     },
@@ -2801,6 +2829,7 @@ export function buildGym(scene, renderer) {
       neon: neonSkin && neonSkin.net && neonSkin.net.waver ? neonSkin.net.waver.state() : null,
       sunset: sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver ? sunsetSkin.net.waver.state() : null,
       blossom: blossomSkin && blossomSkin.net && blossomSkin.net.waver ? blossomSkin.net.waver.state() : null,
+      dark: darkSkin && darkSkin.net && darkSkin.net.waver ? darkSkin.net.waver.state() : null,
       skin: skinId,
     }),
     /* v1.28.83 — 실사급 코트 텍스처 상태(검증용): 원목 마루 · 녹색 PVC 매트 · 타일 반복 · 적용 여부 */
@@ -2877,6 +2906,7 @@ export function buildGym(scene, renderer) {
       if (neonSkin && neonSkin.net && neonSkin.net.waver) neonSkin.net.waver.resetPeak();
       if (sunsetSkin && sunsetSkin.net && sunsetSkin.net.waver) sunsetSkin.net.waver.resetPeak();
       if (blossomSkin && blossomSkin.net && blossomSkin.net.waver) blossomSkin.net.waver.resetPeak();
+      if (darkSkin && darkSkin.net && darkSkin.net.waver) darkSkin.net.waver.resetPeak();
       return true;
     },
     contact: (i, x, z, s) => { setContact(i | 0, x, z, s == null ? 0.98 : s); return true; },
@@ -4740,6 +4770,315 @@ function buildSunsetCourt(scene, root) {
       pbr: { net: { rough: !!net.netMesh.material.roughnessMap, bump: !!net.netMesh.material.bumpMap, size: net.netPbr.size } },
       net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
       mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL },
+    }),
+  };
+}
+
+/* ============================================================
+ *  v1.29.26 — 🌌 다크 아레나 (dark) — 프로 대회 조명 코트 (신규 6번째 코트 · 무료 기본 선택)
+ *   · 천장·관중석은 짙은 네이비/차콜로 낮추고 코트 매트(블루 에이프런 + 그린 코트) 위만
+ *     핀조명처럼 쨍하게 대비를 살립니다. (Shadow Map 추가 0 · 새 Light 0 — 기존 hemi/key/rim 톤만 교체)
+ *   · 테두리 LED 보드 `COURT SMASH OPEN · SEOUL` + 또렷한 흰 코트 라인 + 반투명 라이트콘 2개(가산 1콜)
+ *   · 관중석 배경 1장(2048×1024) + 어두운 하늘 돔 1장(1024×512) — 가볍게
+ * ============================================================ */
+function paintDarkArenaSky(g, w, h) {
+  const grd = g.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0.00, '#04060d');
+  grd.addColorStop(0.45, '#070b18');
+  grd.addColorStop(0.72, '#0a1226');
+  grd.addColorStop(1.00, '#05070f');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  let sd = 260102;
+  const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  /* 천장 트러스 라인 + 먼 조명 점 */
+  g.strokeStyle = 'rgba(120,150,220,0.10)'; g.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const y = h * (0.12 + i * 0.075);
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (i % 2 ? 10 : -8)); g.stroke();
+  }
+  for (let i = 0; i < 60; i++) {
+    const x = rnd() * w, y = h * (0.05 + rnd() * 0.5);
+    const r = 2 + rnd() * 4;
+    const lg = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    lg.addColorStop(0, 'rgba(190,220,255,0.55)'); lg.addColorStop(1, 'rgba(120,160,255,0)');
+    g.fillStyle = lg; g.beginPath(); g.arc(x, y, r * 3, 0, TAU); g.fill();
+  }
+  g.__darkSkyLamps = 60;
+}
+
+function paintDarkArenaBackdrop(g, w, h) {
+  const WW = 26.6, PXM = w / WW;
+  const Y = (y) => h - y * PXM;
+  let seed = 260126;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  /* 어두운 아레나 벽 */
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0.00, '#05070f');
+  bg.addColorStop(0.55, '#0a1122');
+  bg.addColorStop(0.82, '#0d1730');
+  bg.addColorStop(1.00, '#060a14');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  /* 관중석(어둡게) — 4단 계단 + 사람 실루엣 */
+  const tiers = [3.1, 4.2, 5.3, 6.4];
+  tiers.forEach((ty, ti) => {
+    const y = Y(ty);
+    g.fillStyle = 'rgba(16,26,52,' + (0.55 + ti * 0.08).toFixed(2) + ')';
+    g.fillRect(0, y, w, h * 0.11);
+    g.fillStyle = 'rgba(70,100,170,0.16)'; g.fillRect(0, y, w, 3);
+    for (let i = 0; i < 150; i++) {
+      const cx = rnd() * w, ch = 16 + rnd() * 12, cy = y + 10 + rnd() * 16;
+      const tone = 46 + Math.floor(rnd() * 46);
+      g.fillStyle = 'rgb(' + Math.round(tone * 0.55) + ',' + Math.round(tone * 0.72) + ',' + Math.round(tone * 1.25) + ')';
+      g.beginPath(); g.arc(cx, cy, 3.4 + rnd() * 1.6, 0, TAU); g.fill();
+      g.fillRect(cx - 4.5, cy + 3, 9, 12 + rnd() * 6);
+    }
+  });
+  /* 핀조명 빔 3개(배경 위 희미한 삼각 빛) */
+  for (const bx of [w * 0.22, w * 0.5, w * 0.78]) {
+    const lg = g.createLinearGradient(bx, 0, bx, Y(0.5));
+    lg.addColorStop(0, 'rgba(120,170,255,0.20)'); lg.addColorStop(1, 'rgba(120,170,255,0)');
+    g.fillStyle = lg;
+    g.beginPath(); g.moveTo(bx - 30, 0); g.lineTo(bx + 30, 0); g.lineTo(bx + 210, Y(0.4)); g.lineTo(bx - 210, Y(0.4)); g.closePath(); g.fill();
+  }
+  /* 바닥 띠 */
+  g.fillStyle = '#05080f'; g.fillRect(0, Y(2.4), w, h - Y(2.4));
+  g.__darkSeats = 4 * 150;
+}
+
+function buildDarkArenaCourt(scene, root) {
+  const g = new THREE.Group();
+  g.name = 'skin-dark';
+  g.visible = false;
+  root.add(g);
+
+  /* 어두운 천장·하늘 돔 */
+  const domeTex = canvasTex(1024, 512, paintDarkArenaSky);
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(74, 20, 12),
+    new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, fog: false, toneMapped: false })
+  );
+  sky.position.y = -4;
+  sky.name = 'dark-sky';
+  g.add(sky);
+
+  /* 파 엔드 어두운 관중석 배경 */
+  const backdropTex = canvasTex(2048, 1024, paintDarkArenaBackdrop);
+  backdropTex.anisotropy = Math.min(8, _anisoCap);
+  const backdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(26.6, 13.3),
+    new THREE.MeshBasicMaterial({ map: backdropTex, toneMapped: false, fog: false })
+  );
+  backdrop.position.set(0, 6.65, 13.2);
+  backdrop.rotation.y = Math.PI;
+  backdrop.name = 'dark-backdrop';
+  g.add(backdrop);
+
+  /* 아레나 바닥 — 짙은 차콜 */
+  const floorTex = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#0b0f1a'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(90,120,180,0.08)'; c.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      c.beginPath(); c.moveTo((i * w) / 4, 0); c.lineTo((i * w) / 4, h); c.stroke();
+      c.beginPath(); c.moveTo(0, (i * h) / 4); c.lineTo(w, (i * h) / 4); c.stroke();
+    }
+    noiseFill(c, w, h, 8);
+  }, { repeat: [8, 8] });
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ map: floorTex, color: 0x1a2236, roughness: 0.82, metalness: 0.08 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -0.02, 4);
+  floor.receiveShadow = true;
+  floor.name = 'dark-floor';
+  g.add(floor);
+
+  /* 코트 매트 — 블루 에이프런 + 그린 코트(투톤) · 핀조명 대비 */
+  const matW = COURT.MAT.x * 2, matL = COURT.MAT.z * 2;
+  const matTex = canvasTex(512, 1024, (c, w, h) => {
+    const SX = w / matW, SZ = h / matL;
+    /* 블루 에이프런 */
+    const ag = c.createLinearGradient(0, 0, w, h);
+    ag.addColorStop(0, '#1b4fa8'); ag.addColorStop(0.5, '#16408c'); ag.addColorStop(1, '#123577');
+    c.fillStyle = ag; c.fillRect(0, 0, w, h);
+    const fx0 = (matW / 2 - COURT.DX - 0.16) * SX, fx1 = w - fx0;
+    const fz0 = (matL / 2 - COURT.HALF_L - 0.16) * SZ, fz1 = h - fz0;
+    const fw = fx1 - fx0, fh = fz1 - fz0;
+    /* 그린 코트(밝고 쨍한 대회 매트) */
+    const gx = c.createLinearGradient(fx0, fz0, fx0, fz1);
+    gx.addColorStop(0, '#12a678'); gx.addColorStop(0.5, '#0f976d'); gx.addColorStop(1, '#0c845f');
+    c.fillStyle = gx; c.fillRect(fx0, fz0, fw, fh);
+    /* 핀조명 받는 듯한 밝은 풀 — 중앙 상단 하이라이트 */
+    c.save(); c.translate(w / 2, fz0 + fh * 0.46); c.scale(0.78, 1);
+    const rg = c.createRadialGradient(0, 0, 8, 0, 0, fh * 0.52);
+    rg.addColorStop(0, 'rgba(210,255,235,0.30)'); rg.addColorStop(0.5, 'rgba(160,255,220,0.12)'); rg.addColorStop(1, 'rgba(160,255,220,0)');
+    c.fillStyle = rg; c.fillRect(-w, -h, w * 2, h * 2); c.restore();
+    /* 가장자리 그늘 — 대비를 위해 살짝만 */
+    for (const s of [0, w - 70]) {
+      const eg = c.createLinearGradient(s, 0, s + 70, 0);
+      if (s === 0) { eg.addColorStop(0, 'rgba(4,10,26,0.32)'); eg.addColorStop(1, 'rgba(4,10,26,0)'); }
+      else { eg.addColorStop(0, 'rgba(4,10,26,0)'); eg.addColorStop(1, 'rgba(4,10,26,0.32)'); }
+      c.fillStyle = eg; c.fillRect(s, fz0, 70, fh);
+    }
+    /* 매트 이음매 + 미세 입자 */
+    c.strokeStyle = 'rgba(0,0,0,0.13)'; c.lineWidth = 2;
+    for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(fx0, fz0 + (fh / 10) * i); c.lineTo(fx1, fz0 + (fh / 10) * i); c.stroke(); }
+    noiseFill(c, w, h, 6);
+    paintCourtDecal(c, w * 0.5, h * 0.5 - 247, 91, '#eafff4', 0.12);
+    paintCourtDecal(c, w * 0.5, h * 0.5 + 247, 91, '#eafff4', 0.12);
+    /* 필드 테두리: 딥 블루 + 화이트 트림 */
+    c.strokeStyle = '#0d2f6b'; c.lineWidth = 11; c.strokeRect(fx0, fz0, fw, fh);
+    c.strokeStyle = '#eaf4ff'; c.lineWidth = 4; c.strokeRect(fx0 + 7, fz0 + 7, fw - 14, fh - 14);
+  });
+  const mat = new THREE.Mesh(
+    new THREE.PlaneGeometry(matW, matL),
+    new THREE.MeshStandardMaterial({ map: matTex, color: 0xffffff, roughness: 0.48, metalness: 0.05, envMapIntensity: 1.0 })
+  );
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.y = 0.004;
+  mat.receiveShadow = true;
+  mat.name = 'dark-mat';
+  g.add(mat);
+  const sheen = addSheenPlane(g, matW, matL, 0.006, 'dark-sheen');
+  sheen.material.opacity = 0.24;
+  sheen.material.color.setHex(0x9fd8ff);
+
+  /* 선명한 흰 코트 라인 */
+  const lineMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.36, metalness: 0, emissive: 0xdff0ff, emissiveIntensity: 0.42,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  buildCourtLines(g, lineMat, 0.012);
+
+  /* 프로 네트 — 어두운 기둥 + 밝은 테이프 */
+  const net = buildProNet(g, {
+    post: 0x101a2c, trim: 0xeaf4ff, trimGlow: 0xa8d0ff, trimGlowI: 0.4,
+    tapeTop: '#ffffff', tapeMid: '#eef6ff', tapeLow: '#d6e6fa', tapeEdge: '#8fa9cc',
+    tapeEmissive: 0xcfe4ff, tapeGlow: 0.38,
+    netDark: 'rgba(8,16,34,0.62)', netLight: 'rgba(228,242,255,0.97)', netKnot: 'rgba(255,255,255,0.98)',
+    netEmissive: 0xbcd8ff, netGlowI: 0.3,
+    band: 0xeaf4ff, bandGlow: 0xa8d0ff, bandGlowI: 0.36,
+    shadowCol: 0x03060e, shadowOp: 0.3,
+    cordCol: 0xeaf4ff, wireCol: 0xbcd8ff,
+  });
+
+  /* 테두리 LED 보드 — 'COURT SMASH OPEN · SEOUL' (백보드 + 좌우 사이드보드) */
+  const ledTex = canvasTex(1024, 96, (c, w, h) => {
+    c.fillStyle = '#071226'; c.fillRect(0, 0, w, h);
+    const lg = c.createLinearGradient(0, 0, 0, h);
+    lg.addColorStop(0, 'rgba(40,110,255,0.35)'); lg.addColorStop(0.5, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,220,180,0.30)');
+    c.fillStyle = lg; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#8fe9ff'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4);
+    c.font = '900 52px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#f2fbff';
+    c.fillText('COURT SMASH OPEN  ·  SEOUL', w / 2, h / 2 + 2);
+  });
+  const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false, fog: false });
+  const ledBack = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.90, 0.12), ledMat);
+  ledBack.position.set(0, 0.62, 10.9);
+  ledBack.name = 'dark-led-back';
+  g.add(ledBack);
+  const ledSideTex = canvasTex(1024, 96, (c, w, h) => {
+    c.fillStyle = '#061024'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#7ee0ff'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4);
+    c.font = '900 50px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#f2fbff';
+    c.fillText('COURT SMASH OPEN  ·  SEOUL', w / 2, h / 2 + 2);
+  });
+  const ledSideMat = new THREE.MeshBasicMaterial({ map: ledSideTex, toneMapped: false, fog: false });
+  for (const sx of [-1, 1]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 17.5), ledSideMat);
+    b.position.set(sx * (COURT.DX + 2.3), 0.58, 1.2);
+    b.name = 'dark-led-side' + (sx < 0 ? 'L' : 'R');
+    g.add(b);
+  }
+
+  /* 관중 실루엣 스트립 (어둡게 · 24×3m · z 10.6) */
+  const crowdTex = canvasTex(2048, 256, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    let sd3 = 260126;
+    const rnd = () => { sd3 = (sd3 * 1664525 + 1013904223) >>> 0; return sd3 / 4294967296; };
+    for (let i = 0; i < 130; i++) {
+      const x = rnd() * w, y = h * (0.42 + rnd() * 0.42), r = 20 + rnd() * 12;
+      const t = 18 + Math.floor(rnd() * 26);
+      c.fillStyle = 'rgb(' + Math.round(t * 0.6) + ',' + Math.round(t * 0.8) + ',' + Math.round(t * 1.5) + ')';
+      c.beginPath(); c.arc(x, y - r, r * 0.62, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(x, y + r * 0.55, r * 0.86, r * 1.05, 0, 0, TAU); c.fill();
+      if (rnd() < 0.16) {
+        c.strokeStyle = 'rgba(150,200,255,0.55)'; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(x + r * 0.7, y + r * 0.4); c.lineTo(x + r * 0.9, y - r * 0.7); c.stroke();
+      }
+    }
+  });
+  crowdTex.anisotropy = Math.min(8, _anisoCap);
+  const crowd = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 3.0),
+    new THREE.MeshBasicMaterial({ map: crowdTex, transparent: true, alphaTest: 0.30, side: THREE.DoubleSide, fog: false, toneMapped: false, color: 0x9fb6e0 })
+  );
+  crowd.position.set(0, 4.1, 10.6);
+  crowd.rotation.y = Math.PI;
+  crowd.name = 'dark-crowd';
+  g.add(crowd);
+
+  /* 핀조명 라이트콘 2개(반투명 가산 · 1콜) */
+  const coneTex = canvasTex(64, 256, (c, w, h) => {
+    const lg = c.createLinearGradient(0, 0, 0, h);
+    lg.addColorStop(0, 'rgba(190,225,255,0.85)'); lg.addColorStop(0.55, 'rgba(150,200,255,0.35)'); lg.addColorStop(1, 'rgba(120,180,255,0)');
+    c.fillStyle = lg; c.fillRect(0, 0, w, h);
+    const sg = c.createLinearGradient(0, 0, w, 0);
+    sg.addColorStop(0, 'rgba(0,0,0,1)'); sg.addColorStop(0.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,1)');
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = sg; c.fillRect(0, 0, w, h);
+  });
+  const coneGeo = new THREE.ConeGeometry(2.25, 8.2, 26, 1, true);
+  const coneMat = new THREE.MeshBasicMaterial({
+    map: coneTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, color: 0xbfe0ff,
+  });
+  const cones = new THREE.InstancedMesh(coneGeo, coneMat, 2);
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    [-1.7, 1.7].forEach((cx, i) => { v.set(cx, 5.9, 0.4); q.identity(); m4.compose(v, q, s); cones.setMatrixAt(i, m4); });
+    cones.instanceMatrix.needsUpdate = true; cones.frustumCulled = false; cones.name = 'dark-cones'; g.add(cones);
+  }
+
+  /* 스코어보드 뒤 헤일로(딥 블루) — 가산 1콜 */
+  const halos = addGlowHalos(g, [
+    [-6.5, 4.6, 12.2, 4.4, 2.8, '#3f7cff'], [6.5, 4.6, 12.2, 4.4, 2.8, '#3f7cff'], [0, 2.2, 12.3, 5.0, 1.8, '#1fd3a8'],
+  ], { name: 'dark-halos', opacity: 0.30 });
+
+  const env = { tex: null, renderer: null };
+  const ensureEnv = () => {
+    if (env.tex || !env.renderer) return env.tex;
+    const eq = canvasTex(256, 128, (c, w, h) => {
+      const grd = c.createLinearGradient(0, 0, 0, h);
+      grd.addColorStop(0, '#05070f'); grd.addColorStop(0.42, '#0b1430'); grd.addColorStop(0.52, '#1b4fa8');
+      grd.addColorStop(0.62, '#12a678'); grd.addColorStop(0.75, '#0d5c8c'); grd.addColorStop(1, '#070b16');
+      c.fillStyle = grd; c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(200,230,255,0.6)'; c.fillRect(w * 0.32, h * 0.10, w * 0.12, 6); c.fillRect(w * 0.56, h * 0.10, w * 0.12, 6);
+      c.fillStyle = 'rgba(140,220,255,0.45)'; c.fillRect(0, h * 0.50, w, 3);
+    });
+    const pmrem = new THREE.PMREMGenerator(env.renderer);
+    env.tex = pmrem.fromEquirectangular(eq).texture;
+    eq.dispose(); pmrem.dispose();
+    return env.tex;
+  };
+
+  return {
+    group: g, env: () => env.tex, ensureEnv, _env: env, net,
+    look: () => ({
+      backdrop: { name: backdrop.name, w: 26.6, h: 13.3, z: 13.2, tex: [backdropTex.image.width, backdropTex.image.height],
+        seats: (backdropTex.image.getContext('2d') || {}).__darkSeats | 0 },
+      sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height], lamps: (domeTex.image.getContext('2d') || {}).__darkSkyLamps | 0 },
+      crowd: { name: crowd.name, w: 24, h: 3.0, z: 10.6, tex: [crowdTex.image.width, crowdTex.image.height] },
+      led: { back: ledBack.name, sides: 2, text: 'COURT SMASH OPEN · SEOUL', tex: [ledTex.image.width, ledTex.image.height] },
+      cones: { name: cones.name, instances: cones.count, opacity: +coneMat.opacity.toFixed(2), additive: coneMat.blending === THREE.AdditiveBlending, height: 8.2, radius: 2.25 },
+      halos: { count: halos.count, additive: halos.additive, size: halos.size, drawCalls: 1 },
+      mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL, twoTone: true },
+      sheen: { name: sheen.name, mat: +sheen.material.opacity.toFixed(2), color: '#' + sheen.material.color.getHexString() },
+      net: { tex: [net.netTex.image.width, net.netTex.image.height], tapeMap: !!net.tapeMesh.material.map, tapeH: 0.078, cell: 8 },
+      pbr: { net: { rough: !!net.netMesh.material.roughnessMap, bump: !!net.netMesh.material.bumpMap, size: net.netPbr.size } },
     }),
   };
 }
