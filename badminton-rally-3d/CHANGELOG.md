@@ -44,6 +44,8 @@
 - `test/static_scan_12913.py` — js 29 · 주석 5,499 · **흡수 0 · 구문 0 · esbuild 0 · 미선언 0**.
 - **`test/verify-v12926.py` 17/17 PASS** (57.0s) — Z1 버전 1.29.26 통일·1.29.25 잔존 0 · Z2 static_scan · Z3 dist↔court-smash sha256 · Z4 소스 불변식 · A 다크 아레나(무료 보유·선택·LED·콘2·투톤·관중석 600) · B/B3 노란 임팩트 링(스매시·점프 스매시 · #ffe14d · 0.22s · 0.42→4.16 확장·페이드 소멸) · C1 정면 코앞 런지 0 · C2 포핸드 끝 · C3 백핸드 끝 · C4 런지 포즈 실측(골반 0.518/0.522 · 35° · 헤드 ∓1.44/1.28) · D AI 커트 비율 · E EN 번역 · G0/G1 스매시·점프 스매시 자세 실측 · G2 필수 캡처 5장 · F 콘솔 0.
 - 캡처(`downloads/`): `v12926-jumpsmash-strip.png`(측면 7단계) · `v12926-groundsmash-strip.png`(측면 8단계) · `v12926-side-lunge-fh-390.png` · `v12926-side-lunge-bh-390.png` · `v12926-dark-arena-390.png` · 추가 `v12926-impact-ring-390.png` · `v12926-side-lunge-center-390.png` (직접 열어 관통·반전·라켓 방향 확인).
+- **배포**: 커밋 `a05eed7` → `main` 푸시 완료(f90174a..a05eed7) · GitHub Actions `pages-build-deployment` **53301088411 success**.
+- **라이브 스모크 PASS**: `/court-smash/`(독립 배포본) index·sw.js **1.29.26** · 로컬 dist 해시 7/7 일치 — `js/app.min.js` `a166bc75171a` · `js/i18n.min.js` `ba8f5eff96ee` · `css/style.min.css` `db235d1311d4` · `index.html` `91496e0c0771` · `sw.js` `527dfd0e03ae` · `js/vrm-avatar.js` `1afc85aa38ce` · `privacy.html` `293cd2a35e11`. `/badminton-rally-3d/`(소스 미러) index·sw.js **1.29.26**(1.29.25 잔존 0) · `index.html` `a594a45b11a8` · `sw.js` `89e749151be3` · `js/main.js` `97c277c2a4cf` · `js/athlete.js` `b23ef5c3815e` · `js/court.js` `53b5cf408dc3` · `js/effects.js` `c7c6e6a51c77` = 로컬 소스.
 - 남음/한계: 비라켓(왼)팔의 '반대쪽 뒤로 수평' 카운터밸런스는 기존 균형팔(허리 옆 굽힘) 유지 — 어깨 리그 축 제약으로 완전 수평 신전은 미구현 · 실기기(A25) 체감·발열 미검증 · 벤치 각 3판 표본(승률만 참고).
 
 ## v1.29.25 — 2027-01-02 (토요일 👑 보스 5인방 고유 VRM 배치 · 🗓️ 60일 시즌제 설계 · 🎓 튜토리얼 상대 세아 · 🩹 건너뛰기 위치 마감)
