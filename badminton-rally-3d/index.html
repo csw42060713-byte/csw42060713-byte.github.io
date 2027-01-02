@@ -53,11 +53,11 @@
 </script>
 <!-- v1.28.91 — importmap 을 head 로 이동(아래 modulepreload·preload 보다 먼저 있어야 'three' 를 해석해 바로 병렬 다운로드) -->
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js?v=1.29.21" } }
+{ "imports": { "three": "./vendor/three.module.js?v=1.29.22" } }
 </script>
 <!-- v1.28.91 — 첫 로딩 단축: 선택 캐릭터 VRM·지연 모듈을 app.min.js 파싱을 기다리지 않고 즉시 병렬 다운로드
      · 저장값(localStorage: courtsmash.save.v1)의 avatar 를 읽어 시우/하린 동적 선택(기본 시우)
-     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.29.21' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
+     · VRM fetch URL 은 js/vrm-avatar.js 의 loader.load 와 같은 './assets/vrm/{id}.vrm?v=1.29.22' (crossorigin=anonymous = fetch same-origin 자격증명과 일치) -->
 <script>
 (function () {
   try {
@@ -75,9 +75,9 @@
     window.__SR_VRM_PRELOAD = av;
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
-    l.href = './assets/vrm/' + av + '.vrm?v=1.29.21';
+    l.href = './assets/vrm/' + av + '.vrm?v=1.29.22';
     document.head.appendChild(l);
-    var pre = ['./js/vrm-avatar.js?v=1.29.21', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
+    var pre = ['./js/vrm-avatar.js?v=1.29.22', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js'];
     for (var i = 0; i < pre.length; i++) {
       var m = document.createElement('link');
       m.rel = 'modulepreload'; m.href = pre[i];
@@ -86,7 +86,7 @@
   } catch (e) { /* preload 실패는 로딩에 영향 없음(지연 import 가 그대로 받음) */ }
 })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=1.29.21" />
+<link rel="stylesheet" href="./css/style.css?v=1.29.22" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1a16'/%3E%3Cpath d='M32 12v40M20 20l24 24M44 20L20 44' stroke='%23d8ff5e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='50' r='6' fill='%23fff'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -187,7 +187,7 @@
       var img = new Image();
       img.onload = function () { S.imgLoaded = true; S.stage(46); };
       img.onerror = function () { S.imgError = true; };
-      img.src = 'assets/keyart-splash.jpg?v=1.29.21';
+      img.src = 'assets/keyart-splash.jpg?v=1.29.22';
     } catch (e) { /* 무시 */ }
     paint();
     requestAnimationFrame(step);
@@ -202,7 +202,7 @@
          시합·가방 3D 히어로(라켓/캐릭터)·3D 보기는 그대로 3D 유지! (2D 로비는 키아트 자체로 깔끔하게 · 탭 팝업 없음)
          하린 머리 위 하트·시우 톡! 반응은 가방 > 코트·의상 3D 캐릭터 히어로와 인게임 세리머니에서 보여 줍니다 -->
     <div id="lobby-keyart" class="lobby-keyart" aria-hidden="true">
-      <img id="lobby-keyart-img" src="./assets/lobby-keyart-duo.webp?v=1.29.21" alt="" draggable="false" decoding="async" />
+      <img id="lobby-keyart-img" src="./assets/lobby-keyart-duo.webp?v=1.29.22" alt="" draggable="false" decoding="async" />
       <span class="lk-shade" aria-hidden="true"></span>
     </div>
     <!-- v1.28.91 — 셔틀콕 SVG 심볼(로고·골드 CTA·시합 독 탭 공용) -->
@@ -232,7 +232,7 @@
       <!-- v1.28.78 — 사파이어 블루·시안·골드 로비 상단: 좌측 시우/하린 실제 얼굴 아바타 + LV.N + XP 바 · 우측 골드·열쇠·체육관·설정 -->
       <header class="sb-top v78-top">
         <div class="v78-id">
-          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.21" alt="" width="44" height="44" draggable="false" /></span>
+          <span class="v78-ava" id="lobby-ava" role="button" tabindex="0" aria-label="내 닉네임 변경"><img id="lobby-av" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.22" alt="" width="44" height="44" draggable="false" /></span>
           <div id="lobby-xp" class="lobby-xp v78-idm" role="status" aria-label="레벨과 경험치">
             <span class="v78-idrow"><b class="v78-name" id="lobby-name" role="button" tabindex="0" aria-label="내 닉네임 변경">시우</b><b class="lx-lv" id="lobby-lv">LV.1</b></span>
             <span class="lx-bar"><i id="lobby-xp-fill" style="width:0%"></i></span>
@@ -301,8 +301,8 @@
             <path d="M24 66 l3.2 7.2 7.2 3.2 -7.2 3.2 -3.2 7.2 -3.2 -7.2 -7.2 -3.2 7.2 -3.2 z" fill="#eafcff" opacity=".95"/>
             <path d="M231 8 l2.4 5.4 5.4 2.4 -5.4 2.4 -2.4 5.4 -2.4 -5.4 -5.4 -2.4 5.4 -2.4 z" fill="#ffffff" opacity=".95"/>
             <g filter="url(#llDs)">
-              <text x="26" y="35" transform="skewX(-12)" class="ll-t1" textLength="118" lengthAdjust="spacingAndGlyphs">COURT</text>
-              <text x="70" y="74" transform="skewX(-12)" class="ll-t2" textLength="168" lengthAdjust="spacingAndGlyphs">SMASH</text>
+              <text x="26" y="35" transform="skewX(-12)" class="ll-t1" fill="url(#llFill)" textLength="118" lengthAdjust="spacingAndGlyphs">COURT</text>
+              <text x="70" y="74" transform="skewX(-12)" class="ll-t2" fill="url(#llFill)" textLength="168" lengthAdjust="spacingAndGlyphs">SMASH</text>
             </g>
             <use href="#cs-shuttle" x="170" y="0" width="46" height="46" transform="rotate(-14 193 23)"/>
           </svg>
@@ -341,7 +341,7 @@
           <button id="train-open" class="m-tab dock-item"><i>🎯</i><b data-i18n="훈련장">훈련장</b><small data-i18n="6구질">6구질</small></button>
           <button id="online-duel-btn" class="m-tab dock-item"><i>⚔️</i><b>1:1</b><small data-i18n="실시간">실시간</small></button>
         </nav>
-        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.29.21</span></footer>
+        <footer class="m-foot"><span>COURT SMASH</span><span class="dot">·</span><span>v1.29.22</span></footer>
       </div>
 
       <!-- ============ 🎒 가방 화면 (v1.28.52) ============ -->
@@ -411,7 +411,7 @@
         <button id="setup-close" class="setup-close" aria-label="닫기" data-i18n-aria="닫기">✕</button>
       </div>
 
-      <!-- v1.29.21 — 🌐 언어 즉시 번역 토글: 누르는 즉시(새로고침 0회) 이 모달·로비·이후 모든 화면이 해당 언어로 바뀝니다 -->
+      <!-- v1.29.22 — 🌐 언어 즉시 번역 토글: 누르는 즉시(새로고침 0회) 이 모달·로비·이후 모든 화면이 해당 언어로 바뀝니다 -->
       <section class="setup-sec setup-lang-sec" id="lang-sec">
         <h3 data-i18n="언어 / Language">🌐 언어 / Language</h3>
         <div class="seg lang-seg" id="lang-group" role="tablist" aria-label="언어 선택">
@@ -503,7 +503,7 @@
           <b>튜토리얼 다시 하기</b>
           <span class="tgl-sub">이동·서브·리시브·스매시 4단계</span>
         </button>
-        <!-- v1.29.21 — 언제든 한눈에 보는 카드형 튜토리얼 상세 가이드 -->
+        <!-- v1.29.22 — 언제든 한눈에 보는 카드형 튜토리얼 상세 가이드 -->
         <button id="setup-tut-guide" class="toggle-btn wide tut-guide-btn" type="button">
           <span class="tgl-ico">📖</span>
           <b>튜토리얼 상세 가이드</b>
@@ -606,7 +606,7 @@
     <!-- v1.28.83 — 2줄 레이아웃: 1줄 닉네임(최대 10자 온전히) / 2줄 🏆 N + 슬림 체력 바 · 서브 점은 아바타 모서리 배지 -->
     <div class="scoreboard vs-hud" role="status" aria-label="점수판">
       <div class="sb-team me">
-        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.21" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava me" id="vs-my-ava-wrap"><img id="vs-my-ava" src="./assets/vrm/siwoo-thumb.jpg?v=1.29.22" alt="" width="34" height="34" draggable="false" /></span>
         <i class="serve-dot" id="serve-me"></i>
         <div class="sbt-info">
           <div class="sbt-top">
@@ -639,7 +639,7 @@
           </div>
         </div>
         <i class="serve-dot" id="serve-ai"></i>
-        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.29.21" alt="" width="34" height="34" draggable="false" /></span>
+        <span class="sbt-ava ai" id="vs-ai-ava-wrap"><img id="vs-ai-ava" src="./assets/vrm/harin-thumb.jpg?v=1.29.22" alt="" width="34" height="34" draggable="false" /></span>
       </div>
     </div>
 
@@ -840,7 +840,7 @@
       <!-- v1.28.91 — 🔥 보스전 결과 배너(격파/패배 + 보상 · 재도전 안내) -->
       <div class="res-boss hidden" id="res-boss"></div>
 
-      <!-- v1.29.21 — 비매품 프리미엄 등급 박스 잡팟 드롭 배너 -->
+      <!-- v1.29.22 — 비매품 프리미엄 등급 박스 잡팟 드롭 배너 -->
       <div class="res-premium hidden" id="res-premium"></div>
 
       <!-- v1.28.19 — 인생 스매시 · 슬로모션 리플레이 · 9:16 공유 카드 -->
@@ -907,7 +907,7 @@
   <!-- ================= CHEST OPEN · 상자 개봉 3단계 연출 (v1.28.66) ================= -->
   <div id="chestopen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chest-title">
     <div class="chest-card co-card" id="co-card">
-      <!-- v1.29.21 — 스크린리더 카드 공개 안내(시각적으로 숨김 · aria-live polite) -->
+      <!-- v1.29.22 — 스크린리더 카드 공개 안내(시각적으로 숨김 · aria-live polite) -->
       <div class="co-sr sr-only" id="co-live" aria-live="polite" aria-atomic="true"></div>
       <div class="co-head">
         <span class="co-kicker">🎁 상자 개봉</span>
@@ -916,13 +916,13 @@
         <span class="co-left" id="co-left">남은 3장</span>
       </div>
       <!-- v1.28.91 — 브롤스타즈급 상자 손맛: 남은 보상 개수 카운트 배지(3 → 2 → 1) -->
-      <div class="co-countdown" id="co-countdown" aria-live="polite"><span class="cd-lbl">남은 보상</span><b class="cd-num" id="co-cd-num">3</b><span class="cd-txt" id="co-cd-txt">→ 2 → 1</span><!-- v1.29.21 — 색맹 대비: 티저 등급을 기호+라벨로 병기 --><span class="co-gbadge hidden" id="co-gbadge" aria-hidden="true"></span></div>
+      <div class="co-countdown" id="co-countdown" aria-live="polite"><span class="cd-lbl">남은 보상</span><b class="cd-num" id="co-cd-num">3</b><span class="cd-txt" id="co-cd-txt">→ 2 → 1</span><!-- v1.29.22 — 색맹 대비: 티저 등급을 기호+라벨로 병기 --><span class="co-gbadge hidden" id="co-gbadge" aria-hidden="true"></span></div>
       <div class="chest-stage co-stage" id="co-stage">
         <!-- v1.28.91 — 등급별 방사형 발광 후광(호흡) + 반짝이 별가루 레이어 -->
         <div class="co-aura" id="co-aura" aria-hidden="true"></div>
         <div class="co-rays" id="co-rays"></div>
         <div class="co-glow" id="co-glow"></div>
-        <!-- v1.29.21 — 등급별 기대감 빌드업: 티저 빛줄기(회색→파랑→보라→금빛→무지개 오로라) · 히든 오로라 -->
+        <!-- v1.29.22 — 등급별 기대감 빌드업: 티저 빛줄기(회색→파랑→보라→금빛→무지개 오로라) · 히든 오로라 -->
         <div class="co-aurora" id="co-aurora" aria-hidden="true"></div>
         <div class="co-teaser" id="co-teaser" aria-hidden="true"><i class="ct-b1"></i><i class="ct-b2"></i><i class="ct-b3"></i><i class="ct-slit"></i></div>
         <div class="co-artwrap" id="co-artwrap">
@@ -945,27 +945,30 @@
         <!-- v1.28.78 — 2단계 전설/히든 세로 빛기둥 · 3단계 골드로 빨려드는 동전 비행 레이어 -->
         <div class="co-beam" id="co-beam" aria-hidden="true"></div>
         <div class="co-fly" id="co-fly" aria-hidden="true"></div>
-        <!-- v1.29.21 — 승급 반전 섬광(약한 빛 → 한 박자 멈춤 → 팡!) · 프리미엄 골든 윙 플래시 -->
+        <!-- v1.29.22 — 승급 반전 섬광(약한 빛 → 한 박자 멈춤 → 팡!) · 프리미엄 골든 윙 플래시 -->
         <div class="co-upflash" id="co-upflash" aria-hidden="true"></div>
-        <!-- v1.29.21 — 프리미엄 골든 윙: 각진 클립 폴리곤 → 부드러운 깃털 SVG 글로우 윙 -->
-        <div class="co-wings" id="co-wings" aria-hidden="true"><svg class="cw-svg" viewBox="0 0 320 180" width="320" height="180" focusable="false" xmlns="http://www.w3.org/2000/svg">
+        <!-- v1.29.22 — 프리미엄 골든 윙: 부드러운 깃털 SVG 글로우 윙.
+             · 바깥 div 는 인라인 스타일로 항상 absolute + opacity:0 (구버전 CSS 캐시가 섞여 .co-wings 규칙이 없어도
+               상자 옆 flex 로 밀리거나 검은 날개가 보이지 않게). 표시는 .show 애니메이션(coWings)만 담당 — 애니메이션이 인라인 opacity 를 덮습니다.
+             · 금빛 그라데이션은 외부 CSS url(#cwGold) 대신 path 인라인 fill 속성으로 — CSS 파일 경로 기준으로 해석되는 환경에서도 안전 -->
+        <div class="co-wings" id="co-wings" aria-hidden="true" style="position:absolute;left:50%;top:44%;width:320px;height:180px;margin:-90px 0 0 -160px;z-index:5;opacity:0;pointer-events:none"><svg class="cw-svg" viewBox="0 0 320 180" width="320" height="180" focusable="false" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="cwGold" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fffbe0"/><stop offset=".32" stop-color="#ffe27a"/><stop offset=".66" stop-color="#ffbf2e"/><stop offset="1" stop-color="#e08a00"/></linearGradient>
             <radialGradient id="cwCore" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#fff3a8"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient>
           </defs>
-          <g class="cw-l">
-            <path d="M152 106 C120 86 80 50 32 20 C64 60 94 86 124 106 Z"/>
-            <path d="M152 113 C110 103 60 82 10 62 C54 98 98 118 134 124 Z"/>
-            <path d="M148 121 C110 123 64 121 20 114 C62 136 106 142 142 138 Z"/>
-            <path d="M144 131 C116 145 86 159 56 172 C92 156 122 143 146 135 Z"/>
-            <circle cx="150" cy="118" r="20" fill="url(#cwCore)"/>
+          <g class="cw-l" opacity="0">
+            <path fill="url(#cwGold)" d="M152 106 C120 86 80 50 32 20 C64 60 94 86 124 106 Z"/>
+            <path fill="url(#cwGold)" d="M152 113 C110 103 60 82 10 62 C54 98 98 118 134 124 Z"/>
+            <path fill="url(#cwGold)" d="M148 121 C110 123 64 121 20 114 C62 136 106 142 142 138 Z"/>
+            <path fill="url(#cwGold)" d="M144 131 C116 145 86 159 56 172 C92 156 122 143 146 135 Z"/>
+            <circle cx="150" cy="118" r="20" fill="url(#cwCore)" opacity=".85"/>
           </g>
-          <g class="cw-r">
-            <path d="M168 106 C200 86 240 50 288 20 C256 60 226 86 196 106 Z"/>
-            <path d="M168 113 C210 103 260 82 310 62 C266 98 222 118 186 124 Z"/>
-            <path d="M172 121 C210 123 256 121 300 114 C258 136 214 142 178 138 Z"/>
-            <path d="M176 131 C204 145 234 159 264 172 C228 156 198 143 174 135 Z"/>
-            <circle cx="170" cy="118" r="20" fill="url(#cwCore)"/>
+          <g class="cw-r" opacity="0">
+            <path fill="url(#cwGold)" d="M168 106 C200 86 240 50 288 20 C256 60 226 86 196 106 Z"/>
+            <path fill="url(#cwGold)" d="M168 113 C210 103 260 82 310 62 C266 98 222 118 186 124 Z"/>
+            <path fill="url(#cwGold)" d="M172 121 C210 123 256 121 300 114 C258 136 214 142 178 138 Z"/>
+            <path fill="url(#cwGold)" d="M176 131 C204 145 234 159 264 172 C228 156 198 143 174 135 Z"/>
+            <circle cx="170" cy="118" r="20" fill="url(#cwCore)" opacity=".85"/>
           </g>
         </svg></div>
         <div class="co-flash" id="co-flash"></div>
@@ -973,17 +976,17 @@
       </div>
       <h2 id="chest-title">일반 상자</h2>
       <p class="co-prompt" id="co-prompt">탭해서 상자를 까요!</p>
-      <!-- v1.29.21 — 보상 카드·요약은 좁은 화면(320)에서도 확인 버튼이 잘리지 않게 이 영역만 세로 스크롤 -->
+      <!-- v1.29.22 — 보상 카드·요약은 좁은 화면(320)에서도 확인 버튼이 잘리지 않게 이 영역만 세로 스크롤 -->
       <div class="co-scroll" id="co-scroll">
         <div class="chest-rewards co-cards" id="chest-rewards"></div>
         <!-- v1.28.78 — 5단계 한 줄 정렬 요약(모든 카드 플립 뒤 보상 아이콘·수량 한 줄) -->
         <div class="co-summary hidden" id="co-summary" aria-live="polite"></div>
       </div>
-      <!-- v1.29.21 — 카드가 여러 장 남았을 때 한 번에 펼치는 [⏩ 빨리 보기](단발·1장·요약 후에는 숨김) -->
+      <!-- v1.29.22 — 카드가 여러 장 남았을 때 한 번에 펼치는 [⏩ 빨리 보기](단발·1장·요약 후에는 숨김) -->
       <button id="chest-skip" class="hidden" type="button">⏩ 빨리 보기</button>
-      <!-- v1.29.21 — 상자 연속 개봉: 대기/열쇠로 열 수 있는 다음 상자가 있으면 요약 아래에 노출 -->
+      <!-- v1.29.22 — 상자 연속 개봉: 대기/열쇠로 열 수 있는 다음 상자가 있으면 요약 아래에 노출 -->
       <button id="chest-more" class="hidden" type="button"><b id="chest-more-t">🔑 하나 더 열기</b><small id="chest-more-s"></small></button>
-      <!-- v1.29.21 — 연속 개봉 후 다음 상자 열쇠가 부족할 때 요약 화면에 작게 노출되는 상점 링크(1회성 출석 상자는 숨김) -->
+      <!-- v1.29.22 — 연속 개봉 후 다음 상자 열쇠가 부족할 때 요약 화면에 작게 노출되는 상점 링크(1회성 출석 상자는 숨김) -->
       <button id="chest-shop-link" class="hidden" type="button" aria-label="상점에서 열쇠와 상자를 보러 가기">상점에서 열쇠/상자 보기 ›</button>
       <button id="chest-ok" class="primary-btn small hidden">확인</button>
     </div>
@@ -1282,7 +1285,7 @@
   </div>
   <!-- v1.28.91 — 👆 온보딩 통통 뛰는 손가락 탭 가이드(누를 버튼 위 · pointer-events:none) -->
   <div id="ob-finger" class="ob-finger" aria-hidden="true">👆</div>
-  <!-- v1.29.21 — 👆 손가락과 함께 붙는 초간단 1줄 설명 배지(타깃이 보일 때만) -->
+  <!-- v1.29.22 — 👆 손가락과 함께 붙는 초간단 1줄 설명 배지(타깃이 보일 때만) -->
   <div id="ob-guide" class="ob-guide hidden" role="status" aria-live="polite"></div>
   <!-- ================= v1.28.91 — 🎓 첫 90초 온보딩 가이드 바 ================= -->
   <div id="onboard" class="onboard hidden" role="dialog" aria-live="polite" aria-label="첫 시작 가이드">
@@ -1321,7 +1324,47 @@
   });
 })();
 </script>
-<script src="./js/i18n.js?v=1.29.21"></script>
-<script type="module" src="./js/main.js?v=1.29.21"></script>
+<script>
+/* v1.29.22 — 스타일시트 버전 자가 점검(긴급 핫픽스)
+ *  · 증상: 서버 HTML 은 새 버전인데 구버전 서비스워커 캐시가 옛 style.min.css 를 돌려주어
+ *    HTML(새 SVG 윙) + 옛 CSS(윙 규칙 없음) 가 섞이면 윙이 상자 옆 flex 로 밀리고 검게 보였습니다.
+ *  · 처리: CSS 의 --cs-css-ver 표식이 이 HTML 의 버전과 다르면 SW 업데이트를 걸고 한 번만 새로고침합니다(세션당 1회).
+ *    CSS 가 정상이면 아무 일도 하지 않습니다. */
+(function () {
+  try {
+    var WANT = 'v1.29.22';
+    function cssVer() {
+      try { return (getComputedStyle(document.documentElement).getPropertyValue('--cs-css-ver') || '').trim(); } catch (e) { return ''; }
+    }
+    function check() {
+      try {
+        if (cssVer() === WANT) return;
+        try {
+          if (sessionStorage.getItem('cs-css-heal') === WANT) return;   /* 이미 한 번 시도 — 루프 방지 */
+          sessionStorage.setItem('cs-css-heal', WANT);
+        } catch (e) { return; }
+        var done = false;
+        function go() { if (done) return; done = true; try { location.reload(); } catch (e) {} }
+        if (!(navigator.serviceWorker && navigator.serviceWorker.getRegistration)) { go(); return; }
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          var fired = false;
+          function once() { if (fired) return; fired = true; setTimeout(go, 300); }
+          try {
+            navigator.serviceWorker.addEventListener('controllerchange', once);
+            if (reg && reg.waiting) { try { reg.waiting.postMessage({ type: 'cs-skip' }); } catch (e) {} }
+            if (reg && reg.installing) reg.installing.addEventListener('statechange', function () { if (this.state === 'activated' || this.state === 'redundant') once(); });
+            if (reg && reg.update) reg.update();
+          } catch (e) { /* 무시 */ }
+          setTimeout(once, 6000);   /* 업데이트가 늦어도 한 번은 새로고침 */
+        }).catch(function () { go(); });
+      } catch (e) { /* 무시 */ }
+    }
+    if (document.readyState === 'complete') setTimeout(check, 300);
+    else window.addEventListener('load', function () { setTimeout(check, 300); });
+  } catch (e) { /* 무시 */ }
+})();
+</script>
+<script src="./js/i18n.js?v=1.29.22"></script>
+<script type="module" src="./js/main.js?v=1.29.22"></script>
 </body>
 </html>

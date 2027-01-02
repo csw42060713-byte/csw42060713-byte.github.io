@@ -1,5 +1,33 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.22 — 2027-01-02 (토요일 🚨 긴급 핫픽스 — 상자 왼쪽 밀림·검은 날개 SVG)
+
+### 🚨 실기기 제보 — 레어 상자 개봉 중 상자가 카드 왼쪽 밖으로 절반 잘리고, 가운데 검은 날개 SVG(+노란 점 2개)가 보임
+- **제보 캡처**: `attachments/2027-01-02/1000017220-b21a22942b0048aa913e8e7a4f76c8b9.jpg` — `남은 보상 2 → 1` · `남은 2장` · `탭해서 상자를 까요! (남은 2번)`(레어 상자·일반 등급, 2탭) 상태.
+- **원인 규명(헤드리스 재현으로 확정)** — 게임이 레어 상자에 윙을 켠 것이 아니었습니다(JS `_chestBurst` 는 `def.premium` 일 때만 `co-wings show`; 레어 개봉 중 `wingsClass='co-wings'·wingsShown=0` 실측).
+  1. **서비스워커 옛 캐시 + 새 HTML 버전 섞임**: 화면 이동(HTML)은 network-first 라 서버의 새 `index.html`(SVG 윙 div 포함)이 오지만, 구버전 서비스워커가 정적 파일을 `cache.match(req, { ignoreSearch: true })`(v1.28.84~)로 옛 캐시에서 돌려줘 **v1.29.07 이하 `style.min.css` 에는 `.co-wings` 규칙 자체가 없었습니다**(`git show 8d73813:badminton-rally-3d/css/style.css | grep -c co-wings` = 0).
+  2. → `#co-wings` 가 `position:static · opacity:1` 인 채로 `.co-stage`(flex)의 한 칸을 차지: `.co-artwrap`(154.6px) + 윙(320px) = 474.6px 이 스테이지 312px 보다 커서 좌우 -42px 씩 넘쳐 **상자가 왼쪽으로 밀려 잘리고**(재현: artwrap 중심 194.9→72.3px · 윙 중심 195→271px · CSS 의 `.co-wings/.cw-*` 규칙 22개를 지운 헤드리스 캡처가 제보 스샷과 동일), 윙은 항상 노출 + `<path>` 기본 fill(검정)에 노란 코어 원만 인라인 `fill="url(#cwCore)"` 로 보임 → 제보 스샷의 검은 날개 + 노란 점 2개.
+  3. **현재 CSS 에도 있던 잔여 결함**: v1.29.09 에서 SVG 윙으로 바꿀 때 옛 폴리곤 규칙 `.co-wings .cw-l/.cw-r { clip-path: polygon(...) }` 이 그대로 남아 SVG `<g class="cw-l">` 에 걸림 → 깃털이 각진 조각으로 잘려 보였습니다(`getComputedStyle(g).clipPath` = polygon 실측).
+  4. **외부 CSS `url(#…)` 참조**: `fill: url(#cwGold)`(윙)·`fill: url(#llFill)`(로비 로고 COURT SMASH) 을 CSS 에서 빼고 SVG 태그 인라인 속성으로 이동 — CSS 파일 URL 기준으로 해석돼 `<defs>` 를 못 찾는 WebView 에서도 안전.
+
+### 🛠 수정
+- **`index.html` 윙 마크업(제보 상태 근절)**: `#co-wings` 에 인라인 `style="position:absolute;left:50%;top:44%;width:320px;height:180px;margin:-90px 0 0 -160px;z-index:5;opacity:0;pointer-events:none"` · `<g class="cw-l/cw-r" opacity="0">` · `<path fill="url(#cwGold)">` 8개 · `<circle … opacity=".85">` 2개. → **CSS 에 .co-wings 규칙이 전혀 없어도** 상자는 항상 정중앙, 윙은 항상 숨김(표시는 `.show` 애니메이션만 담당 — 애니메이션이 인라인 opacity 를 덮음) + 금빛 유지. 로비 로고 `<text>` 에도 `fill="url(#llFill)"` 인라인.
+- **`css/style.css`**: `.co-wings` `position/left/top` `!important` · 옛 폴리곤 규칙을 `i.cw-l`/`i.cw-r` 로 한정(clip-path 가 SVG `<g>` 에서 해제) · `.co-wings .cw-svg path { fill: url(#cwGold); }` 제거 · ≤340/낮은 화면 `.co-wings` 280px 크기 `!important`(인라인 스타일을 미디어 쿼리가 이기도록) · `--llFill` CSS fill 제거 · `:root { --cs-css-ver: v1.29.22; }` 버전 표식 추가. (css 내 `url(#…)` 잔존 0)
+- **`index.html` 자가 점검 스크립트**: CSS 의 `--cs-css-ver` 가 HTML 버전(`v1.29.22`)과 다르면(옛 서비스워커 캐시 → 새 HTML + 옛 CSS) SW 업데이트를 걸고 `controllerchange`/설치 상태/최대 6초 뒤 **세션당 1회만** 새로고침. 정상 CSS 면 아무 동작 없음.
+- 버전 동기화: js 20종 · css · index.html · sw.js(v1.29.22) · privacy.html · package.json → `1.29.21→1.29.22` · esbuild 재빌드 · dist → `court-smash/` 동기화(diff 0).
+
+### ✅ 검증 (`test/verify-v12922.py` **14/14 PASS** · 145s)
+- `Z1` 버전 1.29.22 통일(원본·court-smash·dist) · `Z2` `static_scan_12913` js 29 · 주석 5,371 · 흡수 0 · 구문 0 · 미선언 0 · `Z3` 윙 마크업·CSS 인라인 안전 · `Z4` dist == court-smash 6파일 · min CSS 반영.
+- `B1` 일반·레어 상자(제보 상태 그대로)·고급·레어·에픽·전설·히든 등급 × **390×844 / 320×568 / 412×915** 전 단계 **102스텝**: `#co-artwrap` 중심 X == `.co-stage` 중심 X **최대 오차 0.0px** · 윙 클래스 `co-wings` 고정·opacity 0·`wingsShown 0`·윙 박스도 스테이지 정중앙·`position:absolute`.
+- `B1b` 윙 `<g>` `clip-path` 전 스텝 `none` · `B1c` 모든 등급 요약까지 완주.
+- `B2` 승급 반전(Fake-out) 레어·에픽·전설·히든: `weak → hold → pang` · `fakeout.fired true`·`to=`등급 · 윙 미노출.
+- `B3` 프리미엄 박스 3종(챌린저·프로·그랜드마스터): 개봉 전 윙 숨김 · 폭발 때 `co-wings show`(opacity 0.90) · clip none · **금빛 픽셀 4천+ · 검은 픽셀(R<40,G<40,B<40) 0** · 상자·윙 중심 == 스테이지 중심 ±2px.
+- `B4` 320×568: ≤340 미디어에서도 윙 280×158px·정중앙·금빛 40,543px·검은 픽셀 0.
+- `B5` 구버전 CSS 캐시 재현: CSS 에서 `.co-wings/.cw-*` 규칙 22개를 전부 제거해도 인라인 스타일만으로 상자 정중앙(±2px)·윙 absolute·opacity 0 (예전엔 왼쪽으로 밀리고 검은 윙 노출).
+- `B6` 캡처: `downloads/v12922-chest-rare-390.png`(레어 탭 중 · 중심 오차 0.0px · 윙 opacity 0) · `downloads/v12922-chest-premium-wings-390.png`(프리미엄 금빛 윙) · `downloads/v12922-chest-open-320.png`(320 일반 · 중심 오차 0.5px).
+- `B7` `--cs-css-ver="v1.29.22"` · 로비 로고 인라인 `fill="url(#llFill)"` · 자가 새로고침 미발동 · `T6` 전 시나리오 콘솔·페이지 오류 0.
+- 원본(비압축 `/badminton-rally-3d/` 경로) 스모크도 동일: 레어 상자 중심 194.9 vs 195 · 윙 opacity 0 · 오류 0.
+
 ## v1.29.21 — 2027-01-02 (토요일 🔍 출시 전 최종 미세 마감 — EN 복수형/3D 뷰어 마감 · 오디오 최악 겹침 클리핑 0 · HUD/결과 390·320 실측 · 리소스·privacy 정합)
 
 ### 🌐 EN 복수형·문구 마감 — `1 hits` / `1 wins` / `1 days` / `1 coins` / `1 shards` / `1 boxes` 고정 복수형 전수 정리

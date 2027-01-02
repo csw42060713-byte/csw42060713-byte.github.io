@@ -1,12 +1,12 @@
 /* ============================================================
  * card.js — 라켓 아이콘 · 경기 결과 하이라이트 카드(Canvas)
  * ============================================================ */
-import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.21';
+import { BODIES, partColor, partColor2, partName, SLOT_LABEL } from './config.js?v=1.29.22';
 
 /* v1.27 — 캔버스도 같은 고딕 한 벌(세리프 폴백 방지) */
 const FONT = '"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, "Liberation Sans", sans-serif';
 
-/* v1.29.21 — 🌐 영문 모드에서는 캔버스 카드(결과·공유·DNA 히트맵) 글씨도 영어로 그립니다.
+/* v1.29.22 — 🌐 영문 모드에서는 캔버스 카드(결과·공유·DNA 히트맵) 글씨도 영어로 그립니다.
  *   DOM 은 i18n.js 가 번역하지만 캔버스는 직접 그려서, 여기서 window.I18N 을 경유합니다. */
 function cardEn() {
   try { return !!(typeof window !== 'undefined' && window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en'); } catch (e) { return false; }
@@ -387,7 +387,7 @@ export function renderResultCard(data) {
   // 스탯 3종
   const cells = [
     [cardL('정타율', 'Clean hit'), data.perfect + '%', cardL('정확도', 'Accuracy')],
-    /* v1.29.21 — EN 복수형: 최장 랠리 1타는 '1 shot' */
+    /* v1.29.22 — EN 복수형: 최장 랠리 1타는 '1 shot' */
     [cardL('최장 랠리', 'Best rally'), data.bestRally + cardL('타', data.bestRally === 1 ? ' shot' : ' shots'), cardL('꾸준함', 'Consistency')],
     [cardL('최고 시속', 'Top speed'), (data.dna ? data.dna.smashMax : 0) + 'km', cardL('파워', 'Power')],
   ];
@@ -618,7 +618,7 @@ export function renderShareCard(data) {
   g.fillText(cardL('인생 스매시 · 시속 전광판', 'Best Smash · Speed Board'), 72, 196);
 
   // 우측 상단 티어 배지
-  const tierTxt = cardT(d.arenaName || 'D조') + '  ·  ' + (d.trophy != null ? d.trophy : 0) + cardL(' 트로피', d.trophy === 1 ? ' trophy' : ' trophies');   /* v1.29.21 — EN 복수형 */
+  const tierTxt = cardT(d.arenaName || 'D조') + '  ·  ' + (d.trophy != null ? d.trophy : 0) + cardL(' 트로피', d.trophy === 1 ? ' trophy' : ' trophies');   /* v1.29.22 — EN 복수형 */
   g.font = '800 28px ' + FONT;
   const tw = g.measureText(tierTxt).width + 54;
   g.fillStyle = 'rgba(126,203,30,0.16)';
