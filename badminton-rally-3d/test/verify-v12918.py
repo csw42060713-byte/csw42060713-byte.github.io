@@ -1058,8 +1058,8 @@ try:
         check('R12-6 sw.js 오프라인 프리캐시에 2D 로비 키아트(assets/lobby-keyart-duo.webp) 포함 · 원본/독립/dist 모두 · 파일(%sB)' % os.path.getsize(os.path.join(DIR, 'assets/lobby-keyart-duo.webp')), all(swok.values()), swok)
 
         # 캡처 2장 — 390 로비(혜택 모달 아님 · 기본 로비) + 320 시합 설정/로비
-        pg.evaluate("() => { const S = window.__SR; S.save.coins = 9000; S.save.keys = 5; S.ui.refreshMenu(); S.toMenu(); }")
-        pg.wait_for_timeout(500)
+        pg.evaluate("() => { const S = window.__SR; try { S.attendance.close(); } catch (e) {} S.ui.showTrainEnd(false); S.ui.showFeederEnd(false); S.save.coins = 9000; S.save.keys = 5; S.ui.refreshMenu(); S.toMenu(); }")
+        pg.wait_for_timeout(700)
         shot(pg, 'lobby-390')
         pg.set_viewport_size({'width': 320, 'height': 568})
         pg.wait_for_timeout(350)
