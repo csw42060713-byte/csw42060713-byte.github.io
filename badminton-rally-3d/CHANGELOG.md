@@ -1,5 +1,23 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.20 — 2027-01-02 (토요일 🔍 매일 1:1 점검 — EN 연승 문구 뒤바뀜 번역 수정 · 착지 인디케이터 가장자리 잘림 수정)
+
+### 🌐 EN 모드 연승 문구 숫자 뒤바뀜(오번역) 3항목 — 결과 화면에 "15 wins to a 14-win streak" 로 표시되던 것
+- **발견**: 매일 1:1 점검 EN 결과 화면 스캔에서 `#res-streak` 가 `1-win streak (15 wins to a 14-win streak · 🔑+1)` 로 표시(390 캡처 `downloads/daily0102-en-result-host-390.png`).
+- **원인**: `js/i18n.js` 숫자 자리표시(`#`)는 한국어 원문의 숫자 순서 그대로 채워지는데, 번역문이 `#연승까지 #승`(목표 연승 → 남은 승)을 반대로 읽어 `# wins to a #-win streak` 로 적혀 있었습니다 → 14연승에서 15승이 남았다는 뜻이 됨(실제는 15연승까지 14승).
+- **수정**(`js/i18n.js` DICT 3항목): `(#-win streak in # more wins · 🔑+#)` · `Streak # · #-win streak in # more wins · tap for keys` · `🔥 Current streak # · #-win streak in # more wins → 🔑 Key +#` → 원문 순서 그대로 `1-win streak (15-win streak in 14 more wins · 🔑+1)` · `Streak 3 · 15-win streak in 12 more wins · tap for keys` · `Current streak 3 · 15-win streak in 12 more wins → 🔑 Key +1`.
+- 같은 문형이 쓰이는 결과 배지(`#res-streak`)·로비 연승 칩(`aria-label`)·상단 연승 열쇠 배너가 함께 바로잡힙니다.
+
+### 🎯 착지 지점 가장자리 인디케이터가 화면 밖으로 잘리던 것 (390 실측 21px)
+- **발견**: 인게임 390 가로 넘침 점검에서 `#land-ind` 칩(문구 `아웃 예상 4.2m` = 118px)이 화면 오른쪽 가장자리에 고정될 때 `left 292.8 → right 411.2`(뷰포트 390)로 21px 넘어가 `4.2m` 의 `m` 이 잘렸습니다(캡처 `downloads/probe-land-390.png`). 하단 기본 문구(`착지 0.0m` 91px)도 8px 넘침.
+- **원인**: `edgePlace()` 의 좌우 여백이 두 인디케이터 공통 38px 고정 — 작은 셔틀콕 인디케이터(폭 ~70px)에는 맞지만 긴 착지 칩(폭 91~125px)의 절반(46~63px)보다 작았습니다.
+- **수정**(`js/main.js`): `edgePlace(ndc, mBIn, out, mXIn)` 에 좌우 여백 인자를 추가(기본 38 그대로) → 착지 인디케이터만 문구를 먼저 갱신하고, 문구가 바뀔 때만 칩 실측 너비(`offsetWidth`)의 절반 + 4px 를 좌우 여백으로 사용(매 프레임 레이아웃 읽기 0). 실측 390: `right 411.2 → 385.7`(≤390) · 320: `right 326 → 316.4`(≤320) · 기본 문구도 여백 안.
+- 셔틀콕 인디케이터·셔틀 높이 마커·다른 HUD 는 그대로(밸런스·규칙 변화 0).
+
+### ✅ 검증
+- 매일 1:1 점검 재실행(배포 번들 dist): `scratch0102/a_online.py` (2브라우저 실제 WebSocket · 대기실→매칭→서브 유효 착지 4/4→리시브→랠리 10타→득점/세트 미러→재대결→이탈 유예 3.2s→기권승 · 핑 63ms·지터 2.6ms·보간 100ms·아바타 최대 점프 0.142m · 콘솔 0) · `b_lang_layout.py` (EN 390/320 로비·대기실·카운트다운·결과 잔존 한국어 0·잘림 0·겹침 0 · KO 320 넘침 0) · `c_play.py` (3구간 판정 매트릭스 · 실제 스와이프 9구질 · 전위/대각 런지 · 서브/리시브 자세 · 390/320 넘침 0 · 오류 0) · `scratch0102/fix_check.py` (수정 2건 실측).
+- 캡처: `downloads/daily0102-*.png` · `downloads/probe-land-390.png` · 수정 후 `downloads/v12920-*.png`.
+
 ## v1.29.19 — 2027-01-02 (토요일 ✨ 로비 하단 이중 어둠 해소 · 320px 상단 바 겹침 수정 · 전 화면 오류 전수 스캔/수정)
 
 ### 🌗 로비 하단 그래픽 이중 어둠(스크림 중첩) 해소 — 사용자 제보 "그래픽 아래 부분이 어두운거 같지 않아?"
