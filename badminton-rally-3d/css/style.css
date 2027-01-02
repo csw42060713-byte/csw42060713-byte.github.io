@@ -8722,7 +8722,7 @@ button, input, select, textarea { font-synthesis: none; }
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   object-fit: cover; object-position: 50% 30%;
 }
-/* v1.29.20 — 로비 하단 이중 스크림 해소: 2D 키아트는 .lk-shade 하나로만 제어(상단 헤더 가독성은 유지, 54% 아래는 이미지 자체의 딥 네이비/틸 그라데이션을 살리는 가벼운 틴트만) */
+/* v1.29.21 — 로비 하단 이중 스크림 해소: 2D 키아트는 .lk-shade 하나로만 제어(상단 헤더 가독성은 유지, 54% 아래는 이미지 자체의 딥 네이비/틸 그라데이션을 살리는 가벼운 틴트만) */
 #menu .lobby-keyart .lk-shade {
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(4,16,56,0.80) 0%, rgba(4,16,56,0.34) 5%, rgba(4,16,56,0) 12%,
@@ -11160,7 +11160,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.20 — 🎁 상자 개봉 연출 전면 리뉴얼 (진짜 "까는 맛" 손맛 엔진)
+ * v1.29.21 — 🎁 상자 개봉 연출 전면 리뉴얼 (진짜 "까는 맛" 손맛 엔진)
  *   ① 기대감 빌드업: 쫀득한 스쿼시&스트레치(누름 반응 · 탭 강도 상승) + 티저 빛줄기
  *      (회색→파랑→보라→금빛→무지개 오로라) + 심장박동 진동 + 라이징 오디오
  *   ② 승급 반전(Fake-out Upgrade Flash): 약한 빛 → 한 박자 멈춤 → 팡! 실제 등급 색 승급 섬광
@@ -11439,7 +11439,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 
-/* v1.29.20 — 상자 모달 세로 안전: 카드가 많아도 확인 버튼이 화면 밖으로 밀리지 않게 카드·요약 영역만 스크롤 */
+/* v1.29.21 — 상자 모달 세로 안전: 카드가 많아도 확인 버튼이 화면 밖으로 밀리지 않게 카드·요약 영역만 스크롤 */
 #chestopen .chest-card.co-card { display: flex; flex-direction: column; max-height: calc(100% - 8px); }
 #chestopen .co-card > .co-head, #chestopen .co-card > .co-countdown, #chestopen .co-card > .co-stage,
 #chestopen .co-card > #chest-title, #chestopen .co-card > .co-prompt, #chestopen .co-card > #chest-ok { flex: 0 0 auto; }
@@ -11449,7 +11449,7 @@ body.onb-tut #onboard { display: none !important; }
 #chestopen .co-scroll .co-summary { margin-bottom: 2px; }
 
 /* ============================================================
- * v1.29.20 — 상자 연속 개봉 · 발광 경계/윙 마감 · 헤더 가독성 · 접근성(저사양/모션 감소)
+ * v1.29.21 — 상자 연속 개봉 · 발광 경계/윙 마감 · 헤더 가독성 · 접근성(저사양/모션 감소)
  * ============================================================ */
 
 /* ① 히든 무지개 후광 — conic 원판이 카드 사각형으로 잘려 보이던 사각 경계 제거 (원형 소프트 마스크) */
@@ -11556,7 +11556,7 @@ body.onb-tut #onboard { display: none !important; }
 #chestopen.co-lite .co-aura.show, #chestopen.co-lite .co-dust .co-star, #chestopen.co-lite .co-star { animation: none !important; }
 #chestopen.co-lite .co-teaser { filter: none; }
 #chestopen.co-lite .co-wings .cw-svg { filter: drop-shadow(0 0 6px rgba(255, 220, 110, .8)); }
-/* v1.29.20 — 접근성 3차: 모션 감소/배터리 절약에서 프리미엄 윙·오로라 깜빡임까지 정리(정지) */
+/* v1.29.21 — 접근성 3차: 모션 감소/배터리 절약에서 프리미엄 윙·오로라 깜빡임까지 정리(정지) */
 #chestopen.co-lite .co-wings, #chestopen.co-lite .co-wings.show,
 #chestopen.co-lite .co-wings.show .cw-l, #chestopen.co-lite .co-wings.show .cw-r { animation: none !important; }
 #chestopen.co-lite .co-wings.show { opacity: 0 !important; }
@@ -11577,7 +11577,7 @@ body.onb-tut #onboard { display: none !important; }
   #chestopen .co-card > .co-stage { animation: none !important; }
   #chestopen .co-cards .cr-card.show:not(.popout), #chestopen .co-cards .cr-card.popout { animation-duration: .01s !important; }
   #chestopen .co-summary.show { animation-duration: .01s !important; }
-  /* v1.29.20 — 프리미엄 골든 윙 · 히든 오로라 · 티저 무지개: 깜빡임/회전 정지 */
+  /* v1.29.21 — 프리미엄 골든 윙 · 히든 오로라 · 티저 무지개: 깜빡임/회전 정지 */
   #chestopen .co-wings, #chestopen .co-wings.show,
   #chestopen .co-wings.show .cw-l, #chestopen .co-wings.show .cw-r { animation: none !important; }
   #chestopen .co-wings.show { opacity: 0 !important; }
@@ -11590,7 +11590,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.20 — 연속 개봉 누적 요약 · [⏩ 빨리 보기] · 프리미엄 박스 무분할 · 색맹 대비 등급 기호
+ * v1.29.21 — 연속 개봉 누적 요약 · [⏩ 빨리 보기] · 프리미엄 박스 무분할 · 색맹 대비 등급 기호
  * ============================================================ */
 
 /* ① 프리미엄 박스(제목·장식이 들어간 포스터형 아트)는 조각(5×3) 겹침으로 찢어 보이지 않게 한 장 그대로 */
@@ -11612,7 +11612,7 @@ body.onb-tut #onboard { display: none !important; }
   #chestopen #chest-skip { min-height: 36px; margin-bottom: 5px; padding: 4px 10px; font-size: 11.5px; }
 }
 
-/* v1.29.20 — 요약 화면 [상점에서 열쇠/상자 보기 ›] 링크: 작고 깔끔한 텍스트 버튼(대기 상자 열쇠 부족 시에만 노출) */
+/* v1.29.21 — 요약 화면 [상점에서 열쇠/상자 보기 ›] 링크: 작고 깔끔한 텍스트 버튼(대기 상자 열쇠 부족 시에만 노출) */
 #chestopen #chest-shop-link {
   flex: 0 0 auto; width: auto; max-width: 100%; align-self: center; margin: 0 0 6px; padding: 4px 10px; min-height: 30px;
   border: 0; border-radius: 999px; background: rgba(8, 26, 62, .55);
@@ -11654,7 +11654,7 @@ body.onb-tut #onboard { display: none !important; }
 }
 
 /* ============================================================
- * v1.29.20 — 320px 로비 상단 바 겹침 수정 (골드 칩 ↔ LV.46 · 열쇠 칩 ↔ 혜택)
+ * v1.29.21 — 320px 로비 상단 바 겹침 수정 (골드 칩 ↔ LV.46 · 열쇠 칩 ↔ 혜택)
  *   원인: .v78-id / .top-wallet 이 flex 로 짜부라지면서 안쪽 배지·칩이 밖으로 넘쳤습니다.
  *   해결: 380px 이하에서는 아이디·지갑을 자연 크기로 고정하고 칩 여백·아이콘·글자를 줄여 한 줄에 들어가게 합니다.
  * ============================================================ */
@@ -11683,7 +11683,7 @@ body.onb-tut #onboard { display: none !important; }
   #menu .v78-top .m-gear { width: 27px; }
 }
 
-/* v1.29.20 — 하단 스크림을 걷어낸 밝은 코트 위에서도 '빈 칸' 상자 슬롯과 ＋ 가 또렷하게 읽히도록 대비 보강 */
+/* v1.29.21 — 하단 스크림을 걷어낸 밝은 코트 위에서도 '빈 칸' 상자 슬롯과 ＋ 가 또렷하게 읽히도록 대비 보강 */
 #menu .chest-slot.empty {
   background: rgba(8, 22, 54, 0.38); border: 1.5px dashed rgba(170, 225, 255, 0.55);
 }
@@ -11691,10 +11691,10 @@ body.onb-tut #onboard { display: none !important; }
 #menu .chest-slot.empty .cs-box { border: 1.5px dashed rgba(190, 225, 255, 0.68); }
 #menu .chest-slot.empty .cs-box .cs-plus { color: rgba(232, 246, 255, 0.92); text-shadow: 0 1px 2px rgba(0, 10, 35, 0.6); }
 
-/* v1.29.20 — 훈련 HUD [훈련 종료] 버튼 터치 높이 보장(v1.28.77 최소 24px 가이드 · 실측 65×21px로 작았음) */
+/* v1.29.21 — 훈련 HUD [훈련 종료] 버튼 터치 높이 보장(v1.28.77 최소 24px 가이드 · 실측 65×21px로 작았음) */
 #train-hud .th-end { min-height: 28px; padding: 5px 11px; display: inline-flex; align-items: center; justify-content: center; }
 
-/* v1.29.20 — EN 로비 CTA 잘림 수정: 영문 제목·부제가 길어 #start-sub 가 말줄임으로 잘리던 문제(390·320 실측 sw>cw)
+/* v1.29.21 — EN 로비 CTA 잘림 수정: 영문 제목·부제가 길어 #start-sub 가 말줄임으로 잘리던 문제(390·320 실측 sw>cw)
  *   영어에서는 제목을 한 줄에 맞게 살짝 줄이고, 부제는 말줄임 대신 자연 줄바꿈(최대 2줄)으로 온전히 보여 줍니다. */
 html[lang="en"] #menu .cta .pb-main { font-size: 18px; letter-spacing: -.03em; line-height: 1.08; }
 html[lang="en"] #menu .cta .pb-sub { font-size: 9.5px; letter-spacing: -.01em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; max-width: calc(100% - 4px); }

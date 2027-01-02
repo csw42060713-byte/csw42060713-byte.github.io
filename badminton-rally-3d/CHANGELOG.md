@@ -1,5 +1,44 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.21 — 2027-01-02 (토요일 🔍 출시 전 최종 미세 마감 — EN 복수형/3D 뷰어 마감 · 오디오 최악 겹침 클리핑 0 · HUD/결과 390·320 실측 · 리소스·privacy 정합)
+
+### 🌐 EN 복수형·문구 마감 — `1 hits` / `1 wins` / `1 days` / `1 coins` / `1 shards` / `1 boxes` 고정 복수형 전수 정리
+- **발견**: EN `translateText` 로 단수 입력을 넣어 보니 `최장 랠리 1타 → Longest rally 1 hits`, `1연승 → 15-win streak in 1 more wins`, `열쇠 1개 획득 → 🔑 Got 1 keys! (owned 4)`, `칭호 1개 → titles 1`, `출석 1일 더 → 1 more days`, `1 조각 → 1 shards`, `+1 코인 → +1 coins`, `보상 1장 → Reward 1장`(규칙 선점) 등이 그대로 나왔습니다.
+- **수정(`js/i18n.js` DICT + RULES)**:
+  - 연승 문구 3항목: `(#-win streak in # more wins · 🔑+#)` → `(#-win streak · # more to go · 🔑+#)` · `Streak # · #-win streak · # more to go · tap for keys` · `🔥 Current streak # · #-win streak · # more to go → 🔑 Key +#` → 1승 남아도 `1 more to go`.
+  - 최장 랠리: `Record #W #L · best rally #` · `Longest rally: # · …` · `Longest rally: # — …` · DNA 요약 `… · hits #` → `1타 → best rally 1 / Longest rally: 1 / hits 1`.
+  - `🔑 Key +#! (owned #)` · `Cleared #/# · titles #` · `📅 Attendance days left: # (now on day #)`.
+  - RULES 단수 처리: `1 more attendance day` · `1 shard + NG`(소진 전환 포함) · `+1 coin` · `Mission complete! +1 coin` · `Stats reset (+1 coin)`.
+  - `보상 N장` 규칙 선점 수정(RULES14 `보상 (?!\d+종|\d+장)`) → `보상 1장 → 1 reward`, `3장 → 3 rewards`.
+- **공유 카드(`js/card.js`)**: `Best rally 1 shots → 1 shot`, `1 trophies → 1 trophy`.
+
+### 📱 EN 잔존 한국어 — 전술 미션 · 3D 뷰어 · 인게임 아웃 칩 · 스킬 시전 표시
+- **전술 미션**: `무범실 5연속 → 5 clean points in a row`, `범실 없이 연속 5득점 달성 → Score 5 points in a row without an error` + 상위 리그 전술 6항목(`3구 압박 15회` · `코너 흔들기 20회` · `수비→역습 10회` 등) EN 추가.
+- **3D 뷰어**: 라켓 스킨 43종 설명(desc) + 힌트(hint) 86문장 EN 신규 번역(DICT ADD21 98항목) · `✦ 속성 진화 …` 접두 합성 규칙 · `드래그로 360° 회전 · 톡 치면 스매시 (셔틀릭스 3D와 같은 조작)` · 미보유 `🔒 … — get it from a chest to equip` → 뷰어 EN 잔존 0.
+- **인게임**: 착지 아웃 칩 `아웃 예상 4.2m → Out · 4.2m` · 스킬 시전 `질풍스텝 시전 중... → Gale Step casting…` · `상대 … 시전 중... → Opponent … casting…` · aria `시전 중/쿨타임 N초` 규칙.
+- **화면 스윕(390/320 × 26상태)**: 로비·혜택(출석/전술)·도전·트로피 로드·훈련장·파편 합성·도감·스킬·설정·상자 개봉·가방(상세/코덱스)·강화·라켓 랩 9탭·상점(위/아래)·3D 뷰어(보유/미보유)·훈련 종료·합성 결과·레벨업 — EN 잔존 한국어 0 · 잘림 0 · 넘침 0 · 겹침 0. 1:1 로비/대기실/결과 EN도 `b_lang_layout.py` 4/4 PASS.
+
+### 🔊 오디오 실측(OfflineAudioContext 48kHz) — 최악 겹침 간헐 1.0 초과 → 상한 0.80로 차단
+- **실측**: Sfx 23종(타구 14구질 × 파워 1.0/1.4·진화 3 · UI · 득점 · 상자 개봉 빌드업/승급반전/윙/버스트/임팩트 · 보스 스팅어 · 프리미엄 팡파르 · 스킬 버스트) + `smashsound.js` 8종(기본·불·얼음·번개·아쿠아·용암·셀레스티얼·바닥강타) = 단일 피크 모두 ≤ 0.85. 그러나 **최악 동시 겹침**(스매시 1.4·진화3 + 킬 + 득점 + 환호 + 상자 버스트 + 팡파르 + 보스 스팅어)이 노이즈 버퍼 랜덤에 따라 **1.0365**(>1.0)까지 솟는 것을 확인.
+- **수정(`js/audio.js` 한 줄)**: 소프트클리퍼 뒤 출력 상한 `ceiling.gain.value 0.85 → 0.80`(-0.5dB · 단일 타구 최대 ≈0.80). 최악 겹침 **16회 반복 실측 최대 0.9586 · 1.0 초과 0**.
+- **미언락 안전**: ctx 생성 전 모든 Sfx 메서드 호출 예외 0 · 첫 터치 후 `AudioContext` running 확인. `smashsound` 피크 최대 0.775(ember) 클리핑 0.
+
+### 📐 인게임 HUD · 결과 390/320 실측 — 넘침·겹침·잘림 0
+- 390×844 · 320×568 KO/EN × {서브, 랠리(아웃 칩), 스킬, 점프, 일시정지, 결과, 상세} = 7상태 × 4조합 — 가로 넘침 0 · 버튼/칩 겹침 0 · 텍스트 잘림 0 · 잔존 한국어 0(EN).
+- 결과 화면 320: 카드가 세로 스크롤(`overflow-y:auto`)되어 접힘 상태 69px 스크롤로 `상세 보기 ▾` 도달(토글 bottom 547.9 ≤ 568) · 상세 펼침 후에도 넘침 0.
+- EN 결과 실제 DOM 단수형 실측: 13연승 + 1승 → `(15-win streak · 1 more to go · 🔑+1)` · 팁 `Longest rally: 1 · one more smash next game!`.
+
+### 📦 첫 로딩 리소스 · privacy.html · 버전 1.29.21
+- `sw.js` 프리캐시 참조 254개 누락 0 · `index.html` 참조 10개 · css `url()` 5개 깨짐 0 · 로비 키아트 `assets/lobby-keyart-duo.webp` 130,656B 유지 · 번들 `app.min.js` 1,374,988B(1343KB) · `i18n.min.js` 169,638B(166KB) · `style.min.css` 614,471B(600KB) · `three.module.min.js` 667,702B(652KB).
+- `privacy.html`: 개발자 불꽃민턴 · csw42060713@gmail.com · 한/영 섹션 · 시행일 2027-01-01 · 문서 버전 v1.29.21 · 양쪽 URL(og:url badminton-rally-3d/privacy.html · court-smash 아이콘) 유지 — 원본·court-smash·dist 3곳 동일.
+- 버전 동기화: js 20종 · css · index.html · sw.js · privacy.html · package.json → `1.29.20→1.29.21` · esbuild 재빌드 · dist → `court-smash/` 동기화(diff 0) · `static_scan_12913` js 29 · 주석 5,371 · 흡수 0 · 구문 0 · 미선언 0.
+- 밸런스·규칙·연출 무변경 가드: v1.29.20(`b06fb67`) 대비 실제 코드 diff는 `i18n.js`(EN 문구) · `card.js`(EN 복수형) · `audio.js`(ceiling 0.85→0.80 한 줄) 뿐 — 나머지 js/css/index/sw/privacy/package는 버전 문자열만 변경.
+
+### ✅ 검증
+- `verify-v12921.py` **18/18 PASS**(132s): Z1 버전 통일 · Z2 static_scan · Z3 밸런스 무변경 가드 · Z4 리소스/privacy · Z4b dist 반영 · T1 EN 단위 43건 · T1b 스킨 86문장 · T1c 한/영 왕복 · T2/T2b EN 26상태 × 390/320 · T3/T3b 인게임 EN 390/320 · T3c KO 390/320+320 스크롤 · T3d 결과 DOM 단수형 · T4/T4b 오디오 실측·언락 · T5 캡처 11장 · T6 콘솔 0.
+- `scratch0102/b_lang_layout.py` **4/4 PASS** (EN 1:1 로비·대기실·카운트다운·결과 잔존 한국어 0 · KO 320 넘침 0 · 콘솔 0).
+- 캡처: `downloads/v12921-*.png` (en-lobby-390 · en-tactic-320 · en-chestopen-390 · en-viewer-390 · en-rally-out-390 · en-skill-390 · en-result-390 · en-result-320 · ko-ingame-390 · ko-ingame-320 · ko-result-390).
+
 ## v1.29.20 — 2027-01-02 (토요일 🔍 매일 1:1 점검 — EN 연승 문구 뒤바뀜 번역 수정 · 착지 인디케이터 가장자리 잘림 수정)
 
 ### 🌐 EN 모드 연승 문구 숫자 뒤바뀜(오번역) 3항목 — 결과 화면에 "15 wins to a 14-win streak" 로 표시되던 것

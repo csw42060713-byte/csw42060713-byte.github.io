@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.20
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.21
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -26,7 +26,7 @@
   var LS_KEY = 'cs_lang';
   var DICT = {
   "! 출석 상자 보상은 대기 시간·열쇠 없이 수령 즉시 개봉돼요": "! Attendance chest rewards open the moment you claim them — no wait time or keys",
-  "(15연승까지 15승 · 🔑+1)": "(#-win streak in # more wins · 🔑+#)",
+  "(15연승까지 15승 · 🔑+1)": "(#-win streak · # more to go · 🔑+#)",
   "(43종)": "(# types)",
   "(천장 100%)": "(#% ceiling)",
   "** 진화 실패… ✨ 8 소모 · 다음 확률 55%": "😢 Craft failed… ✨ # spent · next chance #%",
@@ -208,7 +208,7 @@
   "건너뛰기 ✕": "Skip ✕",
   "게임을 불러오지 못했어요.": "Could not load the game.",
   "격파": "Cleared",
-  "격파 0/5 · 칭호 0개": "Cleared #/# · # titles",
+  "격파 0/5 · 칭호 0개": "Cleared #/# · titles #",
   "결과 카드 저장": "Save result card",
   "결과 카드를 저장했어요": "Saved the result card",
   "경기 결과 카드": "Match result card",
@@ -345,7 +345,7 @@
   "도감 · 도장깨기": "Codex · Rivals",
   "도감 전체": "Codex total",
   "도전": "Battle",
-  "도전 버튼": "Boss",   /* v1.29.20 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
+  "도전 버튼": "Boss",   /* v1.29.21 — 로비 우측 ⚡ 퀵버튼 전용 짧은 영문(잘림 0): 🏆 Boss · 1/5 */
   "도전 · 도장깨기": "Challenges · Rivals",
   "도전 시작 · 싱글": "Start challenge · single",
   "돌풍": "Gust",
@@ -756,7 +756,7 @@
   "연속 성공할수록 발사 속도가 빨라지고 코인 배수가 올라갑니다 · 목숨 3개를 모두 잃으면 훈련이 끝납니다": "The more you hit in a row, the faster it feeds and the higher the coin multiplier · lose all # lives and training ends",
   "연승": "Streak",
   "연승 0": "Streak #",
-  "연승 0 · 15연승까지 15승 · 눌러서 열쇠 보기": "Streak # · #-win streak in # more wins · tap for keys",
+  "연승 0 · 15연승까지 15승 · 눌러서 열쇠 보기": "Streak # · #-win streak · # more to go · tap for keys",
   "연승 보너스": "Streak bonus",
   "연승과 무범실 랠리를 이어 가면 보너스 코인이 쏠쏠하게 쌓여요!": "Keep win streaks and error-free rallies going for handy bonus coins!",
   "연승할수록 열쇠가 쌓여 상자를 더 빨리 열어요": "Longer streaks stack keys to open chests faster",
@@ -870,7 +870,7 @@
   "전술 미션": "Tactics missions",
   "전용 오라 + 참·스텐실 풀 세트": "Dedicated aura + full charm & stencil set",
   "전위의 마법사": "Front-court Magician",
-  "전적 0승 0패 · 최장 랠리 0타": "Record #W #L · best rally # hits",
+  "전적 0승 0패 · 최장 랠리 0타": "Record #W #L · best rally #",
   "전체": "All",
   "전후위 지배자": "Front-Back Ruler",
   "절대영도 눈보라": "Absolute-zero Blizzard",
@@ -999,7 +999,7 @@
   "코발트 한 줄기": "Cobalt Streak",
   "코스 히트맵": "Course heatmap",
   "코스를 고루 쓰는 균형형": "A balanced player who uses every course",
-  "코스를 고루 쓰는 균형형 · 최고 시속 0km/h · 타구 0개": "Balanced all-court player · top speed # km/h · # hits",
+  "코스를 고루 쓰는 균형형 · 최고 시속 0km/h · 타구 0개": "Balanced all-court player · top speed # km/h · hits #",
   "코인": "Coins",
   "코인 40개 획득!": "Got # coins!",
   "코인으로 바로 강화": "Upgrade directly with coins",
@@ -1194,7 +1194,7 @@
   "📅 오늘 1일차 출석 받기 · 💰 150 G": "📅 Claim Day # today · 💰 # G",
   "📅 오늘의 상점": "📅 Today's Shop",
   "📅 출석 0/30 · 💰 150 G 받을 수 있어요": "📅 Attendance #/# · 💰 # G ready",
-  "📅 출석 5일 더 모으면 받을 수 있어요 (현재 20일째)": "📅 # more attendance days to claim it (now on day #)",
+  "📅 출석 5일 더 모으면 받을 수 있어요 (현재 20일째)": "📅 Attendance days left: # (now on day #)",
   "📊 상자 확률표": "📊 Chest Odds",
   "📖 가이드": "📖 Guide",
   "🔄 하린": "🔄 Harin",
@@ -1212,7 +1212,7 @@
   "🔑 바로 열기": "🔑 Open now",
   "🔑 열쇠 +1": "🔑 Key +#",
   "🔑 열쇠 1개": "🔑 Key +#",
-  "🔑 열쇠 3개 획득! (보유 5)": "🔑 Got # keys! (owned #)",
+  "🔑 열쇠 3개 획득! (보유 5)": "🔑 Key +#! (owned #)",
   "🔑 열쇠 즉시": "🔑 key instant",
   "🔑 열쇠 획득 방법 보기": "🔑 How to get keys",
   "🔑 열쇠 획득처": "🔑 Key sources",
@@ -1254,7 +1254,7 @@
   "🔥 연승 0 · 🏆 0승 · 눌러서 도전/전적 보기": "🔥 #-win streak · 🏆 #W · tap for challenges/record",
   "🔥 조 승급 보스전": "🔥 League Promotion Boss",
   "🔥 최종 BOSS": "🔥 Final BOSS",
-  "🔥 현재 0연승 · 15연승까지 15승 남음 → 🔑 열쇠 +1": "🔥 Current streak # · #-win streak in # more wins → 🔑 Key +#",
+  "🔥 현재 0연승 · 15연승까지 15승 남음 → 🔑 열쇠 +1": "🔥 Current streak # · #-win streak · # more to go → 🔑 Key +#",
   "🗑 삭제": "🗑 Delete",
   "😢 합성 실패… ✨ 8 소모 · 다음 확률 55%": "😢 Craft failed… ✨ # spent · next chance #%",
   "🛒 상점": "🛒 Shop",
@@ -1274,7 +1274,7 @@
 
 
 
-  /* >>> v1.29.20 DICT 추가 — BEGIN */
+  /* >>> v1.29.21 DICT 추가 — BEGIN */
   (function () {
     var ADD = {
       "A조": "League A",
@@ -1409,7 +1409,7 @@
       "B~A조 매치": "League B~A match",
       "자강조 매치": "Elite match",
       "선수 매치": "Pro match",
-      /* v1.29.20 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
+      /* v1.29.21 — 영문 가방 풀세트 표기 (10회 투어에서 발굴) */
       "🏆 4/4 풀세트": "🏆 4/4 Full set",
       "🏆 4/4 풀세트 완성": "🏆 4/4 Full set complete",
       "✦ 풀세트 장착하기": "✦ Equip full set",
@@ -1418,7 +1418,7 @@
       "✦ 풀세트": "✦ Full set",
       "완성": "Complete",
       "모으면": "collect all",
-      /* v1.29.20 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
+      /* v1.29.21 — 감정표현 말풍선·캐릭터 인사 (영문 투어 발굴) */
       "한 판 더?": "One more?",
       "여유롭지?": "Easy, right?",
       "분위기 좋은데?": "Nice vibe, huh?",
@@ -1439,7 +1439,7 @@
     };
     for (var k0 in ADD) { if (Object.prototype.hasOwnProperty.call(ADD, k0) && !Object.prototype.hasOwnProperty.call(DICT, k0)) DICT[k0] = ADD[k0]; }
   })();
-  /* v1.29.20 — EN 5차: 결과 성장 요약 비트 · 전술/도전/성장/설정 패널 · 연속 개봉 상점 링크 · 접근성 라벨 */
+  /* v1.29.21 — EN 5차: 결과 성장 요약 비트 · 전술/도전/성장/설정 패널 · 연속 개봉 상점 링크 · 접근성 라벨 */
   (function () {
     var ADD14 = {
       "상점에서 열쇠/상자 보기 ›": "See keys & chests in Shop ›",
@@ -1468,8 +1468,8 @@
     };
     for (var k14 in ADD14) { if (Object.prototype.hasOwnProperty.call(ADD14, k14) && !Object.prototype.hasOwnProperty.call(DICT, k14)) DICT[k14] = ADD14[k14]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
-  /* >>> v1.29.20 DICT 추가 — BEGIN (✨ 도감 4/4 세트 완성 보유효과) */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (✨ 도감 4/4 세트 완성 보유효과) */
   (function () {
     var ADD3 = {
       "✨ 도감 보유효과": "✨ Collection Bonus",
@@ -1490,7 +1490,7 @@
     for (var k3 in ADD3) { if (Object.prototype.hasOwnProperty.call(ADD3, k3) && !Object.prototype.hasOwnProperty.call(DICT, k3)) DICT[k3] = ADD3[k3]; }
   })();
 
-  /* >>> v1.29.20 DICT 추가 — BEGIN (👆 손가락+초간단 1줄 설명 · 🔓 획득 방법) */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (👆 손가락+초간단 1줄 설명 · 🔓 획득 방법) */
   (function () {
     var ADD4 = {
       "① 아래 시작 버튼을 눌러요!": "① Tap the Start button below!",
@@ -1518,8 +1518,8 @@
     };
     for (var k4 in ADD4) { if (Object.prototype.hasOwnProperty.call(ADD4, k4) && !Object.prototype.hasOwnProperty.call(DICT, k4)) DICT[k4] = ADD4[k4]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
-  /* >>> v1.29.20 DICT 추가 — BEGIN (✨ 등급별 파편 합성 · 쨍그랑 부서짐 · 결과 팝업) */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (✨ 등급별 파편 합성 · 쨍그랑 부서짐 · 결과 팝업) */
   (function () {
     var ADD5 = {
       "✨ 등급별 파편": "✨ Grade Shards",
@@ -1563,8 +1563,8 @@
     };
     for (var k5 in ADD5) { if (Object.prototype.hasOwnProperty.call(ADD5, k5) && !Object.prototype.hasOwnProperty.call(DICT, k5)) DICT[k5] = ADD5[k5]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
-  /* >>> v1.29.20 DICT 추가 — BEGIN (파츠 상세 인라인 펼침 · 파편 합성 바로가기) */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (파츠 상세 인라인 펼침 · 파편 합성 바로가기) */
   (function () {
     var ADD6 = {
       "✨ 파편 합성하러 가기 ›": "✨ Go to Shard Craft ›",
@@ -1575,8 +1575,8 @@
     };
     for (var k6 in ADD6) { if (Object.prototype.hasOwnProperty.call(ADD6, k6) && !Object.prototype.hasOwnProperty.call(DICT, k6)) DICT[k6] = ADD6[k6]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
-  /* >>> v1.29.20 DICT 추가 — BEGIN (EN 잔존 한국어: 로비 조 매칭 · 트로피 로드 · 상점/열쇠 안내 · 도전 시트) */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (EN 잔존 한국어: 로비 조 매칭 · 트로피 로드 · 상점/열쇠 안내 · 도전 시트) */
   (function () {
     var ADD7 = {
       "시합 시작": "Start Match",
@@ -1600,8 +1600,8 @@
     };
     for (var k7 in ADD7) { if (Object.prototype.hasOwnProperty.call(ADD7, k7) && !Object.prototype.hasOwnProperty.call(DICT, k7)) DICT[k7] = ADD7[k7]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
-  /* >>> v1.29.20 DICT 추가 — BEGIN (상자 개봉 리뉴얼 · 결과/리플레이/온라인/콜아웃 EN 2차 스캔) */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (상자 개봉 리뉴얼 · 결과/리플레이/온라인/콜아웃 EN 2차 스캔) */
   (function () {
     var ADD8 = {
       "획득 보상": "Rewards",
@@ -1631,13 +1631,13 @@
       "리플레이": "Replay",
       "중": "in a row",
       "차분한 랠리 운영이 통했어요!": "Steady rally play did the trick!",
-      "최장 랠리 1타 · 다음 판엔 스매시 한 방 더!": "Longest rally # hits · one more smash next game!",
+      "최장 랠리 1타 · 다음 판엔 스매시 한 방 더!": "Longest rally: # · one more smash next game!",
       "강력한 스매시가 승리를 이끌었어요!": "A powerful smash carried you to victory!",
       "인생 스매시 301 km/h — 이 흐름 그대로 다음 판도!": "Best-ever smash # km/h — keep this flow going!",
       "정확한 타구로 승리를 가져왔어요!": "Precise shots brought you the win!",
       "정타율 74% — 빠른 드라이브로 상대를 흔들어 보세요": "Perfect rate #% — shake your opponent with fast drives",
       "위닝샷 5개! 결정력이 좋았어요": "# winners! Great finishing",
-      "최장 랠리 14타 — 드롭으로 상대 체력을 빼는 것도 좋아요": "Longest rally # hits — drops also drain their stamina",
+      "최장 랠리 14타 — 드롭으로 상대 체력을 빼는 것도 좋아요": "Longest rally: # — drops also drain their stamina",
       "헛스윙이 4번 — 타이밍이 아쉬웠어요!": "# missed swings — timing was off!",
       "공이 내려오는 순간에 강하게 스와이프해 보세요": "Try a strong swipe as the shuttle comes down",
       "상대에 비해 스매시가 부족했어요!": "Fewer smashes than your opponent!",
@@ -1737,7 +1737,7 @@
       "시작!": "Start!",
     };
     for (var k8 in ADD8) { if (Object.prototype.hasOwnProperty.call(ADD8, k8) && !Object.prototype.hasOwnProperty.call(DICT, k8)) DICT[k8] = ADD8[k8]; }
-    /* v1.29.20 — ADD8 보강(상자 모달 문구 · 온라인 합성 메시지 조각 · 스킨 보너스) */
+    /* v1.29.21 — ADD8 보강(상자 모달 문구 · 온라인 합성 메시지 조각 · 스킨 보너스) */
     var ADD9 = {
       "탭해서 상자를 까요!": "Tap to open the chest!",
       "⚡ 전설급 스킨의 기운이!! 탭해서 보상 확인": "⚡ A legendary aura!! Tap to view rewards",
@@ -1767,7 +1767,7 @@
       "🪙 +500 · 스탯 포인트 +2": "🪙 +500 · stat points +2",
     };
     for (var k9 in ADD9) { if (Object.prototype.hasOwnProperty.call(ADD9, k9) && !Object.prototype.hasOwnProperty.call(DICT, k9)) DICT[k9] = ADD9[k9]; }
-    /* v1.29.20 — 스킨 능력치·패시브 문구(가방·뷰어·상자 카드 공용) */
+    /* v1.29.21 — 스킨 능력치·패시브 문구(가방·뷰어·상자 카드 공용) */
     var ADD10 = {
       "8타 이상 랠리에서 매 샷 체력 소모 -10%": "In rallies of 8+ shots, stamina drain -10% per shot",
       "PERFECT 판정 시 스킬 쿨타임 -0.4초": "PERFECT timing: skill cooldown -0.4s",
@@ -1795,7 +1795,7 @@
       "구름 오라": "Cloud Aura",
     };
     for (var k10 in ADD10) { if (Object.prototype.hasOwnProperty.call(ADD10, k10) && !Object.prototype.hasOwnProperty.call(DICT, k10)) DICT[k10] = ADD10[k10]; }
-    /* v1.29.20 — 연속 개봉 버튼 · 1:1 온라인 런타임 문구 · 방 안내 조각 */
+    /* v1.29.21 — 연속 개봉 버튼 · 1:1 온라인 런타임 문구 · 방 안내 조각 */
     var ADD11 = {
       "🔑 하나 더 열기": "🔑 Open one more",
       "두 사람 모두": "When both players press",
@@ -1815,7 +1815,7 @@
     };
     for (var k11 in ADD11) { if (Object.prototype.hasOwnProperty.call(ADD11, k11) && !Object.prototype.hasOwnProperty.call(DICT, k11)) DICT[k11] = ADD11[k11]; }
   })();
-  /* v1.29.20 — 연속 개봉 누적 요약 · [⏩ 빨리 보기] · 등급 기호 배지 · 온라인 복귀 */
+  /* v1.29.21 — 연속 개봉 누적 요약 · [⏩ 빨리 보기] · 등급 기호 배지 · 온라인 복귀 */
   (function () {
     var ADD12 = {
       "누적": "Total",
@@ -1828,7 +1828,7 @@
     for (var k12 in ADD12) { if (Object.prototype.hasOwnProperty.call(ADD12, k12) && !Object.prototype.hasOwnProperty.call(DICT, k12)) DICT[k12] = ADD12[k12]; }
   })();
 
-  /* v1.29.20 — EN 4차 스캔: 훈련 결과 · 레벨업 · 온보딩/튜토리얼 팁 · 동적 토스트 */
+  /* v1.29.21 — EN 4차 스캔: 훈련 결과 · 레벨업 · 온보딩/튜토리얼 팁 · 동적 토스트 */
   (function () {
     var ADD13 = {
       "목숨 소진 · 훈련 종료": "Out of lives · Training ended",
@@ -1875,9 +1875,9 @@
     };
     for (var k13 in ADD13) { if (Object.prototype.hasOwnProperty.call(ADD13, k13) && !Object.prototype.hasOwnProperty.call(DICT, k13)) DICT[k13] = ADD13[k13]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
+  /* <<< v1.29.21 DICT 추가 — END */
 
-  /* >>> v1.29.20 DICT 추가 — BEGIN (라켓 랩 · 오늘의 상점 · 바디 라벨 EN 잔존 한국어 0) */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (라켓 랩 · 오늘의 상점 · 바디 라벨 EN 잔존 한국어 0) */
   (function () {
     var ADD19 = {
       "스텔스 카본": "Stealth Carbon",
@@ -1980,7 +1980,112 @@
     };
     for (var k19 in ADD19) { if (Object.prototype.hasOwnProperty.call(ADD19, k19) && !Object.prototype.hasOwnProperty.call(DICT, k19)) DICT[k19] = ADD19[k19]; }
   })();
-  /* <<< v1.29.20 DICT 추가 — END */
+  /* <<< v1.29.21 DICT 추가 — END */
+  /* >>> v1.29.21 DICT 추가 — BEGIN (EN 복수형 문구 마감 · 전술 미션 · 3D 뷰어 스킨 설명·힌트 EN) */
+  (function () {
+    var ADD21 = {
+      "무범실 5연속": "5 clean points in a row",
+      "범실 없이 연속 5득점 달성": "Score 5 points in a row without an error",
+      "3구 압박 15회": "3-shot pressure ×15",
+      "내 서브 후 3구 이내 득점": "Score within 3 shots of your own serve",
+      "코너 흔들기 20회": "Corner switch ×20",
+      "서로 다른 코너 2곳을 찌른 뒤 대각 마무리": "Hit 2 different corners, then finish cross-court",
+      "수비→역습 10회": "Defense → counter ×10",
+      "상대 스매시 2회를 받아낸 뒤 득점": "Return 2 opponent smashes, then score",
+      "드래그로 360° 회전 · 톡 치면 스매시 (셔틀릭스 3D와 같은 조작)": "Drag to spin #° · tap to smash (same controls as Shuttlix #D)",
+      "🔒 아직 없는 스킨 — 상자에서 획득하면 장착할 수 있어요 · 드래그로 360° 회전": "🔒 Skin not owned yet — get it from a chest to equip · drag to spin #°",
+      "아웃 예상 0.0m": "Out · #m",
+      "시전 중...": "Casting…",
+      "챔피언 골드 프레임 · 골드 거트·그립 · 번개·골드 번개": "Champion Gold frame · Gold string & grip · Lightning · Gold Bolt",
+      "금빛 프레임에 골드 거트·그립, 번개 스텐실과 골드 번개 오라가 어울리는 우승자 스킨": "A winner's skin pairing a golden frame with gold string and grip, a lightning stencil and a Gold Bolt aura",
+      "파이어 레드 프레임 · 크림슨 거트 · 코랄 그립 · 스피드 윙 라인": "Fire Red frame · Crimson string · Coral grip · Speed Wing line",
+      "붉은 프레임과 크림슨 거트, 코랄 그립에 스피드 윙 라인을 얹은 고급 투톤 스킨": "A premium two-tone skin: a red frame, crimson string and coral grip topped with a Speed Wing line",
+      "아크 화이트 프레임 · 아이스 블루 거트 · 스카이 블루 그립 · 깃털 아크": "Arc White frame · Ice Blue string · Sky Blue grip · Feather Arc",
+      "아크 화이트 프레임에 아이스 블루 거트와 깃털 아크가 서리처럼 내려앉은 스킨": "An Arc White frame with Ice Blue string and a Feather Arc settling like frost",
+      "오닉스 티타늄 프레임 · 미드나잇 블랙 거트·그립 · 보이드 스파크": "Onyx Titanium frame · Midnight Black string & grip · Void Spark",
+      "검은 티타늄 프레임과 미드나잇 블랙 거트, 보랏빛 보이드 스파크가 감도는 스킨": "A black titanium frame with Midnight Black string and a violet Void Spark shimmering around it",
+      "딥 틸 티탄 프레임 · 아쿠아 거트·그립 · 아쿠아 리플": "Deep Teal Titan frame · Aqua string & grip · Aqua Ripple",
+      "깊은 바다빛 틸 프레임에 아쿠아 거트·그립, 물결 파문 오라가 퍼지는 스킨": "A deep sea-teal frame with aqua string and grip and an Aqua Ripple aura spreading outward",
+      "코퍼 브론즈 프레임 · 코퍼 거트·그립 — 장식 없는 매트 단색": "Copper Bronze frame · Copper string & grip — plain matte solid",
+      "구리빛 프레임과 코퍼 거트·그립만으로 승부하는 일반 등급 매트 단색 스킨": "A Common-grade matte solid skin that wins on its copper frame and copper string and grip alone",
+      "오닉스 티타늄 프레임 · 미드나잇 블랙 거트 · 바이올렛 그립 · 번개 셔틀 오라": "Onyx Titanium frame · Midnight Black string · Violet grip · Thunder Shuttle aura",
+      "보랏빛 번개가 어둠 속에서 라켓으로 떨어지는 히든 스킨": "A Hidden skin where violet lightning strikes down onto the racket out of the dark",
+      "글레이셔 블루 프레임 · 화이트 거트·그립 · 깃털 아크 · 심해 진주 · 스노우 스톰": "Glacier Blue frame · White string & grip · Feather Arc · Deep Sea Pearl · Snow Storm",
+      "쇼룸 전체에 눈보라가 몰아치고 바닥이 얼어붙는 히든 스킨": "A Hidden skin where a blizzard sweeps the whole showroom and the floor freezes over",
+      "파이어 레드 프레임 · 크림슨 거트·그립 · 왕관 스텐실 · 불꽃 스매시": "Fire Red frame · Crimson string & grip · Crown stencil · Flame Smash",
+      "바닥에서 불꽃 기둥이 솟아오르고 불티가 흩날리는 히든 스킨": "A Hidden skin where pillars of flame rise from the floor and sparks scatter in the air",
+      "에메랄드 티탄 프레임·그립 · 형광 라임 거트 · 에메랄드 윈드": "Emerald Titan frame & grip · Neon Lime string · Emerald Wind",
+      "라켓 둘레로 바람 링이 돌고 초록 소용돌이가 솟는 히든 스킨": "A Hidden skin where wind rings circle the racket and a green whirlwind rises",
+      "아크 화이트 프레임 · 골드 거트·그립 · 챔피언 스타 · 체전 메달 · 챔피언 프리즘": "Arc White frame · Gold string & grip · Champion Star · Tournament Medal · Champion Prism",
+      "금가루가 눈처럼 내리고 챔피언 메달이 빛나는 히든 스킨": "A Hidden skin where gold dust falls like snow and a champion's medal shines",
+      "스텔스 카본 프레임 · 형광 라임 거트 · 파스텔 민트 그립 · 번개 · 스피드 링": "Stealth Carbon frame · Neon Lime string · Pastel Mint grip · Lightning · Speed Ring",
+      "스텔스 카본 프레임에 라임 거트와 민트 그립, 스피드 링이 도는 히든 스킨": "A Hidden skin with a Stealth Carbon frame, lime string and mint grip spinning a Speed Ring",
+      "미드나잇 바이올렛 프레임·거트 · 로열 오로라 그립 · 오로라": "Midnight Violet frame & string · Royal Aurora grip · Aurora",
+      "라켓 뒤로 초록·보라 오로라 커튼이 흐르는 히든 스킨": "A Hidden skin with a green and violet aurora curtain flowing behind the racket",
+      "딥 틸 티탄 프레임 · 아쿠아 거트 · 코발트 타월 그립 · 심해 진주 · 아쿠아 리플": "Deep Teal Titan frame · Aqua string · Cobalt Towel grip · Deep Sea Pearl · Aqua Ripple",
+      "라켓 아래로 물결이 번지고 진주빛 물방울이 떠오르는 히든 스킨": "A Hidden skin where ripples spread beneath the racket and pearl-like droplets float up",
+      "코퍼 브론즈 프레임·거트 · 크림슨 타월 그립 · 용암 균열": "Copper Bronze frame & string · Crimson Towel grip · Magma Rift",
+      "바닥이 갈라지고 용암 불티가 라켓을 감싸는 히든 스킨": "A Hidden skin where the floor cracks open and magma sparks wrap around the racket",
+      "셀레스티얼 오팔 프레임 · 스타라이트 거트 · 로열 오로라 그립 · 스타 크라운 · 셀레스티얼 프리즘": "Celestial Opal frame · Starlight string · Royal Aurora grip · Star Crown · Celestial Prism",
+      "라켓을 감싸 올라가는 별빛 리본이 왕관처럼 빛나는 최상위 히든 스킨": "The top Hidden skin: a ribbon of starlight winding up the racket shines like a crown",
+      "에메랄드 티탄 프레임 · 에메랄드 나노 거트 · 에메랄드 타월 그립 · 에메랄드 크레스트 · 에메랄드 윙 · 에메랄드 윈드": "Emerald Titan frame · Emerald Nano string · Emerald Towel grip · Emerald Crest · Emerald Wing · Emerald Wind",
+      "에메랄드 프레임과 크레스트·윙 참을 한 벌로 맞춘 깃털 스킨": "A feather skin that matches an emerald frame with Emerald Crest and wing charms as one set",
+      "코발트 카본 프레임 · 코발트 블루 거트 · 코발트 타월 그립 · 코발트 크레스트 · 코발트 윙 · 스피드 링": "Cobalt Carbon frame · Cobalt Blue string · Cobalt Towel grip · Cobalt Crest · Cobalt Wing · Speed Ring",
+      "짙은 코발트 카본에 아이스 실버 깃털 참이 시원하게 얹힌 스킨": "A deep cobalt carbon frame with cool ice-silver feather charms on top",
+      "크림슨 카본 프레임 · 크림슨 거트 · 크림슨 타월 그립 · 크림슨 크레스트 · 크림슨 윙 · 블레이즈 오라": "Crimson Carbon frame · Crimson string · Crimson Towel grip · Crimson Crest · Crimson Wing · Blaze Aura",
+      "크림슨 카본과 핑크 실버 깃털이 타오르는 공격형 스킨": "An attacking skin with crimson carbon and pink-silver feathers blazing",
+      "미드나잇 바이올렛 프레임 · 바이올렛 거트·그립 · 바이올렛 크레스트 · 프리즘 코멧 · 오로라": "Midnight Violet frame · Violet string & grip · Violet Crest · Prism Comet · Aurora",
+      "바이올렛 방패 문장과 연보라 오로라가 감도는 에픽 스킨": "An Epic skin with a violet shield emblem and a pale violet aurora shimmering around it",
+      "스카이 블루 프레임 · 클라우드 화이트 거트 · 스카이 그립 · 클라우드 크레스트 · 구름 참 · 스카이 클라우드": "Sky Blue frame · Cloud White string · Sky grip · Cloud Crest · Cloud Charm · Sky Cloud",
+      "맑은 하늘빛 프레임 위로 구름 솜털과 바람 링이 맴도는 구름·바람 테마 스킨": "A cloud-and-wind themed skin where fluffy clouds and wind rings circle a clear sky-blue frame",
+      "코퍼 프레임 · 코퍼 거트 · 블랙 그립 — 장식 없는 매트 단색": "Copper frame · Copper string · Black grip — plain matte solid",
+      "이제 막 피어나는 불씨처럼 구리빛 한 줄기만 남긴 일반 등급 매트 스킨": "A Common-grade matte skin with just one copper streak, like an ember about to catch",
+      "로열 네이비 프레임 · 아쿠아 거트 · 아이스 블루 그립 — 매트 단색": "Royal Navy frame · Aqua string · Ice Blue grip — matte solid",
+      "이슬 맺힌 아침처럼 짙은 네이비 위에 아쿠아 거트 한 줌 — 물 속성 진화의 시작": "A touch of aqua string on deep navy like a dewy morning — the start of the water evolution line",
+      "아크 화이트 프레임 · 아이스 블루 거트 · 민트 쿠션 그립 — 매트 단색": "Arc White frame · Ice Blue string · Mint Cushion grip — matte solid",
+      "추운 아침 창가에 낀 성에처럼 흰 프레임과 아이스 거트만으로 맑게 번지는 스킨": "A skin that glows clear with just a white frame and ice string, like frost on a cold morning window",
+      "스텔스 카본 프레임 · 형광 라임 거트 · 에메랄드 그립 — 매트 단색": "Stealth Carbon frame · Neon Lime string · Emerald grip — matte solid",
+      "코트 위로 스치는 산들바람처럼 검은 카본에 라임 거트 하나만 얹은 스킨": "A skin with just a lime string on black carbon, like a breeze brushing across the court",
+      "스텔스 카본 프레임 · 화이트 거트 · 화이트 그립 — 매트 단색": "Stealth Carbon frame · White string · White grip — matte solid",
+      "밤하늘 달빛처럼 검은 프레임에 화이트 거트·그립을 담백하게 올린 스킨": "A clean skin pairing white string and grip on a black frame, like moonlight in the night sky",
+      "크림슨 카본 프레임 · 네온 오렌지 거트 · 크림슨 그립 · 스피드 윙 라인": "Crimson Carbon frame · Neon Orange string · Crimson grip · Speed Wing line",
+      "붉은 프레임과 주황 거트의 투톤 대비, 헤드의 윙 라인이 불꽃처럼 번지는 고급 스킨": "A premium skin with red-frame and orange-string contrast and a wing line spreading like flame across the head",
+      "딥 틸 티탄 프레임 · 아쿠아 거트 · 아이스 블루 그립 · 깃털 아크 라인": "Deep Teal Titan frame · Aqua string · Ice Blue grip · Feather Arc line",
+      "깊은 틸 프레임과 아쿠아 거트가 파도처럼 겹치고 깃털 아크가 물결을 그리는 고급 스킨": "A premium skin where a deep teal frame and aqua string layer like waves and a Feather Arc draws the ripples",
+      "글레이셔 블루 프레임 · 아이스 블루 거트 · 민트 쿠션 그립 · 깃털 아크 라인": "Glacier Blue frame · Ice Blue string · Mint Cushion grip · Feather Arc line",
+      "얼음빛 프레임 위에 서리 결정 같은 깃털 아크 라인이 핀 고급 스킨": "A premium skin with a frost-crystal Feather Arc line in bloom over an icy frame",
+      "에메랄드 티탄 프레임 · 에메랄드 거트 · 네온 투톤 그립 · 스피드 윙 라인": "Emerald Titan frame · Emerald string · Neon Duotone grip · Speed Wing line",
+      "에메랄드 프레임과 네온 투톤 그립이 돌풍처럼 맞물리는 고급 스킨": "A premium skin where an emerald frame and Neon Duotone grip mesh like a gust",
+      "코퍼 브론즈 프레임 · 골드 거트 · 선셋 그립 · 스피드 윙 라인": "Copper Bronze frame · Gold string · Sunset grip · Speed Wing line",
+      "해가 막 떠오를 때의 구리·금·주황 세 겹이 한 줄기 윙 라인으로 이어지는 고급 스킨": "A premium skin linking the copper, gold and orange of sunrise in one wing line",
+      "로열 네이비 프레임 · 화이트 거트 · 퍼플 그립 — 장식 없는 매트 단색": "Royal Navy frame · White string · Purple grip — plain matte solid",
+      "짙은 네이비 프레임에 화이트 거트 한 줄 — 가장 차분한 일반 등급 매트 스킨": "One white string on a deep navy frame — the calmest Common-grade matte skin",
+      "아크 화이트 프레임 · 클라우드 화이트 거트 · 타월 베이지 그립 — 매트 단색": "Arc White frame · Cloud White string · Towel Beige grip — matte solid",
+      "아이보리처럼 부드러운 흰 프레임과 클라우드 거트가 담백하게 어울리는 일반 등급 스킨": "A Common-grade skin where an ivory-soft white frame and Cloud White string pair cleanly",
+      "포레스트 카본 프레임 · 에메랄드 거트 · 파스텔 민트 그립 — 매트 단색": "Forest Carbon frame · Emerald string · Pastel Mint grip — matte solid",
+      "깊은 숲빛 카본 위에 세이지빛 에메랄드 거트와 민트 그립이 은은하게 얹힌 스킨": "A deep forest-carbon frame softly layered with sage-like emerald string and a mint grip",
+      "코발트 카본 프레임 · 티타늄 그레이 거트 · 투톤 네온 그립 — 매트 단색": "Cobalt Carbon frame · Titanium Gray string · Duotone Neon grip — matte solid",
+      "짙은 코발트 카본에 티타늄 그레이 거트를 맞춘 강철 같은 일반 등급 스킨": "A steel-like Common-grade skin pairing deep cobalt carbon with a Titanium Gray string",
+      "포레스트 카본 프레임 · 에메랄드 나노 거트 · 에메랄드 타월 그립 — 매트 단색": "Forest Carbon frame · Emerald Nano string · Emerald Towel grip — matte solid",
+      "깊은 숲빛 포레스트 카본과 에메랄드 나노 거트가 차분하게 이어지는 스킨": "Deep forest-green Forest Carbon flows calmly into an Emerald Nano string",
+      "매트 실버 프레임 · 코퍼 거트 · 타월 베이지 그립 · 깃털 아크 라인": "Matte Silver frame · Copper string · Towel Beige grip · Feather Arc line",
+      "모래빛 실버 프레임과 코퍼 거트, 타월 그립이 따뜻하게 맞물리는 고급 스킨": "A premium skin where a sand-toned silver frame, copper string and towel grip warm each other up",
+      "스텔스 카본 프레임 · 티타늄 그레이 거트 · 투톤 네온 그립 · 번개 라인": "Stealth Carbon frame · Titanium Gray string · Duotone Neon grip · Lightning line",
+      "짙은 슬레이트 카본과 티타늄 거트의 대비, 번개 라인이 번개의 인상을 더하는 고급 스킨": "A premium skin contrasting dark slate carbon with titanium string, with a Lightning line adding a thunderous look",
+      "로즈 쿼츠 프레임 · 네온 오렌지 거트 · 선셋 오렌지 그립 · 스피드 윙 라인": "Rose Quartz frame · Neon Orange string · Sunset Orange grip · Speed Wing line",
+      "노을진 하늘처럼 로즈·오렌지가 겹치고 윙 라인이 부드럽게 흐르는 고급 스킨": "A premium skin where rose and orange layer like a sunset sky and a wing line flows gently",
+      "매트 실버 프레임 · 아이스 블루 거트 · 아쿠아 그립 · 깃털 아크 라인": "Matte Silver frame · Ice Blue string · Aqua grip · Feather Arc line",
+      "실버 프레임 위에 아이스 거트와 깃털 아크가 서리처럼 내려앉은 고급 스킨": "A premium skin with ice string and a Feather Arc settling like frost on a silver frame",
+      "로즈 쿼츠 프레임 · 핑크 거트 · 로즈 핑크 그립 · 셔틀콕 라인": "Rose Quartz frame · Pink string · Rose Pink grip · Shuttlecock line",
+      "봄 벚꽃처럼 분홍빛이 겹겹이 번지고 셔틀콕 라인이 얹힌 고급 스킨": "A premium skin where pink layers bloom like spring cherry blossoms with a shuttlecock line on top",
+      "코발트 카본 프레임 · 코발트 블루 거트 · 네온 라임 그립 · 깃털 아크 · 스피드 링": "Cobalt Carbon frame · Cobalt Blue string · Neon Lime grip · Feather Arc · Speed Ring",
+      "짙은 코발트 카본에 아이스 실버 깃털 라인과 스피드 링이 깔끔하게 도는 레어 스킨": "A Rare skin where an ice-silver feather line and a Speed Ring turn cleanly around deep cobalt carbon",
+      "로즈 쿼츠 프레임 · 핑크 거트 · 퍼플 그립 · 스피드 윙 라인 · 꽃잎 오라": "Rose Quartz frame · Pink string · Purple grip · Speed Wing line · Petal aura",
+      "로즈 쿼츠 프레임에 핑크 거트, 꽃잎 오라가 잔잔하게 번지는 레어 스킨": "A Rare skin with pink string on a Rose Quartz frame and a petal aura spreading softly",
+    };
+    for (var k21 in ADD21) { if (Object.prototype.hasOwnProperty.call(ADD21, k21) && !Object.prototype.hasOwnProperty.call(DICT, k21)) DICT[k21] = ADD21[k21]; }
+  })();
+  /* <<< v1.29.21 DICT 추가 — END */
 
   var HANGUL = /[\uac00-\ud7a3]/;
   var NUMRE = /\d[\d,\.]*/g;
@@ -2008,7 +2113,7 @@
     return tpl.replace(/#/g, function () { return i < nums.length ? nums[i++] : ''; });
   }
 
-  /* v1.29.20 — 사전 조회 + 숫자 자리표시('#') 채움.
+  /* v1.29.21 — 사전 조회 + 숫자 자리표시('#') 채움.
    *   data-i18n 으로 바로 꽂히는 문자열("단식 11점" → "Singles # pts")도 '#' 가 그대로 노출되지 않게
    *   lookup() 과 같은 규칙으로 숫자를 되돌립니다. (이전 버전 영문 로비의 'Singles # pts' · '# shot types' 버그) */
   function dictVal(key) {
@@ -2021,9 +2126,9 @@
 
 
 
-  /* >>> v1.29.20 RULES — BEGIN */
+  /* >>> v1.29.21 RULES — BEGIN */
   /* ============================================================
-   * v1.29.20 — 동적 합성 문장 규칙 번역 (토스트·안내)
+   * v1.29.21 — 동적 합성 문장 규칙 번역 (토스트·안내)
    *   이름·숫자가 끼워져 DICT 정확 일치로는 못 잡던 문장을 캡처 그룹별로
    *   재귀 조회해 번역합니다. (예: "🛒 썬더 골드 스킨 구매 완료! ..." )
    * ============================================================ */
@@ -2052,7 +2157,7 @@
     if (r != null) return r;
     return String(x).replace(/(\d+)\s*시간/g, '$1h').replace(/(\d+)\s*분/g, '$1m').replace(/(\d+)\s*초/g, '$1s').replace(/\s*·\s*/g, ' ');
   }
-  /* v1.29.20 — RULES11: 먼저 검사하는 고우선 규칙(1:1 온라인 런타임·연속 개봉 안내)
+  /* v1.29.21 — RULES11: 먼저 검사하는 고우선 규칙(1:1 온라인 런타임·연속 개봉 안내)
    *  기존 일반 규칙(^(.+)님과 1:1 대전$ 등)보다 먼저 매칭되어야 이름·숫자 합성 문장이 온전히 번역됩니다. */
   function trLoose(s) {
     var parts = String(s).split(' · '), out = [];
@@ -2062,9 +2167,9 @@
     }
     return out.join(' · ');
   }
-  /* v1.29.20 — RULES12: 연속 개봉 누적 · 빨리 보기 · 등급 기호 배지 · 온라인 복귀 (RULES11 보다 먼저) */
+  /* v1.29.21 — RULES12: 연속 개봉 누적 · 빨리 보기 · 등급 기호 배지 · 온라인 복귀 (RULES11 보다 먼저) */
 
-  /* v1.29.20 — RULES14: EN 5차 동적 문장(결과 성장 요약 · 도전/전술 시트 · 상점/연속 요약 aria-label) — RULES13 보다 먼저 검사 */
+  /* v1.29.21 — RULES14: EN 5차 동적 문장(결과 성장 요약 · 도전/전술 시트 · 상점/연속 요약 aria-label) — RULES13 보다 먼저 검사 */
   function trRewardPart14(p) {
     var gm14 = /^(.+) \+ 🪙 ([\d,]+)G$/.exec(p);
     if (gm14) {
@@ -2092,7 +2197,7 @@
     [/^보스 (.+) 격파 → 정식 승급 \+ (.+)$/, function (m) { return 'Defeat ' + trName(m[1]) + ' → promoted + ' + trReward14(m[2]); }],
     [/^S조 최종 보스 (.+) 격파 관문$/, function (m) { return 'League S final boss ' + trName(m[1]) + ' clear gate'; }],
     [/^이기면 (.+)$/, function (m) { return 'Win for ' + trReward14(m[1]); }],
-    [/^보상 (?!\d+종)(.+)$/, function (m) { if (m[1].indexOf(' · ') >= 0) return null; return 'Reward ' + trReward14(m[1]); }],
+    [/^보상 (?!\d+종|\d+장)(.+)$/, function (m) { if (m[1].indexOf(' · ') >= 0) return null; return 'Reward ' + trReward14(m[1]); }],
     [/^(\S+) (.+ 박스) \+(\d+)$/, function (m) { return m[1] + ' ' + trName(m[2]) + ' +' + m[3]; }],
     [/^(.+) \+ 🪙 ([\d,]+)G$/, function (m) { return (HANGUL.test(m[1]) ? (translateText(m[1]) || m[1]) : m[1]) + ' + 🪙 ' + m[2] + 'G'; }],
     [/^(황금 칭호|칭호) (.+)$/, function (m) { return (m[1] === '황금 칭호' ? 'Golden title ' : 'Title ') + trName(m[2]); }],
@@ -2113,7 +2218,7 @@
     [/^(프레임|거트|그립|샤프트) 장착 중$/, function (m) { return trName(m[1]) + ' equipped'; }],
     [/^오늘의 전술 도전 (\d+)\/(\d+) · (눌러서 도전 보기|눌러서 전술 미션 보기) · 🔑 열쇠 받을 수 있어요$/, function (m) { return "Today's tactics " + m[1] + '/' + m[2] + ' · ' + (m[3] === '눌러서 도전 보기' ? 'tap to view' : 'tap to view cast missions') + ' · 🔑 key ready to claim'; }],
   ];
-  /* v1.29.20 — RULES13: EN 4차 스캔 동적 문장(훈련 결과 수치 · 레벨업 남은 레벨 · 온보딩/튜토리얼) */
+  /* v1.29.21 — RULES13: EN 4차 스캔 동적 문장(훈련 결과 수치 · 레벨업 남은 레벨 · 온보딩/튜토리얼) */
   var RULES13 = [
     [/^(.+) 발사기$/, function (m) { return trName(m[1]) + ' launcher'; }],
     [/^(\d+)회$/, function (m) { return m[1] + (m[1] === '1' ? ' time' : ' times'); }],
@@ -2155,16 +2260,16 @@
     [/^상대를 찾았어요! (.+)님과 1:1 대전$/, function (m) { return 'Opponent found! 1v1 with ' + m[1]; }],
     [/^두 사람 모두 준비 완료를 누르면 3·2·1 후 시작합니다\.$/, function () { return 'When both players press Ready the match starts after 3·2·1'; }],
     [/^5자리 방 코드를 입력해 주세요$/, function () { return 'Enter the 5-digit room code'; }],
-    /* v1.29.20 — 상자 연속 개봉 · aria-live 안내 */
+    /* v1.29.21 — 상자 연속 개봉 · aria-live 안내 */
     [/^다음 상자: (.+) · 🔑 (\d+)개$/, function (m) { return 'Next chest: ' + trLoose(m[1]) + ' · 🔑 ' + m[2]; }],
     [/^다음 상자: (.+) · 무료$/, function (m) { return 'Next chest: ' + trLoose(m[1]) + ' · Free'; }],
     [/^상자 열림! 보상 (\d+)장$/, function (m) { return 'Chest opened! ' + m[1] + (m[1] === '1' ? ' reward' : ' rewards'); }],
     [/^보상 카드 (\d+)\/(\d+) · (.+)$/, function (m) { return 'Reward card ' + m[1] + '/' + m[2] + ' · ' + trLoose(m[3]); }],
     [/^보상 (\d+)종 확인 완료$/, function (m) { return 'Rewards reviewed: ' + m[1] + ' kinds'; }],
     [/^보상 (\d+)종: (.+)$/, function (m) { return 'Rewards x' + m[1] + ': ' + trLoose(m[2]); }],
-    /* v1.29.20 — 로비 트로피 스트립 aria-label (미수령/다음 보상) */
+    /* v1.29.21 — 로비 트로피 스트립 aria-label (미수령/다음 보상) */
     [/^👕 (.+) 유니폼 · (.+)$/, function (m) { return '👕 ' + trName(m[1]) + ' uniform · ' + trName(m[2]); }],
-    /* v1.29.20 — 1:1 대기실 메타(방장/게스트 · 핑 Nms · 닉네임) 합성 문장 · 보너스 골드 카드 부제 */
+    /* v1.29.21 — 1:1 대기실 메타(방장/게스트 · 핑 Nms · 닉네임) 합성 문장 · 보너스 골드 카드 부제 */
     [/^(방장|게스트) · 핑 (\d+)ms · (.+)$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Ping ' + m[2] + 'ms · ' + m[3]; }],
     [/^(방장|게스트) · 핑 측정 중 · (.+)$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Measuring ping · ' + m[3]; }],
     [/^(방장|게스트) · 핑 (\d+)ms$/, function (m) { return (m[1] === '방장' ? 'Host' : 'Guest') + ' · Ping ' + m[2] + 'ms'; }],
@@ -2206,13 +2311,13 @@
     [/^🛒 (.+) 조각 \+(\d+)장 구매 완료!$/, function (m) { return '🛒 ' + trName(m[1]) + ' shards +' + m[2] + ' purchased!'; }],
     [/^🪙 골드가 부족해요 · 필요 ([\d,]+) \/ 보유 ([\d,]+)$/, function (m) { return '🪙 Not enough gold · need ' + m[1] + ' / have ' + m[2]; }],
     [/^📅 (\d+)일차 출석 보상! (.+?)( · 즉시 개봉!)?$/, function (m) { return '📅 Day ' + m[1] + ' attendance reward! ' + trName(m[2]) + (m[3] ? ' · opened instantly!' : ''); }],
-    /* v1.29.20 — 출석 캘린더 버튼·칸 aria — 일차별 보상 이름이 붙어 사전 정확 일치로 못 잡던 문형 */
+    /* v1.29.21 — 출석 캘린더 버튼·칸 aria — 일차별 보상 이름이 붙어 사전 정확 일치로 못 잡던 문형 */
     [/^📅 오늘 (\d+)일차 출석 받기 · (.+)$/, function (m) { return '📅 Claim Day ' + m[1] + ' today · ' + trName(m[2]); }],
     [/^(\d+)일차 · (.+?) · (받음|오늘 받기|잠김)$/, function (m) { return 'Day ' + m[1] + ' · ' + trName(m[2]) + ' · ' + (m[3] === '받음' ? 'Claimed' : (m[3] === '오늘 받기' ? 'Claim today' : 'Locked')); }],
     [/^✓ (\d+)일차 수령 완료 — 내일 이어서!$/, function (m) { return '✓ Day ' + m[1] + ' claimed — continue tomorrow!'; }],
-    [/^🔒 출석 (\d+)일 더 받으면 (\d+)일차 보상$/, function (m) { return '🔒 ' + m[1] + ' more attendance days to unlock Day ' + m[2]; }],
+    [/^🔒 출석 (\d+)일 더 받으면 (\d+)일차 보상$/, function (m) { return '🔒 ' + m[1] + (m[1] === '1' ? ' more attendance day' : ' more attendance days') + ' to unlock Day ' + m[2]; }],
     [/^🎉 30일 완주 달성!$/, function () { return '🎉 30-day run complete!'; }],
-    [/^📅 출석 (\d+)일 더 모으면 받을 수 있어요 \(현재 (\d+)일째\)$/, function (m) { return '📅 Come back in ' + m[1] + ' more days (currently day ' + m[2] + ')'; }],
+    [/^📅 출석 (\d+)일 더 모으면 받을 수 있어요 \(현재 (\d+)일째\)$/, function (m) { return '📅 Come back in ' + m[1] + (m[1] === '1' ? ' more day' : ' more days') + ' (currently day ' + m[2] + ')'; }],
     [/^출석은 (\d+)일차부터 차례대로 받을 수 있어요$/, function (m) { return 'Claim attendance in order starting from day ' + m[1]; }],
     [/^(🏆|🎭) (.+) 해금! 🔑 -(\d+)$/, function (m) { return m[1] + ' ' + trName(m[2]) + ' unlocked! 🔑 -' + m[3]; }],
     [/^✨ 스킨 파편이 부족해요 · 필요 (\d+) \/ 보유 (\d+)$/, function (m) { return '✨ Not enough skin shards · need ' + m[1] + ' / have ' + m[2]; }],
@@ -2221,11 +2326,11 @@
     [/^😢 합성 실패… ✨ (\d+) 소모 · 다음 확률 (\d+)% \(\+(\d+)% 보정\)$/, function (m) { return '😢 Craft failed… ✨ ' + m[1] + ' spent · next chance ' + m[2] + '% (+' + m[3] + '% bonus)'; }],
     [/^(.+) 스킨을 장착했어요$/, function (m) { return trName(m[1]) + ' skin equipped'; }],
     [/^(.+) Lv\.(\d+) \(-(\d+) 코인\)$/, function (m) { return trName(m[1]) + ' Lv.' + m[2] + ' (-' + m[3] + ' coins)'; }],
-    [/^미션 완료! \+(\d+) 코인$/, function (m) { return 'Mission complete! +' + m[1] + ' coins'; }],
+    [/^미션 완료! \+(\d+) 코인$/, function (m) { return 'Mission complete! +' + m[1] + (m[1] === '1' ? ' coin' : ' coins'); }],
     [/^(.+) \+1 → Lv (\d+)( \(무료 강화\)| \(-(\d+) 코인\))$/, function (m) { return trName(m[1]) + ' +1 → Lv ' + m[2] + (m[3] === ' (무료 강화)' ? ' (free upgrade)' : ' (-' + m[4] + ' coins)'); }],
-    [/^스탯을 되돌렸어요 \(\+(\d+) 코인\)$/, function (m) { return 'Stats reset (+' + m[1] + ' coins)'; }],
+    [/^스탯을 되돌렸어요 \(\+(\d+) 코인\)$/, function (m) { return 'Stats reset (+' + m[1] + (m[1] === '1' ? ' coin)' : ' coins)'); }],
     [/^라켓 진화! (.+) \(-(\d+) 코인\)$/, function (m) { return 'Racket evolved! ' + trName(m[1]) + ' (-' + m[2] + ' coins)'; }],
-    [/^🔑 열쇠 (\d+)개 획득! \(보유 (\d+)\)$/, function (m) { return '🔑 Got ' + m[1] + ' keys! (have ' + m[2] + ')'; }],
+    [/^🔑 열쇠 (\d+)개 획득! \(보유 (\d+)\)$/, function (m) { return '🔑 Key +' + m[1] + '! (have ' + m[2] + ')'; }],
     [/^도전 (\d+)\/(\d+) — 3개 모두 완료하면 열쇠를 받아요$/, function (m) { return 'Challenges ' + m[1] + '/' + m[2] + ' — finish all 3 to get a key'; }],
     [/^(.+) — 미보유 스킨은 상자에서 얻으면 입어져요$/, function (m) { return trName(m[1]) + ' — unowned skins can be worn once obtained from chests'; }],
     [/^(.+) 스킨을 입었어요$/, function (m) { return trName(m[1]) + ' skin worn'; }],
@@ -2236,20 +2341,20 @@
     [/^승급전은 시합 포인트 (\d+)점에서 열려요 \((\d+)\/(\d+)\)$/, function (m) { return 'Promotion opens at ' + m[1] + ' match points (' + m[2] + '/' + m[3] + ')'; }],
     [/^(.+) 지급 완료!$/, function (m) { return trName(m[1]) + ' granted!'; }],
     [/^(.+) 장착!$/, function (m) { return trName(m[1]) + ' equipped!'; }],
-    /* v1.29.20 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
+    /* v1.29.21 — 영문 10회 투어에서 발굴한 가방·감정표현 잔존 한국어 */
     [/^✓ (.+) 장착 중$/, function (m) { return '✓ ' + trName(m[1]) + ' equipped'; }],
     [/^(\d+)\/(\d+) 파츠$/, function (m) { return m[1] + '/' + m[2] + ' parts'; }],
     [/^(.+) · (지금 장착 중|방금 받은 파츠 — 1탭 장착!|보유 중 — 1탭 장착|아직 미보유 · 상자\/상점에서 획득)$/, function (m) { return trName(m[1]) + ' · ' + trName(m[2]); }],
     [/^(일반|고급|레어|에픽|레전드|전설|히든) (\d+)등급$/, function (m) { return trName(m[1]) + ' Grade ' + m[2]; }],
     [/^이속 \+(\d+)% · 스매시 \+(\d+)% · 체력 \+(\d+)%$/, function (m) { return 'Speed +' + m[1] + '% · Smash +' + m[2] + '% · Stamina +' + m[3] + '%'; }],
     [/^파츠 이어 모으기 · (\d+)\/(\d+)$/, function (m) { return 'Keep collecting parts · ' + m[1] + '/' + m[2]; }],
-    /* v1.29.20 — ✨ 도감 4/4 세트 완성 보유효과 (토스트·요약 바·카드 칩·상세 모달) */
+    /* v1.29.21 — ✨ 도감 4/4 세트 완성 보유효과 (토스트·요약 바·카드 칩·상세 모달) */
     [/^🏆 (.+) 4\/4 완성! 보유효과 활성화!$/, function (m) { return '🏆 ' + trName(m[1]) + ' 4/4 complete! Collection bonus active!'; }],
     [/^✨ 보유효과: (.+)$/, function (m) { var r = lookup(m[1], 0); return '✨ Bonus: ' + (r != null ? r : m[1]); }],
     [/^(스매시|이속|체력|골드) \+(\d+(?:\.\d+)?)%$/, function (m) { return ({ '스매시': 'Smash', '이속': 'Speed', '체력': 'Stamina', '골드': 'Gold' }[m[1]]) + ' +' + m[2] + '%'; }],
     [/^(\d+)\/(\d+)세트$/, function (m) { return m[1] + '/' + m[2] + ' sets'; }],
     [/^합계 (.+)$/, function (m) { var r = lookup(m[1], 1); return r != null ? 'Total ' + r : 'Total ' + m[1]; }],
-    /* v1.29.20 — ✨ 등급별 파편 합성 (모달 행 · 토스트 · 쨍그랑 부서짐 배지 · 결과 팝업) */
+    /* v1.29.21 — ✨ 등급별 파편 합성 (모달 행 · 토스트 · 쨍그랑 부서짐 배지 · 결과 팝업) */
     [/^성공률 (\d+)%$/, function (m) { return 'Success ' + m[1] + '%'; }],
     [/^실패 시 \+(\d+)%$/, function (m) { return 'On fail +' + m[1] + '%'; }],
     [/^실패 (\d+)회 보정$/, function (m) { return 'Failed ×' + m[1] + ' bonus'; }],
@@ -2260,13 +2365,13 @@
     [/^(.+) 파편 \+(\d+) · 🪙 \+(\d+) 전환$/, function (m) { return trName(m[1]) + ' shard +' + m[2] + ' · 🪙 +' + m[3] + ' converted'; }],
     [/^😢 합성 실패… (.+) 파편 (\d+)개 소모 · 다음 성공률 (\d+)% \(\+(\d+)% UP!\)$/, function (m) { return '😢 Craft failed… ' + trName(m[1]) + ' shards ×' + m[2] + ' spent · next chance ' + m[3] + '% (+' + m[4] + '% UP!)'; }],
     [/^([^\uac00-\ud7a3A-Za-z0-9]+) (.+)$/, function (m) { var r = lookup(m[2], 1); return r != null ? m[1] + ' ' + r : null; }],
-    /* v1.29.20 — 영문 잔존 한국어: 도전 시트 하위 조 도전 줄 · 트로피 로드 미수령 보상 · 성장 화면 조 줄(🏆 숫자/) */
+    /* v1.29.21 — 영문 잔존 한국어: 도전 시트 하위 조 도전 줄 · 트로피 로드 미수령 보상 · 성장 화면 조 줄(🏆 숫자/) */
     [/^친선 도전 · 트로피 변동 0 · 승리 시 🪙 (\d+)G$/, function (m) { return 'Friendly challenge · no trophy change · 🪙 +' + m[1] + 'G on win'; }],
     [/^(\d+) ~ (\d+) 🏆 · 친선 도전 · 트로피 변동 0 · 승리 시 🪙 (\d+)G$/, function (m) { return m[1] + ' ~ ' + m[2] + ' 🏆 · Friendly challenge · no trophy change · 🪙 +' + m[3] + 'G on win'; }],
     [/^미수령 보상 (\d+)개!$/, function (m) { return 'Unclaimed rewards: ' + m[1] + '!'; }],
     [/^(.+) · 🏆 ([\d,]+) \/ ([\d,]+)$/, function (m) { var r = lookup(m[1], 1) || m[1]; return r + ' · 🏆 ' + m[2] + ' / ' + m[3]; }],
     [/^C조 매치$/, function () { return 'League C match'; }],
-    /* v1.29.20 — 결과 · 리플레이 · 온라인 대전 · 인게임 콜아웃 EN 2차 스캔 규칙 */
+    /* v1.29.21 — 결과 · 리플레이 · 온라인 대전 · 인게임 콜아웃 EN 2차 스캔 규칙 */
     [/^(.+ 상자) 획득!$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' earned!' : null; }],
     [/^(.+) 획득!$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' earned!' : null; }],
     [/^🎉 잭팟! (.+) 획득!$/, function (m) { return '🎉 Jackpot! ' + trName(m[1]) + ' earned!'; }],
@@ -2290,9 +2395,9 @@
     [/^상자 칸에 넣었어요! ([\d.]+)% 잭팟$/, function (m) { return 'Added to your chest slots! ' + m[1] + '% jackpot'; }],
     [/^(\d+)🔑 또는 시간 해금으로 열기$/, function (m) { return 'Open with 🔑 ' + m[1] + ' or wait for unlock'; }],
     [/^상자 칸 가득 → 즉시 개봉! (.+) 4파츠 풀세트$/, function (m) { return 'Slots full → opened now! ' + trName(m[1]) + ' 4-part full set'; }],
-    [/^(\d+) 조각 \+ (\d+)G$/, function (m) { return m[1] + ' shards + ' + m[2] + 'G'; }],
+    [/^(\d+) 조각 \+ (\d+)G$/, function (m) { return m[1] + (m[1] === '1' ? ' shard + ' : ' shards + ') + m[2] + 'G'; }],
     [/^골드 \+([\d,]+)$/, function (m) { return 'Gold +' + m[1]; }],
-    [/^\+(\d+) 코인$/, function (m) { return '+' + m[1] + ' coins'; }],
+    [/^\+(\d+) 코인$/, function (m) { return '+' + m[1] + (m[1] === '1' ? ' coin' : ' coins'); }],
     [/^🎯 전술 미션 (\d+)개$/, function (m) { return '🎯 Tactic missions ' + m[1]; }],
     [/^(\d+)개$/, function (m) { return m[1]; }],
     [/^남은 (\d+)장$/, function (m) { return m[1] + ' left'; }],
@@ -2312,7 +2417,7 @@
     [/^같은 닉네임 \((.+)\)$/, function (m) { return 'Same nickname (' + trName(m[1]) + ')'; }],
     [/^같은 닉네임$/, function () { return 'Same nickname'; }],
     [/^핑 (.+)$/, function (m) { return 'Ping ' + m[1]; }],
-    /* v1.29.20 — 보강: 상자 모달 카드 문구 · 온라인 합성 문장 · 스킬 조각 이름 */
+    /* v1.29.21 — 보강: 상자 모달 카드 문구 · 온라인 합성 문장 · 스킬 조각 이름 */
     [/^(.+) 조각$/, function (m) { return trName(m[1]) + ' shard'; }],
     [/^(.+) 파츠 획득! (\d+)\/(\d+) · 🎉 풀세트 완성!$/, function (m) { return trName(m[1]) + ' part earned! ' + m[2] + '/' + m[3] + ' · 🎉 Full set complete!'; }],
     [/^(.+) 파츠 획득! (\d+)\/(\d+)$/, function (m) { return trName(m[1]) + ' part earned! ' + m[2] + '/' + m[3]; }],
@@ -2320,7 +2425,7 @@
     [/^(.+) 라켓 스킨 획득!$/, function (m) { return trName(m[1]) + ' racket skin earned!'; }],
     [/^상자 칸에 넣었어요! ([\d.]+)% 잭팟 · (\d+)🔑 또는 시간 해금으로 열기$/, function (m) { return 'Added to your chest slots! ' + m[1] + '% jackpot · open with 🔑 ' + m[2] + ' or wait for unlock'; }],
     [/^상자 칸 가득 → 즉시 개봉! (.+) 4파츠 풀세트 · (.+)$/, function (m) { return 'Slots full → opened now! ' + trName(m[1]) + ' 4-part full set · ' + trName(m[2]); }],
-    [/^상자 칸 가득 → 즉시 개봉! 소진 전환 · (\d+) 조각 \+ (\d+)G$/, function (m) { return 'Slots full → opened now! Duplicate converted · ' + m[1] + ' shards + ' + m[2] + 'G'; }],
+    [/^상자 칸 가득 → 즉시 개봉! 소진 전환 · (\d+) 조각 \+ (\d+)G$/, function (m) { return 'Slots full → opened now! Duplicate converted · ' + m[1] + (m[1] === '1' ? ' shard + ' : ' shards + ') + m[2] + 'G'; }],
     [/^상자 칸 가득 → 즉시 개봉! 소진 전환 · (\d+)G$/, function (m) { return 'Slots full → opened now! Duplicate converted · ' + m[1] + 'G'; }],
     [/^(.+)\s*님과 연결이 끊겼어요 · 다시 붙는 중…$/, function (m) { return trName(m[1]) + ' disconnected · reconnecting…'; }],
     [/^(.+)\s*님의 응답이 없어요 · 연결을 확인해 주세요$/, function (m) { return 'No response from ' + trName(m[1]) + ' · check your connection'; }],
@@ -2332,7 +2437,7 @@
     [/^서버: (.+)$/, function (m) { return 'Server: ' + m[1]; }],
     [/^골드 \+(\d+)G?$/, function (m) { return 'Gold +' + m[1]; }],
     [/^스탯 포인트 \+(\d+)$/, function (m) { return 'Stat points +' + m[1]; }],
-    /* v1.29.20 — 스킨 패시브 합성(테마 · EXP +N% · 오라) · 상자 요약 라벨 */
+    /* v1.29.21 — 스킨 패시브 합성(테마 · EXP +N% · 오라) · 상자 요약 라벨 */
     [/^(.+) 파편$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' shard' : null; }],
     [/^보상 (\d+)장$/, function (m) { return m[1] + ' reward' + (m[1] === '1' ? '' : 's'); }],
     [/^EXP \+(\d+)% \(파밍 보너스\)$/, function (m) { return 'EXP +' + m[1] + '% (farming bonus)'; }],
@@ -2340,8 +2445,18 @@
     [/^(.+) · EXP \+(\d+)%$/, function (m) { var a = trName(m[1]); return a !== m[1] ? a + ' · EXP +' + m[2] + '%' : null; }],
     [/^(.+) · (.+)$/, function (m) { var a = trName(m[1]), b = trName(m[2]); return (a !== m[1] && b !== m[2]) ? a + ' · ' + b : null; }]
   ];
-  /* v1.29.20 — RULES15: 라켓 랩(부위 이름 합성 · 진화 버튼) · 상점 남은 시간 카운트다운 EN */
+  /* v1.29.21 — RULES15: 라켓 랩(부위 이름 합성 · 진화 버튼) · 상점 남은 시간 카운트다운 EN */
   var RULES15 = [
+    /* v1.29.21 — 3D 뷰어 스킨 설명(속성 진화 접두 · 미보유 잠금 문구) · 스킬 시전 표시 EN */
+    [/^✦ 속성 진화 (.+) · (\d+)\/3 (.+) — (.+)$/, function (m) {
+      var el = lookup(m[1], 1), en = lookup(m[3], 1), ds = lookup(m[4], 1);
+      return '✦ Element evolution ' + (el != null ? el : m[1]) + ' · ' + m[2] + '/3 ' + (en != null ? en : m[3]) + ' — ' + (ds != null ? ds : m[4]);
+    }],
+    [/^🔒 (.+) — 상자에서 획득하면 장착할 수 있어요$/, function (m) { var h = lookup(m[1], 1); return '🔒 ' + (h != null ? h : m[1]) + ' — get it from a chest to equip'; }],
+    [/^상대 (.+) 시전 중\.\.\.$/, function (m) { var t = lookup(m[1], 1); return 'Opponent ' + (t != null ? t : m[1]) + ' casting…'; }],
+    [/^(.+) 시전 중\.\.\.$/, function (m) { var t = lookup(m[1], 1); return (t != null ? t : m[1]) + ' casting…'; }],
+    [/^(.+) 시전 중$/, function (m) { var t = lookup(m[1], 1); return (t != null ? t : m[1]) + ' casting'; }],
+    [/^(.+) 쿨타임 (\d+)초$/, function (m) { var t = lookup(m[1], 1); return (t != null ? t : m[1]) + ' cooldown ' + m[2] + 's'; }],
     [/^프레임 (.+)$/, function (m) { var t = lookup(m[1], 1); return t != null ? 'Frame ' + t : null; }],
     [/^(.+)로 진화\s+🪙 ([\d,]+)$/, function (m) { var t = trName(m[1]); return t !== m[1] ? 'Evolve to ' + t + '  🪙 ' + m[2] : null; }],
     [/^([\d:]+) 남음$/, function (m) { return m[1] + ' left'; }],
@@ -2374,7 +2489,7 @@
     }
     return null;
   }
-  /* <<< v1.29.20 RULES — END */
+  /* <<< v1.29.21 RULES — END */
 
   /* 한국어(공백 정리된) 한 문자열 → 영어. 모르면 null */
   function lookup(s, depth) {
@@ -2388,7 +2503,7 @@
       if (has(DIGIT, nk)) return fill(DIGIT[nk], s);
     }
     depth = depth || 0;
-    /* v1.29.20 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
+    /* v1.29.21 — 이름·숫자가 섞인 동적 합성 문장(토스트·안내) 규칙 번역 */
     if (depth < 2) {
       var rv = ruleLookup(s);
       if (rv != null) return rv;
