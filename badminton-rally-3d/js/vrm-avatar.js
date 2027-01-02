@@ -633,16 +633,55 @@ export class VrmAvatar {
     r.group.add(this.racketHead);
   }
 
+  /* v1.29.23 — 절차형 몸통(body.visible=false)이 숨겨져도 실제 VRM 손에 물병·수건·트로피가 보이게
+   *  같은 모양의 프록시(지오메트리·재질 공유)를 ath.root 에 두고 매 프레임 Athlete 소품의 월드 변환을 복사합니다. */
+  _attachProps(ath) {
+    if (this.props || !ath) return;
+    const mk = (src) => {
+      if (!src) return null;
+      let c = null;
+      try { c = src.clone(true); } catch (e) { return null; }
+      c.visible = false; c.matrixAutoUpdate = true;
+      ath.root.add(c);
+      return c;
+    };
+    this.props = { bottle: mk(ath.bottleProp), towel: mk(ath.towelProp), trophy: mk(ath.trophyProp) };
+    this._pInv = new THREE.Matrix4();
+    this._pM = new THREE.Matrix4();
+  }
+  _syncProps(ath) {
+    const ps = this.props;
+    if (!ps || !ath) return;
+    if (!this._pInv) { this._pInv = new THREE.Matrix4(); this._pM = new THREE.Matrix4(); }
+    const rootW = ath.root.matrixWorld;
+    this._pInv.copy(rootW).invert();
+    const list = [['bottle', ath.bottleProp], ['towel', ath.towelProp], ['trophy', ath.trophyProp]];
+    for (let i = 0; i < list.length; i++) {
+      const dst = ps[list[i][0]], src = list[i][1];
+      if (!dst || !src) continue;
+      src.updateWorldMatrix(true, false);
+      this._pM.multiplyMatrices(this._pInv, src.matrixWorld);
+      this._pM.decompose(dst.position, dst.quaternion, dst.scale);
+      dst.visible = !!src.visible;
+    }
+  }
+
   /* playerBody.root 에 부착 + 절차형 몸통 숨김 */
   attach(ath) {
     if (this.attached) return;
     ath.root.add(this.holder);
     ath.body.visible = false;
     this.attached = true;
+    this._attachProps(ath);
   }
 
   /* 분리 → 절차형 몸통 복원 + GPU 자원 해제 */
   detach(ath) {
+    if (this.props) {
+      const ps = this.props;
+      Object.keys(ps).forEach((k) => { const p = ps[k]; if (p && p.parent) p.parent.remove(p); });
+      this.props = null;
+    }
     if (this.attached) {
       if (this.holder.parent) this.holder.parent.remove(this.holder);
       if (ath) ath.body.visible = true;
@@ -776,6 +815,7 @@ export class VrmAvatar {
     else if (laId === 'excited') { poseL = 'soft'; poseR = 'grip'; }
     else if (laId === 'fist_bump' || laId === 'cheer_up') { poseL = 'fist'; poseR = 'grip'; }
     else if (laId === 'cool_hi') { poseL = 'open'; poseR = 'grip'; }
+    else if (ath.restA) { poseL = 'fist'; poseR = 'grip'; }   /* v1.29.23 — 물병·수건을 쥔 손(왼손)은 주먹으로 */
     else if (ath.victA || ath.emoteA || (ath.reactA && ath.reactA.kind === 'win')) { poseL = 'fist'; poseR = 'grip'; }
     this._fingerPose = { L: poseL, R: poseR };
     const fk = Math.min(1, dt * 18);
@@ -860,6 +900,8 @@ export class VrmAvatar {
       if (d.Fcl_ALL_Joy !== undefined) inf[d.Fcl_ALL_Joy] = Math.max(0, this.joy);
       if (d.Fcl_ALL_Surprised !== undefined) inf[d.Fcl_ALL_Surprised] = this.surprised * 0.75;
     }
+    /* v1.29.23 — 물병·수건·트로피 프록시를 Athlete 소품 위치·회전에 맞춤 */
+    this._syncProps(ath);
   }
 
   /* v1.28.76 — 로비 카메라 프레이밍용 실제 VRM 앵커(월드 좌표).

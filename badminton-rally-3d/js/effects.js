@@ -13,7 +13,7 @@
  *  · 라켓 진화 단계(evo)가 높을수록 파편·빛줄기 수와 크기가 커집니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.22';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.23';
 
 const WHITE = '#ffffff';
 

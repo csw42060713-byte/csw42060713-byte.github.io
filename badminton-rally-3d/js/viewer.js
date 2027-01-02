@@ -14,18 +14,18 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.29.22';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.29.23';
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.22';
-import { buildRacketModel } from './racket.js?v=1.29.22';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.29.22';
+import { Athlete } from './athlete.js?v=1.29.23';
+import { buildRacketModel } from './racket.js?v=1.29.23';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.29.23';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.29.22';
-import './racket3d.js?v=1.29.22';
+import './racketshim.js?v=1.29.23';
+import './racket3d.js?v=1.29.23';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
 /* v1.28.91 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
-const CHAR_VRM_VER = '1.29.22';
+const CHAR_VRM_VER = '1.29.23';
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire' },
@@ -134,6 +134,70 @@ export class RacketViewer {
     root.addEventListener('click', (e) => { if (e.target === root || e.target.classList.contains('rv-bg')) this.close(); });
   }
 
+  /* ============================================================
+   * v1.29.23 — 🛒 상점 '3D 미리 입어보기' 인라인 엔진 (내 라켓 + 상점 파츠 조합)
+   *   · 가방 히어로(this.inline)와 별도 슬롯(this.tryOn) — 상점 모달을 닫으면 dispose + 컨텍스트 반납
+   *   · 드래그 360° 회전은 엔진 내장 포인터 핸들러 그대로, 스매시 테스트 = api.smash(fx,'air')
+   * ============================================================ */
+  openTryOn(host, info) {
+    if (!host) return null;
+    this.closeTryOn();
+    ensureHapticBridge();
+    hookSoundCounter();
+    const R3e = R3();
+    if (!R3e || typeof R3e.create !== 'function' || !R3e.available()) return null;
+    info = info || {};
+    let theme = info.theme || null;
+    if (!theme && info.skinId) { const sk = skinById(info.skinId); theme = sk ? (skinPassive(sk.id) || {}).theme || null : null; }
+    const cfg = Object.assign({ body: 'power77', frame: 'matte', string: 'lime', grip: 'black', stencil: 'none', charm: 'none', effect: 'none', initial: '' }, info.cfg || {});
+    let effId = cfg.effect || 'none';
+    if (effId === 'none' && theme && THEME_FX[theme]) effId = THEME_FX[theme].fx;
+    const lookCfg = Object.assign({}, cfg, { effect: effId });
+    let api = null;
+    try { api = R3e.create(host, { store: { state: { me: { cfg: lookCfg } } } }, { transparent: true }); } catch (e) { api = null; }
+    if (!api) return null;
+    try { if (api.setFit) api.setFit(0.92, 0.00); } catch (e) { /* 무시 */ }
+    try {
+      if (api.view) { api.view.yaw = RV_DEFAULT_YAW; api.view.pitch = RV_DEFAULT_PITCH; }
+      api.frame({ idle: true, yaw: RV_DEFAULT_YAW, pitch: RV_DEFAULT_PITCH });
+    } catch (e) { /* 무시 */ }
+    this.tryOn = { api, host, effect: effId, skinId: info.skinId || null };
+    return { effect: effId, skinId: info.skinId || null };
+  }
+  tryOnSmash() {
+    const t = this.tryOn;
+    if (!t || !t.api) return false;
+    try { t.api.smash(t.effect || 'none', 'air'); return true; } catch (e) { return false; }
+  }
+  tryOnReset() {
+    const t = this.tryOn;
+    if (!t || !t.api) return false;
+    try {
+      t.api.view.yaw = RV_DEFAULT_YAW; t.api.view.pitch = RV_DEFAULT_PITCH;
+      t.api.frame({ idle: true, yaw: RV_DEFAULT_YAW, pitch: RV_DEFAULT_PITCH });
+      return true;
+    } catch (e) { return false; }
+  }
+  tryOnState() {
+    const t = this.tryOn;
+    if (!t) return { active: false };
+    const cv = t.host ? t.host.querySelector('canvas') : null;
+    let calls = 0;
+    try { calls = t.api.dbg().renderer.info.render.calls; } catch (e) { calls = 0; }
+    return { active: true, effect: t.effect, skinId: t.skinId, calls, smashing: !!(t.api.smashing && t.api.smashing()),
+      yaw: +(t.api.view ? t.api.view.yaw : 0).toFixed(3), pitch: +(t.api.view ? t.api.view.pitch : 0).toFixed(3),
+      canvas: cv ? { w: cv.width, h: cv.height, cw: cv.clientWidth, ch: cv.clientHeight } : null };
+  }
+  closeTryOn() {
+    if (!this.tryOn) return false;
+    const it = this.tryOn;
+    let dbg = null;
+    try { dbg = it.api && it.api.dbg ? it.api.dbg() : null; } catch (e) { dbg = null; }
+    try { it.api.dispose(); } catch (e) { /* 무시 */ }
+    try { hardReleaseGl(dbg ? dbg.renderer : null, it.host ? it.host.querySelector('canvas') : null, dbg ? dbg.scene : null); } catch (e) { /* 무시 */ }
+    this.tryOn = null;
+    return true;
+  }
   /* v1.28.91 — 가방 상단 히어로 라이브 3D 프리뷰: 같은 BM.racket3d 엔진을 가방 안 캔버스(.rk3d__cv)에 부착.
    *  · 가방이 닫히거나 다시 그려질 때 closeInline() 으로 dispose(WebGL 컨텍스트 해제) → 인게임/다른 화면 렉 0.
    *  · 엔진 자체 포인터 drag 로 360° 회전 + 톡 치면 스매시. [🔍 크게] 는 openWith() 전체화면 팝업. */
@@ -180,6 +244,7 @@ export class RacketViewer {
     let n = 0;
     try { if (this.open) { this.close(); n += 1; } } catch (e) { /* 무시 */ }
     try { if (this.inline) { this.closeInline(); n += 1; } } catch (e) { /* 무시 */ }
+    try { if (this.tryOn) { this.closeTryOn(); n += 1; } } catch (e) { /* 무시 */ }
     try { if (this.charInline) { this.closeCharInline(); n += 1; } } catch (e) { /* 무시 */ }
     return n;
   }
