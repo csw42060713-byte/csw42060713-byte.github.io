@@ -21,16 +21,16 @@ import {
   SKIN_PART_ORDER, SKIN_PART_LABEL, SKIN_PART_ICON, PIECE_TOTAL, ALL_PIECES, pieceById, piecesOfGrade, skinPiecesOf, skinPieceId,
   /* v1.28.91 — 🔥 조 승급 보스전 UI */
   BOSSES, bossOfSlot, bossRewardText, BOSS_FINAL_MIN,
-  /* v1.29.23 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 · 트로피 로드 5,000 */
+  /* v1.29.24 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 · 트로피 로드 5,000 */
   GRANDMASTER_LEAGUE, PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, TROPHY_ROAD, TROPHY_ROAD_MAX,
   trophyRewardParts, trophyRewardFullText, trophyRewardShortText,
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   COLLECTION_BONUS, COLLECTION_ONLINE_CAP, COLLECTION_STAT_KEYS, COLLECTION_STAT_NAME, collectionBonusOf, collectionBonusText, collectionTotals, collectionTotalsText, collectionGradeRuleText, collPct,
-  /* v1.29.23 — 🔓 미보유 획득 방법 1줄 · 튜토리얼 재화 안내 1줄 */
+  /* v1.29.24 — 🔓 미보유 획득 방법 1줄 · 튜토리얼 재화 안내 1줄 */
   skinHowToGet, OBTAIN_LINE,
-  /* v1.29.23 — ✨ 등급별 파편 합성 */
+  /* v1.29.24 — ✨ 등급별 파편 합성 */
   GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveTier,
-} from './config.js?v=1.29.23';
+} from './config.js?v=1.29.24';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -47,18 +47,18 @@ import {
   equippedPieceOf, isPieceEquipped, grantSkinPiece, equipSkinPiece, unequipSkinPiece, equippedPartsCfg, DAILY_SHOP_PART_PRICE,
   /* v1.28.91 — 🔥 보스전 상태 */
   bossCleared, bossRetry, bossTitles,
-  /* v1.29.23 — ✨ 등급별 파편·파편 합성 */
+  /* v1.29.24 — ✨ 등급별 파편·파편 합성 */
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, evolveInfo, evolveByShards,
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 상태 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태 */
   collectionState,
-} from './store.js?v=1.29.23';
+} from './store.js?v=1.29.24';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.29.23';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.23';
-import { AI_STYLES } from './ai.js?v=1.29.23';
+} from './progress.js?v=1.29.24';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.24';
+import { AI_STYLES } from './ai.js?v=1.29.24';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -82,7 +82,7 @@ export function chestSkinGradeKey(sk) {
 }
 
 /* ============================================================
- * v1.29.23 — 파츠 아이콘 = 실제 BM.racket3d(Three.js) 모델을 카메라로 바짝 당겨 렌더한 3D 클로즈업 WebP 그대로!
+ * v1.29.24 — 파츠 아이콘 = 실제 BM.racket3d(Three.js) 모델을 카메라로 바짝 당겨 렌더한 3D 클로즈업 WebP 그대로!
  *   assets/parts/{skinId}_{part}.webp (160×160 · 투명 배경 · 오프라인 렌더)
  *     · frame  = 헤드 상단 테두리 사선 클로즈업 (프레임 색·재질·광택)
  *     · string = 스트링 베드 매크로 (거트 색·교차·스텐실)
@@ -91,7 +91,7 @@ export function chestSkinGradeKey(sk) {
  *   · 평면 SVG 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기
  *   · 런타임 WebGL 렌더러 추가 0 — 정적 <img> 만 사용 (A25 렉·WebGL 컨텍스트 0)
  * ============================================================ */
-export const PART_ICON_VER = '1.29.23';
+export const PART_ICON_VER = '1.29.24';
 export function partIconSrc(skinId, part) {
   if (!skinId || !part) return '';
   return './assets/parts/' + skinId + '_' + part + '.webp?v=' + PART_ICON_VER;
@@ -164,7 +164,7 @@ export function toast(msg) {
   const hud = $('#hud');
   const inGame = !!hud && !hud.classList.contains('hidden');
   t.classList.toggle('in-game', inGame);
-  /* v1.29.23 — 시합 중 토스트(상단 146px)와 힌트(150px)는 같은 자리라 겹치지 않게 서로 배타적으로 표시(토스트가 뜨면 힌트를 내림) */
+  /* v1.29.24 — 시합 중 토스트(상단 146px)와 힌트(150px)는 같은 자리라 겹치지 않게 서로 배타적으로 표시(토스트가 뜨면 힌트를 내림) */
   if (inGame) { const h0 = $('#hint'); if (h0 && h0.classList.contains('show')) h0.classList.remove('show'); }
   // v1.28.43 — 긴 안내(오프라인 1:1 안내 등)는 말줄임 대신 두 줄로 줄바꿈
   t.classList.toggle('wrap', String(msg).length > 24);
@@ -193,17 +193,17 @@ export class UI {
     this.bagFilter = 'all';        /* v1.28.60 — 가방 스킨 6등급 필터(전체/일반/고급/레어/에픽/레전드/히든) */
     this.bagTab = 'owned';         /* v1.28.66 — 가방 기본 '보유 중' / '도감 전체' 전환 탭 */
     this.bagAuxOpen = false;       /* v1.28.67 — 도감 '속성 진화 5선 · 등급 안내' 접힘/펼침(기본 접힘) */
-    this.bagPartFilter = 'all';    /* v1.29.23 — 내 파츠 탭 부위 필터(전체/프레임/거트/그립/샤프트) */
+    this.bagPartFilter = 'all';    /* v1.29.24 — 내 파츠 탭 부위 필터(전체/프레임/거트/그립/샤프트) */
     this._bagFocusSkins = false;   /* v1.28.67 — 도감 탭을 열면 스킨 그리드부터 보이도록 1회 스크롤 */
     this._co = null;               /* v1.28.66 — 상자 개봉 3단계 연출 상태 */
-    this._coChaining = false;      /* v1.29.23 — 연속 개봉 체인 중(닫힘 콜백 1회만) */
-    this._chestMoreAt = 0;         /* v1.29.23 — 연속 개봉 더블탭 쿨다운(ms) */
-    this._coLowFx = false;         /* v1.29.23 — prefers-reduced-motion / 배터리 절약 모드 */
+    this._coChaining = false;      /* v1.29.24 — 연속 개봉 체인 중(닫힘 콜백 1회만) */
+    this._chestMoreAt = 0;         /* v1.29.24 — 연속 개봉 더블탭 쿨다운(ms) */
+    this._coLowFx = false;         /* v1.29.24 — prefers-reduced-motion / 배터리 절약 모드 */
     this._battSaver = false;
-    this._shopBuyAt = {};          /* v1.29.23 — 상점 더블탭 구매 중복 방지 */
+    this._shopBuyAt = {};          /* v1.29.24 — 상점 더블탭 구매 중복 방지 */
     this._tacticClaimAt = 0;
-    this._daySeen = '';            /* v1.29.23 — KST 자정 넘김 감지(열려 있는 상점·출석 모달 즉시 갱신) */
-    this._midTimer = null;         /* v1.29.23 — 출석·혜택 모달이 열려 있는 동안 1초마다 자정 경과 확인 */
+    this._daySeen = '';            /* v1.29.24 — KST 자정 넘김 감지(열려 있는 상점·출석 모달 즉시 갱신) */
+    this._midTimer = null;         /* v1.29.24 — 출석·혜택 모달이 열려 있는 동안 1초마다 자정 경과 확인 */
     this._midBusy = false;
     this._initLowFxWatch();
     this._bnOpen = false;          /* v1.28.91 — 🎁 혜택 모달 열림 */
@@ -214,11 +214,11 @@ export class UI {
     this._bindStatic();
     this._buildShop();
     this.refreshMenu();
-    /* v1.29.23 — 모달을 하나도 열지 않은 로비에서도 KST 자정을 넘기면 출석·상자 배지가 자동으로 새 날에 맞춰집니다 */
+    /* v1.29.24 — 모달을 하나도 열지 않은 로비에서도 KST 자정을 넘기면 출석·상자 배지가 자동으로 새 날에 맞춰집니다 */
     this._dayTimer = null;
     this._armDayTimer();
   }
-  /* v1.29.23 — 다음 KST 자정(+0.25s)에 한 번 깨는 타이머. 자정이 지나면 로비 출석/상자/전술 배지·오늘의 상점을 다시 맞추고 다음 날로 재장전 */
+  /* v1.29.24 — 다음 KST 자정(+0.25s)에 한 번 깨는 타이머. 자정이 지나면 로비 출석/상자/전술 배지·오늘의 상점을 다시 맞추고 다음 날로 재장전 */
   _armDayTimer() {
     try {
       if (this._dayTimer) { clearTimeout(this._dayTimer); this._dayTimer = null; }
@@ -235,7 +235,7 @@ export class UI {
     } catch (e) { return 0; }
   }
 
-  /* v1.29.23 — 접근성·배터리 절약 감지: prefers-reduced-motion · Save-Data · 저배터리(20% 이하 & 충전 중 아님) */
+  /* v1.29.24 — 접근성·배터리 절약 감지: prefers-reduced-motion · Save-Data · 저배터리(20% 이하 & 충전 중 아님) */
   _initLowFxWatch() {
     try {
       const mq = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -273,9 +273,6 @@ export class UI {
         g.sfx.ui();
       });
     });
-    /* v1.29.23 — 화면을 아무 데나 누르는 순간 👆 손가락·설명 배지 즉시 숨김(잔존 0) */
-    document.addEventListener('pointerdown', () => { if (this._obFingerOn) this.hideObFinger(); }, true);
-    document.addEventListener('wheel', () => { /* 스크롤 중에는 rAF 가 타깃을 따라감(숨기지 않음) */ }, { passive: true });
     $('#hand-toggle').addEventListener('click', () => {
       save.settings.leftHand = !save.settings.leftHand;
       persist();
@@ -312,7 +309,7 @@ export class UI {
     if (tutBanner) tutBanner.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.tutorialStart) g.tutorialStart('menu'); });
     const setupTut = $('#setup-tutorial');
     if (setupTut) setupTut.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.closeSetup(); if (g.tutorialStart) g.tutorialStart('settings'); });
-    /* v1.29.23 — 설정 '📖 튜토리얼 상세 가이드': 언제든 한눈에 보는 카드형 상세 안내 모달 */
+    /* v1.29.24 — 설정 '📖 튜토리얼 상세 가이드': 언제든 한눈에 보는 카드형 상세 안내 모달 */
     const setupTutGuide = $('#setup-tut-guide');
     if (setupTutGuide) setupTutGuide.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); this.openTutGuide(); });
     /* v1.28.66 — 설정 '📊 상자 확률표' → 코드 상수(CHEST_TYPES·CHEST_GRADE_SKIN_PCT·ARENAS)에서 동적 생성 모달 */
@@ -410,10 +407,9 @@ export class UI {
         toast('그래픽 화질 · ' + (q === 'normal' ? '보통 (1.75 · 기본)' : (q === 'max' ? '최고 (2.25)' : '선명 (2.0 · 고화질)')));
       });
     }
-    const obCta = $('#ob-cta');
-    if (obCta) obCta.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.onboardCta) g.onboardCta(); });
-    const obSkip = $('#ob-skip');
-    if (obSkip) obSkip.addEventListener('click', () => { g.sfx.ui(); if (g.onboardSkip) g.onboardSkip(); });
+    /* v1.29.24 — 🎓 2막·3막 스포트라이트 [건너뛰기] · 1막 [건너뛰기]는 #tut-skip (항상 노출) */
+    const obSpSkip = $('#ob-sp-skip');
+    if (obSpSkip) obSpSkip.addEventListener('click', () => { g.sfx.unlock(); g.sfx.ui(); if (g.onboardSkip) g.onboardSkip(); });
     /* v1.26.2 — 코트 스킨: 시작 화면 상단 칩 + 경기 설정 시트의 스킨 카드 */
     const mCourt = $('#m-court');
     if (mCourt) mCourt.addEventListener('click', () => { g.sfx.ui(); this.openSetup(); });
@@ -598,6 +594,8 @@ export class UI {
           this.bagMainTab = nt;
           this.bagSelSkin = ''; this._bagRevealSkin = '';
           this.renderBag({ resetScroll: true });
+          /* v1.29.24 — 🎓 3막: 가방 탭을 직접 누르면 온보딩 스포트라이트를 다음 대상으로 넘깁니다 */
+          if (g.onboardBagTab) { try { g.onboardBagTab(nt); } catch (e2) { /* 무시 */ } }
         }
         return;
       }
@@ -705,10 +703,10 @@ export class UI {
       /* v1.28.66 — 가방 의상·코트 칸: 보유 코트 즉시 착용 / 잠긴 코트는 🔑 해금 시트 */
       const cBtn = e.target.closest('[data-court]');
       if (cBtn) { this.onCourtTap(cBtn.dataset.court, 'bag'); return; }
-      /* v1.29.23 — ✨ 파편 합성 모달 열기 */
+      /* v1.29.24 — ✨ 파편 합성 모달 열기 */
       const evOpen = e.target.closest('[data-evolve-open]');
       if (evOpen) { g.sfx.ui(); this.openEvolveSheet(); return; }
-      /* v1.29.23 — ✨ 도감 보유효과 상세 모달 열기 */
+      /* v1.29.24 — ✨ 도감 보유효과 상세 모달 열기 */
       const colOpen = e.target.closest('[data-coll-open]');
       if (colOpen) { g.sfx.ui(); this.openCollectionSheet(); return; }
       /* v1.28.66 — 가방 '보유 중' / '도감 전체' 전환 탭 */
@@ -749,7 +747,7 @@ export class UI {
         }
         return;
       }
-      /* v1.29.23 — 내 파츠 탭: 부위 필터 · 카드 1탭 장착/해제 */
+      /* v1.29.24 — 내 파츠 탭: 부위 필터 · 카드 1탭 장착/해제 */
       const pfBtn = e.target.closest('[data-bagpartfilter]');
       if (pfBtn) {
         const k = pfBtn.dataset.bagpartfilter;
@@ -809,7 +807,7 @@ export class UI {
         }
         return;
       }
-      /* v1.29.23 — 파츠 상세 ✕ 닫기 버튼: 카드를 다시 탭하지 않아도 깔끔하게 접힘 */
+      /* v1.29.24 — 파츠 상세 ✕ 닫기 버튼: 카드를 다시 탭하지 않아도 깔끔하게 접힘 */
       const skClose = e.target.closest('[data-skin-close]');
       if (skClose) {
         g.sfx.ui();
@@ -823,13 +821,11 @@ export class UI {
         const id = skinEl.dataset.skin;
         g.sfx.unlock(); g.sfx.ui();
         /* v1.28.91 — 카드 탭 = 선택(파츠 상세 열기/접기) · 풀세트면 상세에서 바로 장착 */
-        /* v1.29.23 — 파츠 상세는 이제 선택한 카드 바로 아래 인라인으로 펼쳐지고, 탭 직후 화면 안으로 바로 맞춰 줍니다 */
+        /* v1.29.24 — 파츠 상세는 이제 선택한 카드 바로 아래 인라인으로 펼쳐지고, 탭 직후 화면 안으로 바로 맞춰 줍니다 */
         const wasSel = this.bagSelSkin === id;
         this.bagSelSkin = wasSel ? '' : id;
         this._bagRevealSkin = wasSel ? '' : id;
         this.renderBag();
-        /* v1.28.91 — 온보딩 4단계: 방금 받은 파츠 라켓 카드를 누르면 5단계(장착 버튼 👆)로 */
-        if (this.bagSelSkin && g.onboardBagCardTap) { try { g.onboardBagCardTap(id); } catch (e) { /* 무시 */ } }
         return;
       }
     });
@@ -845,13 +841,13 @@ export class UI {
     });
     const chestOk = $('#chest-ok');
     if (chestOk) chestOk.addEventListener('click', () => { g.sfx.ui(); this.closeChestReward(); });
-    /* v1.29.23 — 결과 요약에서 바로 다음 상자 연속 개봉 */
+    /* v1.29.24 — 결과 요약에서 바로 다음 상자 연속 개봉 */
     const chestMore = $('#chest-more');
     if (chestMore) chestMore.addEventListener('click', (e) => { if (e) e.stopPropagation(); try { g.sfx.ui(); } catch (er) { /* 무시 */ } this.chestOpenMore(); });
-    /* v1.29.23 — 카드 등장 중 [⏩ 빨리 보기] — 남은 카드를 한 번에 펼치고 요약으로(더블탭 1회) */
+    /* v1.29.24 — 카드 등장 중 [⏩ 빨리 보기] — 남은 카드를 한 번에 펼치고 요약으로(더블탭 1회) */
     const chestSkip = $('#chest-skip');
     if (chestSkip) chestSkip.addEventListener('click', (e) => { if (e) e.stopPropagation(); try { g.sfx.ui(); } catch (er) { /* 무시 */ } this.chestSkipAll(); });
-    /* v1.29.23 — 요약 화면 [상점에서 열쇠/상자 보기 ›] — 대기 상자는 있는데 열쇠가 부족할 때 상점으로 */
+    /* v1.29.24 — 요약 화면 [상점에서 열쇠/상자 보기 ›] — 대기 상자는 있는데 열쇠가 부족할 때 상점으로 */
     const chestShopLink = $('#chest-shop-link');
     if (chestShopLink) chestShopLink.addEventListener('click', (e) => { if (e) e.stopPropagation(); this.chestShopLinkTap(); });
     /* v1.28.66 — 상자 개봉 3단계 연출: 화면(스테이지)을 탭하면 두근거림 → 뚜껑 팡! → 보상 카드 1장씩 톡! */
@@ -860,7 +856,7 @@ export class UI {
       if (e.target.closest('#chest-ok') || e.target.closest('#chest-view-btn') || e.target.closest('#chest-more') || e.target.closest('#chest-skip') || e.target.closest('#chest-shop-link')) return;
       this.chestTap();
     });
-    /* v1.29.23 — 쫀득한 누름 반응: 손가락이 닿는 순간 상자가 살짝 눌렸다가 탭 애니메이션으로 튀어오름 */
+    /* v1.29.24 — 쫀득한 누름 반응: 손가락이 닿는 순간 상자가 살짝 눌렸다가 탭 애니메이션으로 튀어오름 */
     if (coTap) {
       const pressOn = (e) => { if (e.target.closest && (e.target.closest('#chest-ok') || e.target.closest('#chest-view-btn') || e.target.closest('#chest-more') || e.target.closest('#chest-skip') || e.target.closest('#chest-shop-link'))) return; const st = this._co; if (st && st.card && st.stage === 1) st.card.classList.add('press'); };
       const pressOff = () => { const st = this._co; if (st && st.card) st.card.classList.remove('press'); };
@@ -1181,6 +1177,9 @@ export class UI {
     const done = !!(save.flags && save.flags.tutorialDone);
     b.classList.toggle('hidden', done);
   }
+  /* v1.29.24 — 🎓 1막 가이드(.tw) 전면 재제작: 상단 1줄 진행 바 + 코트 위 반투명 스와이프 화살표 + ✅ 성공 배지 + 한 줄 힌트
+   *  · 옛 떠다니는 손가락(👆)·다음 설명 박스(tip/obtain/pad/label/hintline)는 모두 제거
+   *  · [건너뛰기]는 첫 설치(forced)든 재실행이든 항상 우상단에 노출합니다 */
   showTutorialGuide(on) {
     const el = $('#tut-guide');
     if (!el) return;
@@ -1188,70 +1187,71 @@ export class UI {
     /* v1.28.66 — 튜토리얼 중에는 상단 점수판을 숨겨(tut-on) 가이드 상단바가 최상단 여백에 뜨게 합니다 */
     const hud = $('#hud'); if (hud) hud.classList.toggle('tut-on', !!on);
     if (!on) {
-      /* v1.29.23 — 튜토리얼 가이드·손가락(👆)을 끄는 모든 경로에서 즉시 정리(잔상 0) */
-      const p = $('#tut-pad'); if (p) p.classList.add('hidden');
-      const pr = $('#tut-praise'); if (pr) pr.classList.remove('show');
-      const tp = $('#tut-tip'); if (tp) tp.textContent = '';
-      this.hideObFinger();
+      const h = $('#tw-hint'); if (h) h.classList.remove('show');
+      const ok = $('#tw-ok'); if (ok) ok.classList.remove('show');
+      clearTimeout(this._tutOkT); clearTimeout(this._tutHintT);
     }
   }
-  setTutorialStep(st, idx, total, forced) {
+  setTutorialStep(st, idx, total) {
     const el = $('#tut-guide');
     if (!el) return;
     if (!st) { this.showTutorialGuide(false); return; }
     el.classList.remove('hidden');
-    /* v1.29.23 — 신규 설치 첫 튜토리얼(강제)은 건너뛰기 버튼을 숨깁니다 (재실행은 건너뛰기 허용) */
-    const sk = $('#tut-skip');
-    if (sk) sk.classList.toggle('hidden', !!(forced || this._tutForced));
-    this._tutForced = !!forced;
     const hudOn = $('#hud'); if (hudOn) hudOn.classList.add('tut-on');
-    ['dir-up', 'dir-down', 'dir-left', 'dir-right', 'dir-move', 'pow-strong', 'pow-soft'].forEach((c) => el.classList.remove(c));
-    const dir = (st.guide && st.guide.dir) || 'up';
-    const pow = (st.guide && st.guide.power) || 'soft';
-    el.classList.add('dir-' + dir, 'pow-' + pow);
-    const no = $('#tut-no'); if (no) no.textContent = (idx + 1) + ' / ' + total;
-    const ti = $('#tut-title'); if (ti) ti.textContent = st.title || '';
-    const ki = $('#tut-kicker'); if (ki) ki.textContent = st.kicker || '';
-    const lb = $('#tut-label'); if (lb) lb.textContent = st.arrowLabel || '';
-    const hi = $('#tut-hint'); if (hi) hi.textContent = st.hint || '';
-    /* v1.29.23 — ① ② ③ 번호가 붙은 초간단 1줄 설명 배지 + 핵심 재화 "이건 ○○하면 얻을 수 있어요" 1줄 */
-    const tp = $('#tut-tip'); if (tp) tp.textContent = st.tip || '';
-    const ob = $('#tut-obtain'); if (ob) { ob.textContent = OBTAIN_LINE; ob.classList.remove('hidden'); }
-    const sw = $('#tut-swipe'); if (sw) sw.classList.toggle('hidden', dir === 'move');
-    const pad = $('#tut-pad');
-    if (pad) {
-      const isMove = dir === 'move';
-      pad.classList.toggle('hidden', !isMove);
-      if (isMove) {
-        const stick = $('#stick');
-        if (stick) {
-          const r = stick.getBoundingClientRect();
-          pad.style.left = Math.round(r.left - 6) + 'px';
-          pad.style.top = Math.round(r.top - 6) + 'px';
-          pad.style.width = Math.round(r.width + 12) + 'px';
-          pad.style.height = Math.round(r.height + 12) + 'px';
-        }
+    /* 우상단 [건너뛰기] — 항상 노출(v1.29.24) */
+    const sk = $('#tut-skip'); if (sk) sk.classList.remove('hidden');
+    /* 진행 바: 5칸 중 지나간 단계=done · 지금 단계=cur */
+    const prog = $('#tw-prog');
+    if (prog) {
+      const segs = prog.querySelectorAll('i');
+      for (let i = 0; i < segs.length; i++) {
+        segs[i].classList.toggle('done', i < idx);
+        segs[i].classList.toggle('cur', i === idx);
       }
     }
+    const no = $('#tut-no'); if (no) no.textContent = (idx + 1) + '/' + total;
+    const ti = $('#tut-title'); if (ti) ti.textContent = st.title || '';
+    const ki = $('#tut-kicker'); if (ki) ki.textContent = st.cue || '';
+    /* 코트 위 부드러운 반투명 스와이프 화살표: 방향(up/down) × 세기(soft/strong) */
+    const ar = $('#tw-arrow');
+    if (ar) {
+      const dir = (st.guide && st.guide.dir) || 'up';
+      const pow = (st.guide && st.guide.power) || 'soft';
+      ar.classList.toggle('down', dir === 'down');
+      ar.classList.toggle('strong', pow === 'strong');
+      ar.classList.toggle('soft', pow !== 'strong');
+      ar.classList.toggle('impact', !!st.impact);
+    }
+    const h = $('#tw-hint'); if (h) h.classList.remove('show');
     this._tutStepNo = idx;
   }
+  /* ✅ 성공 배지(짧은 글씨는 선택) · bad=true 면 아래 한 줄 힌트로 */
   tutorialPraise(text, bad) {
-    const p = $('#tut-praise');
-    if (!p) return;
-    p.textContent = text || '';
-    p.classList.remove('show', 'bad');
-    if (bad) p.classList.add('bad');
-    void p.offsetWidth;
-    p.classList.add('show');
-    clearTimeout(this._tutPrT);
-    this._tutPrT = setTimeout(() => { p.classList.remove('show'); }, 1000);
+    if (bad) { this.tutorialHint(text); return; }
+    const ok = $('#tw-ok');
+    if (!ok) return;
+    const tx = $('#tw-ok-txt'); if (tx) tx.textContent = text || '';
+    ok.classList.remove('show');
+    void ok.offsetWidth;
+    ok.classList.add('show');
+    clearTimeout(this._tutOkT);
+    this._tutOkT = setTimeout(() => ok.classList.remove('show'), 980);
+  }
+  /* 한 줄 힌트(실패 안내) — 진행 바 바로 아래 1.4초 */
+  tutorialHint(text) {
+    const h = $('#tw-hint');
+    if (!h) return;
+    h.textContent = text || '';
+    h.classList.toggle('show', !!text);
+    clearTimeout(this._tutHintT);
+    this._tutHintT = setTimeout(() => h.classList.remove('show'), 1600);
   }
   showTutEnd(on, data) {
     const ov = $('#tutend');
     if (!ov) return;
     if (!on) { ov.classList.add('hidden'); return; }
-    /* v1.29.23 — 튜토리얼 종료 모달이 뜨는 순간 가이드·손가락을 즉시 내립니다 */
-    this.showTutorialGuide(false); this.hideObFinger();
+    /* v1.29.24 — 튜토리얼 종료 모달이 뜨는 순간 1막 가이드를 즉시 내립니다 */
+    this.showTutorialGuide(false);
     const d = data || {};
     const rw = d.rewards || { keys: 0, coins: 0, first: false };
     const k = $('#tutend-kicker'), t = $('#tutend-title'), r = $('#tutend-rewards'), n = $('#tutend-note');
@@ -1359,14 +1359,14 @@ export class UI {
 
   /* 시작 화면 ↔ 성장 화면 */
   showPane(name) {
-    /* v1.29.23 — 화면 전환 시 👆 손가락 가이드 즉시 숨김 */
-    try { this.hideObFinger(); } catch (e) { /* 무시 */ }
+    /* v1.29.24 — 화면 전환 시 온보딩 스포트라이트 즉시 숨김 */
+    try { if (this._obSpot) this.hideObSpot(); } catch (e) { /* 무시 */ }
     /* v1.28.52 — play(시합) · grow(강화) · bag(🎒 가방) 3개 화면 */
     const tab = (name === 'grow' || name === 'bag') ? name : 'play';
     /* v1.28.91 — 가방을 떠나면 히어로 3D 프리뷰 엔진 정지(WebGL 해제) */
     if (tab !== 'bag') { try { const v = this.viewer || (this.game && this.game.viewer); if (v && v.closeInline) v.closeInline(); if (v && v.closeCharInline) v.closeCharInline(); } catch (e) { /* 무시 */ } }
     this.menuTab = tab;
-    /* v1.29.23 — 가방을 떠나면 펼쳐 둔 파츠 상세는 접어서 다시 열 때 목록 맑은 상태로 */
+    /* v1.29.24 — 가방을 떠나면 펼쳐 둔 파츠 상세는 접어서 다시 열 때 목록 맑은 상태로 */
     if (tab !== 'bag') { this.bagSelSkin = ''; this._bagRevealSkin = ''; }
     $$('.menu-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== this.menuTab));
     const menu = $('#menu');
@@ -1545,7 +1545,7 @@ export class UI {
     ov.classList.remove('play'); void ov.offsetWidth; ov.classList.add('play');
     this._bossIntro = { name: boss.name, tag: boss.tag || '', icon: boss.icon || '🔥', kicker: (boss.final || slot === 4) ? '🏆 S조 최종 보스' : '🔥 승급전', final: !!(boss.final || slot === 4), slot: slot | 0 };
     try { this.game.sfx.crowd(0.9); } catch (e) { /* 무시 */ }
-    /* v1.29.23 — 보스 등장 웅장한 금관 코드 스팅어(최종 보스는 한 겹 더 두껍게) */
+    /* v1.29.24 — 보스 등장 웅장한 금관 코드 스팅어(최종 보스는 한 겹 더 두껍게) */
     try { if (this.game.sfx.bossIntro) this.game.sfx.bossIntro(!!(boss.final || slot === 4)); } catch (e) { /* 무시 */ }
     return this._bossIntro;
   }
@@ -1770,7 +1770,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.23';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.24';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -2036,7 +2036,7 @@ export class UI {
   }
 
   /* 세로 타임라인: 리그(아레나) 헤더 + 🔓 해금 상자·라켓 등급 배지 + 보상 노드(받기/완료/잠김) + ◀ 지금 여기 핀
-   * v1.29.23 — 100~5,000 확장 · 그랜드 마스터 3,000~5,000 구간 헤더 · 복합 보상(상자/열쇠/골드/칭호) 표시 */
+   * v1.29.24 — 100~5,000 확장 · 그랜드 마스터 3,000~5,000 구간 헤더 · 복합 보상(상자/열쇠/골드/칭호) 표시 */
   renderTrophyRoadTrack() {
     const track = document.getElementById('tro-road');
     if (!track) return;
@@ -2082,7 +2082,7 @@ export class UI {
         html += nodeHtml(m);
       });
     });
-    /* v1.29.23 — 그랜드 마스터 3,000~5,000 구간 헤더 + 해금 배지 */
+    /* v1.29.24 — 그랜드 마스터 3,000~5,000 구간 헤더 + 해금 배지 */
     const gms = rows.filter((m) => m.trophy >= GM_MIN);
     if (gms.length && GRANDMASTER_LEAGUE) {
       const curGm = ti.index === ARENAS.length - 1 && ti.trophy >= GM_MIN;
@@ -2116,7 +2116,7 @@ export class UI {
     if (r.ok) {
       if (this.game && this.game.sfx && this.game.sfx.buy) this.game.sfx.buy();
       toast('트로피 보상 획득! ' + (r.text || ''));
-      /* v1.29.23 — 골드/열쇠는 상단 지갑으로 비행·카운트업, 칭호는 토스트 */
+      /* v1.29.24 — 골드/열쇠는 상단 지갑으로 비행·카운트업, 칭호는 토스트 */
       const chipEl = document.querySelector('#tro-road .tr-chip[data-tr="' + id + '"]');
       if (r.gold > 0) { try { this.fxCoinFly(chipEl || null, r.gold, { kind: 'coin', from: r.goldBefore, to: r.coins }); } catch (e) { /* 무시 */ } }
       if (r.keys > 0) { try { this.fxCoinFly(chipEl || null, r.keys, { kind: 'key', from: r.keysBefore, to: r.keysAfter }); } catch (e) { /* 무시 */ } }
@@ -2258,7 +2258,7 @@ export class UI {
       at: Math.round(this._coinFlyAt || 0), countShown: this._coinCountShown != null ? this._coinCountShown : null, done: this._coinFlyDone || 0 };
   }
   /* ============================================================
-   * v1.29.23 — 🔑 열쇠로 상위 파츠 확정 구매: 열쇠 감소 + 스파클 획득 피드백
+   * v1.29.24 — 🔑 열쇠로 상위 파츠 확정 구매: 열쇠 감소 + 스파클 획득 피드백
    *   · fxCoinFly 대신 구매한 칸 자리에서 시안/보라/금빛 별가루가 사방으로 터지고,
    *     지갑 🔑 숫자가 keysFrom → keysTo 로 줄어들며 팝! (transform/opacity/scale 만 → A25 렉 0)
    * ============================================================ */
@@ -2314,7 +2314,7 @@ export class UI {
     return { total: this._keySparkN || 0, lastN: (this._keySparkLast || {}).n || 0, done: this._keySparkDone || 0,
       alive: document.querySelectorAll('#coin-fly .cf-spark').length, keysFrom: (this._keySparkLast || {}).keysFrom, keysTo: (this._keySparkLast || {}).keysTo };
   }
-  /* v1.29.23 — 상점 지갑(🔑·🪙) 숫자만 즉시 갱신 */
+  /* v1.29.24 — 상점 지갑(🔑·🪙) 숫자만 즉시 갱신 */
   _updateShopWallet() {
     const ov = $('#keychest');
     if (!ov) return;
@@ -2548,7 +2548,9 @@ export class UI {
   }
 
   onChestTap(i) {
-    if (this._co) return;    /* v1.29.23 — 개봉 모달이 이미 열려 있으면 중복 열기 차단 */
+    if (this._co) return;    /* v1.29.24 — 개봉 모달이 이미 열려 있으면 중복 열기 차단 */
+    /* v1.29.24 — 🎓 2막(첫 상자 열기 체험): 스포트라이트된 상자 슬롯 1탭 → 확인 모달 없이 바로 개봉 */
+    if (this.game && this.game.onboardChestTap) { try { if (this.game.onboardChestTap(i)) return; } catch (e) { /* 무시 */ } }
     const slots = chestSlots();
     const sl = slots[i];
     if (!sl || sl.empty) { toast('빈 칸 — 시합에서 이기면 상자가 나와요'); return; }
@@ -2692,7 +2694,7 @@ export class UI {
     return r;
   }
 
-  /* 🛒 상점 시트 (v1.29.23 — 100vw × 100dvh 엣지투엣지 완전 풀스크린)
+  /* 🛒 상점 시트 (v1.29.24 — 100vw × 100dvh 엣지투엣지 완전 풀스크린)
    *   ⓪ 상단 고정 헤더(🛒 상점 · 닫기 ✕) + 배너(assets/shop-banner-ref.webp) + 보유 열쇠·골드·획득 방법 ›
    *   ① 상위 3등급 상자(4·5·6등급) 🔑 즉시 구매·개봉(10/25/40개 · 스킨 100% 확정) — 등급별 발광 후광·별가루 + 확률 보기 ›
    *   ② 오늘의 상점 6칸 — 3열 × 2줄 · 일반 파츠 500G · 스킬 조각 ×2 350G / ×4 600G · 상위(에픽 🔑15 / 전설 🔑35) 1칸
@@ -2744,7 +2746,7 @@ export class UI {
         const card = e.target.closest('[data-kc-slot]');
         if (card) { this.game.sfx.unlock(); this.onChestTap(Number(card.dataset.kcSlot)); this.renderKeyChest(); }
       });
-      /* v1.29.23 — 접근성 3차: 키보드 Enter/Space 로 내 상자 카드 열기 */
+      /* v1.29.24 — 접근성 3차: 키보드 Enter/Space 로 내 상자 카드 열기 */
       kcMineBox.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const card = e.target.closest('[data-kc-slot]');
@@ -2758,7 +2760,7 @@ export class UI {
         const b = e.target.closest('[data-shop-chest]');
         if (b) this.shopChestTap(b.dataset.shopChest);
       });
-      /* v1.29.23 — 접근성 3차: 키보드 Enter/Space 로 상점 상자 카드 열기 */
+      /* v1.29.24 — 접근성 3차: 키보드 Enter/Space 로 상점 상자 카드 열기 */
       kcShopTop.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const b = e.target.closest('[data-shop-chest]');
@@ -2766,12 +2768,12 @@ export class UI {
         e.preventDefault();
         this.shopChestTap(b.dataset.shopChest);
       });
-      /* v1.29.23 — ② 오늘의 상점 6칸 구매(일반·조각 = 골드 / 에픽·전설 파츠 = 🔑 열쇠) */
+      /* v1.29.24 — ② 오늘의 상점 6칸 구매(일반·조각 = 골드 / 에픽·전설 파츠 = 🔑 열쇠) */
       ov.querySelector('#kc-daily-grid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-daily-buy]');
         if (!b) return;
         const idx = Number(b.dataset.dailyBuy);
-        /* v1.29.23 — 상점 파츠는 바로 차감·구매하지 않고 '내 라켓 + 이 파츠' 3D 미리보기 모달을 먼저 띄웁니다
+        /* v1.29.24 — 상점 파츠는 바로 차감·구매하지 않고 '내 라켓 + 이 파츠' 3D 미리보기 모달을 먼저 띄웁니다
          *  (사용자: "상점에서 바로 구매 되는게 아니라 내파츠랑 미리 조합해볼수있게 3D화면뜨고 사게 하는거 어때?") */
         const day = dailyShopOffers();
         const off = day.offers[idx];
@@ -2782,7 +2784,7 @@ export class UI {
     this._kcOpen = true;
     ov.classList.remove('hidden');
     this.renderKeyChest();
-    /* v1.29.23 — 자정 넘김 감시 시작(출석·상점 모달 공통) */
+    /* v1.29.24 — 자정 넘김 감시 시작(출석·상점 모달 공통) */
     this._ensureMidTimer();
     /* v1.28.91 — 오늘의 상점 자정 갱신 카운트다운(1초마다) */
     if (this._shopCdTimer) { clearInterval(this._shopCdTimer); this._shopCdTimer = null; }
@@ -2792,7 +2794,7 @@ export class UI {
   /* v1.28.91 — 오늘의 상점 갱신 카운트다운: 다음 KST 자정(00:00)까지 남은 시간 HH:MM:SS */
   _tickShopCountdown() {
     const e = document.getElementById('kc-daily-cd');
-    /* v1.29.23 — 상점을 열어 둔 채 자정을 넘겨도 즉시 새 날짜로 갱신 + 짧은 토스트 */
+    /* v1.29.24 — 상점을 열어 둔 채 자정을 넘겨도 즉시 새 날짜로 갱신 + 짧은 토스트 */
     try { this._checkMidnight('shopTick'); } catch (er) { /* 무시 */ }
     if (!e) return null;
     const DAY = 86400000;
@@ -2806,7 +2808,7 @@ export class UI {
     e.textContent = txt;
     return txt;
   }
-  /* v1.29.23 — KST 자정 넘김: 열려 있는 상점·출석(혜택·열쇠 안내) 모달을 즉시 새 날짜로 갱신하고 짧은 토스트 안내 */
+  /* v1.29.24 — KST 자정 넘김: 열려 있는 상점·출석(혜택·열쇠 안내) 모달을 즉시 새 날짜로 갱신하고 짧은 토스트 안내 */
   _todayKst() {
     try { const a = attendanceState(); return (a && a.today) || ''; } catch (e) { return ''; }
   }
@@ -2834,9 +2836,9 @@ export class UI {
     this._daySeen = today;
     let refreshed = false;
     try {
-      /* v1.29.23 — 새 날 첫 접속 출석일 +1(월 바뀌면 새 달력)을 먼저 반영한 뒤 열려 있는 모달을 다시 그립니다 */
+      /* v1.29.24 — 새 날 첫 접속 출석일 +1(월 바뀌면 새 달력)을 먼저 반영한 뒤 열려 있는 모달을 다시 그립니다 */
       try { attendanceTick(); } catch (e) { /* 무시 */ }
-      /* v1.29.23 — 모달을 안 연 로비에서도 자정 넘김 즉시: 상자 대기 타이머·출석/전술/연승 칩·혜택 배지·상단 지갑을 새 날 기준으로 다시 맞춥니다 */
+      /* v1.29.24 — 모달을 안 연 로비에서도 자정 넘김 즉시: 상자 대기 타이머·출석/전술/연승 칩·혜택 배지·상단 지갑을 새 날 기준으로 다시 맞춥니다 */
       try { chestsTick(); } catch (e) { /* 무시 */ }
       try { this.renderChests(); } catch (e) { /* 무시 */ }
       try { this.renderAttendanceStrip(); } catch (e) { /* 무시 */ }
@@ -2855,7 +2857,7 @@ export class UI {
       return true;
     } finally { this._midBusy = false; }
   }
-  /* v1.29.23 — 탭 복귀·포커스·온라인 복귀 시 상자 대기 타이머·상점 카운트다운을 즉시 정확한 남은 시간으로 재동기화 */
+  /* v1.29.24 — 탭 복귀·포커스·온라인 복귀 시 상자 대기 타이머·상점 카운트다운을 즉시 정확한 남은 시간으로 재동기화 */
   resyncTimers(reason) {
     const out = { reason: reason || '', chests: false, shop: null, shopDay: '', dayRolled: false };
     try {
@@ -2882,7 +2884,7 @@ export class UI {
         else this._shopDay = day.date;
         out.shop = this._tickShopCountdown();
       }
-      /* v1.29.23 — 상점뿐 아니라 출석(혜택·열쇠 안내) 모달이 열려 있어도 자정 넘김을 즉시 갱신 + 토스트 */
+      /* v1.29.24 — 상점뿐 아니라 출석(혜택·열쇠 안내) 모달이 열려 있어도 자정 넘김을 즉시 갱신 + 토스트 */
       if (this._checkMidnight('resync')) { out.rolled = true; if (this._kcOpen) out.dayRolled = true; }
     } catch (e) { /* 무시 */ }
     /* 상자 확인 모달이 열려 있으면 남은 시간·열쇠 표기를 최신으로 */
@@ -2933,7 +2935,7 @@ export class UI {
   /* v1.28.91 — 🛒 상점 ① 상자 탭 → 🔑 열쇠 차감 → 기존 3단계 개봉 연출(showChestReward) */
   shopChestTap(id) {
     const g = this.game;
-    if (this._co) return { ok: false, reason: 'busy' };   /* v1.29.23 — 개봉 모달 중복 열기 차단 */
+    if (this._co) return { ok: false, reason: 'busy' };   /* v1.29.24 — 개봉 모달 중복 열기 차단 */
     const cost = SHOP_CHEST_KEYS[id] || 0;
     if (!cost || !CHEST_TYPES[id]) return { ok: false, reason: 'type' };
     const kc = keysCount();
@@ -2956,7 +2958,7 @@ export class UI {
     this.renderDailyShop();
     return r;
   }
-  /* v1.29.23 — 🛒 상점 ② 오늘의 상점 6칸 (3열 × 2줄 · KST 자정 갱신)
+  /* v1.29.24 — 🛒 상점 ② 오늘의 상점 6칸 (3열 × 2줄 · KST 자정 갱신)
    *   일반 파츠 500G · 스킬 조각 ×2 350G / ×4 600G = 골드(🪙 노란 알약)
    *   상위 파츠(에픽 🔑15 · 전설 🔑35) 1칸 = 열쇠(🔑 시안/보라 알약 · 골드 구매 불가) */
   renderDailyShop() {
@@ -2965,7 +2967,7 @@ export class UI {
     const day = dailyShopOffers();
     const dlab = $('#kc-daily-date');
     if (dlab) dlab.textContent = day.date + ' 기준 · 매일 자정 갱신 · 골드 / 🔑';
-    this._shopDay = day.date;   /* v1.29.23 — 자정 넘김 감지용(복귀 시 자동 재렌더) */
+    this._shopDay = day.date;   /* v1.29.24 — 자정 넘김 감지용(복귀 시 자동 재렌더) */
     this._tickShopCountdown();
     const coins = save.coins || 0;
     const kc = keysCount();
@@ -3015,9 +3017,9 @@ export class UI {
     });
     grid.innerHTML = h;
   }
-  /* v1.29.23 — 🛒 상점 ② 칸 구매 — 골드는 🪙 차감, 에픽/전설 파츠는 🔑 열쇠 차감 + 스파클 획득 피드백 */
+  /* v1.29.24 — 🛒 상점 ② 칸 구매 — 골드는 🪙 차감, 에픽/전설 파츠는 🔑 열쇠 차감 + 스파클 획득 피드백 */
   /* ============================================================
-   * v1.29.23 — 🛒 상점 파츠 3D 미리 입어보기 모달 (#shop-tryon)
+   * v1.29.24 — 🛒 상점 파츠 3D 미리 입어보기 모달 (#shop-tryon)
    *   · 내 현재 장착 라켓(racket()) + 상점 파츠 1개 → 3D 엔진(viewer.openTryOn)으로 즉시 표시
    *   · 360° 회전(드래그) · 스매시 테스트 · 현재 대비 스탯 변화(스매시/이속/체력) · 가격 · [구매하기]/[닫기]
    *   · 잔액 부족 → 구매 버튼 비활성 + 안내 · 구매 성공 → [바로 장착] 버튼으로 전환
@@ -3223,7 +3225,7 @@ export class UI {
   }
   dailyShopBuy(i) {
     const g = this.game;
-    /* v1.29.23 — 연타(더블탭)로 같은 칸을 두 번 사는 사고 방지: 같은 칸 280ms 쿨다운 */
+    /* v1.29.24 — 연타(더블탭)로 같은 칸을 두 번 사는 사고 방지: 같은 칸 280ms 쿨다운 */
     {
       const nowT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const bk = String(i | 0);
@@ -3516,8 +3518,8 @@ export class UI {
     const r = claimAttendance(day);
     if (r.ok) {
       try { this.game.sfx.buy(); } catch (e) { /* 무시 */ }
-      /* v1.29.23 — 골드/열쇠는 상단 지갑으로 비행·카운트업
-       * v1.29.23 — 출석 상자는 수령 즉시 개봉(대기 0초·열쇠 0개 차감): #chestopen 5단계 개봉 연출로 바로 이어짐 */
+      /* v1.29.24 — 골드/열쇠는 상단 지갑으로 비행·카운트업
+       * v1.29.24 — 출석 상자는 수령 즉시 개봉(대기 0초·열쇠 0개 차감): #chestopen 5단계 개봉 연출로 바로 이어짐 */
       if (r.goldAdded > 0) { try { this.fxCoinFly(fromEl || null, r.goldAdded, { kind: 'coin', from: r.goldBefore, to: r.coins }); } catch (e) { /* 무시 */ } }
       if (r.keysAdded > 0) { try { this.fxCoinFly(fromEl || null, r.keysAdded, { kind: 'key', from: r.keysBefore, to: r.keys }); } catch (e) { /* 무시 */ } }
       toast('📅 ' + r.day + '일차 출석 보상! ' + r.text + (r.chest ? ' · 즉시 개봉!' : ''));
@@ -3722,155 +3724,83 @@ export class UI {
   }
 
   /* ============================================================
-   * v1.28.91 — 🎓 첫 90초 온보딩 가이드 바
+   * v1.29.24 — 🎓 2막·3막 스포트라이트(#ob-spot) — 떠다니는 손가락 이모지·rAF 추적 없음
+   *   · target 요소 주위만 밝게 남기고 나머지는 어둡게(4장 패널) · 밝은 링 펄스 · 짧은 말풍선(위/아래 자동)
+   *   · 0.2초 간격으로 위치만 맞춥니다(스크롤·리사이즈 대응). 숨기면 즉시 타이머 정리(누수 0)
+   *   · pointer-events: none — 조작을 막지 않고 대상 버튼을 그대로 1탭할 수 있게
    * ============================================================ */
-  showOnboard(opt) {
+  showObSpot(opt) {
     opt = opt || {};
-    const el2 = $('#onboard');
-    if (!el2) return false;
-    this._ob = { active: true, step: opt.step || '', title: opt.title || '', desc: opt.desc || '', cta: opt.cta || '시작!', tut: !!opt.tut, duringTutorial: !!opt.duringTutorial, finger: opt.finger || '', tip: opt.tip || '' };
-    el2.classList.remove('hidden');
-    const step = $('#ob-step'); if (step) step.textContent = opt.stepLabel || opt.step || '';
-    const ti = $('#ob-title'); if (ti) ti.textContent = opt.title || '';
-    const de = $('#ob-desc'); if (de) de.textContent = opt.desc || '';
-    const cta = $('#ob-cta'); if (cta) { cta.textContent = opt.cta || '시작!'; cta.classList.toggle('hidden', !!(opt.noCta)); }
-    /* v1.29.23 — 신규 설치 온보딩은 닫기(✕)·건너뛰기 금지: allowClose(설정에서 다시 열었을 때만)일 때만 노출 */
-    const obSk = $('#ob-skip'); if (obSk) obSk.classList.toggle('hidden', !opt.allowClose);
-    el2.classList.toggle('tut-on', !!opt.tut);
-    el2.classList.toggle('ob-top', !!opt.top);
-    document.body.classList.toggle('onb-tut', !!opt.duringTutorial);
-    /* v1.29.23 — 👆 손가락 가이드는 타깃이 화면에 렌더된 뒤(다음 프레임)에만: 이전 예약은 취소하고 새로 예약.
-     *  화면 전환·모달 열림 직전에 먼저 뜨던 문제를 없앱니다. */
-    clearTimeout(this._obFingerDelay); this._obFingerDelay = 0;
-    /* v1.29.23 — 지금 바로 시작: 타깃이 아직 안 보이면 rAF 가 보일 때까지 기다렸다가 그 위에만 그립니다(먼저 뜨는 일 0) */
-    if (opt.finger) { try { this.showObFinger(opt.finger, { gap: opt.fingerGap, tip: opt.tip || '' }); } catch (e) { /* 무시 */ } }
-    else this.hideObFinger();
+    const root = $('#ob-spot');
+    if (!root) return false;
+    this._obSpot = { active: true, target: opt.target || '', text: opt.text || '', kind: opt.kind || '', below: opt.below, pad: opt.pad, at: performance.now() };
+    const tx = $('#ob-sp-text'); if (tx) tx.textContent = opt.text || '';
+    const sk = $('#ob-sp-skip'); if (sk) sk.classList.toggle('hidden', !opt.skip);
+    root.classList.remove('hidden');
+    this._obSpotPlace();
+    clearInterval(this._obSpotIv);
+    this._obSpotIv = setInterval(() => this._obSpotPlace(), 200);
     return true;
   }
-  hideOnboard() {
-    const el2 = $('#onboard'); if (el2) el2.classList.add('hidden');
-    this._ob = null; document.body.classList.remove('onb-tut');
-    this.hideObFinger();
+  hideObSpot() {
+    this._obSpot = null;
+    clearInterval(this._obSpotIv); this._obSpotIv = 0;
+    const root = $('#ob-spot'); if (root) root.classList.add('hidden');
+    const sk = $('#ob-sp-skip'); if (sk) sk.classList.add('hidden');
     return true;
   }
-  /* v1.29.23 — 👆 손가락 탭 가이드: 타깃이 화면에 보이고 '지금 누를 수 있는 동안'에만 표시.
-   *  · rAF 로 매 프레임 타깃의 getBoundingClientRect() 를 따라가 스크롤해도 함께 부드럽게 따라갑니다.
-   *  · 타깃이 숨김(display:none·.hidden)·화면 밖·크기 0 이거나 온보딩이 닫히면 즉시 숨김(잔상 0 · interval 없음).
-   *  · 손가락과 함께 초간단 1줄 설명 배지(#ob-guide)가 항상 붙습니다. */
-  showObFinger(target, opt) {
-    const f = $('#ob-finger'); const g = $('#ob-guide');
-    if (!f) return false;
-    if (!this._ob || !this._ob.active) { this.hideObFinger(); return false; }
-    const pick = () => (typeof target === 'string' ? document.querySelector(target) : target);
-    const tip = (opt && opt.tip) || (this._ob && this._ob.tip) || '';
-    this._obFingerOn = true; this._obFingerTgt = target;
-    if (g) { g.textContent = tip; g.classList.toggle('hidden', !tip); if (!tip) g.classList.remove('show'); }
-    const vw = () => window.innerWidth || 390, vh = () => window.innerHeight || 844;
-    const place = () => {
-      if (!this._obFingerOn || !this._ob || !this._ob.active) { this.hideObFinger(); return; }
-      const hideVis = () => { if (f.classList.contains('show')) f.classList.remove('show'); if (g) g.classList.remove('show'); };
-      const onb = $('#onboard');
-      if (!onb || onb.classList.contains('hidden')) { this.hideObFinger(); return; }
-      const e = pick();
-      if (!e || !e.isConnected) { hideVis(); return; }
+  _obSpotPlace() {
+    const st = this._obSpot;
+    if (!st || !st.active) return;
+    const root = $('#ob-spot'); if (!root) return;
+    const e = (typeof st.target === 'string') ? (st.target ? document.querySelector(st.target) : null) : st.target;
+    const vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+    let r = null;
+    if (e && e.isConnected) {
       const cs = getComputedStyle(e);
-      const r = e.getBoundingClientRect();
-      /* 아직 안 그려졌거나 · 보이지 않거나 · 화면 밖(스크롤)이면 잠시 숨김 — 타깃이 다시 보이면 그 자리에서 다시 따라붙습니다 */
-      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0' || r.width < 2 || r.height < 2
-          || r.bottom < 8 || r.top > vh() - 8 || r.right < 8 || r.left > vw() - 8) { hideVis(); return; }
-      const cx = Math.max(18, Math.min(vw() - 18, Math.round(r.left + r.width / 2)));
-      const ty = Math.max(40, Math.round(r.top) - (opt && opt.gap != null ? opt.gap : 12));
-      const lx = cx + 'px', ly = ty + 'px';
-      if (f.style.left !== lx) f.style.left = lx;
-      if (f.style.top !== ly) f.style.top = ly;
-      if (!f.classList.contains('show')) f.classList.add('show');
-      if (g && tip) {
-        /* v1.29.23 — 타깃이 온보딩 카드 안(① 튜토리얼 시작 · ⑥ 시합 시작)이면:
-         *  설명 배지를 카드에 붙여 '카드 바로 위/아래 빈 공간'에 두고, 로비의 노란 '시합 시작' 버튼과
-         *  카드 제목 줄을 덮지 않도록 충돌을 피해 자동으로 맞춥니다. */
-        const anchorCard = (e.closest && e.closest('#onboard .ob-card')) || null;
-        if (g.classList.contains('anchor') !== !!anchorCard) g.classList.toggle('anchor', !!anchorCard);
-        if (!g.classList.contains('show')) g.classList.add('show');
-        if (anchorCard) {
-          if (g.style.width !== 'max-content') g.style.width = 'max-content';
-          const mxw = (vw() - 24) + 'px';
-          if (g.style.maxWidth !== mxw) g.style.maxWidth = mxw;
-          const gwA = Math.min(vw() - 24, g.offsetWidth || 180);
-          const ghA = g.offsetHeight || 24;
-          const cr = anchorCard.getBoundingClientRect();
-          const atTop = onb.classList.contains('ob-top');
-          let gxA = Math.round(cr.left + (cr.width - gwA) / 2);
-          let gyA;
-          if (atTop) {
-            gyA = Math.round(cr.bottom) + 8;                /* 상단 카드면 카드 바로 아래 */
-          } else {
-            gyA = Math.round(cr.top) - ghA - 4;             /* 카드 바로 위 빈 공간이 기본 */
-            const titleEl = anchorCard.querySelector('.ob-title');
-            const titleTop = titleEl ? titleEl.getBoundingClientRect().top : cr.bottom;
-            const sb = document.getElementById('start-btn');
-            const sr = sb ? sb.getBoundingClientRect() : null;
-            const hitStart = (y) => !!sr && y + ghA > sr.top && y < sr.bottom;
-            if (hitStart(gyA)) {
-              const below = Math.round(sr.bottom) + 4;      /* 시합 시작 버튼 바로 아래(카드 위) */
-              gyA = (below + ghA <= titleTop - 2) ? below : ((Math.round(sr.top) - ghA - 4 >= 8) ? Math.round(sr.top) - ghA - 4 : below);
-            }
-            if (gyA + ghA > titleTop - 2) gyA = Math.round(titleTop) - ghA - 2;   /* 카드 제목 글자는 안 덮게 */
-            if (hitStart(gyA)) gyA = Math.round(sr.top) - ghA - 4;
-            if (gyA < 8) gyA = Math.min(vh() - ghA - 8, Math.round(cr.bottom) + 8);
-          }
-          /* 손가락이랑 겹치면 배지를 손가락 왼쪽으로 살짝 비쳐 줍니다 */
-          const fyA = parseFloat(f.style.top) || 0, fxA = parseFloat(f.style.left) || 18;
-          if (gyA + ghA > fyA - 44 && gyA < fyA - 10 && gxA + gwA > fxA - 18 && gxA < fxA + 18) {
-            gxA = Math.min(gxA, Math.round(fxA - 18 - gwA - 6));
-          }
-          gxA = Math.max(8, Math.min(vw() - gwA - 8, gxA));
-          const gxSA = gxA + 'px', gySA = gyA + 'px';
-          if (g.style.left !== gxSA) g.style.left = gxSA;
-          if (g.style.top !== gySA) g.style.top = gySA;
-        } else {
-          if (g.style.maxWidth) g.style.maxWidth = '';
-          const gw = Math.min(vw() - 24, 330); if (g.style.width !== gw + 'px') g.style.width = gw + 'px';
-          const gh = g.offsetHeight || 32;
-          let gx = Math.round(cx - gw / 2); gx = Math.max(8, Math.min(vw() - gw - 8, gx));
-          let gy = Math.round(r.top) - gh - 46;
-          if (gy < 8) gy = Math.min(vh() - gh - 8, Math.round(r.bottom) + 44);
-          const gxS = gx + 'px', gyS = gy + 'px';
-          if (g.style.left !== gxS) g.style.left = gxS;
-          if (g.style.top !== gyS) g.style.top = gyS;
-          if (!g.classList.contains('show')) g.classList.add('show');
-        }
-      }
-    };
-    place();
-    if (this._obFingerRaf) { try { cancelAnimationFrame(this._obFingerRaf); } catch (e) { /* 무시 */ } }
-    const loop = () => { if (!this._obFingerOn) return; place(); if (this._obFingerOn) this._obFingerRaf = requestAnimationFrame(loop); };
-    this._obFingerRaf = requestAnimationFrame(loop);
-    return true;
+      const b = e.getBoundingClientRect();
+      if (cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 2 && b.height > 2) r = b;
+    }
+    if (!r) { root.classList.add('hidden'); return; }
+    root.classList.remove('hidden');
+    const pad = st.pad != null ? st.pad : 6;
+    const x0 = Math.max(0, Math.round(r.left - pad)), y0 = Math.max(0, Math.round(r.top - pad));
+    const x1 = Math.min(vw, Math.round(r.right + pad)), y1 = Math.min(vh, Math.round(r.bottom + pad));
+    const setBox = (el, x, y, w, h) => { if (!el) return; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = Math.max(0, w) + 'px'; el.style.height = Math.max(0, h) + 'px'; };
+    setBox($('#ob-sp-t'), 0, 0, vw, y0);
+    setBox($('#ob-sp-b'), 0, y1, vw, vh - y1);
+    setBox($('#ob-sp-l'), 0, y0, x0, y1 - y0);
+    setBox($('#ob-sp-r'), x1, y0, vw - x1, y1 - y0);
+    setBox($('#ob-sp-ring'), x0, y0, x1 - x0, y1 - y0);
+    const bub = $('#ob-sp-bubble');
+    if (bub) {
+      bub.style.maxWidth = Math.min(300, vw - 24) + 'px';
+      const bw = bub.offsetWidth || 200, bh = bub.offsetHeight || 40;
+      const below = st.below != null ? !!st.below : (y0 - bh - 16 < 70);
+      bub.classList.toggle('below', below); bub.classList.toggle('above', !below);
+      const cx = (x0 + x1) / 2;
+      const bx = Math.max(8, Math.min(vw - bw - 8, Math.round(cx - bw / 2)));
+      const by = below ? Math.min(vh - bh - 8, y1 + 14) : Math.max(8, y0 - bh - 14);
+      bub.style.left = bx + 'px';
+      bub.style.top = Math.round(by) + 'px';
+    }
   }
-  hideObFinger() {
-    this._obFingerOn = false; this._obFingerTgt = null;
-    clearTimeout(this._obFingerDelay); this._obFingerDelay = 0;
-    if (this._obFingerRaf) { try { cancelAnimationFrame(this._obFingerRaf); } catch (e) { /* 무시 */ } }
-    this._obFingerRaf = 0;
-    const f = $('#ob-finger'); if (f) f.classList.remove('show');
-    const g = $('#ob-guide'); if (g) { g.classList.remove('show'); g.classList.add('hidden'); }
-    return true;
-  }
-  /* v1.29.23 — 손가락 가이드가 실제로 '지금 눌러야 할 타깃' 위에 떠 있는지 검사 */
-  obFingerState() {
-    const f = $('#ob-finger'); const g = $('#ob-guide');
-    if (!f) return { show: false };
-    const raw = this._obFingerTgt;
-    const tgt = raw ? (typeof raw === 'string' ? document.querySelector(raw) : raw) : null;
-    const tr = tgt ? tgt.getBoundingClientRect() : null;
-    const fr = f.getBoundingClientRect();
-    const onb = $('#onboard');
-    return { show: f.classList.contains('show') && !!this._obFingerOn, left: f.style.left, top: f.style.top,
-      anim: getComputedStyle(f).animationName, pe: getComputedStyle(f).pointerEvents,
-      rect: [Math.round(fr.left), Math.round(fr.top), Math.round(fr.right), Math.round(fr.bottom)],
-      tgt: tr ? [Math.round(tr.left), Math.round(tr.top), Math.round(tr.right), Math.round(tr.bottom)] : null,
-      onbVisible: !!(onb && !onb.classList.contains('hidden')),
-      guide: g ? g.textContent : '', guideShow: !!(g && g.classList.contains('show')) };
+  obSpotState() {
+    const root = $('#ob-spot');
+    const st = this._obSpot || null;
+    const e = st ? ((typeof st.target === 'string') ? (st.target ? document.querySelector(st.target) : null) : st.target) : null;
+    const tr = (e && e.isConnected) ? e.getBoundingClientRect() : null;
+    const rg = $('#ob-sp-ring'); const rr = rg ? rg.getBoundingClientRect() : null;
+    const bub = $('#ob-sp-bubble'); const br = bub ? bub.getBoundingClientRect() : null;
+    const sk = $('#ob-sp-skip');
+    const vis = !!(root && !root.classList.contains('hidden') && st && st.active);
+    return { visible: vis, active: !!(st && st.active), kind: st ? st.kind : '', text: (st ? st.text : '') || '',
+      target: tr ? [Math.round(tr.left), Math.round(tr.top), Math.round(tr.right), Math.round(tr.bottom)] : null,
+      ring: rr ? [Math.round(rr.left), Math.round(rr.top), Math.round(rr.right), Math.round(rr.bottom)] : null,
+      bubble: br ? [Math.round(br.left), Math.round(br.top), Math.round(br.right), Math.round(br.bottom)] : null,
+      bubbleCls: bub ? bub.className : '', skip: !!(sk && !sk.classList.contains('hidden')),
+      pe: root ? getComputedStyle(root).pointerEvents : '', iv: !!this._obSpotIv,
+      docOver: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   }
   /* v1.28.91 — 🚨 WebGL 컨텍스트 크래시 배너: "그래픽을 다시 불러오는 중이에요…" + [다시 시작] */
   showGlLost(on) {
@@ -3885,10 +3815,8 @@ export class UI {
     const b = $('#gl-lost-retry');
     return { visible: !!(el2 && !el2.classList.contains('hidden')), title: t ? t.textContent : '', retry: b ? b.textContent : '' };
   }
-  onboardState() {
-    const el2 = $('#onboard'); const vis = !!(el2 && !el2.classList.contains('hidden'));
-    return { visible: vis, active: !!(this._ob && this._ob.active), info: this._ob ? Object.assign({}, this._ob) : null };
-  }
+  /* v1.29.24 — 온보딩 UI 상태 = 스포트라이트 상태(옛 하단 카드 #onboard 제거) */
+  onboardState() { return this.obSpotState(); }
   renderKeyInfo() {
     const ov = $('#key-info');
     if (!ov) return;
@@ -4125,7 +4053,7 @@ export class UI {
     html += '</section>';
     return html;
   }
-  /* v1.29.23 — 🧩 내 파츠 탭: 내가 보유한 파츠만 한눈에 · 부위 필터 · 1탭 장착/해제 · 3D로 보기
+  /* v1.29.24 — 🧩 내 파츠 탭: 내가 보유한 파츠만 한눈에 · 부위 필터 · 1탭 장착/해제 · 3D로 보기
    *   사용자: "내파츠가 뭐있고 선택하는창이 없다" → 가방 안에 보유 파츠 전용 선택 화면 추가 */
   _bagPartsPanel() {
     const all = ownedPieces().map((id) => pieceById(id)).filter(Boolean);
@@ -4144,7 +4072,10 @@ export class UI {
       return html;
     }
     const list = (pf === 'all' ? all : all.filter((p) => p.part === pf)).slice()
-      .sort((a, b) => ((isPieceEquipped(b.id) ? 1 : 0) - (isPieceEquipped(a.id) ? 1 : 0)) || (skinGradeNum(b.rarity) - skinGradeNum(a.rarity)) || String(a.id).localeCompare(String(b.id)));
+      .sort((a, b) => ((a.id === this.bagGiftPiece ? 1 : 0) - (b.id === this.bagGiftPiece ? 1 : 0)) * -1
+        || ((isPieceEquipped(b.id) ? 1 : 0) - (isPieceEquipped(a.id) ? 1 : 0)) || (skinGradeNum(b.rarity) - skinGradeNum(a.rarity)) || String(a.id).localeCompare(String(b.id)));
+    /* v1.29.24 — 🎓 3막: 방금 상자에서 받은 파츠(bagGiftPiece) 카드를 맨 앞에 두고 시안 글로우로 강조 */
+    const giftPid = this.bagGiftPiece || '';
     html += '<div class="bag-parts-grid" id="bag-parts-grid" data-partfilter="' + pf + '">';
     if (!list.length) html += '<p class="bag-parts-none" id="bag-parts-none">이 부위의 보유 파츠가 아직 없어요 — 상자나 상점에서 모아보세요!</p>';
     list.forEach((pi) => {
@@ -4152,7 +4083,7 @@ export class UI {
       const gd = SKIN_GRADE_BY_KEY[pi.rarity] || SKIN_GRADE_BY_KEY.n;
       const sk = pi.skin || skinById(pi.skinId) || { id: pi.skinId, rarity: pi.rarity };
       const bc = this._bagBonusCompact(sk);
-      html += '<div class="bpc-card gr-' + pi.rarity + (eq ? ' equipped' : '') + '" role="button" tabindex="0" data-partsequip="' + pi.id + '" data-part="' + pi.part + '" data-rarity="' + pi.rarity + '" data-eq="' + (eq ? '1' : '0') + '" aria-pressed="' + eq + '" aria-label="' + pi.name + (eq ? ' — 장착 중, 탭하면 장착 해제' : ' — 탭하면 바로 장착') + '" style="--gc:' + gd.color + ';--sc:' + (pi.color || '#9aa6b0') + ';--sc2:' + (pi.color2 || '#c7d3dd') + '">' +
+      html += '<div class="bpc-card gr-' + pi.rarity + (eq ? ' equipped' : '') + (pi.id === giftPid ? ' ob-gift-pc' : '') + '" role="button" tabindex="0" data-partsequip="' + pi.id + '"' + (pi.id === giftPid ? ' data-ob-gift="1"' : '') + ' data-part="' + pi.part + '" data-rarity="' + pi.rarity + '" data-eq="' + (eq ? '1' : '0') + '" aria-pressed="' + eq + '" aria-label="' + pi.name + (eq ? ' — 장착 중, 탭하면 장착 해제' : ' — 탭하면 바로 장착') + '" style="--gc:' + gd.color + ';--sc:' + (pi.color || '#9aa6b0') + ';--sc2:' + (pi.color2 || '#c7d3dd') + '">' +
         '<span class="bpc-top"><em class="bpc-part">' + SKIN_PART_LABEL[pi.part] + '</em><em class="bpc-gbadge">' + this._gradeGlyph(pi.rarity) + ' ' + gd.name + '</em></span>' +
         '<span class="bpc-ico"><img src="' + partIconSrc(pi.skinId, pi.part) + '" alt="" width="120" height="120" loading="lazy" decoding="async" draggable="false"></span>' +
         '<b class="bpc-name">' + pi.name + '</b>' +
@@ -4172,7 +4103,7 @@ export class UI {
       ['skill', '✦', '스킬', 'bag-panel-skill'],
       ['court', '👕', '코트·의상', 'bag-panel-court'],
       ['gut', '🧵', '내 거트', 'bag-panel-gut'],
-      /* v1.29.23 — 내가 보유한 파츠만 모아 보고 1탭 장착하는 '내 파츠' 탭 (사용자: "내파츠가 뭐있고 선택하는창이 없다") */
+      /* v1.29.24 — 내가 보유한 파츠만 모아 보고 1탭 장착하는 '내 파츠' 탭 (사용자: "내파츠가 뭐있고 선택하는창이 없다") */
       ['parts', '🧩', '내 파츠', 'bag-panel-parts'],
     ];
     return '<div class="bag-main-tabs" role="tablist" aria-label="가방 장비함 탭">' + tabs.map((t) =>
@@ -4248,7 +4179,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.23" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.24" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -4353,11 +4284,11 @@ export class UI {
       (full ? '<span class="bsd-badge" id="bsd-full">🏆 4/4 풀세트 완성</span>' : '') +
       '<span class="bsd-count' + (full ? ' full' : '') + '" id="bsd-count">' + pc + '/4 파츠</span>' +
       '<button type="button" class="bsd-close" data-skin-close="1" aria-label="닫기">✕</button></div>' +
-      /* v1.29.23 — ✨ 도감 보유효과 칩 (미완성=회색 안내 · 4/4 완성=밝은 금/시안 활성) */
+      /* v1.29.24 — ✨ 도감 보유효과 칩 (미완성=회색 안내 · 4/4 완성=밝은 금/시안 활성) */
       '<div class="bsd-coll' + (full ? ' on' : '') + '" id="bsd-coll" data-coll="' + (full ? '1' : '0') + '"><b>✨ 보유효과</b><span class="bsd-coll-txt">' + collectionBonusText(sk.id) + '</span><em class="bsd-coll-st">' + (full ? '활성' : '4/4 완성 시 활성') + '</em></div>' +
-      /* v1.29.23 — 🔓 미보유·미완성 스킨: "이건 뭘 하면 얻을 수 있어요?" 1줄 획득 안내 */
+      /* v1.29.24 — 🔓 미보유·미완성 스킨: "이건 뭘 하면 얻을 수 있어요?" 1줄 획득 안내 */
       (full ? '' : '<div class="bsd-how" id="bsd-how"><b>🔓 획득 방법</b><span>' + skinHowToGet(sk.id) + '</span></div>' +
-        /* v1.29.23 — 미보유 파츠가 있을 때 파편 합성 모달로 바로 가는 1탭 바로가기 */
+        /* v1.29.24 — 미보유 파츠가 있을 때 파편 합성 모달로 바로 가는 1탭 바로가기 */
         '<button type="button" class="bsd-craft" id="bsd-craft-link" data-evolve-open="1">✨ 파편 합성하러 가기 ›</button>') +
       '<div class="bag-pieces">';
     SKIN_PART_ORDER.forEach((part) => {
@@ -4380,7 +4311,7 @@ export class UI {
     return h;
   }
   /* ============================================================
-   * v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 상세 모달
+   * v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상세 모달
    *   · 상단: 완성 X / 43세트 + 총합(스매시·이속·체력·골드)
    *   · 등급별 6행: 등급 · 완성 n/total · 세트당 효과 · 지금 합계
    *   · 하단: 장착과 무관 영구 적용 · 1:1 온라인 공정 캡(+5%) 안내
@@ -4430,7 +4361,7 @@ export class UI {
     }).join('');
   }
   /* ============================================================
-   * v1.29.23 — ✨ 등급별 파편 합성 모달
+   * v1.29.24 — ✨ 등급별 파편 합성 모달
    *   일반→고급 2개 30%(+5%) · 고급→레어 3개 25%(+4%) · 레어→에픽 4개 20%(+3%)
    *   · 에픽→전설 5개 15%(+2%) · 전설→히든 6개 10%(+2%) — 보유 파츠는 절대 깨지지 않음!
    *   · 행마다: 내 보유 N / 필요 M · 현재 성공률 P% · 실패 시 +X% · 합성 버튼
@@ -4467,7 +4398,7 @@ export class UI {
       });
     }
     this._evolveOpen = true;
-    /* v1.29.23 — 합성 모달이 화면을 덮는 동안 가방 3D 히어로(rAF·WebGL)를 잠시 내려 연출·탭 반응이 끊기지 않게(A25 렉 0) */
+    /* v1.29.24 — 합성 모달이 화면을 덮는 동안 가방 3D 히어로(rAF·WebGL)를 잠시 내려 연출·탭 반응이 끊기지 않게(A25 렉 0) */
     try { const vw0 = this.viewer || (this.game && this.game.viewer); if (vw0) { if (vw0.closeInline) vw0.closeInline(); if (vw0.closeCharInline) vw0.closeCharInline(); } } catch (e) { /* 무시 */ }
     this.renderEvolveSheet();
     ov.classList.remove('hidden');
@@ -4517,7 +4448,7 @@ export class UI {
         '</div>';
     }).join('');
   }
-  /** v1.29.23 — 합성 연출 상태(검증용): 부서짐/합체 클래스·노드·UP 배지 */
+  /** v1.29.24 — 합성 연출 상태(검증용): 부서짐/합체 클래스·노드·UP 배지 */
   craftFxState() {
     const fx = Object.assign({}, this._craftFx || {});
     const stage = document.getElementById('ev-stage');
@@ -4534,7 +4465,7 @@ export class UI {
     fx.evolving = !!this._evolving;
     return fx;
   }
-  /** v1.29.23 — 합성 연출 시작: 성공(합체 섬광) / 실패(쨍그랑 부서짐 + 확률 UP! 배지) */
+  /** v1.29.24 — 합성 연출 시작: 성공(합체 섬광) / 실패(쨍그랑 부서짐 + 확률 UP! 배지) */
   _craftFxStart(key, r) {
     const stage = document.getElementById('ev-stage');
     const card = document.querySelector('#evolve-modal > .ev-card');
@@ -4707,7 +4638,7 @@ export class UI {
     return r;
   }
   /* ============================================================
-   * v1.29.23 — ✨ 합성 성공 결과 팝업: 새 3D 파츠 클로즈업 + [바로 장착] / [확인]
+   * v1.29.24 — ✨ 합성 성공 결과 팝업: 새 3D 파츠 클로즈업 + [바로 장착] / [확인]
    *   · 파츠는 성공 즉시 가방에 자동 저장(evolveByShards 가 지급·persist 완료) — 잃어버릴 일 0
    *   · [바로 장착] = 그 파츠를 즉시 장착(equipSkinPiece + applyRacket) · [확인] = 가방에 보관하고 닫기
    * ============================================================ */
@@ -4787,7 +4718,7 @@ export class UI {
     return r;
   }
   /* ============================================================
-   * v1.29.23 — 📖 튜토리얼 상세 가이드 모달 (설정 → 튜토리얼 상세 가이드)
+   * v1.29.24 — 📖 튜토리얼 상세 가이드 모달 (설정 → 튜토리얼 상세 가이드)
    *   ① 이동 & 기본 조작 ② 구질 5종(스와이프 3구간) ③ 성장 & 보상 루프 ④ 조 승급 & 보스전
    * ============================================================ */
   openTutGuide() {
@@ -4920,13 +4851,13 @@ export class UI {
         '<button type="button" class="bg-tab' + (tab === 'owned' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'owned') + '" data-bagtab="owned"><b>보유 중</b><i>(' + ownedAnyList.length + ')</i></button>' +
         '<button type="button" class="bg-tab' + (tab === 'codex' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'codex') + '" data-bagtab="codex"><b>도감 전체</b><i>(' + total + '종)</i></button>' +
         '</div>';
-      /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 요약 바 (가방/도감 상단 · 탭하면 등급별 상세 모달) */
+      /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 요약 바 (가방/도감 상단 · 탭하면 등급별 상세 모달) */
       const collNow = collectionState();
       html += '<button type="button" class="bag-coll' + (collNow.sets > 0 ? ' has' : '') + '" id="bag-coll-bar" data-coll-open="1" aria-label="도감 보유효과 상세 보기">' +
         '<span class="bcb-top"><i class="bcb-ico" aria-hidden="true">✨</i><b>도감 보유효과</b><em class="bcb-sets" id="bag-coll-sets">' + collNow.sets + '/' + collNow.total + '세트</em><i class="bcb-arrow" aria-hidden="true">›</i></span>' +
         '<span class="bcb-stats" id="bag-coll-stats">' + collectionTotalsText(collNow) + '</span>' +
         '</button>';
-      /* v1.29.23 — ✨ 등급별 파편 보유량 + 파편 합성 모달 열기 (가방 스킨 상세/도감 어디서든) */
+      /* v1.29.24 — ✨ 등급별 파편 보유량 + 파편 합성 모달 열기 (가방 스킨 상세/도감 어디서든) */
       const gsNow = gradeShardsSnapshot();
       const shardNow = gradeShardTotal();
       html += '<div class="bag-shard-bar" id="bag-shard-bar" data-shards="' + shardNow + '" data-grade-shards="' + GRADE_SHARD_KEYS.map((k) => k + ':' + (gsNow[k] || 0)).join(',') + '">' +
@@ -4959,12 +4890,9 @@ export class UI {
           '</div></div>';
       }
       html += '<div class="bag-skins ' + (tab === 'owned' ? 'owned-only' : 'codex-all') + '" data-bagview="' + tab + '">';
-      /* v1.28.91 — 온보딩: 방금 받은 giftPieceId 의 라켓 카드를 목록 맨 위로 + 시안 글로우/화살표 강조 + 파츠 상세(1탭 장착) 인라인 */
-      const giftPid = this.bagGiftPiece || '';
-      const giftPi = giftPid ? pieceById(giftPid) : null;
-      const giftSkinId = (giftPi && tab === 'owned') ? giftPi.skinId : '';
-      if (giftSkinId) shownSkins.sort((a, b) => (a.id === giftSkinId ? -1 : (b.id === giftSkinId ? 1 : 0)));
-      /* v1.29.23 — 인라인 파츠 상세는 선택 카드가 있는 '그 줄' 바로 아래에 전체 폭으로 펼칩니다
+      /* v1.29.24 — 옛 온보딩(라켓 카드 → 파츠 상세 → 장착 버튼) 제거: 받은 파츠는 🧩 내 파츠 탭에서 1탭 장착 */
+      const giftSkinId = '';
+      /* v1.29.24 — 인라인 파츠 상세는 선택 카드가 있는 '그 줄' 바로 아래에 전체 폭으로 펼칩니다
        *  (2열 그리드라 왼쪽 카드를 눌렀을 때는 오른쪽 카드까지 그린 뒤에 -> 옆 칸에 빈 구멍이 안 생김) */
       let pendingDetailSk = null;
       shownSkins.forEach((sk, skIdx) => {
@@ -4986,10 +4914,9 @@ export class UI {
         const foot = eq ? '<span class="bs-eq">✓ 장착 중 · 풀세트</span>'
           : (fullSet ? '<span class="bs-equip">✦ 풀세트 장착하기</span>'
             : (pc > 0 ? '<span class="bs-equip">파츠 이어 모으기 · ' + pc + '/4</span>' : '<span class="bs-lock">🔒 상자에서 획득</span>'));
-        if (isGift) html += '<div class="ob-gift-tip" id="ob-gift-tip" aria-hidden="true"><i>👆</i><b>방금 받은 파츠!</b><span>이 라켓을 눌러 보세요</span></div>';
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (pc > 0 ? ' owned' : ' locked') + (eq ? ' equipped' : '') + (sel ? ' selected' : '') + (isGift ? ' ob-gift' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-parts="' + pc + '" data-fullset="' + (fullSet ? '1' : '0') + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.23" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.24" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><span class="bs-count' + (fullSet ? ' full' : '') + '">' + (fullSet ? '🏆 4/4 풀세트' : pc + '/4') + '</span></span></span>' +
           '</span>' +
@@ -4997,7 +4924,7 @@ export class UI {
           '<span class="bs-coll' + (fullSet ? ' on' : '') + '" data-coll="' + (fullSet ? '1' : '0') + '">✨ 보유효과: ' + collectionBonusText(sk.id) + '</span>' +
           '<span class="bs-foot">' + foot + '</span>' +
           '</button>';
-        /* v1.29.23 — 선택한 스킨 카드 바로 아래에 파츠 상세(4파츠·장착·획득 방법·파편 합성 바로가기)를
+        /* v1.29.24 — 선택한 스킨 카드 바로 아래에 파츠 상세(4파츠·장착·획득 방법·파편 합성 바로가기)를
          *  인라인으로 펼칩니다(grid 전체 폭) — 예전에는 그리드 맨 아래(수천 px 아래)에 그려서 탭해도 반응이 안 보였습니다 */
         if (pendingDetailSk) { html += this._bagPieceDetailHtml(pendingDetailSk); pendingDetailSk = null; }
         if (sel) {
@@ -5039,7 +4966,7 @@ export class UI {
     const vw = this.viewer || (this.game && this.game.viewer);
     try { if (vw && vw.closeInline) vw.closeInline(); } catch (e) { /* 무시 */ }
     try { if (vw && vw.closeCharInline) vw.closeCharInline(); } catch (e) { /* 무시 */ }
-    /* v1.29.23 — 히어로 3D 뷰어 마운트를 다음 프레임으로 미루고, 같은 프레임에 renderBag 이 여러 번 오면
+    /* v1.29.24 — 히어로 3D 뷰어 마운트를 다음 프레임으로 미루고, 같은 프레임에 renderBag 이 여러 번 오면
      *  마지막 1회만 마운트합니다. (장착 토글·탭 연타마다 WebGL 컨텍스트를 버리고 새로 만들어
      *  반복 조작 시 컨텍스트 로스트·GPU 렉 위험이 있던 것을 줄입니다) */
     if (this._heroMountRaf) { try { cancelAnimationFrame(this._heroMountRaf); } catch (e) { /* 무시 */ } this._heroMountRaf = 0; }
@@ -5074,7 +5001,7 @@ export class UI {
     if (bk) bk.remove();
     /* v1.28.69 — 3D 뷰어·장착·코트 변경 후 돌아왔을 때 현재 탭·스크롤 위치 유지 (탭 전환은 resetScroll) */
     if (pane) pane.scrollTop = (opt && opt.resetScroll) ? 0 : keepTop;
-    /* v1.29.23 — 파츠 상세 인라인 펼침 직후: 방금 탭한 카드 + 그 아래 상세(4파츠·장착 버튼·획득 방법·파편 합성)가
+    /* v1.29.24 — 파츠 상세 인라인 펼침 직후: 방금 탭한 카드 + 그 아래 상세(4파츠·장착 버튼·획득 방법·파편 합성)가
      *  화면 안에 한 번에 들어오도록 스크롤을 같은 프레임에서 바로 맞춥니다(스크롤 안 해도 바로 보임). */
     const revealId = this._bagRevealSkin || '';
     this._bagRevealSkin = '';
@@ -5297,7 +5224,7 @@ export class UI {
     /* v1.28.69 — 스킨 미등장 상자의 '스킨은 다음 기회에!' 카드(kind:'miss')는 숨기고
      *  골드(+보너스) · 스킬 조각(+보너스)만 깔끔하게 표시합니다. */
     const noSkin = r.skinKind === 'none';
-    /* v1.29.23 — 프리미엄 박스(풀세트 확정)는 골드 0이면 골드 카드를 숨김 */
+    /* v1.29.24 — 프리미엄 박스(풀세트 확정)는 골드 0이면 골드 카드를 숨김 */
     if (r.coins > 0 || !r.premium) items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : ''), kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
     if (r.shards) items.push({ cls: 'shard', icon: r.shards.icon || '🧩', main: '+' + r.shards.n, sub: r.shards.name + ' 조각' + (noSkin && r.bonusShards ? ' · 보너스 +' + r.bonusShards : ''), kind: 'shard', bonus: noSkin ? (r.bonusShards || 0) : 0 });
     if (r.skin) {
@@ -5311,7 +5238,7 @@ export class UI {
       } else if (r.skin.dup) {
         const dgk = r.skin.dupShardGrade || gk;
         const dgn = (SKIN_GRADE_BY_KEY[dgk] || {}).name || rn;
-        /* v1.29.23 — 중복 → 등급 파편 +1: 아쉬움 대신 ✨ +1 승격 배지로 깔끔하게 (카드 왼쪽 아이콘에 +N 배지) */
+        /* v1.29.24 — 중복 → 등급 파편 +1: 아쉬움 대신 ✨ +1 승격 배지로 깔끔하게 (카드 왼쪽 아이콘에 +N 배지) */
         items.push({ cls: 'part dup dupsh', icon: '✨', main: r.skin.name + ' ' + (r.skin.partLabel || ''),
           sub: dgn + ' 파편 +' + (r.skin.dupShards || 1) + ' · 🪙 +' + (r.skin.dupGold || 0) + ' 전환', kind: 'dup', rarity: gk,
           dupN: r.skin.dupShards || 1, dupGrade: dgk, dupGradeName: dgn, dupGold: r.skin.dupGold || 0 });
@@ -5372,7 +5299,7 @@ export class UI {
      * v1.28.79 — 스킨 등급은 도감 rarity 기준(chestSkinGradeKey)으로 통일 */
     const skinAvail = !!(r.skin && !r.skin.dup && !r.skin.exhausted && !r.exhausted);
     const skinGKey = skinAvail ? chestSkinGradeKey(r.skin) : null;
-    /* v1.29.23 — 중복 파편 전환도 '그 파편 등급'을 상자 등급으로: 에픽/전설/히든 파편이면 승급 반전·등급 색이 진짜로 터집니다(거짓 승급 0) */
+    /* v1.29.24 — 중복 파편 전환도 '그 파편 등급'을 상자 등급으로: 에픽/전설/히든 파편이면 승급 반전·등급 색이 진짜로 터집니다(거짓 승급 0) */
     const dupGKey = (r.skin && r.skin.dup && !r.exhausted) ? ((SKIN_GRADE_BY_KEY[r.skin.dupShardGrade] ? r.skin.dupShardGrade : chestSkinGradeKey(r.skin))) : null;
     const topDrop = skinGKey || dupGKey || (r.emote ? (r.emote.rarity || 'e') : r.celeb ? (r.celeb.rarity || 'l') : 'n');
     const grade = topDrop;
@@ -5384,7 +5311,7 @@ export class UI {
     /* v1.28.91 — 등급별 발광 후광·별가루 테마 (일반 브론즈 · 고급 그린 · 레어 블루 · 에픽 보라 · 전설 골드 · 히든 시안-무지개) */
     const fx = this.chestGradeFx(grade);
     const taps = hi ? 3 : 2;                         /* 2~3탭 뒤 마지막 탭에서 오픈 */
-    /* v1.29.23 — 상자 개봉 전면 리뉴얼: 등급 사다리 · 승급 반전(Fake-out) 등급 · 등급 티어 */
+    /* v1.29.24 — 상자 개봉 전면 리뉴얼: 등급 사다리 · 승급 반전(Fake-out) 등급 · 등급 티어 */
     const LADDER = ['n', 'a', 'r', 'e', 'l', 'h'];
     const gIdx = Math.max(0, LADDER.indexOf(grade));
     const upFlash = ['r', 'e', 'l', 'h'].indexOf(grade) >= 0;      /* 실제 등급이 레어 이상일 때만 승급 반전(거짓 승급 0) */
@@ -5393,7 +5320,7 @@ export class UI {
     /* v1.28.78 — 5단계 개봉: 등급별 플래시 횟수(일반 1 · 레어 2 · 에픽 3 · 전설/히든 4) · 골드 카운트업 시작값 */
     const flashN = (grade === 'h' || grade === 'l') ? 4 : (grade === 'e' ? 3 : (grade === 'r' ? 2 : 1));
     const goldBefore = Math.max(0, (save.coins || 0) - goldTotal);
-    /* v1.29.23 — 연속 개봉 누적 요약: [🔑 하나 더 열기] 체인으로 이어 열면 합산을 유지하고,
+    /* v1.29.24 — 연속 개봉 누적 요약: [🔑 하나 더 열기] 체인으로 이어 열면 합산을 유지하고,
      *  단발 개봉(로비·상점·출석에서 바로 열기)이면 새로 시작합니다 */
     const joinChain = !!this._chainJoin; this._chainJoin = false;
     const prevChain = joinChain && this._chestChain ? this._chestChain : null;
@@ -5409,11 +5336,11 @@ export class UI {
       flashN, flashShown: 0, squashN: 0, hitstopMs: 0, pillarShown: 0, rainbow: false,
       goldFrom: goldBefore, goldTo: (save.coins || 0), goldShown: null, goldTimer: 0, flyN: 0, flyDone: false,
       summaryShown: false, summaryText: '', flow: 5,
-      /* v1.29.23 — 전면 리뉴얼 상태: 티저 빛줄기 로그 · 승급 반전 · 셰이크/윙/오로라 · 스킵 */
+      /* v1.29.24 — 전면 리뉴얼 상태: 티저 빛줄기 로그 · 승급 반전 · 셰이크/윙/오로라 · 스킵 */
       LADDER, gIdx, upFlash, tier, teaserLog: [], teaserKey: '', teaserPow: 0, fakeout: null, quakeN: 0, wingsShown: 0, auroraShown: 0,
       burstFired: false, revealTimer: 0, revealDelay: 0, dupshown: 0, skipped: 0, summaryItems: 0,
-      /* v1.29.23 — 연속 개봉 후보 · 저사양 모드 */
-      /* v1.29.23 — 연속 누적(chain) · [⏩ 빨리 보기](skips/skipBusy) */
+      /* v1.29.24 — 연속 개봉 후보 · 저사양 모드 */
+      /* v1.29.24 — 연속 누적(chain) · [⏩ 빨리 보기](skips/skipBusy) */
       lite, more: null, moreBusy: false, chain, skips: 0, skipBusy: false, oneTime: !!r.direct, shopLink: null };
     this._co = st;
     if (card) {
@@ -5423,7 +5350,7 @@ export class UI {
       card.style.removeProperty('--amp');
       void card.offsetWidth;
       card.classList.add('stage-1');
-      /* v1.29.23 — 프리미엄 박스는 원본 아트에 제목이 들어 있어 개봉 후에도 상단을 가리지 않는다(co-base 클립 해제) */
+      /* v1.29.24 — 프리미엄 박스는 원본 아트에 제목이 들어 있어 개봉 후에도 상단을 가리지 않는다(co-base 클립 해제) */
       if (def.premium) card.classList.add('premium');
       card.classList.add('grade-' + grade);
       card.dataset.grade = grade;
@@ -5467,15 +5394,15 @@ export class UI {
     const auraEl = $('#co-aura');
     if (auraEl) auraEl.className = 'co-aura show' + (grade === 'h' ? ' rainbow' : '');
     const coreEl = $('#co-core'); if (coreEl) coreEl.className = 'co-core';
-    /* v1.29.23 — 티저 빛줄기 · 오로라 · 승급 반전 섬광 · 골든 윙 초기화 */
+    /* v1.29.24 — 티저 빛줄기 · 오로라 · 승급 반전 섬광 · 골든 윙 초기화 */
     const teaserEl = $('#co-teaser'); if (teaserEl) { teaserEl.className = 'co-teaser'; teaserEl.style.removeProperty('--tcol'); teaserEl.style.removeProperty('--tpow'); }
     const auroraEl = $('#co-aurora'); if (auroraEl) auroraEl.className = 'co-aurora';
     const upflashEl = $('#co-upflash'); if (upflashEl) { upflashEl.className = 'co-upflash'; upflashEl.style.removeProperty('--ucol'); }
     const wingsEl = $('#co-wings'); if (wingsEl) wingsEl.className = 'co-wings';
-    /* v1.29.23 — 요약 상자-소멸 모드·보상 히어로 초기화 */
+    /* v1.29.24 — 요약 상자-소멸 모드·보상 히어로 초기화 */
     { const lh0 = document.getElementById('co-loothero'); if (lh0) { lh0.className = 'co-loothero'; lh0.innerHTML = ''; lh0.style.removeProperty('--lhcol'); } }
     ov.classList.remove('quake', 'co-sum-mode');
-    ov.classList.toggle('co-lite', !!lite);     /* v1.29.23 — 모션 감소/저사양: 셰이크·플래시·파티클 축소 */
+    ov.classList.toggle('co-lite', !!lite);     /* v1.29.24 — 모션 감소/저사양: 셰이크·플래시·파티클 축소 */
     const stageEl = ov.querySelector('.co-stage');
     if (stageEl) stageEl.querySelectorAll('.co-poprays').forEach((x) => x.remove());
     /* v1.28.78 — 5단계 개봉 새 요소 초기화: 빛기둥(beam) · 골드로 빨려드는 동전(fly) · 한 줄 요약(summary) · 상단 골드 칸 */
@@ -5485,12 +5412,12 @@ export class UI {
     const gEl0 = $('#co-gold'); if (gEl0) gEl0.classList.remove('count');
     const gnEl0 = $('#co-gold-n'); if (gnEl0) gnEl0.textContent = goldBefore.toLocaleString();
     if (okBtn) { okBtn.classList.add('hidden'); okBtn.disabled = true; }
-    /* v1.29.23 — 연속 개봉 버튼·aria-live 초기화 */
+    /* v1.29.24 — 연속 개봉 버튼·aria-live 초기화 */
     if (moreBtn) { moreBtn.classList.add('hidden'); moreBtn.disabled = false; }
     { const mt0 = $('#chest-more-t'); if (mt0) mt0.textContent = '🔑 하나 더 열기'; const ms0 = $('#chest-more-s'); if (ms0) ms0.textContent = ''; }
-    /* v1.29.23 — [⏩ 빨리 보기]·등급 기호 배지 초기화(둘 다 hidden) */
+    /* v1.29.24 — [⏩ 빨리 보기]·등급 기호 배지 초기화(둘 다 hidden) */
     { const sk0 = $('#chest-skip'); if (sk0) { sk0.classList.add('hidden'); sk0.disabled = false; sk0.textContent = '⏩ 빨리 보기'; sk0.setAttribute('aria-label', '⏩ 빨리 보기'); } }
-    /* v1.29.23 — 상점 링크는 요약 화면에서만(열 때 숨김 초기화) */
+    /* v1.29.24 — 상점 링크는 요약 화면에서만(열 때 숨김 초기화) */
     { const sl0 = $('#chest-shop-link'); if (sl0) { sl0.classList.add('hidden'); sl0.disabled = false; } }
     { const gb0 = $('#co-gbadge'); if (gb0) { gb0.classList.add('hidden'); gb0.textContent = ''; gb0.style.removeProperty('--gc'); } }
     if (liveEl) liveEl.textContent = '';
@@ -5510,14 +5437,14 @@ export class UI {
     if (newSkin) this._pendingViewSkin = r.skin;
   }
 
-  /* 상자 개봉 모달 탭 — v1.29.23 전면 리뉴얼
+  /* 상자 개봉 모달 탭 — v1.29.24 전면 리뉴얼
    *  ① 기대감 빌드업: 쫀득한 스쿼시&스트레치(탭마다 강도↑) → 흔들림↑ → 등급 티저 빛줄기(회색→파랑→보라→금빛→무지개)
    *     + 심장박동 진동 + 라이징 오디오
    *  ② 승급 반전(Fake-out): 약한 빛 → 한 박자 멈춤 → 팡! 실제 등급 색 승급 섬광 (레어/에픽/전설/히든만 · 거짓 승급 0)
    *  ③ 히트스톱 0.075초 → 미세 셰이크 → 뚜껑 폭발 + 방사형 파티클·스파클 → 등급 타격음·팡파르
    *  ④ 3D 파츠 카드 플립 등장 · 중복→등급 파편 +1 · 프리미엄 골든 윙
    *  ⑤ 빠른 리듬: 연출 중 탭 = 즉시 터뜨리기/카드 넘기기 */
-  /* v1.29.23 — 스크린리더 안내(aria-live) · 다음 상자 후보 · 연속 개봉 */
+  /* v1.29.24 — 스크린리더 안내(aria-live) · 다음 상자 후보 · 연속 개봉 */
   _chestLive(txt) {
     const el = document.getElementById('co-live');
     if (el) el.textContent = txt ? String(txt) : '';
@@ -5548,11 +5475,11 @@ export class UI {
     { const s = document.getElementById('chest-more-s'); if (s) s.textContent = '다음 상자: ' + (cand.name || cand.type) + ' · ' + (cand.needKey ? ('🔑 ' + cand.keyCost + '개') : '무료'); }
     btn.setAttribute('aria-label', '🔑 하나 더 열기 · 다음 상자: ' + (cand.name || cand.type) + ' · ' + (cand.needKey ? ('🔑 ' + cand.keyCost + '개') : '무료'));
     btn.classList.remove('hidden'); btn.disabled = false;
-    /* v1.29.23 — 다음 상자를 열 수 있으면 상점 링크는 숨김 */
+    /* v1.29.24 — 다음 상자를 열 수 있으면 상점 링크는 숨김 */
     this._refreshChestShopLink(st);
     return cand;
   }
-  /* v1.29.23 — 대기 중인 상자(잠김·해금 중) 중 보유 열쇠가 부족해 아직 못 여는 상자 수 */
+  /* v1.29.24 — 대기 중인 상자(잠김·해금 중) 중 보유 열쇠가 부족해 아직 못 여는 상자 수 */
   _chestWaitingShort() {
     let n = 0, need = 0, keys = 0;
     try {
@@ -5565,7 +5492,7 @@ export class UI {
     } catch (e) { return { n: 0, need: 0, keys: keys || 0 }; }
     return { n, need, keys };
   }
-  /* v1.29.23 — 연속 개봉 요약 [상점에서 열쇠/상자 보기 ›]
+  /* v1.29.24 — 연속 개봉 요약 [상점에서 열쇠/상자 보기 ›]
    *  · 다음 상자 후보(무료/열쇠로 열 수 있음)가 없고 · 대기 상자는 있는데 열쇠가 부족할 때만 노출
    *  · 1회성 출석 상자(직접 개봉 · r.direct) 요약에서는 숨김 */
   _refreshChestShopLink(st) {
@@ -5581,7 +5508,7 @@ export class UI {
     btn.classList.remove('hidden');
     return st.shopLink;
   }
-  /* v1.29.23 — 요약 화면 상점 링크 탭: 상자 모달을 닫고 상점(내 상자 4칸)으로 안내 */
+  /* v1.29.24 — 요약 화면 상점 링크 탭: 상자 모달을 닫고 상점(내 상자 4칸)으로 안내 */
   chestShopLinkTap() {
     const g = this.game || {};
     const st = this._co;
@@ -5596,9 +5523,9 @@ export class UI {
     }
     return { ok: true, shopOpen: true };
   }
-  /* v1.29.23 — 등급 기호(색맹 대비: 색만으로 구분하지 않고 기호 + 등급명을 병기) */
+  /* v1.29.24 — 등급 기호(색맹 대비: 색만으로 구분하지 않고 기호 + 등급명을 병기) */
   _gradeGlyph(key) { return ({ n: '●', a: '▲', r: '◆', e: '★', l: '♛', h: '✦' })[key] || '●'; }
-  /* v1.29.23 — [⏩ 빨리 보기]: 카드가 2장 이상이고 아직 남아 있을 때만 노출(단발·1장·요약 후 숨김) */
+  /* v1.29.24 — [⏩ 빨리 보기]: 카드가 2장 이상이고 아직 남아 있을 때만 노출(단발·1장·요약 후 숨김) */
   _refreshChestSkip(st) {
     const btn = document.getElementById('chest-skip');
     if (!btn) return null;
@@ -5611,7 +5538,7 @@ export class UI {
     btn.classList.remove('hidden'); btn.disabled = !!st.skipBusy;
     return left;
   }
-  /* v1.29.23 — 남은 카드를 한 번에 펼치고 요약으로(더블탭 가드: skipBusy) */
+  /* v1.29.24 — 남은 카드를 한 번에 펼치고 요약으로(더블탭 가드: skipBusy) */
   chestSkipAll() {
     const st = this._co;
     if (!st) return { ok: false, reason: 'closed' };
@@ -5656,7 +5583,7 @@ export class UI {
       try { this.closeChestReward(true); } finally { this._coChaining = false; }
       const sheet = document.getElementById('keychest'); if (sheet) sheet.classList.add('hidden');
       try { g.sfx.unlock(); } catch (e) { /* 무시 */ }
-      this._chainJoin = true;   /* v1.29.23 — 다음 상자를 연속 개봉 누적에 합산 */
+      this._chainJoin = true;   /* v1.29.24 — 다음 상자를 연속 개봉 누적에 합산 */
       this.showChestReward(r);
       this._afterChestReward();
       return r;
@@ -5677,7 +5604,7 @@ export class UI {
       st.tap += 1;
       st.card.classList.remove('shake', 'squash');
       void st.card.offsetWidth;
-      /* v1.29.23 — 탭이 쌓일수록 스쿼시&스트레치·흔들림 강도 상승 (--amp 0.88 → 1.2 → 1.52) */
+      /* v1.29.24 — 탭이 쌓일수록 스쿼시&스트레치·흔들림 강도 상승 (--amp 0.88 → 1.2 → 1.52) */
       st.card.style.setProperty('--amp', (0.72 + 0.16 * st.tap).toFixed(2));
       st.card.classList.add('shake', 'squash');
       st.squashN = (st.squashN || 0) + 1;
@@ -5688,7 +5615,7 @@ export class UI {
       /* v1.28.69 — 탭마다 빛 새는 균열이 번지고 조각이 조금씩 벌어짐 */
       st.card.style.setProperty('--crack', String(Math.round((st.tap / st.taps) * 100)));
       st.card.classList.add('crack');
-      /* v1.29.23 — 탭마다 등급 사다리를 한 칸씩 올라가는 티저 빛줄기(회색→초록→파랑→보라→금빛→무지개 오로라) */
+      /* v1.29.24 — 탭마다 등급 사다리를 한 칸씩 올라가는 티저 빛줄기(회색→초록→파랑→보라→금빛→무지개 오로라) */
       let flipKey = 'n';
       {
         st.flipLog = st.flipLog || [];
@@ -5713,7 +5640,7 @@ export class UI {
         const cdc = document.getElementById('co-countdown');
         if (cdc) { cdc.classList.remove('pop'); void cdc.offsetWidth; cdc.classList.add('pop'); }
       }
-      /* v1.28.76 — 탭마다 금 균열이 뻗어 나감 + v1.29.23 심장박동 진동(루브-더브, 탭마다 강해짐) */
+      /* v1.28.76 — 탭마다 금 균열이 뻗어 나감 + v1.29.24 심장박동 진동(루브-더브, 탭마다 강해짐) */
       this._drawChestCrack(st, st.tap);
       this._vibrateChest(st, st.tap >= st.taps
         ? (st.upFlash ? [18, 34, 60] : [16, 26, 46])
@@ -5722,7 +5649,7 @@ export class UI {
       try { g.sfx.chestTap(st.tap, st.taps, gIdx, flipKey); } catch (e) { /* 무시 */ }
       if (st.tap >= st.taps) {
         st.stage = 2;
-        st.hitstopMs = 75;               /* v1.29.23 — 짧은 히트스톱 0.075초(0.06~0.09) */
+        st.hitstopMs = 75;               /* v1.29.24 — 짧은 히트스톱 0.075초(0.06~0.09) */
         /* 마지막 탭 = 약한 빛: 승급 반전 등급(레어 이상)은 아직 실제 등급을 드러내지 않고 이전 티저 빛을 유지,
          *  일반/고급은 바로 최종 색으로 고정 — 실제 등급 색·최대 빛줄기는 승급 섬광(_chestPang) 때 터집니다 */
         {
@@ -5746,7 +5673,7 @@ export class UI {
       return { stage: st.stage, tap: st.tap, taps: st.taps };
     }
     if (st.stage === 2) {
-      /* v1.29.23 — 빠른 리듬: 반전/히트스톱 중 탭하면 즉시 터뜨리고(stage 2→3), 폭발 직후 탭하면 카드를 바로 엽니다 */
+      /* v1.29.24 — 빠른 리듬: 반전/히트스톱 중 탭하면 즉시 터뜨리고(stage 2→3), 폭발 직후 탭하면 카드를 바로 엽니다 */
       st.skipped = (st.skipped || 0) + 1;
       if (!st.burstFired) this._chestPang(st);
       this._chestSkipToCards(st);
@@ -5760,7 +5687,7 @@ export class UI {
     return { stage: st.stage };
   }
 
-  /* v1.29.23 — 등급별 티저 빛줄기: 탭이 쌓일수록 등급 사다리 색(회색→파랑→보라→금빛→무지개 오로라)이
+  /* v1.29.24 — 등급별 티저 빛줄기: 탭이 쌓일수록 등급 사다리 색(회색→파랑→보라→금빛→무지개 오로라)이
    *  상자 틈(--tcol · --tpow)과 틈새 빛(co-leak, --gcol)으로 새어 나옵니다. 히든('h')은 오로라 레이어 점등 */
   _chestTeaser(st, key, step) {
     const el = document.getElementById('co-teaser');
@@ -5780,7 +5707,7 @@ export class UI {
     if (st.card) { st.card.classList.add('tz', 'tzpulse'); }
     st.timers.push(setTimeout(() => { if (this._co === st && st.card) st.card.classList.remove('tzpulse'); }, 250));
     const ov = document.getElementById('chestopen'); if (ov) ov.style.setProperty('--gcol', tc);
-    /* v1.29.23 — 색맹 대비: 티저 등급을 기호+라벨로 병기(실제 등급 색 누출 0 — 티저 사다리 그대로) */
+    /* v1.29.24 — 색맹 대비: 티저 등급을 기호+라벨로 병기(실제 등급 색 누출 0 — 티저 사다리 그대로) */
     const gb = document.getElementById('co-gbadge');
     if (gb) {
       const gn = (SKIN_GRADE_BY_KEY[k] || {}).name || '';
@@ -5791,7 +5718,7 @@ export class UI {
     return { key: k, color: tc, pow: st.teaserPow };
   }
 
-  /* v1.29.23 — 최종 탭 직후: 짧은 히트스톱(75ms) → (레어 이상) 약한 빛 → 한 박자 멈춤 → 팡! 승급 반전 → 폭발 */
+  /* v1.29.24 — 최종 탭 직후: 짧은 히트스톱(75ms) → (레어 이상) 약한 빛 → 한 박자 멈춤 → 팡! 승급 반전 → 폭발 */
   _chestFinaleStart(st) {
     const g = this.game;
     const card = st.card;
@@ -5829,12 +5756,12 @@ export class UI {
     return st.fakeout;
   }
 
-  /* v1.29.23 — 팡! 승급 섬광 + 미세 셰이크 + 승급 화음 → 곧바로 뚜껑 폭발(_chestBurst) */
+  /* v1.29.24 — 팡! 승급 섬광 + 미세 셰이크 + 승급 화음 → 곧바로 뚜껑 폭발(_chestBurst) */
   _chestPang(st) {
     const g = this.game;
     const uf = document.getElementById('co-upflash');
     const ucol = (SKIN_GRADE_BY_KEY[st.grade] || {}).color || st.col || '#8fc9ff';
-    /* v1.29.23 — 승급 반전의 '팡!': 승급 반전 등급은 이 순간에만 실제 등급 색으로 최고조(빛줄기 100% · 균열 100%)
+    /* v1.29.24 — 승급 반전의 '팡!': 승급 반전 등급은 이 순간에만 실제 등급 색으로 최고조(빛줄기 100% · 균열 100%)
      *  (일반/고급은 마지막 탭에서 이미 최종 색으로 고정했으므로 여기서 다시 쌓지 않음 — 티저 로그 1탭 1회) */
     if (st.card) {
       st.card.dataset.g = st.grade || 'n';
@@ -5851,10 +5778,10 @@ export class UI {
     return this._chestBurst(st);
   }
 
-  /* v1.29.23 — 미세 셰이크(0.19초). 모달(#chestopen)에 quake 클래스를 잠깐 붙입니다 */
+  /* v1.29.24 — 미세 셰이크(0.19초). 모달(#chestopen)에 quake 클래스를 잠깐 붙입니다 */
   _chestQuake(st) {
     const ov = $('#chestopen');
-    if (st.lite) { if (st.card) st.card.classList.remove('gradefinal'); return st.quakeN || 0; }   /* v1.29.23 — 모션 감소 시 화면 셰이크 생략 */
+    if (st.lite) { if (st.card) st.card.classList.remove('gradefinal'); return st.quakeN || 0; }   /* v1.29.24 — 모션 감소 시 화면 셰이크 생략 */
     st.quakeN = (st.quakeN || 0) + 1;
     if (st.card) st.card.classList.remove('gradefinal');
     if (ov) {
@@ -5864,7 +5791,7 @@ export class UI {
     return st.quakeN;
   }
 
-  /* v1.29.23 — 빠른 리듬: 예고 타이머를 끊고 곧바로 카드 단계로 */
+  /* v1.29.24 — 빠른 리듬: 예고 타이머를 끊고 곧바로 카드 단계로 */
   _chestSkipToCards(st) {
     if (this._co !== st) return false;
     if (st.revealTimer) { clearTimeout(st.revealTimer); st.revealTimer = 0; }
@@ -5879,7 +5806,7 @@ export class UI {
     const box = document.getElementById('co-shards');
     if (!box) return 0;
     box.innerHTML = '';
-    /* v1.29.23 — 프리미엄 박스(원본 아트에 제목·장식이 들어간 포스터형)는 5×3 조각 겹침이
+    /* v1.29.24 — 프리미엄 박스(원본 아트에 제목·장식이 들어간 포스터형)는 5×3 조각 겹침이
      *  '본체가 세로로 찢긴 슬라이스'처럼 보여서 분할하지 않고 한 장 그대로 보여 줍니다 */
     if (st.def && st.def.premium) { st.shardCount = 0; return 0; }
     const NCOLS = 5, NROWS = 3;
@@ -6077,7 +6004,7 @@ export class UI {
     st.burstFired = true;
     st.stage = 3;
     card.classList.remove('stage-1', 'hitstop', 'gradefinal'); card.classList.add('stage-2');
-    /* v1.29.23 — 폭발 직후 짧은 잔진동 정적(0.065초) */
+    /* v1.29.24 — 폭발 직후 짧은 잔진동 정적(0.065초) */
     card.classList.add('hitstop');
     st.timers.push(setTimeout(() => { if (this._co === st && card) card.classList.remove('hitstop'); }, 65));
     /* v1.28.91 — 묵직한 타격 사운드(저음 썸 + 노이즈 임팩트) + 진동 */
@@ -6094,10 +6021,10 @@ export class UI {
       beamEl.className = 'co-beam show' + (st.grade === 'h' ? ' prism' : '');
       st.pillarShown = (st.pillarShown || 0) + 1;
     }
-    /* v1.29.23 — 히든 등급: 무지개 오로라가 한 바퀴 돌며 터짐 */
+    /* v1.29.24 — 히든 등급: 무지개 오로라가 한 바퀴 돌며 터짐 */
     const aurEl = document.getElementById('co-aurora');
     if (aurEl && st.grade === 'h') { aurEl.classList.remove('hint'); aurEl.className = 'co-aurora show'; st.auroraShown = (st.auroraShown || 0) + 1; }
-    /* v1.29.23 — 프리미엄 박스 3종(챌린저/프로/그랜드마스터): 금빛 날개 플래시 + 전용 윙 사운드 */
+    /* v1.29.24 — 프리미엄 박스 3종(챌린저/프로/그랜드마스터): 금빛 날개 플래시 + 전용 윙 사운드 */
     if (st.def && st.def.premium) {
       const wg = document.getElementById('co-wings');
       if (wg) { wg.className = 'co-wings show'; st.wingsShown = (st.wingsShown || 0) + 1; }
@@ -6106,7 +6033,7 @@ export class UI {
     }
     /* 파티클 버스트 — 등급 색 방사형 조각 18~30개 + 스파클(4각 별) 9~14개 + 전설/히든은 골드/핑크 추가 */
     if (st.parts) {
-      /* v1.29.23 — 모션 감소/저사양(co-lite)에서는 파티클·스파클 수를 줄여 부담 최소화 */
+      /* v1.29.24 — 모션 감소/저사양(co-lite)에서는 파티클·스파클 수를 줄여 부담 최소화 */
       const n = st.lite ? (st.hi ? 8 : 5) : (st.hi ? 30 : 18);
       let h = '';
       for (let i = 0; i < n; i++) {
@@ -6129,7 +6056,7 @@ export class UI {
       st.parts.className = 'co-parts show';
     }
     /* v1.28.78 — 4단계 사운드 싱크: 파열음 + (전설/히든 팡파르) + 동전 짤랑임
-     * v1.29.23 — 프리미엄 박스(챌린저/프로/그랜드 마스터)는 등급과 무관하게 전용 장조 팡파르 */
+     * v1.29.24 — 프리미엄 박스(챌린저/프로/그랜드 마스터)는 등급과 무관하게 전용 장조 팡파르 */
     this._chestSndInc('burst');
     try { g.sfx.chestBurst(st.tier || (st.hi ? 2 : 1)); } catch (e) { /* 무시 */ }
     if (st.def && st.def.premium && g.sfx.premiumFanfare) {
@@ -6138,7 +6065,7 @@ export class UI {
     } else if (st.hi) {
       this._chestSndInc('fanfare'); try { g.sfx.chestFanfare(st.grade === 'h'); } catch (e) { /* 무시 */ }
     }
-    /* v1.29.23 — 1.25초 뒤 파열 이펙트 레이어 정리(카드/요약 단계에 잔상 0) */
+    /* v1.29.24 — 1.25초 뒤 파열 이펙트 레이어 정리(카드/요약 단계에 잔상 0) */
     st.timers.push(setTimeout(() => {
       if (this._co !== st) return;
       if (st.rays) st.rays.className = 'co-rays';
@@ -6153,7 +6080,7 @@ export class UI {
     st.timers.push(setTimeout(() => { if (this._co === st) this._chestCoinArc(st); }, 220));
     if (st.prompt) { st.prompt.textContent = st.hi ? '⚡ 전설급 스킨의 기운이!! 탭해서 보상 확인' : '팡! 탭해서 보상 카드 열기'; }
     this._chestLive('상자 열림! 보상 ' + (st.cards || []).length + '장');
-    /* v1.29.23 — 템포 쫀쫀하게: 폭발 뒤 0.47~0.78초면 첫 카드 등장 · 그 전에 탭하면 즉시 카드 단계로 스킵 */
+    /* v1.29.24 — 템포 쫀쫀하게: 폭발 뒤 0.47~0.78초면 첫 카드 등장 · 그 전에 탭하면 즉시 카드 단계로 스킵 */
     const revealDelay = st.hi ? 780 : (st.grade === 'e' ? 580 : 470);
     st.revealDelay = revealDelay;
     st.revealTimer = setTimeout(() => {
@@ -6180,7 +6107,7 @@ export class UI {
   _chestFlashSeq(st) {
     const fl = st.flash;
     if (!fl) return 0;
-    const n = st.lite ? 1 : Math.max(1, st.flashN || 1);   /* v1.29.23 — 모션 감소 시 플래시 1회만 */
+    const n = st.lite ? 1 : Math.max(1, st.flashN || 1);   /* v1.29.24 — 모션 감소 시 플래시 1회만 */
     const fire = (i) => {
       if (this._co !== st) return;
       fl.className = 'co-flash';
@@ -6252,7 +6179,7 @@ export class UI {
     return n;
   }
 
-  /* v1.29.23 — 상자 개봉 완료 → 상자 소멸 + '상자 안에서 나오는 것처럼' 그 자리에서 보상 아이템이 크게 솟아오릅니다.
+  /* v1.29.24 — 상자 개봉 완료 → 상자 소멸 + '상자 안에서 나오는 것처럼' 그 자리에서 보상 아이템이 크게 솟아오릅니다.
    *   (사용자: "상자 까면 상자 사라지고 상자안에서 나오는것처럼 상자위치에 템이떠야해")
    *   · #chestopen.co-sum-mode → .co-stage 자식(상자·빛·윙·별가루…)은 CSS 로 페이드아웃
    *   · #co-loothero 는 .co-stage 정중앙(상자가 있던 바로 그 자리)에서 스케일 바운스 + 등급 후광으로 표시
@@ -6306,7 +6233,7 @@ export class UI {
     st.lootHero = { kind: pick.kind || '', main: name, img: im ? (im.getAttribute('src') || '') : '', mult };
     return st.lootHero;
   }
-  /* v1.29.23 — 결과 요약: 획득 골드 · 파츠 · 파편을 그룹별로 한눈에 (카드 1장 = .cos-item 1개 유지) */
+  /* v1.29.24 — 결과 요약: 획득 골드 · 파츠 · 파편을 그룹별로 한눈에 (카드 1장 = .cos-item 1개 유지) */
   _chestShowSummary(st) {
     const el = document.getElementById('co-summary');
     if (!el) return '';
@@ -6336,7 +6263,7 @@ export class UI {
     if (groups.skill.length) rows.push('<div class="cos-row cos-skill"><span class="cos-k"><i>🧩</i>스킬 조각</span><span class="cos-v">' + groups.skill.join('') + '</span></div>');
     if (groups.gshard.length) rows.push('<div class="cos-row cos-gshard"><span class="cos-k"><i>✨</i>파편</span><span class="cos-v">' + groups.gshard.join('') + '</span></div>');
     if (groups.part.length) rows.push('<div class="cos-row cos-part"><span class="cos-k"><i>🏸</i>파츠</span><span class="cos-v">' + groups.part.join('') + '</span></div>');
-    /* v1.29.23 — 연속 개봉 누적 요약(2회 이상 이어 열었을 때만 · 단발 개봉은 숨김) */
+    /* v1.29.24 — 연속 개봉 누적 요약(2회 이상 이어 열었을 때만 · 단발 개봉은 숨김) */
     let chainHtml = '';
     const ch = st.chain || this._chestChain;
     if (ch && ch.n >= 2) {
@@ -6344,7 +6271,7 @@ export class UI {
       if (ch.shard > 0) bits.push('<em class="cc-shard">✨ 파편 +' + ch.shard + '</em>');
       if (ch.part > 0) bits.push('<em class="cc-part">🏸 새 파츠 +' + ch.part + '</em>');
       st.chainText = '연속 개봉 ' + ch.n + '회 · 누적 🪙 +' + Number(ch.gold || 0).toLocaleString() + (ch.shard > 0 ? ' · ✨ 파편 +' + ch.shard : '') + (ch.part > 0 ? ' · 🏸 새 파츠 +' + ch.part : '');
-      /* v1.29.23 — 연속 요약 aria-label(스크린리더가 깔끔한 한 문장으로 읽도록 내부 시각 요소는 aria-hidden) */
+      /* v1.29.24 — 연속 요약 aria-label(스크린리더가 깔끔한 한 문장으로 읽도록 내부 시각 요소는 aria-hidden) */
       chainHtml = '<div class="cos-chain" id="co-chain" data-n="' + ch.n + '" role="group" aria-label="' + st.chainText.replace(/"/g, '&quot;') + '"><b class="cos-chain-h" aria-hidden="true">🔁 연속 개봉 ' + ch.n + '회</b><span class="cos-chain-v" aria-hidden="true"><i class="cos-chain-k">누적</i>' + bits.join('') + '</span></div>';
     } else {
       st.chainText = '';
@@ -6354,9 +6281,9 @@ export class UI {
     st.summaryShown = true;
     st.summaryItems = itemN;
     st.summaryText = itemN + '종: ' + cards.map((c) => String(c.main || '').replace(/\s+/g, ' ') + (c.kind === 'dup' ? ' → ' + (c.dupGradeName || '') + ' 파편 +' + (c.dupN || 1) : '')).join(' · ');
-    /* v1.29.23 — 상자 소멸 + 같은 자리에서 보상 아이템이 솟아오르는 히어로 */
+    /* v1.29.24 — 상자 소멸 + 같은 자리에서 보상 아이템이 솟아오르는 히어로 */
     this._chestShowLootHero(st);
-    /* v1.29.23 — 결과 요약 아래 [🔑 하나 더 열기] 를 먼저 갱신(버튼 표시로 스크롤 영역 높이가 줄어든 뒤 측정) → 최소한만 부드럽게 스크롤 */
+    /* v1.29.24 — 결과 요약 아래 [🔑 하나 더 열기] 를 먼저 갱신(버튼 표시로 스크롤 영역 높이가 줄어든 뒤 측정) → 최소한만 부드럽게 스크롤 */
     this._refreshChestMore(st);
     this._refreshChestSkip(st);
     this._chestScrollTo(el, st);
@@ -6365,7 +6292,7 @@ export class UI {
     return st.summaryText;
   }
 
-  /* v1.29.23 — 상자 모달 스크롤: 새 카드/요약이 스크롤 영역 밖으로 나갈 때만 최소한으로 부드럽게 이동(점프 최소화) */
+  /* v1.29.24 — 상자 모달 스크롤: 새 카드/요약이 스크롤 영역 밖으로 나갈 때만 최소한으로 부드럽게 이동(점프 최소화) */
   _chestScrollTo(el, st) {
     const scr = document.getElementById('co-scroll');
     if (!scr || !el) return false;
@@ -6374,8 +6301,8 @@ export class UI {
     const viewTop = scr.scrollTop, viewBot = viewTop + scr.clientHeight;
     if (top >= viewTop - 2 && bottom <= viewBot + 2) return false;   /* 이미 다 보이면 스크롤 0 */
     const maxTop = Math.max(0, scr.scrollHeight - scr.clientHeight);
-    /* v1.29.23 — 새 카드/요약의 아래끝이 보이도록 최소 이동(요약이 잘리지 않게 bottom 정렬)
-     * v1.29.23 — 14px 미만의 미세 스크롤이면 움직이지 않음(첫 보상 카드 윗부분이 살짝 잘리던 것 방지) */
+    /* v1.29.24 — 새 카드/요약의 아래끝이 보이도록 최소 이동(요약이 잘리지 않게 bottom 정렬)
+     * v1.29.24 — 14px 미만의 미세 스크롤이면 움직이지 않음(첫 보상 카드 윗부분이 살짝 잘리던 것 방지) */
     const target = Math.max(0, Math.min(maxTop, bottom - scr.clientHeight));
     if (target < 30) return false;
     const smooth = !(st && st.lite);
@@ -6402,12 +6329,12 @@ export class UI {
     const g = this.game;
     const c = st.cards[st.cardIdx];
     if (!c) return;
-    /* v1.29.23 — 카드 단계로 들어가면 티저 등급 기호 배지는 숨김 */
+    /* v1.29.24 — 카드 단계로 들어가면 티저 등급 기호 배지는 숨김 */
     { const gbH = document.getElementById('co-gbadge'); if (gbH) gbH.classList.add('hidden'); }
     st.cardIdx += 1;
     if (!st.rew) return;
     const elc = document.createElement('div');
-    /* v1.29.23 — 히어로 카드(파츠·스킨): 3D 파츠 클로즈업 WebP 크게 + 등급 글로우 · 중복 카드: ✨+1 승격 배지 */
+    /* v1.29.24 — 히어로 카드(파츠·스킨): 3D 파츠 클로즈업 WebP 크게 + 등급 글로우 · 중복 카드: ✨+1 승격 배지 */
     const isHero = (c.kind === 'skin' || c.kind === 'part');
     const rarCls = c.rarity === 'e' ? ' rar-e' : (c.rarity === 'l' ? ' rar-l' : (c.rarity === 'h' ? ' rar-h' : ''));
     elc.className = 'cr-item cr-card ' + c.cls + (isHero ? ' hero' : '') + (c.kind === 'dup' ? ' dupsh' : '') + rarCls;
@@ -6418,18 +6345,18 @@ export class UI {
     if (c.sc) elc.style.setProperty('--sc', c.sc);
     if (c.sc2) elc.style.setProperty('--sc2', c.sc2);
     /* v1.28.80 — 스킨 보상 카드도 실제 3D 썸네일(assets/rackets/{id}.webp)을 즉시 로드 */
-    /* v1.29.23 — 파츠 획득 카드는 그 파츠의 3D 클로즈업(assets/parts) · 풀세트/스킨 카드는 3D 라켓 풀샷(assets/rackets) */
+    /* v1.29.24 — 파츠 획득 카드는 그 파츠의 3D 클로즈업(assets/parts) · 풀세트/스킨 카드는 3D 라켓 풀샷(assets/rackets) */
     const piecePart = (c.kind === 'skin' && c.pieceId) ? String(c.pieceId).split(':')[1] : '';
     const icoHtml = (c.kind === 'dup')
       ? '<i class="cr-ico cr-ico-dup"><em>' + (c.icon || '✨') + '</em><b>+' + (c.dupN || 1) + '</b></i>'
       : ((c.kind === 'skin' && c.skinId && piecePart)
         ? '<i class="cr-ico cr-ico-piece"><img src="' + partIconSrc(c.skinId, piecePart) + '" alt="" width="160" height="160" draggable="false"></i>'
         : ((c.kind === 'skin' && c.skinId)
-          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.23" alt="" width="256" height="308" draggable="false"></i>'
+          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.24" alt="" width="256" height="308" draggable="false"></i>'
           : '<i class="cr-ico">' + c.icon + '</i>'));
     if (c.kind === 'dup') st.dupshown = (st.dupshown || 0) + 1;
     st.flipIdx = (st.flipIdx || 0) + 1;
-    /* v1.29.23 — 색맹 대비: 등급 배지에 기호(● ▲ ◆ ★ ♛ ✦) + 등급명 병기 */
+    /* v1.29.24 — 색맹 대비: 등급 배지에 기호(● ▲ ◆ ★ ♛ ✦) + 등급명 병기 */
     const gKeyC = c.dupGrade || c.rarity || '';
     const gdC = SKIN_GRADE_BY_KEY[gKeyC] || null;
     const gChip = gdC ? ('<em class="cr-gbadge" style="--rc:' + (c.gc || gdC.color) + '">' + this._gradeGlyph(gKeyC) + ' ' + gdC.name + '</em>') : '';
@@ -6437,7 +6364,7 @@ export class UI {
       (c.lines ? '<span class="cr-lines"><em class="cr-l1">📊 ' + c.lines.stat + '</em><em class="cr-l2">✦ ' + c.lines.passive + '</em></span>' : '') +
       '</div>' + (c.kind === 'skin' ? '<em class="cr-new">NEW!</em>' : '');
     st.rew.appendChild(elc);
-    /* v1.29.23 — 새 카드가 스크롤 영역 밖일 때만 최소한으로 이동(매 카드 scrollHeight 점프 없음) */
+    /* v1.29.24 — 새 카드가 스크롤 영역 밖일 때만 최소한으로 이동(매 카드 scrollHeight 점프 없음) */
     {
       const scr = document.getElementById('co-scroll');
       if (scr) st.timers.push(setTimeout(() => { if (this._co === st && !st.summaryShown) this._chestScrollTo(elc, st); }, 30));
@@ -6491,7 +6418,7 @@ export class UI {
       if (cdtx) cdtx.textContent = leftN <= 0 ? '획득 완료!' : (leftN === 1 ? '마지막 보상!' : ('→ ' + Array.from({ length: leftN - 1 }, (_, i) => leftN - 1 - i).join(' → ')));
     }
     if (st.prompt) st.prompt.textContent = st.cardIdx < st.cards.length ? '탭해서 다음 보상 카드!' : (st.hi ? '✨ 전설급 보상 획득!' : '보상 모두 확인!');
-    /* v1.29.23 — aria-live: 보상 카드 공개 안내 (카드 N/M · 이름 · 부제) */
+    /* v1.29.24 — aria-live: 보상 카드 공개 안내 (카드 N/M · 이름 · 부제) */
     this._chestLive('보상 카드 ' + st.cardIdx + '/' + st.cards.length + ' · ' + String(c.main || '').replace(/\s+/g, ' ') + (c.sub ? ' · ' + String(c.sub).replace(/\s+/g, ' ') : ''));
     if (st.okBtn) {
       if (st.cardIdx >= st.cards.length) {
@@ -6503,7 +6430,7 @@ export class UI {
         st.okBtn.classList.add('hidden'); st.okBtn.disabled = true;
       }
     }
-    this._refreshChestSkip(st);   /* v1.29.23 — 남은 카드가 있으면 [⏩ 빨리 보기] 노출, 마지막 카드면 숨김 */
+    this._refreshChestSkip(st);   /* v1.29.24 — 남은 카드가 있으면 [⏩ 빨리 보기] 노출, 마지막 카드면 숨김 */
     return st.cardIdx;
   }
 
@@ -6532,7 +6459,7 @@ export class UI {
       summaryShown: !!st.summaryShown, summaryItems: sumEl ? sumEl.querySelectorAll('.cos-item').length : 0,
       summaryVisible: !!(sumEl && !sumEl.classList.contains('hidden') && sumEl.classList.contains('show')),
       summaryText: st.summaryText || '',
-      /* v1.29.23 — 상자 소멸 + 보상 히어로 상태 */
+      /* v1.29.24 — 상자 소멸 + 보상 히어로 상태 */
       summaryMode: !!(document.getElementById('chestopen') && document.getElementById('chestopen').classList.contains('co-sum-mode')),
       lootHero: (() => { const h = document.getElementById('co-loothero'); if (!h) return null; const im = h.querySelector('img'); const hb = h.getBoundingClientRect(); const an = im || h.querySelector('.clh-emoji');
         return { cls: h.className, name: (document.getElementById('co-hero-name') || {}).textContent || '', mult: (document.getElementById('co-hero-mult') || {}).textContent || '',
@@ -6547,7 +6474,7 @@ export class UI {
       dustN: document.querySelectorAll('#co-dust .co-star').length,
       fx1: (document.getElementById('chestopen') || { style: {} }).style.getPropertyValue('--fx1') || '',
       fx2: (document.getElementById('chestopen') || { style: {} }).style.getPropertyValue('--fx2') || '',
-      /* v1.29.23 — 상자 개봉 전면 리뉴얼 검증용: 티저 빛줄기 · 승급 반전 · 셰이크 · 스파클 · 윙 · 오로라 */
+      /* v1.29.24 — 상자 개봉 전면 리뉴얼 검증용: 티저 빛줄기 · 승급 반전 · 셰이크 · 스파클 · 윙 · 오로라 */
       teaserKey: st.teaserKey || '', teaserPow: st.teaserPow || 0, teaserLog: (st.teaserLog || []).slice(),
       teaserClass: (document.getElementById('co-teaser') || {}).className || '',
       teaserColor: (document.getElementById('co-teaser') && document.getElementById('co-teaser').style.getPropertyValue('--tcol')) || '',
@@ -6561,7 +6488,7 @@ export class UI {
       dupshown: st.dupshown || 0, flipIdx: st.flipIdx || 0, summaryItems2: st.summaryItems || 0,
       cardAnim: (card.className || ''), ampVar: card.style ? (card.style.getPropertyValue('--amp') || '') : '',
       pressOn: !!(card.classList && card.classList.contains('press')),
-      /* v1.29.23 — 연속 개봉 버튼 · 저사양 모드 · aria-live */
+      /* v1.29.24 — 연속 개봉 버튼 · 저사양 모드 · aria-live */
       lite: !!st.lite, liteClass: !!(document.getElementById('chestopen') && document.getElementById('chestopen').classList.contains('co-lite')),
       moreShown: !!(document.getElementById('chest-more') && !document.getElementById('chest-more').classList.contains('hidden')),
       moreText: (document.getElementById('chest-more-t') || {}).textContent || '',
@@ -6569,7 +6496,7 @@ export class UI {
       moreDisabled: !!(document.getElementById('chest-more') && document.getElementById('chest-more').disabled),
       moreCandidate: st.more ? Object.assign({}, st.more) : null,
       live: (document.getElementById('co-live') || {}).textContent || '',
-      /* v1.29.23 — 연속 개봉 누적 · [⏩ 빨리 보기] · 등급 기호 배지 · 프리미엄 무분할 */
+      /* v1.29.24 — 연속 개봉 누적 · [⏩ 빨리 보기] · 등급 기호 배지 · 프리미엄 무분할 */
       chainN: st.chain ? st.chain.n : 0, chainGold: st.chain ? st.chain.gold : 0, chainShard: st.chain ? st.chain.shard : 0, chainPart: st.chain ? st.chain.part : 0,
       chainText: st.chainText || '', chainDom: document.querySelectorAll('#co-summary .cos-chain').length,
       skipShown: !!(document.getElementById('chest-skip') && !document.getElementById('chest-skip').classList.contains('hidden')),
@@ -6578,7 +6505,7 @@ export class UI {
       skips: st.skips || 0, skippedN: st.skipped || 0,
       gbadge: (document.getElementById('co-gbadge') || {}).textContent || '', gbadgeHidden: !!(document.getElementById('co-gbadge') && document.getElementById('co-gbadge').classList.contains('hidden')),
       shardsN: document.querySelectorAll('#co-shards .co-shard').length, gChips: document.querySelectorAll('#chest-rewards .cr-gbadge').length,
-      /* v1.29.23 — 요약 상점 링크 · 1회성 출석 상자 · aria-label 계측 */
+      /* v1.29.24 — 요약 상점 링크 · 1회성 출석 상자 · aria-label 계측 */
       oneTime: !!st.oneTime, shopLinkShown: !!(document.getElementById('chest-shop-link') && !document.getElementById('chest-shop-link').classList.contains('hidden')),
       shopLinkText: (document.getElementById('chest-shop-link') || {}).textContent || '', shopLinkAria: (document.getElementById('chest-shop-link') || {}).getAttribute ? (document.getElementById('chest-shop-link').getAttribute('aria-label') || '') : '',
       shopLink: st.shopLink ? Object.assign({}, st.shopLink) : null,
@@ -6615,7 +6542,7 @@ export class UI {
     { const lhC = document.getElementById('co-loothero'); if (lhC) { lhC.className = 'co-loothero'; lhC.innerHTML = ''; lhC.style.removeProperty('--lhcol'); } }
     const card = ov && ov.querySelector('.chest-card');
     if (card) { card.classList.remove('open', 'shake', 'burst', 'keyopen', 'leak', 'squash', 'stage-1', 'stage-2', 'stage-3', 'hi', 'crack', 'shatter', 'hitstop', 'core-open', 'opened', 'looting', 'slowmo', 'slowmo-lite', 'grade-n', 'grade-a', 'grade-r', 'grade-e', 'grade-l', 'grade-h', 'rainbow', 'premium', 'tz', 'tzpulse', 'press', 'gradeflip', 'gradefinal'); delete card.dataset.grade; card.style.removeProperty('--amp'); }
-    /* v1.29.23 — 티저 빛줄기 · 승급 반전 섬광 · 오로라 · 골든 윙 초기화 */
+    /* v1.29.24 — 티저 빛줄기 · 승급 반전 섬광 · 오로라 · 골든 윙 초기화 */
     const teaserElC = $('#co-teaser'); if (teaserElC) { teaserElC.className = 'co-teaser'; teaserElC.style.removeProperty('--tcol'); teaserElC.style.removeProperty('--tpow'); }
     const auroraElC2 = $('#co-aurora'); if (auroraElC2) auroraElC2.className = 'co-aurora';
     const upflashElC = $('#co-upflash'); if (upflashElC) { upflashElC.className = 'co-upflash'; upflashElC.style.removeProperty('--ucol'); }
@@ -6635,7 +6562,7 @@ export class UI {
     if (ov) ov.classList.remove('co-lite', 'quake');
     const moreBtnC = $('#chest-more'); if (moreBtnC) { moreBtnC.classList.add('hidden'); moreBtnC.disabled = false; }
     { const mtC = $('#chest-more-t'); if (mtC) mtC.textContent = '🔑 하나 더 열기'; const msC = $('#chest-more-s'); if (msC) msC.textContent = ''; }
-    /* v1.29.23 — [⏩ 빨리 보기]·등급 기호 배지 초기화 · 체인이 끝났으면 누적 상태도 정리 */
+    /* v1.29.24 — [⏩ 빨리 보기]·등급 기호 배지 초기화 · 체인이 끝났으면 누적 상태도 정리 */
     { const skC = $('#chest-skip'); if (skC) { skC.classList.add('hidden'); skC.disabled = false; skC.textContent = '⏩ 빨리 보기'; skC.setAttribute('aria-label', '⏩ 빨리 보기'); } }
     { const slC = $('#chest-shop-link'); if (slC) { slC.classList.add('hidden'); slC.disabled = false; } }
     { const gbC = $('#co-gbadge'); if (gbC) { gbC.classList.add('hidden'); gbC.textContent = ''; gbC.style.removeProperty('--gc'); } }
@@ -6657,7 +6584,7 @@ export class UI {
       if (v) v.openWith({ skinId: sk.id, name: sk.name, rarity: sk.rarity, emoji: sk.emoji, color: sk.color, color2: sk.color2, desc: sk.desc, cfg: sk.cfg, owned: true, equipped: false });
     } else if (silent) this._pendingViewSkin = null;
     /* v1.28.91 — 상자 보상 닫힘 → 첫 90초 온보딩 다음 단계(가방 1탭 장착) 연결
-     * v1.29.23 — 연속 개봉 체인 중간에는 넘기지 않고 체인이 끝났을 때 1회만 */
+     * v1.29.24 — 연속 개봉 체인 중간에는 넘기지 않고 체인이 끝났을 때 1회만 */
     if (!this._coChaining) { try { if (this.game && this.game.onChestRewardClosed) this.game.onChestRewardClosed(); } catch (e) { /* 무시 */ } }
   }
 
@@ -7309,13 +7236,13 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.23';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.24';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
     const oppAvEl = document.getElementById('vs-ai-ava');
     if (oppAvEl) {
-      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.23';
+      const want = './assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.24';
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = oppAvId === 'harin' ? '하린' : '시우';
     }
@@ -7477,7 +7404,7 @@ export class UI {
     c.className = 'callout ' + (cls || '');
     c.textContent = text;
     c.classList.add('show');
-    /* v1.29.23 — callout 타이머는 this._coT: 상자 개봉 상태(this._co)와 이름 충돌해 closeChestReward 가
+    /* v1.29.24 — callout 타이머는 this._coT: 상자 개봉 상태(this._co)와 이름 충돌해 closeChestReward 가
      *  "Cannot create property 'timers' on number" 로 죽던 버그 수정(콜아웃 뒤 상자 모달 닫기 안전) */
     clearTimeout(this._coT);
     this._coT = setTimeout(() => { c.classList.remove('show'); }, dur || 900);
@@ -7608,7 +7535,7 @@ export class UI {
     }
   }
   _claimTacticKey() {
-    /* v1.29.23 — 연타로 수령 토스트가 '이미 받았어요'로 덮이지 않게 350ms 쿨다운 */
+    /* v1.29.24 — 연타로 수령 토스트가 '이미 받았어요'로 덮이지 않게 350ms 쿨다운 */
     const nowT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (this._tacticClaimAt && nowT - this._tacticClaimAt < 350) return null;
     this._tacticClaimAt = nowT;
@@ -7777,7 +7704,7 @@ export class UI {
   hint(text, dur) {
     const h = $('#hint');
     if (!text) { h.classList.remove('show'); return; }
-    /* v1.29.23 — 시합 중 힌트(150px)가 뜨면 같은 자리의 인게임 토스트(146px)를 즉시 내려 배지·힌트 겹침 0 */
+    /* v1.29.24 — 시합 중 힌트(150px)가 뜨면 같은 자리의 인게임 토스트(146px)를 즉시 내려 배지·힌트 겹침 0 */
     const t0 = $('#toast');
     const hud0 = $('#hud');
     if (t0 && t0.classList.contains('show') && t0.classList.contains('in-game') && hud0 && !hud0.classList.contains('hidden')) t0.classList.remove('show');
@@ -7970,7 +7897,7 @@ export class UI {
           if (pl.keys) bits.push('🔑 +' + pl.keys);
           if (pl.chest && pl.chest.def) bits.push((pl.chest.def.name || '상자') + (pl.chest.ok ? (pl.chest.inbox ? ' +1 (보관함)' : ' +1') : ''));
           if (pl.premium && pl.premium.def) bits.push((pl.premium.def.boxIcon || '🎁') + ' ' + pl.premium.def.name + (pl.premium.ok ? (pl.premium.opened ? ' 즉시 개봉!' : ' +1') : ''));
-          /* v1.29.23 — EN 완역: ' · ' 로 이어 붙인 보상 조각을 각각 <span> 으로 분리(숫자만 있는 조각이 섞여도 전체 번역이 막히지 않게) */
+          /* v1.29.24 — EN 완역: ' · ' 로 이어 붙인 보상 조각을 각각 <span> 으로 분리(숫자만 있는 조각이 섞여도 전체 번역이 막히지 않게) */
           rbEl.innerHTML = '<b class="rb-line">' + (b.icon || '🔥') + ' ' + b.name + ' 격파!</b>' +
             '<small class="rb-sub">' + bits.map((x) => '<span>' + x + '</span>').join(' · ') + '</small>' +
             (pl.title ? '<span class="rb-title' + (pl.title.gold ? ' gold' : '') + '">' + (pl.title.icon || '🏅') + ' ' + (pl.title.gold ? '황금 칭호 · ' : (pl.title.kind === 'badge' ? '' : '칭호 · ')) + pl.title.name + ' 획득!</span>' : '');
@@ -7985,7 +7912,7 @@ export class UI {
         rbEl.innerHTML = '';
       }
     }
-    /* v1.29.23 — 🎁 비매품 프리미엄 등급 박스 잭팟 드롭 배너(리그별 0.6~1.0%) — 빈 칸이면 저장, 4칸 꽉 참이면 즉시 개봉 */
+    /* v1.29.24 — 🎁 비매품 프리미엄 등급 박스 잭팟 드롭 배너(리그별 0.6~1.0%) — 빈 칸이면 저장, 4칸 꽉 참이면 즉시 개봉 */
     const rpEl = $('#res-premium');
     if (rpEl) {
       const pr = data.premium;
@@ -8306,7 +8233,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.29.23';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.29.24';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

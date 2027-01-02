@@ -14,18 +14,18 @@
  *   · 스킨 31종의 cfg(body·frame·string·grip·stencil·charm·effect)가 그대로 셔틀릭스 파츠 id 라
  *     모델·세트 연출(셀레스티얼 크라운 등 16종)·스매시 효과가 1:1 로 나옵니다.
  * ============================================================ */
-import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.29.23';
+import { SKIN_GRADE_BY_KEY, BODIES, partName, skinById, skinStatText, skinPassiveText, skinPassive } from './config.js?v=1.29.24';
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.23';
-import { buildRacketModel } from './racket.js?v=1.29.23';
-import { smashSound, smashSoundSignature } from './smashsound.js?v=1.29.23';
+import { Athlete } from './athlete.js?v=1.29.24';
+import { buildRacketModel } from './racket.js?v=1.29.24';
+import { smashSound, smashSoundSignature } from './smashsound.js?v=1.29.24';
 /* 순서: 소리(BM.smashsound) → 어댑터(BM.racketcustom) → 원본 엔진(BM.racket3d) */
-import './racketshim.js?v=1.29.23';
-import './racket3d.js?v=1.29.23';
+import './racketshim.js?v=1.29.24';
+import './racket3d.js?v=1.29.24';
 
 const RARITY_GRADE_FALLBACK = { c: 'n' };
 /* v1.28.91 — 가방 캐릭터 히어로 VRM 버전(메인 로비와 같은 URL ?v= → 브라우저 캐시 재사용) */
-const CHAR_VRM_VER = '1.29.23';
+const CHAR_VRM_VER = '1.29.24';
 /* v1.28.69 — 스킨 속성 테마 → 대표 연출/사운드(이펙트가 none 인 스킨도 속성 연출을 보여 줍니다) */
 const THEME_FX = {
   fire: { fx: 'fire' },
@@ -135,7 +135,7 @@ export class RacketViewer {
   }
 
   /* ============================================================
-   * v1.29.23 — 🛒 상점 '3D 미리 입어보기' 인라인 엔진 (내 라켓 + 상점 파츠 조합)
+   * v1.29.24 — 🛒 상점 '3D 미리 입어보기' 인라인 엔진 (내 라켓 + 상점 파츠 조합)
    *   · 가방 히어로(this.inline)와 별도 슬롯(this.tryOn) — 상점 모달을 닫으면 dispose + 컨텍스트 반납
    *   · 드래그 360° 회전은 엔진 내장 포인터 핸들러 그대로, 스매시 테스트 = api.smash(fx,'air')
    * ============================================================ */

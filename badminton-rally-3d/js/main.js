@@ -3,12 +3,14 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.29.23';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.29.24';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
   CHEST_TYPES, TRAINING_SHOTS, feederShot, FEEDER, feederHitGold, feederSpeedMult, feederDelay, feederMissReset, COMBO_COINS, COMBO_BUFF, COMBO_COLORS,
   CORE_PARTS, CORE_BODIES, corePartRows, coreBodies, coreSkinPool, isCorePart, isCoreBody, BODY_RARITY,
+  /* v1.29.24 — 💰 등급별 통일 가격표 · 획득 안내(검증 훅) */
+  PARTS, partRow, partPrice, PART_PRICE_BY_GRADE, partPriceOfGrade, SKIN_HOWTO, skinHowToGet,
   SPEED_BADGE, TACTIC_CHALLENGES, tacticChallenge, tacticPool, dailyTacticIds, SHARE_CARD, aimAccuracy, TACTIC_KEY_REWARD,
   KEY, RACKET_SKINS, skinById, skinParts, skinRarityPool, MISSIONS,
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
@@ -18,14 +20,14 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   EMOTES, VICTORY_CELEBS, emoteById, celebById, ATTENDANCE_DAYS, attendanceRewardOf, attendanceRewardFullText, ATTENDANCE_REWARDS, STREAK_KEY_EVERY, STREAK_KEY_REWARD, streakKeyRemain, KEY_SOURCES_TEXT, FEEL,
   /* v1.28.91 — 124피스 파츠 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
-  /* v1.29.23 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
+  /* v1.29.24 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
   BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN,
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, GRANDMASTER_LEAGUE, TROPHY_ROAD, TROPHY_ROAD_MAX, TROPHY_MAX,
-  /* v1.29.23 — 2년 밸런스 수치 · 등급별 파편 재화(검증 훅) */
+  /* v1.29.24 — 2년 밸런스 수치 · 등급별 파편 재화(검증 훅) */
   LEVEL, SKILL_SHARD_NEED, SKILL_COIN_COST, SHARD_EVOLVE, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveChance,
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   COLLECTION_BONUS, COLLECTION_ONLINE_CAP, COLLECTION_STAT_KEYS, COLLECTION_STAT_NAME, collectionBonusOf, collectionBonusText, collectionTotals, collectionTotalsText, collectionGradeRuleText, collPct,
-} from './config.js?v=1.29.23';
+} from './config.js?v=1.29.24';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, spend, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -36,47 +38,47 @@ import {
   chestOddsTable, chestLegendOdds, rollChestDropGrade, rollSkinGradeForChest, rollChestSkin,
   equippedEmote, ownedEmotes, emoteOwned, unlockEmote, equipEmote, grantEmote, equippedCeleb, ownedCelebs, celebOwned, unlockCeleb, equipCeleb, grantCeleb,
   attendanceTick, attendanceState, claimAttendance, attendanceNextDay,
-  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount,   /* v1.28.91 — 🛒 상점 검증용 (v1.29.23 buyDailyOffer 추가) */
-  /* v1.29.23 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
+  dailyShopOffers, buyDailyOffer, SHOP_CHEST_KEYS, shopBadgeCount, DAILY_SHOP_PART_PRICE, DAILY_SHOP_KEY_PRICE, DAILY_SHOP_SHARD_PACKS,   /* v1.28.91 — 🛒 상점 검증용 (v1.29.24 buyDailyOffer·가격 통일 훅 추가) */
+  /* v1.29.24 — 프리미엄 박스 잭팟 드롭 · 안전 지급(슬롯 꽉 차면 즉시 개봉) */
   rollPremiumDrop, awardPremiumChest, premiumBoxOdds,
   /* v1.28.91 — 상자 지급(안전) · 파츠 보유/장착 */
   grantChestSafe, ownedPieces, ownedPieceCount, pieceOwned, skinPartCount, equippedPieceOf, isPieceEquipped, equipSkinPiece, grantSkinPiece,
   /* v1.28.91 — 🔥 보스전 상태 */
   bossCleared, bossRetry, markBossCleared, setBossRetry, bossTitles, addBossTitle,
-  /* v1.29.23 — ✨ 등급별 파편·파편 합성 · 발사기 일일 보상 상한 */
+  /* v1.29.24 — ✨ 등급별 파편·파편 합성 · 발사기 일일 보상 상한 */
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, addGradeShard, addGradeShards, craftPityOf, evolveInfo, evolveByShards, feederDailyState, feederDailyGrant,
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 상태·축하 토스트 큐 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태·축하 토스트 큐 */
   collectionState, collectionOwnedIds, takeCollectionToast, collectionToastQueue,
-} from './store.js?v=1.29.23';
+} from './store.js?v=1.29.24';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.29.23';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.23';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.23';
-import { mergeStaticScene } from './merge.js?v=1.29.23';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.23';
-import { Athlete } from './athlete.js?v=1.29.23';
-import { Opponent, AI_STYLES } from './ai.js?v=1.29.23';
-import { ShuttleView } from './shuttle.js?v=1.29.23';
-import { RestView } from './restview.js?v=1.29.23';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.23';
-import { Input } from './input.js?v=1.29.23';
-import { SwipeTrail } from './swipetrail.js?v=1.29.23';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.23';
-import { sfx } from './audio.js?v=1.29.23';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.23';
-import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.23';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.23';
-import { OnlineNet } from './online.js?v=1.29.23';
-import { racketSpecText, renderShareCard } from './card.js?v=1.29.23';
-import { RacketViewer } from './viewer.js?v=1.29.23';
+} from './progress.js?v=1.29.24';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.24';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.24';
+import { mergeStaticScene } from './merge.js?v=1.29.24';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.24';
+import { Athlete } from './athlete.js?v=1.29.24';
+import { Opponent, AI_STYLES } from './ai.js?v=1.29.24';
+import { ShuttleView } from './shuttle.js?v=1.29.24';
+import { RestView } from './restview.js?v=1.29.24';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.24';
+import { Input } from './input.js?v=1.29.24';
+import { SwipeTrail } from './swipetrail.js?v=1.29.24';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.24';
+import { sfx } from './audio.js?v=1.29.24';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.24';
+import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.24';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.24';
+import { OnlineNet } from './online.js?v=1.29.24';
+import { racketSpecText, renderShareCard } from './card.js?v=1.29.24';
+import { RacketViewer } from './viewer.js?v=1.29.24';
 
-const APP_VER = '1.29.23';
-/* v1.29.23 — 서브 스윙 임팩트 프레임까지의 시간(초). 스윙 hitP 도달 시각과 발사 시각을 맞춥니다 */
+const APP_VER = '1.29.24';
+/* v1.29.24 — 서브 스윙 임팩트 프레임까지의 시간(초). 스윙 hitP 도달 시각과 발사 시각을 맞춥니다 */
 const SERVE_IMPACT_S = 0.07;
-/* v1.29.23 — 🌐 결과·공유 카드 날짜/공유 문구도 영문 모드에 맞춥니다 */
+/* v1.29.24 — 🌐 결과·공유 카드 날짜/공유 문구도 영문 모드에 맞춥니다 */
 const cardDateStr = () => new Date().toLocaleDateString((window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en') ? 'en-US' : 'ko-KR');
 const cardTr = (s) => { try { return (window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en') ? window.I18N.translateText(s) : s; } catch (e) { return s; } };
 /* v1.28.76 — 시우·하린 2톱 기본 승격: 캐릭터는 시우(siwoo)·하린(harin) 2종뿐입니다.
@@ -488,10 +490,10 @@ const ui = new UI({
   /* v1.28.91 — ⚡ 3~5초 매칭 큐 · 로비 화면 모드 · 첫 90초 온보딩 */
   queueQuickMatch: (o) => queueQuickMatch(o),
   onLobbyModeChange: (m) => onLobbyModeChange(m),
-  onboardCta: () => onboardCta(),
   onboardSkip: () => onboardSkip(),
   onboardBagTap: () => onboardBagTap(),
-  onboardBagCardTap: (skinId) => onboardBagCardTap(skinId),
+  onboardBagTab: (nt) => onboardBagTab(nt),
+  onboardChestTap: (i) => onboardChestTap(i),
   onGfxQualityChange: (key) => applyGfxQuality(key),
   onPieceEquipped: (pid, r) => onPieceEquipped(pid, r),
   onChestRewardClosed: () => onboardAfterChest(),
@@ -567,13 +569,13 @@ const ui = new UI({
   }),
   trainingOpen: (key) => startTraining(key),
   feederOpen: (type) => startFeeder(type),
-  /* v1.29.23 — 신규 설치 온보딩·첫 튜토리얼 중 우회 차단 확인용 */
+  /* v1.29.24 — 신규 설치 온보딩·첫 튜토리얼 중 우회 차단 확인용 */
   onboardBlocked: () => !!onboard || !!(G.tutorial && G.tutorial.forced),
   trainingEnd: (why) => finishTraining(why || 'quit'),
   /* v1.28.62 — 실전 튜토리얼 · 관리자 모드 */
   tutorialStart: (from) => startTutorial(from || 'menu'),
-  tutorialSkip: () => finishTutorial('skip'),
-  tutorialDoneOk: () => { if (onboard) { onboardAfterTutorial(); return; } ui.showTutEnd(false); quitToMenu(); },
+  tutorialSkip: () => { if (G.tutorial && !G.tutorial.done) return finishTutorial('skip'); return onboardSkip(); },
+  tutorialDoneOk: () => { ui.showTutEnd(false); quitToMenu(); },
   adminUnlocked: () => !!(save.flags && save.flags.adminUnlocked),
   adminGrant: (kind) => adminGrant(kind),
   adminAuthOk: () => setAdminUnlocked(),
@@ -623,7 +625,7 @@ const online = new OnlineNet({
   racketLabel: () => racketSpecText(racket()),
   sfx: () => sfx.ui(),
   sfxPeer: () => sfx.ui(),
-  /* v1.29.23 — 신규 설치 온보딩·첫 튜토리얼 중 1:1 로비 열기 차단 */
+  /* v1.29.24 — 신규 설치 온보딩·첫 튜토리얼 중 1:1 로비 열기 차단 */
   onboardBlocked: () => !!onboard || !!(G.tutorial && G.tutorial.forced),
   sfxCount: () => sfx.ui(),
   sfxGo: () => { sfx.combo(2); ui.callout('시합 시작!', 'perfect', 760); },
@@ -667,7 +669,7 @@ function syncStats() {
   /* v1.28.19 — 라켓 스킨 등급 보너스(이동·스매시·체력 · 능력치별 상한 +10%) 합산 */
   const rb = racketBonus();
   G.racketBonus = rb;
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과(장착과 무관 · 4/4 모은 스킨 등급별 누적)
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과(장착과 무관 · 4/4 모은 스킨 등급별 누적)
    *   · 1:1 온라인 대전은 공정 캡 — 전투 스탯(스매시/이속/체력) 보유효과를 항목당 최대 +5%까지만 적용 */
   const coll = collectionState();
   const onlNow = isOnline();
@@ -734,7 +736,7 @@ function windSpeedK() {
     persist();
     setTimeout(() => toast('조작 방향을 고치고 난이도를 초보로 맞춰 뒀어요'), 1100);
   }
-  /* v1.29.23 — 구버전 ✨ 스킨 파편 → 일반(n) 등급 파편 1:1 이전을 저장본에 즉시 반영(재진입 중복 변환 0) */
+  /* v1.29.24 — 구버전 ✨ 스킨 파편 → 일반(n) 등급 파편 1:1 이전을 저장본에 즉시 반영(재진입 중복 변환 0) */
   if (save.flags && save.flags.shardsMigrated) {
     save.flags.shardsMigrated = false;
     persist();
@@ -812,7 +814,7 @@ function applyCourtSkin(id) {
   if (shuttleView && shuttleView.setRingBoost) {
     shuttleView.setRingBoost(gym && gym.ringBoost ? gym.ringBoost() : 1);
   }
-  /* v1.29.23 — 코트별 궤적 예고선 색·세기(나이트 네온은 골드 #ffd45a·0.86배) */
+  /* v1.29.24 — 코트별 궤적 예고선 색·세기(나이트 네온은 골드 #ffd45a·0.86배) */
   if (shuttleView && shuttleView.setArcStyle) {
     shuttleView.setArcStyle(gym && gym.arcStyle ? gym.arcStyle() : null);
   }
@@ -1113,7 +1115,7 @@ syncStats();
 P.stamina = P.maxStamina;
 ui.syncMute();
 sfx.setMuted(!!save.settings.muted);
-/* v1.29.23 — 🌐 한국어/English 즉시 번역 연결(javascript i18n.js · save.settings.lang + localStorage 'cs_lang') */
+/* v1.29.24 — 🌐 한국어/English 즉시 번역 연결(javascript i18n.js · save.settings.lang + localStorage 'cs_lang') */
 try { if (window.I18N) window.I18N.attach(save, persist); } catch (e) { /* i18n 없으면 그대로 한국어 */ }
 
 /* ---------------- 뷰포트 ---------------- */
@@ -1360,7 +1362,7 @@ function serve(type) {
   G.rallyTrack.serveMe = true;
   rig.swing('serve', { onContact: null });
   playerBody.swing(short ? 'serve' : 'lift', { impactAt: SERVE_IMPACT_S });   // v1.28.91 — 서브 임팩트를 발사 순간에
-  /* v1.29.23 — [스윙-타격 싱크] 서브도 라켓이 임팩트 프레임(hitP)에 닿는 바로 그 순간(hitAt 뒤) 발사합니다.
+  /* v1.29.24 — [스윙-타격 싱크] 서브도 라켓이 임팩트 프레임(hitP)에 닿는 바로 그 순간(hitAt 뒤) 발사합니다.
    *   이전에는 launch 가 즉시 일어나고 스윙은 0.07초 뒤 임팩트 자세를 취해, 공이 떠난 뒤 라켓이 따라오는
    *   한 박자 밀림이 있었습니다. 0.07초 동안은 셔틀을 타점에 그대로 둔 뒤 스윙과 동시에 발사합니다. */
   G.sh.serveHold = false; G.sh.vx = G.sh.vy = G.sh.vz = 0;
@@ -1395,12 +1397,12 @@ function aiServe() {
   opponent.athlete.swing(short ? 'serve' : 'lift', { impactAt: SERVE_IMPACT_S });   // v1.28.91 — AI 서브도 발사 순간 임팩트
   G.rallyShots = 0;
   G.sh.serveHold = false; G.sh.vx = G.sh.vy = G.sh.vz = 0;
-  /* v1.29.23 — [스윙-타격 싱크] AI 서브도 임팩트 프레임에 맞춰 발사(즉시 발사 + 늦은 스윙 제거) */
+  /* v1.29.24 — [스윙-타격 싱크] AI 서브도 임팩트 프레임에 맞춰 발사(즉시 발사 + 늦은 스윙 제거) */
   G.servePend = { at: G.now + SERVE_IMPACT_S, who: 'ai', from, vel, target: res.target, sign };
   G.serveDelay = 1e9;             // 발사 전까지 aiServe 재진입 금지
 }
 
-/* v1.29.23 — 서브 발사 예약 처리: 스윙 임팩트 프레임과 같은 시각에 공을 띄웁니다 */
+/* v1.29.24 — 서브 발사 예약 처리: 스윙 임팩트 프레임과 같은 시각에 공을 띄웁니다 */
 function pumpServePend() {
   const sp = G.servePend;
   if (!sp || G.now < sp.at) return;
@@ -1434,7 +1436,7 @@ function addCoinsLater(n) {
   G.coinsEarned = (G.coinsEarned || 0) + n;
   if (G.matchStats) G.matchStats.coins = (G.matchStats.coins || 0) + n;
 }
-/* v1.29.23 — 골드 폭주 차단: 랠리 5/10/15타 보너스·피버 보너스는 DIFF_REWARD 배율 밖 '후가산'
+/* v1.29.24 — 골드 폭주 차단: 랠리 5/10/15타 보너스·피버 보너스는 DIFF_REWARD 배율 밖 '후가산'
  *  (종료 정산 때 배율을 곱하지 않고 그대로 더합니다) — 108~707G → ~69~243G */
 function addPostCoins(n) {
   n = Math.round(n || 0);
@@ -1987,16 +1989,16 @@ function updateJump(dt) {
   }
 }
 
-/* v1.29.23 — 🦶 부드러운 스텝(연속 이동) 상수.
- *  v1.29.23 까지는 한 걸음마다 `lerp(from,to,e(k))` 로 위치를 다시 계산해
+/* v1.29.24 — 🦶 부드러운 스텝(연속 이동) 상수.
+ *  v1.29.24 까지는 한 걸음마다 `lerp(from,to,e(k))` 로 위치를 다시 계산해
  *  걸음 경계마다 속도가 0 → 5m/s 스파이크 → 0 으로 톱니처럼 출렁였고(1프레임 완전 정지 포함),
  *  손을 놓으면 그 프레임에 속도가 즉시 0으로 끊겼습니다. 이제 걸음 "리듬"(stepKind·stepT·footPhase)은
  *  그대로 두고 루트 이동만 연속 속도로 적분합니다. */
 const STEP_ACCEL_TAU = 0.048;   // 출발·방향 전환: 속도가 목표로 차오르는 지수 시간상수(s)
 const STEP_STOP_TAU = 0.034;    // 입력 해제: 관성 감속 시간상수(s) — 즉시 0 정지 대신 부드럽게 선 뒤 멈춤
 const STEP_RECOV_SPD = 1.26;    // 홈 복귀 스텝 기준 속도(m/s) — 기존 0.32m/0.20s 사다리꼴 이징 실측 등속
-/* v1.29.23 한 걸음 이징의 "평균 속도"를 그대로 재현 — 걸음마다 같은 실제 이동 속도(m/s)를 유지합니다.
- *  (v1.29.23: N=ceil(stepDur/dt)프레임 주기, 마지막 프레임 k=(N-1)dt/stepDur 의 e(k)·stepLen 만큼 이동) */
+/* v1.29.24 한 걸음 이징의 "평균 속도"를 그대로 재현 — 걸음마다 같은 실제 이동 속도(m/s)를 유지합니다.
+ *  (v1.29.24: N=ceil(stepDur/dt)프레임 주기, 마지막 프레임 k=(N-1)dt/stepDur 의 e(k)·stepLen 만큼 이동) */
 function stepCruise(stepLen, stepDur, dt) {
   const N = Math.max(1, Math.ceil(stepDur / dt - 1e-6));
   const q = Math.min(1, Math.max(0, ((N - 1) * dt) / Math.max(0.01, stepDur)));
@@ -2677,7 +2679,7 @@ function resolvePlayerHit(now) {
     vel.vx *= 1.32; vel.vy *= 1.32; vel.vz *= 1.32;
     startBodyHop(0.32);
     playerBody.lungeTo(0.5);
-    addPostCoins(4);   /* v1.29.23 — 피버 보너스 14→4 · 배율 밖 후가산 */
+    addPostCoins(4);   /* v1.29.24 — 피버 보너스 14→4 · 배율 밖 후가산 */
   }
 
   // ---- 코트를 벗어나지 않는 선에서 구속을 끌어올리는 공통 처리 ----
@@ -2831,7 +2833,7 @@ function resolvePlayerHit(now) {
   if (tier > (G.comboTier || 0)) {
     G.comboTier = tier;
     ui.setCombo(tier);
-    addPostCoins(tier === 5 ? 2 : (tier === 10 ? 4 : 8));   /* v1.29.23 — 랠리 5/10/15타 6/14/24→2/4/8 · 배율 밖 후가산 */
+    addPostCoins(tier === 5 ? 2 : (tier === 10 ? 4 : 8));   /* v1.29.24 — 랠리 5/10/15타 6/14/24→2/4/8 · 배율 밖 후가산 */
     /* v1.28.43 — 긴 랠리 고조: 10타·15타마다 관중 함성이 단계적으로 커집니다 */
     if (tier >= 10) {
       sfx.cheer(tier >= 15 ? 0.62 : 0.42);
@@ -2880,7 +2882,7 @@ function resolvePlayerHit(now) {
     G.combo = 0; G.comboBuff = 0;
     ui.callout('LATE', 'late small', 520);
   }
-  /* v1.29.23 — 구질 이름 배너(hit-tag: 크로스 드롭 · 점프 컷 · 스매시 …) 제거: 깨끗한 코트 시야를 위해 표시하지 않습니다(타이밍 콜아웃 PERFECT/GOOD/찬스! 등은 그대로). */
+  /* v1.29.24 — 구질 이름 배너(hit-tag: 크로스 드롭 · 점프 컷 · 스매시 …) 제거: 깨끗한 코트 시야를 위해 표시하지 않습니다(타이밍 콜아웃 PERFECT/GOOD/찬스! 등은 그대로). */
   ui.hitTag('');
   if (type === 'cut') ui.callout('커트!', 'good small', 640);   // v1.28.36 — 수비 커트 콜아웃
   /* v1.28.52 — 주스감: 스매시·킬 임팩트에 짧은 히트스톱(kill/jumpCut 38ms · 그 외 스매시 28ms) + 미세 카메라 킥 */
@@ -3007,7 +3009,7 @@ function onMyHitPrediction() {
   const habit = aiHabitEval(diff);
   opponent.habitZ = habit.habitZ;
   G.aiHabitZ = habit.habitZ;
-  /* v1.29.23 — 같은 코너 연속 공격 읽기: 유저 착지 좌우가 같은 쪽으로 연속되면 그 쪽으로 미리 붙습니다(read 비례).
+  /* v1.29.24 — 같은 코너 연속 공격 읽기: 유저 착지 좌우가 같은 쪽으로 연속되면 그 쪽으로 미리 붙습니다(read 비례).
    *  서브는 패턴에서 제외(습관 기록과 같은 규칙). */
   const corner = aiCornerEval(diff, (G.sh && G.sh.serve) ? null : r.landX);
   opponent.anticX = corner.anticX;
@@ -3038,7 +3040,7 @@ function onAiHitPrediction(target) {
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
   // 상대가 칠 때마다 스플릿 스텝으로 리듬을 탑니다
   playerBody.splitStep(0.85);
-  /* v1.29.23 — 스플릿 스텝 뒤 첫 걸음 보정(P.splitT)을 실제로 켭니다: 전에는 감소·사용만 되고 세팅하는 곳이 없어
+  /* v1.29.24 — 스플릿 스텝 뒤 첫 걸음 보정(P.splitT)을 실제로 켭니다: 전에는 감소·사용만 되고 세팅하는 곳이 없어
    *  스플릿 동작만 나오고 첫 걸음(짧고 천천히 디딤)에는 반영되지 않았습니다. */
   P.splitT = 0.34;
   const inCourt = Math.abs(r.landX) <= COURT.SX && Math.abs(r.landZ) <= COURT.HALF_L;
@@ -3089,11 +3091,11 @@ function aiHabitRecord(type) {
   if (h.hist.length > AI_HABIT_WIN) h.hist.shift();
   return g;
 }
-/* v1.29.23 — 같은 코너 연속 공격 읽기(좌우 패턴 대응)
+/* v1.29.24 — 같은 코너 연속 공격 읽기(좌우 패턴 대응)
  *  유저 타구의 착지 좌우(x 부호)가 같은 쪽으로 연속되면 기록합니다.
  *  streak 1 → 0 · 2 → 0.33 · 3 → 0.67 · 4 이상 → 1.0 의 강도로, AI 는 난이도 read 에 비례해 그 쪽으로 미리 이동합니다:
  *    anticX = side × 강도 × read × 0.18m   (초보/보스0 ±0.03 · 중수 ±0.08 · 고수 ±0.13 · 선수/보스2~4 ±0.14~0.15)
- *  v1.29.23 밸런스 보호: 보스 0~4·선수(풀스택 pro 봇 20판) 실측에서 승률 변화가 노이즈(±11%p) 안이 되도록
+ *  v1.29.24 밸런스 보호: 보스 0~4·선수(풀스택 pro 봇 20판) 실측에서 승률 변화가 노이즈(±11%p) 안이 되도록
  *  이동 폭을 0.40m → 0.18m, 반응 이득을 −10% → −5% 로 낮춰 잡았습니다(초보 D조는 ±3cm 로 사실상 무변화).
  *  같은 쪽으로 이어지면 반응도 최대 −5% 빠릅니다(anticSide = 강도 × read).
  *  반대 코너로 패턴을 깨면 anticX 가 그 쪽으로 바뀌므로(치트 없이) 자연스럽게 빈 곳이 열립니다. */
@@ -3159,18 +3161,18 @@ function aiReturn(hit) {
   const contact = { x: G.sh.x, y: Math.max(0.3, G.sh.y), z: G.sh.z };
   const kind = hit.kind || 'clear';
   let type = kind;
-  /* v1.29.23 — 같은 구질 반복 읽기(토요일 밸런스 감사): 이번 공의 패턴을 AI 가 얼마나 읽었는지(0~read) */
+  /* v1.29.24 — 같은 구질 반복 읽기(토요일 밸런스 감사): 이번 공의 패턴을 AI 가 얼마나 읽었는지(0~read) */
   const anticK = Math.max(0, Math.min(1, +opponent.lastAntic || 0));
   if (type === 'smash' && contact.y < 1.95) type = 'drive';
   // 낮은 타점에서 네트앞 드롭/푸시는 실패가 잦다 → 수비형 리프트로 전환 (실제 플레이 선택)
   if (contact.y < 1.3 && (type === 'drop' || type === 'net')) type = 'lift';
   if (contact.y < 1.0 && type === 'drive') type = 'lift';
-  /* v1.29.23 — 패턴을 읽은 AI 는 네트 앞에서 무리한 클리어·드라이브·네트 대신 안전한 리프트로 되돌립니다
+  /* v1.29.24 — 패턴을 읽은 AI 는 네트 앞에서 무리한 클리어·드라이브·네트 대신 안전한 리프트로 되돌립니다
    *  (감사 실측: 반복 드롭·헤어핀에서 AI 의 네트 앞 드라이브·클리어·어설픈 네트가 아웃·네트로 실점하던 것을 정리) */
   if (anticK >= 0.3 && type !== 'smash' && contact.z < 2.4) type = 'lift';
   const errBase = diff.aimErr * style.err * (q === 'perfect' ? 0.5 : q === 'good' ? 0.85 : 1.5);
   const staminaF = 1 + (1 - opponent.stamina / opponent.maxStamina) * 0.9;
-  /* v1.29.23 — 같은 구질 반복 읽기: AI 가 이번 공의 패턴을 예측했으면
+  /* v1.29.24 — 같은 구질 반복 읽기: AI 가 이번 공의 패턴을 예측했으면
    *  되돌려 치는 타구의 조준 산포(아웃·네트로 흘리는 원인)도 최대 −80%×antic 줄어듭니다.
    *  올 드롭·올 헤어핀처럼 한 가지만 반복하면 AI 가 그 길목을 읽고 덜 틀리게 됩니다 — 섞어 치는 플레이(antic 0)는 기존과 동일. */
   const err = errBase * staminaF * (0.5 + Math.random() * 0.7) * (1 - 0.80 * anticK);
@@ -3257,7 +3259,7 @@ function aiReturn(hit) {
   tx += (Math.random() - 0.5) * 2 * err;
   tz += (Math.random() - 0.5) * 2 * err * 0.8;
   tx = clamp(tx, -3.2, 3.2);
-  /* v1.29.23 — 패턴을 읽은 AI 의 드라이브는 사이드라인 안쪽으로 안전하게(반복 공격을 읽고 실수로 아웃하지 않도록) */
+  /* v1.29.24 — 패턴을 읽은 AI 의 드라이브는 사이드라인 안쪽으로 안전하게(반복 공격을 읽고 실수로 아웃하지 않도록) */
   if (anticK >= 0.3 && type === 'drive') tx = clamp(tx, -(COURT.SX - 0.34), COURT.SX - 0.34);
 
   // 받아내기 실패(난이도·피로·압박) — 네트에 걸리거나 아웃으로 흘립니다
@@ -3283,7 +3285,7 @@ function aiReturn(hit) {
 
   let angle = type === 'smash' ? -(9 + Math.random() * 5) : (type === 'clear' || type === 'lift' ? 50 : (type === 'drive' ? 3 : 0));
   let sol = solveShot(contact, { x: tx, z: tz }, type === 'net' ? 'drop' : (type === 'lift' ? 'lift' : type), { angle });
-  /* v1.29.23 — 같은 구질 반복 읽기: 낮은 타점에서 목표가 너무 짧으면(네트 앞에 뜴 드롭) 솔버가 되돌아올 수 있는
+  /* v1.29.24 — 같은 구질 반복 읽기: 낮은 타점에서 목표가 너무 짧으면(네트 앞에 뜴 드롭) 솔버가 되돌아올 수 있는
    *  궤도를 찾지 못해 폴백(직선 16m/s)이 네트에 걸립니다(감사 실측: 반복 드롭·헤어핀에서 AI NET 오류의 주원인).
    *  패턴을 읽은 상태(anticK≥0.3)에서는 깊은 클리어로 안전하게 넘깁니다. */
   if (!sol.ok && anticK >= 0.3 && (type === 'lift' || type === 'clear') && tz > -4.4) {
@@ -3300,12 +3302,12 @@ function aiReturn(hit) {
   }
   if (type === 'smash') {
     const sp = Math.hypot(vel.vx, vel.vy, vel.vz) || 1;
-    /* v1.29.23 — 지친 AI는 스매시도 조금 힘이 빠집니다(체력 0% 에서 −16%) */
+    /* v1.29.24 — 지친 AI는 스매시도 조금 힘이 빠집니다(체력 0% 에서 −16%) */
     const fatK = Math.max(0, Math.min(1, 1 - opponent.stamina / Math.max(1, opponent.maxStamina)));
     const boost = (0.72 + diff.aiSpeed * 0.06) * qp * (diff.shuttle || 1) * (1 - fatK * 0.16);
     vel.vx *= boost; vel.vy *= boost; vel.vz *= boost;
   }
-  /* v1.29.23 — 지친 AI의 짧은 공: 체력이 절반 아래로 떨어지면 클리어·리프트·드라이브의 수평 속도가 줄어
+  /* v1.29.24 — 지친 AI의 짧은 공: 체력이 절반 아래로 떨어지면 클리어·리프트·드라이브의 수평 속도가 줄어
    *  상대(나)에게 공격 찬스가 열립니다(신선 0% · 최대 −26%). */
   {
     const fatK = Math.max(0, Math.min(1, 1 - opponent.stamina / Math.max(1, opponent.maxStamina)));
@@ -3407,7 +3409,7 @@ function cleanRacket(cfg) {
 }
 
 function startOnline(cfg) {
-  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.23 — 첫 온보딩 중 우회 차단 */
+  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.24 — 첫 온보딩 중 우회 차단 */
   startMatch(null, cfg || {});
 }
 
@@ -4104,7 +4106,7 @@ function awardPoint(who, reason, opt) {
   //  굳는 것을 막고, 긴 랠리를 뛰는 대가(체력 관리)는 그대로 남깁니다.
   /* v1.28.67 — 득점 직후 회복(체력 스탯 비례 6.5→14) · 서브 대기 회복은 위 자연 회복이 담당 */
   P.stamina = Math.min(P.maxStamina, P.stamina + (G.stats.staminaRecover != null ? G.stats.staminaRecover : 5));
-  /* v1.29.23 — AI도 득점 사이 짧게 숨 고르기(최대 체력의 11% — 내 선수 회복량과 같은 비율 · 방전된 채 굳지 않게) */
+  /* v1.29.24 — AI도 득점 사이 짧게 숨 고르기(최대 체력의 11% — 내 선수 회복량과 같은 비율 · 방전된 채 굳지 않게) */
   if (opponent && opponent.maxStamina) opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.11);
 
   // 서브 처리
@@ -4135,6 +4137,7 @@ function awardPoint(who, reason, opt) {
 
 function showSetBreak(res, next) {
   G.phase = 'setbreak';
+  ui.showServe(false);   /* v1.29.24 — 세트브레이크 중 하단 서버 패널 숨김 */
   const s = res.summary;
   P.stamina = Math.min(P.maxStamina, P.stamina + P.maxStamina * G.stats.setRecover);
   startRest('drink');
@@ -4158,7 +4161,11 @@ function showSetBreak(res, next) {
 function showInterval(next) {
   G.phase = 'setbreak';
   P.stamina = Math.min(P.maxStamina, P.stamina + P.maxStamina * 0.2);
-  opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.2);   /* v1.29.23 — 22 고정 → 최대 체력의 20% */
+  opponent.stamina = Math.min(opponent.maxStamina, opponent.stamina + opponent.maxStamina * 0.2);   /* v1.29.24 — 22 고정 → 최대 체력의 20% */
+  /* v1.29.24 — 인터벌 연출 중에는 하단 🏸서버 패널·감정 말풍선을 잠시 숨깁니다(선수 얼굴·물병·수건을 가리지 않게) */
+  ui.showServe(false);
+  G.emoteFxSelf = null;
+  try { ui.setEmoteBubble('me', '', false); ui.setEmoteBubble('ai', '', false); } catch (e) { /* 무시 */ }
   // v1.14 — 실제 경기처럼 1단계 물 마시기 → 2단계 수건으로 땀 닦기 순서로
   //  두 동작이 화면에 또렷하게 차례대로 나온 뒤 다음 랠리를 시작합니다.
   const score = G.match.points.me + ' : ' + G.match.points.ai;
@@ -4177,14 +4184,11 @@ function showInterval(next) {
   const stage = (n) => {
     if (n === 0) {
       startRest('drink', 2.5, { noTaunt: true });
-      /* v1.28.80 — 인터벌에 AI 도 물을 마시고, 가끔 도발(smirk_sip)로 상대 머리 위 말풍선을 띄웁니다 */
-      if (!isOnline() && opponent && opponent.athlete && !(save.settings && save.settings.emoteBlock)) {
-        if (Math.random() < 0.6) aiTaunt(Math.random() < 0.6 ? 'smirk_sip' : undefined);
-        else opponent.athlete.rest('drink');
-      }
+      /* v1.29.24 — 인터벌 중에는 AI 도발 말풍선(트로피 닦는 중 등)을 띄우지 않고 물만 마십니다 */
+      if (!isOnline() && opponent && opponent.athlete) opponent.athlete.rest('drink');
       markStep(0);
       if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
-      /* v1.29.23 — 슬림 배너용 짧은 문구(점수판 바로 아래 1~2줄) */
+      /* v1.29.24 — 슬림 배너용 짧은 문구(점수판 바로 아래 1~2줄) */
       if (note) note.textContent = '체력 20% 회복 · 숨 고르기';
       ui.setSetBreak({ kicker: 'INTERVAL', title: '6점 인터벌', score, note: '체력 20% 회복 · 숨 고르기', dots });
       if (kicker) kicker.textContent = 'INTERVAL 1/2 · 물 마시기';
@@ -4201,8 +4205,25 @@ function showInterval(next) {
       if (kicker) kicker.textContent = 'INTERVAL 2/2 · 땀 닦기';
     }
   };
-  /* v1.29.23 — 인터벌 카메라: 비라켓 손(왼손) 쪽이 아니라 라켓 손 쪽 3/4 측면에서 얼굴·물병·수건이 한눈에 */
-  if (G.view === '3p') G.camOrbit = { a: -0.30, d: 2.65, h: 1.50, lookY: 1.30, fov: 39 };
+  /* v1.29.24 — 인터벌 카메라: 카메라가 네트(z=0) 앞 내 진영 안에만 머물게 고정합니다.
+   *  v1.29.24 은 a:-0.30 d:2.65 → 카메라 z≈P.z+2.53 이 네트(z=0) 안에 들어가 흰 그물·배너가 화면 위 70%를 덮었습니다.
+   *  → 카메라 z 를 NAV(=-0.45) 보다 뒤(우리 쪽)로 제한하고, 선수가 네트에 바짝 붙었을 때는 측면으로 비켜 잡습니다.
+   *  → 3개 코트(실내·해변·네온) 모두 같은 네트 평면이라 어느 코트에서도 장애물 0. */
+  if (G.view === '3p') {
+    const NAV = -0.45;
+    let ang = -0.30, cd = 2.65, dz = 0;
+    const room = (NAV - P.z) / Math.cos(0.30);
+    if (room >= 1.55) {
+      cd = Math.min(2.65, room);
+    } else {
+      /* 네트에 가까울수록 측면으로 비켜 잡고, 시선을 물병 든 손 쪽(+z)으로 살짝 옮겨 얼굴·물병이 함께 프레임에 들어오게 */
+      ang = -1.15; dz = 0.22;
+      const r2 = (NAV - P.z - dz) / Math.cos(1.15);
+      if (r2 >= 1.8) cd = Math.min(2.3, r2);
+      else { ang = -1.55; dz = 0.05; cd = Math.max(0.9, Math.min(2.4, (NAV - P.z - dz) / Math.cos(1.55))); }
+    }
+    G.camOrbit = { a: ang, d: cd, h: 1.50, lookY: 1.30, fov: 46, maxZ: NAV, tz: P.z + dz };
+  }
   G.restSeq = true;
   stage(0);
   ui.showSetBreak(true);
@@ -4211,6 +4232,7 @@ function showInterval(next) {
   after(5.45, () => {
     if (G.phase !== 'setbreak') return;
     ui.showSetBreak(false);
+    if (G.emoteFxSelf) { G.emoteFxSelf = null; try { ui.setEmoteBubble('me', '', false); ui.setEmoteBubble('ai', '', false); } catch (e) { /* 무시 */ } }
     if (ov) ov.classList.remove('interval-lite');
     if (G.camOrbit) G.camOrbit = null;
     G.restSeq = false;
@@ -4346,6 +4368,11 @@ function showEmoteBubble(who, def) {
 const _emV = new THREE.Vector3();
 function updateEmoteBubbles() {
   const fx = G.emoteFxSelf;
+  /* v1.29.24 — 6점 인터벌(setbreak) 중에는 말풍선을 잠시 숨깁니다(선수 얼굴·물병·수건 가림 0) */
+  if (G.restSeq || G.phase === 'setbreak') {
+    if (fx) { G.emoteFxSelf = null; try { ui.setEmoteBubble('me', '', false); ui.setEmoteBubble('ai', '', false); } catch (e) { /* 무시 */ } }
+    return;
+  }
   if (!fx) return;
   const now = performance.now();
   const one = (who, ath) => {
@@ -4426,7 +4453,7 @@ function setDots() {
 
 /* ---------------- 시합 시작/종료 ---------------- */
 function startMatch(rival, onlineCfg, training) {
-  /* v1.29.23 — 첫 온보딩 중에는 튜토리얼(내부 training 인자) 외 일반 시합 시작 차단 */
+  /* v1.29.24 — 첫 온보딩 중에는 튜토리얼(내부 training 인자) 외 일반 시합 시작 차단 */
   if (onboard && !training && !onlineCfg) return { ok: false, reason: 'onboard' };
   // 이전 시합에서 예약된 서브·세트 브레이크 타이머가 새 시합에 끼어들지 않게 정리
   clearTimers();
@@ -4499,7 +4526,7 @@ function startMatch(rival, onlineCfg, training) {
   skid.clear();
   if (restView.active) restView.hide();
   opponent.setStyle(training ? 'defender' : (rival ? rival.style : (save.settings.style || 'attacker')));
-  /* v1.29.23 — AI 체력 현실화: 난이도·보스별 체력 프로필(maxStamina 65~130 · regen 0.9~1.9/s)을 매치 시작 때 적용 */
+  /* v1.29.24 — AI 체력 현실화: 난이도·보스별 체력 프로필(maxStamina 65~130 · regen 0.9~1.9/s)을 매치 시작 때 적용 */
   opponent.setStaminaProfile(activeDiff());
   /* v1.28.91 — 🔥 보스 전용 유니폼 포인트 컬러 & 아우라 */
   G.bossAura = (rival && rival.boss) ? { color: rival.boss.aura || 0xffd24a, slot: rival.bossSlot | 0 } : null;
@@ -4563,7 +4590,7 @@ function startMatch(rival, onlineCfg, training) {
   G.aiTarget = null;
   G.aiHabit = null;              // v1.28.43 — 새 경기마다 유저 구종 습관 학습 초기화
   G.aiHabitZ = 0;
-  G.aiCornerHist = null;         // v1.29.23 — 새 경기마다 같은 코너 연속 패턴 초기화
+  G.aiCornerHist = null;         // v1.29.24 — 새 경기마다 같은 코너 연속 패턴 초기화
   G.aiCornerX = 0;
   G.aiCorner = null;
   skillAuraMe.hide(); skillAuraOpp.hide();
@@ -4741,7 +4768,7 @@ function endMatch() {
   } else if (win && onl) {
     chestDrop = { ok: false, reason: 'online' };
   }
-  /* v1.29.23 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
+  /* v1.29.24 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
    *  · 빈 상자 칸이 있으면 박스 저장 · 4칸 꽉 찼으면 날아가지 않게 즉시 개봉 */
   const premiumDrop = (win && !friendly && !G.training && !G.feeder) ? premiumWinDrop() : null;
   save.record.matches += 1;
@@ -4756,7 +4783,7 @@ function endMatch() {
   /* v1.26 — AI 난이도별 차등 보상: 트로피 조가 높을수록 경기 골드·EXP가 커집니다
    *  (자동 매칭 diff.key 기준 rookie ×1.0 · mid ×1.4 · pro ×1.85 · elite ×2.35). 온라인·도전은 배율 없음. */
   const recMul = friendly ? 1 : ((DIFF_REWARD[diff.key] || { mul: 1 }).mul);
-  /* v1.29.23 — 랠리·피버 보너스(G.coinsPost)는 배율 밖 후가산 */
+  /* v1.29.24 — 랠리·피버 보너스(G.coinsPost)는 배율 밖 후가산 */
   const postCoins = Math.round(G.coinsPost || 0);
   const coins = Math.round((G.coinsEarned + (win ? REWARD.matchWin : REWARD.matchLose) + (win ? REWARD.setWin * m.sets.me : 0)) * recMul) + postCoins;
   addCoins(coins);
@@ -4770,7 +4797,7 @@ function endMatch() {
   /* v1.28.70 — 🔥 연승 인정 범위: 내 트로피 조 AI 매치 · 승급 도전 · 1:1 온라인만.
    *  하위 조 친선 도전(challenge)·도장깨기(rival)·훈련은 연승 카운트와 초기화에서 모두 제외 */
   const streakEligible = onl || !!lpInfo || (!G.training && !G.rival);
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과: 골드 보너스는 보상 계산에 그대로 적용(온라인 포함 · 스탯만 공정 캡) */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과: 골드 보너스는 보상 계산에 그대로 적용(온라인 포함 · 스탯만 공정 캡) */
   const collGoldPct = (collectionState().gold) || 0;
   const prog = settleMatch({
     win, perfect: G.matchStats.perfect, bestRally: G.matchStats.rallyBest,
@@ -4859,7 +4886,7 @@ function endMatch() {
     expGain: prog.expGain,
     /* v1.28.69 — 결과 화면 스킨 보너스 별도 표기용 */
     skinBonus: prog.skinBonus || null,
-    /* v1.29.23 — ✨ 도감 보유효과 골드 보너스(결과 화면 표기용) */
+    /* v1.29.24 — ✨ 도감 보유효과 골드 보너스(결과 화면 표기용) */
     collectionBonus: prog.collectionBonus || null,
     collectionStats: G.collectionApplied ? { smash: +G.collectionApplied.smash.toFixed(4), speed: +G.collectionApplied.speed.toFixed(4), stamina: +G.collectionApplied.stamina.toFixed(4), gold: +(G.collectionApplied.gold || 0).toFixed(4), capped: !!G.collectionApplied.capped } : null,
     skinName: G.skinId ? (((skinById(G.skinId) || {}).name) || G.skinId) : null,
@@ -5039,7 +5066,7 @@ function _mmWarm() {
 function queueQuickMatch(opt) {
   opt = opt || {};
   if (G.tutorial) return { ok: false, reason: 'tutorial' };
-  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.23 — 첫 온보딩 중 시합 시작 우회 차단 */
+  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.24 — 첫 온보딩 중 시합 시작 우회 차단 */
   if (_mmState && _mmState.active) return { ok: false, reason: 'busy' };
   if (isOnline()) return { ok: false, reason: 'online' };
   ui.hideResult();
@@ -5073,13 +5100,17 @@ function cancelMatchQueue() {
   return true;
 }
 
-/* ---------- 🎓 첫 90초 온보딩: 튜토리얼 → 상자 개봉(열쇠 체험) → 파츠 1탭 장착 ---------- */
+/* ---------- 🎓 v1.29.24 첫 튜토리얼 3막 온보딩: 5구질 실습 → 상자 1탭 개봉 → 가방 내 파츠 1탭 장착 ----------
+ *   · 1막: startTutorial('onboard') — 서브·클리어·드롭·언더·스매시 (성공 즉시 통과 · 우상단 [건너뛰기] 항상 노출)
+ *   · 2막: 완료 보상 지급 후 로비로 → 받은 일반 상자 슬롯만 스포트라이트 + 말풍선 → 실제 버튼 1탭 개봉(기존 히어로 연출)
+ *   · 3막: 상자 개봉 닫으면 하단 🎒 가방 버튼 → 🧩 내 파츠 탭 → 받은 파츠 카드 1탭 장착 → "준비 완료! 이제 D조 매치에 도전해 보세요!"
+ *   · 완료/건너뛰기 모두 save.flags.tutorialDone(+onboardDone) 저장 → 재방문·새로고침 후 0건 재등장
+ * -------------------------------------------------------------------------------------------------------------- */
 let onboard = null;
 function onboardIsNewbie() {
   if (TESTMODE) return false;
   try { if (/[?&]onboard=0/.test(location.search) && /[?&]test=1/.test(location.search)) return false; } catch (e) { /* 무시 */ }
   const f = save.flags || {};
-  /* v1.29.23 — 신규 설치(첫 튜토리얼 또는 온보딩 미완료)는 우회·건너뛰기 불가: 둘 다 완료해야 끝납니다 */
   if (f.onboardDone && f.tutorialDone) return false;
   return true;
 }
@@ -5087,31 +5118,14 @@ function _maybeOnboard(force) {
   if (!force && !onboardIsNewbie()) return false;
   if (onboard) return false;
   if (G.phase !== 'menu') return false;
-  onboard = { step: 'intro', startedAt: performance.now(), chestSlot: -1, pieceId: null, tutorial: false };
+  onboard = { step: 'tutorial', startedAt: performance.now(), chestSlot: -1, pieceId: null, tutorial: true };
   save.flags = save.flags || {};
   save.flags.onboardStarted = true;
   persist();
-  ui.showOnboard({ stepLabel: '1 / 5', title: '첫 90초 — 환영합니다!', desc: '4단계 초간단 튜토리얼 → 상자 개봉 → 가방에서 파츠 장착, 60초면 끝!', cta: '튜토리얼 시작 ▶', tut: true, finger: '#ob-cta', tip: '① 아래 시작 버튼을 눌러요!' });
-  G.onboardStep = 'intro';
+  G.onboardStep = 'tutorial';
+  ui.hideObSpot();
+  startTutorial('onboard');
   return true;
-}
-function onboardCta() {
-  if (!onboard) return false;
-  if (onboard.step === 'intro') {
-    ui.hideOnboard();
-    onboard.step = 'tutorial'; G.onboardStep = 'tutorial';
-    startTutorial('onboard');
-    return true;
-  }
-  if (onboard.step === 'chest') { onboardOpenChest(); return true; }
-  if (onboard.step === 'equip') { openOnboardBag(); return true; }
-  if (onboard.step === 'done') {
-    /* v1.28.91 — "장착 완료! 이제 실전 시합하러 가 볼까요? 🎉" [시합 시작!] → 온보딩 완료 + 바로 AI 시합 */
-    finishOnboard(true);
-    try { ui.showPane('play'); startMatch(null); } catch (e) { /* 무시 */ }
-    return true;
-  }
-  return false;
 }
 function _onboardChestSlot() {
   try {
@@ -5121,25 +5135,7 @@ function _onboardChestSlot() {
   } catch (e) { /* 무시 */ }
   return -1;
 }
-function onboardAfterTutorial() {
-  if (!onboard) return false;
-  onboard.step = 'chest'; G.onboardStep = 'chest';
-  ui.showTutEnd(false);
-  goMenu();
-  const slot = _onboardChestSlot();
-  onboard.chestSlot = slot;
-  const def = slot >= 0 ? CHEST_TYPES[save.chests.slots[slot].type] : null;
-  const need = def ? (def.keyCost || 1) : 1;
-  /* 상자 슬롯 강조 */
-  try {
-    document.querySelectorAll('#chest-row .chest-slot').forEach((b) => b.classList.toggle('ob-target', Number(b.dataset.slot) === slot));
-  } catch (e) { /* 무시 */ }
-  ui.showOnboard({ stepLabel: '2 / 5', title: '상자를 받았어요! 🔑 열쇠로 바로 열어 볼까요?',
-    desc: '기다리면 무료로 열리고, 열쇠를 쓰면 바로 열려요! (일반 상자 🔑 ' + need + '개 · 보유 🔑 ' + keysCount() + ')',
-    cta: '🔑 열쇠로 바로 열기', tut: true, finger: '#ob-cta', tip: '② 열쇠로 바로 열기! 🔑 열쇠는 출석·15연승·보스에서 받아요!' });
-  return true;
-}
-/* v1.28.91 — 온보딩 보상 파츠 100% 보장(save.onboard.giftPieceId) · 3단계 가방 1탭 장착 막힘 근본 수정 */
+/* 3막 보상 파츠 100% 보장(save.onboard.giftPieceId) */
 function _onboardPickFreshPiece() {
   const own = ownedPieces();
   let pick = '';
@@ -5174,21 +5170,50 @@ function _ensureOnboardGiftPiece(preferId) {
   return pick || '';
 }
 
+/* ---- 2막 · 상자 열기 체험: 받은 일반 상자 슬롯만 밝게 스포트라이트 ---- */
+function _onboardSpotChest() {
+  if (!onboard) return false;
+  const slot = onboard.chestSlot;
+  if (slot < 0) return false;
+  return ui.showObSpot({ target: '#chest-row .chest-slot[data-slot="' + slot + '"]', text: '방금 받은 상자를 눌러 열어 보세요!', kind: 'chest', skip: true, pad: 8 });
+}
+function onboardAfterTutorial(reward) {
+  if (!onboard) return false;
+  onboard.step = 'chest'; G.onboardStep = 'chest';
+  ui.showTutEnd(false);
+  goMenu();
+  try { ui.showPane('play'); } catch (e) { /* 무시 */ }
+  const slot = _onboardChestSlot();
+  onboard.chestSlot = slot;
+  if (slot < 0) { finishOnboard(false); return false; }
+  /* 로비 상자 줄이 다시 그려진 뒤에 스포트라이트 */
+  _onboardSpotChest();
+  setTimeout(() => { try { if (onboard && onboard.step === 'chest') _onboardSpotChest(); } catch (e) { /* 무시 */ } }, 260);
+  return true;
+}
+/* 상자 슬롯을 '직접' 탭했을 때만 — 확인 모달 없이 바로 개봉 */
+function onboardChestTap(i) {
+  if (!onboard || onboard.step !== 'chest') return false;
+  const slot = onboard.chestSlot >= 0 ? onboard.chestSlot : _onboardChestSlot();
+  if (slot < 0 || (i | 0) !== slot) return false;
+  onboardOpenChest();
+  return true;
+}
 function onboardOpenChest() {
   if (!onboard) return { ok: false, reason: 'none' };
   const slot = onboard.chestSlot >= 0 ? onboard.chestSlot : _onboardChestSlot();
-  if (slot < 0) { finishOnboard(); return { ok: false, reason: 'noslot' }; }
+  if (slot < 0) { finishOnboard(false); return { ok: false, reason: 'noslot' }; }
   onboard.chestSlot = slot;
   const r = openChestSlot(slot, { instant: true, guaranteePiece: true });
   if (!r.ok) {
-    if (r.reason === 'key') { toast('🔑 열쇠가 부족해요 — 보유 🔑 ' + keysCount()); }
+    if (r.reason === 'key') toast('🔑 열쇠가 부족해요 — 보유 🔑 ' + keysCount());
     /* 안전망: 상자를 열 수 없어도(열쇠 부족 등) 온보딩이 막히지 않게 파츠 1개를 확정 지급하고 가방 장착 단계로 */
     const fb = _ensureOnboardGiftPiece(null);
-    if (fb) { onboard.step = 'equip'; G.onboardStep = 'equip'; ui.hideOnboard(); openOnboardBag(); }
+    if (fb) { onboard.step = 'bag'; G.onboardStep = 'bag'; ui.bagGiftPiece = fb; _onboardSpotBag(); }
     else finishOnboard(false);
     return r;
   }
-  /* v1.28.91 — 일반 상자에서 신규 파츠 1개 100% 확정 지급: r.skin.pieceId → save.onboard.giftPieceId 저장 */
+  /* 일반 상자에서 신규 파츠 1개 100% 확정 지급: r.skin.pieceId → save.onboard.giftPieceId 저장 */
   let pid = '';
   if (r.skin && r.skin.pieceId) pid = r.skin.pieceId;
   else if (r.piece && r.piece.id) pid = r.piece.id;
@@ -5199,107 +5224,106 @@ function onboardOpenChest() {
   pid = _ensureOnboardGiftPiece(pid);
   onboard.pieceId = pid;
   onboard.step = 'opening'; G.onboardStep = 'opening';
-  ui.hideOnboard();
+  ui.hideObSpot();
   ui.showChestReward(r);
   ui._pendingViewSkin = null;          /* 온보딩: 3D 뷰어 대신 바로 가방 1탭 장착으로 연결 */
   ui._afterChestReward();
   return r;
 }
+
+/* ---- 3막 · 가방 장착 체험: 가방 버튼 → 내 파츠 탭 → 받은 파츠 카드 1탭 장착 ---- */
+function _onboardSpotBag() {
+  return ui.showObSpot({ target: '#bag-tab', text: '🎒 가방에서 받은 파츠를 장착해 보세요!', kind: 'bag', skip: true, pad: 8 });
+}
+function _onboardSpotPartsTab() {
+  return ui.showObSpot({ target: '.bag-main-tabs .bmt[data-bagmain="parts"]', text: '🧩 내 파츠 탭을 눌러요!', kind: 'parts', skip: true, pad: 5 });
+}
+function _onboardSpotPieceCard(scroll) {
+  if (!onboard) return false;
+  const pid = onboard.pieceId || '';
+  const sel = pid ? '.bpc-card[data-partsequip="' + pid + '"]' : '.bpc-card';
+  const el = document.querySelector(sel) || document.querySelector('.bpc-card');
+  if (scroll) {
+    const bring = () => { try { const c = document.querySelector(sel) || document.querySelector('.bpc-card'); const p = c ? c.closest('.menu-pane') || c.parentElement : null; if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); if (p && p.scrollTop != null) { const cr = c.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (cr.top < pr.top + 60 || cr.bottom > pr.bottom - 60) p.scrollTop += (cr.top - pr.top) - 130; } } catch (e) { /* 무시 */ } };
+    setTimeout(bring, 60); setTimeout(bring, 320);
+  }
+  return ui.showObSpot({ target: el || sel, text: '👆 받은 파츠를 눌러 바로 장착!', kind: 'card', skip: true, pad: 6 });
+}
 function onboardAfterChest() {
   if (!onboard || onboard.step !== 'opening') return false;
-  onboard.step = 'equip'; G.onboardStep = 'equip';
-  const gid = _ensureOnboardGiftPiece(onboard.pieceId || null);
-  onboard.pieceId = gid;
-  const pi = gid ? pieceById(gid) : null;
-  if (!pi) { finishOnboard(false); return false; }   /* 안전망 — 파츠가 없으면 막지 않고 완료 */
-  /* v1.28.91 — 3단계: "새 파츠 획득! 🎒 가방으로 가서 끼워 봐요!" → 👆 하단 가방 버튼 */
-  ui.showOnboard({ stepLabel: '3 / 5', title: '새 파츠 획득! 🎒 가방으로 가서 끼워 봐요!',
-    desc: (pi.name) + ' 를 방금 받았어요 — 아래 🎒 가방을 눌러요!',
-    cta: '🎒 가방 열기', tut: true, top: true, finger: '#bag-tab', fingerGap: 14, tip: '③ 여기 가방을 눌러요! 🎒 파츠는 상자·상점에서 받아요!' });
-  return true;
-}
-function openOnboardBag() {
-  if (!onboard) return false;
-  const gid = _ensureOnboardGiftPiece(onboard.pieceId || null);
-  onboard.pieceId = gid;
-  const pi = gid ? pieceById(gid) : null;
-  if (!pi) { finishOnboard(false); return true; }   /* 안전망: 파츠 자체가 없으면 막지 않고 완료 */
   onboard.step = 'bag'; G.onboardStep = 'bag';
-  ui.showPane('bag');
-  ui.bagMainTab = 'racket'; ui.bagTab = 'owned'; ui.bagFilter = 'all';
-  ui.bagSelSkin = '';                         /* v1.28.91 — 카드 먼저 👆 → 탭하면 파츠 상세(5단계) */
-  ui.bagGiftPiece = gid;                      /* 받은 파츠의 라켓 카드를 맨 위로 + 시안 글로우 강조 */
-  ui.renderBag({ resetScroll: true });
-  ui.showOnboard({ stepLabel: '4 / 5', title: '방금 얻은 파츠가 있는 라켓을 눌러 보세요!',
-    desc: '👆 빛나는 ' + (pi.skinName || '라켓') + ' 카드를 누르면 장착 버튼이 나타나요.',
-    cta: '', noCta: true, tut: true, top: true, finger: '.bag-skin.ob-gift', fingerGap: 10, tip: '④ 빛나는 라켓을 눌러요! 🎁 상자·상점에서 더 받아요!' });
-  /* v1.29.23 — 카드/장착 버튼이 화면에 올라온 뒤에만 👆 손가락이 붙도록 스크롤을 여러 번 맞춰 줍니다(렌더 지연 대비) */
-  [60, 240, 520].forEach((ms) => setTimeout(() => { try { const c = document.querySelector('.bag-skin.ob-gift'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } }, ms));
+  const gid = _ensureOnboardGiftPiece(onboard.pieceId || null);
+  onboard.pieceId = gid;
+  ui.bagGiftPiece = gid;                 /* 3막: 내 파츠 목록 맨 앞 + 시안 글로우 */
+  if (!gid || !pieceById(gid)) { finishOnboard(false); return false; }
+  _onboardSpotBag();
   return true;
 }
-/* v1.28.91 — 4단계: 받은 파츠 라켓 카드를 누르면 → 5단계 "이 파츠를 눌러서 장착해 보세요!" 👆 장착 버튼 */
-function onboardBagCardTap(skinId) {
+/* 하단 🎒 가방 버튼을 직접 탭 → 가방 열고 🧩 내 파츠 탭을 스포트라이트 */
+function onboardBagTap() {
   if (!onboard) return false;
-  const gid = onboard.pieceId || (save.onboard && save.onboard.giftPieceId) || '';
-  const pi = gid ? pieceById(gid) : null;
-  if (!pi) return false;
-  if (onboard.step === 'bag' && skinId === pi.skinId) {
-    onboard.step = 'equip-bag'; G.onboardStep = 'equip-bag';
-    ui.showOnboard({ stepLabel: '5 / 5', title: '이 파츠를 눌러서 장착해 보세요!',
-      desc: '👆 [장착] 1탭 — 위 3D 라켓이 바로 바뀌어요!', cta: '', noCta: true, tut: true, top: true,
-      finger: '.bag-piece-row.ob-gift-row [data-piece-eq]', fingerGap: 10, tip: '⑤ 새로 받은 파츠의 장착을 눌러요!' });
-    [60, 240, 520].forEach((ms) => setTimeout(() => { try { const d = document.getElementById('bag-skin-detail'); const b = document.querySelector('.bag-piece-row.ob-gift-row [data-piece-eq]') || d; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } }, ms));
-    return true;
-  }
-  return false;
+  if (onboard.step !== 'bag') return false;
+  ui.showPane('bag');
+  ui.bagMainTab = 'racket'; ui.bagTab = 'owned'; ui.bagFilter = 'all'; ui.bagSelSkin = '';
+  ui.bagPartFilter = 'all';
+  ui.renderBag({ resetScroll: true });
+  onboard.step = 'bag-parts'; G.onboardStep = 'bag-parts';
+  _onboardSpotPartsTab();
+  return true;
 }
+/* 🧩 내 파츠 탭을 직접 탭 → 받은 파츠 카드로 스포트라이트 이동 */
+function onboardBagTab(nt) {
+  if (!onboard) return false;
+  if (onboard.step !== 'bag-parts') return false;
+  if (nt !== 'parts') return false;
+  onboard.step = 'bag-card'; G.onboardStep = 'bag-card';
+  _onboardSpotPieceCard(true);
+  return true;
+}
+/* 받은 파츠 카드 1탭 장착 → 짧은 완료 축하 + 자유 플레이 전환 */
 function onPieceEquipped(pieceId, r) {
-  if (onboard && (onboard.step === 'equip-bag' || onboard.step === 'bag' || onboard.step === 'equip')) {
-    /* v1.28.91 — 장착 완료! 가방 화면(3D 라켓이 바뀐 그대로)에서 축하 + [시합 시작!] */
+  if (!onboard) return null;
+  if (onboard.step === 'bag-card' || onboard.step === 'bag-parts' || onboard.step === 'bag') {
     onboard.step = 'done'; G.onboardStep = 'done';
-    ui.showOnboard({ stepLabel: '완료 🎉', title: '장착 완료! 이제 실전 시합하러 가 볼까요? 🎉',
-      desc: '꿀팁: 15연승 달성할 때마다 🔑 열쇠 +1!', cta: '시합 시작!', tut: true, finger: '#ob-cta', fingerGap: 12, tip: '⑥ 시합 시작을 눌러요! 이기면 골드·상자를 받아요!' });
+    ui.hideObSpot();
+    finishOnboard(true);
     return { step: 'done' };
   }
   return null;
 }
-/* v1.28.91 — 온보딩 3단계에서 가방 탭을 직접 눌러도 막히지 않게: 보유 중 탭 + 받은 파츠 라켓 카드 강조로 바로 연결 */
-function onboardBagTap() {
-  if (!onboard) return false;
-  if (onboard.step === 'equip') return !!openOnboardBag();
-  if (onboard.step === 'bag' || onboard.step === 'equip-bag') return true;   /* 이미 가방 안 — 그대로 */
-  return false;
-}
-function finishOnboard(byEquip) {
+
+function finishOnboard(byEquip, reason) {
   if (!onboard) return null;
   const dur = Math.round(performance.now() - onboard.startedAt);
   save.flags = save.flags || {}; save.flags.onboardDone = true;
   try { ui.bagGiftPiece = ''; } catch (e) { /* 무시 */ }
   if (save.onboard) { save.onboard.giftPieceId = ''; save.onboard.giftSkinId = ''; save.onboard.at = 0; }
   persist();
-  const info = { done: true, byEquip: !!byEquip, dur, totalSec: +(dur / 1000).toFixed(1), chestSlot: onboard.chestSlot, pieceId: onboard.pieceId };
+  const info = { done: true, byEquip: !!byEquip, reason: reason || 'done', dur, totalSec: +(dur / 1000).toFixed(1), chestSlot: onboard.chestSlot, pieceId: onboard.pieceId };
   G.onboardInfo = info; G.onboardStep = 'done';
   onboard = null;
-  ui.hideOnboard();
+  ui.hideObSpot();
   if (ui.menuTab === 'bag') { try { ui.bagSelSkin = ''; ui.renderBag(); } catch (e) { /* 무시 */ } }
   ui.showPane('play');
-  toast('🎉 첫 90초 온보딩 완료! 이제 시합을 시작해 보세요!');
+  if (byEquip) toast('🎉 준비 완료! 이제 D조 매치에 도전해 보세요!');
+  else if (reason === 'skip') toast(TUTORIAL_SKIP_TEXT);
+  else toast('🎉 첫 튜토리얼 완료! 이제 시험해 보세요!');
   try { sfx.combo(4); } catch (e) { /* 무시 */ }
   return info;
 }
+/* 우상단 [건너뛰기] — 1막(튜토리얼)이면 finishTutorial('skip'), 2·3막이면 온보딩만 종료 */
 function onboardSkip() {
-  if (!onboard) return { done: false, blocked: false };
-  /* v1.29.23 — 신규 설치 온보딩은 절대 건너뛸 수 없습니다(닫기·건너뛰기·뒤로가기 모두 차단) */
-  G.onboardBlocked = (G.onboardBlocked || 0) + 1;
-  const info = { done: false, skipped: false, blocked: true, reason: 'forced', step: onboard.step, dur: Math.round(performance.now() - onboard.startedAt) };
-  try { toast('첫 튜토리얼은 건너뛸 수 없어요 — 금방 끝나요!'); } catch (e) { /* 무시 */ }
-  return info;
+  if (G.tutorial && !G.tutorial.done) return finishTutorial('skip');
+  if (!onboard) return { done: false, skipped: false };
+  const step = onboard.step;
+  const info = finishOnboard(false, 'skip');
+  return { done: true, skipped: true, step, info };
 }
 
 /* ---------- ⚡ 3~5초 매칭 큐 ---------- */
 function goMenu() {
   bindLobbyTap();   // v1.28.80 — 로비 캐릭터 톡! 클릭 바인딩(1회)
-  /* v1.29.23 — 🐛 v1.28.87 리팩터에서 clearTimers(); 가 앞 줄 주석 꼬리에 흡수돼 사라졌던 것 복원
+  /* v1.29.24 — 🐛 v1.28.87 리팩터에서 clearTimers(); 가 앞 줄 주석 꼬리에 흡수돼 사라졌던 것 복원
    *  (같은 사고: v1.29.01 JUMP_G). 이게 없으면 경기 종료 0.9초 뒤로 예약된 endMatch()·안내·힌트
    *  타이머가 로비로 나온 뒤에 그대로 발동해, 포기하고 나온 판의 결과 화면이 로비 위에 뒤늦게
    *  뜨고 보상이 한 번 더 정산될 수 있습니다. G.endScheduled 도 함께 초기화합니다. */
@@ -5527,7 +5551,7 @@ function applyGfxQuality(key) {
 function stepGame(rawDt) {
   G.frames = (G.frames || 0) + 1;
   G.now += rawDt;
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 축하 토스트(상자·상점·진화 등 어느 경로로 완성했든 1회) */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 축하 토스트(상자·상점·진화 등 어느 경로로 완성했든 1회) */
   {
     const _ct = takeCollectionToast();
     if (_ct) { try { toast('🏆 ' + _ct.name + ' 4/4 완성! 보유효과 활성화!'); } catch (e) { /* 무시 */ } }
@@ -5656,7 +5680,7 @@ document.addEventListener('visibilitychange', () => {
   G.lobbyPaused = document.hidden;
   if (!document.hidden) { G._lastLobbyRender = 0; try { clock.getDelta(); } catch (e) { /* 무시 */ } }
 });
-/* v1.29.23 — 탭 복귀·포커스·오프라인→온라인 복귀: 상자 대기 타이머·상점 카운트다운을 즉시 정확한 남은 시간으로 재동기화 + 온라인 복귀 안내 */
+/* v1.29.24 — 탭 복귀·포커스·오프라인→온라인 복귀: 상자 대기 타이머·상점 카운트다운을 즉시 정확한 남은 시간으로 재동기화 + 온라인 복귀 안내 */
 (function initTimerResync() {
   const sync = (why) => { try { if (ui && ui.resyncTimers) ui.resyncTimers(why); } catch (e) { /* 무시 */ } };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync('visibility'); });
@@ -6370,7 +6394,7 @@ function updateGame(dt) {
       P.stepDur = clamp(stepLen / targetSpd, 0.125, kind === 'lunge' ? 0.34 : 0.21);
       if (P.splitT > 0) P.stepDur *= 1.08;
       if (hardTurn) P.stepDur *= 0.80;
-      /* v1.29.23 — 이 걸음의 연속 이동 기준 속도(기존 이징과 같은 실제 m/s). */
+      /* v1.29.24 — 이 걸음의 연속 이동 기준 속도(기존 이징과 같은 실제 m/s). */
       P.stepCruise = stepCruise(stepLen, P.stepDur, dt);
       P.stepT = P.stepDur;
       P.stepKind = kind;
@@ -6389,8 +6413,8 @@ function updateGame(dt) {
         // v1.14 — 신발 삐걱임(squeak) 완전 제거: 피벗 때도 마찰음은 내지 않습니다
       }
     }
-    /* v1.29.23 — 연속 속도 적분(스텝 톱니 제거).
-     *  · 목표 속도 = 입력 방향 × 이 걸음의 기준 속도(stepCruise, v1.29.23 과 같은 실제 m/s)
+    /* v1.29.24 — 연속 속도 적분(스텝 톱니 제거).
+     *  · 목표 속도 = 입력 방향 × 이 걸음의 기준 속도(stepCruise, v1.29.24 과 같은 실제 m/s)
      *  · 현재 속도(P.vx/P.vz, 지난 프레임 실제 이동)에서 목표로 지수 블렌드(STEP_ACCEL_TAU)
      *    → 걸음이 바뀌어도 속도가 0으로 떨어지거나 스파이크 치지 않고 이어집니다(경계 1프레임 정지 0).
      *  · 좌우 급전환은 반대 방향 속도가 지수적으로 0을 지나 새 방향으로 차오릅니다(피벗 리듬 유지). */
@@ -6404,7 +6428,7 @@ function updateGame(dt) {
     P.footPhase = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
   } else if (P.recoverT > 0 && !G.tutorial) {
     // 홈 포지션 리커버리 — 작은 스텝으로 중앙으로 돌아옵니다 (v1.28.66: 튜토리얼은 지정 위치 고정)
-    // v1.29.23 — 복귀 스텝도 같은 연속 속도 모델(걸음 경계 톱니 0). 홈에 가까우면 감속해 섭니다.
+    // v1.29.24 — 복귀 스텝도 같은 연속 속도 모델(걸음 경계 톱니 0). 홈에 가까우면 감속해 섭니다.
     if (P.stepFromX == null) anchorStep();
     const bx = -P.x, bz = -2.6 - P.z;
     const bd = Math.hypot(bx, bz);
@@ -6428,14 +6452,14 @@ function updateGame(dt) {
       const mvx = cvx + (ux * spdT - cvx) * bl2, mvz = cvz + (uz * spdT - cvz) * bl2;
       P.x += mvx * dt;
       P.z += mvz * dt;
-      /* v1.29.23 — 복귀 예산은 v1.29.23 과 같은 '이동 거리 비례'로 소모합니다.
-       *  (v1.29.23 은 `recoverT -= 0.030` 이 걸음 완료 프레임 뒤에서 실행되는 바람에 실제로는 줄지 않아
+      /* v1.29.24 — 복귀 예산은 v1.29.24 과 같은 '이동 거리 비례'로 소모합니다.
+       *  (v1.29.24 은 `recoverT -= 0.030` 이 걸음 완료 프레임 뒤에서 실행되는 바람에 실제로는 줄지 않아
        *   홈에 도달할 때까지 계속 걸었습니다 — 그 동작을 그대로 유지: 0.32m 당 0.030 = 최대 약 8m) */
       P.recoverT = Math.max(0, (P.recoverT || 0) - Math.hypot(mvx, mvz) * dt * (0.030 / 0.32));
       P.footPhase = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
     } else { P.recoverT = 0; P.stepT = 0; }
   } else if (Math.hypot(P.vx || 0, P.vz || 0) > 0.08) {
-    /* v1.29.23 — 입력 해제 뒤 관성 감속: v1.29.23 은 손을 놓은 그 프레임에 속도가 0으로 끊겼습니다.
+    /* v1.29.24 — 입력 해제 뒤 관성 감속: v1.29.24 은 손을 놓은 그 프레임에 속도가 0으로 끊겼습니다.
      *  STEP_STOP_TAU(0.034s)로 감속해 ~0.13m 만에 부드럽게 섭니다. */
     const dec = Math.exp(-dt / STEP_STOP_TAU);
     const dvx = (P.vx || 0) * dec, dvz = (P.vz || 0) * dec;
@@ -6551,7 +6575,7 @@ function updateGame(dt) {
     }
   } else {
     if (!G.feeder) opponent.update(dt, {
-      diff: activeDiff(),   /* v1.29.23 — 보스 diffObj 포함 실제 난이도 객체(문자열 키 'bossN' → DIFF.mid 폴백 버그 수정) */
+      diff: activeDiff(),   /* v1.29.24 — 보스 diffObj 포함 실제 난이도 객체(문자열 키 'bossN' → DIFF.mid 폴백 버그 수정) */
       shuttle: G.sh,
       playerX: P.x,
       phase: G.phase,
@@ -6594,7 +6618,7 @@ function updateGame(dt) {
      *  가이드 ON(난이도별 강도)일 때만 · 남은 비행이 짧아(보통 0.5~1.2초) 매 프레임 계산해도 가볍습니다. */
     if (guideStrength > 0.05) {
       const gp = G.guidePath || (G.guidePath = []);
-      /* v1.29.23 — 얇은 노란 포물선(연속선)용으로 쒨쒨하게(0.04→0.015초 간격): 점선 사이 각진 구간을 없앱니다 */
+      /* v1.29.24 — 얇은 노란 포물선(연속선)용으로 쒨쒨하게(0.04→0.015초 간격): 점선 사이 각진 구간을 없앱니다 */
       simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120, maxT: 2.4, path: gp, pathStep: 0.015 });
       shuttleView.setGuideArc(gp, guideStrength, G.guide.in);
     } else shuttleView.setGuideArc(null, 0);
@@ -6871,7 +6895,7 @@ function updateShuttleIndicator() {
     setSi(false);
   }
 
-  /* v1.29.23 — 아웃 예상/착지 가장자리 칩(#land-ind) 완전 제거: DOM 자체를 없애고 여기서는 아무것도 표시하지 않습니다. */
+  /* v1.29.24 — 아웃 예상/착지 가장자리 칩(#land-ind) 완전 제거: DOM 자체를 없애고 여기서는 아무것도 표시하지 않습니다. */
   setLi(false);
 
 }
@@ -6922,7 +6946,7 @@ window.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (e.key === 'p' || e.key === 'Escape') {
-    /* v1.29.23 — 모달이 열려 있으면 Escape 는 모달 레이어(ModalA11y)가 먼저 처리(강제 튜토리얼 잠금 유지) */
+    /* v1.29.24 — 모달이 열려 있으면 Escape 는 모달 레이어(ModalA11y)가 먼저 처리(강제 튜토리얼 잠금 유지) */
     if (e.__csModalEsc || e.defaultPrevented) return;
     if (e.key === 'Escape') { const top = _topModalId(); if (G.phase !== 'menu' && (!top || top === 'pause')) setPause(!G.pause); }
     else if (G.phase !== 'menu') setPause(!G.pause);
@@ -7380,7 +7404,7 @@ function skillDebugState() {
  *  · 목숨 3개 — 0이 되면 결과 화면 (성공 수 · 최다 콤보 · 최고 속도 · 획득 코인) */
 function startFeeder(key) {
   const shot = feederShot(key);
-  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.23 — 첫 온보딩 중 우회 차단 */
+  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.24 — 첫 온보딩 중 우회 차단 */
   if (G.training) return { ok: false, reason: 'busy' };
   const t = {
     key: 'feeder:' + shot.key, shot, feeder: true, aiDiff: 'rookie', name: shot.name + ' 발사기',
@@ -7496,7 +7520,7 @@ function feederHit() {
   t.speedLv = Math.min(FEEDER.maxSpeedLv, Math.max(0, t.combo - 1));
   t.speedMult = feederSpeedMult(t.combo);
   const q = (G.sh && G.sh.hitQuality) || 'good';
-  /* v1.28.36 — 타격 골드: 기본 1G + 콤보당 +1G … (v1.29.23 — 콤보 상한 2G · EXP 1 · 일일 상한 500G/200EXP)
+  /* v1.28.36 — 타격 골드: 기본 1G + 콤보당 +1G … (v1.29.24 — 콤보 상한 2G · EXP 1 · 일일 상한 500G/200EXP)
    *  세션 동안 t.coin 에만 누적하고, 종료(finishFeeder) 때 1회만 플레이어 골드에 반영합니다. */
   const wantGain = feederHitGold(t.combo);
   const grant = feederDailyGrant(wantGain, FEEDER.hitExp || 1);
@@ -7580,19 +7604,23 @@ function finishFeeder(reason) {
 }
 
 /* ============================================================
- * v1.28.62 — 피더 공 4단계 인터랙티브 실전 튜토리얼
- *   이동 → 서브 → 클리어 → 드롭 → 헤어핀 → 드라이브 → 푸시 → 스매시 → 수비 커트
- *   · 실제 피딩 머신이 각 단계에 맞는 공을 띄우고, 실제 스와이프로 구질이 나와야 성공
- *   · 화면 위 움직이는 손가락 + 방향/세기 화살표(세게=노랑/빨강 · 살살=민트) 가이드
- *   · 성공 → 칭찬 + 즉시 다음 단계 / 미스·오구질 → 같은 단계 공 다시
- *   · 완료 보상 🔑 열쇠 1개 + 150 G (save.flags.tutorialDone 1회 한정)
+ * v1.29.24 — 🎓 튜토리얼 전면 재제작 (5구질 → 상자 열기 → 가방 장착)
+ *   1막 · 5구질 코트 실습: 1/5 서브 → 2/5 클리어 → 3/5 드롭 → 4/5 언더 → 5/5 스매시
+ *     · 공은 느리고 친절하게(단계별 slow) · 1회 성공 즉시 통과(✅ + 경쾌한 차임)
+ *     · 실패는 한 줄 힌트 + 더 느린 공으로 한 번 더 · 3회 연속 빗나가면 막히지 않게 부드럽게 다음 구질로
+ *   2막 · 완료 보상(일반 상자 + 🔑1 + 🪙150 + ✨ 일반 파편 8) → 로비 일반 상자 슬롯 스포트라이트 → 1탭 개봉
+ *   3막 · 가방 버튼 → 🧩 내 파츠 탭 → 받은 파츠 카드 1탭 장착 → "준비 완료! 이제 D조 매치에 도전해 보세요!"
+ *   · 우상단 [건너뛰기] 항상 노출 — 건너뛰어도 save.flags.tutorialDone 저장(재방문·새로고침 후 0건 재등장)
  * ============================================================ */
+const TUTORIAL_AUTO_PASS_MISS = 3;
+const TUTORIAL_SKIP_TEXT = '튜토리얼을 건너뛰었어요 — 로비에서 자유롭게 플레이해요!';
+
 function tutorialRefreshUi() {
   const t = G.tutorial;
   if (!t) { ui.showTutorialGuide(false); return; }
   const steps = TUTORIAL_STEPS;
   const st = steps[t.step] || steps[0];
-  ui.setTutorialStep(st, t.step, steps.length, !!t.forced);
+  ui.setTutorialStep(st, t.step, steps.length);
 }
 
 function tutorialEnterStep(idx) {
@@ -7606,7 +7634,6 @@ function tutorialEnterStep(idx) {
   t.lastResult = null;
   t.stepMiss = 0; t.stepT0 = G.now; t.stepAttempts = 0; t.launchesPending = 0;
   const st = steps[idx];
-  /* v1.28.91 — 단계별 셔틀 배율(리시브 0.42 · 스매시 0.5 · 나머지 0.65) */
   t.slow = st.slow != null ? st.slow : TUTORIAL_SHUTTLE_SLOW;
   t.stepStartX = 0; t.stepStartZ = 0;
   G.incoming = null; G.netFault = false;
@@ -7632,22 +7659,21 @@ function tutorialEnterStep(idx) {
     playerBody.root.position.set(P.x, 0, P.z);
     if (playerBody.resetForServe) playerBody.resetForServe(false);
     ui.showServe(false);
-    /* v1.28.66 — 발사 전 준비 여유(1.0초) + 시각 신호 뒤 느린 공이 날아옵니다 */
+    /* 발사 전 준비 여유(1.0초) + '준비…' 신호 뒤 느린 공이 날아옵니다 */
     scheduleTutorialBall(t, st);
   }
   tutorialRefreshUi();
   return st;
 }
 
-/* v1.28.66 — 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비!' 신호(1.0초) 뒤 공을 띄웁니다 */
+/* 피딩 준비 여유: 머신이 켜지고 반짝이며 '준비…' 신호(1.0초) 뒤 공을 띄웁니다 */
 function scheduleTutorialBall(t, st) {
-  const wait = st.id === 'move' ? 0 : TUTORIAL_READY_SEC;
+  const wait = TUTORIAL_READY_SEC;
   if (wait <= 0) { t.pendingLaunch = false; launchTutorialBall(st); return false; }
   t.pendingLaunch = true;
   t.readyAt = G.now + wait;
   t.launchesPending = (t.launchesPending || 0) + 1;
   G.guide.on = false; G.incoming = null;
-  /* 준비 여유 동안 이전 공이 날아가다 착지 이벤트를 또 만들지 않게 거둬들입니다 */
   if (G.sh) G.sh.landed = true;
   shuttleView.hide();
   machine.group.visible = true;
@@ -7742,9 +7768,20 @@ function retryTutorialStep() {
   }
 }
 
-function tutorialPraise(text, bad) { ui.tutorialPraise(text, !!bad); }
+function tutorialPraise(text) { ui.tutorialPraise(text || '', false); }
+function tutorialHint(text) { ui.tutorialHint(text || ''); }
 
-/* v1.28.91 — 막힘 방지: 2회 빗나감·시간 초과·일정 거리 이동 시에도 부드럽게 '좋아요! 다음으로!' 진행 */
+/* ✅ 1회 성공 즉시 통과 — 성공 배지 + 경쾌한 차임 → 잠깐 보여 주고 바로 다음 구질 */
+function tutorialClearStep(t, idx, st) {
+  const tok = t.token;
+  const smash = st.id === 'smash';
+  tutorialPraise(smash ? '쾅!' : '');
+  try { sfx.chime(idx + (smash ? 3 : 0)); } catch (e) { /* 무음 */ }
+  if (smash) { try { ui.callout('스매시 성공!', 'perfect', 760); sfx.combo(6); } catch (e) { /* 무시 */ } }
+  after(smash ? 0.95 : 0.72, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+}
+
+/* 막힘 방지: 3회 연속 빗나감·시간 초과 → 부드럽게 '좋아요! 다음으로!' */
 function tutorialPass(text, delay) {
   const t = G.tutorial;
   if (!t || t.done || t.busy) return false;
@@ -7752,10 +7789,9 @@ function tutorialPass(text, delay) {
   t.busy = true;
   t.cleared = Math.max(t.cleared || 0, idx + 1);
   t.lastResult = { step: (TUTORIAL_STEPS[idx] || {}).id, type: 'pass', ok: true, gentle: true };
-  tutorialPraise(text || '좋아요! 다음으로!', false);
-  ui.callout(text || '좋아요! 다음으로!', 'good small', 760);
-  sfx.combo(2);
-  after(delay == null ? 0.75 : delay, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+  tutorialPraise('');
+  tutorialHint(text || '좋아요! 다음으로!');
+  after(delay == null ? 0.7 : delay, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
   return true;
 }
 
@@ -7763,64 +7799,40 @@ function tutorialHit() {
   const t = G.tutorial;
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
-  if (!st) return;
-  if (!st.expect && !st.anyHit) return;
+  if (!st || !st.expect) return;
   const type = G.lastShotType || '';
-  const okTypes = st.expect || [];
-  /* v1.28.91 — 리시브(anyHit): 방향 상관없이 1회 넘기면 성공 */
-  const ok = st.anyHit ? true : okTypes.indexOf(type) >= 0;
+  const ok = st.expect.indexOf(type) >= 0;
   t.attempts = (t.attempts || 0) + 1; t.stepAttempts = (t.stepAttempts || 0) + 1;
   t.lastResult = { step: st.id, type, ok };
   t.busy = true;
-  const tok = t.token;
-  const idx = t.step;
+  const tok = t.token, idx = t.step;
   if (ok) {
     t.success = (t.success || 0) + 1;
     t.cleared = Math.max(t.cleared || 0, idx + 1);
-    const label = st.anyHit ? (SHOT[type] && SHOT[type].label) || st.title : ((SHOT[type] && SHOT[type].label) || st.title);
-    const praise = st.anyHit ? ['나이스!', '좋아요!', '딱이야!'][idx % 3] : ['나이스!', '딱이야!', '좋아요!', '완벽해!'][idx % 4];
-    tutorialPraise(st.id === 'smash' ? '쾅! 스매시 성공!' : (praise + ' ' + label), false);
-    ui.callout(st.id === 'smash' ? '스매시 성공!' : (label + ' 성공!'), 'perfect', 760);
-    sfx.combo(st.id === 'smash' ? 4 : 3);
-    after(st.id === 'smash' ? 1.0 : 0.8, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+    tutorialClearStep(t, idx, st);
   } else {
     t.stepMiss = (t.stepMiss || 0) + 1;
     const hint = tutorialFailHint(st, type, G.lastSwing || {});
     t.lastHint = hint;
     t.lastResult = { step: st.id, type, ok, hint };
-    if (t.stepMiss >= 2) {
-      /* 2회 빗나감 → 더 조이지 않고 부드럽게 다음 단계로 */
-      t.busy = false;
-      tutorialPass('좋아요! 다음으로!', 0.7);
-      return;
-    }
-    tutorialPraise(hint, true);
-    ui.callout(hint, 'late small', 900);
-    sfx.lose();
-    /* 한 번 더 천천히 — 다음 공은 조금 더 느리게(막힘 방지) */
-    t.slow = Math.max(0.32, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.82);
+    if (t.stepMiss >= TUTORIAL_AUTO_PASS_MISS) { t.busy = false; tutorialPass('좋아요! 다음으로!', 0.7); return; }
+    tutorialHint(hint);
+    try { sfx.lose(); } catch (e) { /* 무음 */ }
+    t.slow = Math.max(0.34, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.88);
     after(1.05, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
   }
 }
 
-/* v1.28.66 — 튜토리얼 오구질 원인별 한 줄 힌트 */
+/* 오구질 원인별 한 줄 힌트 */
 function tutorialFailHint(st, got, gs) {
   const expect = (st.expect || [])[0] || '';
   const dir = (gs && gs.dir) || '';
   const tooStrong = got === 'clear' || got === 'under' || got === 'smash' || got === 'jumpSmash' || got === 'kill' || got === 'drive';
-  if (expect === 'clear' || expect === 'under') {
-    if (dir && dir !== 'up') return '아래에서 위로 길게 그어요!';
-    return '조금만 더 세게!';
-  }
-  if (expect === 'drop' || expect === 'hairpin' || expect === 'cut') {
-    if (tooStrong) return dir === 'down' ? '살살 내려놓듯이 그어요!' : '살살 올려 보세요!';
-    if (dir === 'down') return '살살 내려놓듯이 그어요!';
-    if (dir === 'flat') return '살살 위로 올려 보세요!';
-    return '살살 올려 보세요!';
-  }
-  if (expect === 'smash') return dir === 'down' ? '조금만 더 세게! 아래로 강하게 내려쳐요!' : '↓ 아래로 쫙! 내려쳐요!';
-  if (expect === 'drive') return dir === 'flat' ? '조금만 더 세게 옆으로!' : '옆으로 빠르게 그어요!';
-  if (expect === 'push') return '위에서 아래로 내려밀어요!';
+  if (expect === 'serveLong') return '↑ 위로 길게 그어요!';
+  if (expect === 'clear') return (dir && dir !== 'up') ? '아래에서 위로 크게 그어요!' : '조금 더 세게, 길게!';
+  if (expect === 'drop') return tooStrong ? '살살! 힘 빼고 톡!' : '살살 위로 톡!';
+  if (expect === 'under') return (dir && dir !== 'up') ? '아래에서 위로 길게!' : '조금만 더 세게, 길게!';
+  if (expect === 'smash') return got === 'drive' ? '↓ 아래로 세게!' : (got === 'drop' ? '조금 더 세게!' : '↓ 아래로 쾅!');
   return '한 번 더! ' + (st.title || '');
 }
 
@@ -7833,20 +7845,17 @@ function tutorialServe(type) {
   const ok = type === 'long';
   t.lastResult = { step: 'serve', type: type === 'short' ? 'serveShort' : 'serveLong', ok };
   t.busy = true;
-  const tok = t.token;
-  const idx = t.step;
+  const tok = t.token, idx = t.step;
   if (ok) {
     t.success = (t.success || 0) + 1;
     t.cleared = Math.max(t.cleared || 0, idx + 1);
-    tutorialPraise('나이스! 서브 성공!', false);
-    ui.callout('서브 성공!', 'perfect', 760);
-    sfx.combo(3);
-    after(0.85, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
+    tutorialClearStep(t, idx, st);
   } else {
     t.stepMiss = (t.stepMiss || 0) + 1;
-    if (t.stepMiss >= 2) { t.busy = false; tutorialPass('좋아요! 다음으로!', 0.7); return; }
-    tutorialPraise('↑ 위로 길게 그어요!', true);
-    ui.callout('↑ 위로 툭! 다시', 'late small', 850);
+    t.lastResult = { step: 'serve', type: 'serveShort', ok: false, hint: '↑ 위로 길게 그어요!' };
+    if (t.stepMiss >= TUTORIAL_AUTO_PASS_MISS) { t.busy = false; tutorialPass('좋아요! 다음으로!', 0.7); return; }
+    tutorialHint('↑ 위로 길게 그어요!');
+    try { sfx.lose(); } catch (e) { /* 무음 */ }
     after(1.0, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
   }
 }
@@ -7859,27 +7868,15 @@ function tutorialBallEnd(who, reason) {
   G.incoming = null; G.guide.on = false;
   shuttleView.hide();
   P.pending = null;
-  const tok = t.token;
-  const idx = t.step;
-  if (st.id === 'move') {
-    /* 이동 단계는 공이 떨어져도 실패가 아니라 같은 링으로 천천히 다시 띄웁니다 */
-    G.phase = 'point';
-    after(0.6, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done && !t.busy) { retryTutorialStep(); } });
-    return;
-  }
-  /* 미스 — 1회는 더 느린 공으로 다시, 2회째는 막지 않고 부드럽게 다음 단계로 */
+  const tok = t.token, idx = t.step;
+  /* 미스 — 더 느린 공으로 한 번 더 · 3회째는 막지 않고 부드럽게 다음 구질로 */
   t.stepMiss = (t.stepMiss || 0) + 1;
   t.misses = (t.misses || 0) + 1;
-  if (t.stepMiss >= 2) {
-    t.busy = true;
-    tutorialPass('좋아요! 다음으로!', 0.7);
-    return;
-  }
+  if (t.stepMiss >= TUTORIAL_AUTO_PASS_MISS) { t.busy = true; tutorialPass('좋아요! 다음으로!', 0.7); return; }
   t.busy = true;
-  t.slow = Math.max(0.32, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.82);
-  tutorialPraise('괜찮아요 · 더 느린 공!', true);
-  ui.callout('괜찮아요 · 한 번 더!', 'good small', 760);
-  after(0.95, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
+  t.slow = Math.max(0.34, (t.slow != null ? t.slow : TUTORIAL_SHUTTLE_SLOW) * 0.88);
+  tutorialHint('괜찮아요, 더 느린 공으로 한 번 더!');
+  after(0.9, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) { t.busy = false; retryTutorialStep(); } });
 }
 
 function tutorialUpdate(dt) {
@@ -7887,39 +7884,19 @@ function tutorialUpdate(dt) {
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
   if (!st) return;
-  /* v1.28.66 — 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
+  /* 준비 여유(1.0초)가 끝나면 그때 공을 띄웁니다 */
   if (t.pendingLaunch) {
     if (G.now >= t.readyAt) { t.pendingLaunch = false; launchTutorialBall(st); }
     return;
   }
-  if (st.id === 'move') {
-    /* v1.28.91 — 빛나는 원(착지 링) 안에 들어오면 즉시 완료 · 일정 거리 이동해도 완료 · 6초 지나면 부드럽게 다음 */
-    const reached = G.guide.on && Math.hypot(P.x - G.guide.x, P.z - G.guide.z) <= (st.ringR || 0.80);
-    const moved = Math.hypot(P.x - (t.stepStartX || 0), P.z - (t.stepStartZ || 0));
-    if (reached || moved >= (st.movePass || 1.25)) {
-      t.busy = true;
-      t.success = (t.success || 0) + 1;
-      t.cleared = Math.max(t.cleared || 0, t.step + 1);
-      t.lastResult = { step: 'move', type: 'move', ok: true };
-      tutorialPraise(reached ? '좋아요! 빛나는 원에 도착!' : '좋아요! 잘 움직였어요!', false);
-      ui.callout('이동 성공!', 'perfect', 720);
-      sfx.combo(2);
-      const tok = t.token;
-      const idx = t.step;
-      after(0.75, () => { if (G.tutorial === t && t.token === tok && t.step === idx && !t.done) tutorialEnterStep(idx + 1); });
-      return;
-    }
-  }
-  /* v1.28.91 — 시간이 지나도 막히지 않게: 단계별 제한 시간 경과 → '좋아요! 다음으로!' */
-  const lim = st.timeLimit || 9;
-  if (t.stepT0 != null && G.now - t.stepT0 >= lim) {
-    tutorialPass('좋아요! 다음으로!', 0.6);
-  }
+  /* 시간이 지나도 막히지 않게: 단계별 제한 시간 경과 → '좋아요! 다음으로!' */
+  const lim = st.timeLimit || 14;
+  if (t.stepT0 != null && G.now - t.stepT0 >= lim) tutorialPass('좋아요! 다음으로!', 0.6);
 }
 
 function startTutorial(from) {
   if (G.training) return { ok: false, reason: 'busy' };
-  /* v1.29.23 — 신규 설치 온보딩 중에는 다른 경로(배너·설정)로 튜토리얼을 다시 시작할 수 없습니다 */
+  /* 신규 설치 온보딩 중에는 다른 경로(배너·설정)로 튜토리얼을 다시 시작할 수 없습니다 */
   if (onboard && from !== 'onboard') return { ok: false, reason: 'onboard' };
   if (G.tutorial) finishTutorial('restart');
   if (!save.flags) save.flags = {};
@@ -7955,12 +7932,6 @@ function startTutorial(from) {
 function finishTutorial(reason) {
   const t = G.tutorial;
   if (!t || t.done) return { ok: false, reason: 'none' };
-  /* v1.29.23 — 신규 설치 첫 튜토리얼은 건너뛰기 불가(완료 'clear' 만 허용). 재실행 튜토리얼은 건너뛰기 허용 */
-  if (reason === 'skip' && t.forced) {
-    G.tutorialSkipBlocked = (G.tutorialSkipBlocked || 0) + 1;
-    try { toast('첫 튜토리얼은 건너뛸 수 없어요 — 거의 다 왔어요!'); } catch (e) { /* 무시 */ }
-    return { ok: false, reason: 'forced', forced: true };
-  }
   t.done = true;
   const completed = reason === 'clear';
   let reward = null;
@@ -7971,9 +7942,9 @@ function finishTutorial(reason) {
       save.flags.tutorialDone = true;
       addCoins(TUTORIAL_REWARD.coins);
       addKeys(TUTORIAL_REWARD.keys);
-      /* v1.29.23 — 첫 합성 체험: 튜토리얼 완료 보너스 ✨ 일반 파편 +8 (일반→고급 합성 비용 2개) */
+      /* 일반 파편 +8 (일반→고급 합성 비용 2개) */
       if (TUTORIAL_REWARD.gradeShards) addGradeShards(TUTORIAL_REWARD.gradeShards);
-      /* v1.28.91 — 첫 튜토리얼 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 (온보딩: 열쇠로 바로 열기 체험) */
+      /* 완료 보상: 일반 상자 1개 + 🔑 열쇠 1개 */
       let chestGrant = null;
       try { chestGrant = grantChestSafe('wood'); } catch (e) { chestGrant = null; }
       persist();
@@ -7981,6 +7952,12 @@ function finishTutorial(reason) {
     } else {
       reward = { keys: 0, coins: 0, first: false };
     }
+  } else if (reason === 'skip') {
+    /* v1.29.24 — 건너뛰기 허용: tutorialDone 저장 → 재방문·새로고침 후 0건 재등장 (보상은 완주 시에만) */
+    save.flags = save.flags || {};
+    save.flags.tutorialSkipped = true;
+    save.flags.tutorialDone = true;
+    persist();
   }
   clearTimers();
   G.tutorial = null;
@@ -7995,10 +7972,19 @@ function finishTutorial(reason) {
   ui.showFeederHud(false);
   ui.showPause(false);
   if (completed) {
-    ui.showTutEnd(true, { rewards: reward, total: TUTORIAL_STEPS.length, already: !reward.first });
     sfx.crowd(0.8);
+    /* v1.29.24 — 첫 튜토리얼(온보딩)은 완료 모달 대신 2막(로비 상자 스포트라이트)으로 이어집니다 */
+    if (onboard) { onboardAfterTutorial(reward); return { ok: true, reason, reward }; }
+    ui.showTutEnd(true, { rewards: reward, total: TUTORIAL_STEPS.length, already: !reward.first });
+  } else if (reason === 'restart') {
+    /* 같은 자리에서 새 튜토리얼 객체로 교체 — 메뉴로 나가지 않습니다 */
+  } else if (reason === 'quit' && onboard) {
+    /* 일시정지 → 그만두기: 온보딩이 막히지 않게 첫 구질부터 다시 시작 */
+    goMenu();
+    setTimeout(() => { try { if (onboard && onboard.step === 'tutorial' && !G.tutorial && G.phase === 'menu') startTutorial('onboard'); } catch (e) { /* 무시 */ } }, 80);
   } else {
     goMenu();
+    if (reason === 'skip' && onboard) finishOnboard(false, 'skip');
   }
   return { ok: true, reason, reward };
 }
@@ -8063,13 +8049,13 @@ function adminGrant(kind) {
  *  점수·세트는 없고 공이 떨어지면 다음 공이 계속 공급됩니다. */
 function startTraining(key) {
   const course = trainingOf(key);
-  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.23 — 첫 온보딩 중 우회 차단 */
+  if (onboard) return { ok: false, reason: 'onboard' };   /* v1.29.24 — 첫 온보딩 중 우회 차단 */
   if (G.training) return { ok: false, reason: 'busy' };
   if (save.coins < course.fee) {
     toast('골드가 부족해요 · 입장료 ' + course.fee);
     return { ok: false, reason: 'coin', fee: course.fee, coins: save.coins };
   }
-  /* v1.29.23 — 입장료 실제 차감: 예전 addCoins(-course.fee) 는 addCoins 가 음수를 0 으로 클램프해
+  /* v1.29.24 — 입장료 실제 차감: 예전 addCoins(-course.fee) 는 addCoins 가 음수를 0 으로 클램프해
    *  입장료가 한 번도 빠지지 않았습니다(완주 보너스와 합쳐져 훈련장이 무한 골드 파밍이 되던 버그). */
   spend(course.fee);
   save.training = save.training || { runs: 0, hits: 0, coin: 0, exp: 0, best: 0, last: null };
@@ -8199,7 +8185,7 @@ function bossRivalOf(slot) {
 }
 /** 상위 조 승급 BOSS 상대 구성 */
 function leaguePromoRival() { return bossRivalOf(currentBossSlot()); }
-/** v1.29.23 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
+/** v1.29.24 — 시합 승리 프리미엄 박스 잭팟: 리그 확률 추첨 → 빈 칸 저장 / 4칸 꽉 참이면 즉시 개봉 */
 function premiumWinDrop(rng) {
   const pdr = rollPremiumDrop(arenaIndex(save.trophy || 0), rng);
   if (!pdr || !pdr.hit) return null;
@@ -8221,7 +8207,7 @@ function grantBossReward(boss, slot) {
         : { ok: false, reason: (g && g.reason) || 'full', type: rw.chest, def: CHEST_TYPES[rw.chest] };
     }
   } catch (e) { /* 무시 */ }
-  /* v1.29.23 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
+  /* v1.29.24 — 승급 보스 보상 연계: 비매품 프리미엄 박스(챌린저/프로/그랜드 마스터) — 슬롯 없으면 저장 · 꽉 차면 즉시 개봉 */
   try {
     if (rw.premium && CHEST_TYPES[rw.premium] && CHEST_TYPES[rw.premium].premium) {
       const g = awardPremiumChest(rw.premium);
@@ -8649,7 +8635,7 @@ function _closeTopModal(id) {
     case 'chestopen': ui.closeChestReward(true); return 'chestopen';
     case 'sharecard': ui.closeShareCard(); return 'sharecard';
     case 'setup': ui.closeSetup(); return 'setup';
-    /* v1.29.23 — 3D 보기(라켓 뷰어) 뒤로가기: overlay 를 hidden 으로만 숨기면 엔진(rAF·WebGL·사운드)이 계속 살아 있었습니다.
+    /* v1.29.24 — 3D 보기(라켓 뷰어) 뒤로가기: overlay 를 hidden 으로만 숨기면 엔진(rAF·WebGL·사운드)이 계속 살아 있었습니다.
      *  반드시 viewer.close() 로 dispose 까지 수행합니다. */
     case 'racket-viewer': if (viewer && viewer.open) { try { viewer.close(); } catch (e) { /* 무시 */ } } else { const o = document.getElementById('racket-viewer'); if (o) o.classList.add('hidden'); } return 'viewer';
     case 'tut-guide-modal': ui.closeTutGuide(); return 'tut-guide-modal';
@@ -8663,11 +8649,11 @@ function _closeTopModal(id) {
     case 'odds-modal': ui.closeOddsSheet(); return 'odds-modal';
     case 'key-info': ui.closeKeyInfo(); return 'key-info';
     case 'challenge': ui.closeChallengeSheet(); return 'challenge';
-    /* v1.29.23 — 파편 합성 결과 팝업도 뒤로가기로 닫힘 */
+    /* v1.29.24 — 파편 합성 결과 팝업도 뒤로가기로 닫힘 */
     case 'craft-result': if (ui.closeCraftResult) ui.closeCraftResult(); else { const o = document.getElementById('craft-result'); if (o) o.classList.add('hidden'); } return 'craft-result';
-    /* v1.29.23 — 파편 합성 시트·트로피 로드 시트도 전용 닫기 함수로(내부 열림 플래그 정리) */
+    /* v1.29.24 — 파편 합성 시트·트로피 로드 시트도 전용 닫기 함수로(내부 열림 플래그 정리) */
     case 'evolve-modal': if (ui.closeEvolveSheet) ui.closeEvolveSheet(); else { const o = document.getElementById('evolve-modal'); if (o) o.classList.add('hidden'); } return 'evolve-modal';
-    /* v1.29.23 — ✨ 도감 보유효과 상세 모달 */
+    /* v1.29.24 — ✨ 도감 보유효과 상세 모달 */
     case 'coll-modal': if (ui.closeCollectionSheet) ui.closeCollectionSheet(); else { const o = document.getElementById('coll-modal'); if (o) o.classList.add('hidden'); } return 'coll-modal';
     case 'trophyroad': if (ui.closeTrophyRoad) ui.closeTrophyRoad(); else { const o = document.getElementById('trophyroad'); if (o) o.classList.add('hidden'); } return 'trophyroad';
     case 'tactic-sheet': ui.closeTacticSheet(); return 'tactic-sheet';
@@ -8681,7 +8667,7 @@ function _closeTopModal(id) {
   }
 }
 /* ============================================================
- * v1.29.23 — 모달 접근성 2차: 포커스 저장/복원 · Tab 가둠 · Escape 닫기 일관성
+ * v1.29.24 — 모달 접근성 2차: 포커스 저장/복원 · Tab 가둠 · Escape 닫기 일관성
  *   · 모든 overlay(동적 생성 모달 포함)가 열리면 첫 조작 요소로 포커스, 닫히면 이전 포커스로 복원
  *   · Escape 는 뒤로가기와 같은 경로(_closeTopModal)로 최상위 모달 1단계만 닫기
  *   · 신규 설치 온보딩·강제 튜토리얼 중에는 Escape 로 닫지 않음(잠금 유지) — 종료 확인만 허용
@@ -8797,22 +8783,22 @@ function performExitApp() {
 /* 모달 1단계 → 뷰어 → 가방/강화 화면 → 인게임 일시정지 → 로비 종료 확인 */
 function handleBackStep() {
   _backCount += 1;
-  /* v1.29.23 — 종료 확인 모달이 열려 있으면 뒤로가기는 그것만 닫는다(다른 모달 위에 떠도 우선) */
+  /* v1.29.24 — 종료 확인 모달이 열려 있으면 뒤로가기는 그것만 닫는다(다른 모달 위에 떠도 우선) */
   { const ex0 = document.getElementById('exit-confirm'); if (ex0 && !ex0.classList.contains('hidden')) { hideExitConfirm(); _backLast = 'exit-confirm-cancel'; G.backLast = _backLast; return { handled: true, action: 'exit-confirm-cancel', exited: false }; } }
   const ov = _topModalId();
-  /* v1.29.23 — 강제 튜토리얼·온보딩 잠금 중에는 뒤로가기로 모달을 닫지 않고 종료 확인만(Escape 와 동일) */
+  /* v1.29.24 — 강제 튜토리얼·온보딩 잠금 중에는 뒤로가기로 모달을 닫지 않고 종료 확인만(Escape 와 동일) */
   const _tutLock = (typeof onboard !== 'undefined' && !!onboard) || !!(G.tutorial && G.tutorial.forced);
   if (ov) {
     if (_tutLock && ov !== 'exit-confirm' && ov !== 'pause') { showExitConfirm(); _backLast = 'exit-confirm-forced'; G.backLast = 'exit-confirm-forced'; return { handled: true, action: 'exit-confirm-forced', exited: false }; }
     const act = _closeTopModal(ov); _backLast = act; G.backLast = act; return { handled: true, action: act, exited: false };
   }
-  /* v1.29.23 — 신규 설치 온보딩·첫 튜토리얼 중 뒤로가기: 절대 닫히지 않고 종료 확인 모달만 */
+  /* v1.29.24 — 신규 설치 온보딩·첫 튜토리얼 중 뒤로가기: 절대 닫히지 않고 종료 확인 모달만 */
   if (onboard || (G.tutorial && G.tutorial.forced)) {
     showExitConfirm(); _backLast = 'exit-confirm-forced'; G.backLast = 'exit-confirm-forced';
     return { handled: true, action: 'exit-confirm-forced', exited: false };
   }
   if (viewer && viewer.open) { try { viewer.close(); } catch (e) { /* 무시 */ } _backLast = 'viewer'; G.backLast = 'viewer'; return { handled: true, action: 'viewer', exited: false }; }
-  /* v1.29.23 — 인게임 일시정지를 가방/성장 탭 복귀보다 먼저: 시합 중 뒤로가기는 항상 일시정지 모달 */
+  /* v1.29.24 — 인게임 일시정지를 가방/성장 탭 복귀보다 먼저: 시합 중 뒤로가기는 항상 일시정지 모달 */
   if (G.phase !== 'menu' && G.phase !== 'over' && (G.match || G.tutorial || G.feeder)) {
     setPause(true); _backLast = 'pause-open'; G.backLast = 'pause-open';
     return { handled: true, action: 'pause-open', exited: false };
@@ -8870,14 +8856,22 @@ window.__SR = {
     price: (id) => SHOP_CHEST_KEYS[id] || 0,
     badge: () => shopBadgeCount(),
     uid: () => ui,
-    /* v1.29.23 — 상점 파츠 3D 미리 입어보기 검증용 */
+    /* v1.29.24 — 상점 파츠 3D 미리 입어보기 검증용 */
     tryOn: (i) => ui.openShopTryOn(i),
     tryOnState: () => ui.tryOnState(),
     tryOnSmash: () => ui.shopTryOnSmash(),
     tryOnBuy: () => ui.shopTryOnBuy(),
     tryOnClose: () => ui.closeShopTryOn(),
+    /* v1.29.24 — 전 파츠 가격표 통일 검증용 */
+    partPrice: (slot, id) => partPrice(slot, id),
+    priceByGrade: () => Object.assign({}, PART_PRICE_BY_GRADE),
+    allParts: () => { const out = []; Object.keys(PARTS).forEach((sl) => PARTS[sl].forEach((r) => out.push({ slot: sl, id: r[0], name: r[1], price: r[4], rarity: r[5] }))); return out; },
+    bodies: () => Object.keys(BODIES).map((id) => ({ id, price: BODIES[id].price, rarity: BODY_RARITY[id] })),
+    howto: () => Object.assign({}, SKIN_HOWTO),
+    howtoOf: (skinId) => skinHowToGet(skinId),
+    partCoinPrice: () => DAILY_SHOP_PART_PRICE,
   },
-  /* v1.29.23 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
+  /* v1.29.24 — 비매품 프리미엄 등급 박스 3종 · 리그별 잭팟 드롭 검증용 */
   premium: {
     types: () => PREMIUM_BOX_ORDER.map((id) => {
       const d = CHEST_TYPES[id];
@@ -8908,17 +8902,17 @@ window.__SR = {
     fullSets: () => ownedSkins(),
   },
   onboarding: {
-    state: () => ({ active: !!onboard, step: onboard ? onboard.step : null, stepNow: G.onboardStep || null, info: G.onboardInfo || null, newbie: onboardIsNewbie(), ui: ui.onboardState(),
-      blocked: G.onboardBlocked || 0, tutSkipBlocked: G.tutorialSkipBlocked || 0,
-      giftPieceId: (save.onboard && save.onboard.giftPieceId) || '', giftSkinId: (save.onboard && save.onboard.giftSkinId) || '', stepPieceId: onboard ? onboard.pieceId : null,
-      bagGiftPiece: ui.bagGiftPiece || '',
-      flags: { done: !!(save.flags && save.flags.onboardDone), tutorialDone: !!(save.flags && save.flags.tutorialDone) } }),
+    state: () => ({ active: !!onboard, step: onboard ? onboard.step : null, stepNow: G.onboardStep || null, info: G.onboardInfo || null, newbie: onboardIsNewbie(), ui: ui.obSpotState(),
+      blocked: G.onboardBlocked || 0,
+      giftPieceId: (save.onboard && save.onboard.giftPieceId) || '', stepPieceId: onboard ? onboard.pieceId : null,
+      chestSlot: onboard ? onboard.chestSlot : -1, bagGiftPiece: ui.bagGiftPiece || '',
+      tab: ui.menuTab || '', bagMainTab: ui.bagMainTab || '',
+      flags: { done: !!(save.flags && save.flags.onboardDone), tutorialDone: !!(save.flags && save.flags.tutorialDone), skipped: !!(save.flags && save.flags.tutorialSkipped) } }),
     start: () => _maybeOnboard(false),
-    cta: () => onboardCta(),
     skip: () => onboardSkip(),
-    force: () => { onboard = null; ui.hideOnboard(); save.flags = save.flags || {}; save.flags.tutorialDone = false; save.flags.onboardDone = false; save.record.matches = 0; save.record.wins = 0; save.profile.level = 1; save.chests.opened = 0; persist(); return _maybeOnboard(true); },
+    force: () => { onboard = null; ui.hideObSpot(); save.flags = save.flags || {}; save.flags.tutorialDone = false; save.flags.onboardDone = false; save.flags.tutorialSkipped = false; save.record.matches = 0; save.record.wins = 0; save.profile.level = 1; save.chests.opened = 0; persist(); return _maybeOnboard(true); },
     completeTutorial: () => finishTutorial('clear'),
-    dialogOk: () => { if (onboard) { onboardAfterTutorial(); return true; } ui.showTutEnd(false); quitToMenu(); return false; },
+    chestTap: (i) => onboardChestTap(i),
   },
   matchQueue: {
     start: (opt) => queueQuickMatch(opt || {}),
@@ -9171,18 +9165,23 @@ window.__SR = {
   train: (key) => startTraining(key || 'rookie'),
   /* v1.28.62 — 실전 튜토리얼 · 관리자 모드 · 오버헤드 준비 자세 검증용 */
   tutorialStart: (from) => startTutorial(from || 'test'),
-  tutorialDef: () => TUTORIAL_STEPS.map((s) => ({ id: s.id, title: s.title, kicker: s.kicker, guide: s.guide, anyHit: !!s.anyHit, timeLimit: s.timeLimit || 9, slow: s.slow != null ? s.slow : TUTORIAL_SHUTTLE_SLOW })),
+  tutorialDef: () => TUTORIAL_STEPS.map((s) => ({ id: s.id, no: s.no, title: s.title, cue: s.cue, guide: s.guide, expect: (s.expect || []).slice(), timeLimit: s.timeLimit || 14, slow: s.slow != null ? s.slow : TUTORIAL_SHUTTLE_SLOW })),
   nineStreakInfo: () => ({ every: STREAK_KEY_EVERY || 15, remain: streakKeyRemain(Math.max(0, (save.profile && save.profile.streak) | 0)) }),
   tutorialSkip: () => finishTutorial('skip'),
   tutorialState: () => {
     const t = G.tutorial;
     const el = document.getElementById('tut-guide');
-    const gd = el ? { hidden: el.classList.contains('hidden'), dir: (el.className.match(/dir-(\w+)/) || [])[1] || '', pow: (el.className.match(/pow-(\w+)/) || [])[1] || '',
-      no: (document.getElementById('tut-no') || {}).textContent || '', title: (document.getElementById('tut-title') || {}).textContent || '',
-      kicker: (document.getElementById('tut-kicker') || {}).textContent || '', label: (document.getElementById('tut-label') || {}).textContent || '',
-      hint: (document.getElementById('tut-hint') || {}).textContent || '', skip: !!(document.getElementById('tut-skip') && !document.getElementById('tut-skip').classList.contains('hidden')),
-      arrowAnim: (() => { try { const a = document.getElementById('tut-finger'); const cs = getComputedStyle(a); return cs.animationName || ''; } catch (e) { return ''; } })(),
-      pad: !!(document.getElementById('tut-pad') && !document.getElementById('tut-pad').classList.contains('hidden')) } : null;
+    const q = (id) => document.getElementById(id);
+    const ar = q('tw-arrow');
+    const gd = el ? { hidden: el.classList.contains('hidden'),
+      no: (q('tut-no') || {}).textContent || '', title: (q('tut-title') || {}).textContent || '', cue: (q('tut-kicker') || {}).textContent || '',
+      skip: !!(q('tut-skip') && !q('tut-skip').classList.contains('hidden')),
+      dir: ar ? (ar.classList.contains('down') ? 'down' : 'up') : '', strong: !!(ar && ar.classList.contains('strong')),
+      arrowOp: ar ? +(+getComputedStyle(ar).opacity).toFixed(2) : 0,
+      prog: [...document.querySelectorAll('#tw-prog i')].map((i) => (i.classList.contains('done') ? 'd' : (i.classList.contains('cur') ? 'c' : 'x'))).join(''),
+      okShown: !!(q('tw-ok') && q('tw-ok').classList.contains('show')), okTxt: (q('tw-ok-txt') || {}).textContent || '',
+      hint: (q('tw-hint') || {}).textContent || '', hintShown: !!(q('tw-hint') && q('tw-hint').classList.contains('show')),
+      oldFinger: !!q('tut-finger'), oldTip: !!q('tut-tip'), oldPad: !!q('tut-pad'), oldLabel: !!q('tut-label') } : null;
     const tutEnd = document.getElementById('tutend');
     const tutEndOk = !!(tutEnd && !tutEnd.classList.contains('hidden'));
     if (!t) return { active: false, exists: false, doneTut: tutEndOk, doneText: tutEndOk ? tutEnd.innerText : '',
@@ -9387,9 +9386,11 @@ window.__SR = {
   },
   /* v1.28.37 — 타구음 합성 경로 검증용 */
   sfxHit: (kind, power, evo) => { sfx.hit(kind, power == null ? 1 : power, evo || 0); return sfx.stat; },
+  /* v1.29.24 — 검증용: 효과음 누적 카운터(튜토리얼 경쾌한 차임 chime 등) */
+  sfxStat: () => sfx.stat,
   sfxUnlock: () => { try { sfx.unlock(); } catch (e) {} return sfx.ctx ? sfx.ctx.state : null; },
   guide: () => ({ x: G.guide.x, z: G.guide.z, on: G.guide.on, in: G.guide.in, t: G.incoming ? G.incoming.t : null }),
-  /* v1.29.23 — 검증용: 예고선만 켜고 끄고 대비(픽셀 차이)를 재기 위한 토글 */
+  /* v1.29.24 — 검증용: 예고선만 켜고 끄고 대비(픽셀 차이)를 재기 위한 토글 */
   arcVis: (v) => { shuttleView.arc.visible = !!v; shuttleView.arcLine.visible = !!v; return true; },
   /* v1.28.37 — 예상 궤적 아크(가이드 ON일 때만 보이는 점선 포물선) 상태 */
   guideArc: () => { const p = shuttleView.arcPos, n = shuttleView.arc.geometry.drawRange.count;
@@ -9451,7 +9452,7 @@ window.__SR = {
     evalFor: (diffKey, kind) => { const d = DIFF[diffKey] || activeDiff(); const h = aiHabitEval(d); return { habitZ: h.habitZ, antic: h.anticFor(kind) }; },
     baseZ: (px) => +opponent.basePosition(px == null ? P.x : px).z.toFixed(3),
   },
-  /* v1.29.23 — 같은 코너 연속 공격 예측 이동 검증용 */
+  /* v1.29.24 — 같은 코너 연속 공격 예측 이동 검증용 */
   aiCorner: {
     state: (diffKey) => {
       const d = aiCornerDiff(diffKey);
@@ -9642,7 +9643,7 @@ window.__SR = {
   ind: () => {
     const el = document.getElementById('shuttle-ind');
     const ar = document.getElementById('si-arrow');
-    /* v1.29.23 — 착지/아웃 예상 칩(#land-ind)은 완전 제거됨(DOM 0 · 표시 0) */
+    /* v1.29.24 — 착지/아웃 예상 칩(#land-ind)은 완전 제거됨(DOM 0 · 표시 0) */
     return {
       show: !!(el && el.classList.contains('show')),
       left: el && el.style.left,
@@ -9711,7 +9712,7 @@ window.__SR = {
     skipIntro: () => { if (G.bossIntro) { G.bossIntro.t0 = -1e9; return true; } return false; },
     start: () => startLeaguePromo(),
     rewardText: (b) => bossRewardText(b),
-    /* v1.29.23 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
+    /* v1.29.24 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
     grantReward: (slot) => { const b = bossOfSlot(slot == null ? currentBossSlot() : slot); const r = grantBossReward(b, slot == null ? currentBossSlot() : slot | 0); try { ui.renderChests(); ui._updateTopBar(); } catch (e) {} return { keys: r.keys, chest: r.chest, premium: r.premium, title: r.title }; },
   },
   startChallenge: (i) => startChallenge(i),
@@ -9884,9 +9885,9 @@ window.__SR = {
     if (id && n != null) { save.skills.shards[id] = Math.max(0, (save.skills.shards[id] || 0) + (n | 0)); persist(); }
     return Object.assign({}, save.skills.shards);
   },
-  /* v1.29.23 — 파츠 SVG 아이콘 검증용 */
+  /* v1.29.24 — 파츠 SVG 아이콘 검증용 */
   partIcon: (part, skinId) => { const sk = skinById(skinId); return sk ? partIconImg(part, sk) : ''; },
-  /* v1.29.23 — ✨ 등급별 파편 · 파편 합성 검증용 (기존 evolve: 라켓 진화와 이름 충돌 피해 evolveShard) */
+  /* v1.29.24 — ✨ 등급별 파편 · 파편 합성 검증용 (기존 evolve: 라켓 진화와 이름 충돌 피해 evolveShard) */
   evolveShard: {
     info: () => evolveInfo(),
     try: (key, rng) => { const r = evolveByShards(key, rng); try { ui.renderBag(); if (ui._evolveOpen) ui.renderEvolveSheet(); } catch (e) { /* 무시 */ } return r; },
@@ -9902,7 +9903,7 @@ window.__SR = {
     result: () => (ui.craftResultState ? ui.craftResultState() : null),
     closeResult: () => { try { return ui.closeCraftResult(); } catch (e) { return false; } },
   },
-  /* v1.29.23 — 2년 밸런스 수치(정적 검증 보조) */
+  /* v1.29.24 — 2년 밸런스 수치(정적 검증 보조) */
   balance: () => {
     let expTotal = 0; for (let lv = 1; lv < LEVEL.MAX; lv += 1) expTotal += LEVEL.expFor(lv);
     let statOne = 0; for (let lv = STAT.MIN; lv < STAT.MAX; lv += 1) statOne += statCost(lv);
@@ -9933,7 +9934,7 @@ window.__SR = {
     } : null),
   },
   racketBonus: () => Object.assign({}, racketBonus(), { grade: racketGrade() }),
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 검증용 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 검증용 */
   collection: {
     state: () => Object.assign({}, collectionState()),
     owned: () => collectionOwnedIds(),

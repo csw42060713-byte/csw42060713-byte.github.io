@@ -4,6 +4,8 @@
  * ============================================================ */
 import {
   PARTS, SLOTS, BODIES, STAT, REWARD, KEY, statCost, freePart, partRow, partPrice, partName, TECHNIQUES,
+  /* v1.29.24 — 등급별 통일 가격표(일반 1,000 · 고급 2,000 · 레어 5,000 · 에픽 10,000 · 레전드 20,000 G) */
+  PART_PRICE_BY_GRADE, partPriceOfGrade,
   EVOLVE, evoStage, TACTICS, TACTIC_MAX, RANKS, COURT_SKINS, COURT_SKIN_IDS, courtCostOf, SKILLS, SKILL_MAX, LEVEL,
   ARENAS, arenaIndex, CHEST_TYPES, CHEST_SLOTS, PART_RARITY_ORDER, rarityAllowed,
   SLOT_BONUS_STATS, partBonusList, RACKET_BONUS_CAP, RACKET_SKINS, skinById, skinRarityPool, skinParts, TROPHY_ROAD,
@@ -12,15 +14,15 @@ import {
   SKIN_GRADES, SKIN_GRADE_BY_KEY, SKIN_GRADE_BY_NUM, skinGradeOf, skinGradeNum,
   CHEST_GRADE_DROP, CHEST_GRADE_SKIN_PCT, CHEST_GRADE_BONUS, chestLegendOddsPct, CHEST_NOSKIN_BONUS,
   skinBonusLines, skinPassive,
-  /* v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 */
+  /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   collectionTotals, collectionBonusOf,
   EMOTES, EMOTE_FREE_IDS, EMOTE_COST, EMOTE_DROP_CHANCE, emoteById,
   VICTORY_CELEBS, celebById,
   ATTENDANCE_DAYS, ATTENDANCE_SPECIAL_DAYS, attendanceRewardOf, ATTENDANCE_REWARDS, attendanceRewardFullText,
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, trophyRewardParts, trophyRewardFullText, trophyRewardShortText,
-  /* v1.29.23 — ✨ 등급별 파편(중복 파츠 = 그 등급 파편 +1) · 파편 합성 · 발사기 일일 상한 · 트로피 5,000 상한 */
+  /* v1.29.24 — ✨ 등급별 파편(중복 파츠 = 그 등급 파편 +1) · 파편 합성 · 발사기 일일 상한 · 트로피 5,000 상한 */
   FEEDER, TROPHY_MAX, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, SHARD_EVOLVE, shardEvolveTier, shardEvolveChance,
-} from './config.js?v=1.29.23';
+} from './config.js?v=1.29.24';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -44,12 +46,12 @@ function defaultSave() {
     keys: KEY.start,
     /* v1.28.91 — skins.pieces: 개별 보유 파츠 id(`${skinId}:${part}`) · equippedParts: 파츠별 장착 id · owned: 4/4 풀세트 스킨 */
     skins: { owned: [], pieces: [], equippedParts: {} },
-    /* v1.29.23 — ✨ 스킨 파편(구버전 전용: v1.29.23 에서 등급별 파편 일반(n)으로 1회 무손실 이전 후 0 고정) */
+    /* v1.29.24 — ✨ 스킨 파편(구버전 전용: v1.29.24 에서 등급별 파편 일반(n)으로 1회 무손실 이전 후 0 고정) */
     skinShards: 0,
-    /* v1.29.23 — ✨ 등급별 파편(중복 파츠 1개 = 그 등급 파편 +1) · craftPity(합성 단계별 연속 실패 보정 횟수) */
+    /* v1.29.24 — ✨ 등급별 파편(중복 파츠 1개 = 그 등급 파편 +1) · craftPity(합성 단계별 연속 실패 보정 횟수) */
     gradeShards: { n: 0, a: 0, r: 0, e: 0, l: 0, h: 0 },
     craftPity: {},
-    /* v1.29.23 — 훈련장 6구질 발사기 일일 보상 누적(KST 날짜 · 하루 최대 500G · 200EXP) */
+    /* v1.29.24 — 훈련장 6구질 발사기 일일 보상 누적(KST 날짜 · 하루 최대 500G · 200EXP) */
     feederDaily: { date: '', gold: 0, exp: 0 },
     /* v1.28.66 — 영구 해금한 코트 스킨(실내 체육관은 기본 보유, 해변·나이트 네온은 🔑 10개로 해금) */
     courtsOwned: ['gym'],
@@ -97,9 +99,9 @@ function defaultSave() {
     trophyRoad: { claimed: [] },
     /* v1.28.91 — 🔥 조 승급 보스전: cleared{'0'..'4'} 격파 기록 · retry(패배 직후 즉시 재도전 슬롯) · titles(보유 칭호·배지) */
     boss: { cleared: {}, retry: null, titles: [] },
-    /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1) · v1.29.23 — 30일 캘린더(claimed: 받은 날 번호 1~30 · claimDate: 마지막 수령 KST 날짜로 하루 1회 제한) */
+    /* v1.28.70 — 📅 누적 출석(하루 1회 KST 날짜 기준 +1) · v1.29.24 — 30일 캘린더(claimed: 받은 날 번호 1~30 · claimDate: 마지막 수령 KST 날짜로 하루 1회 제한) */
     attendance: { last: '', days: 0, claimed: [], claimDate: '', month: '' },
-    /* v1.29.23 — 📅 오늘의 상점 6칸 당일 고정 저장(무언가 사도 그날 구성이 바뀌지 않음 · 자정에 새 날짜로 교체) */
+    /* v1.29.24 — 📅 오늘의 상점 6칸 당일 고정 저장(무언가 사도 그날 구성이 바뀌지 않음 · 자정에 새 날짜로 교체) */
     dailyShop: { date: '', topGrade: '', offers: [] },
     emotes: { owned: ['fist'], equipped: 'fist' },
     celebs: { owned: [], equipped: '' },
@@ -189,7 +191,7 @@ export const save = (() => {
   if (!obj(s.settings)) s.settings = clone(base0.settings);
   if (s.settings.lobbyMode !== '3d') s.settings.lobbyMode = '2d';   /* v1.28.91 — 로비 화면: 기본 2D 키아트 · 설정에서 3D 전환 */
   if (['normal', 'sharp', 'max'].indexOf(s.settings.gfxQuality) < 0) s.settings.gfxQuality = 'normal';   /* v1.28.91 — 그래픽 화질: 보통 1.75(기본·안전) / 선명 2.0 / 최고 2.25 — A25 WebGL OOM 방지 위해 기본 1.75 */
-  if (s.settings.lang !== 'en' && s.settings.lang !== 'ko') s.settings.lang = 'ko';   /* v1.29.23 — 🌐 즉시 번역 언어('ko' | 'en') · i18n.js 가 localStorage('cs_lang') 와 함께 동기화 */
+  if (s.settings.lang !== 'en' && s.settings.lang !== 'ko') s.settings.lang = 'ko';   /* v1.29.24 — 🌐 즉시 번역 언어('ko' | 'en') · i18n.js 가 localStorage('cs_lang') 와 함께 동기화 */
   if (s.playerGender !== 'female' && s.playerGender !== 'male') s.playerGender = 'male';   // v1.28.57 — 손상/구 저장본 보정
   /* v1.28.76 — 시우·하린 2톱 기본 승격 마이그레이션(멱등):
    *  · 신규 유저(localStorage 비어 있음) → defaultSave().avatar = 'siwoo'
@@ -274,7 +276,7 @@ export const save = (() => {
   if (!hadTrophy) {
     s.trophy = hadRaw ? Math.max(0, Math.min(3000, Math.round(((num(s.rating, 1000) - 950) * 2)))) : 0;
   }
-  s.trophy = Math.max(0, Math.min(TROPHY_MAX, Math.round(num(s.trophy, 0))));   /* v1.29.23 — 트로피 상한 5,000 */
+  s.trophy = Math.max(0, Math.min(TROPHY_MAX, Math.round(num(s.trophy, 0))));   /* v1.29.24 — 트로피 상한 5,000 */
   if (!obj(s.skills.shards)) s.skills.shards = clone(base0.skills.shards);
   SKILL_IDS.forEach((id) => {
     s.skills.shards[id] = Math.max(0, Math.round(num(s.skills.shards[id], 0)));
@@ -302,7 +304,7 @@ export const save = (() => {
     return { type: c.type, state: st, endsAt: Math.max(0, Math.round(num(c.endsAt, 0))) };
   });
   s.chests.unlocking = s.chests.slots.findIndex((c) => c && c.state === 'unlocking');
-  /* v1.29.23 — 손상된 보관함(inbox) 방어: 문자열·null·잘못된 상자 타입이면 빈 배열로 정리(열 때 예외 0) */
+  /* v1.29.24 — 손상된 보관함(inbox) 방어: 문자열·null·잘못된 상자 타입이면 빈 배열로 정리(열 때 예외 0) */
   if (!Array.isArray(s.chests.inbox)) s.chests.inbox = [];
   s.chests.inbox = s.chests.inbox.filter((t) => typeof t === 'string' && !!CHEST_TYPES[t]).slice(0, 60);
   s.chests.opened = Math.max(0, Math.round(num(s.chests.opened, 0)));
@@ -340,10 +342,10 @@ export const save = (() => {
   if (!obj(s.skins.equippedParts)) s.skins.equippedParts = {};
   Object.keys(s.skins.equippedParts).forEach((k) => {
     const id = s.skins.equippedParts[k];
-    if (id === '') return;   /* v1.29.23 — '' = 사용자가 '내 파츠' 탭에서 해제한 슬롯 표시(유지) */
+    if (id === '') return;   /* v1.29.24 — '' = 사용자가 '내 파츠' 탭에서 해제한 슬롯 표시(유지) */
     if (SKIN_PART_ORDER.indexOf(k) < 0 || !pieceById(id) || s.skins.pieces.indexOf(id) < 0) delete s.skins.equippedParts[k];
   });
-  /* v1.29.23 — ✨ 등급별 파편 · 합성 실패 보정 횟수(기존 저장본 호환)
+  /* v1.29.24 — ✨ 등급별 파편 · 합성 실패 보정 횟수(기존 저장본 호환)
    *  · 구버전 save.skinShards 는 버리지 않고 일반(n) 파편으로 1:1 무손실 이전 후 0으로 정리(재진입 중복 변환 0)
    *  · 구버전 evolvePity(단계별 실패 보정)는 craftPity 로 그대로 이어받습니다 */
   if (!obj(s.gradeShards)) s.gradeShards = { n: 0, a: 0, r: 0, e: 0, l: 0, h: 0 };
@@ -420,10 +422,10 @@ export const save = (() => {
   s.challenge.meta.cleanBest = Math.max(s.challenge.meta.cleanStreak, Math.round(num(s.challenge.meta.cleanBest, 0)));
   s.challenge.keyClaimed = !!s.challenge.keyClaimed;
   /* v1.28.70 — 출석 · 감정표현 · 승리 세리머니 마이그레이션/보정
-   *  v1.29.23 — 30일 출석 캘린더: claimed 는 '받은 날 번호(1~30)' 배열. 구 마일스톤 id(att5/att10/att30)는 해당 일자로 이전 */
+   *  v1.29.24 — 30일 출석 캘린더: claimed 는 '받은 날 번호(1~30)' 배열. 구 마일스톤 id(att5/att10/att30)는 해당 일자로 이전 */
   if (!obj(s.attendance)) s.attendance = clone(base0.attendance);
   if (typeof s.attendance.last !== 'string') s.attendance.last = '';
-  if (typeof s.attendance.month !== 'string') s.attendance.month = '';   /* v1.29.23 — 월간 캘린더 사이클(KST YYYY-MM) */
+  if (typeof s.attendance.month !== 'string') s.attendance.month = '';   /* v1.29.24 — 월간 캘린더 사이클(KST YYYY-MM) */
   s.attendance.days = Math.max(0, Math.round(num(s.attendance.days, 0)));
   if (typeof s.attendance.claimDate !== 'string') s.attendance.claimDate = '';
   if (!Array.isArray(s.attendance.claimed)) s.attendance.claimed = [];
@@ -535,14 +537,14 @@ export function addKeys(n) {
 }
 
 /* ---------------- v1.28.70 — 📅 출석 (하루 1회 접속 +1 · KST YYYY-MM-DD 중복 방지) ----------------
- * v1.29.23 — 30일 출석 캘린더: 1~30일 격자 · 하루 1회(KST) 수령 · 30일 완주 = 마스터 상자 */
+ * v1.29.24 — 30일 출석 캘린더: 1~30일 격자 · 하루 1회(KST) 수령 · 30일 완주 = 마스터 상자 */
 /** KST(UTC+9) 기준 오늘 날짜 YYYY-MM-DD — 기기 시간대와 무관하게 한국 날짜로 셉니다 */
 export function kstDateStr(ms) {
   const d = new Date((typeof ms === 'number' ? ms : Date.now()) + 9 * 3600 * 1000);
   const p = (n) => String(n).padStart(2, '0');
   return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
 }
-/** v1.29.23 — KST 월 키(YYYY-MM): 30일 출석 캘린더는 달마다 새 사이클로 자동 리셋됩니다 */
+/** v1.29.24 — KST 월 키(YYYY-MM): 30일 출석 캘린더는 달마다 새 사이클로 자동 리셋됩니다 */
 export function kstMonthStr(ms) { return kstDateStr(ms).slice(0, 7); }
 function _attNorm() {
   const a = save.attendance || (save.attendance = { last: '', days: 0, claimed: [], claimDate: '', month: '' });
@@ -551,8 +553,8 @@ function _attNorm() {
   if (typeof a.month !== 'string') a.month = '';
   return a;
 }
-/** v1.29.23 — 달(KST YYYY-MM)이 바뀌면 출석 캘린더를 새 사이클로 리셋(1일차부터 다시)
- *  v1.29.23 — 시계를 이전 달로 되돌려도(날짜 조작) 달이 다시 열리지 않도록 '앞으로 간 달'에만 리셋합니다. */
+/** v1.29.24 — 달(KST YYYY-MM)이 바뀌면 출석 캘린더를 새 사이클로 리셋(1일차부터 다시)
+ *  v1.29.24 — 시계를 이전 달로 되돌려도(날짜 조작) 달이 다시 열리지 않도록 '앞으로 간 달'에만 리셋합니다. */
 function _attMonth(ms) {
   const a = _attNorm();
   const m = kstMonthStr(ms);
@@ -565,7 +567,7 @@ function _attMonth(ms) {
   return a;
 }
 /** 접속 출석 체크 — 오늘(KST) 첫 접속이면 누적 출석일 +1 (하루 한 번만).
- *  v1.29.23 — 오늘 > 마지막 날짜일 때만 누적합니다(예전에는 날짜가 다르기만 하면 늘어나서
+ *  v1.29.24 — 오늘 > 마지막 날짜일 때만 누적합니다(예전에는 날짜가 다르기만 하면 늘어나서
  *  기기 시계를 어제↔오늘로 오가게 하면 하루에 여러 일차 보상을 연속 수령할 수 있었습니다). */
 export function attendanceTick(ms) {
   const today = kstDateStr(ms);
@@ -589,7 +591,7 @@ export function attendanceState(ms) {
   const days = Math.max(0, a.days | 0);
   const claimed = a.claimed.filter((d) => d >= 1 && d <= ATTENDANCE_DAYS).slice().sort((x, y) => x - y);
   const nextDay = attendanceNextDay();
-  /* v1.29.23 — 수령일보다 오늘이 같거나 이전(시계 되돌림)이면 오늘 이미 받은 것으로 간주 */
+  /* v1.29.24 — 수령일보다 오늘이 같거나 이전(시계 되돌림)이면 오늘 이미 받은 것으로 간주 */
   const claimedToday = !!a.claimDate && today <= a.claimDate;
   const done = nextDay == null;
   const canClaimToday = !!nextDay && !claimedToday && days >= nextDay;
@@ -614,13 +616,13 @@ export function attendanceState(ms) {
   return {
     days, today, last: a.last || '', claimDate: a.claimDate || '', claimed, claimedCount: claimed.length, total: ATTENDANCE_DAYS,
     nextDay, nextReward, next, cells, done, claimedToday, canClaimToday, claimable: canClaimToday ? 1 : 0,
-    month: a.month || '', cycle: a.month || '',   /* v1.29.23 — 월간 캘린더 사이클(KST YYYY-MM) */
+    month: a.month || '', cycle: a.month || '',   /* v1.29.24 — 월간 캘린더 사이클(KST YYYY-MM) */
   };
 }
 /** 30일 출석 캘린더 1일 수령 — 하루 1회(KST) · 다음 일차만 · 누적 출석일 이상일 때만
  *  · 평소: 💰150G / 일반 상자 / 레어 상자 번갈아 · 5·15·25일: 에픽 상자 + 🔑1 · 10·20일: 에픽 상자 + 300G · 30일: 마스터 상자 + 🔑2 + 500G
  *  · ⛔ 선수·레전드·프리미엄 박스는 절대 지급하지 않음
- *  · v1.29.23 — 출석 보상 상자는 슬롯·대기 시간·열쇠 없이 수령 즉시 개봉(openChestDirect):
+ *  · v1.29.24 — 출석 보상 상자는 슬롯·대기 시간·열쇠 없이 수령 즉시 개봉(openChestDirect):
  *    내 상자 4칸과 무관하게 슬롯을 쓰지 않고 바로 추첨·지급, 열쇠 차감 0 (사용자: "출석보상 상자는 바로까져야해" "시간기다리지 않고") */
 export function claimAttendance(day, ms) {
   const today = kstDateStr(ms);
@@ -632,7 +634,7 @@ export function claimAttendance(day, ms) {
   day = Math.round(Number(day));
   if (!(day >= 1 && day <= ATTENDANCE_DAYS)) return { ok: false, reason: 'day', day, days };
   if (a.claimed.indexOf(day) >= 0) return { ok: false, reason: 'claimed', day, days, keys: keysCount() };
-  /* v1.29.23 — 오늘이 마지막 수령일과 같거나 이전이면 거부(시계를 되돌려 하루에 여러 일차를 받는 구멍 차단) */
+  /* v1.29.24 — 오늘이 마지막 수령일과 같거나 이전이면 거부(시계를 되돌려 하루에 여러 일차를 받는 구멍 차단) */
   if (a.claimDate && today <= a.claimDate) return { ok: false, reason: 'today', day, days, claimedToday: true, nextDay, keys: keysCount() };
   if (day !== nextDay) return { ok: false, reason: 'order', day, nextDay, days };
   if (days < day) return { ok: false, reason: 'locked', day, days, remain: day - days, nextDay, keys: keysCount() };
@@ -642,7 +644,7 @@ export function claimAttendance(day, ms) {
   let keysAfter = keysBefore, coinsAfter = coinsBefore;
   if (rw.keys) keysAfter = addKeys(rw.keys);
   if (rw.gold) { save.coins = (save.coins || 0) + rw.gold; save.earned = (save.earned || 0) + rw.gold; coinsAfter = save.coins; }
-  /* v1.29.23 — 출석 상자는 내 상자 4칸을 쓰지 않고(빈 칸이어도·꽉 차 있어도) 수령 즉시 개봉:
+  /* v1.29.24 — 출석 상자는 내 상자 4칸을 쓰지 않고(빈 칸이어도·꽉 차 있어도) 수령 즉시 개봉:
    *  · 먼저 수령 기록(claimed/claimDate)을 확정·persist 해 중복 수령을 원천 차단한 뒤 openChestDirect 로 추첨·지급
    *  · 대기 시간 0초 · 🔑 열쇠 차감 0 (openChestDirect 는 keys/slots 를 건드리지 않음) */
   a.claimed.push(day);
@@ -780,7 +782,7 @@ export function addCoins(n) {
 }
 export function canAfford(n) { return save.coins >= n; }
 export function spend(n) {
-  /* v1.29.23 — NaN·음수·0 방어(예전에는 NaN 이면 비교가 false 라 save.coins -= NaN → 재화가 NaN 으로 깨짐) */
+  /* v1.29.24 — NaN·음수·0 방어(예전에는 NaN 이면 비교가 false 라 save.coins -= NaN → 재화가 NaN 으로 깨짐) */
   n = Math.round(Number(n) || 0);
   if (!(n > 0)) return false;
   if (save.coins < n) return false;
@@ -1022,7 +1024,7 @@ export function spendShards(id, n) {
  *   3~4연승 +2 · 5~9연승 +4 · 10~14연승 +6 · 15연승 이상 +8
  *   (하위 조 친선 도전·도장깨기·1:1 친선·훈련은 연승 정산 대상이 아니라 보너스도 없음 · 기존 15연승 🔑+1 유지) */
 export function streakTrophyBonus(streak) {
-  /* v1.29.23 — 연승 트로피 보너스 축소: 2/4/6/8 → 최대 +1 (트로피 5,000 상한과 함께 초보 친화적) */
+  /* v1.29.24 — 연승 트로피 보너스 축소: 2/4/6/8 → 최대 +1 (트로피 5,000 상한과 함께 초보 친화적) */
   const st = Math.max(0, Math.floor(Number(streak) || 0));
   return st >= 3 ? 1 : 0;
 }
@@ -1037,7 +1039,7 @@ export function unlockedLeague() {
 }
 export function addTrophy(delta) {
   const before = save.trophy || 0;
-  let after = Math.max(0, Math.min(TROPHY_MAX, Math.round(before + (delta || 0))));   /* v1.29.23 — 트로피 상한 5,000 */
+  let after = Math.max(0, Math.min(TROPHY_MAX, Math.round(before + (delta || 0))));   /* v1.29.24 — 트로피 상한 5,000 */
   const unl = unlockedLeague();
   const cap = leagueCap(unl);
   /* v1.28.57 — 상위 조 승급전을 통과하기 전에는 커트라인에서 트로피가 cap 됩니다 */
@@ -1121,7 +1123,7 @@ export function trophyRoadClaimed() {
 export function rewardText(m) {
   return trophyRewardFullText(m);
 }
-/** 현재 트로피 기준 각 마일스톤 상태: claimed | claimable | locked (v1.29.23 — 100~5,000 · 상자/열쇠/골드/칭호 복합 보상) */
+/** 현재 트로피 기준 각 마일스톤 상태: claimed | claimable | locked (v1.29.24 — 100~5,000 · 상자/열쇠/골드/칭호 복합 보상) */
 export function trophyRoadRows() {
   const t = save.trophy || 0;
   const claimed = trophyRoadClaimed();
@@ -1204,7 +1206,7 @@ export function grantChestSafe(type) {
     persist();
     return { ok: true, slot: idx, type, def: CHEST_TYPES[type], inbox: false };
   }
-  /* v1.29.23 — 손상된 저장본(inbox 비배열)에서도 예외 없이 보관 */
+  /* v1.29.24 — 손상된 저장본(inbox 비배열)에서도 예외 없이 보관 */
   if (!Array.isArray(save.chests.inbox)) save.chests.inbox = [];
   save.chests.inbox.push(type);
   persist();
@@ -1333,8 +1335,8 @@ export function rollChestSkin(def, arenaIdx, rng, opt) {
   }
   const skinGrade = rollSkinGradeForChest(chestGrade, rnd);
   const gDef = SKIN_GRADE_BY_NUM[skinGrade] || SKIN_GRADE_BY_NUM[1];
-  /* v1.29.23 — 중복 허용: 그 등급 스킨들의 4파츠(프레임·거트·그립·샤프트) 중 하나를 균등 추첨합니다.
-   *  · v1.29.23 — 이미 보유한 파츠가 다시 당첨되면 '그 등급 파편 +1개'(DUP_SHARDS=1) + 소량 골드(DUP_GOLD)로 자동 전환!
+  /* v1.29.24 — 중복 허용: 그 등급 스킨들의 4파츠(프레임·거트·그립·샤프트) 중 하나를 균등 추첨합니다.
+   *  · v1.29.24 — 이미 보유한 파츠가 다시 당첨되면 '그 등급 파편 +1개'(DUP_SHARDS=1) + 소량 골드(DUP_GOLD)로 자동 전환!
    *  · opt.guaranteePiece(온보딩 첫 상자)만 미보유 파츠 1개 100% 확정 지급. */
   const pool = piecesOfGrade(gDef.key);
   const ownedPiecesNow = (save.skins && Array.isArray(save.skins.pieces)) ? save.skins.pieces : [];
@@ -1412,7 +1414,7 @@ export function equippedPieceOf(part) { const m = (save.skins && save.skins.equi
 export function isPieceEquipped(pieceId) {
   const pi = pieceById(pieceId);
   if (!pi) return false;
-  /* v1.29.23 — equippedParts 에 그 부위 키가 있으면(해제 표시 '' 포함) 그것이 기준입니다.
+  /* v1.29.24 — equippedParts 에 그 부위 키가 있으면(해제 표시 '' 포함) 그것이 기준입니다.
    *  (해제 후 기본값과 같은 값을 쓰는 파츠가 '장착 중'으로 되살아나지 않게) */
   const epm = (save.skins && save.skins.equippedParts) || {};
   if (Object.prototype.hasOwnProperty.call(epm, pi.part)) return epm[pi.part] === pieceId;
@@ -1435,14 +1437,14 @@ function _grantPieceRaw(pieceId) {
   let fullSet = false;
   if (have >= SKIN_PART_ORDER.length && save.skins.owned.indexOf(pi.skinId) < 0) {
     save.skins.owned.push(pi.skinId); fullSet = true;
-    /* v1.29.23 — 새 4/4 세트 완성 → 보유효과 활성화 축하 토스트 큐(어느 경로로 완성했든 1회) */
+    /* v1.29.24 — 새 4/4 세트 완성 → 보유효과 활성화 축하 토스트 큐(어느 경로로 완성했든 1회) */
     _collToastQ.push({ skinId: pi.skinId, name: (skinById(pi.skinId) || {}).name || pi.skinName || pi.skinId });
   }
   return { ok: true, piece: pi, owned: have, total: SKIN_PART_ORDER.length, fullSet };
 }
 
 /* ============================================================
- * v1.29.23 — ✨ 도감 4/4 세트 완성 보유효과 (Collection Bonus) 상태
+ * v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 (Collection Bonus) 상태
  *   · '보유효과'는 4/4 파츠를 모두 보유(=save.skins.owned 풀세트)한 스킨마다 영구 적용됩니다.
  *   · 장착(equip)과 무관 — 장착을 해제해도 그대로 유지됩니다.
  * ============================================================ */
@@ -1467,7 +1469,7 @@ export function grantSkinPiece(pieceId) {
   return r;
 }
 /** 파츠 1개 장착 — 해당 슬롯만 바꾸고, 4파츠가 모두 같은 스킨이면 장착 스킨으로 표시 */
-/** v1.29.23 — 파츠 장착 해제: 그 슬롯을 기본 라켓 파츠로 되돌리고 장착 기록을 지웁니다 (내 파츠 탭 1탭 토글용) */
+/** v1.29.24 — 파츠 장착 해제: 그 슬롯을 기본 라켓 파츠로 되돌리고 장착 기록을 지웁니다 (내 파츠 탭 1탭 토글용) */
 export function unequipSkinPiece(part) {
   if (SKIN_PART_ORDER.indexOf(part) < 0) return { ok: false, reason: 'part' };
   save.skins = save.skins || { owned: [], pieces: [], equippedParts: {} };
@@ -1543,7 +1545,7 @@ export function equipSkin(id) {
 }
 
 /* ============================================================
- * v1.29.23 — ✨ 등급별 파편 & 파편 합성
+ * v1.29.24 — ✨ 등급별 파편 & 파편 합성
  *   · 파편 1개 = 중복 파츠 1개 — 중복 당첨 시 그 파츠 등급의 파편 +1개 (save.gradeShards { n, a, r, e, l, h })
  *   · 등급별 합성 5단계: 일반→고급 2개 30%(+5%) · 고급→레어 3개 25%(+4%) · 레어→에픽 4개 20%(+3%)
  *     · 에픽→전설 5개 15%(+2%) · 전설→히든 6개 10%(+2%) — 보유 파츠는 절대 깨지지 않음!
@@ -1658,14 +1660,14 @@ export function evolveByShards(key, rng) {
 }
 
 /* ============================================================
- * v1.29.23 — 훈련장 6구질 발사기 일일 보상 상한 (하루 최대 500G · 200EXP · KST 자정 리셋)
+ * v1.29.24 — 훈련장 6구질 발사기 일일 보상 상한 (하루 최대 500G · 200EXP · KST 자정 리셋)
  *   · 상한을 넘으면 보상만 0으로 멈추고, 연습은 무료로 계속할 수 있습니다.
  * ============================================================ */
 export function feederDailyState(ms) {
   const date = kstDateStr(ms);
   if (!save.feederDaily || typeof save.feederDaily !== 'object') save.feederDaily = { date: '', gold: 0, exp: 0 };
   const f = save.feederDaily;
-  /* v1.29.23 — 날짜를 되돌려도(시계 조작) 상한이 초기화되지 않게 '앞으로 간 날짜'일 때만 리셋 */
+  /* v1.29.24 — 날짜를 되돌려도(시계 조작) 상한이 초기화되지 않게 '앞으로 간 날짜'일 때만 리셋 */
   if (!f.date || date > f.date) { f.date = date; f.gold = 0; f.exp = 0; }
   f.gold = Math.max(0, Math.round(Number(f.gold) || 0));
   f.exp = Math.max(0, Math.round(Number(f.exp) || 0));
@@ -1683,7 +1685,7 @@ export function feederDailyGrant(wantGold, wantExp, ms) {
 }
 
 /* ============================================================
- * v1.29.23 — 비매품 프리미엄 등급 박스 3종 (사용자 원본 아트 · 4파츠 풀세트 100% 확정)
+ * v1.29.24 — 비매품 프리미엄 등급 박스 3종 (사용자 원본 아트 · 4파츠 풀세트 100% 확정)
  *   · 박스 grades 확률(합계 100%)로 등급을 뽑고, 그 등급의 '미보유 풀세트' 하나를 4파츠 통째로 지급
  *   · 뽑은 등급에 미보유가 없으면 박스에 포함된 다른 등급의 미보유 풀세트를 지급(재정규화)
  *   · 박스에 포함된 등급 풀세트를 모두 보유(소진)하면 대량 스킬 조각 + 골드로 자동 전환
@@ -1748,7 +1750,7 @@ function _rollPremiumReward(type, opt) {
       skinBonus: skinBonusLines(sk.id), skinPassive: skinPassive(sk.id),
     };
   }
-  /* 소진 — v1.29.23 밸런스: 스킬 조각은 레벨업에서만! 프리미엄 박스 소진은 골드만 지급 */
+  /* 소진 — v1.29.24 밸런스: 스킬 조각은 레벨업에서만! 프리미엄 박스 소진은 골드만 지급 */
   const ex = def.exhausted || { shard: 0, gold: 500 };
   const shId = _pickShardSkill(rnd);
   const skDef = SKILLS.find((x) => x.id === shId) || { name: shId, icon: '🧩' };
@@ -1798,7 +1800,7 @@ export function awardPremiumChest(type, opt) {
  *  이미 비워진 슬롯은 { ok:false, reason:'empty' } → 연타·재개봉 중복 지급 차단. */
 /* v1.28.80 — 상자 보상 추첨·지급 코어(슬롯/열쇠 처리 없음)
  *  · openChestSlot(슬롯 상자)과 openChestDirect(트로피 로드 보상 즉시 개봉)가 함께 씁니다.
- *  v1.29.23 — premium 박스(챌린저/프로/그랜드 마스터)는 전용 _rollPremiumReward 로 분기 */
+ *  v1.29.24 — premium 박스(챌린저/프로/그랜드 마스터)는 전용 _rollPremiumReward 로 분기 */
 function _rollChestReward(type, opt) {
   opt = opt || {};
   const rnd = typeof opt.rng === 'function' ? opt.rng : Math.random;
@@ -1830,7 +1832,7 @@ function _rollChestReward(type, opt) {
   let skin = null;
   let bonusCoin = 0, bonusShards = 0;
   if (skinKind === 'none') {
-    /* 스킨 미등장 — 골드 +50% (v1.29.23 — 스킬 조각 +1장 보너스 제거: 조각은 레벨업에서만) */
+    /* 스킨 미등장 — 골드 +50% (v1.29.24 — 스킬 조각 +1장 보너스 제거: 조각은 레벨업에서만) */
     bonusCoin = Math.round(coin * ((CHEST_NOSKIN_BONUS.coinMul || 1.5) - 1));
     bonusShards = CHEST_NOSKIN_BONUS.shardAdd || 0;
     nSh += bonusShards;
@@ -1841,7 +1843,7 @@ function _rollChestReward(type, opt) {
     nSh += bonusShards;
     skin = Object.assign({}, rolled, { dup: false, dupShards: 0 });
   } else if (skinKind === 'dup') {
-    /* v1.29.23 — 중복 파츠 당첨: 그 등급 파편 +1개(파편 1개 = 중복 파츠 1개) + 소량 골드 자동 전환(파츠는 그대로 보유) */
+    /* v1.29.24 — 중복 파츠 당첨: 그 등급 파편 +1개(파편 1개 = 중복 파츠 1개) + 소량 골드 자동 전환(파츠는 그대로 보유) */
     bonusCoin = rolled.dupGold || 0;
     bonusShards = 0;
     const dGrade = (rolled.gradeKey && GRADE_SHARD_NAME[rolled.gradeKey]) ? rolled.gradeKey : 'n';
@@ -1868,7 +1870,7 @@ function _rollChestReward(type, opt) {
     skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,
     shards: nSh > 0 ? { id: shId, n: nSh, name: sk.name || shId, icon: sk.icon || '🧩' } : null,
     skin,
-    /* v1.29.23 — 중복 전환(등급별 파편 +1) 정보 · 현재 등급별 파편 보유량 */
+    /* v1.29.24 — 중복 전환(등급별 파편 +1) 정보 · 현재 등급별 파편 보유량 */
     dupShards: (skin && skin.dup) ? (skin.dupShards || 0) : 0,
     dupGold: (skin && skin.dup) ? (skin.dupGold || 0) : 0,
     dupShardGrade: (skin && skin.dup) ? (skin.dupShardGrade || 'n') : '',
@@ -1951,21 +1953,24 @@ export function shopOpenChest(type, opt) {
 function _shopHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 function _shopRng(seed) { let st = (seed >>> 0) || 1; return () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; }; }
 export const DAILY_SHOP_SKIN_PRICE = 1200;
-/* v1.29.23 — 오늘의 상점 새 가격표 (사용자 확정: "그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게" · "확정 구매는 랜덤 상자보다 비싸게")
- *   · 일반(n) 파츠 1개 = 500 G (골드 전용)
+/* v1.29.24 — 오늘의 상점 새 가격표 (사용자 확정: "그럼 500골드로 하고 에픽 전설같은건 열쇠로 사게" · "확정 구매는 랜덤 상자보다 비싸게")
+ *   · 일반(n) 파츠 1개 = 1,000 G (골드 전용 · v1.29.24 통일 가격표 PART_PRICE_BY_GRADE.n)
  *   · 스킬 조각 ×2 = 350 G · ×4 = 600 G (골드 전용)
  *   · 상위 파츠 1칸(매일 날짜 시드로 에픽 또는 전설 1칸) = 🔑 열쇠 전용(골드 구매 불가)
  *       에픽(e) 🔑 15 (마스터 상자 🔑10 의 1.5배) · 전설(l) 🔑 35 (선수 상자 🔑25 의 1.4배) — 확정 구매는 랜덤 상자보다 비쌉니다
  *   · 히든(h) 파츠는 레전드 상자(🔑 40) 전용 — 오늘의 상점에 나오지 않음(희소성 보호) */
-export const DAILY_SHOP_PART_PRICE = 500;
+/* v1.29.24 — 골드 구매 가격을 등급별 통일 가격표에 맞춥니다: 일반(n) 파츠 1개 = 1,000 G (500G → 1,000G) */
+export const DAILY_SHOP_PART_PRICE = PART_PRICE_BY_GRADE.n;
 export const DAILY_SHOP_PART_COUNT = 2;
-export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 3500 }, { n: 4, price: 6000 }];   /* v1.29.23 — 조각팩 350/600→3,500/6,000G */
+export const DAILY_SHOP_SHARD_PACKS = [{ n: 2, price: 3500 }, { n: 4, price: 6000 }];   /* v1.29.24 — 조각팩 350/600→3,500/6,000G */
 export const DAILY_SHOP_KEY_PRICE = { e: 15, l: 35 };
 export const DAILY_SHOP_KEY_GRADES = ['e', 'l'];
+/* v1.29.24 — 오늘의 상점 저장본 가격표 버전 (옛 500G 저장본 자동 갱신) */
+export const DAILY_SHOP_VER = 2;
 
 /** 오늘(KST)의 상점 6칸 — 날짜 문자열 시드로 결정적이라 같은 날에는 항상 같은 6개, 자정에 갱신
- *  v1.29.23 구성: [상위 파츠 1칸(에픽 🔑15 또는 전설 🔑35)] + [일반 파츠 1칸(500G)] + [스킬 조각 4칸(2종 × ×2 350G · ×4 600G)]
- *  → 해금 스킬이 1종뿐인 초반에는 모자란 칸을 일반 파츠(500G)로 채워 항상 6칸 유지 */
+ *  v1.29.24 구성: [상위 파츠 1칸(에픽 🔑15 또는 전설 🔑35)] + [일반 파츠 1칸(1,000G)] + [스킬 조각 4칸(2종 × ×2 3,500G · ×4 6,000G)]
+ *  → 해금 스킬이 1종뿐인 초반에는 모자란 칸을 일반 파츠(1,000G)로 채워 항상 6칸 유지 */
 export function dailyShopOffers(ms) {
   const date = kstDateStr(ms);
   const rnd = _shopRng(_shopHash('court-smash-daily-shop:' + date));
@@ -1988,7 +1993,7 @@ export function dailyShopOffers(ms) {
     for (let i = 0; i < partOrder.length; i++) { const id = partOrder[i]; if (!usedP[id]) { usedP[id] = 1; return id; } }
     return nPieces[0];
   };
-  /* v1.29.23 — 상위 파츠 1칸: 날짜 시드로 에픽(e) 또는 전설(l) 1종(히든 h 는 제외) · 미보유 파츠 우선 */
+  /* v1.29.24 — 상위 파츠 1칸: 날짜 시드로 에픽(e) 또는 전설(l) 1종(히든 h 는 제외) · 미보유 파츠 우선 */
   const topGrade = DAILY_SHOP_KEY_GRADES[Math.floor(rnd() * DAILY_SHOP_KEY_GRADES.length) % DAILY_SHOP_KEY_GRADES.length];
   const topAll = piecesOfGrade(topGrade).map((p) => p.id);
   const topFresh = topAll.filter((id) => ownP.indexOf(id) < 0);
@@ -1996,30 +2001,31 @@ export function dailyShopOffers(ms) {
   const topPiece = topPool[Math.floor(rnd() * topPool.length) % topPool.length] || topAll[0];
   const offers = [];
   offers.push({ kind: 'part', pieceId: topPiece, price: DAILY_SHOP_KEY_PRICE[topGrade], currency: 'key', rarity: topGrade });
-  /* 일반 파츠 1칸 — 500G (골드 전용) */
+  /* 일반 파츠 1칸 — 1,000G (골드 전용 · v1.29.24 통일 가격표) */
   offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE, currency: 'coin', rarity: 'n' });
   const skillIds = pick(skPool, Math.min(2, skPool.length));
   skillIds.forEach((id) => DAILY_SHOP_SHARD_PACKS.forEach((pk) => offers.push({ kind: 'shards', skillId: id, n: pk.n, price: pk.price, currency: 'coin' })));
-  /* 해금 스킬이 1개뿐인 초반에도 항상 6칸이 차도록 남는 칸은 일반 등급 파츠(500G)로 채움 */
+  /* 해금 스킬이 1개뿐인 초반에도 항상 6칸이 차도록 남는 칸은 일반 등급 파츠(1,000G)로 채움 */
   while (offers.length < 6) offers.push({ kind: 'part', pieceId: nextPart(), price: DAILY_SHOP_PART_PRICE, currency: 'coin', rarity: 'n' });
   offers.length = 6;
   /* 6칸 순서도 날짜 시드로 섞어 매일 다르게 */
   for (let i = offers.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = offers[i]; offers[i] = offers[j]; offers[j] = t; }
-  /* v1.29.23 — 오늘(ms 없음)의 상점은 저장본에 고정: 오늘의 상점에서 뭐 하나 사도 소유 목록이 바뀌며 6칸 구성이 바뀌지 않게 */
+  /* v1.29.24 — 오늘(ms 없음)의 상점은 저장본에 고정: 오늘의 상점에서 뭐 하나 사도 소유 목록이 바뀌며 6칸 구성이 바뀌지 않게 */
   if (ms == null) {
     try {
       const st = save.dailyShop;
-      /* v1.29.23 — 손상된 dailyShop(문자열·null·잘못된 칸) 방어: 6칸 구조·가격·통화·파츠가 온전할 때만 재사용 */
+      /* v1.29.24 — 손상된 dailyShop(문자열·null·잘못된 칸) 방어: 6칸 구조·가격·통화·파츠가 온전할 때만 재사용 */
       const okOffer = (o) => {
         if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
         if (o.kind === 'part') return typeof o.pieceId === 'string' && !!pieceById(o.pieceId) && typeof o.price === 'number' && isFinite(o.price) && o.price > 0 && (o.currency === 'coin' || o.currency === 'key');
         if (o.kind === 'shards') return typeof o.skillId === 'string' && SKILL_IDS.indexOf(o.skillId) >= 0 && (o.n === 2 || o.n === 4) && typeof o.price === 'number' && isFinite(o.price) && o.price > 0 && o.currency === 'coin';
         return false;
       };
-      if (st && typeof st === 'object' && st.date === date && Array.isArray(st.offers) && st.offers.length === 6 && st.offers.every(okOffer)) {
+      /* v1.29.24 — 저장된 상점이 옛 가격표(일반 500G)로 굳어 있지 않게 가격표 버전(v)까지 확인합니다 */
+      if (st && typeof st === 'object' && st.date === date && st.v === DAILY_SHOP_VER && Array.isArray(st.offers) && st.offers.length === 6 && st.offers.every(okOffer)) {
         return { date, topGrade: st.topGrade || topGrade, offers: st.offers.map((o) => Object.assign({}, o)), stored: true };
       }
-      save.dailyShop = { date, topGrade, offers: offers.map((o) => Object.assign({}, o)) };
+      save.dailyShop = { date, topGrade, offers: offers.map((o) => Object.assign({}, o)), v: DAILY_SHOP_VER };
       persist();
     } catch (e) { /* 저장 실패해도 계산값은 그대로 사용 */ }
   }
@@ -2036,7 +2042,7 @@ export function buyDailyOffer(index, ms) {
     const pi = pieceById(o.pieceId);
     if (!pi) return { ok: false, reason: 'piece' };
     if (pieceOwned(o.pieceId)) return { ok: false, reason: 'owned', pieceId: o.pieceId, name: pi.name };
-    /* v1.29.23 — 에픽/전설 파츠 = 🔑 열쇠 전용(골드로 못 삼) */
+    /* v1.29.24 — 에픽/전설 파츠 = 🔑 열쇠 전용(골드로 못 삼) */
     if (o.currency === 'key') {
       const have = keysCount();
       if (have < o.price) return { ok: false, reason: 'key', price: o.price, keys: have, pieceId: o.pieceId, name: pi.name };
