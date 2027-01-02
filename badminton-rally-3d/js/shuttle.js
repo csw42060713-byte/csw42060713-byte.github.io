@@ -2,8 +2,8 @@
  * shuttle.js — 셔틀콕 3D (코르크 + 깃털 스커트) · 잔상 트레일 · 착지 링
  * ============================================================ */
 import * as THREE from 'three';
-import { RacketTrail } from './racket.js?v=1.29.17';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.17';
+import { RacketTrail } from './racket.js?v=1.29.18';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.18';
 
 /* v1.28.2 — 밝은 네트 테이프·흰 벽을 지날 때 흰 셔틀이 완전히 묻히던 문제:
  *  가운데는 투명하고 가장자리만 어두운 '테두리 링' 텍스처를 셔틀 뒤에 깔아
@@ -152,7 +152,7 @@ export class ShuttleView {
     cork.scale.set(1, 1.06, 1);
     cork.castShadow = true;
     this.group.add(cork);
-    /* v1.29.17 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
+    /* v1.29.18 — 체육관 흰 네트 테이프·밝은 해변 하늘 위에서도 흰 코르크가 묻히지 않게 얇은 어두운 테두리(뒷면 확장 껍질 1콜) */
     const corkRim = new THREE.Mesh(cork.geometry, new THREE.MeshBasicMaterial({ color: 0x0c1014, side: THREE.BackSide, toneMapped: false }));
     corkRim.position.copy(cork.position);
     corkRim.scale.set(1.34, 1.42, 1.34);
@@ -349,7 +349,7 @@ export class ShuttleView {
 
     /* v1.28.37 — 예상 궤적 예고선(가이드 ON일 때만): 지금 셔틀 위치에서 낙하점까지
      *  실제 물리 시뮬레이션 경로를 은은하게 잇습니다. 한 드로우콜.
-     *  v1.29.17 — 기준 영상의 가는 노란 포물선처럼: 얇은 연속 선(Line) + 미세한 노란 비즈(Points)로 정리.
+     *  v1.29.18 — 기준 영상의 가는 노란 포물선처럼: 얇은 연속 선(Line) + 미세한 노란 비즈(Points)로 정리.
      *  기존의 굵은 주황 점선은 셔틀 잔상·낙하 링과 겹쳐 지저분했습니다. */
     this.arcMat = new THREE.PointsMaterial({
       map: arcDotTex(), color: 0xffe14d, size: 0.062, sizeAttenuation: true, transparent: true,
@@ -364,7 +364,7 @@ export class ShuttleView {
     this.arc.visible = false;
     this.arc.renderOrder = 1;
     scene.add(this.arc);
-    /* v1.29.17 — 얇은 노란 포물선 본체(연속선). 가는 점선 사이를 이어 '궤적 선'으로 읽히게 합니다. */
+    /* v1.29.18 — 얇은 노란 포물선 본체(연속선). 가는 점선 사이를 이어 '궤적 선'으로 읽히게 합니다. */
     this.arcLineMat = new THREE.LineBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0, depthWrite: false, depthTest: true, toneMapped: false });
     this.arcLinePos = new Float32Array(ARC_LINE_MAX * 3);
     const arcLineGeo = new THREE.BufferGeometry();
@@ -411,7 +411,7 @@ export class ShuttleView {
     this._ringBoost = Math.max(1, Math.min(1.8, k || 1));
   }
 
-  /* v1.29.17 — 스킨별 궤적 예고선 색·세기·굵기 조정(기본: 노란 포물선 #ffe14d · 1배).
+  /* v1.29.18 — 스킨별 궤적 예고선 색·세기·굵기 조정(기본: 노란 포물선 #ffe14d · 1배).
    *  나이트 네온처럼 어두운 코트는 같은 밝기도 더 강조돼 보이므로 코트별로 맞춥니다. */
   setArcStyle(style) {
     this._arcColor = (style && style.color) || 0xffe14d;
@@ -642,7 +642,7 @@ export class ShuttleView {
     this.beam.scale.setScalar(1 + (1 - k) * 0.2);
   }
 
-  /* v1.29.17 — 예상 궤적 아크. pts: [[x,y,z],...] (현재 셔틀 위치 → 낙하점), alpha: 가이드 강도.
+  /* v1.29.18 — 예상 궤적 아크. pts: [[x,y,z],...] (현재 셔틀 위치 → 낙하점), alpha: 가이드 강도.
    *  얇은 노란 연속선(Line) + 그 위에 미세한 노란 비즈(Points) — 기준 영상의 가는 포물선. */
   setGuideArc(pts, alpha, inCourt) {
     if (!this.arc) return;
@@ -678,7 +678,7 @@ export class ShuttleView {
     this.arc.geometry.setDrawRange(0, nb);
     this.arcIn = !!inCourt;
     /* 노란 포물선(코트 안 #ffe14d · 네온은 골드 #ffd45a · 밖은 경고 적색) — 가이드 강도에 비례해 진하게 */
-    /* v1.29.17 — 예고선 세기를 낙하 링과 같은 가이드 강도(alpha)에 그대로 비례시킵니다:
+    /* v1.29.18 — 예고선 세기를 낙하 링과 같은 가이드 강도(alpha)에 그대로 비례시킵니다:
      *  초보(0.95) 0.88/0.66 · 중수(0.70) 0.65/0.49 · 고수(0.28) 0.26/0.20 · 선수(0.10) 0.10/0.08.
      *  직전 버전은 고정 하한(0.34/0.24)이 있어 고수·선수에서도 링(0.25/0.09)보다 예고선이 훨씬 진했습니다. */
     const col = inCourt ? (this._arcColor || 0xffe14d) : 0xff5a4a;

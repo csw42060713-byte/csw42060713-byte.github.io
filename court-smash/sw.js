@@ -1,18 +1,17 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 독립 앱(court-smash) 오프라인 Service Worker (v1.29.02)
- *   · v1.28.84 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·압축 CSS·번들 JS·three·vrm-avatar·스플래시 키아트·manifest)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.29.18)
+ *   · v1.28.91 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
  *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
  *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
- *   · 캐시 접두사는 독립 앱 전용 'court-smash-standalone-' — 같은 오리진의
- *     다른 앱(badminton-rally-3d) 캐시는 건드리지 않습니다.
+ *   · 캐시 이름은 배포 버전과 함께 올립니다(package.json version / index.html ?v=).
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
- *   · 외부 요청(온라인 대전 시그널링 등)과 API 경로는 가로채지 않습니다.
+ *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.29.17';
+const VERSION = '1.29.18';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 
-/* 필수 셸 — 첫 화면(스플래시 → 로비)에 지금 당장 필요한 것만(배포본은 압축된 min 파일) */
+/* 필수 셸 — 첫 화면(스플래시 → 로비)에 지금 당장 필요한 것만 */
 const SHELL = [
   './',
   './index.html',
@@ -20,14 +19,14 @@ const SHELL = [
   './css/style.min.css?v=' + VERSION,
   './vendor/three.module.min.js?v=' + VERSION,
   './js/app.min.js?v=' + VERSION,
-  './js/i18n.min.js?v=' + VERSION,   /* v1.29.02 — 🌐 한국어/English 즉시 번역 엔진(압축) */
+  './js/i18n.min.js?v=' + VERSION,
   './js/vrm-avatar.js?v=' + VERSION,
   './vendor/GLTFLoader.js',
   './vendor/BufferGeometryUtils.js',
   './assets/keyart-splash.jpg',
 ];
 
-/* v1.28.84 — 뒤로 미룬 자산: 로비가 열린 뒤 유휴 시간에 백그라운드 캐시(첫 방문 대역폭 경합 제거) */
+/* v1.28.91 — 뒤로 미룬 자산: 로비가 열린 뒤 유휴 시간에 백그라운드 캐시(첫 방문 대역폭 경합 제거) */
 const DEFERRED = [
   './privacy.html',
   './icons/icon-192.png',
@@ -35,37 +34,28 @@ const DEFERRED = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './assets/lobby-bg.jpg',
+  /* v1.29.18 — 2D 로비 키아트(기본 로비 화면의 주인공 이미지 · index.html 이 첫 화면부터 요청)가 프리캐시 목록에 빠져 있어
+   *  첫 설치 직후 오프라인에서 빈 로비가 보이던 누락을 채웁니다(로비가 열린 뒤 백그라운드 캐시) */
+  './assets/lobby-keyart-duo.webp?v=' + VERSION,
   './assets/shop-banner-ref.webp',
   './assets/vrm/siwoo-thumb.jpg',
   './assets/vrm/harin-thumb.jpg',
   /* VRM 2종 — 선택 캐릭터는 페이지가 부팅 때 직접 받아 런타임 캐시되므로 여기서는 이미 있는 것은 건너뜁니다 */
   './assets/vrm/siwoo.vrm?v=' + VERSION,
   './assets/vrm/harin.vrm?v=' + VERSION,
-  /* v1.28.64 — 상자 6종 디자인 #2 아트 */
+  /* v1.28.66 — 상자 6종 디자인 #2 아트 */
   './assets/chests/chest-wood.png',
   './assets/chests/chest-rare.png',
   './assets/chests/chest-epic.png',
   './assets/chests/chest-master.png',
   './assets/chests/chest-pro.png',
-  './assets/chests/chest-pro-gold.png',   /* v1.28.90 — 상점 5등급 전설 카드 황금빛 선수 상자 */
+  './assets/chests/chest-pro-gold.png',
+  './assets/fonts/boss-gothic.woff2',   /* v1.28.92 — 보스 등장 배너 고딕 서브셋 */   /* v1.28.91 — 상점 5등급 전설 카드 황금빛 선수 상자 */
   './assets/chests/chest-legend.png',
-  /* v1.28.93 — 비매품 프리미엄 등급 박스 3종 원본 크롭 아트(WebP) */
+  /* v1.29.18 — 비매품 프리미엄 등급 박스 3종 원본 크롭 아트(WebP) */
   './assets/chests/box-challenger.webp',
   './assets/chests/box-pro.webp',
   './assets/chests/box-grandmaster.webp',
-  './assets/rackets/cherryBlossom.webp',
-  './assets/rackets/cobaltGlint.webp',
-  './assets/rackets/cobaltSteel.webp',
-  './assets/rackets/forestPine.webp',
-  './assets/rackets/ivoryPearl.webp',
-  './assets/rackets/navyMat.webp',
-  './assets/rackets/roseGlint.webp',
-  './assets/rackets/sageMint.webp',
-  './assets/rackets/silverFrost.webp',
-  './assets/rackets/slateStorm.webp',
-  './assets/rackets/sunsetPeach.webp',
-  './assets/rackets/warmSand.webp',
-  './assets/fonts/boss-gothic.woff2',   /* v1.28.92 — 보스 등장 배너 고딕 서브셋 */
   /* v1.28.80 — 31종 라켓 3D 썸네일(빌드 시 실제 racket3d.js 로 렌더한 WebP) */
   './assets/rackets/abyss.webp',
   './assets/rackets/aquaRipple.webp',
@@ -74,6 +64,9 @@ const DEFERRED = [
   './assets/rackets/blizzard.webp',
   './assets/rackets/celestialCrown.webp',
   './assets/rackets/champion.webp',
+  './assets/rackets/cherryBlossom.webp',
+  './assets/rackets/cobaltGlint.webp',
+  './assets/rackets/cobaltSteel.webp',
   './assets/rackets/cobaltWing.webp',
   './assets/rackets/copperForge.webp',
   './assets/rackets/crimsonWing.webp',
@@ -85,20 +78,29 @@ const DEFERRED = [
   './assets/rackets/emberSpark.webp',
   './assets/rackets/emeraldWing.webp',
   './assets/rackets/flameStripe.webp',
+  './assets/rackets/forestPine.webp',
   './assets/rackets/frostBloom.webp',
   './assets/rackets/frostIce.webp',
   './assets/rackets/galeLine.webp',
   './assets/rackets/iceShard.webp',
+  './assets/rackets/ivoryPearl.webp',
   './assets/rackets/leafWind.webp',
   './assets/rackets/magmaCore.webp',
   './assets/rackets/moonSilver.webp',
+  './assets/rackets/navyMat.webp',
   './assets/rackets/phantom.webp',
   './assets/rackets/phoenix.webp',
+  './assets/rackets/roseGlint.webp',
+  './assets/rackets/sageMint.webp',
+  './assets/rackets/silverFrost.webp',
   './assets/rackets/skyCloud.webp',
+  './assets/rackets/slateStorm.webp',
+  './assets/rackets/sunsetPeach.webp',
   './assets/rackets/thunderGold.webp',
   './assets/rackets/violetCrest.webp',
+  './assets/rackets/warmSand.webp',
   './assets/rackets/waveLine.webp',
-  /* v1.29.02 — 3D 파츠 클로즈업 172장(43종 × 4파츠: 프레임·거트·그립·샤프트) — 실제 BM.racket3d 모델 렌더 */
+  /* v1.29.18 — 3D 파츠 클로즈업 172장(43종 × 4파츠: 프레임·거트·그립·샤프트) — 실제 BM.racket3d 모델 렌더 */
   './assets/parts/abyss_body.webp',
   './assets/parts/abyss_frame.webp',
   './assets/parts/abyss_grip.webp',
@@ -271,7 +273,7 @@ const DEFERRED = [
   './assets/parts/waveLine_frame.webp',
   './assets/parts/waveLine_grip.webp',
   './assets/parts/waveLine_string.webp',
-  /* v1.28.81 — 실사급 코트 바닥 텍스처(원목 마루 · 녹색 PVC 매트) + 프리셋 3D WebP 썸네일 3종 */
+  /* v1.28.83 — 실사급 코트 바닥 텍스처(원목 마루 · 녹색 PVC 매트) + 프리셋 3D WebP 썸네일 3종 */
   './assets/textures/gym-wood.webp',
   './assets/textures/bwf-mat.webp',
   './assets/rackets/presetBasic.webp',
@@ -288,7 +290,7 @@ function passthrough(url) {
   return false;
 }
 
-/* v1.28.84 — 비필수 자산 백그라운드 캐시(한 번만): 이미 캐시에 있으면 건너뛰고, 40ms 씩 쉬어갑니다 */
+/* v1.28.91 — 비필수 자산 백그라운드 캐시(한 번만): 이미 캐시에 있으면 건너뛰고, 40ms 씩 쉬어갑니다 */
 let _deferredStarted = false;
 async function warmDeferred(skipList) {
   if (_deferredStarted) return;
