@@ -27,6 +27,8 @@
 - `B6` 캡처: `downloads/v12922-chest-rare-390.png`(레어 탭 중 · 중심 오차 0.0px · 윙 opacity 0) · `downloads/v12922-chest-premium-wings-390.png`(프리미엄 금빛 윙) · `downloads/v12922-chest-open-320.png`(320 일반 · 중심 오차 0.5px).
 - `B7` `--cs-css-ver="v1.29.22"` · 로비 로고 인라인 `fill="url(#llFill)"` · 자가 새로고침 미발동 · `T6` 전 시나리오 콘솔·페이지 오류 0.
 - 원본(비압축 `/badminton-rally-3d/` 경로) 스모크도 동일: 레어 상자 중심 194.9 vs 195 · 윙 opacity 0 · 오류 0.
+- **배포**: 커밋 `6c0e076` → `main` 푸시 완료 · GitHub Actions `pages-build-deployment` **53269552985 success**.
+- 라이브 스모크 `live_smoke22.py` **7/7 PASS**: 두 URL(`/court-smash/` · `/badminton-rally-3d/`) index·sw.js `1.29.22` · 라이브 `app.min.js` sha256 `3ec5583ea25a…` · `i18n.min.js` `3f290ca29257…` · `style.min.css` `582d8f3647b8…` · `index.html` `93eaa260c6ba…` = 로컬과 동일 · privacy 양쪽 URL(불꽃민턴·csw42060713@gmail.com·한/영·v1.29.22) · **라이브 레어 상자 탭 중: 상자 중심 195.0 == 스테이지 195.0 · 윙 opacity 0 · wingsShown 0 · cssVer v1.29.22 · 콘솔/요청 오류 0**(두 URL 모두) · **라이브 프리미엄 그랜드마스터 금빛 윙: clip none · 금빛 52,720px · 검은 픽셀 0 · 중심 195.0** · 캡처 `downloads/v12922-live-court-smash.png` · `v12922-live-badminton-rally-3d.png` · `v12922-live-premium-wings-390.png` · `v12922-live-lobby-*.png` · 결과 JSON `downloads/v12922-verify.json` · `v12922-live_smoke.json`.
 
 ## v1.29.21 — 2027-01-02 (토요일 🔍 출시 전 최종 미세 마감 — EN 복수형/3D 뷰어 마감 · 오디오 최악 겹침 클리핑 0 · HUD/결과 390·320 실측 · 리소스·privacy 정합)
 
