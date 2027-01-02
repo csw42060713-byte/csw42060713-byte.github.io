@@ -41,7 +41,8 @@
 - `D` 가격표: 등급표 7키 · PARTS 106줄 불일치 0 · 0G 6개 · BODIES 4종 · 오늘의 상점 6칸(파츠 1,000G · 열쇠 15/35 · 조각 3,500/6,000) · 상점 칸 `1,000` · 3D 미리보기 `🪙 1,000` · 부족 안내 · SKIN_HOWTO ko/en 5종.
 - `E` 인터벌 6케이스(위 3) · `F` 회귀 0(내 파츠 탭 5탭·보유 6/172·1탭 장착 · 상점 3D 미리보기 mounted 50 calls·차감 0 · 상자 히어로 중심 195.0=195.0·윙 opacity 0·파츠 로드 · `#land-ind` 없음 · `hit-tag` 아웃 사유만).
 - 캡처: `downloads/v12924-tut-1-serve-390.png` · `v12924-tut-3-drop-390.png` · `v12924-tut-5-smash-390.png` · `v12924-tut-6-open-chest-390.png` · `v12924-tut-7-equip-bag-390.png` · `v12924-interval-drink-390.png` · `v12924-interval-wipe-390.png` (전부 직접 열어 눈검증).
-- 배포: `DEPLOY_PLACEHOLDER`
+- **배포**: 커밋 `5eba46a` → `main` 푸시 완료 · GitHub Actions `pages-build-deployment` **53286187525 success**.
+- 라이브 스모크 `live_smoke24.py` **8/8 PASS**: 두 URL(`/court-smash/` · `/badminton-rally-3d/`) index·sw.js `1.29.24`(이전 1.29.23 잔존 0) · 라이브 해시 = 로컬 `app.min.js` `fa50605391…` · `i18n.min.js` `6db60d9e3b…` · `style.min.css` `6ca879f44c…` · `index.html` `e154802f66…` · `vrm-avatar.js` `6ba90e2979…` (+ `badminton-rally-3d` 원본 `main.js` `bd12fecb26…` · `ui.js` `1f9214c181…` · `config.js` `5918639afa…` · `i18n.js` `d7b3ed24ff…` · `style.css` `1c82f01ab7…`) · 라이브 튜토리얼 1막 `1/5 서브 위로 쓱!`(진행 cxxxx·화살표·[건너뛰기]·옛 가이드 0) → 2막 상자 스포트라이트 → 슬롯 1탭 개봉(키 22→21·파츠 지급) → 3막 가방 스포트라이트 → 건너뛰기 완료 · 가격표 106줄 불일치 0·오늘의 상점 1,000G · 라이브 인터벌 카메라 fov 46·maxZ -0.45·카메라 z -0.45·머리 [209, 333]·물병 표시·중앙 띠 흰 픽셀 0.025·서브 패널 숨김·말풍선 0 · 콘솔·pageerror 0
 
 ## v1.29.23 — 2027-01-02 (토요일 🔥 실기기 플레이 피드백 6종 일괄 개선)
 
