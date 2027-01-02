@@ -30,7 +30,7 @@ import {
   skinHowToGet, OBTAIN_LINE,
   /* v1.29.24 — ✨ 등급별 파편 합성 */
   GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveTier,
-} from './config.js?v=1.29.27';
+} from './config.js?v=1.29.28';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -51,14 +51,14 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, evolveInfo, evolveByShards,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태 */
   collectionState,
-} from './store.js?v=1.29.27';
+} from './store.js?v=1.29.28';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.29.27';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.27';
-import { AI_STYLES } from './ai.js?v=1.29.27';
+} from './progress.js?v=1.29.28';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.28';
+import { AI_STYLES } from './ai.js?v=1.29.28';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -91,7 +91,7 @@ export function chestSkinGradeKey(sk) {
  *   · 평면 SVG 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기
  *   · 런타임 WebGL 렌더러 추가 0 — 정적 <img> 만 사용 (A25 렉·WebGL 컨텍스트 0)
  * ============================================================ */
-export const PART_ICON_VER = '1.29.27';
+export const PART_ICON_VER = '1.29.28';
 export function partIconSrc(skinId, part) {
   if (!skinId || !part) return '';
   return './assets/parts/' + skinId + '_' + part + '.webp?v=' + PART_ICON_VER;
@@ -1548,7 +1548,20 @@ export class UI {
       ph.classList.toggle('hidden', !src);
     }
     if (tg) tg.textContent = (boss.tag || '') + (boss.desc ? ' · ' + boss.desc : '');
-    ov.classList.remove('hidden');
+    /* v1.29.28 — 🔥 BOSS VS 대기 오버레이: 내 캐릭터(이름·아이콘) vs 보스 + 준비 진행 바/점 */
+    try {
+      const g = this.game || {};
+      const meNm = (g.playerName && g.playerName()) || '시우';
+      const meEl = document.getElementById('bi-me-name'); if (meEl) meEl.textContent = meNm;
+      const meSub = document.getElementById('bi-me-sub'); if (meSub) meSub.textContent = '내 선수 · 도전자';
+      const meIco = document.getElementById('bi-me-ico'); if (meIco) meIco.textContent = meNm === '하린' ? '👩' : '🧑';
+      const tt = document.getElementById('bi-title'); if (tt) tt.textContent = '';   /* v1.29.28 — 가운데 VS 마크 하나만 남김(중복 제거) */
+      const pf = document.getElementById('bi-prog-fill'); if (pf) pf.style.width = '4%';
+      const ptx = document.getElementById('bi-prog-txt'); if (ptx) ptx.textContent = '코트 입장 준비 중...';
+      const pbar = document.getElementById('bi-prog-bar'); if (pbar) pbar.setAttribute('aria-valuenow', '0');
+      const dots = document.querySelectorAll('#bi-dots i'); dots.forEach((d) => d.classList.remove('on'));
+    } catch (e) { /* 무시 */ }
+    ov.classList.remove('hidden', 'out');
     ov.dataset.bossWho = boss.who || '';
     ov.dataset.bossVrm = boss.vrm || '';
     /* 애니메이션 재시작 */
@@ -1558,6 +1571,43 @@ export class UI {
     /* v1.29.24 — 보스 등장 웅장한 금관 코드 스팅어(최종 보스는 한 겹 더 두껍게) */
     try { if (this.game.sfx.bossIntro) this.game.sfx.bossIntro(!!(boss.final || slot === 4)); } catch (e) { /* 무시 */ }
     return this._bossIntro;
+  }
+  /* v1.29.28 — VS 대기 진행 바(doneSteps 0~4 · pct 0~1) */
+  setBossVsProgress(p) {
+    const ov = document.getElementById('boss-intro');
+    if (!ov) return;
+    const pct = Math.max(0, Math.min(1, p && p.pct != null ? p.pct : 0));
+    const step = p && p.step != null ? p.step : 0;
+    const fill = document.getElementById('bi-prog-fill'); if (fill) fill.style.width = Math.max(4, Math.round(pct * 100)) + '%';
+    const bar = document.getElementById('bi-prog-bar'); if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+    const dots = document.querySelectorAll('#bi-dots i');
+    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < step);
+    const txt = document.getElementById('bi-prog-txt');
+    if (txt) txt.textContent = (p && p.text) || '코트 입장 준비 중...';
+    this._bossVs = { pct: +pct.toFixed(2), step: step | 0, text: (txt && txt.textContent) || '' };
+  }
+  hideBossVs() {
+    const ov = document.getElementById('boss-intro');
+    if (!ov) return;
+    ov.classList.add('out');
+    this._bossIntro = null;
+    this._bossVs = null;
+    /* 페이드아웃 후 숨김(연출 0.30초) — 즉시 숨김 값도 함께 보관(검증용) */
+    const t = setTimeout(() => { try { ov.classList.add('hidden'); ov.classList.remove('out', 'play'); } catch (e) {} }, 320);
+    this._bossVsHideT = t;
+  }
+  bossVsState() {
+    const ov = document.getElementById('boss-intro');
+    const fill = document.getElementById('bi-prog-fill');
+    const dots = document.querySelectorAll('#bi-dots i');
+    const ph = document.getElementById('bi-photo');
+    return { visible: !!(ov && !ov.classList.contains('hidden') && !ov.classList.contains('out')), out: !!(ov && ov.classList.contains('out')),
+      pct: fill ? parseFloat(fill.style.width) || 0 : 0, dotsOn: Array.prototype.filter.call(dots, (d) => d.classList.contains('on')).length,
+      prog: this._bossVs || null, text: (document.getElementById('bi-prog-txt') || {}).textContent || '',
+      meName: (document.getElementById('bi-me-name') || {}).textContent || '', bossWho: (document.getElementById('bi-who') || {}).textContent || '',
+      bossName: (document.getElementById('bi-name') || {}).textContent || '', photoLoaded: !!(ph && ph.complete && ph.naturalWidth > 0),
+      title: (document.getElementById('bi-title') || {}).textContent || '', vsMark: (ov && ov.querySelector('.bi-vs-mark')) ? ov.querySelector('.bi-vs-mark').textContent : '',
+      nameCut: (() => { const b = document.querySelector('#boss-intro .bi-foe .bi-name-sm b'); return b ? (b.scrollWidth > b.clientWidth + 1) : null; })() };
   }
   bossIntroState() {
     const ov = document.getElementById('boss-intro');
@@ -1808,7 +1858,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.27';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.28';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -4257,7 +4307,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.27" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.28" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -4994,7 +5044,7 @@ export class UI {
             : (pc > 0 ? '<span class="bs-equip">파츠 이어 모으기 · ' + pc + '/4</span>' : '<span class="bs-lock">🔒 상자에서 획득</span>'));
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (pc > 0 ? ' owned' : ' locked') + (eq ? ' equipped' : '') + (sel ? ' selected' : '') + (isGift ? ' ob-gift' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-parts="' + pc + '" data-fullset="' + (fullSet ? '1' : '0') + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.27" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.28" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><span class="bs-count' + (fullSet ? ' full' : '') + '">' + (fullSet ? '🏆 4/4 풀세트' : pc + '/4') + '</span></span></span>' +
           '</span>' +
@@ -5275,6 +5325,26 @@ export class UI {
     this.renderChests();
     this.refreshMenu();
   }
+  /* v1.29.28 — 🎁 보스 승리 보상 상자 자동 개봉 큐(승우 님: "보스 이기면 상자는 바로 띄워주자")
+   *   · 결과 화면 뒤에서 자동으로 첫 상자 팝업을 띄우고, [확인]을 누르면 남은 상자가 이어서 바로 열립니다.
+   *   · 열쇠 0 · 해금 대기 0초(openChestFree) — 여러 개(예: 보스 보상 상자 + 프리미엄 박스 + 일반 승리 상자)면 차례대로. */
+  openBossChestQueue() {
+    if (this._co) return false;
+    const g = this.game;
+    const r = (g && g.nextBossChest) ? g.nextBossChest() : null;
+    if (!r) { this._bossChestChain = false; return false; }
+    this._bossChestChain = true;
+    this._bossChestShown = (this._bossChestShown || 0) + 1;
+    this.showChestReward(r);
+    try { this._afterChestReward(); } catch (e) { /* 무시 */ }
+    return true;
+  }
+  bossChestQueueState() {
+    const st = this._co;
+    return { chain: !!this._bossChestChain, shown: this._bossChestShown || 0, popupOpen: !!st,
+      type: st && st.r ? (st.r.type || '') : '', cardIdx: st ? (st.cardIdx || 0) : 0, cardsTotal: st ? (st.cards || []).length : 0,
+      summaryVisible: !!(st && st.summaryShown), bossFree: !!(st && st.r && st.r.bossFree) };
+  }
 
   /* ============================================================
    * v1.28.66 — 상자 개봉 손맛 연출 (3단계 인터랙티브)
@@ -5522,7 +5592,7 @@ export class UI {
     st.cdLeft = cards.length; st.flipLog = [];
     {
       const cdc = $('#co-countdown'); const cdn = $('#co-cd-num'); const cdtx = $('#co-cd-txt');
-      if (cdc) { cdc.className = 'co-countdown show'; }
+      if (cdc) { cdc.className = 'co-countdown hidden'; }   /* v1.29.28 — 옛 알약은 #co-rem-badge 와 중복이라 숨김(단일 표시) */
       if (cdn) cdn.textContent = String(cards.length);
       if (cdtx) cdtx.textContent = cards.length > 1 ? ('→ ' + Array.from({ length: cards.length - 1 }, (_, i) => cards.length - 1 - i).join(' → ')) : '보상 1장';
     }
@@ -6456,7 +6526,7 @@ export class UI {
       : ((c.kind === 'skin' && c.skinId && piecePart)
         ? '<i class="cr-ico cr-ico-piece"><img src="' + partIconSrc(c.skinId, piecePart) + '" alt="" width="160" height="160" draggable="false"></i>'
         : ((c.kind === 'skin' && c.skinId)
-          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.27" alt="" width="256" height="308" draggable="false"></i>'
+          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.28" alt="" width="256" height="308" draggable="false"></i>'
           : '<i class="cr-ico">' + c.icon + '</i>'));
     if (c.kind === 'dup') st.dupshown = (st.dupshown || 0) + 1;
     st.flipIdx = (st.flipIdx || 0) + 1;
@@ -6518,7 +6588,7 @@ export class UI {
       st.cdLeft = leftN;
       const cdc = document.getElementById('co-countdown'); const cdn = document.getElementById('co-cd-num'); const cdtx = document.getElementById('co-cd-txt');
       if (cdn) cdn.textContent = String(leftN);
-      if (cdc) { cdc.classList.remove('pop'); void cdc.offsetWidth; cdc.classList.add('pop'); cdc.classList.toggle('last', leftN <= 1); }
+      if (cdc) { cdc.classList.remove('pop', 'show'); cdc.classList.add('hidden'); }   /* v1.29.28 — 중복 알약 비표시(숫자·문구만 상태용으로 갱신) */
       if (cdtx) cdtx.textContent = leftN <= 0 ? '획득 완료!' : (leftN === 1 ? '마지막 보상!' : ('→ ' + Array.from({ length: leftN - 1 }, (_, i) => leftN - 1 - i).join(' → ')));
     }
     /* v1.29.27 — 오른쪽 위 '남은 보상' 배지: 1개씩 열릴 때마다 숫자가 톡! 바운스하며 줄고 0 이 되면 부드럽게 사라짐 */
@@ -6737,6 +6807,21 @@ export class UI {
     /* v1.28.91 — 상자 보상 닫힘 → 첫 90초 온보딩 다음 단계(가방 1탭 장착) 연결
      * v1.29.24 — 연속 개봉 체인 중간에는 넘기지 않고 체인이 끝났을 때 1회만 */
     if (!this._coChaining) { try { if (this.game && this.game.onChestRewardClosed) this.game.onChestRewardClosed(); } catch (e) { /* 무시 */ } }
+    /* v1.29.28 — 🎁 보스 보상 상자 연속 개봉: [확인]으로 닫는 순간 남은 상자가 있으면 0.14초 뒤 바로 이어서 팝업 */
+    if (this._bossChestChain && !this._co) {
+      const g2 = this.game;
+      clearTimeout(this._bossChestNextT);
+      this._bossChestNextT = setTimeout(() => {
+        if (this._co) return;
+        const nx = (g2 && g2.nextBossChest) ? g2.nextBossChest() : null;
+        if (nx) {
+          this._bossChestShown = (this._bossChestShown || 0) + 1;
+          try { this.showChestReward(nx); this._afterChestReward(); } catch (e) { /* 무시 */ }
+        } else {
+          this._bossChestChain = false;
+        }
+      }, 140);
+    }
   }
 
   /* v1.28.19 — 콤보 3/5/10 버스트 연출 */
@@ -7387,7 +7472,7 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.27';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.28';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
@@ -7397,7 +7482,7 @@ export class UI {
     if (bossWrap) bossWrap.classList.toggle('boss', !!bossPhoto);
     if (oppAvEl) {
       /* v1.29.27 — 보스전이면 상대 얼굴을 보스 고유 초상화(assets/boss_*.webp)로 */
-      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.27');
+      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.28');
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = bossPhoto ? (this.game.bossWho ? (this.game.bossWho() || 'BOSS') : 'BOSS') : (oppAvId === 'harin' ? '하린' : '시우');
     }
@@ -8388,7 +8473,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.29.27';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.29.28';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

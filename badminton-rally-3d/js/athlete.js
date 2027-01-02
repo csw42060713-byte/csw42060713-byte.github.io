@@ -9,8 +9,8 @@
  *     - 팔: 소매 안에서 상박 → 팔꿈치 → 전완(손목 밴드) → 주먹 → 라켓
  * ============================================================ */
 import * as THREE from 'three';
-import { buildRacketModel } from './racket.js?v=1.29.27';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.27';
+import { buildRacketModel } from './racket.js?v=1.29.28';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.28';
 
 const SKIN = 0xb56341;   /* v1.28.57 — 밝은 경기장 조명(과노출) 아래에서 건강한 웜 피치로 보이도록 톤 보정 */
 /* v1.21 — 접지 보정용 임시 벡터(매 프레임 재사용) */
@@ -1483,7 +1483,7 @@ export class Athlete {
     /* v1.18 — 사이드 수비(좌우로 빠지는 수비) 자세. 상대 스매시·빠른 드라이브가
      *  내 몸 옆으로 올 때 골반을 더 낮추고, 나가는 쪽 다리를 옆으로 크게 벌려
      *  무릎을 굽히며 앉습니다. sideDefDir: +1 라켓 쪽(포핸드), -1 백핸드 쪽 */
-    this.sideDef = 0; this.sideDefDir = 0; this.sideLunge = 0;
+    this.sideDef = 0; this.sideDefDir = 0; this.sideDefHigh = 0; this.sideLunge = 0;
     this.hipsX = 0;        // 런지 때 골반이 앞발 쪽으로 실리는 이동
     // 관절 목표값을 그대로 꽂으면 스텝이 바뀔 때 다리가 튀므로 한 번 걸러 부드럽게 잇습니다
     this._pose = { hl: 0, hr: 0, kl: 0, kr: 0, sl: 0, sr: 0 };
@@ -2497,7 +2497,7 @@ export class Athlete {
     this.scT = -1; this.scKick = 0; this._scWasAir = false; this._scLd = -1;
     this.splitDirX = 0; this.splitDirZ = 0; this.splitLean = 0; this.cornerFront = 0; this.chinaK = 0; this.rhK = 0;
     this.recovK = 0; this.ikMix = 1;
-    this.defK = 0; this.sideDef = 0; this.sideDefDir = 0; this.sideK = 0; this.sideLunge = 0; this.frontK = 0;
+    this.defK = 0; this.sideDef = 0; this.sideDefDir = 0; this.sideDefHigh = 0; this.sideK = 0; this.sideLunge = 0; this.frontK = 0;
     this.overK = 0;
     this.readyK = 0; this.hipsX = 0; this.swingAfter = 0;
     this._undK = 0; this._heelRoll = 0; this._lgPrev = null;
@@ -3512,6 +3512,9 @@ export class Athlete {
     if (sdvT !== 0) this.sideDefDir += (sdvT - this.sideDefDir) * (1 - Math.exp(-11 * dt));
     else if (sdIn < 0.02) this.sideDefDir *= 1 - Math.min(1, 6 * dt);
     const sDir = this.sideDefDir;
+    /* v1.29.28 — 사이드 수비 라켓 높이 연동(0=낮은 허리~아랫가슴 수비 · 1=진짜 높은 공이라 팔을 올림) */
+    const sdhIn = Math.max(0, Math.min(1, s.sideDefHigh || 0));
+    this.sideDefHigh += (sdhIn - this.sideDefHigh) * (1 - Math.exp(-10 * dt));
     /* v1.29.27 — 🦶 6코너 풋워크 상태 스무딩: 전위 코너 런지(±1) · 차이나 점프 · 라운드 더 헤드 */
     const cfIn = Math.max(-1, Math.min(1, s.cornerFront || 0));
     this.cornerFront += (cfIn - this.cornerFront) * (1 - Math.exp(-10 * dt));
@@ -4953,12 +4956,26 @@ export class Athlete {
     if (sideDef > 0.005) {
       const w = Math.min(1, sideDef);
       const d = sDir >= 0 ? 1 : -1;
-      /* v1.29.27 — 라켓 팔 거의 180° 풀 리치(사진 3): 손이 몸 옆 바깥으로 길게, 라켓 면은 살짝 열어 블록 */
-      const tg = d > 0
+      const hk = Math.max(0, Math.min(1, this.sideDefHigh || 0));
+      /* v1.29.28 — 승우 님 제보("사이드 수비 라켓이 너무 들려있지 않아?"):
+       *  · 낮은 타점(hk 0): 라켓 헤드를 어깨선 '아래'(허리~아랫가슴)에 두고 라켓 면을 네트 쪽(+z)으로 세운 블록 자세.
+       *    라켓팔은 나가는 쪽 옆·앞으로 뻗되 위로 들지 않습니다(FH sx -0.94 · BH sx -1.56 — v1.28.57 낮은 수비 기준).
+       *  · 진짜 높은 공(hk 1): 셔틀이 높게 들어올 때만 팔을 올려 풀 리치(v1.29.27 오버헤드 블록).
+       *  · 두 목표를 hk 로 보간 → 낮은 스매시 수비는 낮게, 높은 공은 높게. */
+      const lo = d > 0
+        ? { sx: -1.24, sz: 0.50, sy: 0.38, ex: -0.16, wr: 0.20, byw: -0.46, roll: 2.00 }
+        : { sx: -1.56, sz: -0.70, sy: 0.16, ex: -0.06, wr: 0.40, byw: -0.26, roll: -2.00 };
+      const hi = d > 0
         ? { sx: -2.05, sz: 0.22, sy: 0.40, ex: -0.12, wr: 0.15, byw: -0.40, roll: 2.00 }
         : { sx: -1.66, sz: -0.70, sy: 0.16, ex: -0.06, wr: 0.20, byw: -0.26, roll: -2.00 };
+      const tg = {
+        sx: lo.sx + (hi.sx - lo.sx) * hk, sz: lo.sz + (hi.sz - lo.sz) * hk, sy: lo.sy + (hi.sy - lo.sy) * hk,
+        ex: lo.ex + (hi.ex - lo.ex) * hk, wr: lo.wr + (hi.wr - lo.wr) * hk, byw: lo.byw + (hi.byw - lo.byw) * hk,
+        roll: lo.roll + (hi.roll - lo.roll) * hk,
+      };
       sx = L(sx, tg.sx, w); sz = L(sz, tg.sz, w); syA = L(syA, tg.sy, w); ex = L(ex, tg.ex, w);
       wr = L(wr, tg.wr, w); byw = L(byw, tg.byw, w); rollT = L(rollT, tg.roll, w);
+      /* 라켓 면이 네트(+z)쪽을 향하도록 낮은 자세에서 살짝 더 세워 줍니다(검증: 법선 z ≥ 0.4) */
     }
     /* v1.18 — 슬라이딩: 라켓을 나가는 쪽으로 낮게 뻗어 셔틀 밑으로 들어갑니다. */
     if (sd > 0.02) {
@@ -4972,7 +4989,9 @@ export class Athlete {
     }
     /* v1.17 — 수비 자세에서는 큰 테이크백을 하지 않습니다(빠른 공은 그 자리에서
      *  받아냅니다). prep 을 수비 강도만큼 줄여 라켓이 몸 앞에 머물게 합니다. */
-    const prepK = prep * (1 - 0.85 * defK);
+    /* v1.29.28 — 사이드 수비 중에는 테이크백(prep)을 꺼서 라켓팔이 위로 들리지 않게 합니다(낮은 블록 자세 유지) */
+    const sdGuard = Math.max(0, Math.min(1, sideDef));
+    const prepK = prep * (1 - 0.85 * defK) * (1 - 0.92 * sdGuard);
     sx += -breath2 - runK * 0.10 + sp * 0.10 - prepK * 0.78;
     sz += -runK * 0.05 - prepK * 0.30;
     ex += -runK * 0.10 - lg * 0.12 - prepK * 0.52;
@@ -4997,7 +5016,7 @@ export class Athlete {
     /* v1.25 — 런지에서는 라켓팔을 앞으로 내밀어 셔틀을 받습니다.
      *  (실제 전위 런지는 라켓팔을 뻗어 타점을 앞에 두고, 네트 앞이면 더 길게) */
     if (lg > 0.02) {
-      const w = Math.min(1, lg) * (1 - Math.min(1, frontK));
+      const w = Math.min(1, lg) * (1 - Math.min(1, frontK)) * (1 - sdGuard);   /* v1.29.28 — 사이드 수비 자세가 우선 */
       sx = L(sx, -0.92, w); sz = L(sz, 0.16, w); ex = L(ex, -0.52, w);
       wr = L(wr, 0.24, w); rollT = L(rollT, 0.20, w); syA = L(syA, 0.14, w);
     }

@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.27
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.28
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -25,6 +25,14 @@
 
   var LS_KEY = 'cs_lang';
   var DICT = {
+  /* v1.29.28 — BOSS VS 대기 오버레이 */
+  "코트 입장 준비 중...": "Preparing court entry...",
+  "보스 선수 입장 준비 중...": "Getting the boss ready...",
+  "코트 텍스처 준비 중...": "Preparing court textures...",
+  "선수·이펙트 마무리 중...": "Finishing players & effects...",
+  "코트 안정화 중...": "Stabilizing the court...",
+  "입장 완료! 곧 서브 시작...": "Ready! Serve coming up...",
+  "내 선수 · 도전자": "My player · Challenger",
   "! 출석 상자 보상은 대기 시간·열쇠 없이 수령 즉시 개봉돼요": "! Attendance chest rewards open the moment you claim them — no wait time or keys",
   "(15연승까지 15승 · 🔑+1)": "(#-win streak · # more to go · 🔑+#)",
   "(43종)": "(# types)",
