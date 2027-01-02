@@ -1,5 +1,5 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.29.18)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.29.19)
  *   · v1.28.91 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
  *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
  *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
@@ -7,7 +7,7 @@
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.29.18';
+const VERSION = '1.29.19';
 const CACHE_PREFIX = 'court-smash-standalone-';
 const CACHE = CACHE_PREFIX + 'v' + VERSION;
 
@@ -34,7 +34,7 @@ const DEFERRED = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './assets/lobby-bg.jpg',
-  /* v1.29.18 — 2D 로비 키아트(기본 로비 화면의 주인공 이미지 · index.html 이 첫 화면부터 요청)가 프리캐시 목록에 빠져 있어
+  /* v1.29.19 — 2D 로비 키아트(기본 로비 화면의 주인공 이미지 · index.html 이 첫 화면부터 요청)가 프리캐시 목록에 빠져 있어
    *  첫 설치 직후 오프라인에서 빈 로비가 보이던 누락을 채웁니다(로비가 열린 뒤 백그라운드 캐시) */
   './assets/lobby-keyart-duo.webp?v=' + VERSION,
   './assets/shop-banner-ref.webp',
@@ -52,7 +52,7 @@ const DEFERRED = [
   './assets/chests/chest-pro-gold.png',
   './assets/fonts/boss-gothic.woff2',   /* v1.28.92 — 보스 등장 배너 고딕 서브셋 */   /* v1.28.91 — 상점 5등급 전설 카드 황금빛 선수 상자 */
   './assets/chests/chest-legend.png',
-  /* v1.29.18 — 비매품 프리미엄 등급 박스 3종 원본 크롭 아트(WebP) */
+  /* v1.29.19 — 비매품 프리미엄 등급 박스 3종 원본 크롭 아트(WebP) */
   './assets/chests/box-challenger.webp',
   './assets/chests/box-pro.webp',
   './assets/chests/box-grandmaster.webp',
@@ -100,7 +100,7 @@ const DEFERRED = [
   './assets/rackets/violetCrest.webp',
   './assets/rackets/warmSand.webp',
   './assets/rackets/waveLine.webp',
-  /* v1.29.18 — 3D 파츠 클로즈업 172장(43종 × 4파츠: 프레임·거트·그립·샤프트) — 실제 BM.racket3d 모델 렌더 */
+  /* v1.29.19 — 3D 파츠 클로즈업 172장(43종 × 4파츠: 프레임·거트·그립·샤프트) — 실제 BM.racket3d 모델 렌더 */
   './assets/parts/abyss_body.webp',
   './assets/parts/abyss_frame.webp',
   './assets/parts/abyss_grip.webp',

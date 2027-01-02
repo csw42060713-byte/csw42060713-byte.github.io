@@ -2,9 +2,9 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.29.18';
-import { COURT } from './config.js?v=1.29.18';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.18';
+import { mergeSubtree } from './merge.js?v=1.29.19';
+import { COURT } from './config.js?v=1.29.19';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.19';
 
 const TAU = Math.PI * 2;
 /* v1.28.91 — 비등방성 필터 상한: Math.min(8, renderer.capabilities.getMaxAnisotropy()) 를 코트 텍스처 전체에 일관 적용(드로우콜 증가 0) */
@@ -23,8 +23,8 @@ export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 1
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x17604a, local: 0x17604a };   // v1.28.91 — 노출·조명 상향에도 흰 라인 대비 유지(≥3.0:1) 위해 실사 매트 틴트 −10%
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.29.18',
-  mat: './assets/textures/bwf-mat.webp?v=1.29.18',
+  wood: './assets/textures/gym-wood.webp?v=1.29.19',
+  mat: './assets/textures/bwf-mat.webp?v=1.29.19',
 };
 
 /* ============================================================
@@ -2778,10 +2778,10 @@ export function buildGym(scene, renderer) {
     shadeBoost: () => (skinId === 'beach' ? 1.7 : skinId === 'neon' ? 0.8 : skinId === 'sunset' ? 1.3 : skinId === 'blossom' ? 1.45 : 1),
     /* v1.28.5 — 낙하지점 링 대비 배율(해변의 밝은 모래·청록 매트에서 이중 윤곽을 강화) */
     ringBoost: () => (skinId === 'beach' ? 1.55 : skinId === 'blossom' ? 1.35 : skinId === 'sunset' ? 1.15 : 1),
-    /* v1.29.18 — 궤적 예고선 색·세기·굵기 조정.
+    /* v1.29.19 — 궤적 예고선 색·세기·굵기 조정.
      *  나이트 네온: 어두운 인디고 바탕 + 시안·마젠타 네온 라인이라 레몬 옐로(#ffe14d)가 유독 튀고 두꺼워 보입니다.
      *  낙하 링과 같은 골드 계열(#ffd45a)로 낮추고 세기 0.86배·굵기 0.90배로 네온 팔레트에 어울리게 맞춥니다. */
-    /* v1.29.18 — 해변은 밝은 청록 매트 위 노란 선(#ffe14d)이 묻혀 체육관·네온보다 흐릿했습니다.
+    /* v1.29.19 — 해변은 밝은 청록 매트 위 노란 선(#ffe14d)이 묻혀 체육관·네온보다 흐릿했습니다.
      *  낙하 링과 같은 진한 앰버(#ff8a1a)로 바꾸고 세기·굵기를 살짝 올려 같은 급으로 또렷하게. */
     arcStyle: () => (skinId === 'neon' ? { color: 0xffd45a, mul: 0.86, size: 0.90 }
       : skinId === 'beach' ? { color: 0xff8a1a, mul: 1.06, size: 1.04 }
