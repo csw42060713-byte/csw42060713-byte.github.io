@@ -38,6 +38,8 @@
 - `verify-v12921.py` **18/18 PASS**(132s): Z1 버전 통일 · Z2 static_scan · Z3 밸런스 무변경 가드 · Z4 리소스/privacy · Z4b dist 반영 · T1 EN 단위 43건 · T1b 스킨 86문장 · T1c 한/영 왕복 · T2/T2b EN 26상태 × 390/320 · T3/T3b 인게임 EN 390/320 · T3c KO 390/320+320 스크롤 · T3d 결과 DOM 단수형 · T4/T4b 오디오 실측·언락 · T5 캡처 11장 · T6 콘솔 0.
 - `scratch0102/b_lang_layout.py` **4/4 PASS** (EN 1:1 로비·대기실·카운트다운·결과 잔존 한국어 0 · KO 320 넘침 0 · 콘솔 0).
 - 캡처: `downloads/v12921-*.png` (en-lobby-390 · en-tactic-320 · en-chestopen-390 · en-viewer-390 · en-rally-out-390 · en-skill-390 · en-result-390 · en-result-320 · ko-ingame-390 · ko-ingame-320 · ko-result-390).
+- 배포: 커밋 `69c3e57` → `main` 푸시 완료 · GitHub Actions `pages-build-deployment` **53264603208 success**.
+- 라이브 스모크 `live_smoke21.py` **6/6 PASS**: 두 URL(`/court-smash/` · `/badminton-rally-3d/`) index·sw.js `1.29.21` · 라이브 `app.min.js` sha256 `ce0d0f7f625a36cd…` = 로컬 · `i18n.min.js` `3f290ca29257fd4c…` = 로컬 · privacy 양쪽 URL(불꽃민턴·csw42060713@gmail.com·한/영·v1.29.21) · 로비 키아트 756×1344 로드 · 콘솔/요청 오류 0 · 라이브 캡처 `downloads/v12921-live-court-smash.png` · `v12921-live-badminton-rally-3d.png` · 결과 JSON `downloads/v12921-verify.json`·`v12921-b_lang_layout.json`·`v12921-live_smoke.json`.
 
 ## v1.29.20 — 2027-01-02 (토요일 🔍 매일 1:1 점검 — EN 연승 문구 뒤바뀜 번역 수정 · 착지 인디케이터 가장자리 잘림 수정)
 
