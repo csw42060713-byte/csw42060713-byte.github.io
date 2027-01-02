@@ -2,9 +2,9 @@
  * court.js — 체육관 · 코트(13.4×6.1) · 네트 · 관중석 · 조명
  * ============================================================ */
 import * as THREE from 'three';
-import { mergeSubtree } from './merge.js?v=1.29.26';
-import { COURT } from './config.js?v=1.29.26';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.26';
+import { mergeSubtree } from './merge.js?v=1.29.27';
+import { COURT } from './config.js?v=1.29.27';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.27';
 
 const TAU = Math.PI * 2;
 /* v1.28.91 — 비등방성 필터 상한: Math.min(8, renderer.capabilities.getMaxAnisotropy()) 를 코트 텍스처 전체에 일관 적용(드로우콜 증가 0) */
@@ -23,8 +23,8 @@ export const SR_REPEAT = { wood: [10, 12], mat: [2, 4] };   // 마루(34×40m) 1
 const SR_FLOOR_TINT = 0xa27a4e;
 const SR_MAT_TINT = { school: 0x17604a, local: 0x17604a };   // v1.28.91 — 노출·조명 상향에도 흰 라인 대비 유지(≥3.0:1) 위해 실사 매트 틴트 −10%
 export const SR_TEX_URL = {
-  wood: './assets/textures/gym-wood.webp?v=1.29.26',
-  mat: './assets/textures/bwf-mat.webp?v=1.29.26',
+  wood: './assets/textures/gym-wood.webp?v=1.29.27',
+  mat: './assets/textures/bwf-mat.webp?v=1.29.27',
 };
 
 /* ============================================================
@@ -2650,7 +2650,7 @@ export function buildGym(scene, renderer) {
     }
     return blossomSkin;
   }
-  /* v1.29.26 — 🌌 다크 아레나(프로 대회 핀조명) — 고를 때만 지연 생성 */
+  /* v1.29.27 — 🌌 다크 아레나(프로 대회 핀조명) — 고를 때만 지연 생성 */
   function ensureDark() {
     if (!darkSkin) {
       _deferBig = false;
@@ -2706,7 +2706,7 @@ export function buildGym(scene, renderer) {
     windowLight.color.setHex(0xffd0a0); windowLight.intensity = 0.5;
     lampA.intensity = 0; lampB.intensity = 0;
   }
-  /* v1.29.26 — 🌌 다크 아레나: 주변(헴·림)은 짙게 죽이고 키라이트만 차가운 핀조명처럼 코트에 쏩니다 */
+  /* v1.29.27 — 🌌 다크 아레나: 주변(헴·림)은 짙게 죽이고 키라이트만 차가운 핀조명처럼 코트에 쏩니다 */
   function lightDark() {
     hemi.color.setHex(0x4a66b0); hemi.groundColor.setHex(0x0a1226); hemi.intensity = 0.46;
     key.color.setHex(0xf2f8ff); key.position.set(-2.5, 15, 3.2); key.intensity = 2.75;
@@ -4775,7 +4775,7 @@ function buildSunsetCourt(scene, root) {
 }
 
 /* ============================================================
- *  v1.29.26 — 🌌 다크 아레나 (dark) — 프로 대회 조명 코트 (신규 6번째 코트 · 무료 기본 선택)
+ *  v1.29.27 — 🌌 다크 아레나 (dark) — 프로 대회 조명 코트 (신규 6번째 코트 · 무료 기본 선택)
  *   · 천장·관중석은 짙은 네이비/차콜로 낮추고 코트 매트(블루 에이프런 + 그린 코트) 위만
  *     핀조명처럼 쨍하게 대비를 살립니다. (Shadow Map 추가 0 · 새 Light 0 — 기존 hemi/key/rim 톤만 교체)
  *   · 테두리 LED 보드 `COURT SMASH OPEN · SEOUL` + 또렷한 흰 코트 라인 + 반투명 라이트콘 2개(가산 1콜)
@@ -4962,17 +4962,33 @@ function buildDarkArenaCourt(scene, root) {
     cordCol: 0xeaf4ff, wireCol: 0xbcd8ff,
   });
 
-  /* 테두리 LED 보드 — 'COURT SMASH OPEN · SEOUL' (백보드 + 좌우 사이드보드) */
+  /* 테두리 LED 보드 — 'COURT SMASH OPEN · SEOUL' (백보드 + 좌우 사이드보드)
+   *  v1.29.27 — 390px 세로 화면에서 오른쪽 끝 'SEOUL' 이 화면 밖으로 잘리던 문제(캡처 실측: 글자 폭
+   *  780/1024px = 화면 557/585px → 양옆 여백 14px, 'L' 이 화면 밖): 글자 실측 폭이 텍스처 폭의
+   *  68%(696px)를 넘지 않게 폰트를 자동 축소(52 → 46px, 글자 폭 690px ≈ 화면 492px → 양옆 46px 여백).
+   *  글자 내용·보드 크기·위치는 그대로. */
+  const LED_LABEL = 'COURT SMASH OPEN  ·  SEOUL';
+  const LED_FONT = (px) => '900 ' + px + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const LED_FIT_FRAC = 0.68;
+  const darkLedFit = { back: { base: 52, px: 52, w: 0, maxW: 0 }, side: { base: 50, px: 50, w: 0, maxW: 0 } };
+  const ledFit = (c, w, key, basePx) => {
+    const maxW = w * LED_FIT_FRAC;
+    c.font = LED_FONT(basePx);
+    let tw = c.measureText(LED_LABEL).width;
+    let px = basePx;
+    if (tw > maxW) { px = Math.max(30, Math.floor(basePx * maxW / tw)); c.font = LED_FONT(px); tw = c.measureText(LED_LABEL).width; }
+    darkLedFit[key].px = px; darkLedFit[key].w = +tw.toFixed(1); darkLedFit[key].maxW = +maxW.toFixed(1);
+  };
   const ledTex = canvasTex(1024, 96, (c, w, h) => {
     c.fillStyle = '#071226'; c.fillRect(0, 0, w, h);
     const lg = c.createLinearGradient(0, 0, 0, h);
     lg.addColorStop(0, 'rgba(40,110,255,0.35)'); lg.addColorStop(0.5, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,220,180,0.30)');
     c.fillStyle = lg; c.fillRect(0, 0, w, h);
     c.fillStyle = '#8fe9ff'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4);
-    c.font = '900 52px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
+    ledFit(c, w, 'back', 52);
     c.fillStyle = '#f2fbff';
-    c.fillText('COURT SMASH OPEN  ·  SEOUL', w / 2, h / 2 + 2);
+    c.fillText(LED_LABEL, w / 2, h / 2 + 2);
   });
   const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false, fog: false });
   const ledBack = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.90, 0.12), ledMat);
@@ -4982,10 +4998,10 @@ function buildDarkArenaCourt(scene, root) {
   const ledSideTex = canvasTex(1024, 96, (c, w, h) => {
     c.fillStyle = '#061024'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#7ee0ff'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4);
-    c.font = '900 50px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
+    ledFit(c, w, 'side', 50);
     c.fillStyle = '#f2fbff';
-    c.fillText('COURT SMASH OPEN  ·  SEOUL', w / 2, h / 2 + 2);
+    c.fillText(LED_LABEL, w / 2, h / 2 + 2);
   });
   const ledSideMat = new THREE.MeshBasicMaterial({ map: ledSideTex, toneMapped: false, fog: false });
   for (const sx of [-1, 1]) {
@@ -5072,7 +5088,8 @@ function buildDarkArenaCourt(scene, root) {
         seats: (backdropTex.image.getContext('2d') || {}).__darkSeats | 0 },
       sky: { name: sky.name, tex: [domeTex.image.width, domeTex.image.height], lamps: (domeTex.image.getContext('2d') || {}).__darkSkyLamps | 0 },
       crowd: { name: crowd.name, w: 24, h: 3.0, z: 10.6, tex: [crowdTex.image.width, crowdTex.image.height] },
-      led: { back: ledBack.name, sides: 2, text: 'COURT SMASH OPEN · SEOUL', tex: [ledTex.image.width, ledTex.image.height] },
+      led: { back: ledBack.name, sides: 2, text: 'COURT SMASH OPEN · SEOUL', tex: [ledTex.image.width, ledTex.image.height],
+        fit: { frac: LED_FIT_FRAC, back: Object.assign({}, darkLedFit.back), side: Object.assign({}, darkLedFit.side) } },
       cones: { name: cones.name, instances: cones.count, opacity: +coneMat.opacity.toFixed(2), additive: coneMat.blending === THREE.AdditiveBlending, height: 8.2, radius: 2.25 },
       halos: { count: halos.count, additive: halos.additive, size: halos.size, drawCalls: 1 },
       mat: { tex: [matTex.image.width, matTex.image.height], w: matW, l: matL, twoTone: true },

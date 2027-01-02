@@ -22,7 +22,7 @@ import {
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, trophyRewardParts, trophyRewardFullText, trophyRewardShortText,
   /* v1.29.24 — ✨ 등급별 파편(중복 파츠 = 그 등급 파편 +1) · 파편 합성 · 발사기 일일 상한 · 트로피 5,000 상한 */
   FEEDER, TROPHY_MAX, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, SHARD_EVOLVE, shardEvolveTier, shardEvolveChance,
-} from './config.js?v=1.29.26';
+} from './config.js?v=1.29.27';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */
@@ -488,7 +488,7 @@ export const save = (() => {
   }
   s.courtsOwned = s.courtsOwned.filter((id, i, arr) => COURT_SKIN_IDS.indexOf(id) >= 0 && arr.indexOf(id) === i);
   if (s.courtsOwned.indexOf('gym') < 0) s.courtsOwned.unshift('gym');
-  /* v1.29.26 — 무료 기본 코트(다크 아레나)는 저장본에 없어도 보유로 정리 */
+  /* v1.29.27 — 무료 기본 코트(다크 아레나)는 저장본에 없어도 보유로 정리 */
   COURT_SKINS.forEach((c) => { if (!(c.cost > 0) && s.courtsOwned.indexOf(c.id) < 0) s.courtsOwned.push(c.id); });
   if (s.courtsOwned.indexOf(s.settings.court) < 0) s.settings.court = 'gym';
   s.rivals.current = Math.max(0, Math.min(5, Math.round(num(s.rivals.current, 0))));
@@ -752,7 +752,7 @@ export function unlockCeleb(id) {
 /* ---------------- v1.28.66 — 🏟 코트 스킨 영구 해금 (🔑 열쇠 10개) ---------------- */
 export function courtOwned(id) {
   if (id === 'gym') return true;
-  /* v1.29.26 — 무료 코트(다크 아레나 · cost 0)는 잠금 없이 항상 보유 */
+  /* v1.29.27 — 무료 코트(다크 아레나 · cost 0)는 잠금 없이 항상 보유 */
   const freeDef = COURT_SKINS.find((c) => c.id === id);
   if (freeDef && !(freeDef.cost > 0)) return true;
   return Array.isArray(save.courtsOwned) && save.courtsOwned.indexOf(id) >= 0;
@@ -1806,13 +1806,72 @@ export function awardPremiumChest(type, opt) {
 /* v1.28.80 — 상자 보상 추첨·지급 코어(슬롯/열쇠 처리 없음)
  *  · openChestSlot(슬롯 상자)과 openChestDirect(트로피 로드 보상 즉시 개봉)가 함께 씁니다.
  *  v1.29.24 — premium 박스(챌린저/프로/그랜드 마스터)는 전용 _rollPremiumReward 로 분기 */
+/* ============================================================
+ * v1.29.27 — ✨ 럭키 보너스: 상자 개봉 시 10% 확률로 '보너스 파츠 1개' 추가 드롭 (사용자 요청 "막 10퍼확률로 파츠 한개더 뜨게")
+ *   · 등급은 그 상자의 기존 등급 확률표를 그대로 따릅니다(일반 상자 = rollSkinGradeForChest(def.grade) · 프리미엄 박스 = def.grades)
+ *   · 미보유 파츠를 우선 뽑고, 전부 보유 중이면(이미 보유) 기존 중복 규칙대로 그 등급 파편(+DUP_SHARDS) + 소량 골드(DUP_GOLD)로 자동 전환
+ *   · opt.noBonus = 추첨 안 함(온보딩 첫 상자 등) · opt.forceBonus = 확률 무시(검증용)
+ * ============================================================ */
+export const CHEST_BONUS_PART_CHANCE = 0.10;
+function _rollBonusPart(def, rnd, opt) {
+  opt = opt || {};
+  if (!def || opt.noBonus) return null;
+  const roll = rnd();
+  if (!opt.forceBonus && roll >= CHEST_BONUS_PART_CHANCE) return null;
+  let gKey = 'n';
+  if (def.premium) {
+    const grades = def.grades || {};
+    const keysG = Object.keys(grades);
+    const total = keysG.reduce((s, k) => s + (grades[k] || 0), 0) || 1;
+    let rr = rnd() * total;
+    gKey = keysG[keysG.length - 1] || 'a';
+    for (const k of keysG) { if (rr < (grades[k] || 0)) { gKey = k; break; } rr -= (grades[k] || 0); }
+  } else {
+    const gr = rollSkinGradeForChest(Math.max(1, Math.min(6, def.grade || 1)), rnd);
+    gKey = (SKIN_GRADE_BY_NUM[gr] || SKIN_GRADE_BY_NUM[1]).key;
+  }
+  const gDef = SKIN_GRADE_BY_KEY[gKey] || SKIN_GRADE_BY_KEY.n;
+  const pool = piecesOfGrade(gKey);
+  if (!pool || !pool.length) return null;
+  const ownedNow = (save.skins && Array.isArray(save.skins.pieces)) ? save.skins.pieces : [];
+  let cand = pool.filter((p) => ownedNow.indexOf(p.id) < 0);
+  if (!cand.length) cand = pool;
+  const pc = cand[Math.floor(rnd() * cand.length) % cand.length];
+  const sk = skinById(pc.skinId) || {};
+  const isDup = ownedNow.indexOf(pc.id) >= 0;
+  let dupShards = 0, dupGold = 0, fullSet = false;
+  if (isDup) {
+    dupShards = DUP_SHARDS[gKey] || 1;
+    dupGold = DUP_GOLD[gKey] || 6;
+    save.gradeShards = save.gradeShards || { n: 0, a: 0, r: 0, e: 0, l: 0, h: 0 };
+    save.gradeShards[gKey] = Math.max(0, Math.round(Number(save.gradeShards[gKey]) || 0)) + dupShards;
+    save.coins = (save.coins || 0) + dupGold;
+    save.earned = (save.earned || 0) + dupGold;
+  } else {
+    const gr2 = _grantPieceRaw(pc.id);
+    fullSet = !!(gr2 && gr2.fullSet);
+  }
+  return { pieceId: pc.id, skinId: pc.skinId, skinName: sk.name || '', emoji: sk.emoji || '🧩', rarity: pc.rarity || gKey,
+    grade: gDef.grade, gradeKey: gKey, gradeName: gDef.name, color: gDef.color || '#f2c14e',
+    partLabel: pc.label, pieceName: pc.name, partIcon: pc.icon, dup: isDup, dupShards, dupGold,
+    dupShardName: GRADE_SHARD_NAME[gKey] || gDef.name, fullSet, roll };
+}
+
 function _rollChestReward(type, opt) {
   opt = opt || {};
   const rnd = typeof opt.rng === 'function' ? opt.rng : Math.random;
   const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   const def = CHEST_TYPES[type];
   if (!def) return { ok: false, reason: 'type' };
-  if (def.premium) return _rollPremiumReward(type, opt);
+  if (def.premium) {
+    const pr = _rollPremiumReward(type, opt);
+    if (pr && pr.ok) {
+      const bp = _rollBonusPart(def, rnd, opt);
+      pr.bonusPart = bp || null;
+      if (bp) persist();
+    }
+    return pr;
+  }
   const arenaIdx = arenaIndex(save.trophy || 0);
   const coinDef = def.coin || [6, 10];
   const coin = rint(coinDef[0], coinDef[1]);
@@ -1867,9 +1926,11 @@ function _rollChestReward(type, opt) {
   save.earned = (save.earned || 0) + coin + bonusCoin;
   save.skills.shards[shId] = (save.skills.shards[shId] || 0) + nSh;
   save.chests.opened = (save.chests.opened || 0) + 1;
+  /* v1.29.27 — ✨ 럭키 보너스 파츠 10% 추가 드롭 */
+  const bonusPart = _rollBonusPart(def, rnd, opt);
   persist();
   return {
-    ok: true, index: -1, type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: skinKind === 'exhausted', skinKind,
+    ok: true, index: -1, type, def, coins: coin, baseCoin: coin, bonusCoin, bonusShards, exhausted: skinKind === 'exhausted', skinKind, bonusPart,
     drop: { grade: rolled.dropGrade, name: rolled.dropName },
     grade: skin ? { grade: rolled.grade, key: rolled.gradeKey, name: rolled.gradeName } : null,
     skinChance: def.skinChance, skinRoll: rolled.roll, chestGrade: def.grade,

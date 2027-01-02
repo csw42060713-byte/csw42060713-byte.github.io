@@ -16,7 +16,7 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 export const VRM_DEFS = {
   siwoo: { id: 'siwoo', name: '시우', en: 'Siwoo', url: './assets/vrm/siwoo.vrm', gender: 'male', thumb: './assets/vrm/siwoo-thumb.jpg' },
   harin: { id: 'harin', name: '하린', en: 'Harin', url: './assets/vrm/harin.vrm', gender: 'female', thumb: './assets/vrm/harin-thumb.jpg' },
-  /* v1.29.26 — 👑 보스 5인방 고유 VRM (보스전 입장/대기 시점에만 해당 1명을 지연 로딩 · 로비 첫 부팅 0바이트)
+  /* v1.29.27 — 👑 보스 5인방 고유 VRM (보스전 입장/대기 시점에만 해당 1명을 지연 로딩 · 로비 첫 부팅 0바이트)
    *  ⚠️ 파일명 ≠ 표시 이름 — 승우 님 최종 확정 매핑 그대로입니다.
    *   slot 0 네트 마스터 예린   ← yerin.vrm   → boss_yerin.vrm   (동물귀 후드)
    *   slot 1 철벽 리시버 아영   ← ayoung.vrm  → boss_ayoung.vrm  (레드+골드 트윈테일)
@@ -943,7 +943,7 @@ export class VrmAvatar {
       id: this.def.id, name: this.def.name, rival: !!this.opts.rival, boss: !!this.def.boss, attached: this.attached, scale: +this.scale.toFixed(3),
       missing: this.missing, meshes: this.meshes.length, faces: this.faces.length,
       racket: !!this.racket, racketVisible: !!(this.racket && this.racket.visible), racketDetached: this.racketDetached,
-      /* v1.29.26 — 물병·수건·트로피 프록시(절차형 몸통이 숨겨져도 VRM 손에 보이는 소품) */
+      /* v1.29.27 — 물병·수건·트로피 프록시(절차형 몸통이 숨겨져도 VRM 손에 보이는 소품) */
       props: this.props ? { bottle: !!(this.props.bottle), towel: !!(this.props.towel), trophy: !!(this.props.trophy),
         bottleVis: !!(this.props.bottle && this.props.bottle.visible), towelVis: !!(this.props.towel && this.props.towel.visible), trophyVis: !!(this.props.trophy && this.props.trophy.visible),
         bottleParent: !!(this.props.bottle && this.props.bottle.parent), towelParent: !!(this.props.towel && this.props.towel.parent) } : null,

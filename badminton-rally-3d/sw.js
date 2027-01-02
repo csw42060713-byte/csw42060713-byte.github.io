@@ -1,5 +1,5 @@
 /* ============================================================
- * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.29.26)
+ * sw.js — 코트 스매시 COURT SMASH 오프라인 PWA Service Worker (v1.29.27)
  *   · v1.28.91 — 첫 로딩 단축: install 때는 '필수 셸'(HTML·CSS·JS·three·vrm-avatar·스플래시 키아트·manifest)
  *     만 받습니다. 가방 3D 썸네일 34장·상자 6종·비선택 VRM·기타 이미지(lobby-bg·아이콘·privacy)는
  *     페이지가 로비를 연 뒤('cs-lobby-ready' 메시지 / 9초 폴백) 유휴 시간에 백그라운드로 캐시합니다.
@@ -7,7 +7,7 @@
  *   · 버전이 바뀌면 skipWaiting() + clients.claim() + 구버전 캐시 즉시 삭제로 바로 교체됩니다.
  *   · 외부 요청(Supabase Realtime 시그널링 등)과 API 경로는 가로채지 않습니다.
  * ============================================================ */
-const VERSION = '1.29.26';
+const VERSION = '1.29.27';
 const CACHE = 'court-smash-v' + VERSION;
 const CACHE_PREFIX = 'court-smash-';
 
@@ -71,7 +71,7 @@ const DEFERRED = [
   /* VRM 2종 — 선택 캐릭터는 페이지가 부팅 때 직접 받아 런타임 캐시되므로 여기서는 이미 있는 것은 건너뜁니다 */
   './assets/vrm/siwoo.vrm?v=' + VERSION,
   './assets/vrm/harin.vrm?v=' + VERSION,
-  /* v1.29.26 — 👑 보스 5인방 초상화(작은 WebP 5장 ≈ 95KB · 도전 시트·로비 카드·인트로용).
+  /* v1.29.27 — 👑 보스 5인방 초상화(작은 WebP 5장 ≈ 95KB · 도전 시트·로비 카드·인트로용).
    *  ⚠️ 보스 VRM 5종(assets/vrm/boss_*.vrm, 각 3.0~3.5MB)은 여기 SHELL/DEFERRED 에 넣지 않습니다 —
    *     첫 부팅·일반 로비에서는 0바이트, 해당 보스전(bossIndex 0~4) 입장 순간에만 1명을 받아 런타임 캐시합니다. */
   './assets/boss_yerin.webp',

@@ -437,7 +437,7 @@ export const COURT_SKINS = [
     desc: '맑은 봄 하늘 아래 벚꽃잎이 흩날리는 산뜻한 세이지·크림 코트',
     swatch: 'linear-gradient(160deg,#8fbf9c,#fbf5e6)',
   },
-  /* v1.29.26 — 🌌 다크 아레나(프로 대회 조명) — 무료 기본 선택(잠금 없음 · 열쇠 0) */
+  /* v1.29.27 — 🌌 다크 아레나(프로 대회 조명) — 무료 기본 선택(잠금 없음 · 열쇠 0) */
   {
     id: 'dark', name: '다크 아레나', short: '다크 아레나', tag: '무료', icon: '🌌', cost: 0,
     desc: '어두운 대회장에 핀조명이 꽂히는 블루·그린 투톤 코트 — LED 보드에 선명한 라인',
@@ -1346,21 +1346,21 @@ const BOSS_BASE = {
     reward: { keys: 1, chest: 'rare', title: null },
   },
   smasher: {
-    key: 'boss_smasher', name: '스매시 헌터', who: '유키', whoEn: 'Yuki', vrm: 'boss_yuki', photo: './assets/boss_yuki.webp', tag: '파워 히터', icon: '💥', style: 'attacker', slot: 2, promo: true,
+    key: 'boss_smasher', name: '스매시 헌터', who: '선우', whoEn: 'Seonwoo', vrm: 'boss_yuki', photo: './assets/boss_yuki.webp', tag: '파워 히터', icon: '💥', style: 'attacker', slot: 2, promo: true,
     desc: '조금이라도 뜨면 점프 스매시를 연사합니다 — 낮게 깔고 수비로 받아넘기세요',
     line: '높게 뜨는 순간이 너의 마지막이야!',
     diff: Object.assign({}, DIFF.pro, {
       key: 'boss2', name: '스매시 헌터', tag: '🔥 승급 BOSS', short: 'BOSS',
-      /* v1.29.24 — 후반 보스 실전 밸런스(풀스택 유저): 풀스택 pro 봇 10/10(11-2.4) → 20판 15승(75% · 9-11·10-12·12-14 패배 + 13-11deuce 승리 혼재).
-       *  얽까 치트 0 — 같은 이동·체력·판정 코드 위에서 파라미터만: 리커버리 recov 1(친 뒤 홈 베이스 복귀 · ai.js)
-       *  + aiSpeed 4.90→5.60 · aiAccel 14.4→21.0 · reaction 0.225→0.09 · reach 1.82→1.88 · aimErr 0.52→0.24
-       *  + read 0.56→0.90 · aiErrMul 0.92→0.62 · missBase 0.035→0.015 · shuttle 1.0→1.06 · stamina 1.15/0.96/1.48/109 → 1.15/0.66/1.75/109
-       *  (공격형 스타일 err 1.12 보정: 같은 실수율을 만들기 위해 aimErr·aiErrMul·missBase 를 다른 보스보다 낮게 잡았습니다) */
+      /* v1.29.27 — 🩹 실기기 제보("야 나템 다있는데 유키 못깨는데 맞아?") 밸런스 긴급 수정:
+       *  v1.29.24 오버튜닝 값이 5번 최종 보스 선우보다도 흉악했습니다(초능력급) → 3번 보스 정상 계단(아영 < 유키 < 세아 < 선우)으로 완화.
+       *  aiSpeed 5.60→5.05 · aiAccel 21.0→16.5 · reaction 0.09→0.17 · read 0.90→0.68 · aimErr 0.24→0.42
+       *  · aiErrMul 0.62→0.85 · missBase 0.015→0.032 · shuttle 1.06→1.00 · staminaDrain 0.66→0.82 · smashChance 0.50→0.42
+       *  (파워 히터 정체성: smashChance 0.42 는 세아 0.34·선우 0.38 보다 높게 유지 · recov 1 공격형 스타일 유지) */
       recov: 1,
-      aiSpeed: 5.60, aiAccel: 21.0, reaction: 0.09, reach: 1.88,
-      aimErr: 0.24, smashChance: 0.50, dropChance: 0.16, netAttack: 0.30,
-      stamina: 1.15, staminaDrain: 0.66, staminaMax: 109, staminaRegen: 1.75, guide: 0.60, assist: 0.12, aggr: 0.90, lineMargin: 0.60, read: 0.90,
-      perfectR: 0.49, goodR: 0.95, shuttle: 1.06, tempo: 1.0, aiErrMul: 0.62, netRescue: 0.91, missBase: 0.015,
+      aiSpeed: 5.05, aiAccel: 16.5, reaction: 0.17, reach: 1.88,
+      aimErr: 0.42, smashChance: 0.42, dropChance: 0.16, netAttack: 0.30,
+      stamina: 1.15, staminaDrain: 0.82, staminaMax: 109, staminaRegen: 1.75, guide: 0.60, assist: 0.12, aggr: 0.90, lineMargin: 0.60, read: 0.68,
+      perfectR: 0.49, goodR: 0.95, shuttle: 1.00, tempo: 1.0, aiErrMul: 0.85, netRescue: 0.91, missBase: 0.032,
     }),
     kit: { shirt: 0xd92d3a, shorts: 0x15161a, accent: 0xff8a2f, shoe: 0xf4f4f2, hair: 0x2b2018 },
     aura: 0xff7a3c,
@@ -1386,20 +1386,21 @@ const BOSS_BASE = {
     reward: { keys: 3, chest: 'legend', title: { id: 'title_court_ruler', name: '코트 지배자', icon: '👑', gold: false, kind: 'title' } },
   },
   legend: {
-    key: 'boss_legend', name: '전설 챔피언', who: '선우', whoEn: 'Seonwoo', vrm: 'boss_seonwoo', photo: './assets/boss_seonwoo.webp', tag: 'S조 최종 챔피언', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
+    key: 'boss_legend', name: '전설 챔피언', who: '유키', whoEn: 'Yuki', vrm: 'boss_seonwoo', photo: './assets/boss_seonwoo.webp', tag: 'S조 최종 챔피언', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
     desc: 'S조 최강의 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다',
     line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
     diff: Object.assign({}, DIFF.elite, {
       key: 'boss4', name: '전설 챔피언', tag: '🔥 최종 BOSS', short: 'BOSS',
-      /* v1.29.24 — 최종 보스 실전 밸런스(풀스택 유저 · 체력 130 유지): 풀스택 pro 봇 10/10(11-3.6) → 20판 13승(65% · 8-11·6-11 패배 + 12-10deuce 승리, 20판 합산 23/40 = 57.5%).
-       *  리커버리 recov 1 + aiSpeed 4.85→5.42 · aiAccel 14.4→19.5 · reaction 0.22→0.11 · reach 1.82→1.88 · aimErr 0.55→0.35
-       *  + read 0.58→0.85 · aiErrMul 0.96→0.75 · missBase 0.037→0.021 · shuttle 1.0 유지(스매시 부스트 폭주로 인한 자가 범실 방지)
-       *  + stamina 1.30/0.72/1.9/130 → 1.30/0.72/1.72/130(긴 랠리에서도 체력·정확도 유지 — 스태미나 상향 축) */
+      /* v1.29.27 — 🔥 실기기 확정("방금 유키가 딱 최종 보스야" → "밸런스 딱맞아"): 5번 최종 보스 선우 = 구 유키(smasher)의 흉악 스펙 이식.
+       *  reaction 0.11→0.09 · aiSpeed 5.42→5.60 · aiAccel 19.5→21.0 · read 0.85→0.90 · aimErr 0.35→0.24
+       *  · aiErrMul 0.75→0.62 · missBase 0.021→0.015 · shuttle 1.0→1.06 · staminaDrain 0.72→0.66 · recov 1 유지.
+       *  선우 정체성(올라운더/최종 챔피언) 유지: netAttack 0.58 · smashChance 0.38 · dropChance 0.28 · 스태미나 130 · 칭호/보상 그대로.
+       *  계단: 1 예린 < 2 아영 < 3 유키(완화) < 4 세아 < 5 선우(=구 유키급) */
       recov: 1,
-      aiSpeed: 5.42, aiAccel: 19.5, reaction: 0.11, reach: 1.88,
-      aimErr: 0.35, smashChance: 0.38, dropChance: 0.28, netAttack: 0.58,
-      stamina: 1.30, staminaDrain: 0.72, staminaMax: 130, staminaRegen: 1.72, guide: 0.56, assist: 0.10, aggr: 0.95, lineMargin: 0.35, read: 0.85,
-      perfectR: 0.49, goodR: 0.95, shuttle: 1.0, tempo: 1.0, aiErrMul: 0.75, netRescue: 0.90, missBase: 0.021,
+      aiSpeed: 5.60, aiAccel: 21.0, reaction: 0.09, reach: 1.88,
+      aimErr: 0.24, smashChance: 0.38, dropChance: 0.28, netAttack: 0.58,
+      stamina: 1.30, staminaDrain: 0.66, staminaMax: 130, staminaRegen: 1.72, guide: 0.56, assist: 0.10, aggr: 0.95, lineMargin: 0.35, read: 0.90,
+      perfectR: 0.49, goodR: 0.95, shuttle: 1.06, tempo: 1.0, aiErrMul: 0.62, netRescue: 0.90, missBase: 0.015,
     }),
     kit: { shirt: 0x1a1a24, shorts: 0x0c0c12, accent: 0xffd24a, shoe: 0xffe9a8, hair: 0x1c1610 },
     aura: 0xffd24a,
@@ -1409,7 +1410,7 @@ const BOSS_BASE = {
 /* 슬롯(0 D→C · 1 C→B · 2 B~A · 3 자강→선수 · 4 S조 최종) → 보스 정의 */
 export const BOSSES = [BOSS_BASE.netmaster, BOSS_BASE.wall, BOSS_BASE.smasher, BOSS_BASE.ruler, BOSS_BASE.legend];
 export function bossOfSlot(slot) { const i = slot | 0; return (i >= 0 && i < BOSSES.length) ? BOSSES[i] : null; }
-/* v1.29.26 — 보스 5인방 고유 VRM·초상화 (파일명 ≠ 표시 이름: 유키=seonwoo.vrm→boss_yuki · 선우=yuki.vrm→boss_seonwoo) */
+/* v1.29.27 — 보스 5인방 고유 VRM·초상화. 표시 이름은 사용자 확정으로 맞교환됨: 3번 선우 = boss_yuki/seonwoo.vrm(검은 장발+네이비 재킷) · 5번 유키 = boss_seonwoo/yuki.vrm(흑발+빨간 눈) — 파일명은 그대로, 표시 이름만 교환 */
 export const BOSS_VRM_IDS = ['boss_yerin', 'boss_ayoung', 'boss_yuki', 'boss_seah', 'boss_seonwoo'];
 export function bossVrmId(slot) { const i = slot | 0; return (i >= 0 && i < BOSS_VRM_IDS.length) ? BOSS_VRM_IDS[i] : null; }
 export function bossLabel(b) { return b ? ((b.who ? b.who + ' · ' : '') + b.name) : ''; }
@@ -1503,9 +1504,9 @@ export const CHEST_TYPES = {
    *   · CHEST_ORDER(상자 6종 확률표·상점 3상자)에는 넣지 않습니다 — 상점 비매품!
    *   · img = 사용자 원본 크롭 아트(assets/chests/box-*.webp) 그대로
    *   · grades = 박스 등급 확률(%), 합계 정확히 100 */
-  challenger:  { id: 'challenger',  name: '챌린저 박스',      short: '챌린저',  premium: true, boxIcon: '🥉', grade: 3, color: '#3f9bff', edge: '#124a94', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-challenger.webp',  dupShards: [0, 0], grades: { a: 50, r: 40, e: 10 }, exhausted: { shard: 0, gold: 800 } },
-  probox:      { id: 'probox',      name: '프로 박스',        short: '프로', premium: true, boxIcon: '🥈', grade: 4, color: '#ffb347', edge: '#a85e0a', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-pro.webp',       dupShards: [0, 0], grades: { a: 20, r: 50, e: 25, l: 5 }, exhausted: { shard: 0, gold: 2000 } },
-  grandmaster: { id: 'grandmaster', name: '그랜드 마스터 박스', short: '그랜드', premium: true, boxIcon: '👑', grade: 6, color: '#b06bff', edge: '#5a1fa8', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-grandmaster.webp', dupShards: [0, 0], grades: { e: 50, l: 30, h: 20 }, exhausted: { shard: 0, gold: 5000 } },
+  challenger:  { id: 'challenger',  name: '챌린저 박스',      short: '챌린저',  premium: true, boxIcon: '🥉', grade: 3, color: '#3f9bff', edge: '#124a94', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-challenger.webp',  dupShards: [0, 0], grades: { a: 50, r: 40, e: 10 }, exhausted: { shard: 0, gold: 10000 } },
+  probox:      { id: 'probox',      name: '프로 박스',        short: '프로', premium: true, boxIcon: '🥈', grade: 4, color: '#ffb347', edge: '#a85e0a', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-pro.webp',       dupShards: [0, 0], grades: { a: 20, r: 50, e: 25, l: 5 }, exhausted: { shard: 0, gold: 20000 } },
+  grandmaster: { id: 'grandmaster', name: '그랜드 마스터 박스', short: '그랜드', premium: true, boxIcon: '👑', grade: 6, color: '#b06bff', edge: '#5a1fa8', tier: 6, unlockSec: 1800, keyCost: 1, coin: [0, 0], shard: [0, 0], skinChance: 1, img: 'assets/chests/box-grandmaster.webp', dupShards: [0, 0], grades: { e: 50, l: 30, h: 20 }, exhausted: { shard: 0, gold: 40000 } },
 };
 export const CHEST_ORDER = ['wood', 'rare', 'epic', 'master', 'pro', 'legend'];
 export const PREMIUM_BOX_ORDER = ['challenger', 'probox', 'grandmaster'];
@@ -1751,17 +1752,22 @@ export const TUTORIAL_STEPS = [
     guide: { dir: 'up', power: 'soft' }, expect: ['serveLong'], slow: 0.65,
     px: 0, pz: -2.2, timeLimit: 14 },
   { id: 'clear', no: 2, title: '클리어', cue: '위로 깊게 쭉!',
-    guide: { dir: 'up', power: 'strong' }, expect: ['clear'], slow: 0.60,
-    px: 0, pz: -2.7, incoming: { kind: 'clear', angle: 50, tx: 0, tz: -3.0 }, timeLimit: 14 },
+    guide: { dir: 'up', power: 'strong' }, expect: ['clear'], slow: 0.52,
+    /* v1.29.27 — 🦶 후위에서 오버헤드로: 후위(tz -5.0)로 높고 여유 있게(58° · slow 0.52) */
+    px: 0, pz: -4.3, incoming: { kind: 'clear', angle: 58, tx: 0, tz: -5.0 }, timeLimit: 16 },
   { id: 'drop', no: 3, title: '드롭', cue: '앞으로 살살 톡!',
-    guide: { dir: 'up', power: 'soft' }, expect: ['drop', 'crossDrop', 'net'], slow: 0.52,
-    px: 0, pz: -2.7, incoming: { kind: 'clear', angle: 52, tx: 0, tz: -3.0 }, timeLimit: 16 },
+    guide: { dir: 'up', power: 'soft' }, expect: ['drop', 'crossDrop', 'net'], slow: 0.46,
+    /* v1.29.27 — 드롭도 뒤에서: 후위(tz -4.9)로 높게(60°) 띄워 후위 오버헤드에서 살살 */
+    px: 0, pz: -4.3, incoming: { kind: 'clear', angle: 60, tx: 0, tz: -4.9 }, timeLimit: 16 },
   { id: 'under', no: 4, title: '언더', cue: '낮은 공, 아래에서 위로!',
     guide: { dir: 'up', power: 'strong' }, expect: ['under'], slow: 0.55,
-    px: 0, pz: -1.45, incoming: { kind: 'net', angle: 24, tx: 0, tz: -1.7 }, timeLimit: 16 },
+    /* v1.29.27 — 언더는 전위(네트 앞)로 낮고 짧게(22° · tz -1.65) */
+    px: 0, pz: -1.5, incoming: { kind: 'net', angle: 22, tx: 0, tz: -1.65 }, timeLimit: 16 },
   { id: 'smash', no: 5, title: '스매시', cue: '높이 뜬 찬스볼, 아래로 팍!',
-    guide: { dir: 'down', power: 'strong' }, expect: ['smash'], slow: 0.50, impact: true,
-    px: 0, pz: -2.7, incoming: { kind: 'clear', angle: 55, tx: 0, tz: -3.0 }, timeLimit: 16 },
+    guide: { dir: 'down', power: 'strong' }, expect: ['smash'], slow: 0.42, impact: true,
+    /* v1.29.27 — 🎓 5/5 스매시: 후위(tz -4.9)로 높고(62°) 느리게(slow 0.42) 띄워 머리 위에서 여유 있게.
+     *  (기존: tz -3.0 중위·55°·slow 0.50 → 타점 창이 짧고 1.5m 아래면 drive, 비스듬한 ↓는 flat→drive) */
+    px: 0, pz: -4.3, incoming: { kind: 'clear', angle: 62, tx: 0, tz: -4.9 }, timeLimit: 16 },
 ];
 
 /* v1.28.62 — 관리자 모드 인증: 평문 코드를 JS 에 두지 않고 SHA-256 해시만 비교합니다.

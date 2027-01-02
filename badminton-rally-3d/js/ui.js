@@ -30,7 +30,7 @@ import {
   skinHowToGet, OBTAIN_LINE,
   /* v1.29.24 — ✨ 등급별 파편 합성 */
   GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveTier,
-} from './config.js?v=1.29.26';
+} from './config.js?v=1.29.27';
 import {
   save, persist, upgradeStat, refundStats, buy as buyPart, equip, owns,
   racket, evoInfo, evolveRacket,   /* v1.28.80 — 라켓 코드(가져오기/복사) UI 제거로 parseRacketInput·applyImported·exportCode 미사용 */
@@ -51,14 +51,14 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, evolveInfo, evolveByShards,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태 */
   collectionState,
-} from './store.js?v=1.29.26';
+} from './store.js?v=1.29.27';
 import {
   expInfo, missionRows, claimMission, achRows, claimAch, codexInfo, rivalRows,
   techRows, unlockTech, equipTech, equippedTech, promoInfo, tacticRows, upgradeTactic,
   skillRows, upgradeSkill, equipSkill, skillPoints, equippedSkill, skillShards,
-} from './progress.js?v=1.29.26';
-import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.26';
-import { AI_STYLES } from './ai.js?v=1.29.26';
+} from './progress.js?v=1.29.27';
+import { drawRacket, renderResultCard, racketSpecText, drawDnaMap } from './card.js?v=1.29.27';
+import { AI_STYLES } from './ai.js?v=1.29.27';
 
 /* v1.28.83 — 닉네임 예약어/사칭 방지 + 이 기기 사용 이력 (비교는 대소문자·공백 무시 — ui.nickNorm)
  *  · 별도 DB 테이블(글로벌 유니크 제약) 없이 현재 구조에서 가능한 최대치:
@@ -91,7 +91,7 @@ export function chestSkinGradeKey(sk) {
  *   · 평면 SVG 도형(막대사탕 샤프트·애벌레 그립·격자 원 거트) 폐기
  *   · 런타임 WebGL 렌더러 추가 0 — 정적 <img> 만 사용 (A25 렉·WebGL 컨텍스트 0)
  * ============================================================ */
-export const PART_ICON_VER = '1.29.26';
+export const PART_ICON_VER = '1.29.27';
 export function partIconSrc(skinId, part) {
   if (!skinId || !part) return '';
   return './assets/parts/' + skinId + '_' + part + '.webp?v=' + PART_ICON_VER;
@@ -1540,7 +1540,7 @@ export class UI {
     if (k) k.textContent = (boss.final || slot === 4) ? '🏆 S조 최종 보스' : '🔥 승급전';
     if (ic) ic.textContent = boss.icon || '🔥';
     if (n) n.textContent = boss.name || 'BOSS';
-    /* v1.29.26 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) */
+    /* v1.29.27 — 👑 보스 고유 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) */
     if (wh) { wh.textContent = boss.who || ''; wh.classList.toggle('hidden', !boss.who); }
     if (ph) {
       const src = boss.photo || (boss.vrm ? './assets/' + boss.vrm + '.webp' : '');
@@ -1596,7 +1596,7 @@ export class UI {
     if (pb) {
       pb.classList.toggle('hidden', !bReady);
       const t = document.getElementById('promo-banner-title'), sm = document.getElementById('promo-banner-sub');
-      /* v1.29.26 — 보스전 카드: 이름(예린 등) + 실제 초상화(assets/boss_*.webp) */
+      /* v1.29.27 — 보스전 카드: 이름(예린 등) + 실제 초상화(assets/boss_*.webp) */
       if (t) t.textContent = bs.def && bs.def.who
         ? (bs.final ? ('🏆 최종 보스 ' + bs.def.who + ' · ' + bs.def.name + '!') : ('🔥 승급 BOSS ' + bs.def.who + ' · ' + bs.def.name + '!'))
         : (bs.final ? ('🏆 최종 보스 ' + (bs.def ? bs.def.name : '') + '!') : ('🔥 승급 BOSS ' + (bs.def ? bs.def.name : '') + '!'));
@@ -1640,6 +1640,15 @@ export class UI {
       try { this.game.sfx.unlock(); } catch (e2) { /* 무시 */ }
       if (act === 'go') { this.closeChallengeSheet(); if (this.game.startChallenge) this.game.startChallenge(Number(b.dataset.ch)); }
       else if (act === 'promo') { this.closeChallengeSheet(); if (this.game.startLeaguePromo) this.game.startLeaguePromo(); }
+    });
+    /* v1.29.27 — 🔁 보스 목록 [재도전] 버튼(위임): 이미 격파한 보스도 다시 대전 */
+    ov.querySelector('#ch-boss-box').addEventListener('click', (e) => {
+      const b = e.target.closest('.ch-btn');
+      if (!b || b.disabled) return;
+      if (b.dataset.act !== 'rematch') return;
+      try { this.game.sfx.unlock(); this.game.sfx.ui(); } catch (e2) { /* 무시 */ }
+      this.closeChallengeSheet();
+      if (this.game.startBossRematch) this.game.startBossRematch(Number(b.dataset.slot));
     });
     return ov;
   }
@@ -1689,14 +1698,16 @@ export class UI {
             if (bsNow.ready) { cls += ' cur'; stTxt = '🔥 도전!'; }
             else { cls += ' cur'; stTxt = '🏆 트로피 ' + ARENAS[Math.min(ARENAS.length - 1, b.slot + 1)].min + ' 도달'; }
           }
-          const rw = '보상 ' + bossRewardText(b);
-          /* v1.29.26 — 보스 5인 목록 카드: 실제 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) · 칭호 */
+          const rw = done ? '재도전 · 첫 클리어 보상 수령 완료' : ('보상 ' + bossRewardText(b));
+          /* v1.29.27 — 🔁 이미 격파한 보스도 [재도전] 버튼으로 다시 대전(첫 클리어 보상 중복 없음) */
+          const rematchBtn = done ? ('<button type="button" class="ch-btn rematch" data-act="rematch" data-slot="' + b.slot + '" aria-label="' + (b.who || b.name) + ' 재도전">🔁 재도전</button>') : '';
+          /* v1.29.27 — 보스 5인 목록 카드: 실제 초상화(assets/boss_*.webp) + 이름(예린/아영/유키/세아/선우) · 칭호 */
           const photo = b.photo || (b.vrm ? './assets/' + b.vrm + '.webp' : '');
-          return '<div class="' + cls + '" data-boss="' + b.key + '" data-boss-who="' + (b.who || '') + '" data-boss-vrm="' + (b.vrm || '') + '">' +
+          return '<div class="' + cls + '" data-boss="' + b.key + '" data-boss-who="' + (b.who || '') + '" data-boss-vrm="' + (b.vrm || '') + '" data-boss-slot="' + b.slot + '" data-boss-rematch="' + (done ? '1' : '0') + '">' +
             '<span class="cbr-photo"><img src="' + photo + '" alt="' + (b.who || b.name) + '" width="40" height="40" loading="lazy" draggable="false" /><i class="cbr-ico">' + (b.icon || '🔥') + '</i></span>' +
             '<div class="cbr-mid"><b>' + (b.who ? '<span class="cbr-who">' + b.who + '</span> ' : '') + b.name + ' <em style="font-style:normal;color:#ffb37a;font-size:9.5px">' + sub + '</em></b>' +
             '<small>' + (b.final ? 'S조 최강의 최종 관문 · ' : '') + rw + '</small></div>' +
-            '<span class="cbr-st">' + stTxt + '</span></div>';
+            '<span class="cbr-act"><span class="cbr-st">' + stTxt + '</span>' + rematchBtn + '</span></div>';
         }).join('');
         const tch = titles.length
           ? '<div class="ch-boss-titles">' + titles.map((t) => '<span class="' + (t.gold ? 'gold' : '') + '">' + (t.icon || '🏅') + ' ' + t.name + '</span>').join('') + '</div>'
@@ -1797,7 +1808,7 @@ export class UI {
     const avId = (save.avatar === 'harin' || save.avatar === 'f' || save.playerGender === 'female' && save.avatar !== 'siwoo') ? 'harin' : 'siwoo';
     const avImg = document.getElementById('lobby-av');
     if (avImg) {
-      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.26';
+      const want = './assets/vrm/' + avId + '-thumb.jpg?v=1.29.27';
       if (avImg.getAttribute('src') !== want) avImg.setAttribute('src', want);
       avImg.alt = avId === 'harin' ? '하린' : '시우';
     }
@@ -3750,7 +3761,7 @@ export class UI {
     const b = boss || (st && st.boss) || null;
     const aiEl = $('#mm-ava-ai');
     if (aiEl) {
-      /* v1.29.26 — 보스 승급 매칭이면 VS 레이더에 보스 고유 초상화 + 이름(예린 등) */
+      /* v1.29.27 — 보스 승급 매칭이면 VS 레이더에 보스 고유 초상화 + 이름(예린 등) */
       if (b && b.photo) { aiEl.innerHTML = '<img src="' + b.photo + '" alt="' + (b.who || b.name || '') + '" width="30" height="30" draggable="false" />'; aiEl.classList.add('found', 'photo'); }
       else { aiEl.textContent = name || 'AI'; aiEl.classList.add('found'); aiEl.classList.remove('photo'); }
     }
@@ -3814,7 +3825,7 @@ export class UI {
     setBox($('#ob-sp-l'), 0, y0, x0, y1 - y0);
     setBox($('#ob-sp-r'), x1, y0, vw - x1, y1 - y0);
     setBox($('#ob-sp-ring'), x0, y0, x1 - x0, y1 - y0);
-    /* v1.29.26 — 🩹 로비/가방 스포트라이트의 [건너뛰기]: 상단 재화 칩·헤더와 겹치지 않게
+    /* v1.29.27 — 🩹 로비/가방 스포트라이트의 [건너뛰기]: 상단 재화 칩·헤더와 겹치지 않게
      *  말풍선 바로 위(공간이 없으면 아래) 오른쪽 정렬로 붙입니다. 화면 밖으로 나가지 않게 클램프. */
     const bub = $('#ob-sp-bubble');
     let bx = 8, by = 8, bw = 0, bh = 0;
@@ -4246,7 +4257,7 @@ export class UI {
         const on = avNow === id;
         const nm = AVATAR_NAME[id];
         return '<button type="button" class="av-card' + (on ? ' active' : '') + '" data-avatar="' + id + '" aria-pressed="' + on + '" aria-label="' + nm + ' 3D 캐릭터' + (on ? ' — 사용 중' : '') + '">' +
-          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.26" alt="" width="256" height="256" loading="lazy"></span>' +
+          '<span class="av-face av-img"><img src="./assets/vrm/' + id + '-thumb.jpg?v=1.29.27" alt="" width="256" height="256" loading="lazy"></span>' +
           '<span class="av-name"><b>' + nm + '</b>' + (id === 'siwoo' ? '<em>기본</em>' : '') + '</span>' +
           '<small>' + avSub(id) + '</small></button>';
       }).join('') +
@@ -4983,7 +4994,7 @@ export class UI {
             : (pc > 0 ? '<span class="bs-equip">파츠 이어 모으기 · ' + pc + '/4</span>' : '<span class="bs-lock">🔒 상자에서 획득</span>'));
         html += '<button class="bag-skin rar-' + sk.rarity + ' gr-' + sk.rarity + (pc > 0 ? ' owned' : ' locked') + (eq ? ' equipped' : '') + (sel ? ' selected' : '') + (isGift ? ' ob-gift' : '') + '" data-skin="' + sk.id + '" data-grade="' + sk.rarity + '" data-grade-name="' + gd.name + '" data-parts="' + pc + '" data-fullset="' + (fullSet ? '1' : '0') + '" data-evo="' + (sk.evo || '') + '" data-evo-stage="' + (sk.evoStage || '') + '" data-visual-rank="' + skinVisualRank(sk.rarity) + '" style="--sc:' + sk.color + ';--sc2:' + sk.color2 + ';--gc:' + gd.color + '">' +
           '<span class="bs-top">' +
-            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.26" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
+            '<span class="bs-swatch">' + (hidden ? '<i>❓</i>' : '<img class="bs-thumb" src="./assets/rackets/' + sk.id + '.webp?v=1.29.27" alt="" width="256" height="308" loading="lazy" decoding="async" draggable="false">') + '</span>' +
             '<span class="bs-main"><b class="bs-name">' + (hidden ? '??? 미보유' : sk.name) + '</b>' +
             '<span class="bs-sub"><b class="bs-grade">' + gd.name + '</b><span class="bs-count' + (fullSet ? ' full' : '') + '">' + (fullSet ? '🏆 4/4 풀세트' : pc + '/4') + '</span></span></span>' +
           '</span>' +
@@ -5292,7 +5303,9 @@ export class UI {
      *  골드(+보너스) · 스킬 조각(+보너스)만 깔끔하게 표시합니다. */
     const noSkin = r.skinKind === 'none';
     /* v1.29.24 — 프리미엄 박스(풀세트 확정)는 골드 0이면 골드 카드를 숨김 */
-    if (r.coins > 0 || !r.premium) items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : ''), kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
+    /* v1.29.27 — 🔁 프리미엄 박스 소진(전 스킨 보유) 안내 한 줄 */
+    const exNote = (r.premiumExhausted || r.exhausted) ? ' · 전 스킨 보유 · 대체 골드 지급' : '';
+    if (r.coins > 0 || !r.premium) items.push({ cls: 'coins', icon: '🪙', main: '+' + r.coins, sub: '골드' + (r.bonusCoin ? ' · 보너스 +' + r.bonusCoin : '') + exNote, kind: 'gold', bonus: noSkin ? (r.bonusCoin || 0) : 0 });
     if (r.shards) items.push({ cls: 'shard', icon: r.shards.icon || '🧩', main: '+' + r.shards.n, sub: r.shards.name + ' 조각' + (noSkin && r.bonusShards ? ' · 보너스 +' + r.bonusShards : ''), kind: 'shard', bonus: noSkin ? (r.bonusShards || 0) : 0 });
     if (r.skin) {
       /* v1.28.79 — 등급 문구·테두리색은 스킨 도감 rarity 기준(능력치 보너스 skinBonusLines 와 같은 출처) */
@@ -5338,6 +5351,21 @@ export class UI {
       const c = r.celeb;
       items.push({ cls: 'celeb gr-' + (c.rarity || 'l'), icon: c.icon || '🏆', main: c.name, sub: '🏆 승리 세리머니 획득! · 가방 > 코트·의상에서 장착', kind: 'celeb',
         gc: (SKIN_GRADE_BY_KEY[c.rarity || 'l'] || {}).color || '#f2c14e', rarity: c.rarity || 'l' });
+    }
+    /* v1.29.27 — ✨ 럭키 보너스 파츠 카드(10% 확률 추가 드롭) — 마지막 카드로 등장 */
+    if (r.bonusPart) {
+      const bp = r.bonusPart;
+      const bg = SKIN_GRADE_BY_KEY[bp.gradeKey] || SKIN_GRADE_BY_KEY.n;
+      if (bp.dup) {
+        items.push({ cls: 'part dup bonuspart dupsh gr-' + bp.gradeKey, icon: '✨', main: bp.skinName + ' ' + bp.partLabel,
+          sub: '✦ 럭키 보너스! · ' + bp.gradeName + ' 파편 +' + bp.dupShards + ' · 🪙 +' + bp.dupGold + ' 전환', kind: 'dup', rarity: bp.gradeKey,
+          dupN: bp.dupShards || 1, dupGrade: bp.gradeKey, dupGradeName: bp.gradeName, dupGold: bp.dupGold || 0, lucky: true });
+      } else {
+        items.push({ cls: 'part skin bonuspart gr-' + bp.gradeKey + ' rar-' + bp.gradeKey, icon: bp.partIcon || '🏸',
+          main: bp.pieceName || (bp.skinName + ' ' + bp.partLabel),
+          sub: '✦ 럭키 보너스! ' + bp.gradeName + ' 파츠 +1' + (bp.fullSet ? ' · 🎉 풀세트 완성!' : ''),
+          sc: bp.color || '#f2c14e', sc2: '#ffe9a8', gc: bg.color, kind: 'skin', rarity: bp.gradeKey, skin: null, skinId: bp.skinId || null, pieceId: bp.pieceId || null, fullSet: !!bp.fullSet, lines: null, lucky: true });
+      }
     }
     return items;
   }
@@ -5497,6 +5525,15 @@ export class UI {
       if (cdc) { cdc.className = 'co-countdown show'; }
       if (cdn) cdn.textContent = String(cards.length);
       if (cdtx) cdtx.textContent = cards.length > 1 ? ('→ ' + Array.from({ length: cards.length - 1 }, (_, i) => cards.length - 1 - i).join(' → ')) : '보상 1장';
+    }
+    /* v1.29.27 — 오른쪽 위 '남은 보상' 배지(#co-rem-badge) 초기화 — 보너스 파츠 카드(+1)까지 포함한 총 개수 */
+    st.remLeft = cards.length; st.remLog = [];
+    {
+      const rb0 = document.getElementById('co-rem-badge'); const rn0 = document.getElementById('co-rem-n'); const rl0 = document.getElementById('co-rem-lbl');
+      if (rb0) rb0.className = 'co-rem-badge show';
+      if (rn0) rn0.textContent = String(cards.length);
+      if (rl0) rl0.textContent = '남은 보상';
+      const lk0 = document.getElementById('co-lucky'); if (lk0) lk0.className = 'co-lucky';
     }
     ov.classList.remove('hidden');
     try { this.game.sfx.unlock(); } catch (e) { /* 무시 */ }
@@ -6419,7 +6456,7 @@ export class UI {
       : ((c.kind === 'skin' && c.skinId && piecePart)
         ? '<i class="cr-ico cr-ico-piece"><img src="' + partIconSrc(c.skinId, piecePart) + '" alt="" width="160" height="160" draggable="false"></i>'
         : ((c.kind === 'skin' && c.skinId)
-          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.26" alt="" width="256" height="308" draggable="false"></i>'
+          ? '<i class="cr-ico cr-ico-skin"><img src="./assets/rackets/' + c.skinId + '.webp?v=1.29.27" alt="" width="256" height="308" draggable="false"></i>'
           : '<i class="cr-ico">' + c.icon + '</i>'));
     if (c.kind === 'dup') st.dupshown = (st.dupshown || 0) + 1;
     st.flipIdx = (st.flipIdx || 0) + 1;
@@ -6484,6 +6521,44 @@ export class UI {
       if (cdc) { cdc.classList.remove('pop'); void cdc.offsetWidth; cdc.classList.add('pop'); cdc.classList.toggle('last', leftN <= 1); }
       if (cdtx) cdtx.textContent = leftN <= 0 ? '획득 완료!' : (leftN === 1 ? '마지막 보상!' : ('→ ' + Array.from({ length: leftN - 1 }, (_, i) => leftN - 1 - i).join(' → ')));
     }
+    /* v1.29.27 — 오른쪽 위 '남은 보상' 배지: 1개씩 열릴 때마다 숫자가 톡! 바운스하며 줄고 0 이 되면 부드럽게 사라짐 */
+    {
+      const remN = Math.max(0, st.cards.length - st.cardIdx);
+      st.remLeft = remN;
+      const rb = document.getElementById('co-rem-badge'); const rn = document.getElementById('co-rem-n');
+      if (rn) rn.textContent = String(remN);
+      if (rb) {
+        rb.classList.remove('bump', 'zero', 'gone'); void rb.offsetWidth;
+        rb.classList.add('show');
+        if (remN <= 0) {
+          rb.classList.add('zero');
+          st.timers.push(setTimeout(() => { if (this._co === st) { rb.classList.add('gone'); } }, 520));
+          st.timers.push(setTimeout(() => { if (this._co === st) { rb.classList.add('hidden'); } }, 900));
+        } else {
+          rb.classList.add('bump');
+        }
+      }
+      (st.remLog = st.remLog || []).push(remN);
+    }
+    /* v1.29.27 — ✨ 럭키 보너스 카드 등장: 황금 배지 팝 + 반짝이 12개 */
+    if (c.lucky) {
+      st.luckyShown = (st.luckyShown || 0) + 1;
+      const lk = document.getElementById('co-lucky');
+      if (lk) { lk.className = 'co-lucky'; void lk.offsetWidth; lk.classList.add('show'); }
+      try {
+        for (let i = 0; i < 12; i++) {
+          const sp = document.createElement('i');
+          sp.className = 'co-spark';
+          const ang = (i / 12) * Math.PI * 2, rr2 = 58 + (i % 3) * 22;
+          sp.style.setProperty('--sx', Math.round(Math.cos(ang) * rr2) + 'px');
+          sp.style.setProperty('--sy', Math.round(Math.sin(ang) * rr2) + 'px');
+          sp.style.animationDelay = (i * 18) + 'ms';
+          elc.appendChild(sp);
+          st.timers.push(setTimeout(() => { try { sp.remove(); } catch (e) { /* 무시 */ } }, 1200 + i * 18));
+        }
+      } catch (e) { /* 무시 */ }
+      try { g.sfx.combo && g.sfx.combo(2); } catch (e) { /* 무시 */ }
+    }
     if (st.prompt) st.prompt.textContent = st.cardIdx < st.cards.length ? '탭해서 다음 보상 카드!' : (st.hi ? '✨ 전설급 보상 획득!' : '보상 모두 확인!');
     /* v1.29.24 — aria-live: 보상 카드 공개 안내 (카드 N/M · 이름 · 부제) */
     this._chestLive('보상 카드 ' + st.cardIdx + '/' + st.cards.length + ' · ' + String(c.main || '').replace(/\s+/g, ' ') + (c.sub ? ' · ' + String(c.sub).replace(/\s+/g, ' ') : ''));
@@ -6516,6 +6591,13 @@ export class UI {
       /* v1.28.91 — 상자 손맛 검증용: 카운트다운 배지 · 등급 승급 탭 반전 기록 */
       cdLeft: st.cdLeft == null ? null : st.cdLeft, cdText: (document.getElementById('co-cd-num') || {}).textContent || '', cdShown: !!(document.getElementById('co-countdown') && document.getElementById('co-countdown').classList.contains('show')),
       cdClass: (document.getElementById('co-countdown') || {}).className || '', cdTxt: (document.getElementById('co-cd-txt') || {}).textContent || '',
+      /* v1.29.27 — 오른쪽 위 '남은 보상' 배지 · 럭키 보너스 */
+      remLeft: st.remLeft == null ? null : st.remLeft, remText: (document.getElementById('co-rem-n') || {}).textContent || '',
+      remClass: (document.getElementById('co-rem-badge') || {}).className || '',
+      remRect: (() => { const e = document.getElementById('co-rem-badge'); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })(),
+      cardRect: (() => { const e = document.getElementById('co-card'); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })(),
+      remLog: (st.remLog || []).slice(), luckyShown: st.luckyShown || 0, luckyClass: (document.getElementById('co-lucky') || {}).className || '',
+      bonusPart: st.r && st.r.bonusPart ? Object.assign({}, st.r.bonusPart) : null, bonusCards: (st.cards || []).filter((c) => c.lucky).length,
       flipLog: (st.flipLog || []).slice(), hitstopOn: !!(card.classList && card.classList.contains('hitstop')), gradeNow: card.dataset ? (card.dataset.g || '') : '',
       rainbow: !!(card.classList && card.classList.contains('rainbow')),
       beamShown: st.pillarShown || 0, beamClass: beamEl ? beamEl.className : '',
@@ -6638,6 +6720,8 @@ export class UI {
     const coreEl = $('#co-core'); if (coreEl) coreEl.className = 'co-core';
     const shockEl = $('#co-shock'); if (shockEl) shockEl.className = 'co-shock';
     const cdcEl = $('#co-countdown'); if (cdcEl) cdcEl.className = 'co-countdown';
+    const crbEl = $('#co-rem-badge'); if (crbEl) crbEl.className = 'co-rem-badge hidden';
+    const clkEl = $('#co-lucky'); if (clkEl) clkEl.className = 'co-lucky';
     this.refreshMenu();
     /* 열쇠 시트에서 열었으면 보상 모달이 닫힌 뒤 시트를 다시 보여 줍니다 */
     if (this._kcOpen) {
@@ -7303,7 +7387,7 @@ export class UI {
     const oppAvId = meAvId === 'harin' ? 'siwoo' : 'harin';
     const myAvEl = document.getElementById('vs-my-ava');
     if (myAvEl) {
-      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.26';
+      const want = './assets/vrm/' + meAvId + '-thumb.jpg?v=1.29.27';
       if (myAvEl.getAttribute('src') !== want) myAvEl.setAttribute('src', want);
       myAvEl.alt = meAvId === 'harin' ? '하린' : '시우';
     }
@@ -7312,8 +7396,8 @@ export class UI {
     const bossWrap = document.getElementById('vs-ai-ava-wrap');
     if (bossWrap) bossWrap.classList.toggle('boss', !!bossPhoto);
     if (oppAvEl) {
-      /* v1.29.26 — 보스전이면 상대 얼굴을 보스 고유 초상화(assets/boss_*.webp)로 */
-      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.26');
+      /* v1.29.27 — 보스전이면 상대 얼굴을 보스 고유 초상화(assets/boss_*.webp)로 */
+      const want = bossPhoto || ('./assets/vrm/' + oppAvId + '-thumb.jpg?v=1.29.27');
       if (oppAvEl.getAttribute('src') !== want) oppAvEl.setAttribute('src', want);
       oppAvEl.alt = bossPhoto ? (this.game.bossWho ? (this.game.bossWho() || 'BOSS') : 'BOSS') : (oppAvId === 'harin' ? '하린' : '시우');
     }
@@ -8304,7 +8388,7 @@ export class UI {
         b.dataset.preset = pid;
         const im = document.createElement('img');
         im.className = 'preset-thumb';
-        im.src = './assets/rackets/' + pid + '.webp?v=1.29.26';
+        im.src = './assets/rackets/' + pid + '.webp?v=1.29.27';
         im.width = 256; im.height = 308; im.alt = '';
         im.draggable = false; im.loading = 'lazy'; im.decoding = 'async';
         b.appendChild(im);

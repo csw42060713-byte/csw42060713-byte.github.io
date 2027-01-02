@@ -3,8 +3,8 @@
  *  · 코스를 찌르면 이동 거리가 늘어 늦게 도착 → 빈 코트가 열립니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { Athlete } from './athlete.js?v=1.29.26';
-import { COURT, DIFF } from './config.js?v=1.29.26';
+import { Athlete } from './athlete.js?v=1.29.27';
+import { COURT, DIFF } from './config.js?v=1.29.27';
 
 export const AI_STYLES = {
   defender: {
@@ -406,7 +406,7 @@ export class Opponent {
     /* v1.18 — 상대(AI)도 사이드 수비 자세를 씁니다. AI는 반대쪽을 바라보므로
      *  월드 +x 가 라켓 쪽(포핸드)입니다. */
     let sideDef = 0, sideDefDir = 0;
-    /* v1.29.26 — AI(및 온라인 상대)도 같은 사이드 런지 조건: 양 끝으로 0.85m 이상 크게 빠진
+    /* v1.29.27 — AI(및 온라인 상대)도 같은 사이드 런지 조건: 양 끝으로 0.85m 이상 크게 빠진
      *  공일 때만(몸쪽·정면 코앞은 기존 수비 자세 그대로) */
     if (defend > 0.22) {
       const aimX = this.predicted ? this.predicted.x : (shuttle ? shuttle.x : this.x);
@@ -570,12 +570,12 @@ export class Opponent {
     this.clearStreak = (ctx && ctx.shotKind === 'clear') ? Math.min(40, (this.clearStreak || 0) + 1) : 0;
     const readK = this.readK == null ? 0.42 : this.readK;
     const boost = this.clearStreak >= 3 ? Math.min(1, (this.clearStreak - 2) / 4) * (0.35 + 0.65 * readK) : 0;
-    /* v1.29.26 — 🛡️ 상대 스매시·점프 스매시 수비는 낮고 짧은 '수비 커트(cut)'로:
+    /* v1.29.27 — 🛡️ 상대 스매시·점프 스매시 수비는 낮고 짧은 '수비 커트(cut)'로:
      *  현장 선수 피드백 "보통 때리면 공이 드라이브로 오는데 보통 수비는 커트가 많이 되게".
      *  · 상대 타구가 강한 스매시 계열(ctx.shotKind)이고 타점이 수비 높이(≤2.3m)일 때만 —
      *    일반 랠리·클리어/드롭 반환 선택은 그대로(영향 0).
      *  · 확률 cutP = 0.14 + 0.62×read (+수비형 0.08) → 초보 .21 · 중수 .40 · 고수 .59 · 선수 .70 (상한 .78).
-     *    v1.29.26b — D조 초보 친절(벤치 D 11-1.3→11-5.7 로 어려워진 것) 완화: 기본 0.30→0.14, read 기울기 0.42→0.62.
+     *    v1.29.27b — D조 초보 친절(벤치 D 11-1.3→11-5.7 로 어려워진 것) 완화: 기본 0.30→0.14, read 기울기 0.42→0.62.
      *    남은 확률은 기존 선택(lift/drive/clear)에 같은 비율로 배분합니다. */
     let cutP = 0;
     const incK = ctx && ctx.shotKind;

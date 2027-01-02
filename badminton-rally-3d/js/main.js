@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.29.26';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.29.27';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -27,7 +27,7 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   LEVEL, SKILL_SHARD_NEED, SKILL_COIN_COST, SHARD_EVOLVE, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveChance,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   COLLECTION_BONUS, COLLECTION_ONLINE_CAP, COLLECTION_STAT_KEYS, COLLECTION_STAT_NAME, collectionBonusOf, collectionBonusText, collectionTotals, collectionTotalsText, collectionGradeRuleText, collPct,
-} from './config.js?v=1.29.26';
+} from './config.js?v=1.29.27';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, spend, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -49,33 +49,33 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, addGradeShard, addGradeShards, craftPityOf, evolveInfo, evolveByShards, feederDailyState, feederDailyGrant,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태·축하 토스트 큐 */
   collectionState, collectionOwnedIds, takeCollectionToast, collectionToastQueue,
-} from './store.js?v=1.29.26';
+} from './store.js?v=1.29.27';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.29.26';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.26';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.26';
-import { mergeStaticScene } from './merge.js?v=1.29.26';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.26';
-import { Athlete } from './athlete.js?v=1.29.26';
-import { Opponent, AI_STYLES } from './ai.js?v=1.29.26';
-import { ShuttleView } from './shuttle.js?v=1.29.26';
-import { RestView } from './restview.js?v=1.29.26';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.26';
-import { Input } from './input.js?v=1.29.26';
-import { SwipeTrail } from './swipetrail.js?v=1.29.26';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.26';
-import { sfx } from './audio.js?v=1.29.26';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.26';
-import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.26';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.26';
-import { OnlineNet } from './online.js?v=1.29.26';
-import { racketSpecText, renderShareCard } from './card.js?v=1.29.26';
-import { RacketViewer } from './viewer.js?v=1.29.26';
+} from './progress.js?v=1.29.27';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.27';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.27';
+import { mergeStaticScene } from './merge.js?v=1.29.27';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.27';
+import { Athlete } from './athlete.js?v=1.29.27';
+import { Opponent, AI_STYLES } from './ai.js?v=1.29.27';
+import { ShuttleView } from './shuttle.js?v=1.29.27';
+import { RestView } from './restview.js?v=1.29.27';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.27';
+import { Input } from './input.js?v=1.29.27';
+import { SwipeTrail } from './swipetrail.js?v=1.29.27';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.27';
+import { sfx } from './audio.js?v=1.29.27';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.27';
+import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.27';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.27';
+import { OnlineNet } from './online.js?v=1.29.27';
+import { racketSpecText, renderShareCard } from './card.js?v=1.29.27';
+import { RacketViewer } from './viewer.js?v=1.29.27';
 
-const APP_VER = '1.29.26';
+const APP_VER = '1.29.27';
 /* v1.29.24 — 서브 스윙 임팩트 프레임까지의 시간(초). 스윙 hitP 도달 시각과 발사 시각을 맞춥니다 */
 const SERVE_IMPACT_S = 0.07;
 /* v1.29.24 — 🌐 결과·공유 카드 날짜/공유 문구도 영문 모드에 맞춥니다 */
@@ -487,6 +487,7 @@ const ui = new UI({
   diffInfo: () => activeDiff(),
   leaguePromoReady: () => promoReady(),
   startLeaguePromo: () => startLeaguePromo(),
+  startBossRematch: (slot) => startBossRematch(slot),
   /* v1.28.91 — ⚡ 3~5초 매칭 큐 · 로비 화면 모드 · 첫 90초 온보딩 */
   queueQuickMatch: (o) => queueQuickMatch(o),
   onLobbyModeChange: (m) => onLobbyModeChange(m),
@@ -521,7 +522,7 @@ const ui = new UI({
     return true;
   },
   opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? ((G.rival.boss && G.rival.boss.who) ? G.rival.boss.who : G.rival.name) : 'AI')),
-  /* v1.29.26 — 👑 보스 5인방 고유 초상화(assets/boss_*.webp) · 이름(예린/아영/유키/세아/선우) — 점수판·도전 시트·인트로 공용 */
+  /* v1.29.27 — 👑 보스 5인방 고유 초상화(assets/boss_*.webp) · 이름(예린/아영/유키/세아/선우) — 점수판·도전 시트·인트로 공용 */
   bossPhoto: () => ((G.rival && G.rival.boss && G.rival.boss.photo) ? G.rival.boss.photo : null),
   bossWho: () => ((G.rival && G.rival.boss) ? (G.rival.boss.who || '') : ''),
   bossLabel: () => ((G.rival && G.rival.boss) ? bossLabel(G.rival.boss) : ''),
@@ -999,7 +1000,7 @@ function rivalAvatarIdFor(id) {
   return null;
 }
 /* ============================================================
- * v1.29.26 — 👑 보스 5인방 고유 VRM 지연 로딩 규칙
+ * v1.29.27 — 👑 보스 5인방 고유 VRM 지연 로딩 규칙
  *   · 일반 로비·일반 랭크전: 기존처럼 반대 성별(시우↔하린) 라이벌만 사용 — 보스 VRM 은 한 바이트도 안 받습니다.
  *   · 보스전(G.rival.boss) 입장/대기 시점에만 해당 보스 1명(boss_vrmId, 슬롯 0~4)을 로드+캐시(HTTP·SW 런타임 캐시).
  *   · 승우 님 추가 요청(즉시 반영): 튜토리얼(1~5구질 코트 실습) 상대 진영 = 보스 3번 '세아'(boss5_h.vrm 압축본) —
@@ -1012,7 +1013,7 @@ function bossVrmIdFor(bossOrSlot) {
   return bossVrmId(bossOrSlot == null ? currentBossSlot() : (bossOrSlot | 0));
 }
 function currentRivalVrmWant() {
-  if (tutorialOppOn()) return 'boss_seah';        /* v1.29.26 — 튜토리얼 상대 진영 = 보스 3번 세아(boss5_h.vrm) */
+  if (tutorialOppOn()) return 'boss_seah';        /* v1.29.27 — 튜토리얼 상대 진영 = 보스 3번 세아(boss5_h.vrm) */
   if (G.training || G.tutorial) return null;
   if (G.rival && G.rival.boss) return bossVrmIdFor(G.rival.boss);
   if (isOnline()) return onlinePeerAvatar();
@@ -1072,7 +1073,7 @@ function setPeerAvatar(av) {
 }
 function syncRivalVrm(forceAvatar) {
   const forced = normalizePeerAvatar(forceAvatar);
-  /* v1.29.26 — 보스전이면 보스 고유 VRM(boss_*), 튜토리얼이면 세아(boss_seah), 아니면 기존 반대 성별(시우↔하린)·온라인 상대 */
+  /* v1.29.27 — 보스전이면 보스 고유 VRM(boss_*), 튜토리얼이면 세아(boss_seah), 아니면 기존 반대 성별(시우↔하린)·온라인 상대 */
   const want = ((!G.training && !G.tutorial) || tutorialOppOn()) ? (forced || currentRivalVrmWant()) : null;
   if (!want) { if (rivalVrmCtl || rivalVrmStatus === 'loading') detachRivalVrm(); return; }
   if (rivalVrmCtl && rivalVrmId === want) {
@@ -1095,10 +1096,20 @@ function loadRivalVrm(id) {
     try {
       if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
       const mod = await vrmModP; vrmModRef = mod;
-      /* v1.29.26 — 보스 고유 VRM 은 원본 의상·색을 그대로 살립니다(rival:false → 크림슨 재채색 안 함) */
-      const isBossVrm = /^boss_/.test(String(id));
-      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: !isBossVrm, boss: isBossVrm, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
-      rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
+      /* v1.29.27 — 🎓 신규 방문자 유휴 프리로드(세아 boss_seah)가 이미 끝났으면 그 아바타를 그대로 재사용(파싱·업로드 0ms) */
+      let av = null;
+      if (id === 'boss_seah' && tutVrmPre) {
+        if (tutVrmPre.status === 'loading' && tutVrmPre.p) { try { av = await tutVrmPre.p; } catch (e) { av = null; } }
+        else if (tutVrmPre.status === 'ready') av = tutVrmPre.av;
+        if (av && seq !== rivalVrmSeq) { tutVrmPre = null; return id; }
+        if (av) { tutVrmPre = null; rivalVrmWarmInfo = { n: 0, frames: 0, ms: 0, mode: 'preloaded' }; if (window.__SR_PERF) window.__SR_PERF.tutPreloadReused = 1; }
+      }
+      if (!av) {
+        /* v1.29.27 — 보스 고유 VRM 은 원본 의상·색을 그대로 살립니다(rival:false → 크림슨 재채색 안 함) */
+        const isBossVrm = /^boss_/.test(String(id));
+        av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: !isBossVrm, boss: isBossVrm, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
+        rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
+      }
       if (seq !== rivalVrmSeq) { try { av.detach(null); } catch (e) { /* 무시 */ } return id; }
       av.attach(opponent.athlete);
       rivalVrmCtl = av;
@@ -1127,6 +1138,62 @@ function loadRivalVrm(id) {
     return id;
   })();
   return p;
+}
+
+/* ============================================================
+ * v1.29.27 — 🎓 튜토리얼 첫 진입 랙 제거 (실기기 제보 "튜토리얼 처음에 랙은 잡아줘 바로 나가겠다")
+ *   · v1.29.25 에서 튜토리얼 상대 진영에 세아(boss_seah.vrm 3.33MB) 지연 로딩을 붙이자,
+ *     첫 진입 프레임에 VRM 파싱 + 텍스처 업로드 + 셰이더 컴파일이 한꺼번에 터져 멈칫했습니다.
+ *   · 해결: ① 튜토리얼 미완료("신규") 방문자에 한해 첫 화면 유휴 시간에 세아 VRM 을 미리 받고·파싱·업로드해 둡니다.
+ *            (loadRivalVrm 이 이 프리로드 아바타를 그대로 재사용 → 진입 순간엔 attach 만)
+ *            → 일반 로비 0바이트 검증과 충돌하지 않게: ?noTut=1 이면 끔 · 이미 tutorialDone 이면 0바이트 · TESTMODE 에선 ?tutPre=1 일 때만
+ *            ② 텍스처 업로드는 warmVrmGpu 가 rAF 프레임 예산(≈512×512×2)으로 분산(프로덕션)
+ *            ③ 진입 직후 짧은 '코트 준비 중...' 전환으로 안정화(첫 1~2프레임)를 가립니다
+ * ============================================================ */
+let tutVrmPre = null;
+try { window.__SR_TUTPRE = window.__SR_TUTPRE || []; } catch (e) { /* 무시 */ }
+function tutorialVrmPreloadWanted() {
+  try {
+    if (/[?&]noTut=1/.test(location.search)) return false;
+    if (TESTMODE && !QS.has('tutPre')) return false;      // 기존 헤드리스 0바이트 검증(verify-v12925 A)과 충돌 방지
+    if (save.flags && save.flags.tutorialDone) return false;
+    if (G.tutorial || G.training) return false;
+  } catch (e) { return false; }
+  return true;
+}
+function preloadTutorialRivalVrm() {
+  if (tutVrmPre && (tutVrmPre.status === 'loading' || tutVrmPre.status === 'ready')) return tutVrmPre.p;
+  const st = { status: 'loading', av: null, p: null, t0: Math.round(performance.now()) };
+  tutVrmPre = st;
+  if (window.__SR_PERF) window.__SR_PERF.tutPreloadStart = st.t0;
+  if (window.__SR_TUTPRE) window.__SR_TUTPRE.push({ ev: 'start', t: st.t0 });
+  st.p = (async () => {
+    try {
+      if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
+      const mod = await vrmModP; vrmModRef = mod;
+      const av = await mod.loadVrmAvatar('boss_seah', { ver: APP_VER, rival: false, boss: true, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
+      if (tutVrmPre !== st) { try { av.detach(null); } catch (e) { /* 무시 */ } return null; }
+      await warmVrmGpu(av, () => tutVrmPre !== st);
+      if (tutVrmPre !== st) return null;
+      st.av = av; st.status = 'ready'; st.t1 = Math.round(performance.now());
+      if (window.__SR_PERF) window.__SR_PERF.tutPreloadAt = st.t1;
+      if (window.__SR_TUTPRE) window.__SR_TUTPRE.push({ ev: 'ready', t: st.t1 });
+      return av;
+    } catch (e) { st.status = 'error'; if (window.__SR_TUTPRE) window.__SR_TUTPRE.push({ ev: 'error', t: Math.round(performance.now()) }); return null; }
+  })();
+  return st.p;
+}
+function scheduleTutorialVrmPreload() {
+  if (!tutorialVrmPreloadWanted()) return false;
+  const go = () => { if (tutorialVrmPreloadWanted()) { try { preloadTutorialRivalVrm(); } catch (e) { /* 무시 */ } } };
+  const delay = TESTMODE ? 200 : 1400;
+  setTimeout(() => {
+    try {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => go(), { timeout: 2600 });
+      else go();
+    } catch (e) { go(); }
+  }, delay);
+  return true;
 }
 
 function applyCourtSkinPersist(id) {
@@ -1955,6 +2022,10 @@ function jump() {
   if (P.slide) { P.slide = null; P.slideCd = Math.max(P.slideCd || 0, 0.2); }
   P.jumpBlock = null;
   P.jumpQueuedAt = 0;
+  /* v1.29.27 — 🦶 후위 포핸드 코너 '차이나 점프': 양발 도약 → 양발 동시 착지(가위차기 대신).
+   *  후위 백핸드는 기존 가위차기(라운드 더 헤드) 그대로. */
+  P.jumpCorner = (P.corner && G.now - (P.cornerAt || -9) < 2.2) ? P.corner.key : footCornerOf(P.x, P.z).key;
+  P.jumpTwoFoot = P.jumpCorner === 'rearFH' ? 1 : 0;
   P.air = true;
   P.jy = 0.001;
   P.jvy = JUMP_V0;
@@ -2381,6 +2452,10 @@ function onSwing(sw) {
   }
 
   const hitAt = Math.max(0.05, contact.t);
+  /* v1.29.27 — 🦶 스윙 순간의 코너: 전위 코너 런지(발끝 셔틀 쪽) · 후위 백핸드 라운드 더 헤드 */
+  const cornerSwing = footCornerOf(P.x, P.z);
+  if (cornerSwing.zone === 'front' && cornerSwing.side !== 0) { P.cornerFront = cornerSwing.side; P.cornerAt = G.now; }
+  const rhSwing = cornerSwing.key === 'rearBH' || (backhand && P.z < -4.0);
   P.pending = {
     type, quality, aim, power,
     at: G.now + hitAt,
@@ -2396,7 +2471,7 @@ function onSwing(sw) {
   P.stamina = Math.max(0, P.stamina - (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut' ? 5.0 : 3.0) * G.stats.staminaDrain * waterDrainK());   // v1.28.67 — 스윙 소모 2.6/1.4→5.0/3.0 · v1.28.69 물결 패시브 −10%
 
   /* v1.28.91 — [스윙 싱크] 임팩트 프레임(라켓 헤드가 공을 통과하는 정점)이 타격 시각(hitAt)과 정확히 겹치게 */
-  const swingOpt = { fake: P.pending.fake, backhand, impactAt: hitAt };
+  const swingOpt = { fake: P.pending.fake, backhand, impactAt: hitAt, rh: rhSwing, cornerFront: P.cornerFront || 0 };
   rig.swing(POSE_OF[type] || type, swingOpt);
   playerBody.swing(type === 'jumpSmash' || type === 'jumpCut' ? type : (POSE_OF[type] || type), swingOpt);
   if (isOnline()) online.sendSwing(type);
@@ -2880,6 +2955,9 @@ function resolvePlayerHit(now) {
   // 풋워크 연출 — 앞발 런지 + (스매시면) 점프
   P.lunge = (type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') ? 1 : 0.85;
   P.recoverT = 0.75;
+  /* v1.29.27 — 🦶 6코너 복귀: 전위 코너에서 쳤으면 '역순 백스텝'으로 센터로 물러납니다. */
+  P.hitCorner = footCornerOf(P.x, P.z).key;
+  P.recoverBack = footCornerOf(P.x, P.z).zone === 'front' ? 1 : 0;
   if ((type === 'smash' || type === 'kill' || type === 'jumpSmash' || type === 'jumpCut') && !isFever && !pend.air) startBodyHop(0.22);
   // 피버 게이지 — 정확한 타구를 이어가면 차오릅니다
   G.feverDecay = 0;
@@ -2942,7 +3020,7 @@ function resolvePlayerHit(now) {
     screenFlash(pal.hot, 0.5);
   } else if (type === 'jumpSmash' || type === 'jumpCut') {
     fx.smash(hitPos, face.effect, (1.55 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
-    /* v1.29.26 — 💥 노란 임팩트 링: 점프 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
+    /* v1.29.27 — 💥 노란 임팩트 링: 점프 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
     if (type === 'jumpSmash' && q !== 'late') { G.lastImpactRing = fx.impactRing(hitPos, 1.15 + 0.35 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     G.shake = Math.max(G.shake || 0, 0.013 * Math.sqrt(powK));
     /* v1.28.76 — 아래 대입이 위 히트스톱 블록의 kick(0.22)을 더 작은 값으로 덮어쓰던 것 수정(Math.max) */
@@ -2953,7 +3031,7 @@ function resolvePlayerHit(now) {
     G.matchStats.jumpSmash = (G.matchStats.jumpSmash || 0) + 1;
   } else if (type === 'smash' || type === 'kill') {
     fx.smash(hitPos, face.effect, (1.05 + qp * 0.5) * powK, dirV, { evo: fxEvo, style: 'burst' });
-    /* v1.29.26 — 💥 노란 임팩트 링: 지면 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
+    /* v1.29.27 — 💥 노란 임팩트 링: 지면 스매시 임팩트 순간 공 위치에 선명한 옐로 확장 링(0.22초) */
     if (type === 'smash' && q !== 'late') { G.lastImpactRing = fx.impactRing(hitPos, 0.9 + 0.3 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     G.kick = Math.max(G.kick || 0, 0.1 * qp);
     G.shake = Math.max(G.shake || 0, 0.009 * qp * Math.sqrt(powK));   // v1.28.76 — 일반 스매시에도 미세 카메라 셰이크
@@ -3069,11 +3147,27 @@ function onMyHitPrediction() {
   }
 }
 
+/* v1.29.27 — 🦶 단식 6코너 분류(내 코트 시점 · 네트 z=0).
+ *  전위(네트~숏서비스 라인) / 중위 / 후위(롱서비스 라인 뒤) × 좌우(월드 -x = 포핸드 · +x = 백핸드) */
+function footCornerOf(x, z) {
+  const ax = Math.abs(x);
+  const ss = x < 0 ? -1 : 1;
+  if (z > -2.05) return { zone: 'front', key: ax < 0.80 ? 'frontC' : (ss < 0 ? 'frontFH' : 'frontBH'), side: ax < 0.80 ? 0 : ss };
+  if (z < -4.60) return { zone: 'rear', key: ax < 0.80 ? 'rearC' : (ss < 0 ? 'rearFH' : 'rearBH'), side: ax < 0.80 ? 0 : ss };
+  return { zone: 'mid', key: ax < 1.10 ? 'midC' : (ss < 0 ? 'midFH' : 'midBH'), side: ax < 1.10 ? 0 : ss };
+}
+
 function onAiHitPrediction(target) {
   const r = simulate({ x: G.sh.x, y: G.sh.y, z: G.sh.z }, G.sh, { dt: 1 / 120 });
   G.incoming = { landing: { x: r.landX, z: r.landZ }, t: r.t, at: G.now };
+  /* v1.29.27 — 🦶 단식 6코너 풋워크: 착지 지점으로 코너를 분류하고,
+   *  그 방향으로 '방향성 스플릿 스텝'을 걷습니다(전위 FH/BH · 중위 좌우 · 후위 FH/BH). */
+  const cn = footCornerOf(r.landX, r.landZ);
+  P.corner = cn; P.cornerAt = G.now;
+  P.cornerFront = cn.zone === 'front' ? cn.side : 0;
+  P.splitDirX = r.landX - P.x; P.splitDirZ = r.landZ - P.z;
   // 상대가 칠 때마다 스플릿 스텝으로 리듬을 탑니다
-  playerBody.splitStep(0.85);
+  playerBody.splitStep(0.85, P.splitDirX, P.splitDirZ);
   /* v1.29.24 — 스플릿 스텝 뒤 첫 걸음 보정(P.splitT)을 실제로 켭니다: 전에는 감소·사용만 되고 세팅하는 곳이 없어
    *  스플릿 동작만 나오고 첫 걸음(짧고 천천히 디딤)에는 반영되지 않았습니다. */
   P.splitT = 0.34;
@@ -3229,7 +3323,7 @@ function aiReturn(hit) {
     tx = (iRear ? crossSide : mySide) * (0.55 + Math.random() * 1.15);
     tz = -1.35 - Math.random() * 0.75;
   } else if (type === 'cut') {
-    /* v1.29.26 — AI 수비 커트: 낮게 네트를 넘겨 상대 전위~서비스라인 앞에 뚝 떨어지는 짧은 블록 */
+    /* v1.29.27 — AI 수비 커트: 낮게 네트를 넘겨 상대 전위~서비스라인 앞에 뚝 떨어지는 짧은 블록 */
     tx = (Math.random() < 0.55 ? crossSide : mySide) * (0.5 + Math.random() * 1.1);
     tz = -1.5 - Math.random() * 0.95;
   } else if (type === 'drive') {
@@ -3324,7 +3418,7 @@ function aiReturn(hit) {
   let angle = type === 'smash' ? -(9 + Math.random() * 5) : (type === 'clear' || type === 'lift' ? 50 : (type === 'drive' ? 3 : (type === 'cut' ? 5 : 0)));
   let sol = solveShot(contact, { x: tx, z: tz }, (type === 'net' || type === 'cut') ? 'drop' : (type === 'lift' ? 'lift' : type),
     type === 'cut' ? { angle, passNeed: 0.14, pick: 'clearance' } : { angle });
-  /* v1.29.26 — AI 수비 커트가 풀리지 않으면(낮은 타점) 네트를 확실히 넘는 각으로 한 번 더 */
+  /* v1.29.27 — AI 수비 커트가 풀리지 않으면(낮은 타점) 네트를 확실히 넘는 각으로 한 번 더 */
   if (!sol.ok && type === 'cut') {
     const solC = solveShot(contact, { x: tx * 0.8, z: -(1.7 + Math.random() * 0.6) }, 'drop', { angle: 26 });
     if (solC.ok) sol = solC;
@@ -3398,7 +3492,7 @@ function aiReturn(hit) {
   /* v1.28.78 — 상대 스매시·강타 임팩트에도 히트 플래시 0.08초 + 세기 제곱(k*k) 셰이크 */
   if (type === 'smash' || (type === 'drive' && q !== 'late')) {
     const hpA = new THREE.Vector3(contact.x, contact.y, contact.z);
-    /* v1.29.26 — AI 스매시 임팩트에도 같은 노란 확장 링(0.22초) */
+    /* v1.29.27 — AI 스매시 임팩트에도 같은 노란 확장 링(0.22초) */
     if (type === 'smash') { G.lastImpactRing = fx.impactRing(hpA, 0.95 + 0.25 * qp); G.impactRingN = (G.impactRingN || 0) + 1; }
     const hfA = fx.hitFlashAt(hpA, type === 'smash' ? qp : 0.7, FEEL.HIT_FLASH_S);
     G.lastHitFlash = hfA; G.hitFlashN = (G.hitFlashN || 0) + 1;
@@ -4521,7 +4615,7 @@ function startMatch(rival, onlineCfg, training) {
   G.training = training || null;
   /* v1.28.57 — 랭크전 자동 매칭: 커트라인에 닿아 승급 도전이 해금됐으면 시작 버튼이 곧 '승급 도전전' */
   if (!training && !onlineCfg) {
-    if (rival && rival.boss && !bossReadyNow()) rival = null;   // 이미 격파/재도전 불가 → 일반 랭크전
+    if (rival && rival.boss && !rival.bossRematch && !bossReadyNow()) rival = null;   // v1.29.27 — 🔁 재도전(bossRematch)은 이미 격파했어도 유지 · 그 외 격파/재도전 불가 → 일반 랭크전
     if (!rival && bossReadyNow()) rival = leaguePromoRival();   // v1.28.91 — 승급 커트라인/최종 관문 → BOSS 매치
   }
   G.rival = rival || null;
@@ -4557,6 +4651,8 @@ function startMatch(rival, onlineCfg, training) {
   P.footPhase = 1; P.lunge = 0; P.recoverT = 0; P.bodyJump = 0; P.fatigue = 0; P.breathe = 0;
   P.pivotK = 0;
   P.restLean = 0; P.splitT = 0;
+  /* v1.29.27 — 🦶 6코너 풋워크 상태 초기화 */
+  P.corner = null; P.cornerAt = null; P.cornerFront = 0; P.jumpTwoFoot = 0; P.jumpCorner = null; P.recoverBack = 0; P.hitCorner = null; P.centerSplitN = 0; P.splitDirX = 0; P.splitDirZ = 0;
   G.hitstop = 0; G.shake = 0; G.kick = 0; G.timeScale = 1; G.feverDecay = 0;
   G.crowdWaveAt = 0; G.crowdWaveV = 0; G.crowdWaveN = 0; G.crowdWave2N = 0; G.landImpact = 0;
   G.rest = null; G.restNext = G.now + 4;
@@ -4767,7 +4863,20 @@ function endMatch() {
     /* v1.28.91 — 🔥 승급전 BOSS 매치: 승리 = 정식 승급(또는 최종 보스 격파) + 🔑·상자·칭호 / 패배 = 소폭 트로피 손실 + 바로 재도전 */
     const bossDef = G.rival.boss || null;
     const bslot = G.rival.bossSlot | 0;
-    if (win) {
+    const bossRematch = !!G.rival.bossRematch;   /* v1.29.27 — 🔁 이미 격파한 보스 재도전 */
+    if (bossRematch) {
+      /* v1.29.27 — 🔁 재도전: 첫 클리어 보상(프리미엄 박스·열쇠·칭호·승급) 중복 0 · 일반 1판 수준(코인·EXP·일반 상자·트로피 상승)만 */
+      if (win) {
+        const gain = (TROPHY_GAIN[diff.key] || 24) + (TROPHY_STYLE_BONUS[style.key] || 0) + (perfectRate >= 55 ? 2 : 0);
+        trophyRes = addTrophy(gain);
+        promoLeagueRes = { ok: true, rematch: true, promoted: false, final: !!G.rival.final, boss: bossDef, bossSlot: bslot,
+          gold: BOSS_REMATCH_GOLD, trophyBonus: trophyRes.delta, keys: 0, chest: null, premium: null, title: null };
+      } else {
+        const t0 = save.trophy || 0;
+        trophyRes = { before: t0, after: t0, delta: 0, arenaBefore: arenaIndex(t0), arenaAfter: arenaIndex(t0) };
+        promoLeagueRes = { ok: false, failed: true, rematch: true, lossDrop: 0, boss: bossDef, bossSlot: bslot, retry: false };
+      }
+    } else if (win) {
       let pr = { ok: false };
       if (!G.rival.final) {
         /* 재도전(패배 후 -8) 상태에서도 커트라인에 닿도록 부족분을 먼저 채워 승급이 막히지 않게 */
@@ -4818,7 +4927,7 @@ function endMatch() {
   }
   /* v1.29.24 — 시합 승리 시 리그별 프리미엄 박스 잭팟 드롭 (D 0% 잠김 · C 0.6% · B~A 0.9% · 자강~선수 1.0%)
    *  · 빈 상자 칸이 있으면 박스 저장 · 4칸 꽉 찼으면 날아가지 않게 즉시 개봉 */
-  const premiumDrop = (win && !friendly && !G.training && !G.feeder) ? premiumWinDrop() : null;
+  const premiumDrop = (win && !friendly && !G.training && !G.feeder && !(lpInfo && lpInfo.bossRematch)) ? premiumWinDrop() : null;
   save.record.matches += 1;
   if (win) save.record.wins += 1; else save.record.losses += 1;
   save.record.bestRally = Math.max(save.record.bestRally || 0, G.matchStats.rallyBest);
@@ -5121,7 +5230,7 @@ function queueQuickMatch(opt) {
   const dur = opt.dur != null ? Math.max(300, Math.round(opt.dur)) : Math.round(_mmPickDuration() * 1000);
   const promo = promoReady();
   const rival = promo ? leaguePromoRival() : null;
-  /* v1.29.26 — 보스 승급 매칭이면 레이더 VS 카드에 보스 이름(예린 등)과 실제 초상화를 띄웁니다 */
+  /* v1.29.27 — 보스 승급 매칭이면 레이더 VS 카드에 보스 이름(예린 등)과 실제 초상화를 띄웁니다 */
   const bossNow = (rival && rival.boss) ? rival.boss : null;
   const oppName = bossNow ? (bossNow.who || rival.name) : (rival ? rival.name : (arenaInfo(save.trophy || 0).arena.name + ' 리그 라이벌'));
   ui.showMatchQueue({ dur, me: _playerDisplayName(), title: promo ? '🔥 승급 도전 매칭' : '🏸 시합 매칭', headline: '상대를 찾는 중…', boss: bossNow });
@@ -6084,7 +6193,7 @@ const _DEFEND_W = {
   smash: 1, jumpSmash: 1, kill: 1, jumpCut: 1, drive: 0.9,
   drop: 0.75, crossDrop: 0.75, jumpDrop: 0.75, clear: 0.45,
 };
-const _bodyS = { foot: { kind: 'idle', phase: 1, dx: 0, dz: 0, alt: 0, mag: 0, plant: 0 }, gaze: null, overhead: 0 };
+const _bodyS = { foot: { kind: 'idle', phase: 1, dx: 0, dz: 0, alt: 0, mag: 0, plant: 0, back: 0 }, gaze: null, overhead: 0, cornerFront: 0, jumpTwoFoot: 0 };
 function updatePlayerBody(dt, speed) {
   playerBody.root.position.set(P.x, 0, P.z);
   const live = G.phase === 'rally' || G.phase === 'serve' || G.phase === 'point';
@@ -6153,7 +6262,7 @@ function updatePlayerBody(dt, speed) {
    *  움직일 때 그 쪽으로 다리를 벌려 앉습니다. +1이 라켓 쪽(포핸드, 월드 -x),
    *  -1이 백핸드(+x)입니다. */
   let sideDef = 0, sideDefDir = 0;
-  /* v1.29.26 — 풀 리치 사이드 수비 런지 발동 조건(승우 님 현장 조건):
+  /* v1.29.27 — 풀 리치 사이드 수비 런지 발동 조건(승우 님 현장 조건):
    *  "몸쪽으로 올때는 그대로 수비하면 될거같아" · "사이드로 확 갈때만 이렇게 받게" ·
    *  "수비 바로 앞에 오는데 런지 해버리면 안되는거 알지?"
    *  → 양쪽 끝(포핸드 끝 / 백핸드 끝)으로 크게 빠진 공(|착지x − 내x| ≥ 0.85m)일 때만 켭니다.
@@ -6187,6 +6296,11 @@ function updatePlayerBody(dt, speed) {
   bs.defend = defend;
   bs.overhead = overhead;
   bs.sideDef = sideDef; bs.sideDefDir = sideDefDir;
+  /* v1.29.27 — 🦶 단식 6코너 실전 풋워크 상태(전위 코너 런지 · 차이나 점프 · 백스텝 복귀) */
+  if (P.cornerAt != null && G.now - P.cornerAt > 2.6 && P.cornerFront) P.cornerFront = 0;
+  bs.cornerFront = P.cornerFront || 0;
+  bs.jumpTwoFoot = P.jumpTwoFoot ? 1 : 0;
+  if (P.jumpTwoFoot && !P.air && P.jy < 0.01 && (G.now - (P.landT0 == null ? -9 : P.landT0)) > 0.42) P.jumpTwoFoot = 0;
   bs.crouch = (G.phase === 'rally' ? 0.34 : 0.14) + plant * 0.16 + (P.restCrouch || 0) + (P.slide ? 0.2 : 0) + (P.pivotK || 0);
   bs.lunge = Math.max(P.lunge || 0, P.stepKind === 'lunge' && P.stepT > 0 ? 0.75 : 0);
   bs.jump = P.bodyJump + P.jy;
@@ -6206,6 +6320,7 @@ function updatePlayerBody(dt, speed) {
   bf.alt = (P.stepIndex || 0) & 1;     // v1.21 — 걸음마다 앞으로 나가는 발이 바뀜
   bf.mag = Math.min(1, spd / 3.4);
   bf.plant = plant;
+  bf.back = P.recoverBack ? 1 : 0;   /* v1.29.27 — 전위 코너 런지 뒤 역순 백스텝 복귀 */
   if (G.sh && !G.sh.landed) {
     const gdx = G.sh.x - P.x, gdz = G.sh.z - P.z;
     const gd = Math.max(0.35, Math.hypot(gdx, gdz));
@@ -6512,7 +6627,9 @@ function updateGame(dt) {
        *   홈에 도달할 때까지 계속 걸었습니다 — 그 동작을 그대로 유지: 0.32m 당 0.030 = 최대 약 8m) */
       P.recoverT = Math.max(0, (P.recoverT || 0) - Math.hypot(mvx, mvz) * dt * (0.030 / 0.32));
       P.footPhase = 1 - Math.max(0, P.stepT) / Math.max(0.01, P.stepDur);
-    } else { P.recoverT = 0; P.stepT = 0; }
+    } else {
+      P.recoverT = 0; P.stepT = 0; P.recoverBack = 0;
+    }
   } else if (Math.hypot(P.vx || 0, P.vz || 0) > 0.08) {
     /* v1.29.24 — 입력 해제 뒤 관성 감속: v1.29.24 은 손을 놓은 그 프레임에 속도가 0으로 끊겼습니다.
      *  STEP_STOP_TAU(0.034s)로 감속해 ~0.13m 만에 부드럽게 섭니다. */
@@ -6525,6 +6642,20 @@ function updateGame(dt) {
   } else {
     P.stepT = 0;
     P.footPhase = (P.footPhase || 1);
+  }
+  /* v1.29.27 — 🦶 센터 복귀 완료 순간: 무릎 굽힌 탄성 '센터 스플릿 스텝'으로 다음 타구를 맞이합니다.
+   *  (recoverT 가 0 이 되거나 홈에 닿아 복귀가 끝난 첫 프레임) */
+  {
+    const recNow = P.recoverT > 0;
+    if (P._recPrev && !recNow && !G.tutorial && !P.air && !P.slide) {
+      P.recDoneN = (P.recDoneN || 0) + 1;
+      /* 직전 방향성 스플릿(상대 타구 때)의 쿨다운이 남아 있으면 비워 주고 센터 스플릿을 켭니다 */
+      if (playerBody.splitCool <= 0.30) {
+        playerBody.splitCool = 0; playerBody.splitStep(0.5, 0, 0); P.centerSplitN = (P.centerSplitN || 0) + 1;
+      }
+      P.recoverBack = 0;
+    }
+    P._recPrev = recNow;
   }
   const b = courtBounds();
   P.x = clamp(P.x, b.minX, b.maxX);
@@ -7690,6 +7821,8 @@ function tutorialEnterStep(idx) {
   t.stepMiss = 0; t.stepT0 = G.now; t.stepAttempts = 0; t.launchesPending = 0;
   const st = steps[idx];
   t.slow = st.slow != null ? st.slow : TUTORIAL_SHUTTLE_SLOW;
+  /* v1.29.27 — 🎓 5/5 스매시 단계에서만 아래 스와이프 완화(비스듬하거나 짧아도 스매시) */
+  input.smashAssist = (st.id === 'smash');
   t.stepStartX = 0; t.stepStartZ = 0;
   G.incoming = null; G.netFault = false;
   P.pending = null; P.swingCool = 0; P.lunge = 0; P.lungeHold = 0; P.air = false; P.jy = 0; P.jvy = 0;
@@ -7936,7 +8069,7 @@ function tutorialBallEnd(who, reason) {
 
 function tutorialUpdate(dt) {
   const t = G.tutorial;
-  /* v1.29.26 — 튜토리얼 상대 진영(세아 VRM): 튜토리얼에서는 opponent.update 가 쉬므로(공은 발사기가 공급)
+  /* v1.29.27 — 튜토리얼 상대 진영(세아 VRM): 튜토리얼에서는 opponent.update 가 쉬므로(공은 발사기가 공급)
    *  여기서 상대 VRM 포즈·페이드 인을 매 프레임 동기화합니다. (VRM 없음→절차형 아바타 그대로) */
   if (rivalVrmCtl && rivalVrmCtl.attached && opponent && opponent.athlete) {
     try { rivalVrmCtl.sync(opponent.athlete, dt); } catch (e) { /* 무시 */ }
@@ -7985,6 +8118,8 @@ function startTutorial(from) {
   ui.showTrainHud(false);
   ui.showFeederHud(false);
   ui.clearCallout();
+  /* v1.29.27 — 세아 VRM 부착·첫 프레임 안정화(1~2프레임)를 가리는 짧은 전환 */
+  try { ui.callout('코트 준비 중...', 'late small', 620); } catch (e) { /* 무시 */ }
   tutorialEnterStep(0);
   return { ok: true, step: 0, total: TUTORIAL_STEPS.length };
 }
@@ -7993,6 +8128,7 @@ function finishTutorial(reason) {
   const t = G.tutorial;
   if (!t || t.done) return { ok: false, reason: 'none' };
   t.done = true;
+  input.smashAssist = false;
   const completed = reason === 'clear';
   let reward = null;
   if (completed) {
@@ -8219,6 +8355,7 @@ function startRival(r) {
  *   · ⚠️ 치트 없음: 같은 이동·체력·판정 코드 + 난이도 파라미터만 조정
  * ============================================================ */
 const BOSS_INTRO_MS = 1850;   // "🔥 승급전 BOSS 등장!" 인트로 배너 유지(1.85초)
+const BOSS_REMATCH_GOLD = 80;  // v1.29.27 — 🔁 재도전 승리 보너스 골드(첫 클리어 보상 대신 일반 1판 수준 + 소량)
 function finalBossOpen() {
   return unlockedLeague() >= ARENAS.length - 1 && !bossCleared(4) && (save.trophy || 0) >= BOSS_FINAL_MIN;
 }
@@ -8309,6 +8446,18 @@ function startLeaguePromo() {
   startMatch(bossRivalOf(currentBossSlot()));
   return true;
 }
+/** v1.29.27 — 🔁 이미 격파한 보스 재도전: 클리어 기록이 있는 보스만 · 첫 클리어 보상 중복 지급 없음(일반 1판 수준 + 소량 보너스 골드) */
+function startBossRematch(slot) {
+  const s = Math.max(0, Math.min(BOSSES.length - 1, slot == null ? 0 : (slot | 0)));
+  if (!bossCleared(s)) { toast('아직 격파하지 않은 보스예요 — 먼저 격파에 도전해 보세요!'); return false; }
+  const rv = bossRivalOf(s);
+  if (!rv) return false;
+  rv.bossRematch = true;
+  ui.closeChallengeSheet(); ui.hideResult();
+  startMatch(rv);
+  return true;
+}
+
 /** 도전 시트에서 아래 조/열린 상위 조 선택 → 친선 도전 시작 */
 function startChallenge(idx) {
   if (onboard) return false;
@@ -8553,6 +8702,8 @@ function _afterLobbyOpen() {
   _postLobbyWarm();
   /* v1.28.91 — 신규 세이브 첫 실행: 첫 90초 온보딩(튜토리얼 → 상자 개봉 → 파츠 장착) 자동 시작 */
   try { setTimeout(() => { try { _maybeOnboard(); } catch (e) { /* 무시 */ } }, 650); } catch (e) { /* 무시 */ }
+  /* v1.29.27 — 신규(튜토리얼 미완료) 방문자: 위 유휴 시간에 세아 VRM 프리로드 */
+  try { scheduleTutorialVrmPreload(); } catch (e) { /* 무시 */ }
 }
 function _postLobbyWarm() {
   if (TESTMODE || _postWarmDone) return;
@@ -8592,10 +8743,10 @@ function _finishWarm() {
       if (!TESTMODE) {
         window.__SR_ON_SPLASH_HIDDEN = () => { if (!_lobbyOpenHooked) { _lobbyOpenHooked = true; _afterLobbyOpen(); } };
         setTimeout(() => { if (!_lobbyOpenHooked) { _lobbyOpenHooked = true; _afterLobbyOpen(); } }, 900);
-      } else { try { initBackNav(); } catch (e) { /* 무시 */ } }
+      } else { try { initBackNav(); } catch (e) { /* 무시 */ } try { scheduleTutorialVrmPreload(); } catch (e) { /* 무시 */ } }
     } else {
       ui.showBoot(false);
-      if (!TESTMODE) { _startRafLoop(); _afterLobbyOpen(); } else { try { initBackNav(); } catch (e) { /* 무시 */ } }
+      if (!TESTMODE) { _startRafLoop(); _afterLobbyOpen(); } else { try { initBackNav(); } catch (e) { /* 무시 */ } try { scheduleTutorialVrmPreload(); } catch (e) { /* 무시 */ } }
     }
   };
   if (_bootVrmDone || !isVrmAvatar(avatarId())) { _go(); return; }
@@ -9437,7 +9588,7 @@ window.__SR = {
   back: { step: () => handleBackStep(), state: () => window.__csBackState(), handle: () => window.__csHandleBack(), exitOk: () => performExitApp(), exitCancel: () => hideExitConfirm() },
   jumpSmash: () => (G.matchStats && G.matchStats.jumpSmash) || 0,
   fx: () => ({ ring: [fx.ring.visible, +fx.ringMat.opacity.toFixed(2), fx.ring.position.toArray().map(v=>+v.toFixed(2))], flash: [fx.flash.visible, +fx.flashMat.opacity.toFixed(2)], pts: fx.points.visible, trail: trail.pts.length, trailDraw: trail.geo.drawRange.count,
-    /* v1.29.26 — 💥 노란 임팩트 링 상태 */
+    /* v1.29.27 — 💥 노란 임팩트 링 상태 */
     kRing: [fx.kRing.visible, +fx.kRingMat.opacity.toFixed(2), fx.kRing.position.toArray().map(v => +v.toFixed(2)), +fx.kRing.scale.x.toFixed(2),
       fx.kinfo ? { dur: fx.kinfo.dur, t: +fx.kinfo.t.toFixed(3), s0: +fx.kinfo.s0.toFixed(2), s1: +fx.kinfo.s1.toFixed(2) } : null],
     kColor: '#' + fx.kRingMat.color.getHexString(), kCount: fx.kRingCount, lastImpactRing: G.lastImpactRing || null, impactRingN: G.impactRingN || 0,
@@ -9581,6 +9732,17 @@ window.__SR = {
     step: { kind: P.stepKind, t: +(P.stepT || 0).toFixed(2), dirX: +(P.stepDirX || 0).toFixed(2), dirZ: +(P.stepDirZ || 0).toFixed(2) },
     aiSplit: +opponent.athlete.split.toFixed(2), aiHipR: +opponent.athlete.legR.hip.rotation.x.toFixed(2),
   }),
+  /* v1.29.27 — 🦶 단식 6코너 실전 풋워크 검증용 상태 */
+  footwork: () => ({
+    corner: P.corner ? P.corner.key : null, zone: P.corner ? P.corner.zone : null, side: P.corner ? P.corner.side : 0,
+    cornerFront: +(P.cornerFront || 0).toFixed(2), cornerAge: P.cornerAt == null ? null : +(G.now - P.cornerAt).toFixed(2),
+    split: +playerBody.split.toFixed(3), splitDir: [+playerBody.splitDirX.toFixed(3), +playerBody.splitDirZ.toFixed(3)],
+    splitLean: +(playerBody.splitLean || 0).toFixed(3), cornerFrontK: +(playerBody.cornerFront || 0).toFixed(3),
+    jumpTwoFoot: P.jumpTwoFoot ? 1 : 0, jumpCorner: P.jumpCorner || null, chinaK: +(playerBody.chinaK || 0).toFixed(3),
+    rhK: +(playerBody.rhK || 0).toFixed(3), hitCorner: P.hitCorner || null, recoverBack: P.recoverBack ? 1 : 0,
+    recoverT: +(P.recoverT || 0).toFixed(2), centerSplitN: P.centerSplitN || 0,
+    cornerOf: (x, z) => footCornerOf(x, z),
+  }),
   /* v1.14 검증용 — 스윙 관절/라켓 면, 스트로크 지표, 페이크 판정, 인터벌 단계 */
   poseInfo: () => ({
     sx: +playerBody.armL.shoulder.rotation.x.toFixed(3),
@@ -9607,7 +9769,7 @@ window.__SR = {
     if (st && st.noSwing) { playerBody.swingState = null; playerBody.scT = -1; }
     let pTime = null;
     if (st && st.swing) {
-      const sw2 = playerBody.swing(st.swing.type || 'smash', { backhand: !!st.swing.bh });
+      const sw2 = playerBody.swing(st.swing.type || 'smash', { backhand: !!st.swing.bh, rh: !!st.swing.rh });
       pTime = (st.swing.p || 0) * sw2.dur;
       sw2.t = pTime;
     }
@@ -9652,7 +9814,12 @@ window.__SR = {
       footY: [ankL[1], ankR[1]],
       torsoX: +b.torso.rotation.x.toFixed(2), torsoY: +b.torso.rotation.y.toFixed(2),
       armL: { sx: +b.armL.shoulder.rotation.x.toFixed(2), sz: +b.armL.shoulder.rotation.z.toFixed(2), ex: +b.armL.elbow.rotation.x.toFixed(2), wr: +b.armL.hand.rotation.x.toFixed(2) },
-      armR: { sx: +b.armR.shoulder.rotation.x.toFixed(2), sz: +b.armR.shoulder.rotation.z.toFixed(2), ex: +b.armR.elbow.rotation.x.toFixed(2) },
+      armR: { sx: +b.armR.shoulder.rotation.x.toFixed(2), sz: +b.armR.shoulder.rotation.z.toFixed(2), ex: +b.armR.elbow.rotation.x.toFixed(2), sy: +b.armR.shoulder.rotation.y.toFixed(2) },
+      /* v1.29.27 — 🦶 6코너 풋워크 실측용 */
+      torsoZ: +b.torso.rotation.z.toFixed(3), hipsX: +b.hips.position.x.toFixed(3),
+      split: +b.split.toFixed(3), splitLean: +(b.splitLean || 0).toFixed(3), splitDir: [b.splitDirX || 0, b.splitDirZ || 0],
+      cornerFront: +(b.cornerFront || 0).toFixed(3), chinaK: +(b.chinaK || 0).toFixed(3), rhK: +(b.rhK || 0).toFixed(3),
+      ankAzL: +b.legL.ankle.rotation.y.toFixed(3), ankAzR: +b.legR.ankle.rotation.y.toFixed(3), heelL: +(b.heelL || 0).toFixed(3), heelRoll: +(b._heelRoll || 0).toFixed(3),
     };
   },
   camAt: (x, y, z, tx, ty, tz, fov) => {
@@ -9776,12 +9943,15 @@ window.__SR = {
     },
     defs: () => BOSSES.map((b) => ({ key: b.key, name: b.name, who: b.who || '', whoEn: b.whoEn || '', vrm: b.vrm || '', photo: b.photo || '', icon: b.icon || '🔥', tag: b.tag, slot: b.slot, promo: !!b.promo, final: !!b.final, style: b.style, reward: b.reward, diff: b.diff, aura: b.aura, kit: b.kit })),
     skipIntro: () => { if (G.bossIntro) { G.bossIntro.t0 = -1e9; return true; } return false; },
+    /* v1.29.27 — 보스 밸런스 계단 검증용(전 보스 diff 수치) */
+    diffs: () => BOSSES.map((b) => ({ key: b.key, who: b.who || '', slot: b.slot, final: !!b.final, diff: Object.assign({}, b.diff) })),
     start: () => startLeaguePromo(),
     rewardText: (b) => bossRewardText(b),
     /* v1.29.24 — 보스 승리 보상 지급 검증용(프리미엄 박스 연계: 슬롯 저장 / 꽉 차면 즉시 개봉) */
     grantReward: (slot) => { const b = bossOfSlot(slot == null ? currentBossSlot() : slot); const r = grantBossReward(b, slot == null ? currentBossSlot() : slot | 0); try { ui.renderChests(); ui._updateTopBar(); } catch (e) {} return { keys: r.keys, chest: r.chest, premium: r.premium, title: r.title }; },
   },
   startChallenge: (i) => startChallenge(i),
+  startBossRematch: (slot) => startBossRematch(slot),
   openChallengeSheet: () => ui.openChallengeSheet(),
   closeChallengeSheet: () => ui.closeChallengeSheet(),
   challengeSheetOpen: () => !!ui._chOpen,

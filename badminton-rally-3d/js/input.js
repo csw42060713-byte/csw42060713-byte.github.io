@@ -34,7 +34,7 @@
  *   · 조이스틱 터치 판정은 링 반지름 × 1.15 (링 테두리를 살짝 두껍게 잡아
  *     손끝이 조금 빗나가도 '이동'으로 인식되게) — 베이스는 절대 따라오지 않습니다.
  * ============================================================ */
-import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.29.26';
+import { swipePower, detectDeception, pathLength } from './shotmap.js?v=1.29.27';
 
 /* 스와이프 시작 잡음(손가락이 닿을 때의 흔들림)으로 보지 않을 최소 이동량 */
 const NOISE_PX = 5;
@@ -64,6 +64,7 @@ export class Input {
       ring: false,                            // 링 안에서 시작한 후보인가
     };
     this.lastStroke = null;   // 검증용 — 마지막 스트로크의 길이·속도·페이크
+    this.smashAssist = false;   // v1.29.27 — 튜토리얼 5/5 스매시 단계에서만 켜지는 아래 스와이프 완화
     this.onSwing = null;
     this.onServe = null;
     this.onJump = null;
@@ -520,6 +521,12 @@ export class Input {
     // 좌우 각도(연속) — 수직에서 기운 만큼(sin) 그대로 코스가 됩니다.
     //  작은 기울기 = 직선에 가깝게, 45° 이상 = 대각(크로스)
     const aim = Math.max(-1, Math.min(1, dx / Math.max(22, dist)));
+    /* v1.29.27 — 🎓 튜토리얼 5/5 스매시 보조: 아래로 긋기만 하면(비스듬한 ↙↘·짧은 ↓ 포함)
+     *  'flat(드라이브)'로 새지 않게 down 으로 보고, 세기도 최소 0.72로 올려 스매시가 한 번에 나가게 합니다.
+     *  (기존: 수직에서 40° 이상 벌어지면 flat → 중위에서 drive / 짧은 스와이프는 세기 부족으로 drop) */
+    if (this.smashAssist && dy > 0 && ady >= adx * 0.25) {
+      return { dir: 'down', power: Math.max(power, 0.72), aim, speed, dist, type: 'smash', dy, assist: true };
+    }
     const flat = ady < adx * 0.85;
     const dir = flat ? 'flat' : (up ? 'up' : 'down');
     // 예전 구질 키 — 서브·PC 단축키·구버전 호환용 기본값

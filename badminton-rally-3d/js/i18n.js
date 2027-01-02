@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.26
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.27
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -704,7 +704,7 @@
   "시합 포기하고 메뉴로": "Give up and go to menu",
   "시합 화면으로": "Back to match screen",
   "시합에서 이기면 골드와 상자를 받아요 · 상자를 열면 골드·스킬 조각·스킨 파츠가 나와요": "Win a match for gold and a chest · chests give gold, skill shards and skin parts",
-  /* v1.29.26 — 🌌 다크 아레나 코트(무료) */
+  /* v1.29.27 — 🌌 다크 아레나 코트(무료) */
   "다크 아레나": "Dark Arena",
   "🌌 다크 아레나": "🌌 Dark Arena",
   "다크": "Dark",
@@ -1804,6 +1804,15 @@
       "구름 오라": "Cloud Aura",
     };
     for (var k10 in ADD10) { if (Object.prototype.hasOwnProperty.call(ADD10, k10) && !Object.prototype.hasOwnProperty.call(DICT, k10)) DICT[k10] = ADD10[k10]; }
+    /* v1.29.27 — ✨ 럭키 보너스 배지 · 보스 재도전 · 튜토리얼 준비 문구 EN */
+    var ADD11 = {
+      "✨ 럭키 보너스! +1 파츠": "✨ Lucky bonus! +1 part",
+      "재도전": "Rematch",
+      "재도전 · 첫 클리어 보상 수령 완료": "Rematch · first-clear reward already claimed",
+      "재도전 승리 — 일반 1판 보상만 지급": "Rematch win — standard single-match rewards only",
+      "코트 준비 중...": "Preparing court..."
+    };
+    for (var k11 in ADD11) { if (Object.prototype.hasOwnProperty.call(ADD11, k11) && !Object.prototype.hasOwnProperty.call(DICT, k11)) DICT[k11] = ADD11[k11]; }
     /* v1.29.24 — 연속 개봉 버튼 · 1:1 온라인 런타임 문구 · 방 안내 조각 */
     var ADD11 = {
       "🔑 하나 더 열기": "🔑 Open one more",
@@ -1836,7 +1845,7 @@
     };
     for (var k12 in ADD12) { if (Object.prototype.hasOwnProperty.call(ADD12, k12) && !Object.prototype.hasOwnProperty.call(DICT, k12)) DICT[k12] = ADD12[k12]; }
   })();
-  /* v1.29.26 — 👑 보스 5인방 고유 VRM: 이름(예린/아영/유키/세아/선우) · 보스전 카드 제목 ko→en */
+  /* v1.29.27 — 👑 보스 5인방 고유 VRM: 이름(예린/아영/유키/세아/선우) · 보스전 카드 제목 ko→en */
   (function () {
     var ADD13 = {
       "예린": "Yerin",
@@ -1847,8 +1856,11 @@
       "🔥 승급 BOSS 예린 · 네트 마스터!": "🔥 Promotion BOSS Yerin · Net Master!",
       "🔥 승급 BOSS 아영 · 철벽 리시버!": "🔥 Promotion BOSS Ayoung · Ironwall Receiver!",
       "🔥 승급 BOSS 유키 · 스매시 헌터!": "🔥 Promotion BOSS Yuki · Smash Hunter!",
+      "🔥 승급 BOSS 선우 · 스매시 헌터!": "🔥 Promotion BOSS Seonwoo · Smash Hunter!",
       "🔥 승급 BOSS 세아 · 코트 지배자!": "🔥 Promotion BOSS Seah · Court Ruler!",
       "🏆 최종 보스 선우 · 전설 챔피언!": "🏆 Final Boss Seonwoo · Legend Champion!",
+      "🏆 최종 보스 유키 · 전설 챔피언!": "🏆 Final Boss Yuki · Legend Champion!",
+      "전 스킨 보유 · 대체 골드 지급": "All skins owned · bonus gold instead",
       "리그 라이벌": "League rival",
     };
     for (var k13 in ADD13) { if (Object.prototype.hasOwnProperty.call(ADD13, k13) && !Object.prototype.hasOwnProperty.call(DICT, k13)) DICT[k13] = ADD13[k13]; }
@@ -2551,7 +2563,7 @@
   ];
   /* v1.29.24 — RULES15: 라켓 랩(부위 이름 합성 · 진화 버튼) · 상점 남은 시간 카운트다운 EN */
   var RULES15 = [
-    /* v1.29.26 — 👑 보스 5인방 이름 합성 문장(토스트 · 매칭 레이더) */
+    /* v1.29.27 — 👑 보스 5인방 이름 합성 문장(토스트 · 매칭 레이더) */
     [/^🔥 승급전 BOSS · (.+) \((.+)\)$/, function (m) { return '🔥 Promotion BOSS · ' + trName(m[1]) + ' (' + trName(m[2]) + ')'; }],
     [/^(.+) 와 시합 시작!$/, function (m) { return trName(m[1]) + ' — match start!'; }],
     /* v1.29.24 — 3D 뷰어 스킨 설명(속성 진화 접두 · 미보유 잠금 문구) · 스킬 시전 표시 EN */
@@ -2567,7 +2579,11 @@
     [/^프레임 (.+)$/, function (m) { var t = lookup(m[1], 1); return t != null ? 'Frame ' + t : null; }],
     [/^(.+)로 진화\s+🪙 ([\d,]+)$/, function (m) { var t = trName(m[1]); return t !== m[1] ? 'Evolve to ' + t + '  🪙 ' + m[2] : null; }],
     [/^([\d:]+) 남음$/, function (m) { return m[1] + ' left'; }],
-    [/^(.+) 조각 ×(\d+)$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' shard ×' + m[2] : null; }]
+    [/^(.+) 조각 ×(\d+)$/, function (m) { var t = trName(m[1]); return t !== m[1] ? t + ' shard ×' + m[2] : null; }],
+    /* v1.29.27 — ✨ 럭키 보너스 파츠 카드 */
+    [/^✦ 럭키 보너스! (.+) 파츠 \+1 · 🎉 풀세트 완성!$/, function (m) { return '✦ Lucky bonus! ' + trName(m[1]) + ' part +1 · 🎉 Full set complete!'; }],
+    [/^✦ 럭키 보너스! (.+) 파츠 \+1$/, function (m) { return '✦ Lucky bonus! ' + trName(m[1]) + ' part +1'; }],
+    [/^✦ 럭키 보너스! · (.+) 파편 \+(\d+) · 🪙 \+(\d+) 전환$/, function (m) { return '✦ Lucky bonus! · ' + trName(m[1]) + ' shard +' + m[2] + ' · 🪙 +' + m[3] + ' converted'; }]
   ];
   function ruleLookup(s) {
     for (var r15 = 0; r15 < RULES15.length; r15++) {

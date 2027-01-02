@@ -13,7 +13,7 @@
  *  · 라켓 진화 단계(evo)가 높을수록 파편·빛줄기 수와 크기가 커집니다.
  * ============================================================ */
 import * as THREE from 'three';
-import { registerCanvasRepaint } from './canvasreg.js?v=1.29.26';
+import { registerCanvasRepaint } from './canvasreg.js?v=1.29.27';
 
 const WHITE = '#ffffff';
 
@@ -316,7 +316,7 @@ export class Effects {
     scene.add(this.ring3);
     this.rinfo3 = null;
 
-    /* ---------- v1.29.26 — 💥 노란 임팩트 링: 스매시·점프 스매시 임팩트 순간 공 위치에
+    /* ---------- v1.29.27 — 💥 노란 임팩트 링: 스매시·점프 스매시 임팩트 순간 공 위치에
      *  선명한 옐로(#ffe14d) 확장 링 1개가 0.22초 동안 퍼지며 사라집니다(타격감 강조). ---------- */
     this.kRingMat = new THREE.MeshBasicMaterial({
       color: 0xffe14d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
@@ -715,7 +715,7 @@ export class Effects {
     return this.lastHitFlash;
   }
 
-  /** v1.29.26 — 💥 노란 임팩트 링(스매시·점프 스매시 전용 · 0.22초 확장 페이드아웃)
+  /** v1.29.27 — 💥 노란 임팩트 링(스매시·점프 스매시 전용 · 0.22초 확장 페이드아웃)
    *  · 공 위치(pos)에 화면을 향하는 옐로 링 1개를 띄우고 0.22초 동안 0.42 → 3.5배 확장 */
   impactRing(pos, power) {
     const p = Math.max(0.5, Math.min(2.2, power == null ? 1 : power));
@@ -843,7 +843,7 @@ export class Effects {
       this.flash.scale.multiplyScalar(1 + dt * 3.4);
       if (this.flashMat.opacity < 0.02) this.flash.visible = false;
     }
-    /* v1.29.26 — 💥 노란 임팩트 링(스매시·점프 스매시 · 0.22초 확장 페이드아웃) */
+    /* v1.29.27 — 💥 노란 임팩트 링(스매시·점프 스매시 · 0.22초 확장 페이드아웃) */
     if (this.kRing.visible && this.kinfo) {
       const k = Math.min(1, this.kinfo.t / this.kinfo.dur);
       this.kinfo.t += dt;
