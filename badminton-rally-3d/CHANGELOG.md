@@ -26,6 +26,8 @@
 - `F` 깨끗한 코트: `#land-ind` 없음 · 실제 스와이프 타구(스매시) 후 1.1초 구질 이름 배너 0회 · `hit-tag` 는 아웃 사유 때만 표시.
 - `G` EN 번역(인터벌·내 파츠·상점 미리보기) 한글 잔존 0 · `T` 전 시나리오 콘솔·pageerror 0 · `H` 캡처 6장 저장.
 - 캡처: `downloads/v12923-interval-drink-390.png` · `v12923-interval-wipe-390.png` · `v12923-chest-summary-390.png` · `v12923-bag-myparts-390.png` · `v12923-shop-3d-tryon-390.png` · `v12923-clean-court-390.png`.
+- **배포**: 커밋 `a3f6d72` → `main` 푸시 완료 · GitHub Actions `pages-build-deployment` **53279063149 success**.
+- 라이브 스모크 `live_smoke23.py` **7/7 PASS**: 두 URL(`/court-smash/` · `/badminton-rally-3d/`) index·sw.js `1.29.23`(이전 1.29.22 잔존 0) · 라이브 해시 = 로컬 `app.min.js` `85e3a477602f…` · `i18n.min.js` `e37c9663de87…` · `style.min.css` `53bcc005f83f…` · `index.html` `044bddefa81e…` · `vrm-avatar.js` `21094ee3da38…` · privacy 양쪽 `v1.29.23` · 라이브 390: 상자 완료 → 히어로 opacity 1·`clhPop`·중심 195.0 vs 195.0·상자 opacity 0·`#land-ind` 없음·내 파츠 탭 · 상점 3D 미리보기 mounted(calls 50)·스탯 2종 · 인터벌 카드 top 62(점수판 하단 56)·높이 53·머리 y 348·물병 표시 · 콘솔/요청 오류 0. (`downloads/v12923-live_smoke.json`)
 
 ## v1.29.22 — 2027-01-02 (토요일 🚨 긴급 핫픽스 — 상자 왼쪽 밀림·검은 날개 SVG)
 
