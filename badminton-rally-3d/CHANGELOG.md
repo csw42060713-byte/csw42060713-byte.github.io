@@ -35,6 +35,9 @@
 - 캡처: `downloads/v12925-boss-0-yerin-390.png` ~ `v12925-boss-4-seonwoo-390.png` · `v12925-boss-list-390.png` · `v12925-boss-intro-390.png` · `v12925-boss-vs-390.png` · `v12925-tut-seah-390.png` (직접 열어 얼굴·머리카락·의상·라켓 확인) · `downloads/v12925-verify.json`.
 - 남음/한계: 실기기(A25) 체감·발열 미검증 · SEASON-PLAN 은 문서만(코드 미반영) · VRM 원본 메타 라이선스 플래그(`modification: prohibited`)는 기존 시우/하린과 동일하게 보존(추가 확인 필요).
 
+- **배포**: 커밋 `ad69242` → `main` 푸시 완료(9e3854a..ad69242) · GitHub Actions `pages-build-deployment` **53294096026 success**.
+- **라이브 스모크 PASS**: 두 URL(`/court-smash/` · `/badminton-rally-3d/`) index·sw.js **1.29.25**(`?v=1.29.24` 잔존 0 · `id="bi-photo"`/`id="bi-who"` 존재 · sw `VERSION '1.29.25'` · 초상화 5장 DEFERRED · 보스 VRM 프리캐시 0) · 라이브 해시 = 로컬: `app.min.js` `a255c13fecd3…` · `i18n.min.js` `588cf1b6240c…` · `style.min.css` `2c2a4845a1df…` · `index.html` `0c65097c2d07…` · `vrm-avatar.js` `9956ce10ae21…` · `sw.js` `b62acdf36b05…` · 두 URL `assets/vrm/boss_seah.vrm` 200(3,496,124B = 로컬) · `boss_yerin.vrm` 200(3,156,800B) · `boss_seah.webp` 200(25,226B) · `boss_yerin.webp` 200(20,390B).
+
 ## v1.29.24 — 2027-01-02 (토요일 🎓 튜토리얼 전면 재제작 · 💰 전 파츠 가격표 통일 · 🚨 6점 인터벌 카메라 가림 수정)
 
 ### 🎓 1) 튜토리얼 전면 재제작 — "한 번에 이해되는 3막" (`"튜토리얼 잘좀해봐"` `"개이상해"` `"1번 튜토리얼좀 잘깍아봐"`)
