@@ -1,5 +1,5 @@
 /* ============================================================
- * js/i18n.js — 코트 스매시 COURT SMASH v1.29.24
+ * js/i18n.js — 코트 스매시 COURT SMASH v1.29.25
  *   🌐 한국어 / English 즉시 전환 (페이지 새로고침·리로드 0회 — DOM 만 바로 교체)
  *
  *   공개 API (window.I18N):
@@ -1827,6 +1827,23 @@
     };
     for (var k12 in ADD12) { if (Object.prototype.hasOwnProperty.call(ADD12, k12) && !Object.prototype.hasOwnProperty.call(DICT, k12)) DICT[k12] = ADD12[k12]; }
   })();
+  /* v1.29.25 — 👑 보스 5인방 고유 VRM: 이름(예린/아영/유키/세아/선우) · 보스전 카드 제목 ko→en */
+  (function () {
+    var ADD13 = {
+      "예린": "Yerin",
+      "아영": "Ayoung",
+      "유키": "Yuki",
+      "세아": "Seah",
+      "선우": "Seonwoo",
+      "🔥 승급 BOSS 예린 · 네트 마스터!": "🔥 Promotion BOSS Yerin · Net Master!",
+      "🔥 승급 BOSS 아영 · 철벽 리시버!": "🔥 Promotion BOSS Ayoung · Ironwall Receiver!",
+      "🔥 승급 BOSS 유키 · 스매시 헌터!": "🔥 Promotion BOSS Yuki · Smash Hunter!",
+      "🔥 승급 BOSS 세아 · 코트 지배자!": "🔥 Promotion BOSS Seah · Court Ruler!",
+      "🏆 최종 보스 선우 · 전설 챔피언!": "🏆 Final Boss Seonwoo · Legend Champion!",
+      "리그 라이벌": "League rival",
+    };
+    for (var k13 in ADD13) { if (Object.prototype.hasOwnProperty.call(ADD13, k13) && !Object.prototype.hasOwnProperty.call(DICT, k13)) DICT[k13] = ADD13[k13]; }
+  })();
 
   /* v1.29.24 — EN 4차 스캔: 훈련 결과 · 레벨업 · 온보딩/튜토리얼 팁 · 동적 토스트 */
   (function () {
@@ -2525,6 +2542,9 @@
   ];
   /* v1.29.24 — RULES15: 라켓 랩(부위 이름 합성 · 진화 버튼) · 상점 남은 시간 카운트다운 EN */
   var RULES15 = [
+    /* v1.29.25 — 👑 보스 5인방 이름 합성 문장(토스트 · 매칭 레이더) */
+    [/^🔥 승급전 BOSS · (.+) \((.+)\)$/, function (m) { return '🔥 Promotion BOSS · ' + trName(m[1]) + ' (' + trName(m[2]) + ')'; }],
+    [/^(.+) 와 시합 시작!$/, function (m) { return trName(m[1]) + ' — match start!'; }],
     /* v1.29.24 — 3D 뷰어 스킨 설명(속성 진화 접두 · 미보유 잠금 문구) · 스킬 시전 표시 EN */
     [/^✦ 속성 진화 (.+) · (\d+)\/3 (.+) — (.+)$/, function (m) {
       var el = lookup(m[1], 1), en = lookup(m[3], 1), ds = lookup(m[4], 1);

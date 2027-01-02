@@ -3,7 +3,7 @@
  *  1인칭/3인칭 · 서브 · 랠리 · 판정 · 스탯/체력 · AI 코스 공략 · 육성
  * ============================================================ */
 import * as THREE from 'three';
-import { lobbyTapList } from './athlete.js?v=1.29.24';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
+import { lobbyTapList } from './athlete.js?v=1.29.25';   /* v1.28.80 — 로비 톡! 목록(시우/하린) */
 import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODIES, statCost, STAT, RIVALS, TECHNIQUES, DNA_TITLES, EVOLVE, evoStage, RANKS, rankOf, TACTICS, TACTIC_MAX, TRAINING, trainingOf, NORMAL_PER_HIT, TRAINING_MULT, roadmapSteps, COURT_SKINS, SKILLS, SKILL_MAX, SKILL_SLOW, skillDef,
   ARENAS, arenaInfo, arenaIndex, arenaOf, TROPHY_GAIN, TROPHY_LOSS, TROPHY_STYLE_BONUS,
   autoDiff, LEAGUE_AI_KEY, LEAGUE_CHALLENGE_GOLD, LEAGUE_CHALLENGE_STYLE, LEAGUE_PROMO, leagueCap,
@@ -21,13 +21,13 @@ import { COURT, DIFF, DIFF_REWARD, DIFF_ORDER, REACH, REWARD, fx as statFx, BODI
   /* v1.28.91 — 124피스 파츠 */
   SKIN_PART_ORDER, SKIN_PART_LABEL, PIECE_TOTAL, ALL_PIECES, pieceById, skinPieceId, skinPiecesOf,
   /* v1.29.24 — 🔓 리그별 해금 표 · 프리미엄 등급 박스 3종 · 30일 출석 캘린더 */
-  BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN,
+  BOSSES, bossOfSlot, bossRewardText, BOSS_LOSS_DROP, BOSS_FINAL_MIN, bossVrmId, bossLabel,
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, GRANDMASTER_LEAGUE, TROPHY_ROAD, TROPHY_ROAD_MAX, TROPHY_MAX,
   /* v1.29.24 — 2년 밸런스 수치 · 등급별 파편 재화(검증 훅) */
   LEVEL, SKILL_SHARD_NEED, SKILL_COIN_COST, SHARD_EVOLVE, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, shardEvolveChance,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 */
   COLLECTION_BONUS, COLLECTION_ONLINE_CAP, COLLECTION_STAT_KEYS, COLLECTION_STAT_NAME, collectionBonusOf, collectionBonusText, collectionTotals, collectionTotalsText, collectionGradeRuleText, collPct,
-} from './config.js?v=1.29.24';
+} from './config.js?v=1.29.25';
 import {
   streakTrophyBonus,   /* v1.28.80 — 연승 트로피 보너스 */
   save, persist, racket, addCoins, spend, parseRacketInput, applyImported, exportCode, evoInfo, evolveRacket,
@@ -49,33 +49,33 @@ import {
   gradeShardsSnapshot, gradeShardCount, gradeShardTotal, addGradeShard, addGradeShards, craftPityOf, evolveInfo, evolveByShards, feederDailyState, feederDailyGrant,
   /* v1.29.24 — ✨ 도감 4/4 세트 완성 보유효과 상태·축하 토스트 큐 */
   collectionState, collectionOwnedIds, takeCollectionToast, collectionToastQueue,
-} from './store.js?v=1.29.24';
+} from './store.js?v=1.29.25';
 import {
   settleMatch, clearRival, equippedTech, dnaTitle, expInfo, missionRows, codexInfo, rivalRows, techRows, addExp,
   promoInfo, addPromoPoints, promoConfig, settlePromo, tacticRows, upgradeTactic, tacticLevel,
   skillLevel, equippedSkill, skillRows, upgradeSkill, equipSkill, skillPoints, skillShards, todayKey,
-} from './progress.js?v=1.29.24';
-import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.24';
-import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.24';
-import { mergeStaticScene } from './merge.js?v=1.29.24';
-import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.24';
-import { Athlete } from './athlete.js?v=1.29.24';
-import { Opponent, AI_STYLES } from './ai.js?v=1.29.24';
-import { ShuttleView } from './shuttle.js?v=1.29.24';
-import { RestView } from './restview.js?v=1.29.24';
-import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.24';
-import { Input } from './input.js?v=1.29.24';
-import { SwipeTrail } from './swipetrail.js?v=1.29.24';
-import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.24';
-import { sfx } from './audio.js?v=1.29.24';
-import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.24';
-import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.24';
-import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.24';
-import { OnlineNet } from './online.js?v=1.29.24';
-import { racketSpecText, renderShareCard } from './card.js?v=1.29.24';
-import { RacketViewer } from './viewer.js?v=1.29.24';
+} from './progress.js?v=1.29.25';
+import { buildGym, paintDeferredAtMost, DEFERRED_TEX, DEFERRED_TEX_TOTAL } from './court.js?v=1.29.25';
+import { repaintCanvasTextures, canvasRepaintCount, canvasRepaintState } from './canvasreg.js?v=1.29.25';
+import { mergeStaticScene } from './merge.js?v=1.29.25';
+import { RacketRig, RacketTrail, buildRacketModel } from './racket.js?v=1.29.25';
+import { Athlete } from './athlete.js?v=1.29.25';
+import { Opponent, AI_STYLES } from './ai.js?v=1.29.25';
+import { ShuttleView } from './shuttle.js?v=1.29.25';
+import { RestView } from './restview.js?v=1.29.25';
+import { Effects, fxPalette, fxTier, fxSig, SkidMarks, SpeedTrail, SkillAura } from './effects.js?v=1.29.25';
+import { Input } from './input.js?v=1.29.25';
+import { SwipeTrail } from './swipetrail.js?v=1.29.25';
+import { Match, LINE, faultLabel, SERVE_HEIGHT_MAX } from './rules.js?v=1.29.25';
+import { sfx } from './audio.js?v=1.29.25';
+import { solveShot, simulate, advance, settleShot, makeShuttle, netTopAt, setTempo } from './physics.js?v=1.29.25';
+import { UI, gradeOf, recommendDiff, toast, partIconImg } from './ui.js?v=1.29.25';
+import { SHOT, shotZone, classifyShot, swipePower, fakeLabel, detectDeception } from './shotmap.js?v=1.29.25';
+import { OnlineNet } from './online.js?v=1.29.25';
+import { racketSpecText, renderShareCard } from './card.js?v=1.29.25';
+import { RacketViewer } from './viewer.js?v=1.29.25';
 
-const APP_VER = '1.29.24';
+const APP_VER = '1.29.25';
 /* v1.29.24 — 서브 스윙 임팩트 프레임까지의 시간(초). 스윙 hitP 도달 시각과 발사 시각을 맞춥니다 */
 const SERVE_IMPACT_S = 0.07;
 /* v1.29.24 — 🌐 결과·공유 카드 날짜/공유 문구도 영문 모드에 맞춥니다 */
@@ -520,7 +520,11 @@ const ui = new UI({
     } catch (e) { /* 무시 */ }
     return true;
   },
-  opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? G.rival.name : 'AI')),
+  opponentName: () => (isOnline() ? G.online.peerNick : (G.rival ? ((G.rival.boss && G.rival.boss.who) ? G.rival.boss.who : G.rival.name) : 'AI')),
+  /* v1.29.25 — 👑 보스 5인방 고유 초상화(assets/boss_*.webp) · 이름(예린/아영/유키/세아/선우) — 점수판·도전 시트·인트로 공용 */
+  bossPhoto: () => ((G.rival && G.rival.boss && G.rival.boss.photo) ? G.rival.boss.photo : null),
+  bossWho: () => ((G.rival && G.rival.boss) ? (G.rival.boss.who || '') : ''),
+  bossLabel: () => ((G.rival && G.rival.boss) ? bossLabel(G.rival.boss) : ''),
   /* v1.28.91 — 🔥 보스 매치 태그(VS 점수판 라벨) */
   bossTag: () => ((G.rival && G.rival.boss) ? ((G.rival.final ? '🏆 최종 BOSS · ' : '🔥 BOSS · ') + (G.rival.boss.tag || '')) : null),
   /* v1.28.76 — VS 점수판 상대 트로피(🏆): 라이벌·급수 도전 태그의 조, 일반 랭크전은 내 트로피 ±60 범위(매판 결정론). 온라인은 미표시(null)
@@ -562,9 +566,11 @@ const ui = new UI({
     bootVrmDone: _bootVrmDone,
     /* v1.28.76 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
     rival: {
-      want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
+      want: currentRivalVrmWant(), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
       attached: !!(rivalVrmCtl && rivalVrmCtl.attached), bodyVisible: opponent.athlete.body.visible, warm: rivalVrmWarmInfo,
       ctl: rivalVrmCtl ? rivalVrmCtl.state() : null,
+      boss: !!(G.rival && G.rival.boss), bossSlot: (G.rival && G.rival.boss) ? (G.rival.bossSlot | 0) : -1,
+      bossWho: (G.rival && G.rival.boss) ? (G.rival.boss.who || '') : '', photo: (G.rival && G.rival.boss) ? (G.rival.boss.photo || '') : '',
     },
   }),
   trainingOpen: (key) => startTraining(key),
@@ -992,6 +998,26 @@ function rivalAvatarIdFor(id) {
   if (id === 'harin') return 'siwoo';
   return null;
 }
+/* ============================================================
+ * v1.29.25 — 👑 보스 5인방 고유 VRM 지연 로딩 규칙
+ *   · 일반 로비·일반 랭크전: 기존처럼 반대 성별(시우↔하린) 라이벌만 사용 — 보스 VRM 은 한 바이트도 안 받습니다.
+ *   · 보스전(G.rival.boss) 입장/대기 시점에만 해당 보스 1명(boss_vrmId, 슬롯 0~4)을 로드+캐시(HTTP·SW 런타임 캐시).
+ *   · 승우 님 추가 요청(즉시 반영): 튜토리얼(1~5구질 코트 실습) 상대 진영 = 보스 3번 '세아'(boss5_h.vrm 압축본) —
+ *     튜토리얼 진입 순간에만 로드(지연), 일반 로비(?noTut=1 등) 진입은 그대로 0바이트.
+ *   · 로드 실패·오프라인: loadRivalVrm catch 에서 절차형 AI(body.visible=true)로 조용히 폴백 — 경기 진행은 항상 보호.
+ * ============================================================ */
+function tutorialOppOn() { return !!(G.tutorial || (G.training && G.training.tutorial)); }
+function bossVrmIdFor(bossOrSlot) {
+  if (bossOrSlot && typeof bossOrSlot === 'object') return bossOrSlot.vrm || bossVrmId(bossOrSlot.slot | 0);
+  return bossVrmId(bossOrSlot == null ? currentBossSlot() : (bossOrSlot | 0));
+}
+function currentRivalVrmWant() {
+  if (tutorialOppOn()) return 'boss_seah';        /* v1.29.25 — 튜토리얼 상대 진영 = 보스 3번 세아(boss5_h.vrm) */
+  if (G.training || G.tutorial) return null;
+  if (G.rival && G.rival.boss) return bossVrmIdFor(G.rival.boss);
+  if (isOnline()) return onlinePeerAvatar();
+  return rivalAvatarIdFor(avatarId());
+}
 function detachRivalVrm() {
   rivalVrmSeq++;
   if (rivalVrmCtl) {
@@ -1046,7 +1072,8 @@ function setPeerAvatar(av) {
 }
 function syncRivalVrm(forceAvatar) {
   const forced = normalizePeerAvatar(forceAvatar);
-  const want = (!G.training && !G.tutorial) ? (forced || (isOnline() ? onlinePeerAvatar() : rivalAvatarIdFor(avatarId()))) : null;
+  /* v1.29.25 — 보스전이면 보스 고유 VRM(boss_*), 튜토리얼이면 세아(boss_seah), 아니면 기존 반대 성별(시우↔하린)·온라인 상대 */
+  const want = ((!G.training && !G.tutorial) || tutorialOppOn()) ? (forced || currentRivalVrmWant()) : null;
   if (!want) { if (rivalVrmCtl || rivalVrmStatus === 'loading') detachRivalVrm(); return; }
   if (rivalVrmCtl && rivalVrmId === want) {
     if (!rivalVrmCtl.attached) { rivalVrmCtl.attach(opponent.athlete); try { sweepForceSinglePass(scene); } catch (e) { /* 무시 */ } }
@@ -1068,7 +1095,9 @@ function loadRivalVrm(id) {
     try {
       if (!vrmModP) vrmModP = import('./vrm-avatar.js?v=' + APP_VER).catch((err) => { vrmModP = null; throw err; });
       const mod = await vrmModP; vrmModRef = mod;
-      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: true, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
+      /* v1.29.25 — 보스 고유 VRM 은 원본 의상·색을 그대로 살립니다(rival:false → 크림슨 재채색 안 함) */
+      const isBossVrm = /^boss_/.test(String(id));
+      const av = await mod.loadVrmAvatar(id, { ver: APP_VER, rival: !isBossVrm, boss: isBossVrm, makeRacket: (cfg) => buildRacketModel(cfg), racket: RIVAL_RACKET, maxAniso: vrmMaxAniso() });
       rivalVrmWarmInfo = await warmVrmGpu(av, () => seq !== rivalVrmSeq);
       if (seq !== rivalVrmSeq) { try { av.detach(null); } catch (e) { /* 무시 */ } return id; }
       av.attach(opponent.athlete);
@@ -4642,7 +4671,9 @@ function startMatch(rival, onlineCfg, training) {
     try { ui.showBossIntro(null); } catch (e) { /* 무시 */ }
   }
   if (rival) {
-    const rtag = rival.boss ? ('🔥 승급전 BOSS · ' + rival.name) : (rival.challenge ? ('🏆 도전 · ' + rival.name) : ('도장깨기 · ' + rival.name));
+    const rtag = rival.boss
+      ? ('🔥 승급전 BOSS · ' + (rival.boss.who ? (rival.boss.who + ' (' + rival.name + ')') : rival.name))
+      : (rival.challenge ? ('🏆 도전 · ' + rival.name) : ('도장깨기 · ' + rival.name));
     const dly = (rival && rival.boss) ? 2.05 : 0.5;   // 보스는 인트로 배너가 끝난 뒤 토스트·힌트
     after(dly, () => toast(rtag));
     after(dly + 0.9, () => ui.hint(rival.line, 3400));
@@ -5073,15 +5104,17 @@ function queueQuickMatch(opt) {
   const dur = opt.dur != null ? Math.max(300, Math.round(opt.dur)) : Math.round(_mmPickDuration() * 1000);
   const promo = promoReady();
   const rival = promo ? leaguePromoRival() : null;
-  const oppName = rival ? rival.name : (arenaInfo(save.trophy || 0).arena.name + ' 리그 라이벌');
-  ui.showMatchQueue({ dur, me: _playerDisplayName(), title: promo ? '🔥 승급 도전 매칭' : '🏸 시합 매칭', headline: '상대를 찾는 중…' });
+  /* v1.29.25 — 보스 승급 매칭이면 레이더 VS 카드에 보스 이름(예린 등)과 실제 초상화를 띄웁니다 */
+  const bossNow = (rival && rival.boss) ? rival.boss : null;
+  const oppName = bossNow ? (bossNow.who || rival.name) : (rival ? rival.name : (arenaInfo(save.trophy || 0).arena.name + ' 리그 라이벌'));
+  ui.showMatchQueue({ dur, me: _playerDisplayName(), title: promo ? '🔥 승급 도전 매칭' : '🏸 시합 매칭', headline: '상대를 찾는 중…', boss: bossNow });
   const warm = _mmWarm();
   const st = { active: true, t0: performance.now(), dur, rival, promo, warm, done: false, cancelled: false };
   _mmState = st;
   st.timer = setTimeout(() => {
     if (!st.active) return;
     st.active = false; st.done = true;
-    try { ui.matchQueueFindRival(oppName); } catch (e) { /* 무시 */ }
+    try { ui.matchQueueFindRival(oppName, bossNow); } catch (e) { /* 무시 */ }
     st.timer2 = setTimeout(() => {
       try { ui.hideMatchQueue(); } catch (e) { /* 무시 */ }
       if (st.cancelled) return;
@@ -7881,6 +7914,11 @@ function tutorialBallEnd(who, reason) {
 
 function tutorialUpdate(dt) {
   const t = G.tutorial;
+  /* v1.29.25 — 튜토리얼 상대 진영(세아 VRM): 튜토리얼에서는 opponent.update 가 쉬므로(공은 발사기가 공급)
+   *  여기서 상대 VRM 포즈·페이드 인을 매 프레임 동기화합니다. (VRM 없음→절차형 아바타 그대로) */
+  if (rivalVrmCtl && rivalVrmCtl.attached && opponent && opponent.athlete) {
+    try { rivalVrmCtl.sync(opponent.athlete, dt); } catch (e) { /* 무시 */ }
+  }
   if (!t || t.done || t.busy) return;
   const st = TUTORIAL_STEPS[t.step];
   if (!st) return;
@@ -8940,9 +8978,11 @@ window.__SR = {
     bootVrmDone: _bootVrmDone,
     /* v1.28.76 — AI 상대 라이벌 VRM 상태(반대 모델 · 크림슨 틴트) */
     rival: {
-      want: rivalAvatarIdFor(avatarId()), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
+      want: currentRivalVrmWant(), id: rivalVrmId, status: rivalVrmStatus, error: rivalVrmError, loaded: !!rivalVrmCtl,
       attached: !!(rivalVrmCtl && rivalVrmCtl.attached), bodyVisible: opponent.athlete.body.visible, warm: rivalVrmWarmInfo,
       ctl: rivalVrmCtl ? rivalVrmCtl.state() : null,
+      boss: !!(G.rival && G.rival.boss), bossSlot: (G.rival && G.rival.boss) ? (G.rival.bossSlot | 0) : -1,
+      bossWho: (G.rival && G.rival.boss) ? (G.rival.boss.who || '') : '', photo: (G.rival && G.rival.boss) ? (G.rival.boss.photo || '') : '',
     },
   }),
   fever: feverTap, tech: techTap, rival: startRival, rematch,
@@ -9700,15 +9740,15 @@ window.__SR = {
         ready: bossReadyNow(), slot: slot, final: finalBossOpen(), promoReady: promoReady(),
         cleared: Object.assign({}, (save.boss && save.boss.cleared) || {}), retry: (save.boss && save.boss.retry != null) ? save.boss.retry : null,
         titles: bossTitles().slice(),
-        def: b ? { key: b.key, name: b.name, tag: b.tag, icon: b.icon, style: b.style, slot: b.slot, promo: !!b.promo, final: !!b.final, reward: b.reward, aura: b.aura, kit: b.kit, desc: b.desc } : null,
+        def: b ? { key: b.key, name: b.name, who: b.who || '', whoEn: b.whoEn || '', vrm: b.vrm || '', photo: b.photo || '', tag: b.tag, icon: b.icon, style: b.style, slot: b.slot, promo: !!b.promo, final: !!b.final, reward: b.reward, aura: b.aura, kit: b.kit, desc: b.desc } : null,
         diff: b ? b.diff : null,
-        intro: G.bossIntro ? { name: G.bossIntro.boss.name, slot: G.bossIntro.slot, final: !!G.bossIntro.final, t0: Math.round(G.bossIntro.t0) } : null,
+        intro: G.bossIntro ? { name: G.bossIntro.boss.name, who: G.bossIntro.boss.who || '', photo: G.bossIntro.boss.photo || '', slot: G.bossIntro.slot, final: !!G.bossIntro.final, t0: Math.round(G.bossIntro.t0) } : null,
         aura: G.bossAura ? { color: G.bossAura.color, visible: bossAura.visible, opacity: +bossAura.material.opacity.toFixed(2), pos: [+bossAura.position.x.toFixed(2), +bossAura.position.z.toFixed(2)] } : null,
         pause: !!G.pause,
-        rival: G.rival ? { id: G.rival.id, name: G.rival.name, boss: !!G.rival.boss, slot: G.rival.bossSlot | 0, final: !!G.rival.final } : null,
+        rival: G.rival ? { id: G.rival.id, name: G.rival.name, boss: !!G.rival.boss, who: (G.rival.boss && G.rival.boss.who) || '', slot: G.rival.bossSlot | 0, final: !!G.rival.final } : null,
       };
     },
-    defs: () => BOSSES.map((b) => ({ key: b.key, name: b.name, tag: b.tag, slot: b.slot, promo: !!b.promo, final: !!b.final, style: b.style, reward: b.reward, diff: b.diff, aura: b.aura, kit: b.kit })),
+    defs: () => BOSSES.map((b) => ({ key: b.key, name: b.name, who: b.who || '', whoEn: b.whoEn || '', vrm: b.vrm || '', photo: b.photo || '', icon: b.icon || '🔥', tag: b.tag, slot: b.slot, promo: !!b.promo, final: !!b.final, style: b.style, reward: b.reward, diff: b.diff, aura: b.aura, kit: b.kit })),
     skipIntro: () => { if (G.bossIntro) { G.bossIntro.t0 = -1e9; return true; } return false; },
     start: () => startLeaguePromo(),
     rewardText: (b) => bossRewardText(b),

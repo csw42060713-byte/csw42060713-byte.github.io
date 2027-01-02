@@ -16,9 +16,25 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 export const VRM_DEFS = {
   siwoo: { id: 'siwoo', name: '시우', en: 'Siwoo', url: './assets/vrm/siwoo.vrm', gender: 'male', thumb: './assets/vrm/siwoo-thumb.jpg' },
   harin: { id: 'harin', name: '하린', en: 'Harin', url: './assets/vrm/harin.vrm', gender: 'female', thumb: './assets/vrm/harin-thumb.jpg' },
+  /* v1.29.25 — 👑 보스 5인방 고유 VRM (보스전 입장/대기 시점에만 해당 1명을 지연 로딩 · 로비 첫 부팅 0바이트)
+   *  ⚠️ 파일명 ≠ 표시 이름 — 승우 님 최종 확정 매핑 그대로입니다.
+   *   slot 0 네트 마스터 예린   ← yerin.vrm   → boss_yerin.vrm   (동물귀 후드)
+   *   slot 1 철벽 리시버 아영   ← ayoung.vrm  → boss_ayoung.vrm  (레드+골드 트윈테일)
+   *   slot 2 스매시 헌터 유키   ← seonwoo.vrm → boss_yuki.vrm    (검은 장발+네이비 재킷)
+   *   slot 3 코트 지배자 세아   ← boss5_h.vrm → boss_seah.vrm    (핑크 후드+고양이 귀)
+   *   slot 4 전설 챔피언 선우   ← yuki.vrm    → boss_seonwoo.vrm (흑발+빨간 눈)
+   *  · 각 VRM 은 1024px(얼굴·눈)/640px(의상) WebP 내장 텍스처 + 표정 4종 유지로 3.0~3.5MB 로 압축했습니다. */
+  boss_yerin: { id: 'boss_yerin', name: '예린', en: 'Yerin', url: './assets/vrm/boss_yerin.vrm', gender: 'female', boss: true, slot: 0, thumb: './assets/boss_yerin.webp' },
+  boss_ayoung: { id: 'boss_ayoung', name: '아영', en: 'Ayoung', url: './assets/vrm/boss_ayoung.vrm', gender: 'female', boss: true, slot: 1, thumb: './assets/boss_ayoung.webp' },
+  boss_yuki: { id: 'boss_yuki', name: '유키', en: 'Yuki', url: './assets/vrm/boss_yuki.vrm', gender: 'female', boss: true, slot: 2, thumb: './assets/boss_yuki.webp' },
+  boss_seah: { id: 'boss_seah', name: '세아', en: 'Seah', url: './assets/vrm/boss_seah.vrm', gender: 'female', boss: true, slot: 3, thumb: './assets/boss_seah.webp' },
+  boss_seonwoo: { id: 'boss_seonwoo', name: '선우', en: 'Seonwoo', url: './assets/vrm/boss_seonwoo.vrm', gender: 'male', boss: true, slot: 4, thumb: './assets/boss_seonwoo.webp' },
 };
-export const VRM_IDS = ['siwoo', 'harin'];
-export function isVrmId(id) { return id === 'siwoo' || id === 'harin'; }
+export const PLAYER_VRM_IDS = ['siwoo', 'harin'];
+export const BOSS_VRM_IDS = ['boss_yerin', 'boss_ayoung', 'boss_yuki', 'boss_seah', 'boss_seonwoo'];
+export const VRM_IDS = PLAYER_VRM_IDS.concat(BOSS_VRM_IDS);
+export function isVrmId(id) { return Object.prototype.hasOwnProperty.call(VRM_DEFS, id); }
+export function isBossVrmId(id) { return BOSS_VRM_IDS.indexOf(id) >= 0; }
 export function vrmDef(id) { return VRM_DEFS[id] || null; }
 
 /* ---------------- 리타게팅 상수 ----------------
@@ -924,9 +940,16 @@ export class VrmAvatar {
   state() {
     const pos = (b) => { if (!b) return null; const v = new THREE.Vector3(); b.getWorldPosition(v); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
     return {
-      id: this.def.id, name: this.def.name, rival: !!this.opts.rival, attached: this.attached, scale: +this.scale.toFixed(3),
+      id: this.def.id, name: this.def.name, rival: !!this.opts.rival, boss: !!this.def.boss, attached: this.attached, scale: +this.scale.toFixed(3),
       missing: this.missing, meshes: this.meshes.length, faces: this.faces.length,
       racket: !!this.racket, racketVisible: !!(this.racket && this.racket.visible), racketDetached: this.racketDetached,
+      /* v1.29.25 — 물병·수건·트로피 프록시(절차형 몸통이 숨겨져도 VRM 손에 보이는 소품) */
+      props: this.props ? { bottle: !!(this.props.bottle), towel: !!(this.props.towel), trophy: !!(this.props.trophy),
+        bottleVis: !!(this.props.bottle && this.props.bottle.visible), towelVis: !!(this.props.towel && this.props.towel.visible), trophyVis: !!(this.props.trophy && this.props.trophy.visible),
+        bottleParent: !!(this.props.bottle && this.props.bottle.parent), towelParent: !!(this.props.towel && this.props.towel.parent) } : null,
+      textures: (() => { const set = new Set(); let maxDim = 0; let webp = 0;
+        try { this.meshes.forEach((o) => { const m = o.material; if (m && m.map && m.map.isTexture && !set.has(m.map)) { set.add(m.map); const im = m.map.image || {}; maxDim = Math.max(maxDim, im.width || 0, im.height || 0); } }); } catch (e) { /* 무시 */ }
+        return { n: set.size, maxDim: maxDim, webp: webp }; })(),
       hand: pos(this.bones.rightHand), leftHand: pos(this.bones.leftHand), head: pos(this.bones.head), hips: pos(this.bones.hips),
       fingers: this.curlMap ? this.curlMap.size : 0,
       footL: pos(this.bones.leftFoot), footR: pos(this.bones.rightFoot),

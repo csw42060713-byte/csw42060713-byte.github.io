@@ -22,7 +22,7 @@ import {
   PREMIUM_BOX_ORDER, PREMIUM_DROP_BY_ARENA, premiumDropTable, trophyRewardParts, trophyRewardFullText, trophyRewardShortText,
   /* v1.29.24 — ✨ 등급별 파편(중복 파츠 = 그 등급 파편 +1) · 파편 합성 · 발사기 일일 상한 · 트로피 5,000 상한 */
   FEEDER, TROPHY_MAX, DUP_SHARDS, DUP_GOLD, GRADE_SHARD_KEYS, GRADE_SHARD_NAME, SHARD_EVOLVE, shardEvolveTier, shardEvolveChance,
-} from './config.js?v=1.29.24';
+} from './config.js?v=1.29.25';
 
 /* v1.28.52 — 브랜드 분리(코트 스매시)와 함께 저장 키도 새 이름으로 옮깁니다.
  *  예전 키(smashrally3d.save.v1)에 저장본이 있으면 처음 한 번 그대로 이어받아 새 키로 옮겨 저장합니다. */

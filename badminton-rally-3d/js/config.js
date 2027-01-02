@@ -1308,7 +1308,7 @@ export const BOSS_LOSS_DROP = 8;                 // 보스전 패배 시 트로�
 export const BOSS_FINAL_MIN = 1800;              // S조(선수) 최종 보스 관문 트로피
 const BOSS_BASE = {
   netmaster: {
-    key: 'boss_netmaster', name: '네트 마스터', tag: '전위의 마법사', icon: '🎯', style: 'netter', slot: 0, promo: true,
+    key: 'boss_netmaster', name: '네트 마스터', who: '예린', whoEn: 'Yerin', vrm: 'boss_yerin', photo: './assets/boss_yerin.webp', tag: '전위의 마법사', icon: '🎯', style: 'netter', slot: 0, promo: true,
     desc: '앞코트에서 헤어핀·푸시로 발을 묶는 네트플레이어 — 초보도 2~3판이면 넘을 수 있어요',
     line: '네트 앞을 지배한다… 짧은 공을 조심해!',
     diff: Object.assign({}, DIFF.rookie, {
@@ -1324,7 +1324,7 @@ const BOSS_BASE = {
     reward: { keys: 1, chest: null, premium: 'challenger', title: { id: 'badge_promo', name: '승급 배지', icon: '🎖', gold: false, kind: 'badge' } },
   },
   wall: {
-    key: 'boss_wall', name: '철벽 리시버', tag: '지치지 않는 수비수', icon: '🧱', style: 'defender', slot: 1, promo: true,
+    key: 'boss_wall', name: '철벽 리시버', who: '아영', whoEn: 'Ayoung', vrm: 'boss_ayoung', photo: './assets/boss_ayoung.webp', tag: '지치지 않는 수비수', icon: '🧱', style: 'defender', slot: 1, promo: true,
     desc: '긴 랠리 · 하이클리어 · 드롭으로 코트를 넓게 씁니다 — 빈 곳을 흔들어 체력을 빼세요',
     line: '내 코트에 빈 곳은 없다… 계속 받아내 드리겠다!',
     diff: Object.assign({}, DIFF.mid, {
@@ -1340,7 +1340,7 @@ const BOSS_BASE = {
     reward: { keys: 1, chest: 'rare', title: null },
   },
   smasher: {
-    key: 'boss_smasher', name: '스매시 헌터', tag: '강타 사냥꾼', icon: '💥', style: 'attacker', slot: 2, promo: true,
+    key: 'boss_smasher', name: '스매시 헌터', who: '유키', whoEn: 'Yuki', vrm: 'boss_yuki', photo: './assets/boss_yuki.webp', tag: '강타 사냥꾼', icon: '💥', style: 'attacker', slot: 2, promo: true,
     desc: '조금이라도 뜨면 점프 스매시를 연사합니다 — 낮게 깔고 수비로 받아넘기세요',
     line: '높게 뜨는 순간이 너의 마지막이야!',
     diff: Object.assign({}, DIFF.pro, {
@@ -1361,7 +1361,7 @@ const BOSS_BASE = {
     reward: { keys: 2, chest: 'epic', premium: 'probox', title: null },
   },
   ruler: {
-    key: 'boss_ruler', name: '코트 지배자', tag: '전후위 지배자', icon: '👑', style: 'allround', slot: 3, promo: true,
+    key: 'boss_ruler', name: '코트 지배자', who: '세아', whoEn: 'Seah', vrm: 'boss_seah', photo: './assets/boss_seah.webp', tag: '전후위 지배자', icon: '👑', style: 'allround', slot: 3, promo: true,
     desc: '전위·후위를 자유롭게 오가며 빈 곳을 찌릅니다 — 코너를 넓게 쓰고 리듬을 빼앗으세요',
     line: '이 코트의 주인은 나다… 어디로 보낼지 보여 보아라!',
     diff: Object.assign({}, DIFF.pro, {
@@ -1380,7 +1380,7 @@ const BOSS_BASE = {
     reward: { keys: 3, chest: 'legend', title: { id: 'title_court_ruler', name: '코트 지배자', icon: '👑', gold: false, kind: 'title' } },
   },
   legend: {
-    key: 'boss_legend', name: '전설 챔피언', tag: 'S조 최종 고인물', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
+    key: 'boss_legend', name: '전설 챔피언', who: '선우', whoEn: 'Seonwoo', vrm: 'boss_seonwoo', photo: './assets/boss_seonwoo.webp', tag: 'S조 최종 고인물', icon: '🏆', style: 'allround', slot: 4, promo: false, final: true,
     desc: '진짜 고인물만 깨는 최종 관문 — 반응속도·빈 공간 공략·심리전을 모두 쏟아부어야 합니다',
     line: '전설의 벽은 이렇게 높다… 모두 걸어 봐라!',
     diff: Object.assign({}, DIFF.elite, {
@@ -1403,6 +1403,10 @@ const BOSS_BASE = {
 /* 슬롯(0 D→C · 1 C→B · 2 B~A · 3 자강→선수 · 4 S조 최종) → 보스 정의 */
 export const BOSSES = [BOSS_BASE.netmaster, BOSS_BASE.wall, BOSS_BASE.smasher, BOSS_BASE.ruler, BOSS_BASE.legend];
 export function bossOfSlot(slot) { const i = slot | 0; return (i >= 0 && i < BOSSES.length) ? BOSSES[i] : null; }
+/* v1.29.25 — 보스 5인방 고유 VRM·초상화 (파일명 ≠ 표시 이름: 유키=seonwoo.vrm→boss_yuki · 선우=yuki.vrm→boss_seonwoo) */
+export const BOSS_VRM_IDS = ['boss_yerin', 'boss_ayoung', 'boss_yuki', 'boss_seah', 'boss_seonwoo'];
+export function bossVrmId(slot) { const i = slot | 0; return (i >= 0 && i < BOSS_VRM_IDS.length) ? BOSS_VRM_IDS[i] : null; }
+export function bossLabel(b) { return b ? ((b.who ? b.who + ' · ' : '') + b.name) : ''; }
 export function bossRewardText(b) {
   const r = (b && b.reward) || {};
   const bits = [];

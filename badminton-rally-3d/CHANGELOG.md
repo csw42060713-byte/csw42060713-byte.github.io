@@ -1,5 +1,40 @@
 # 코트 스매시 COURT SMASH — CHANGELOG
 
+## v1.29.25 — 2027-01-02 (토요일 👑 보스 5인방 고유 VRM 배치 · 🗓️ 60일 시즌제 설계 · 🎓 튜토리얼 상대 세아 · 🩹 건너뛰기 위치 마감)
+
+### 👑 1) 보스 5인방 고유 VRM 압축·지연 로딩 배치 (승우 님 확정 매핑 — 파일명≠표시 이름)
+| 순서 | 칭호 | 이름 | 원본 | 결과물 | 크기 |
+|---|---|---|---|---|---|
+| 0 | 🎯 네트 마스터 | **예린** | `yerin.vrm` | `assets/vrm/boss_yerin.vrm` · `assets/boss_yerin.webp` | 3.01MB |
+| 1 | 🧱 철벽 리시버 | **아영** | `ayoung.vrm` | `boss_ayoung.vrm` · `boss_ayoung.webp` | 3.25MB |
+| 2 | 💥 스매시 헌터 | **유키** | `seonwoo.vrm` | `boss_yuki.vrm` · `boss_yuki.webp` | 3.26MB |
+| 3 | 👑 코트 지배자 | **세아** | `boss5_h.vrm` | `boss_seah.vrm` · `boss_seah.webp` | 3.33MB |
+| 4 | 🏆 전설 챔피언 | **선우** | `yuki.vrm` | `boss_seonwoo.vrm` · `boss_seonwoo.webp` | 2.84MB |
+- **경량 압축**: 내장 텍스처 전부 **WebP(`EXT_texture_webp`)** — 얼굴·눈 1024px q90 / 그 외 640px q74 · morph target 얼굴 4종(`Fcl_ALL_Fun/Joy/Surprised/EYE_Close`)만 유지 · 원본 humanoid 본 30 손가락 그대로 · 원본 `VRMC_vrm` 메타 보존 → **5명 전부 2.8~3.3MB(≤3.5MB)**.
+- **초상화 5장**: VRM 내장 썸네일에서 뽑은 384px WebP(`assets/boss_*.webp`, 13~25KB) — 로비 보스전 카드 `.prb-photo` · 도전 시트 5인 목록 `.cbr-photo`(뱃지 겹침) · 인트로 배너 `#bi-photo`(124px 금빛 링) · VS 매칭 레이더 `#mm-ava-ai.photo` + `#mm-boss-card` · 인게임 점수판 `#vs-ai-ava.boss`(금빛 링).
+- **지연 로딩(Lazy Load)**: 보스 VRM 은 `sw.js` SHELL/DEFERRED 에 **넣지 않음**(초상화 5장만 DEFERRED) · 일반 로비·일반 랭크전·1:1 온라인은 기존처럼 반대 성별(시우↔하린)만 → **첫 부팅 8.5초간 보스 VRM 요청 0건(0바이트)**. 보스전(`G.rival.boss`, `bossIndex 0~4`) 입장 순간 해당 1명만 `bossVrmId → loadVrmAvatar(vrm, {rival:false, boss:true})` 로드+SW 런타임 캐시(크림슨 재채색 0 · 라켓·물병/수건/트로피 프록시 공용).
+- **폴백**: 로드 실패·오프라인 시 `loadRivalVrm` catch → 절차형 AI(`body.visible=true`) 그대로 경기 진행 · `tutorialUpdate` 의 상대 VRM 동기화도 실패 시 무시.
+- **UI 연동**: 이름 표기 — 로비 카드 `🔥 승급 BOSS 유키 · 스매시 헌터!` / `🏆 최종 보스 선우 · 전설 챔피언!` · 도전 시트 행 `예린 네트 마스터`(.cbr-who) · 인트로 `스매시 헌터 [유키]`(`#bi-who`) · 점수판 `#ai-name`=보스 이름 · 시작 토스트 `🔥 승급전 BOSS · 예린 (네트 마스터)` · 결과 배너 `🎯 예린 · 네트 마스터 격파!` · 매칭 레이더 `유키 와 시합 시작!`.
+- **i18n ko/en**: 이름 5인(`Yerin`/`Ayoung`/`Yuki`/`Seah`/`Seonwoo`) · 보스 카드 제목 5종 · 합성 규칙 2종(Promotion BOSS 토스트·매칭 문구) — EN DOM 한글 잔존 0.
+- **테스트 API**: `boss.state().def` 에 who/whoEn/vrm/photo · `defs()` 에 icon/who/vrm/photo · `vrmState().rival` 에 boss/bossSlot/bossWho/photo · `vrmState().rival.ctl.props`(bottle/towel/trophy 프록시 부착·표시) · `textures`.
+
+### 🎓 2) 튜토리얼 상대 진영 = 보스 3번 세아 (승우 님 추가 요청 즉시 반영 `"듀토리얼 상대진영 캐릭터 세아로 하면 안되는거야? 너무 이상함"`)
+- `js/main.js` `tutorialOppOn()` — 튜토리얼(1막 5구질 실습) 동안 `currentRivalVrmWant()` 가 **`boss_seah`(boss5_h.vrm 압축본 · 핑크 후드+고양이 귀)** 반환 → `startMatch(training=tutorial)` 의 `syncRivalVrm()` 에서 **튜토리얼 진입 순간에만** 지연 로드(첫 일반 로비 진입은 그대로 0바이트).
+- 튜토리얼은 `opponent.update` 가 쉬는(발사기가 공 공급) 구조라 `tutorialUpdate(dt)` 최상단에서 `rivalVrmCtl.sync(opponent.athlete, dt)` 로 포즈·페이드 인 유지 → 코트 반대편(x 0 · z 3.05)에 정면으로 자연스럽게 서 있음(스켈레톤 누락 0 · 라켓 표시 · 얼굴 opacity 1).
+- 로드 실패·오프라인은 기존 절차형 AI 폴백 그대로 · 튜토리얼 완주/건너뛰기 후 로비(2막)에서 상대 숨김(`root.visible=false`).
+
+### 🗓️ 3) 60일(연 6시즌) 시즌제 기획안 문서 — `work/badminton-rally-3d/SEASON-PLAN.md` (승우 님 `"시즌 만들거야"` `"2달의 1시즌"`)
+- **연 6시즌 × 60일**(60일 + 5일 정비) · 2027년 시즌 캘린더 예시 · SP(시즌 포인트: 일일 30/주간 150/시즌 도전 500 → 패스 Lv1~50, 60 SP/레벨) · **시즌 티어 6단계**(브론즈→챌린저, 기존 트로피 구간 그대로) · **소프트 리셋**(조·보스·스킨·칭호 유지, 트로피만 `조 최소 + 초과분×50%`) · **시즌 패스 무료 vs 프리미엄(₩4,900/60일, 구독 아님·스탯 우위 0)** · 시즌 한정 배지·칭호·라켓 스킨 4파츠(종료 후 4시즌 미등장, 상자 확률표 제외) · 일일/주간 미션 연동(주간 5종) · **수익화 1년 1,000만 원 관점 분해**(패스 순 ₩3,430/건 × 6시즌 + 보상형 광고 eCPM 가정 3시나리오 — MAU 2,000~3,000 필요 현실 체크) · 저장 스키마 초안 · 구현 단계 P1~P7 · 결정 필요 4가지. (코드 미반영 — 설계 확정용)
+
+### 🩹 4) 미세 UI 마감 — 로비/가방 튜토리얼 [건너뛰기] 겹침 (v1.29.24 눈검증 발견)
+- `js/ui.js` `_obSpotPlace()` — 2막/3막 스포트라이트 `#ob-sp-skip` 를 상단 재화 칩(혜택/열쇠)·트로피 스트립과 겹치던 오른쪽 상단 고정 → **말풍선 바로 위 오른쪽 정렬**(자리 없으면 아래 · 헤더 칩·말풍선과 겹침 0 · 화면 밖 클램프). 390·320 모두 재화 칩/헤더/말풍선/가방 헤더와 교차 0 · 탭 시 온보딩 종료 저장 그대로.
+- CSS 신규 블록(v1.29.25): `.bi-photo`·`.bi-who`·`.cbr-photo`·`.prb-photo`·`.mm-boss-card`·`.mm-ava-ai.photo`·`.sbt-ava.ai.boss` + ≤640px 높이 축소(320×568 인트로 초상화 86px).
+
+### ✅ 검증
+- `test/verify-v12925.py` **16/16 PASS** (136.5s) — Z1 버전 통일 · Z2 static_scan(js 29 · 주석 5,456 · 흡수 0 · 구문 0 · 미선언 0) · Z3 dist↔court-smash sha256 · Z4 보스 자산(크기·WebP·morph 4·humanoid 본·원본 구조/썸네일 매핑 5/5 · sw 보스 VRM 0) · Z5 소스 불변식 · Z6 보스 밸런스 diff 5/5 불변 · A 첫 부팅 보스 VRM 0바이트+로비 카드+도전 시트 5인 목록 · B 보스 0~4 로드(VRM 1회·텍스처 512~1024·누락 0·라켓·소품·비재채색·페이드 복원·인트로·점수판·클로즈업 5장) · H 인터벌 물병/수건 프록시 · G VS 레이더 · F EN 번역 · E 건너뛰기 위치 390/320+동작 · I 튜토리얼 세아 지연 로드 · C 로드 실패 폴백 · D 일반 랭크전 회귀 없음 · X 콘솔 0.
+- 캡처: `downloads/v12925-boss-0-yerin-390.png` ~ `v12925-boss-4-seonwoo-390.png` · `v12925-boss-list-390.png` · `v12925-boss-intro-390.png` · `v12925-boss-vs-390.png` · `v12925-tut-seah-390.png` (직접 열어 얼굴·머리카락·의상·라켓 확인) · `downloads/v12925-verify.json`.
+- 남음/한계: 실기기(A25) 체감·발열 미검증 · SEASON-PLAN 은 문서만(코드 미반영) · VRM 원본 메타 라이선스 플래그(`modification: prohibited`)는 기존 시우/하린과 동일하게 보존(추가 확인 필요).
+
 ## v1.29.24 — 2027-01-02 (토요일 🎓 튜토리얼 전면 재제작 · 💰 전 파츠 가격표 통일 · 🚨 6점 인터벌 카메라 가림 수정)
 
 ### 🎓 1) 튜토리얼 전면 재제작 — "한 번에 이해되는 3막" (`"튜토리얼 잘좀해봐"` `"개이상해"` `"1번 튜토리얼좀 잘깍아봐"`)
